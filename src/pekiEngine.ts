@@ -21,7 +21,7 @@ export type PlannedWorkout = {
   linkedActivityId?: string;
   feedback?: { rpe: number; recovery: RecoveryStatus; pain: PainStatus; note?: string; savedAt: string };
 };
-export type TrainingWeek = { number: number; startsOn: string; endsOn: string; phase: TrainingPhase; plannedKm: number; objective: string; workouts: PlannedWorkout[] };
+export type TrainingWeek = { number: number; startsOn: string; endsOn: string; planStartsOn?: string; planEndsOn?: string; phase: TrainingPhase; plannedKm: number; objective: string; workouts: PlannedWorkout[] };
 export type PekiPlan = {
   engineVersion: string; createdAt: string; profile: PekiProfile; racePaceSecondsPerKm?: number;
   weeks: TrainingWeek[]; warnings: string[];
@@ -61,6 +61,7 @@ function phaseFor(index: number, count: number, taperWeeks: number): TrainingPha
   return "peak";
 }
 const dateAfter = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
+const mondayStart = (date: Date) => dateAfter(date, -((date.getUTCDay() + 6) % 7));
 
 /** Transparent, versioned planning heuristic. It deliberately uses reported load, consistency, availability, other sport and recovery. */
 export function estimatePeakWeeklyKm(input: PlanInput, activeRunDays?: number) {
@@ -87,11 +88,14 @@ export function estimatePeakWeeklyKm(input: PlanInput, activeRunDays?: number) {
   };
 }
 export function weekCalendar(week: TrainingWeek) {
-  const start = utcDate(week.startsOn);
+  const weekStart = mondayStart(utcDate(week.startsOn));
+  const planStart = utcDate(week.planStartsOn ?? week.startsOn);
+  const planEnd = utcDate(week.planEndsOn ?? week.endsOn);
   return Array.from({ length: 7 }, (_, index) => {
-    const date = isoDay(dateAfter(start, index));
+    const date = isoDay(dateAfter(weekStart, index));
     const workouts = week.workouts.filter((workout) => workout.date === date);
-    return { date, workouts, rest: workouts.length === 0 };
+    const boundary = date < isoDay(planStart) ? "before" : date > isoDay(planEnd) ? "after" : undefined;
+    return { date, workouts, rest: workouts.length === 0, inPlan: boundary === undefined, boundary };
   });
 }
 
@@ -127,7 +131,8 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const activeDays = trainingDays.filter((day) => !hardSportDays.includes(day));
   if (activeDays.length < 2) throw new Error("Keep at least two training days clear of football or other hard sport.");
   if (input.longRunDay !== undefined && !activeDays.includes(input.longRunDay)) throw new Error("Choose a long-run day that is available for running.");
-  const count = Math.floor(daysToEvent / 7) + 1;
+  const firstWeekStart = mondayStart(todayDate);
+  const count = Math.floor((eventDate.getTime() - firstWeekStart.getTime()) / DAY_MS / 7) + 1;
   const baseKm = input.currentWeeklyKm > 0 ? input.currentWeeklyKm : Math.max(6, input.recentLongestKm || 6);
   const warnings: string[] = [];
   if (input.currentWeeklyKm < 3 || input.recentLongestKm < 3) warnings.push("Training history is limited. The opening weeks are intentionally conservative; review the plan before following it.");
@@ -158,7 +163,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const canQuality = scheduledDays.length >= 3 && experience !== "beginner" && baseKm >= 15 && count >= 8 && load.confidence !== "limited";
   const taperFactors = taperWeeks === 3 ? [0.78, 0.62, 0.5] : taperWeeks === 2 ? [0.68, 0.5] : [0.5];
   for (let index = 0; index < count; index++) {
-    const starts = dateAfter(todayDate, index * 7);
+    const starts = dateAfter(firstWeekStart, index * 7);
     const ends = dateAfter(starts, 6);
     const phase = phaseFor(index, count, taperWeeks);
     const recoveryWeek = index > 0 && (index + 1) % 4 === 0 && phase !== "taper" && phase !== "race";
@@ -208,7 +213,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
       : phase === "peak" ? "Peak preparation. Hold the load that your recent training supports; no extra sessions are required."
       : phase === "specific" ? "Event-specific preparation. Practise sustainable effort without forcing target pace."
       : "Development. Build from the reported routine and review recovery each week.";
-    weeks.push({ number: index + 1, startsOn: isoDay(starts), endsOn: isoDay(ends), phase, plannedKm: actualPlanKm, objective, workouts });
+    weeks.push({ number: index + 1, startsOn: isoDay(starts), endsOn: isoDay(ends), planStartsOn: index === 0 ? today : isoDay(starts), planEndsOn: index === count - 1 ? input.eventDate : isoDay(ends), phase, plannedKm: actualPlanKm, objective, workouts });
   }
   if (weeks.reduce((sum, week) => sum + week.workouts.length, 0) < 2) throw new Error("The selected schedule leaves too few future workouts. Choose different training days or a later event.");
   const profile: PekiProfile = {
