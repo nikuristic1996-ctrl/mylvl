@@ -42,6 +42,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261129120000_peki_coach_state.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-default-permissions-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261129194000_peki_restrict_coach_state_grants.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-inherited-privilege-probe.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-migration-assertions.sql
       - name: Test parallel completion requests
         run: node tests/fixtures/peki-concurrency.mjs

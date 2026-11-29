@@ -1,16 +1,21 @@
--- Effective ACL tests include privileges inherited from PUBLIC and role memberships.
+-- PostgreSQL 17 complete effective table privilege allowlist.
+-- has_table_privilege includes PUBLIC grants and inherited role memberships.
 do $$
 declare
   v_table oid;
   v_privilege text;
   v_expected boolean;
   v_actual boolean;
+  v_privileges text[] := array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN'];
 begin
+  if current_setting('server_version_num')::integer < 170000 then
+    raise exception 'Privilege allowlist must be reviewed for PostgreSQL 17+';
+  end if;
   foreach v_table in array array[
     'public.peki_coach_state'::regclass::oid,
     'public.peki_activity_links'::regclass::oid
   ] loop
-    foreach v_privilege in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+    foreach v_privilege in array v_privileges loop
       v_expected := case
         when v_table = 'public.peki_coach_state'::regclass::oid
           then v_privilege in ('SELECT','INSERT','UPDATE')
@@ -37,15 +42,58 @@ begin
   end loop;
 end $$;
 
--- Also assert the test models the previously observed production default-ACL issue.
+-- RPC allowlist: only authenticated may call the completion endpoint; trigger helper is not callable.
 do $$
 begin
+  if has_function_privilege('anon','public.peki_complete_linked_workout(uuid,text,jsonb)','EXECUTE') then
+    raise exception 'anon can execute PEKI completion RPC';
+  end if;
+  if not has_function_privilege('authenticated','public.peki_complete_linked_workout(uuid,text,jsonb)','EXECUTE') then
+    raise exception 'authenticated cannot execute PEKI completion RPC';
+  end if;
+  if has_function_privilege('anon','public.peki_touch_updated_at()','EXECUTE')
+     or has_function_privilege('authenticated','public.peki_touch_updated_at()','EXECUTE') then
+    raise exception 'client role can execute trigger helper';
+  end if;
   if exists (
-    select 1 from pg_auth_members m
-    join pg_roles member_role on member_role.oid = m.member
-    where member_role.rolname in ('anon','authenticated')
+    select 1 from pg_proc p
+    cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+    where p.oid in (
+      'public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure,
+      'public.peki_touch_updated_at()'::regprocedure
+    ) and a.grantee = 0
   ) then
-    raise exception 'fixture unexpectedly adds inherited role memberships';
+    raise exception 'PUBLIC has direct EXECUTE on PEKI function';
+  end if;
+  if not (select p.prosecdef and p.proconfig @> array['search_path=""']
+          from pg_proc p where p.oid='public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure) then
+    raise exception 'RPC SECURITY DEFINER/search_path settings are unsafe';
+  end if;
+end $$;
+
+-- Policies are an explicit owner-only allowlist, in addition to effective table ACLs.
+do $$
+begin
+  if (select count(*) from pg_policies where schemaname='public' and tablename='peki_coach_state') <> 3
+     or (select count(*) from pg_policies where schemaname='public' and tablename='peki_activity_links') <> 1 then
+    raise exception 'unexpected PEKI RLS policy count';
+  end if;
+  if exists (
+    select 1 from pg_policies
+    where schemaname='public' and tablename in ('peki_coach_state','peki_activity_links')
+      and roles <> array['authenticated']::name[]
+  ) then
+    raise exception 'PEKI policy role is not authenticated-only';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='peki_coach_state'
+    and cmd='SELECT' and qual='(auth.uid() = user_id)')
+     or not exists(select 1 from pg_policies where schemaname='public' and tablename='peki_coach_state'
+    and cmd='INSERT' and with_check='(auth.uid() = user_id)')
+     or not exists(select 1 from pg_policies where schemaname='public' and tablename='peki_coach_state'
+    and cmd='UPDATE' and qual='(auth.uid() = user_id)' and with_check='(auth.uid() = user_id)')
+     or not exists(select 1 from pg_policies where schemaname='public' and tablename='peki_activity_links'
+    and cmd='SELECT' and qual='(auth.uid() = user_id)') then
+    raise exception 'PEKI owner-only RLS policies missing or altered';
   end if;
 end $$;
 
