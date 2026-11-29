@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { coachAfterWorkout, estimatePeakWeeklyKm, formatPace, generatePekiPlan, goalPaceSecondsPerKm, normalizeExperience, raceReadiness, weekCalendar, weeklySummary } from "../src/pekiEngine.ts";
+import { decodePekiState } from "../src/pekiState.ts";
 
 const reference = {
   eventName: "Belgrade Marathon",
@@ -62,12 +63,59 @@ test("schedule respects chosen days, other sport and preferred long-run day", ()
   assert.ok(plan.weeks.every((week) => week.plannedKm >= 0));
 });
 
-test("all planned weeks include a seven-day calendar with derived rest days", () => {
+test("calendar weeks run Monday to Sunday and mark partial start and race-week boundaries", () => {
   const plan = generatePekiPlan(reference);
-  const calendar = weekCalendar(plan.weeks[0]);
-  assert.equal(calendar.length, 7);
-  assert.ok(calendar.some((day) => day.rest));
-  assert.ok(calendar.every((day) => Array.isArray(day.workouts)));
+  assert.ok(plan.weeks.every((week) => new Date(week.startsOn + "T00:00:00Z").getUTCDay() === 1));
+  assert.ok(plan.weeks.every((week) => new Date(week.endsOn + "T00:00:00Z").getUTCDay() === 0));
+  const first = weekCalendar(plan.weeks[0]);
+  assert.equal(first.length, 7);
+  assert.deepEqual(first.map((day) => new Date(day.date + "T00:00:00Z").getUTCDay()), [1, 2, 3, 4, 5, 6, 0]);
+  assert.ok(first.slice(0, 6).every((day) => !day.inPlan && day.boundary === "before"));
+  assert.equal(first[6].inPlan, true);
+  assert.ok(first.some((day) => day.rest));
+  for (const week of plan.weeks) {
+    for (const workout of week.workouts) {
+      assert.ok(weekCalendar(week).some((day) => day.date === workout.date && day.workouts.some((item) => item.id === workout.id)), "workout must remain visible: " + workout.id);
+    }
+  }
+  const midweekRace = generatePekiPlan({ ...reference, eventDate: "2027-04-14" });
+  const raceWeek = midweekRace.weeks.at(-1);
+  assert.equal(raceWeek?.workouts[0]?.date, "2027-04-14");
+  assert.equal(raceWeek?.planEndsOn, "2027-04-14");
+  assert.deepEqual(weekCalendar(raceWeek).filter((day) => day.boundary === "after").map((day) => day.date), ["2027-04-15", "2027-04-16", "2027-04-17", "2027-04-18"]);
+  assert.ok(weekCalendar(raceWeek).find((day) => day.date === "2027-04-14")?.workouts.some((item) => item.kind === "race"));
+});
+
+test("complete completion RPC response is parsed, shown immediately, and survives a state reload", () => {
+  const historyPlan = { engineVersion: "1.0.0", createdAt: "2026-10-01T00:00:00.000Z", profile: {}, weeks: [], adjustments: [] };
+  const serverResponse = {
+    schemaVersion: 1,
+    plan: {
+      engineVersion: "1.1.0",
+      createdAt: "2026-11-29T00:00:00.000Z",
+      profile: { eventName: "Test race" },
+      weeks: [{ number: 1, startsOn: "2026-11-23", endsOn: "2026-11-29", phase: "build", plannedKm: 7.5, objective: "Keep this", workouts: [
+        { id: "w1", date: "2026-11-26", status: "completed", linkedActivityId: "activity-1", feedback: { rpe: 6, recovery: "normal", pain: "none", savedAt: "2026-11-29T00:00:00.000Z" }, title: "Preserve server completion" },
+        { id: "w2", date: "2026-11-28", status: "planned", title: "Unchanged workout" },
+      ] }],
+      adjustments: [{ id: "server-adjustment", reason: "server-owned" }],
+    },
+    history: [historyPlan],
+  };
+  const immediatelyDisplayed = decodePekiState(serverResponse);
+  assert.ok(immediatelyDisplayed);
+  assert.equal(immediatelyDisplayed.schemaVersion, 1);
+  assert.equal(immediatelyDisplayed.plan.weeks[0].workouts[0].status, "completed");
+  assert.equal(immediatelyDisplayed.plan.weeks[0].workouts[0].linkedActivityId, "activity-1");
+  assert.equal(immediatelyDisplayed.plan.weeks[0].workouts[1].status, "planned");
+  assert.deepEqual(immediatelyDisplayed.plan.adjustments, serverResponse.plan.adjustments);
+  assert.deepEqual(immediatelyDisplayed.history, serverResponse.history);
+
+  const reloaded = decodePekiState(JSON.parse(JSON.stringify(immediatelyDisplayed)));
+  assert.deepEqual(reloaded, immediatelyDisplayed);
+  assert.equal(reloaded.plan.weeks[0].workouts.filter((item) => item.linkedActivityId === "activity-1").length, 1);
+  assert.equal(reloaded.history.length, 1);
+  assert.equal(decodePekiState({ schemaVersion: 1, plan: { weeks: [] }, history: "not-an-array" }), null);
 });
 
 test("plan includes base, build, race-specific, peak, taper and race phases when preparation allows", () => {
