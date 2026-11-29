@@ -1,24 +1,20 @@
 # MYLVL project status
 
-Updated: 2026-11-29
+Updated: 2026-11-30
 
-## PEKI production checkpoint
-- The owner approved and the additive migration 20261129120000_peki_coach_state.sql was applied to the existing Supabase Free production project.
-- The separate additive correction migration 20261129194000_peki_restrict_coach_state_grants.sql was applied. The effective table-privilege allowlist is enforced for authenticated; anon and PUBLIC have no effective table privileges.
-- Production verification after correction: 1 account, 1 profile, 6 activities, 1 progression row, 6 EXP transactions, and 2,535 EXP in both progression and transaction totals. PEKI tables contained 0 rows at verification time.
-- No accounts, profiles, activities, EXP, rewards, or seasons were changed by the PEKI migrations. No season is active.
-- Disposable PostgreSQL 17 CI passed the full table-privilege allowlist (including inherited MAINTAIN regression), RPC EXECUTE allowlist, RLS/cross-user, payload, migration, concurrency, app tests, TypeScript and production build. GitHub Actions run 17 succeeded.
-- PR #17 merged at 4d68056ce4027db4c17c4286ae6de0ea104a4800; PR #18 merged at 197dc158098c7299262727e4f0dd3a5b2ec627a1. Vercel production deployment for the PR #18 merge commit reported Ready.
-- Latest project status documentation commit: 36403c7ccc9a69311a3ce2d186d10cb71441c03a.
+## Production checkpoint
+- PR #19 (Phase 6.10.3) was merged and deployed to production at commit `8318177178a2dd7cf53bd567bd5377411c22f823`.
+- The production Supabase database was checked read-only for the calendar investigation. It still contains 1 account, 1 profile, 6 activities, 2,535 EXP, 1 PEKI plan, 0 PEKI activity links, and no active season. No production database records were modified.
+- Authenticated device acceptance for the PEKI redesign remains pending.
 
-## Phase 6.10.3 proposal
-- Scope: premium/mobile-first PEKI redesign, step-based onboarding, individualized and explainable load progression, event-specific periodization, one-week-at-a-time calendar, explicit replacement-plan confirmation, German/English copy, and architecture documentation for future official Garmin access.
-- Branch: codex/phase-6-10-3-peki-redesign. This proposal contains no SQL migration, Supabase data change, EXP modification, season activation, merge, or production deployment.
-- Automated tests and Vercel Preview checks: pending the focused pull request. Results must be updated here only after the exact PR commit's checks complete.
-- Manual responsive preview acceptance and coach review: pending.
-- Garmin integration: not implemented; official API access and any required agreement remain prerequisites. Phase 7 has not started.
+## Phase 6.10.3.1 calendar compatibility hotfix
+- Production issue reproduced: the saved plan uses legacy Sunday-to-Saturday buckets. Week 1 is stored as 2026-11-29 through 2026-12-05 and contains workouts on Nov 29, Nov 30, Dec 1, and Dec 3. The Monday-to-Sunday renderer anchored the grid at Monday Nov 23 but kept workouts scoped to the legacy bucket. Its heading showed Nov 29–Dec 5 while the displayed days showed Nov 23–29; workouts on Nov 30, Dec 1, and Dec 3 were consequently omitted from the selected calendar view.
+- Root cause: the renderer treated the new Monday-start calendar as if every stored plan had already been generated with that week structure. UTC ISO-date handling was deterministic; the mismatch came from using legacy startsOn/endsOn buckets and workout.week to drive a calendar that needs to be grouped by actual workout date.
+- Hotfix: normalize the stored plan only for presentation by grouping existing workouts by actual ISO date into Monday–Sunday weeks. The normalization preserves workout identity, dates, distances, status, feedback and activity links; plan records and history are not rewritten. Weekly totals and completion summaries use the dates shown in the calendar. Existing plans are not regenerated.
+- Regression coverage: tests/pekiCalendarCompatibility.test.mjs covers the production dates, legacy weekday buckets, new plans, boundary-crossing workouts, exact-once visibility, summaries, navigation, year transitions, partial starts, midweek races, linked/completed workouts, and state/history immutability.
+- CI, TypeScript, build, isolated database test results, PR number, and Vercel Preview status will be recorded after the hotfix PR checks complete.
+- Mobile/authenticated device acceptance is still pending and must not be described as completed.
+- No database migration, production database update, EXP change, season activation, or production deployment is part of this hotfix.
 
-
-### PEKI pace prescription status
-
-Recent race/test performance data is captured for context but is not converted into individualized workout pace prescriptions yet. Do not describe this as implemented.
+## PEKI coaching limitation
+- Recent race-performance results are not yet converted into individualized pace prescriptions.

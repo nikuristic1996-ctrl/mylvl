@@ -99,6 +99,65 @@ export function weekCalendar(week: TrainingWeek) {
   });
 }
 
+/** Display-only normalization: regroup immutable workouts by actual ISO date. */
+export function normalizePlanCalendar(sourceWeeks: TrainingWeek[]): TrainingWeek[] {
+  if (!Array.isArray(sourceWeeks) || sourceWeeks.length === 0) return [];
+  const validWeeks = sourceWeeks.filter((week) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(week.startsOn) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(week.endsOn) &&
+    Number.isFinite(utcDate(week.startsOn).getTime()) &&
+    Number.isFinite(utcDate(week.endsOn).getTime())
+  );
+  if (validWeeks.length === 0) return [];
+
+  const byId = new Map<string, PlannedWorkout>();
+  for (const week of validWeeks) for (const item of week.workouts ?? []) if (!byId.has(item.id)) byId.set(item.id, item);
+  const workouts = [...byId.values()];
+  const planStart = validWeeks.map((week) => week.planStartsOn ?? week.startsOn).sort()[0];
+  const planEnd = validWeeks.map((week) => week.planEndsOn ?? week.endsOn).sort().at(-1)!;
+  const rangeStart = [...validWeeks.map((week) => week.startsOn), ...workouts.map((item) => item.date)].sort()[0];
+  const rangeEnd = [...validWeeks.map((week) => week.endsOn), ...workouts.map((item) => item.date)].sort().at(-1)!;
+  const firstMonday = mondayStart(utcDate(rangeStart));
+  const lastMonday = mondayStart(utcDate(rangeEnd));
+  const result: TrainingWeek[] = [];
+
+  for (let monday = firstMonday, number = 1; monday.getTime() <= lastMonday.getTime(); monday = dateAfter(monday, 7), number++) {
+    const startsOn = isoDay(monday);
+    const endsOn = isoDay(dateAfter(monday, 6));
+    const visible = workouts.filter((item) => item.date >= startsOn && item.date <= endsOn);
+    const source = validWeeks.map((week, index) => {
+      const overlapStart = week.startsOn > startsOn ? week.startsOn : startsOn;
+      const overlapEnd = week.endsOn < endsOn ? week.endsOn : endsOn;
+      const overlapDays = overlapStart <= overlapEnd ? Math.floor((utcDate(overlapEnd).getTime() - utcDate(overlapStart).getTime()) / DAY_MS) + 1 : 0;
+      const workoutCount = visible.filter((item) => week.workouts.some((candidate) => candidate.id === item.id)).length;
+      return { week, index, overlapDays, workoutCount };
+    }).sort((a, b) => b.workoutCount - a.workoutCount || b.overlapDays - a.overlapDays || a.index - b.index)[0].week;
+    result.push({
+      number, startsOn, endsOn, planStartsOn: planStart, planEndsOn: planEnd,
+      phase: source.phase,
+      plannedKm: round1(visible.reduce((sum, item) => sum + item.distanceKm, 0)),
+      objective: source.objective, workouts: visible,
+    });
+  }
+  return result;
+}
+
+export function selectCalendarWeek(weeks: TrainingWeek[], date: string, selectedNumber?: number | null): TrainingWeek | undefined {
+  if (selectedNumber != null) {
+    const selected = weeks.find((week) => week.number === selectedNumber);
+    if (selected) return selected;
+  }
+  return weeks.find((week) => week.startsOn <= date && week.endsOn >= date)
+    ?? weeks.find((week) => week.startsOn > date)
+    ?? weeks.at(-1);
+}
+
+export function adjacentCalendarWeek(weeks: TrainingWeek[], selectedNumber: number, direction: -1 | 1): TrainingWeek | undefined {
+  const index = weeks.findIndex((week) => week.number === selectedNumber);
+  if (index < 0) return weeks[0];
+  return weeks[Math.max(0, Math.min(weeks.length - 1, index + direction))];
+}
+
 /** Pure deterministic plan generator. Numeric cutoffs are product heuristics, not injury guarantees. */
 export function generatePekiPlan(input: PlanInput): PekiPlan {
   if (!DISTANCES.includes(input.distanceKm)) throw new Error("Choose a supported race distance.");
@@ -243,8 +302,8 @@ export function coachAfterWorkout(args: { planned: PlannedWorkout; activity?: Ru
   if (args.planned.kind === "easy" && args.activity && args.rpe !== undefined && args.rpe <= 5) return { message: "Gut erledigt. Auch wenn der Lauf schneller war, bleibt der lockere Zweck wichtig; PEKI ändert Trainingsbereiche nicht nach einer einzelnen Einheit.", action: "keep_plan" };
   return { message: "Einheit erfasst. PEKI hält den Plan stabil, bis mehrere aussagekräftige Einheiten und Erholungsrückmeldungen eine Anpassung rechtfertigen.", action: "keep_plan" };
 }
-export function weeklySummary(week: TrainingWeek, allWorkouts: PlannedWorkout[]) {
-  const workouts = allWorkouts.filter((item) => item.week === week.number);
+export function weeklySummary(week: TrainingWeek, allWorkouts: PlannedWorkout[] = week.workouts) {
+  const workouts = allWorkouts.filter((item) => item.date >= week.startsOn && item.date <= week.endsOn);
   const plannedKm = round1(workouts.reduce((sum, item) => sum + item.distanceKm, 0));
   const completedKm = round1(workouts.filter((item) => item.status === "completed").reduce((sum, item) => sum + item.distanceKm, 0));
   return { plannedSessions: workouts.length, completedSessions: workouts.filter((item) => item.status === "completed").length, plannedKm, completedKm, recoveryMessage: completedKm < plannedKm ? "Kein Nachholen nötig — Erholung ist Teil des Plans." : "Plan wie vorgesehen fortsetzen." };
