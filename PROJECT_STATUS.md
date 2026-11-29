@@ -4,21 +4,20 @@ Updated: 2026-11-30
 
 ## Production checkpoint
 - PR #19 (Phase 6.10.3) was merged and deployed to production at commit `8318177178a2dd7cf53bd567bd5377411c22f823`.
-- The production Supabase database was checked read-only for the calendar investigation. It still contains 1 account, 1 profile, 6 activities, 2,535 EXP, 1 PEKI plan, 0 PEKI activity links, and no active season. No production database records were modified.
-- Authenticated device acceptance for the PEKI redesign remains pending.
+- PR #20 (Phase 6.10.3.1 calendar compatibility hotfix) was merged as `8a547cef53ac543c6e572443f86628b535c8b615`. The Vercel production status for this exact commit is **success**.
+- The hotfix was verified in the authenticated production browser after using the PWA update prompt. The first view had stale cached app code; refreshing to the offered version showed the corrected calendar.
+- Production calendar verification: week **23–29 Nov 2026** displays the 6 km Sunday workout dated Nov 29 and totals **6 km**. Week **30 Nov–6 Dec 2026** displays workouts on Nov 30 (6 km), Dec 1 (6 km), Dec 3 (12 km), and Dec 6 (6 km), and totals **30 km**. Dates remain attached to their original workouts; no duplicate or missing workout appeared in these two weeks.
+- Read-only production data counts before and after deployment match: 1 account, 1 profile, 6 activities, 6 EXP transactions totaling 2,535 EXP, lifetime EXP 2,535, 1 PEKI plan, 0 PEKI activity links, 0 seasons, and 0 active seasons. The PEKI state checksum was `adcfe1d3f4afcc7d3df87ac4d69642fb` at both checks. No production database rows or schema were changed by the deployment or verification.
+- The production deployment had no database migration or other database action.
+- CI on the approved PR head passed before merge: PEKI checks reported 161 tests (146 passed, 15 skipped, 0 failed), TypeScript/Vite production build passed, and disposable PostgreSQL migration/RLS/function/privilege/concurrency assertions passed. Phase 6 camera checks also passed, including the existing npm, Deno, disposable database, and concurrency checks.
+- Remaining manual acceptance: the owner still needs to perform authenticated device testing of PEKI on their phone. No phone/device acceptance is claimed here.
+- No active season is configured.
 
 ## Phase 6.10.3.1 calendar compatibility hotfix
-- Production issue reproduced: the saved plan uses legacy Sunday-to-Saturday buckets. Week 1 is stored as 2026-11-29 through 2026-12-05 and contains workouts on Nov 29, Nov 30, Dec 1, and Dec 3. The Monday-to-Sunday renderer anchored the grid at Monday Nov 23 but kept workouts scoped to the legacy bucket. Its heading showed Nov 29–Dec 5 while the displayed days showed Nov 23–29; workouts on Nov 30, Dec 1, and Dec 3 were consequently omitted from the selected calendar view.
-- Root cause: the renderer treated the new Monday-start calendar as if every stored plan had already been generated with that week structure. UTC ISO-date handling was deterministic; the mismatch came from using legacy startsOn/endsOn buckets and workout.week to drive a calendar that needs to be grouped by actual workout date.
-- Hotfix: normalize the stored plan only for presentation by grouping existing workouts by actual ISO date into Monday–Sunday weeks. The normalization preserves workout identity, dates, distances, status, feedback and activity links; plan records and history are not rewritten. Weekly totals and completion summaries use the dates shown in the calendar. Existing plans are not regenerated.
-- Regression coverage: tests/pekiCalendarCompatibility.test.mjs covers the production dates, legacy weekday buckets, new plans, boundary-crossing workouts, exact-once visibility, summaries, navigation, year transitions, partial starts, midweek races, linked/completed workouts, and state/history immutability.
-- PR #20 is open as a draft against main and remains unmerged. Tested implementation revision: 3c94a82227e5b340351a5dd480f8234e3616efe3.
-- GitHub PEKI checks passed: 161 tests total (146 passed, 15 skipped, 0 failed); TypeScript and Vite production build passed; disposable PostgreSQL migration, RLS, function-security, privilege, and concurrency assertions passed.
-- GitHub Phase 6 checks passed, including npm test/build, Deno/Edge Function checks, disposable Supabase/PostgreSQL integration, migration assertions, and concurrent reservation checks.
-- Vercel Preview for the PR revision reported Ready: https://mylvl-git-codex-phase-6-10-273561-nikuristic1996-5844s-projects.vercel.app . The preview page loaded, but its separate host did not share the authenticated production browser session; authenticated plan rendering/navigation were not browser-verified.
-- Read-only production count check after testing: 1 account, 1 profile, 6 activities, 6 EXP transactions totaling 2,535 EXP, 1 PEKI plan, 0 activity links, 0 seasons. No production rows or schema were changed.
-- Mobile/authenticated device acceptance is still pending and must not be described as completed.
-- No database migration, production database update, EXP change, season activation, or production deployment is part of this hotfix.
+- Root cause: the stored plan uses legacy Sunday-to-Saturday week buckets. The prior renderer anchored a Monday-to-Sunday display grid but scoped workouts using the legacy week bucket, so workouts dated Nov 30, Dec 1, and Dec 3, 2026 were omitted from the visible week.
+- Fix: presentation-only normalization groups saved workouts by their actual ISO date into Monday-to-Sunday calendar weeks. Existing plan data and history are not rewritten or regenerated. Workout IDs, dates, distances, statuses, feedback, and activity links are preserved.
+- Regression coverage is in `tests/pekiCalendarCompatibility.test.mjs`, including the production dates, legacy and new plan formats, exact-once visibility, weekly totals, navigation, boundary and year transitions, partial starts, race weeks, completed/linked workouts, and plan/history immutability.
+- The separate automated UI-testing architecture requested by the owner is being prepared in its own pull request and is not part of the production hotfix.
 
 ## PEKI coaching limitation
 - Recent race-performance results are not yet converted into individualized pace prescriptions.
