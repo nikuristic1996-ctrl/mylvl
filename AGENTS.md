@@ -42,18 +42,16 @@
 - Report only checks that actually ran. Distinguish automated CI from real Android/iOS device acceptance.
 - Keep PROJECT_STATUS.md current with merged commits, verified deployment state, automated checks, outstanding manual acceptance, and known limitations.
 
-
-## PEKI Phase 6.10.3 UI and training engine
-- Keep onboarding progressive and mobile-first; use the three user-facing experience levels Beginner, Experienced, and Pro.
-- Do not require a user-entered maximum weekly running distance. Show the generated peak-volume estimate, its input factors and confidence as a heuristic, not a safe limit or performance promise.
-- Preserve existing PEKI JSON state and completed history. Preview and explicitly confirm any replacement plan; never overwrite a saved plan silently.
-- Present one training week at a time with all seven days and derived rest days. Preserve authenticated RPC-only activity linking and never add EXP through PEKI.
-- Keep user-facing copy available in German and English. Store no extra health information beyond user-entered optional recovery/limitation fields.
-- Garmin remains documentation-only until a separate approved milestone with an authorized integration path.
-- Phase 6.10.3 must not add migrations, alter production Supabase, merge to main, trigger production deployment, or start Phase 7.
-
 ## PEKI calendar compatibility
 - Stored plan weeks can use legacy Sunday-to-Saturday or arbitrary date buckets. Build the display calendar by grouping immutable workouts on their actual ISO dates into Monday-to-Sunday weeks.
 - Never use a stored workout week number to place a workout on the visible calendar or to calculate a displayed week summary.
 - Preserve workout IDs, dates, distances, status, feedback, links, plan history, and saved plan JSON. Calendar normalization is presentation-only.
 - Regression tests must cover legacy and current plans, exact-once visibility, date boundaries, summaries, navigation, partial first weeks, race weeks, and year transitions.
+
+## Browser and UI testing requirements
+- Functional UI tests must use a dedicated authenticated test account and isolated test data in a disposable local Supabase stack or equivalent isolated environment. Never use production accounts, production test records, or the production database as a test sandbox.
+- Do not add production authentication bypasses, public test access, hard-coded credentials, or service-role keys to frontend code. Any local service-role credential must remain in CI-only setup code and never be passed to the browser.
+- Test interaction, persistence after reload, loading/empty/error states, and user-visible feedback; merely opening the login page is not a functional test.
+- Cover desktop and mobile layouts. Simulate hardware, camera, OCR, and unavailable external services where appropriate, and label these checks as simulated; document real-device acceptance separately.
+- If a check cannot run, state the exact limitation. Do not weaken RLS, authentication, or application authorization to make UI automation easier.
+- Keep browser-test dependencies and workflows in a separate, focused PR when requested; do not merge that PR without explicit approval.
