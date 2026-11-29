@@ -170,7 +170,7 @@ begin
  if (select state #>> '{plan,profile,eventName}' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') <> 'Keep this exact value' then raise exception 'rejected payload changed unrelated plan state'; end if;
 end $$;
 
-do $
+do $peki$
 declare
  v_response jsonb;
  v_history jsonb;
@@ -211,7 +211,7 @@ begin
     or position('exp_transactions' in lower(pg_get_functiondef('public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure))) > 0 then
    raise exception 'PEKI completion RPC must not trigger EXP awards';
  end if;
-end $;
+end $peki$;
 
 -- Cross-user reads stay isolated after a link exists; the second user's run is used by
 -- the separate parallel-request test. No PEKI path accesses EXP/progression tables.
