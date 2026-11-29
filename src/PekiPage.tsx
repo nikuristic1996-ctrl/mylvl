@@ -209,7 +209,6 @@ export function PekiPage({ session, activities }: Props) {
   if (loading || loadedFor !== uid) return <section className="panel peki-box" role="status">{c.loading}</section>;
   const readiness = saved ? raceReadiness(saved.plan, runs.map((activity) => ({ id: activity.id, date: activity.date, distanceKm: activity.distance, durationMinutes: activity.duration, type: activity.type }))) : null;
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
-  const selectedRuns = selected?.workouts ?? [];
   const selectedSummary = selected ? weeklySummary(selected, weeks.flatMap((week) => week.workouts)) : null;
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
   return <div className="peki-page">
