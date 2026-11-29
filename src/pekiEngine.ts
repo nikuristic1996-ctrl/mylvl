@@ -191,10 +191,16 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   }
   const workoutCount = weeks.reduce((sum, week) => sum + week.workouts.length, 0);
   if (workoutCount < 2) throw new Error("The selected schedule leaves too few future workouts. Choose different training days or a later event.");
+  const profile: PekiProfile = {
+    eventName: input.eventName, eventDate: input.eventDate, distanceKm: input.distanceKm,
+    goalTimeMinutes: input.goalTimeMinutes, currentWeeklyKm: input.currentWeeklyKm,
+    recentLongestKm: input.recentLongestKm, experience: input.experience,
+    trainingDays, footballDays,
+  };
   return {
     engineVersion: PEKI_ENGINE_VERSION,
     createdAt: new Date().toISOString(),
-    profile: { ...input, today: undefined, trainingDays, footballDays },
+    profile,
     racePaceSecondsPerKm: goalPaceSecondsPerKm(input.distanceKm, input.goalTimeMinutes),
     weeks,
     warnings,
