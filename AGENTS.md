@@ -51,3 +51,9 @@
 - Keep user-facing copy available in German and English. Store no extra health information beyond user-entered optional recovery/limitation fields.
 - Garmin remains documentation-only until a separate approved milestone with an authorized integration path.
 - Phase 6.10.3 must not add migrations, alter production Supabase, merge to main, trigger production deployment, or start Phase 7.
+
+## PEKI calendar compatibility
+- Stored plan weeks can use legacy Sunday-to-Saturday or arbitrary date buckets. Build the display calendar by grouping immutable workouts on their actual ISO dates into Monday-to-Sunday weeks.
+- Never use a stored workout week number to place a workout on the visible calendar or to calculate a displayed week summary.
+- Preserve workout IDs, dates, distances, status, feedback, links, plan history, and saved plan JSON. Calendar normalization is presentation-only.
+- Regression tests must cover legacy and current plans, exact-once visibility, date boundaries, summaries, navigation, partial first weeks, race weeks, and year transitions.

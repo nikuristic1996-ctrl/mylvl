@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Activity } from "./domain";
 import { supabase } from "./supabase";
-import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
+import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
 
 type Saved = SavedPekiState;
@@ -172,19 +172,20 @@ export function PekiPage({ session, activities }: Props) {
     try { await persist(next); } catch { /* error displayed */ }
   }
   const runs = useMemo(() => activities.filter((activity) => activity.type.toLowerCase() === "running" && !activity.demo && activity.validationStatus !== "rejected"), [activities]);
-  const weeks = saved?.plan.weeks ?? [];
+  const storedWeeks = saved?.plan.weeks ?? [];
+  const weeks = useMemo(() => normalizePlanCalendar(storedWeeks), [storedWeeks]);
   const today = localDay();
-  const current = weeks.find((week) => week.startsOn <= today && week.endsOn >= today) ?? weeks.find((week) => week.startsOn > today) ?? weeks[weeks.length - 1];
-  const selected = weeks.find((week) => week.number === selectedWeekNumber) ?? current;
+  const current = selectCalendarWeek(weeks, today);
+  const selected = selectCalendarWeek(weeks, today, selectedWeekNumber);
   useEffect(() => { if (current && (selectedWeekNumber === null || !weeks.some((week) => week.number === selectedWeekNumber))) setSelectedWeekNumber(current.number); }, [current?.number, selectedWeekNumber, weeks.length]);
-  const linked = new Set(weeks.flatMap((week) => week.workouts.map((workout) => workout.linkedActivityId).filter((id): id is string => Boolean(id))));
-  const next = weeks.flatMap((week) => week.workouts).find((workout) => workout.status === "planned" && workout.date >= today && workout.kind !== "race");
+  const linked = new Set(storedWeeks.flatMap((week) => week.workouts.map((workout) => workout.linkedActivityId).filter((id): id is string => Boolean(id))));
+  const next = storedWeeks.flatMap((week) => week.workouts).find((workout) => workout.status === "planned" && workout.date >= today && workout.kind !== "race");
   async function finish(workout: PlannedWorkout) {
     if (!saved) return;
     const run = runs.find((activity) => activity.id === activityId);
     const stamp = new Date().toISOString();
     const advice = coachAfterWorkout({ planned: workout, activity: run ? { id: run.id, date: run.date, distanceKm: run.distance, durationMinutes: run.duration, type: run.type } : undefined, rpe, recovery, pain });
-    const nextPlan: PekiPlan = { ...saved.plan, weeks: weeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "completed" as const, linkedActivityId: run?.id, feedback: { rpe, recovery, pain, savedAt: stamp } } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: advice.action, change: advice.message }] };
+    const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "completed" as const, linkedActivityId: run?.id, feedback: { rpe, recovery, pain, savedAt: stamp } } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: advice.action, change: advice.message }] };
     const nextState: Saved = { schemaVersion: 1, plan: nextPlan, history: saved.history ?? [] };
     if (run && supabase) {
       setSaving(true);
@@ -206,14 +207,14 @@ export function PekiPage({ session, activities }: Props) {
     if (!saved) return;
     const stamp = new Date().toISOString();
     const advice = coachAfterWorkout({ planned: workout, missed: true });
-    const nextPlan: PekiPlan = { ...saved.plan, weeks: weeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "missed" as const } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: "missed", change: advice.message }] };
+    const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "missed" as const } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: "missed", change: advice.message }] };
     try { await persist({ schemaVersion: 1, plan: nextPlan, history: saved.history ?? [] }); } catch { /* error displayed */ }
   }
   if (!session) return <section className="panel peki-box"><h1>PEKI</h1><p>{c.login}</p></section>;
   if (loading || loadedFor !== uid) return <section className="panel peki-box" role="status">{c.loading}</section>;
   const readiness = saved ? raceReadiness(saved.plan, runs.map((activity) => ({ id: activity.id, date: activity.date, distanceKm: activity.distance, durationMinutes: activity.duration, type: activity.type }))) : null;
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
-  const selectedSummary = selected ? weeklySummary(selected, weeks.flatMap((week) => week.workouts)) : null;
+  const selectedSummary = selected ? weeklySummary(selected) : null;
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
   return <div className="peki-page">
     <header className="peki-header">
@@ -268,17 +269,17 @@ export function PekiPage({ session, activities }: Props) {
       <section className="panel peki-hero"><div><div className="eyebrow">{c.yourEvent}</div><h2>{saved.plan.profile.eventName}</h2><p>{saved.plan.profile.distanceKm} km · {dateText(saved.plan.profile.eventDate, locale)}</p><div className="peki-hero-stats"><div><span>{c.goalPace}</span><b>{formatPace(saved.plan.racePaceSecondsPerKm) ?? (locale === "de" ? "Nicht gesetzt" : "Not set")}</b></div><div><span>{c.currentWeek}</span><b>{current?.number ?? "—"} / {weeks.length}</b></div><div><span>{locale === "de" ? "Spitzenumfang" : "Peak volume"}</span><b>{km(saved.plan.loadAssessment?.calculatedPeakKm ?? 0)} / wk</b></div></div></div>
         <div className="peki-coach-note"><div className="eyebrow">{c.insight}</div><h3>{localizeEngine(readiness?.category ?? c.noData, locale)}</h3><p>{localizeEngine(readiness?.detail ?? "", locale)}</p></div>
       </section>
-      {next && <section className="panel peki-next"><div><div className="eyebrow">{locale === "de" ? "ALS NÄCHSTES" : "UP NEXT"} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {km(next.distanceKm)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => setSelectedWeekNumber(next.week)}>{locale === "de" ? "Woche ansehen" : "View week"}</button></section>}
+      {next && <section className="panel peki-next"><div><div className="eyebrow">{locale === "de" ? "ALS NÄCHSTES" : "UP NEXT"} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {km(next.distanceKm)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{locale === "de" ? "Woche ansehen" : "View week"}</button></section>}
       {warnings.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{c.warnings} <span>{warnings.length}</span></summary>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
       {selected && selectedSummary && <section className="panel peki-week-view">
         <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {km(selected.plannedKm)}</p></div>
-          <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => setSelectedWeekNumber(Math.max(1, selected.number - 1))}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => setSelectedWeekNumber(Math.min(weeks.length, selected.number + 1))}>→</button></div>
+          <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}>→</button></div>
         </div>
         <p className="peki-week-objective">{selected.objective}</p>
         <div className="peki-week-summary"><strong>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</strong><span>{c.complete} · {km(selectedSummary.completedKm)} / {km(selectedSummary.plannedKm)}</span><small>{c.noCatchup}</small></div>
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dateText(day.date, locale)}</span></div>
-          {!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : day.rest ? <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div> : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>
+          {day.workouts.length === 0 ? (!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div>) : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>
             <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{km(workout.distanceKm)} · {phaseName(selected.phase, locale)}</span></div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
             <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p><p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
