@@ -54,3 +54,8 @@ The versioned peak-load heuristic combines baseline weekly distance, consistency
 The marathon reference scenario (25 km/week, recent longest run 22 km, four run days, football, about 20 weeks) does not automatically assign 45–50 km/week. PEKI reports its calculated estimate and input confidence. Stronger history may support a higher figure for discussion, but no volume is required or guaranteed.
 
 Recovery weeks use an explicit product rule and may not suit every runner. Evidence about exact weekly mileage progressions and injury risk is mixed; PEKI must not label a specific percentage as medically safe. Taper volume is reduced across the final weeks as a coaching heuristic; users follow their own event and clinician guidance where relevant.
+
+
+## Pace prescription limitation
+
+Recent race or benchmark results are currently retained as evidence context only. PEKI does not yet convert those results into individualized pace prescriptions for workouts; this feature is not implemented. Goal pace also remains separate from demonstrated fitness.
