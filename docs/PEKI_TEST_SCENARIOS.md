@@ -74,3 +74,8 @@ Expected checks:
 
 ## Execution reporting
 Each PR must link its CI run. Report tests as passed only when the actual GitHub Action completed successfully. Manual phone acceptance remains separate from automated/browser tests.
+
+
+## Initial cloud test workflow
+
+`.github/workflows/peki-checks.yml` runs the existing Node test suite and production TypeScript/Vite build, then applies the additive PEKI migration to a disposable GitHub Actions PostgreSQL service. Its SQL fixture tests owner-only RLS visibility/update, authenticated RPC validation, transactionally consistent activity linking, and rejection of a cross-user activity association. This test service is ephemeral and is not the production Supabase database. Results remain unverified until the workflow actually completes.

@@ -30,3 +30,6 @@
 ## Verification and documentation
 - Report only checks that actually ran. Distinguish automated CI from real Android/iOS device acceptance.
 - Keep PROJECT_STATUS.md current with merged commits, verified deployment state, automated checks, outstanding manual acceptance, and known limitations.
+
+- PEKI linked workout completion must use the authenticated `peki_complete_linked_workout` RPC; never directly award EXP or insert activity data from the PEKI page.
+- A PEKI run may be linked only to an existing authenticated user's eligible running activity; the database unique constraint prevents reusing it for another workout.

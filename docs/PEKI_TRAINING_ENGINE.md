@@ -108,3 +108,17 @@ The final schema should avoid duplicating activity metrics. A completed workout 
 ## Migration and rollout
 
 All changes are additive. The migration must be inspected and tested in a disposable GitHub Actions Supabase stack before owner approval. Do not apply the migration to production without explicit approval. A later release may ship the UI after the schema is applied; until then, PEKI must present a clear configuration state and must not silently fall back to local mock coaching.
+
+
+## Phase 6.10.2 implementation snapshot
+
+The initial app integration is intentionally additive and does not award EXP.
+
+- A deterministic TypeScript generator creates date-keyed 5 km, 10 km, half-marathon, and marathon plans from event date, recent weekly distance, longest run in the preceding 30 days, experience, available weekdays, optional target time, and football days.
+- Goal pace is calculated only as target seconds divided by event kilometres; it is never presented as current fitness or used for the workout effort prescription. Without a representative current result, workouts use the talk test and RPE cues.
+- The initial engine uses transparent heuristics for a capped gradual volume build, periodic lighter weeks, at most one controlled quality session when the history supports it, long-run caps, and a taper. These are product heuristics, not validated injury-prevention thresholds. The app displays data limitations and warnings.
+- The UI includes private event onboarding, a multiweek schedule, next workout, weekly completion summary, optional self-report reflection, manual linking to an already saved run, and race-day reminders. It does not create a new activity or transaction.
+- Storage is an additive RLS-protected `peki_coach_state` JSON document with prior generated plan snapshots retained in the document. `peki_activity_links` adds database uniqueness for one activity per user and one activity link per workout. A guarded security-definer RPC verifies auth ownership and writes the link and new state in a single transaction.
+- This is the first implementation slice, not a claim that every 6.10 milestone is complete. Repeated-performance fitness reassessment, user-confirmed adjustment proposals, interval matching from splits, race-readiness goal feasibility, comprehensive timezone preference, and full 6.10.5 reports remain to be completed or evaluated before release.
+
+The production migration has not been applied. Do not merge/deploy the client integration until the owner explicitly approves applying the migration and CI checks pass.

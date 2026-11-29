@@ -9,10 +9,10 @@ Updated: 2026-11-29
 - The owner explicitly authorized Phase 6.10 before camera acceptance. Phase 7 and avatar work remain out of scope.
 
 ## Phase 6.10 – PEKI evidence-based adaptive running coach
-- Status: Phase 6.10.1 research and architecture in progress on branch codex/phase-6-10-1-research-architecture.
+- Status: Phase 6.10.1 research/architecture draft PR #17; initial 6.10.2 plan-generation UI and engine are in progress on codex/phase-6-10-2-peki-plan.
 - PEKI will be a deterministic, explainable coach in v1; no paid LLM or external fitness API.
-- Required research and architecture are being written before plan-generation implementation.
-- Production database migration is not applied. A migration needs disposable CI verification and explicit owner approval before production apply.
+- Research and architecture are documented before the initial plan-generation implementation.
+- The additive migration is prepared on the feature branch only; production schema and data have not been changed. It requires disposable CI verification and explicit owner approval before apply.
 - Existing activities and EXP must be reused and preserved. Completing a PEKI workout must not award a second EXP transaction.
 - No Strava, Garmin/Apple/Health Connect integrations, season activation, avatar work, or Phase 7 work.
 
@@ -20,8 +20,8 @@ Updated: 2026-11-29
 - Phase 6.6 GitHub Actions run 45288067416 passed.
 - Phase 6.7 GitHub Actions run 45289252326 passed.
 - These Phase 6 checks do not constitute PEKI tests.
-- PEKI checks and deployment will be reported only after corresponding GitHub Actions/Vercel runs complete.
-- Production migrations require owner approval.
+- PEKI unit/build and disposable PostgreSQL RLS/integration checks are defined in .github/workflows/peki-checks.yml; report only after the run completes.
+- Production migration apply and Vercel production release require owner approval at the deployment gate.
 - Actual device acceptance is separate from automated checks.
 
 ## Phase 6 manual camera acceptance still required
