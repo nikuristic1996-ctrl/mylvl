@@ -223,7 +223,7 @@ export function PekiPage({ session, activities }: Props) {
 
     {(!saved || editing) && <section className="panel peki-box peki-builder">
       <div className="peki-builder-head"><div><div className="eyebrow">{c.load}</div><h2>{c.createTitle}</h2></div><span className="peki-step-chip">{c.step} {step + 1} {c.of} 3</span></div>
-      <div className="peki-step-track" aria-label={c.step + " " + (step + 1) + " " + c.of + " 3"><span style={{ width: ((step + 1) * 100 / 3) + "%" }} /></div>
+      <div className="peki-step-track" aria-label={c.step + " " + (step + 1) + " " + c.of + " 3"}><span style={{ width: ((step + 1) * 100 / 3) + "%" }} /></div>
       <form onSubmit={create}>
         {step === 0 && <div className="peki-step-content"><h3>{c.race}</h3><p>{c.raceIntro}</p><div className="peki-grid">
           <label>{c.eventName}<input required maxLength={100} value={form.eventName} onChange={(event) => setForm({ ...form, eventName: event.target.value })} /></label>
