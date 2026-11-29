@@ -105,23 +105,35 @@ async function stubOnlyUnavailableSeasonEndpoints(context) {
 
 async function waitForMagicLink(baseUrl, mailbox) {
   const inboxUrl = `${baseUrl}/api/v1/mailbox/${encodeURIComponent(mailbox)}`;
+  let diagnostic = "mailbox API has not responded";
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const response = await fetch(inboxUrl);
     if (response.ok) {
       const payload = await response.json();
       const messages = Array.isArray(payload) ? payload : payload.messages ?? [];
+      diagnostic = `mailbox returned ${messages.length} message(s)`;
       for (const message of messages) {
-        const detailResponse = await fetch(`${inboxUrl}/${encodeURIComponent(message.id)}`);
-        if (!detailResponse.ok) continue;
+        const messageId = message.id ?? message.ID;
+        if (!messageId) { diagnostic += "; message had no id"; continue; }
+        const detailResponse = await fetch(`${inboxUrl}/${encodeURIComponent(messageId)}`);
+        if (!detailResponse.ok) { diagnostic += `; message detail HTTP ${detailResponse.status}`; continue; }
         const detail = await detailResponse.json();
-        const text = `${detail.text ?? ""}\n${detail.html ?? ""}`.replaceAll("&amp;", "&");
-        const link = text.match(/https?:\/\/(?:localhost|127\.0\.0\.1):54321\/auth\/v1\/verify[^\s"'<>]*/);
-        if (link) return link[0];
+        const text = `${detail.text ?? ""}\\n${detail.html ?? ""}`
+          .replaceAll("&amp;", "&").replaceAll("&#x3D;", "=").replaceAll("&#61;", "=");
+        const hrefs = [...text.matchAll(/href=["']([^"']+)["']/gi)].map((match) => match[1]);
+        const candidates = [...hrefs, ...text.split(/\\s+/)];
+        for (const candidate of candidates) {
+          const link = candidate.match(/https?:\\/\\/[^\\s"'<>]+\\/auth\\/v1\\/verify[^\\s"'<>]*/);
+          if (link) return link[0];
+        }
+        diagnostic = `message found (subject: ${String(detail.subject ?? message.subject ?? "unknown").slice(0, 80)}) but no local auth verification URL was recognized`;
       }
+    } else {
+      diagnostic = `mailbox API HTTP ${response.status}`;
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  throw new Error(`Timed out waiting for local sign-in email in mailbox ${mailbox}`);
+  throw new Error(`Timed out waiting for local sign-in email in mailbox ${mailbox}: ${diagnostic}`);
 }
 
 async function createAndSavePlan(page, eventName) {
