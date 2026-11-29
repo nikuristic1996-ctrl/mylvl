@@ -3,7 +3,7 @@ import test from "node:test";
 import { adjacentCalendarWeek, generatePekiPlan, normalizePlanCalendar, selectCalendarWeek, weekCalendar, weeklySummary } from "../src/pekiEngine.ts";
 
 const makeWorkout = (id, date, distanceKm, status = "planned", extra = {}) => ({
-  id, date, week: Number(id.match(/w(\d+)/)?.[1] ?? 1), kind: "easy", title: id, distanceKm,
+  id, date, week: Number(id.match(/w(\\d+)/)?.[1] ?? 1), kind: "easy", title: id, distanceKm,
   structure: "easy", effort: "easy", purpose: "training", status, ...extra,
 });
 const legacy = [
@@ -99,7 +99,7 @@ test("partial start, midweek race, completed and linked workout data are preserv
   assert.ok(last.workouts.some((item) => item.kind === "race" && item.date === "2027-04-14"));
   assert.deepEqual(weekCalendar(last).filter((day) => day.boundary === "after").map((day) => day.date), ["2027-04-15", "2027-04-16", "2027-04-17", "2027-04-18"]);
   const linked = normalizePlanCalendar([{ ...legacy[0], workouts: [makeWorkout("done", "2026-12-01", 7, "completed", { linkedActivityId: "existing-run" })] }]);
-  assert.equal(linked[0].workouts[0].linkedActivityId, "existing-run");
+  assert.equal(linked.flatMap((week) => week.workouts).find((item) => item.id === "done")?.linkedActivityId, "existing-run");
 });
 
 test("calendar normalization leaves plan history unchanged", () => {
