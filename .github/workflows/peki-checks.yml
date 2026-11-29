@@ -36,8 +36,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Test the additive PEKI migration on disposable PostgreSQL
+      - name: Test additive PEKI migration, RLS, function security, and payload validation
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-migration-baseline.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261129120000_peki_coach_state.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-migration-assertions.sql
+      - name: Test parallel completion requests
+        run: node tests/fixtures/peki-concurrency.mjs
