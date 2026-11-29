@@ -33,3 +33,10 @@
 
 - PEKI linked workout completion must use the authenticated `peki_complete_linked_workout` RPC; never directly award EXP or insert activity data from the PEKI page.
 - A PEKI run may be linked only to an existing authenticated user's eligible running activity; the database unique constraint prevents reusing it for another workout.
+
+
+## Database privilege verification
+- For every Supabase migration, verify effective table privileges for PUBLIC, anon, authenticated, and relevant inherited roles; RLS policies alone are insufficient.
+- Test SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, and TRIGGER with PostgreSQL privilege functions on a disposable database using production-like Supabase default privileges.
+- Verify function EXECUTE privileges for PUBLIC, anon, authenticated, and service roles with effective privilege checks; inspect SECURITY DEFINER and search_path settings.
+- Include regression assertions for both positive and prohibited table/function privileges in CI.

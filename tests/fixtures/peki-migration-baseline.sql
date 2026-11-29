@@ -12,3 +12,7 @@ create table public.activities(
  activity_type text not null,
  validation_status text not null
 );
+
+-- Match the production-like Supabase default ACL that caused broad direct grants.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  GRANT ALL PRIVILEGES ON TABLES TO authenticated, anon, public;

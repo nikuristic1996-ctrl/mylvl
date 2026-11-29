@@ -1,3 +1,54 @@
+-- Effective ACL tests include privileges inherited from PUBLIC and role memberships.
+do $$
+declare
+  v_table oid;
+  v_privilege text;
+  v_expected boolean;
+  v_actual boolean;
+begin
+  foreach v_table in array array[
+    'public.peki_coach_state'::regclass::oid,
+    'public.peki_activity_links'::regclass::oid
+  ] loop
+    foreach v_privilege in array array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'] loop
+      v_expected := case
+        when v_table = 'public.peki_coach_state'::regclass::oid
+          then v_privilege in ('SELECT','INSERT','UPDATE')
+        else v_privilege = 'SELECT'
+      end;
+      v_actual := has_table_privilege('authenticated', v_table, v_privilege);
+      if v_actual is distinct from v_expected then
+        raise exception 'authenticated effective privilege mismatch: table %, privilege %, expected %, got %',
+          v_table::regclass, v_privilege, v_expected, v_actual;
+      end if;
+      if has_table_privilege('anon', v_table, v_privilege) then
+        raise exception 'anon has unexpected effective privilege: table %, privilege %',
+          v_table::regclass, v_privilege;
+      end if;
+    end loop;
+    if exists (
+      select 1
+      from pg_class c
+      cross join lateral aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+      where c.oid = v_table and a.grantee = 0
+    ) then
+      raise exception 'PUBLIC has a direct table grant on %', v_table::regclass;
+    end if;
+  end loop;
+end $$;
+
+-- Also assert the test models the previously observed production default-ACL issue.
+do $$
+begin
+  if exists (
+    select 1 from pg_auth_members m
+    join pg_roles member_role on member_role.oid = m.member
+    where member_role.rolname in ('anon','authenticated')
+  ) then
+    raise exception 'fixture unexpectedly adds inherited role memberships';
+  end if;
+end $$;
+
 insert into auth.users(id) values
  ('11111111-1111-4111-8111-111111111111'),
  ('22222222-2222-4222-8222-222222222222');

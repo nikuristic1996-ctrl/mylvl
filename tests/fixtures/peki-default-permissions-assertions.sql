@@ -1,0 +1,18 @@
+-- Prove the baseline exercise mimics the production ACL leak before the correction.
+do $$
+begin
+  if not has_table_privilege('authenticated','public.peki_coach_state','TRUNCATE')
+     or not has_table_privilege('authenticated','public.peki_coach_state','REFERENCES')
+     or not has_table_privilege('authenticated','public.peki_coach_state','TRIGGER')
+     or not has_table_privilege('authenticated','public.peki_coach_state','DELETE') then
+    raise exception 'fixture does not reproduce broad authenticated defaults on peki_coach_state';
+  end if;
+  if has_table_privilege('anon','public.peki_coach_state','TRUNCATE')
+     or has_table_privilege('anon','public.peki_coach_state','DELETE') then
+    raise exception 'original migration failed to revoke anon defaults';
+  end if;
+  if not has_table_privilege('authenticated','public.peki_activity_links','SELECT')
+     or has_table_privilege('authenticated','public.peki_activity_links','TRUNCATE') then
+    raise exception 'activity links baseline differs from expected explicit grants';
+  end if;
+end $$;
