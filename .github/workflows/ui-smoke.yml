@@ -26,12 +26,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - uses: supabase/setup-cli@v1
         with:
           version: 2.58.5
       - name: Install app and browser-test dependencies
         run: |
+          npm install --package-lock-only --ignore-scripts
           npm ci
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
