@@ -24,7 +24,7 @@ References:
 - Activity distance is kilometres at the PEKI boundary. Activity data is not duplicated or rewritten.
 - Event and workout dates are calendar dates; audit timestamps remain UTC.
 - Goal pace is target time divided by event distance. It is labeled as arithmetic and never substituted for observed fitness.
-- Optional recent race/test distance and time are stored as an evidence snapshot. The current UI uses observed benchmark pace only as context. It does not invent a training pace or heart-rate zone.
+- Optional recent race/test distance and time are stored as an evidence snapshot. The benchmark pace is shown only as explanatory context; recent results are not yet converted into individualized workout-pace prescriptions. That capability is not implemented. PEKI does not invent a training pace or heart-rate zone.
 
 ## Phase 6.10.3 deterministic workload model
 
