@@ -41,3 +41,13 @@
 ## Verification and documentation
 - Report only checks that actually ran. Distinguish automated CI from real Android/iOS device acceptance.
 - Keep PROJECT_STATUS.md current with merged commits, verified deployment state, automated checks, outstanding manual acceptance, and known limitations.
+
+
+## PEKI Phase 6.10.3 UI and training engine
+- Keep onboarding progressive and mobile-first; use the three user-facing experience levels Beginner, Experienced, and Pro.
+- Do not require a user-entered maximum weekly running distance. Show the generated peak-volume estimate, its input factors and confidence as a heuristic, not a safe limit or performance promise.
+- Preserve existing PEKI JSON state and completed history. Preview and explicitly confirm any replacement plan; never overwrite a saved plan silently.
+- Present one training week at a time with all seven days and derived rest days. Preserve authenticated RPC-only activity linking and never add EXP through PEKI.
+- Keep user-facing copy available in German and English. Store no extra health information beyond user-entered optional recovery/limitation fields.
+- Garmin remains documentation-only until a separate approved milestone with an authorized integration path.
+- Phase 6.10.3 must not add migrations, alter production Supabase, merge to main, trigger production deployment, or start Phase 7.

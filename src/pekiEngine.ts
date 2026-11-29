@@ -1,77 +1,47 @@
-export const PEKI_ENGINE_VERSION = "1.0.0";
+export const PEKI_ENGINE_VERSION = "1.1.0";
 
 export type RaceDistance = 5 | 10 | 21.0975 | 42.195;
-export type TrainingPhase = "base" | "build" | "specific" | "taper";
-export type WorkoutKind = "easy" | "quality" | "long";
+export type TrainingPhase = "base" | "build" | "specific" | "peak" | "taper" | "race";
+export type WorkoutKind = "easy" | "quality" | "long" | "race";
 export type RecoveryStatus = "fresh" | "normal" | "tired" | "very_tired";
 export type PainStatus = "none" | "mild" | "affects_workout";
-export type RunRecord = {
-  id: string;
-  date: string;
-  distanceKm?: number;
-  durationMinutes: number;
-  type: string;
-};
-
+export type ExperienceLevel = "beginner" | "experienced" | "pro";
+export type LegacyExperienceLevel = ExperienceLevel | "new" | "returning";
+export type RunRecord = { id: string; date: string; distanceKm?: number; durationMinutes: number; type: string };
 export type PekiProfile = {
-  eventName: string;
-  eventDate: string;
-  distanceKm: RaceDistance;
-  goalTimeMinutes?: number;
-  currentWeeklyKm: number;
-  recentLongestKm: number;
-  experience: "new" | "returning" | "experienced";
-  trainingDays: number[];
-  footballDays: number[];
+  eventName: string; eventDate: string; distanceKm: RaceDistance; goalTimeMinutes?: number;
+  currentWeeklyKm: number; recentLongestKm: number; experience: LegacyExperienceLevel;
+  trainingDays: number[]; footballDays: number[];
+  recentConsistencyWeeks?: number; performanceDistanceKm?: number; performanceTimeMinutes?: number;
+  longRunDay?: number; otherSportDays?: number[]; recoveryBaseline?: RecoveryStatus; limitationNote?: string;
 };
-
 export type PlannedWorkout = {
-  id: string;
-  date: string;
-  week: number;
-  kind: WorkoutKind;
-  title: string;
-  distanceKm: number;
-  structure: string;
-  effort: string;
-  purpose: string;
-  status: "planned" | "completed" | "missed";
+  id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number;
+  structure: string; effort: string; purpose: string; status: "planned" | "completed" | "missed";
   linkedActivityId?: string;
-  feedback?: {
-    rpe: number;
-    recovery: RecoveryStatus;
-    pain: PainStatus;
-    note?: string;
-    savedAt: string;
-  };
+  feedback?: { rpe: number; recovery: RecoveryStatus; pain: PainStatus; note?: string; savedAt: string };
 };
-export type TrainingWeek = {
-  number: number;
-  startsOn: string;
-  endsOn: string;
-  phase: TrainingPhase;
-  plannedKm: number;
-  objective: string;
-  workouts: PlannedWorkout[];
-};
+export type TrainingWeek = { number: number; startsOn: string; endsOn: string; planStartsOn?: string; planEndsOn?: string; phase: TrainingPhase; plannedKm: number; objective: string; workouts: PlannedWorkout[] };
 export type PekiPlan = {
-  engineVersion: string;
-  createdAt: string;
-  profile: PekiProfile;
-  racePaceSecondsPerKm?: number;
-  weeks: TrainingWeek[];
-  warnings: string[];
+  engineVersion: string; createdAt: string; profile: PekiProfile; racePaceSecondsPerKm?: number;
+  weeks: TrainingWeek[]; warnings: string[];
   adjustments: Array<{ id: string; createdAt: string; reason: string; change: string }>;
+  loadAssessment?: { recentBaselineKm: number; calculatedPeakKm: number; confidence: "limited" | "moderate" | "strong"; explanation: string };
 };
 export type PlanInput = PekiProfile & { today?: string };
-
 const DAY_MS = 86_400_000;
 const DISTANCES: RaceDistance[] = [5, 10, 21.0975, 42.195];
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
-const utcDate = (day: string) => new Date(`${day}T00:00:00.000Z`);
+const utcDate = (day: string) => new Date(day + "T00:00:00.000Z");
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 function assertFiniteRange(name: string, value: number, min: number, max: number) {
-  if (!Number.isFinite(value) || value < min || value > max) throw new Error(`${name} must be between ${min} and ${max}.`);
+  if (!Number.isFinite(value) || value < min || value > max) throw new Error(name + " must be between " + min + " and " + max + ".");
+}
+export function normalizeExperience(value: LegacyExperienceLevel): ExperienceLevel {
+  if (value === "new" || value === "returning" || value === "beginner") return "beginner";
+  if (value === "experienced" || value === "pro") return value;
+  throw new Error("Choose a running experience level.");
 }
 export function goalPaceSecondsPerKm(distanceKm: number, goalTimeMinutes?: number) {
   if (!Number.isFinite(distanceKm) || distanceKm <= 0 || !Number.isFinite(goalTimeMinutes) || (goalTimeMinutes ?? 0) <= 0) return undefined;
@@ -79,20 +49,57 @@ export function goalPaceSecondsPerKm(distanceKm: number, goalTimeMinutes?: numbe
 }
 export function formatPace(seconds?: number) {
   if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return undefined;
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")} min/km`;
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " min/km";
 }
-function phaseFor(index: number, count: number): TrainingPhase {
-  if (index >= count - Math.min(3, Math.max(1, Math.ceil(count * 0.15)))) return "taper";
-  const share = index / count;
-  if (share < 0.3) return "base";
-  if (share < 0.7) return "build";
-  return "specific";
+function phaseFor(index: number, count: number, taperWeeks: number): TrainingPhase {
+  if (index === count - 1) return "race";
+  if (index >= count - taperWeeks) return "taper";
+  const share = index / Math.max(1, count - taperWeeks);
+  if (share < 0.22) return "base";
+  if (share < 0.58) return "build";
+  if (share < 0.82) return "specific";
+  return "peak";
 }
-function localDateAfter(start: Date, days: number) {
-  return new Date(start.getTime() + days * DAY_MS);
+const dateAfter = (date: Date, days: number) => new Date(date.getTime() + days * DAY_MS);
+const mondayStart = (date: Date) => dateAfter(date, -((date.getUTCDay() + 6) % 7));
+
+/** Transparent, versioned planning heuristic. It deliberately uses reported load, consistency, availability, other sport and recovery. */
+export function estimatePeakWeeklyKm(input: PlanInput, activeRunDays?: number) {
+  const baseline = input.currentWeeklyKm > 0 ? input.currentWeeklyKm : Math.max(6, input.recentLongestKm || 6);
+  const today = input.today ?? isoDay(new Date());
+  const daysToEvent = Math.max(0, Math.floor((utcDate(input.eventDate).getTime() - utcDate(today).getTime()) / DAY_MS));
+  const planWeeks = Math.floor(daysToEvent / 7) + 1;
+  const taperWeeks = Math.min(3, Math.max(1, Math.ceil(planWeeks * 0.15)));
+  const buildTime = clamp((planWeeks - taperWeeks - 1) / 12, 0.25, 1);
+  const consistency = input.recentConsistencyWeeks === undefined ? 0.25 : clamp(input.recentConsistencyWeeks / 12, 0, 1);
+  const experienceAdjustment = input.experience === "pro" ? 0.16 : input.experience === "experienced" ? 0.10 : 0.02;
+  const frequencyAdjustment = clamp(((activeRunDays ?? input.trainingDays.length) - 2) * 0.05, 0, 0.12);
+  const recoveryAdjustment = input.recoveryBaseline === "fresh" ? 0.08 : input.recoveryBaseline === "tired" ? -0.08 : input.recoveryBaseline === "very_tired" ? -0.18 : 0;
+  const sportDays = new Set([...(input.footballDays ?? []), ...(input.otherSportDays ?? [])]).size;
+  const additionalSportAdjustment = Math.min(0.18, sportDays * 0.05);
+  const eventDemand = input.distanceKm === 42.195 ? 1 : input.distanceKm === 21.0975 ? 0.72 : input.distanceKm === 10 ? 0.42 : 0.28;
+  const progressionFactor = clamp((0.25 + consistency * 0.5 + experienceAdjustment + frequencyAdjustment + recoveryAdjustment - additionalSportAdjustment) * eventDemand, 0.12, 0.95);
+  return {
+    baselineKm: round1(baseline),
+    peakKm: round1(baseline + baseline * progressionFactor * buildTime),
+    consistency,
+    buildTime,
+    confidence: input.recentConsistencyWeeks === undefined || input.recentConsistencyWeeks < 6 ? "limited" as const : input.recentConsistencyWeeks < 12 ? "moderate" as const : "strong" as const,
+  };
+}
+export function weekCalendar(week: TrainingWeek) {
+  const weekStart = mondayStart(utcDate(week.startsOn));
+  const planStart = utcDate(week.planStartsOn ?? week.startsOn);
+  const planEnd = utcDate(week.planEndsOn ?? week.endsOn);
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = isoDay(dateAfter(weekStart, index));
+    const workouts = week.workouts.filter((workout) => workout.date === date);
+    const boundary = date < isoDay(planStart) ? "before" : date > isoDay(planEnd) ? "after" : undefined;
+    return { date, workouts, rest: workouts.length === 0, inPlan: boundary === undefined, boundary };
+  });
 }
 
-/** Deterministic training plan. All unvalidated cutoffs are product heuristics, never injury guarantees. */
+/** Pure deterministic plan generator. Numeric cutoffs are product heuristics, not injury guarantees. */
 export function generatePekiPlan(input: PlanInput): PekiPlan {
   if (!DISTANCES.includes(input.distanceKm)) throw new Error("Choose a supported race distance.");
   const today = input.today ?? isoDay(new Date());
@@ -106,147 +113,150 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   assertFiniteRange("Recent longest run", input.recentLongestKm, 0, 100);
   if (input.goalTimeMinutes !== undefined) assertFiniteRange("Goal time", input.goalTimeMinutes, 20, 1000);
   if (!input.eventName.trim() || input.eventName.length > 100) throw new Error("Enter an event name (up to 100 characters).");
-  if (!["new", "returning", "experienced"].includes(input.experience)) throw new Error("Choose a running experience level.");
-  const validDays = (values: number[]) => Array.isArray(values) && values.every((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  const experience = normalizeExperience(input.experience);
+  const validDays = (values: number[]) => Array.isArray(values) && values.every((day) => Number.isInteger(day) && day >= 0 && day <= 6);
   if (!validDays(input.trainingDays) || new Set(input.trainingDays).size !== input.trainingDays.length || input.trainingDays.length < 2 || input.trainingDays.length > 6) {
     throw new Error("Choose between two and six different training days.");
   }
-  if (!validDays(input.footballDays)) throw new Error("Choose valid additional-sport days.");
+  if (!validDays(input.footballDays ?? []) || !validDays(input.otherSportDays ?? [])) throw new Error("Choose valid additional-sport days.");
+  if (input.longRunDay !== undefined && (!Number.isInteger(input.longRunDay) || input.longRunDay < 0 || input.longRunDay > 6)) throw new Error("Choose a valid preferred long-run day.");
+  if (input.recentConsistencyWeeks !== undefined) assertFiniteRange("Consistent training weeks", input.recentConsistencyWeeks, 0, 52);
+  if (input.performanceDistanceKm !== undefined) assertFiniteRange("Recent performance distance", input.performanceDistanceKm, 1, 100);
+  if (input.performanceTimeMinutes !== undefined) assertFiniteRange("Recent performance time", input.performanceTimeMinutes, 3, 1000);
+  if ((input.performanceDistanceKm === undefined) !== (input.performanceTimeMinutes === undefined)) throw new Error("Enter both recent performance distance and time, or leave both empty.");
   const trainingDays = [...input.trainingDays].sort((a, b) => a - b);
-  const footballDays = [...new Set(input.footballDays)];
-  const activeDays = trainingDays.filter((day) => !footballDays.includes(day));
+  const footballDays = [...new Set(input.footballDays ?? [])];
+  const otherSportDays = [...new Set(input.otherSportDays ?? [])];
+  const hardSportDays = [...new Set([...footballDays, ...otherSportDays])];
+  const activeDays = trainingDays.filter((day) => !hardSportDays.includes(day));
   if (activeDays.length < 2) throw new Error("Keep at least two training days clear of football or other hard sport.");
-  const count = Math.ceil(daysToEvent / 7);
+  if (input.longRunDay !== undefined && !activeDays.includes(input.longRunDay)) throw new Error("Choose a long-run day that is available for running.");
+  const firstWeekStart = mondayStart(todayDate);
+  const count = Math.floor((eventDate.getTime() - firstWeekStart.getTime()) / DAY_MS / 7) + 1;
   const baseKm = input.currentWeeklyKm > 0 ? input.currentWeeklyKm : Math.max(6, input.recentLongestKm || 6);
   const warnings: string[] = [];
   if (input.currentWeeklyKm < 3 || input.recentLongestKm < 3) warnings.push("Training history is limited. The opening weeks are intentionally conservative; review the plan before following it.");
-  if (input.recentLongestKm > 0 && input.currentWeeklyKm > 0 && input.recentLongestKm > input.currentWeeklyKm * 0.75) {
-    warnings.push("Your reported longest recent run is high relative to weekly volume. The plan caps early long runs and builds gradually; confirm these inputs are accurate.");
-  }
-  if (input.distanceKm >= 21 && count < 12) warnings.push("Preparation time is short for this event distance. PEKI cannot make up for missing preparation; consider a more conservative goal or a later event.");
-  if (input.distanceKm === 42.195 && input.currentWeeklyKm < 25) warnings.push("Current weekly volume is below a typical marathon-specific preparation range. This is a planning caution, not a prediction or medical assessment.");
-  if (input.goalTimeMinutes) warnings.push("Goal pace is arithmetic only and is not used as current fitness or training pace. No finish-time outcome is guaranteed.");
-  if (footballDays.length) warnings.push("Football is treated as additional workload, not converted into running distance. Hard running is kept away from listed football days where possible.");
-
+  if (input.recentLongestKm > 0 && input.currentWeeklyKm > 0 && input.recentLongestKm > input.currentWeeklyKm * 0.75) warnings.push("Your longest recent run is high relative to reported weekly distance. Check both inputs; PEKI does not treat this comparison as a safety verdict.");
+  if (input.distanceKm >= 21 && daysToEvent < 84) warnings.push("Preparation time is short for this event distance. PEKI cannot make up for missing preparation; consider a more conservative goal or a later event.");
+  if (input.distanceKm === 42.195 && baseKm < 25) warnings.push("Reported running volume is low for the event distance. This is a planning caution, not an outcome prediction or medical assessment.");
+  if (input.goalTimeMinutes) warnings.push("Goal pace is arithmetic only. It is not used as current fitness or prescribed training pace, and no finish-time outcome is guaranteed.");
+  if (hardSportDays.length) warnings.push("Football and other demanding sports count as additional workload, not running distance. Keep recovery around them.");
+  if (input.recentConsistencyWeeks === undefined) warnings.push("Recent week-to-week consistency is unknown. The peak-load estimate uses a cautious default until you provide that history.");
+  if (!input.performanceDistanceKm) warnings.push("No recent performance result was supplied. Sessions use effort cues; PEKI does not invent training paces.");
+  if (input.limitationNote?.trim()) warnings.push("You entered a training limitation. Keep the plan flexible and seek qualified advice for persistent or worsening pain; PEKI does not diagnose.");
+  const load = estimatePeakWeeklyKm({ ...input, experience }, activeDays.length);
   const weeks: TrainingWeek[] = [];
-  const firstWeekStart = todayDate;
-  const peak = Math.max(baseKm, input.distanceKm === 42.195 ? 28 : input.distanceKm * 0.75);
   const taperWeeks = Math.min(3, Math.max(1, Math.ceil(count * 0.15)));
-  const peakTarget = Math.min(Math.max(baseKm, peak), baseKm * 1.35);
-  for (let i = 0; i < count; i++) {
-    const starts = localDateAfter(firstWeekStart, i * 7);
-    const ends = localDateAfter(starts, 6);
-    const phase = phaseFor(i, count);
-    const recoveryWeek = i > 0 && (i + 1) % 4 === 0 && phase !== "taper";
-    const weeksLeft = count - i;
-    let targetKm = Math.min(peakTarget, baseKm * (1 + Math.floor(i / 3) * 0.04));
-    if (recoveryWeek) targetKm *= 0.82;
+  const peakIndex = Math.max(0, count - taperWeeks - 1);
+  const dayPreference = input.longRunDay;
+  const order = [...activeDays].sort((a, b) => {
+    if (dayPreference !== undefined && a === dayPreference) return 1;
+    if (dayPreference !== undefined && b === dayPreference) return -1;
+    const afterSportA = hardSportDays.includes((a + 6) % 7) ? 1 : 0;
+    const afterSportB = hardSportDays.includes((b + 6) % 7) ? 1 : 0;
+    return afterSportA - afterSportB || a - b;
+  });
+  const runCount = Math.min(order.length, baseKm >= 12 ? 4 : 3);
+  const chosen = order.slice(0, runCount);
+  if (dayPreference !== undefined && !chosen.includes(dayPreference)) chosen[chosen.length - 1] = dayPreference;
+  const scheduledDays = [...new Set(chosen)].sort((a, b) => a - b);
+  const canQuality = scheduledDays.length >= 3 && experience !== "beginner" && baseKm >= 15 && count >= 8 && load.confidence !== "limited";
+  const taperFactors = taperWeeks === 3 ? [0.78, 0.62, 0.5] : taperWeeks === 2 ? [0.68, 0.5] : [0.5];
+  for (let index = 0; index < count; index++) {
+    const starts = dateAfter(firstWeekStart, index * 7);
+    const ends = dateAfter(starts, 6);
+    const phase = phaseFor(index, count, taperWeeks);
+    const recoveryWeek = index > 0 && (index + 1) % 4 === 0 && phase !== "taper" && phase !== "race";
+    const progression = clamp(index / Math.max(1, peakIndex), 0, 1);
+    let targetKm = load.baselineKm + (load.peakKm - load.baselineKm) * progression;
+    if (recoveryWeek) targetKm *= 0.84;
     if (phase === "taper") {
-      const taperPosition = taperWeeks - weeksLeft;
-      const taperFactors = taperWeeks === 3 ? [0.8, 0.6, 0.45] : taperWeeks === 2 ? [0.68, 0.45] : [0.45];
-      targetKm = peakTarget * taperFactors[Math.max(0, Math.min(taperFactors.length - 1, taperPosition))];
+      const position = index - (count - taperWeeks);
+      targetKm = load.peakKm * taperFactors[clamp(position, 0, taperFactors.length - 1)];
     }
-    targetKm = Math.max(Math.min(baseKm, 6), targetKm);
-    const daysWanted = Math.min(activeDays.length, input.currentWeeklyKm >= 12 ? 4 : 3);
-    const chosenDays = activeDays.slice(0, daysWanted);
-    if (chosenDays.length < 2) continue;
-    const canQuality = chosenDays.length >= 3 && input.experience !== "new" && input.currentWeeklyKm >= 15 && count >= 8 && phase !== "taper" && !recoveryWeek;
-    const longShare = chosenDays.length === 2 ? 0.48 : 0.4;
-    const longCap = input.recentLongestKm > 0
-      ? Math.min(input.recentLongestKm + Math.floor(i / 2) * 1, targetKm * 0.72)
-      : targetKm * 0.45;
-    const longKm = round1(Math.max(2, Math.min(targetKm * longShare, longCap)));
-    const qualityKm = canQuality ? round1(targetKm * 0.2) : 0;
-    const easySlots = chosenDays.length - 1 - (canQuality ? 1 : 0);
-    const easyKm = round1(Math.max(2, (targetKm - longKm - qualityKm) / Math.max(1, easySlots)));
-    const dayCandidates = chosenDays.filter((day) => !footballDays.includes(day));
-    const assignedDays = dayCandidates.slice(0, Math.min(chosenDays.length, dayCandidates.length));
-    const workoutKinds: WorkoutKind[] = assignedDays.map((_, n) =>
-      n === assignedDays.length - 1 ? "long" : canQuality && n === 1 ? "quality" : "easy",
-    );
+    const isRaceWeek = phase === "race";
     const workouts: PlannedWorkout[] = [];
-    for (let n = 0; n < assignedDays.length; n++) {
-      const offset = (assignedDays[n] - starts.getUTCDay() + 7) % 7;
-      const date = localDateAfter(starts, offset);
-      if (date.getTime() < todayDate.getTime() || date.getTime() > eventDate.getTime()) continue;
-      const kind = workoutKinds[n];
-      const id = `w${i + 1}-${isoDay(date)}-${kind}`;
-      const distance = kind === "long" ? longKm : kind === "quality" ? qualityKm : easyKm;
-      const title = kind === "long" ? "Long easy run" : kind === "quality" ? "Controlled quality session" : "Easy run";
-      const effort = kind === "quality" ? "Comfortably hard, RPE 6–7; finish with control" : "Easy, conversational effort, RPE 3–4";
-      const purpose = kind === "long" ? "Build endurance while keeping the effort relaxed." : kind === "quality" ? "Practice sustained controlled effort; this is not an all-out test." : "Develop consistency and aerobic running with room to recover.";
-      const structure = kind === "quality" ? "10–15 min easy warm-up · 3 × 5 min controlled effort with 3 min easy recovery · 10 min cool-down. Keep the whole session comfortable." : kind === "long" ? "Continuous relaxed running. Slow down or shorten the session if effort rises unusually." : "Continuous relaxed running. Use the talk test; pace targets are omitted unless current fitness data supports them.";
-      workouts.push({ id, date: isoDay(date), week: i + 1, kind, title, distanceKm: distance, structure, effort, purpose, status: "planned" });
+    if (isRaceWeek) {
+      workouts.push({ id: "w" + (index + 1) + "-" + input.eventDate + "-race", date: input.eventDate, week: index + 1, kind: "race",
+        title: input.eventName + " · Race day", distanceKm: input.distanceKm,
+        structure: "Follow the event's own safety, pacing and fueling guidance. Start controlled; no result is guaranteed.",
+        effort: "User-paced event effort; the plan does not prescribe goal pace as current fitness.",
+        purpose: "Event day. The race distance is included in this week's total.", status: "planned" });
+    } else {
+      const orderedDays = [...scheduledDays].sort((a, b) => Number(a === dayPreference) - Number(b === dayPreference));
+      const longDay = dayPreference ?? orderedDays[orderedDays.length - 1];
+      const qualityDay = canQuality ? orderedDays.find((day) => day !== longDay && !hardSportDays.includes((day + 1) % 7)) : undefined;
+      const longShare = experience === "beginner" ? 0.34 : experience === "pro" ? 0.42 : 0.38;
+      const longKm = round1(Math.min(targetKm * 0.52, Math.max(targetKm * longShare, Math.min(input.recentLongestKm || targetKm * longShare, targetKm * 0.52))));
+      const qualityKm = qualityDay === undefined ? 0 : round1(targetKm * 0.2);
+      const easyDays = orderedDays.filter((day) => day !== longDay && day !== qualityDay);
+      const easyKm = round1(Math.max(2, (targetKm - longKm - qualityKm) / Math.max(1, easyDays.length)));
+      for (const day of orderedDays) {
+        const offset = (day - starts.getUTCDay() + 7) % 7;
+        const date = dateAfter(starts, offset);
+        if (date.getTime() < todayDate.getTime() || date.getTime() > eventDate.getTime()) continue;
+        const isLong = day === longDay, isQuality = day === qualityDay;
+        const kind: WorkoutKind = isLong ? "long" : isQuality ? "quality" : "easy";
+        const distanceKm = isLong ? longKm : isQuality ? qualityKm : easyKm;
+        const title = kind === "long" ? "Long easy run" : kind === "quality" ? "Controlled quality session" : "Easy run";
+        const effort = kind === "quality" ? "Controlled, RPE 6–7; finish with control" : "Easy, conversational effort, RPE 3–4";
+        const purpose = kind === "long" ? "Build endurance while keeping the effort relaxed; shorten it if recovery is poor." : kind === "quality" ? "Practice controlled sustained effort; this is not an all-out test." : "Build repeatable easy training and leave room to recover.";
+        const structure = kind === "quality" ? "10–15 min easy warm-up · 3 × 5 min controlled effort with 3 min easy recovery · 10 min cool-down. Keep the whole session comfortable." : kind === "long" ? "Continuous relaxed running. Fuel and hydrate appropriately for your duration; slow down or shorten if effort rises unusually." : "Continuous relaxed running. Use the talk test; pace targets are omitted unless current fitness data supports them.";
+        workouts.push({ id: "w" + (index + 1) + "-" + isoDay(date) + "-" + kind, date: isoDay(date), week: index + 1, kind, title, distanceKm, structure, effort, purpose, status: "planned" });
+      }
     }
     const actualPlanKm = round1(workouts.reduce((sum, workout) => sum + workout.distanceKm, 0));
-    weeks.push({
-      number: i + 1,
-      startsOn: isoDay(starts),
-      endsOn: isoDay(ends),
-      phase,
-      plannedKm: actualPlanKm,
-      objective: recoveryWeek ? "Absorb recent training and arrive fresher; do not add missed sessions." : phase === "taper" ? "Reduce workload and keep familiar movement; no last-minute fitness cramming." : phase === "base" ? "Establish repeatable easy training and protect recovery." : phase === "specific" ? "Practice sustainable event preparation without increasing every session." : "Build gradually from your established routine.",
-      workouts,
-    });
+    const objective = isRaceWeek ? "Race week. Keep the remaining schedule light and follow the event's guidance."
+      : recoveryWeek ? "Recovery week. Absorb training and do not add missed sessions."
+      : phase === "taper" ? "Taper. Reduce volume while keeping familiar easy movement; do not cram missed training."
+      : phase === "base" ? "Foundation. Establish repeatable easy running and recovery."
+      : phase === "peak" ? "Peak preparation. Hold the load that your recent training supports; no extra sessions are required."
+      : phase === "specific" ? "Event-specific preparation. Practise sustainable effort without forcing target pace."
+      : "Development. Build from the reported routine and review recovery each week.";
+    weeks.push({ number: index + 1, startsOn: isoDay(starts), endsOn: isoDay(ends), planStartsOn: index === 0 ? today : isoDay(starts), planEndsOn: index === count - 1 ? input.eventDate : isoDay(ends), phase, plannedKm: actualPlanKm, objective, workouts });
   }
-  const workoutCount = weeks.reduce((sum, week) => sum + week.workouts.length, 0);
-  if (workoutCount < 2) throw new Error("The selected schedule leaves too few future workouts. Choose different training days or a later event.");
+  if (weeks.reduce((sum, week) => sum + week.workouts.length, 0) < 2) throw new Error("The selected schedule leaves too few future workouts. Choose different training days or a later event.");
   const profile: PekiProfile = {
-    eventName: input.eventName, eventDate: input.eventDate, distanceKm: input.distanceKm,
-    goalTimeMinutes: input.goalTimeMinutes, currentWeeklyKm: input.currentWeeklyKm,
-    recentLongestKm: input.recentLongestKm, experience: input.experience,
-    trainingDays, footballDays,
+    eventName: input.eventName, eventDate: input.eventDate, distanceKm: input.distanceKm, goalTimeMinutes: input.goalTimeMinutes,
+    currentWeeklyKm: input.currentWeeklyKm, recentLongestKm: input.recentLongestKm, experience, trainingDays, footballDays,
+    recentConsistencyWeeks: input.recentConsistencyWeeks, performanceDistanceKm: input.performanceDistanceKm, performanceTimeMinutes: input.performanceTimeMinutes,
+    longRunDay: input.longRunDay, otherSportDays, recoveryBaseline: input.recoveryBaseline, limitationNote: input.limitationNote,
   };
+  const performancePace = input.performanceDistanceKm && input.performanceTimeMinutes ? input.performanceTimeMinutes / input.performanceDistanceKm : undefined;
+  const consistencyLabel = input.recentConsistencyWeeks === undefined ? "unknown" : input.recentConsistencyWeeks + " weeks reported";
   return {
-    engineVersion: PEKI_ENGINE_VERSION,
-    createdAt: new Date().toISOString(),
-    profile,
-    racePaceSecondsPerKm: goalPaceSecondsPerKm(input.distanceKm, input.goalTimeMinutes),
-    weeks,
-    warnings,
-    adjustments: [],
+    engineVersion: PEKI_ENGINE_VERSION, createdAt: new Date().toISOString(), profile,
+    racePaceSecondsPerKm: goalPaceSecondsPerKm(input.distanceKm, input.goalTimeMinutes), weeks, warnings, adjustments: [],
+    loadAssessment: {
+      recentBaselineKm: load.baselineKm, calculatedPeakKm: load.peakKm, confidence: load.confidence,
+      explanation: "Peak volume is estimated from " + load.baselineKm + " km/week baseline, " + consistencyLabel + ", " + scheduledDays.length + " available run days, " + hardSportDays.length + " hard-sport day(s), recovery context and preparation time. " +
+        (performancePace ? "A " + input.performanceDistanceKm + " km result at " + formatPace(Math.round(performancePace * 60)) + " is recorded as demonstrated pace, not an automatic training-zone prescription." : "No recent performance benchmark is available, so workouts use effort cues. This is a versioned coaching heuristic, not a validated safety limit."),
+    },
   };
 }
 
-export function coachAfterWorkout(args: {
-  planned: PlannedWorkout;
-  activity?: RunRecord;
-  missed?: boolean;
-  rpe?: number;
-  recovery?: RecoveryStatus;
-  pain?: PainStatus;
-}): { message: string; action: "keep_plan" | "reduce_upcoming" | "stop_and_review"; reductionPercent?: number } {
-  if (args.pain === "affects_workout") {
-    return { message: "Du hast Schmerzen angegeben, die das Training beeinflussen. Pausiere die automatische Steigerung und lasse anhaltende oder zunehmende Beschwerden fachlich beurteilen. PEKI stellt keine Diagnose.", action: "stop_and_review" };
-  }
-  if (args.recovery === "very_tired" || (args.rpe !== undefined && args.rpe >= 9)) {
-    return { message: "Die Einheit war außergewöhnlich belastend. Nimm dir Erholung; die nächste intensive Einheit sollte vorerst durch einen lockeren Lauf oder Ruhetag ersetzt werden.", action: "reduce_upcoming", reductionPercent: 20 };
-  }
-  if (args.missed) {
-    return { message: "Ein verpasster Lauf wird nicht nachgeholt oder auf den nächsten Tag gestapelt. Der übrige Plan bleibt vorerst unverändert.", action: "keep_plan" };
-  }
-  if (args.activity && args.planned.distanceKm > 0 && args.activity.distanceKm && args.activity.distanceKm > args.planned.distanceKm * 1.25) {
-    return { message: "Der Lauf war deutlich länger als geplant. Halte den nächsten Lauf locker und erhöhe den Umfang nicht auf Basis dieser einzelnen Einheit.", action: "reduce_upcoming", reductionPercent: 15 };
-  }
-  if (args.planned.kind === "easy" && args.activity && args.rpe !== undefined && args.rpe <= 5) {
-    return { message: "Gut erledigt. Auch wenn der Lauf schneller war, bleibt der lockere Zweck wichtig; PEKI ändert Trainingsbereiche nicht nach einer einzelnen Einheit.", action: "keep_plan" };
-  }
+export function coachAfterWorkout(args: { planned: PlannedWorkout; activity?: RunRecord; missed?: boolean; rpe?: number; recovery?: RecoveryStatus; pain?: PainStatus }): { message: string; action: "keep_plan" | "reduce_upcoming" | "stop_and_review"; reductionPercent?: number } {
+  if (args.pain === "affects_workout") return { message: "Du hast Schmerzen angegeben, die das Training beeinflussen. Pausiere die automatische Steigerung und lasse anhaltende oder zunehmende Beschwerden fachlich beurteilen. PEKI stellt keine Diagnose.", action: "stop_and_review" };
+  if (args.recovery === "very_tired" || (args.rpe !== undefined && args.rpe >= 9)) return { message: "Die Einheit war außergewöhnlich belastend. Nimm dir Erholung; die nächste intensive Einheit sollte vorerst durch einen lockeren Lauf oder Ruhetag ersetzt werden.", action: "reduce_upcoming", reductionPercent: 20 };
+  if (args.missed) return { message: "Ein verpasster Lauf wird nicht nachgeholt oder auf den nächsten Tag gestapelt. Der übrige Plan bleibt vorerst unverändert.", action: "keep_plan" };
+  if (args.activity && args.planned.distanceKm > 0 && args.activity.distanceKm && args.activity.distanceKm > args.planned.distanceKm * 1.25) return { message: "Der Lauf war deutlich länger als geplant. Halte den nächsten Lauf locker und erhöhe den Umfang nicht auf Basis dieser einzelnen Einheit.", action: "reduce_upcoming", reductionPercent: 15 };
+  if (args.planned.kind === "easy" && args.activity && args.rpe !== undefined && args.rpe <= 5) return { message: "Gut erledigt. Auch wenn der Lauf schneller war, bleibt der lockere Zweck wichtig; PEKI ändert Trainingsbereiche nicht nach einer einzelnen Einheit.", action: "keep_plan" };
   return { message: "Einheit erfasst. PEKI hält den Plan stabil, bis mehrere aussagekräftige Einheiten und Erholungsrückmeldungen eine Anpassung rechtfertigen.", action: "keep_plan" };
 }
-
 export function weeklySummary(week: TrainingWeek, allWorkouts: PlannedWorkout[]) {
   const workouts = allWorkouts.filter((item) => item.week === week.number);
   const plannedKm = round1(workouts.reduce((sum, item) => sum + item.distanceKm, 0));
   const completedKm = round1(workouts.filter((item) => item.status === "completed").reduce((sum, item) => sum + item.distanceKm, 0));
   return { plannedSessions: workouts.length, completedSessions: workouts.filter((item) => item.status === "completed").length, plannedKm, completedKm, recoveryMessage: completedKm < plannedKm ? "Kein Nachholen nötig — Erholung ist Teil des Plans." : "Plan wie vorgesehen fortsetzen." };
 }
-
 export function raceReadiness(plan: PekiPlan, recentRuns: RunRecord[], today = new Date()) {
   const since = today.getTime() - 42 * DAY_MS;
   const usable = recentRuns.filter((run) => run.type.toLowerCase() === "running" && Number.isFinite(run.durationMinutes) && new Date(run.date).getTime() >= since);
   if (usable.length < 3) return { category: "Noch nicht genug Daten", detail: "PEKI braucht mehrere aktuelle Läufe, bevor es deine Vorbereitung einordnet." };
   const currentWeek = plan.weeks.find((week) => week.startsOn <= isoDay(today) && week.endsOn >= isoDay(today));
+  if (currentWeek?.phase === "race") return { category: "Renntag", detail: "Heute ist das Event. Folge den Hinweisen des Veranstalters und bewerte das Ergebnis anschließend in deinem Kontext." };
   if (currentWeek?.phase === "taper") return { category: "Taper", detail: "Die Vorbereitung geht in die Entlastung. Keine ausgefallenen Einheiten nachholen." };
   if (currentWeek?.phase === "specific") return { category: "Event-spezifische Vorbereitung", detail: "Die geplanten längeren und kontrollierten Einheiten bereiten dich schrittweise auf das Event vor." };
+  if (currentWeek?.phase === "peak") return { category: "Spitzenphase", detail: "Halte dich an den berechneten Umfang und deine Erholung; zusätzliche Belastung ist nicht erforderlich." };
   return { category: "Grundlage aufbauen", detail: "Konstanz und Erholung haben Vorrang. Eine Zielzeit lässt sich aus den vorliegenden Daten nicht sicher vorhersagen." };
 }

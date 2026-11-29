@@ -106,7 +106,7 @@ insert into public.activities(id,user_id,activity_type,validation_status) values
  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','11111111-1111-4111-8111-111111111111','Cycling','user_confirmed'),
  ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','11111111-1111-4111-8111-111111111111','Running','rejected');
 insert into public.peki_coach_state(user_id,state) values
- ('11111111-1111-4111-8111-111111111111','{"schemaVersion":1,"plan":{"profile":{"eventName":"Keep this exact value"},"weeks":[{"number":1,"objective":"Keep this objective","workouts":[{"id":"w1","status":"planned","title":"Preserve this title","distanceKm":7.5},{"id":"w-unused","status":"planned","title":"Untouched workout"}]}],"adjustments":[{"reason":"preserve"}]}}'),
+ ('11111111-1111-4111-8111-111111111111','{"schemaVersion":1,"plan":{"profile":{"eventName":"Keep this exact value"},"weeks":[{"number":1,"objective":"Keep this objective","workouts":[{"id":"w1","status":"planned","title":"Preserve this title","distanceKm":7.5},{"id":"w-unused","status":"planned","title":"Untouched workout"}]}],"adjustments":[{"reason":"preserve"}]},"history":[{"engineVersion":"legacy","profile":{},"weeks":[],"adjustments":[]}] }'),
  ('22222222-2222-4222-8222-222222222222','{"schemaVersion":1,"plan":{"weeks":[{"workouts":[{"id":"w2","status":"planned"}]}]}}');
 
 set role authenticated;
@@ -170,19 +170,48 @@ begin
  if (select state #>> '{plan,profile,eventName}' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') <> 'Keep this exact value' then raise exception 'rejected payload changed unrelated plan state'; end if;
 end $$;
 
-select public.peki_complete_linked_workout(
- 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w1',
- '{"rpe":6,"recovery":"normal","pain":"none"}'::jsonb
-);
-do $$
+do $peki$
+declare
+ v_response jsonb;
+ v_history jsonb;
 begin
- if (select count(*) from public.peki_activity_links) <> 1 then raise exception 'activity link missing'; end if;
+ select state->'history' into v_history from public.peki_coach_state
+  where user_id='11111111-1111-4111-8111-111111111111';
+ v_response := public.peki_complete_linked_workout(
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w1',
+  '{"rpe":6,"recovery":"normal","pain":"none"}'::jsonb
+ );
+ if v_response->>'schemaVersion' <> '1' or jsonb_typeof(v_response->'plan') <> 'object'
+    or jsonb_typeof(v_response->'history') <> 'array' then
+   raise exception 'RPC did not return the complete schemaVersion/plan/history state document';
+ end if;
+ if v_response->'history' is distinct from v_history then raise exception 'RPC response did not preserve plan history'; end if;
+ if v_response #>> '{plan,weeks,0,workouts,0,status}' <> 'completed'
+    or v_response #>> '{plan,weeks,0,workouts,0,linkedActivityId}' <> 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' then
+   raise exception 'RPC response did not contain server-authoritative completion';
+ end if;
+ if (select count(*) from public.peki_activity_links) <> 1 then raise exception 'activity link missing or duplicated'; end if;
  if not exists(select 1 from public.peki_coach_state s,jsonb_array_elements(s.state #> '{plan,weeks}') w,jsonb_array_elements(w.value->'workouts') x where s.user_id='11111111-1111-4111-8111-111111111111' and x.value->>'id'='w1' and x.value->>'status'='completed' and x.value->>'linkedActivityId'='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') then raise exception 'server completion update missing'; end if;
  if (select state #>> '{plan,profile,eventName}' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') <> 'Keep this exact value' then raise exception 'unrelated profile field was changed'; end if;
  if (select state #>> '{plan,weeks,0,workouts,0,title}' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') <> 'Preserve this title' then raise exception 'workout metadata was changed'; end if;
  if (select state #>> '{plan,weeks,0,workouts,1,status}' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') <> 'planned' then raise exception 'unselected workout changed'; end if;
  if (select state #>> '{plan,adjustments,0,reason}' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') <> 'preserve' then raise exception 'adjustment history changed'; end if;
-end $$;
+ if (select state->'history' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') is distinct from v_history then raise exception 'stored history changed'; end if;
+ if v_response->'plan' is distinct from (select state->'plan' from public.peki_coach_state where user_id='11111111-1111-4111-8111-111111111111') then raise exception 'RPC response does not match persisted server state'; end if;
+ begin
+  perform public.peki_complete_linked_workout(
+   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w1',
+   '{"rpe":6,"recovery":"normal","pain":"none"}'::jsonb
+  );
+  raise exception 'duplicate workout/activity link unexpectedly accepted';
+ exception when check_violation or unique_violation then null;
+ end;
+ if (select count(*) from public.peki_activity_links) <> 1 then raise exception 'duplicate submission created an extra activity link'; end if;
+ if position('award_activity' in lower(pg_get_functiondef('public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure))) > 0
+    or position('exp_transactions' in lower(pg_get_functiondef('public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure))) > 0 then
+   raise exception 'PEKI completion RPC must not trigger EXP awards';
+ end if;
+end $peki$;
 
 -- Cross-user reads stay isolated after a link exists; the second user's run is used by
 -- the separate parallel-request test. No PEKI path accesses EXP/progression tables.
