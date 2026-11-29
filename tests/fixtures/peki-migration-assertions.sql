@@ -30,7 +30,7 @@ begin
 end $$;
 
 -- Invalid, overbroad payloads must be rejected before touching state or links.
-do $
+do $$
 begin
  begin
   perform public.peki_complete_linked_workout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w1',null);

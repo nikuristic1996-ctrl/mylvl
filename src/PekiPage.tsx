@@ -13,12 +13,12 @@ const localDay=()=>{const parts=new Intl.DateTimeFormat("en-CA",{year:"numeric",
 
 export function PekiPage({session,activities}:Props){
  const uid=session?.user.id;
- const [saved,setSaved]=useState<Saved|null>(null); const [editing,setEditing]=useState(false); const [form,setForm]=useState<PekiProfile>(blank);
+ const [saved,setSaved]=useState<Saved|null>(null); const [loadedFor,setLoadedFor]=useState<string|null>(null); const [editing,setEditing]=useState(false); const [form,setForm]=useState<PekiProfile>(blank);
  const [loading,setLoading]=useState(Boolean(uid)); const [saving,setSaving]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
  const [activeWorkout,setActiveWorkout]=useState(""); const [activityId,setActivityId]=useState(""); const [rpe,setRpe]=useState(5);
  const [recovery,setRecovery]=useState<RecoveryStatus>("normal"); const [pain,setPain]=useState<PainStatus>("none");
- useEffect(()=>{if(!uid||!supabase){setLoading(false);return}let live=true;setLoading(true);
-  void (async()=>{try{const {data,error:e}=await supabase.from("peki_coach_state").select("state").eq("user_id",uid).maybeSingle();if(!live)return;if(e)throw e;const row=data?.state as Saved|undefined;if(row?.schemaVersion===1&&row.plan){setSaved({...row,history:row.history??[]});setForm(row.plan.profile)}setLoading(false)}catch(e){if(!live)return;setError(e instanceof Error?e.message:"PEKI konnte nicht geladen werden.");setLoading(false)}})();
+ useEffect(()=>{if(!uid||!supabase){setLoading(false);setLoadedFor(null);setSaved(null);return}let live=true;setLoading(true);setLoadedFor(null);setSaved(null);setError("");
+  void (async()=>{try{const {data,error:e}=await supabase.from("peki_coach_state").select("state").eq("user_id",uid).maybeSingle();if(!live)return;if(e)throw e;const row=data?.state as Saved|undefined;if(row?.schemaVersion===1&&row.plan){setSaved({...row,history:row.history??[]});setForm(row.plan.profile)}setLoadedFor(uid);setLoading(false)}catch(e){if(!live)return;setError(e instanceof Error?e.message:"PEKI konnte nicht geladen werden.");setLoadedFor(uid);setLoading(false)}})();
   return()=>{live=false}
  },[uid]);
  async function persist(next:Saved){if(!uid||!supabase)throw Error("Bitte anmelden.");setSaving(true);setError("");
@@ -42,7 +42,7 @@ export function PekiPage({session,activities}:Props){
  }
  async function markMissed(workout:PlannedWorkout){if(!saved)return;const stamp=new Date().toISOString();const msg=coachAfterWorkout({planned:workout,missed:true}).message;const plan={...saved.plan,weeks:weeks.map(w=>({...w,workouts:w.workouts.map(x=>x.id===workout.id?{...x,status:"missed" as const}:x)})),adjustments:[...saved.plan.adjustments,{id:crypto.randomUUID(),createdAt:stamp,reason:"missed",change:msg}]};try{await persist({schemaVersion:1,plan})}catch{/* error shown above */}}
  if(!session)return <section className="panel peki-box"><h1>PEKI</h1><p>Melde dich an, damit dein Trainingsplan privat gespeichert wird.</p></section>;
- if(loading)return <section className="panel peki-box" role="status">PEKI wird geladen…</section>;
+ if(loading||loadedFor!==uid)return <section className="panel peki-box" role="status">PEKI wird geladen…</section>;
  const readiness=saved?raceReadiness(saved.plan,runs.map(a=>({id:a.id,date:a.date,distanceKm:a.distance,durationMinutes:a.duration,type:a.type}))):null;
  return <div className="peki-page">
   <header className="page-heading"><div><div className="eyebrow">PERSONAL RUNNING COACH · RULE-BASED V1</div><h1>Trainiere mit Plan.</h1><p>Erklärbare Trainingshilfe auf Basis deiner aktuellen Laufgewohnheiten.</p></div></header>
