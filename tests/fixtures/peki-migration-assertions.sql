@@ -79,7 +79,7 @@ end $$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 do $$
 begin
- if (select count(*) from public.peki_activity_links) <> 0 then raise exception 'RLS exposed another user's linked activity'; end if;
+ if (select count(*) from public.peki_activity_links) <> 0 then raise exception 'RLS exposed another user''s linked activity'; end if;
  begin
   perform public.peki_complete_linked_workout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w2',
    '{"rpe":5,"recovery":"normal","pain":"none"}'::jsonb);
