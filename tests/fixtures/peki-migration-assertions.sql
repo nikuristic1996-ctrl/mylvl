@@ -30,8 +30,19 @@ begin
 end $$;
 
 -- Invalid, overbroad payloads must be rejected before touching state or links.
-do $$
+do $
 begin
+ begin
+  perform public.peki_complete_linked_workout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w1',null);
+  raise exception 'null feedback unexpectedly accepted';
+ exception when invalid_parameter_value then null;
+ end;
+ begin
+  perform public.peki_complete_linked_workout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w1',
+   '{"rpe":5,"recovery":null,"pain":"none"}'::jsonb);
+  raise exception 'null enum feedback unexpectedly accepted';
+ exception when invalid_parameter_value then null;
+ end;
  begin
   perform public.peki_complete_linked_workout('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','w1',
    '{"rpe":5,"recovery":"normal","pain":"none","plan":{"profile":{"eventName":"attacker"}}}'::jsonb);

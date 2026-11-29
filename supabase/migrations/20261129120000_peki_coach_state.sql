@@ -90,13 +90,118 @@ begin
   if p_activity_id is null or coalesce(length(p_workout_id), 0) < 1 or length(p_workout_id) > 180 then
     raise exception 'invalid activity or workout id' using errcode = '22023';
   end if;
-  if jsonb_typeof(p_feedback) <> 'object'
-     or not (p_feedback ?& array['rpe','recovery','pain'])
-     or (p_feedback - array['rpe','recovery','pain']::text[]) <> '{}'::jsonb
-     or jsonb_typeof(p_feedback->'rpe') <> 'number'
-     or (p_feedback->>'rpe') !~ '^(10|[1-9])$'
-     or p_feedback->>'recovery' not in ('fresh','normal','tired','very_tired')
-     or p_feedback->>'pain' not in ('none','mild','affects_workout') then
+  if p_feedback is null
+     or jsonb_typeof(p_feedback) is distinct from 'object'
+     or not coalesce(p_feedback ?& array['rpe','recovery','pain'], false)
+     or (p_feedback - array['rpe','recovery','pain']::text[]) is distinct from '{}'::jsonb
+     or jsonb_typeof(p_feedback->'rpe') is distinct from 'number'
+     or coalesce(p_feedback->>'rpe','') !~ '^(10|[1-9])
+    raise exception 'feedback contains unsupported or invalid fields' using errcode = '22023';
+  end if;
+  v_recovery := p_feedback->>'recovery';
+  v_pain := p_feedback->>'pain';
+
+  -- Lock in a consistent order (activity, then the per-user plan) so concurrent
+  -- submissions serialize before eligibility checks and link insertion.
+  select a.id into v_locked_activity
+    from public.activities as a
+   where a.id = p_activity_id
+     and a.user_id = v_user_id
+     and lower(a.activity_type) = 'running'
+     and a.validation_status not in ('rejected','demo')
+   for update;
+  if not found then
+    raise exception 'activity is not an eligible run belonging to this user' using errcode = '42501';
+  end if;
+
+  select s.state into v_state
+    from public.peki_coach_state as s
+   where s.user_id = v_user_id
+   for update;
+  if not found then
+    raise exception 'PEKI plan not found for this user' using errcode = 'P0002';
+  end if;
+
+  v_weeks := case
+    when jsonb_typeof(v_state #> '{plan,weeks}') = 'array' then v_state #> '{plan,weeks}'
+    else '[]'::jsonb
+  end;
+  select count(*) into v_matches
+    from jsonb_array_elements(v_weeks) as w(value)
+    cross join lateral jsonb_array_elements(
+      case when jsonb_typeof(w.value->'workouts') = 'array' then w.value->'workouts' else '[]'::jsonb end
+    ) as x(value)
+   where x.value->>'id' = p_workout_id
+     and x.value->>'status' = 'planned';
+  if v_matches <> 1 then
+    raise exception 'workout is missing, ambiguous, or no longer planned' using errcode = '23514';
+  end if;
+
+  if exists (select 1 from public.peki_activity_links l where l.user_id = v_user_id and l.activity_id = p_activity_id)
+     or exists (select 1 from public.peki_activity_links l where l.user_id = v_user_id and l.workout_id = p_workout_id) then
+    raise exception 'activity or workout is already linked' using errcode = '23505';
+  end if;
+
+  v_feedback := jsonb_build_object(
+    'rpe', (p_feedback->>'rpe')::integer,
+    'recovery', v_recovery,
+    'pain', v_pain,
+    'savedAt', clock_timestamp()
+  );
+
+  select jsonb_agg(
+    case
+      when exists (
+        select 1 from jsonb_array_elements(
+          case when jsonb_typeof(w.value->'workouts') = 'array' then w.value->'workouts' else '[]'::jsonb end
+        ) as x(value)
+        where x.value->>'id' = p_workout_id and x.value->>'status' = 'planned'
+      )
+      then jsonb_set(
+        w.value,
+        '{workouts}',
+        (
+          select jsonb_agg(
+            case when x.value->>'id' = p_workout_id and x.value->>'status' = 'planned'
+              then (x.value - 'linkedActivityId' - 'feedback')
+                   || jsonb_build_object(
+                     'status','completed',
+                     'linkedActivityId',p_activity_id::text,
+                     'feedback',v_feedback
+                   )
+              else x.value
+            end
+            order by x.ordinality
+          )
+          from jsonb_array_elements(
+            case when jsonb_typeof(w.value->'workouts') = 'array' then w.value->'workouts' else '[]'::jsonb end
+          ) with ordinality as x(value, ordinality)
+        ),
+        false
+      )
+      else w.value
+    end
+    order by w.ordinality
+  ) into v_new_weeks
+  from jsonb_array_elements(v_weeks) with ordinality as w(value, ordinality);
+
+  v_new_state := jsonb_set(v_state, '{plan,weeks}', coalesce(v_new_weeks, '[]'::jsonb), false);
+
+  insert into public.peki_activity_links(user_id, activity_id, workout_id)
+  values (v_user_id, p_activity_id, p_workout_id);
+  update public.peki_coach_state
+     set state = v_new_state, updated_at = now()
+   where user_id = v_user_id;
+
+  return v_new_state;
+end;
+$$;
+
+revoke all on function public.peki_complete_linked_workout(uuid, text, jsonb) from public, anon;
+grant execute on function public.peki_complete_linked_workout(uuid, text, jsonb) to authenticated;
+
+     or coalesce(p_feedback->>'recovery','') not in ('fresh','normal','tired','very_tired')
+     or coalesce(p_feedback->>'pain','') not in ('none','mild','affects_workout') then
     raise exception 'feedback contains unsupported or invalid fields' using errcode = '22023';
   end if;
   v_recovery := p_feedback->>'recovery';
