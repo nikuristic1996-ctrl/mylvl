@@ -3,8 +3,9 @@ import type { Session } from "@supabase/supabase-js";
 import type { Activity } from "./domain";
 import { supabase } from "./supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
+import { decodePekiState, type SavedPekiState } from "./pekiState";
 
-type Saved = { schemaVersion: 1; plan: PekiPlan; history?: PekiPlan[] };
+type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
@@ -33,6 +34,7 @@ const copy = {
     run: "Start reflection", missed: "Mark missed", linked: "Linked to an existing run · no extra EXP.", remaining: "YOUR PLAN", warnings: "Review notes", raceDay: "Race day", raceReminder: "Follow the event organizer's safety guidance. PEKI cannot promise a finish time.",
     history: "previous plan version(s) kept", edit: "Edit event / preview a replacement", reflect: "Reflect on workout", reflectIntro: "Optionally link a run already saved in MYLVL. This never creates an activity or EXP.", existingRun: "Saved running activity", self: "Self-reported", rpe: "Effort", recoveryLabel: "Recovery", painLabel: "Pain / discomfort", none: "None", mild: "Mild", affects: "Affected the workout", saveFeedback: "Save reflection", close: "Close",
     noData: "Not enough data yet", login: "Sign in to keep your private training plan saved.", loading: "Loading your plan…", createTitle: "Create your training plan", dbError: "PEKI storage is not ready. The owner-approved additive database migration must be applied first.",
+    beforePlan: "Plan starts later", afterEvent: "After the event",
     phase: { base: "Foundation", build: "Build", specific: "Race-specific", peak: "Peak", taper: "Taper", race: "Race week" } as Record<string, string>,
   },
   de: {
@@ -50,6 +52,7 @@ const copy = {
     run: "Rückmeldung", missed: "Als ausgefallen markieren", linked: "Mit vorhandenem Lauf verknüpft · keine zusätzliche EXP.", remaining: "DEIN PLAN", warnings: "Hinweise", raceDay: "Renntag", raceReminder: "Folge den Sicherheitshinweisen des Veranstalters. PEKI verspricht keine Zielzeit.",
     history: "frühere Planversion(en) gespeichert", edit: "Event ändern / Ersatz vorschauen", reflect: "Training reflektieren", reflectIntro: "Optional einen bereits in MYLVL gespeicherten Lauf verknüpfen. Es entstehen keine Aktivität und keine EXP.", existingRun: "Gespeicherter Lauf", self: "Selbst gemeldet", rpe: "Anstrengung", recoveryLabel: "Erholung", painLabel: "Schmerz / Beschwerden", none: "Keine", mild: "Leicht", affects: "Training beeinträchtigt", saveFeedback: "Rückmeldung speichern", close: "Schliessen",
     noData: "Noch zu wenig Daten", login: "Melde dich an, damit dein Trainingsplan privat gespeichert wird.", loading: "Dein Plan wird geladen…", createTitle: "Trainingsplan erstellen", dbError: "Der PEKI-Speicher ist noch nicht eingerichtet. Zuerst muss die freigegebene additive Datenbankmigration angewendet werden.",
+    beforePlan: "Plan beginnt später", afterEvent: "Nach dem Event",
     phase: { base: "Grundlage", build: "Aufbau", specific: "Eventspezifisch", peak: "Spitze", taper: "Taper", race: "Renntag" } as Record<string, string>,
   },
 };
@@ -127,10 +130,10 @@ export function PekiPage({ session, activities }: Props) {
         const { data, error: readError } = await supabase.from("peki_coach_state").select("state").eq("user_id", uid).maybeSingle();
         if (!live) return;
         if (readError) throw readError;
-        const row = data?.state as Saved | undefined;
-        if (row?.schemaVersion === 1 && row.plan) {
+        const row = decodePekiState(data?.state);
+        if (row) {
           const oldProfile = row.plan.profile;
-          setSaved({ ...row, history: row.history ?? [] });
+          setSaved(row);
           setForm({ ...blank, ...oldProfile, experience: normalizeExperience(oldProfile.experience) });
         }
         setLoadedFor(uid); setLoading(false);
@@ -188,8 +191,9 @@ export function PekiPage({ session, activities }: Props) {
       try {
         const { data, error: rpcError } = await supabase.rpc("peki_complete_linked_workout", { p_activity_id: run.id, p_workout_id: workout.id, p_feedback: { rpe, recovery, pain } });
         if (rpcError) throw rpcError;
-        if (!data || typeof data !== "object") throw Error("The server returned no updated PEKI plan.");
-        setSaved({ schemaVersion: 1, plan: data as PekiPlan, history: saved.history ?? [] });
+        const updatedState = decodePekiState(data);
+        if (!updatedState) throw Error("The server returned an invalid PEKI state document.");
+        setSaved(updatedState);
         setNotice(locale === "de" ? "Lauf verknüpft · keine zusätzliche EXP." : "Run linked · no additional EXP.");
       } catch (rpcError) { setError(rpcError instanceof Error ? rpcError.message : "Could not securely link the run."); }
       finally { setSaving(false); }
@@ -274,7 +278,7 @@ export function PekiPage({ session, activities }: Props) {
         <div className="peki-week-summary"><strong>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</strong><span>{c.complete} · {km(selectedSummary.completedKm)} / {km(selectedSummary.plannedKm)}</span><small>{c.noCatchup}</small></div>
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dateText(day.date, locale)}</span></div>
-          {day.rest ? <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div> : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>
+          {!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : day.rest ? <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div> : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>
             <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{km(workout.distanceKm)} · {phaseName(selected.phase, locale)}</span></div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
             <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p><p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
