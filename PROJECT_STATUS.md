@@ -23,7 +23,7 @@ Updated: 2026-11-29
 - PR #15 GitHub Actions run 45288067416: passed. The run included the normal suite, build, Deno checks, disposable Supabase integration, and duplicate reservation checks.
 - PR #16 GitHub Actions run 45289252326: passed. It included the expanded camera HTTP/database integration suite, build, Deno checks, and disposable Supabase integration.
 - The PR #16 Vercel preview build was intentionally disabled for its feature branch; the `vercel.json` setting targets only `codex/phase-6-7-camera-idempotency`. Production deployment continues to be controlled by `main`.
-- Production Vercel status for the final documentation commit is pending verification.
+- Production Vercel status for code commit `8076bff06d67e2c2591e676bae759b95f79a952f`: passed (deployment `2goLBRLynF7aH8YL7zmdEWwTX9j8`). This project-status edit triggers the normal production build; verify its new commit status before release reporting.
 
 ## Manual device acceptance still required
 Automated CI does not replace real phone testing. Test the production app on Android Chrome/PWA and, if available, iOS Safari/PWA:
