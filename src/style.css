@@ -3052,3 +3052,110 @@ a {
 .peki-page{display:grid;gap:16px}.peki-box{padding:22px}.peki-box p,.peki-disclaimer{color:var(--muted);line-height:1.6}.peki-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.peki-grid label{display:grid;gap:7px;font-weight:650}.peki-grid input,.peki-grid select,.peki-box select{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-hi);color:inherit}.peki-box fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:14px 0}.peki-days{display:flex;gap:12px;flex-wrap:wrap}.peki-days label{display:flex;align-items:center;gap:5px}.peki-hero{padding:22px;display:grid;grid-template-columns:1.4fr 1fr;gap:18px;background:linear-gradient(120deg,rgba(168,147,255,.12),transparent 65%),var(--panel)}.peki-hero p{color:var(--muted)}.peki-week{padding:14px 18px;margin:10px 0}.peki-week summary{cursor:pointer;display:flex;justify-content:space-between}.peki-week summary small{color:var(--muted)}.peki-workout{display:flex;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line)}.peki-workout p,.peki-workout small{color:var(--muted);line-height:1.5}.peki-actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end}.peki-alert,.peki-ok{padding:13px 16px;border-radius:12px;background:rgba(255,190,90,.1);color:#ffd17c}.peki-ok{background:rgba(183,245,106,.09);color:var(--lime)}.peki-disclaimer{font-size:12px}.peki-box .field-label{display:grid;gap:8px;margin:12px 0}.peki-box input[type=range]{width:100%}@media(max-width:760px){.peki-hero,.peki-grid{grid-template-columns:1fr}.peki-workout,.peki-actions{align-items:stretch;flex-direction:column}}
 
 @media(max-width:760px){.mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr))}.mobile-nav-link{font-size:11px;min-width:0}.mobile-nav-link span{white-space:nowrap}}
+
+
+/* PEKI 6.10.3: focused, mobile-first weekly coaching layout */
+.peki-page{max-width:1160px;margin:0 auto;gap:18px}
+.peki-header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:8px 2px 4px}
+.peki-header h1{margin:.25rem 0 .45rem;font-size:clamp(2rem,4vw,3rem);line-height:1.08;letter-spacing:-.035em}
+.peki-header>div:first-child>p{max-width:62ch;color:var(--muted);margin:0}
+.peki-header-meta{display:grid;gap:4px;min-width:170px;padding:14px 18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);text-align:right}
+.peki-header-meta span,.peki-hero-stats span,.peki-day-date span,.peki-preview-stat small{color:var(--muted);font-size:.86rem}
+.peki-box,.peki-preview,.peki-week-view{border-radius:20px}
+.peki-builder{padding:clamp(18px,3vw,28px)}
+.peki-builder-head,.peki-week-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.peki-builder-head h2,.peki-week-head h2{margin:.25rem 0}
+.peki-step-chip{border:1px solid var(--line);border-radius:999px;padding:7px 12px;color:var(--muted);white-space:nowrap}
+.peki-step-track{height:5px;background:var(--line);border-radius:99px;overflow:hidden;margin:18px 0 26px}
+.peki-step-track span{display:block;height:100%;background:var(--lime);border-radius:inherit;transition:width .2s ease}
+.peki-step-content{min-height:270px}
+.peki-step-content>p,.peki-current-note span,.peki-week-head p{color:var(--muted)}
+.peki-grid{gap:16px}
+.peki-grid label,.peki-select-field{line-height:1.45}
+.peki-grid input,.peki-grid select,.peki-box select,.peki-select-field select{min-height:48px;font:inherit}
+.peki-box fieldset{padding:15px 16px}
+.peki-box legend{padding:0 6px;font-weight:700}
+.peki-days{gap:9px}
+.peki-days label{min-height:42px;padding:7px 11px;border:1px solid var(--line);border-radius:12px;background:var(--panel-hi)}
+.peki-days input{accent-color:var(--lime);width:18px;height:18px}
+.peki-select-field{display:grid;gap:8px;max-width:440px;margin:16px 0;font-weight:650}
+.peki-select-field select{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-hi);color:inherit}
+.peki-field-hint{color:var(--muted);font-size:.9rem}
+.peki-form-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:22px}
+.peki-form-actions .primary-button,.peki-form-actions .secondary-button{min-height:48px}
+.peki-current-note{display:grid;gap:7px;padding:16px 20px;border-color:rgba(183,245,106,.28)}
+.peki-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,.58fr);gap:18px;padding:clamp(18px,3vw,28px);background:linear-gradient(120deg,rgba(168,147,255,.12),transparent 70%),var(--panel)}
+.peki-preview h2{margin:.4rem 0}
+.peki-preview-stat{display:grid;align-content:center;gap:6px;padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.025)}
+.peki-preview-stat strong{font-size:2rem;color:var(--lime)}
+.peki-preview-stat small{line-height:1.5}
+.peki-estimate-note,.peki-notes{grid-column:1/-1;color:var(--muted);line-height:1.55}
+.peki-notes{padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:rgba(255,190,90,.05)}
+.peki-notes h3{margin:0 0 8px;color:var(--text)}
+.peki-notes p{margin:7px 0}
+.peki-notes summary{cursor:pointer;font-weight:700;color:var(--text)}
+.peki-notes summary span{margin-left:8px;color:var(--lime)}
+.peki-hero{padding:clamp(20px,3vw,30px);border-radius:20px}
+.peki-hero h2{font-size:clamp(1.5rem,3vw,2.2rem);margin:.4rem 0}
+.peki-hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.peki-hero-stats>div{display:grid;gap:6px;padding:13px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)}
+.peki-hero-stats b{font-size:1.05rem}
+.peki-coach-note{align-self:stretch;padding:18px;border:1px solid rgba(183,245,106,.18);border-radius:16px;background:rgba(183,245,106,.045)}
+.peki-coach-note p{color:var(--muted);line-height:1.55}
+.peki-next{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 22px}
+.peki-next h2{font-size:1.2rem;margin:.35rem 0}
+.peki-next p{margin:0;color:var(--muted)}
+.peki-week-view{padding:clamp(18px,3vw,26px)}
+.peki-week-head{align-items:flex-start}
+.peki-week-nav{display:flex;gap:8px;align-items:center}
+.peki-week-nav button{min-height:42px}
+.peki-week-objective{color:var(--muted);line-height:1.5}
+.peki-week-summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 16px;margin:16px 0;border-radius:14px;background:var(--panel-hi)}
+.peki-week-summary strong{font-size:1.3rem;color:var(--lime)}
+.peki-week-summary small{margin-left:auto;color:var(--muted)}
+.peki-calendar{display:grid;gap:9px}
+.peki-day-card{display:grid;grid-template-columns:minmax(120px,.34fr) minmax(0,1fr);gap:14px;align-items:start;padding:15px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.018)}
+.peki-day-card.is-rest{align-items:center;min-height:70px}
+.peki-day-date{display:grid;gap:4px;padding-top:4px}
+.peki-day-date b{font-size:1rem}
+.peki-rest{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.peki-rest span{font-size:1.6rem;color:var(--lime)}
+.peki-day-workout{min-width:0}
+.peki-workout-top{display:flex;align-items:center;gap:11px}
+.peki-kind-dot{width:11px;height:11px;flex:0 0 auto;border-radius:50%;background:var(--lime)}
+.peki-kind-dot.kind-quality{background:#a893ff}
+.peki-kind-dot.kind-race{background:#ffbf66}
+.peki-workout-top>div{display:grid;gap:4px;min-width:0}
+.peki-workout-top>div>span{color:var(--muted);font-size:.9rem}
+.peki-workout-top> b{margin-left:auto;color:var(--lime)}
+.peki-workout-details{margin:10px 0 0 22px;color:var(--muted);line-height:1.55}
+.peki-workout-details summary{cursor:pointer;color:var(--text);font-size:.9rem}
+.peki-workout-details p{margin:8px 0}
+.peki-actions{display:flex;align-items:center;flex-direction:row;gap:8px;margin-top:11px}
+.peki-actions button{min-height:40px}
+.peki-linked{display:block;margin:9px 0;color:var(--lime)}
+.peki-race-day{padding:16px 20px}
+.peki-race-day p{margin-bottom:0;color:var(--muted)}
+.peki-disclaimer{margin:0}
+@media(max-width:760px){
+ .peki-page{gap:13px}
+ .peki-header{align-items:flex-start;flex-direction:column}
+ .peki-header-meta{width:100%;text-align:left}
+ .peki-preview{grid-template-columns:1fr}
+ .peki-estimate-note,.peki-notes{grid-column:auto}
+ .peki-hero,.peki-grid{grid-template-columns:1fr}
+ .peki-hero-stats{grid-template-columns:1fr}
+ .peki-next{align-items:flex-start;flex-direction:column}
+ .peki-next button{width:100%}
+ .peki-week-head{flex-direction:column}
+ .peki-week-nav{width:100%}
+ .peki-week-nav button{flex:1}
+ .peki-week-summary{align-items:flex-start;flex-direction:column;gap:5px}
+ .peki-week-summary small{margin:4px 0 0}
+ .peki-day-card{grid-template-columns:1fr;gap:10px}
+ .peki-day-card.is-rest{grid-template-columns:minmax(100px,.5fr) minmax(0,1fr)}
+ .peki-actions{align-items:stretch;flex-direction:column}
+ .peki-actions button{width:100%}
+ .peki-builder-head{align-items:flex-start}
+ .peki-step-content{min-height:0}
+}
