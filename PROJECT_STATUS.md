@@ -17,3 +17,8 @@ Updated: 2026-11-29
 - Automated tests and Vercel Preview checks: pending the focused pull request. Results must be updated here only after the exact PR commit's checks complete.
 - Manual responsive preview acceptance and coach review: pending.
 - Garmin integration: not implemented; official API access and any required agreement remain prerequisites. Phase 7 has not started.
+
+
+### PEKI pace prescription status
+
+Recent race/test performance data is captured for context but is not converted into individualized workout pace prescriptions yet. Do not describe this as implemented.
