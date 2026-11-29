@@ -52,6 +52,7 @@ import { fingerprintScreenshot, parseLocalizedNumber, recognizeScreenshot, scree
 import { estimateRunningSteps } from "./stepEstimation";
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
+import { PekiPage } from "./PekiPage";
 import { EMPTY_PROGRESSION_STATS, highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress, type ProgressionStats } from "./progressionStats";
 import {
   loadCloudData,
@@ -68,6 +69,7 @@ const nav = [
   { to: "/", label: "Overview", icon: Home },
   { to: "/avatar", label: "Avatar", icon: Sparkles },
   { to: "/activities", label: "Activities", icon: ActivityIcon },
+  { to: "/peki", label: "PEKI", icon: Heart },
   { to: "/progress", label: "Progress", icon: TrendingUp },
   { to: "/import", label: "Import", icon: Upload },
   { to: "/settings", label: "Settings", icon: Settings },
@@ -519,6 +521,7 @@ export default function App() {
               path="/import"
               element={<ImportPage addActivity={addActivity} userId={userId} activities={data.activities} heightCm={data.avatar.heightCm} />}
             />
+            <Route path="/peki" element={<PekiPage session={session} activities={data.activities} />} />
             <Route
               path="/settings"
               element={
@@ -550,6 +553,7 @@ export default function App() {
           { to: "/", label: "Home", icon: Home },
           { to: "/avatar", label: "Avatar", icon: Sparkles },
           { to: "/activities", label: "Activity", icon: ActivityIcon },
+          { to: "/peki", label: "PEKI", icon: Heart },
           { to: "/import", label: "Import", icon: Upload },
           { to: "/settings", label: "Profile", icon: Menu },
         ].map((item) => (

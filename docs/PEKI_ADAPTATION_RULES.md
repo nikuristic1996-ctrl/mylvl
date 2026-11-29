@@ -65,3 +65,8 @@ Each proposal records:
 - plan engine/adaptation version.
 
 No PEKI decision changes activity XP, EXP rates, seasons, or RPG progression.
+
+
+## Implemented-slice boundary
+
+The first PEKI page records optional RPE/recovery/pain feedback and keeps a reason history. Pain affecting the workout yields stop-and-review advice; very high RPE or very tired recovery yields a conservative suggestion; a missed workout is not moved or stacked. This slice currently records the advice but does not yet present every change as an explicit proposal workflow. Do not claim repeated-performance adaptation or automatic future-plan changes are complete. Implement those as separately tested, user-controlled changes in a follow-up milestone.

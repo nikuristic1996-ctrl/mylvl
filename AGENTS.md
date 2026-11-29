@@ -26,6 +26,17 @@
 - Preserve user control over significant plan changes and keep completed workouts/history immutable.
 - Use existing activities and award flow; PEKI completion must not award duplicate EXP.
 - Production schema changes require the owner’s explicit approval before migration apply.
+- PEKI linked workout completion must use authenticated `peki_complete_linked_workout`; never directly award EXP or insert activity data from the PEKI page.
+- Link only an authenticated user's eligible existing running activity; uniqueness constraints prevent reusing it.
+
+## Mandatory database migration security tests
+- Every migration test must verify effective privileges, not only RLS policies or raw ACL entries.
+- For every exposed table, enumerate every table privilege supported by the production PostgreSQL major version and compare against an explicit allowlist for `PUBLIC`, `anon`, `authenticated`, and any relevant inherited roles. Current production is PostgreSQL 17, including `MAINTAIN`: test `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, and `MAINTAIN`.
+- Use `has_table_privilege` (or equivalent effective privilege checks) so PUBLIC grants and inherited role memberships are included; separately inspect direct PUBLIC ACL entries. Include a regression test proving an inherited prohibited grant is detected.
+- For RPCs and helper functions, allowlist effective `EXECUTE` for PUBLIC/anon/authenticated and relevant inherited roles; verify SECURITY DEFINER, pinned search_path, and ownership checks where applicable.
+- Assert the expected RLS policy allowlist and cross-user isolation in a disposable database seeded with production-like default privileges.
+- Keep the privilege list synchronized with the production PostgreSQL version; review PostgreSQL release changes before upgrading the test server.
+- Do not apply production migrations until the disposable privilege, RLS, function, and data-preservation checks pass.
 
 ## Verification and documentation
 - Report only checks that actually ran. Distinguish automated CI from real Android/iOS device acceptance.
