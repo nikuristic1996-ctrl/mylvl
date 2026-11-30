@@ -111,12 +111,6 @@ async function createLocalMagicLink(supabaseUrl, adminKey, email, redirectTo) {
     authorization: `Bearer ${adminKey}`,
     "content-type": "application/json",
   };
-  const userResponse = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ email, password: `Local-UI-${randomUUID()}-Only!`, email_confirm: true }),
-  });
-  if (!userResponse.ok) { const error = await userResponse.json(); throw new Error(`Could not create isolated local Auth user (HTTP ${userResponse.status}: ${error.msg ?? error.message ?? error.code ?? "unknown"})`); }
   const linkResponse = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
     method: "POST",
     headers,
