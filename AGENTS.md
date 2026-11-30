@@ -55,3 +55,14 @@
 - Cover desktop and mobile layouts. Simulate hardware, camera, OCR, and unavailable external services where appropriate, and label these checks as simulated; document real-device acceptance separately.
 - If a check cannot run, state the exact limitation. Do not weaken RLS, authentication, or application authorization to make UI automation easier.
 - Keep browser-test dependencies and workflows in a separate, focused PR when requested; do not merge that PR without explicit approval.
+
+
+## Garmin and future PEKI services
+- Use only Garmin's official authorized APIs. Never use reverse-engineered Connect endpoints, password scraping, or unofficial libraries that automate Garmin web login.
+- Do not treat Garmin Connect Personal API as a multi-user MYLVL integration; Garmin documents it for an individual's own data. Use the approved Developer Program and user-consented OAuth 2.0 for a multi-user feature.
+- Do not assume API tier, fields, historical sync, webhook signatures, token refresh, pricing, or device metrics. Verify each against the app's approved Garmin Developer Portal entitlements before implementation.
+- Keep OAuth client secrets and provider tokens server-side; no provider secrets in browser bundles, logs, GitHub or chat. Enforce authenticated account binding, origin validation, state/CSRF protection, revocation and least-data retention.
+- Provider imports must have stable idempotency keys and route any EXP through the existing server-side award pathway. Historical imports do not award retroactive EXP unless explicitly approved. Reconcile provider records against screenshots/manual activities; ask the user when duplicate matching is ambiguous.
+- Disconnect stops sync and revokes credentials. Apply Garmin's retention/deletion terms and preserve already-awarded permanent EXP; define an auditable deduplication/tombstone policy before deleting imported activity rows.
+- Never send Garmin or other health data to an AI provider until vendor data handling is reviewed and the owner explicitly approves it. PEKI's deterministic engine remains the safe fallback and validates any future model output.
+- Every scientific coaching claim must link to a checked source and separate peer-reviewed evidence, observational association, coaching practice and versioned product heuristics. Do not claim individualized pace prescriptions or race predictions until implemented and validated; do not diagnose or promise injury-free training.
