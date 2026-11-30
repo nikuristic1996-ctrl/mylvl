@@ -121,10 +121,21 @@ async function waitForMagicLink(baseUrl, mailbox) {
         const text = `${detail.text ?? ""}\\n${detail.html ?? ""}`
           .replaceAll("&amp;", "&").replaceAll("&#x3D;", "=").replaceAll("&#61;", "=");
         const hrefs = [...text.matchAll(/href=["']([^"']+)["']/gi)].map((match) => match[1]);
-        const candidates = [...hrefs, ...text.split(/\\s+/)];
+        const candidates = [...hrefs, ...text.replaceAll("\\n", " ").split(" ")];
         for (const candidate of candidates) {
-          const link = candidate.match(/https?:\\/\\/[^\\s"'<>]+\\/auth\\/v1\\/verify[^\\s"'<>]*/);
-          if (link) return link[0];
+          const markerIndex = candidate.indexOf("/auth/v1/verify");
+          if (markerIndex < 0) continue;
+          const httpIndex = Math.max(candidate.lastIndexOf("http://", markerIndex), candidate.lastIndexOf("https://", markerIndex));
+          if (httpIndex < 0) continue;
+          let raw = candidate.slice(httpIndex);
+          for (const delimiter of ["\\\"", "'", "<", ">", " ", ")", "]"]) {
+            const end = raw.indexOf(delimiter);
+            if (end >= 0) raw = raw.slice(0, end);
+          }
+          try {
+            const url = new URL(raw);
+            if (url.pathname === "/auth/v1/verify" && ["localhost", "127.0.0.1"].includes(url.hostname)) return url.toString();
+          } catch { /* Ignore non-URL text fragments. */ }
         }
         diagnostic = `message found (subject: ${String(detail.subject ?? message.subject ?? "unknown").slice(0, 80)}) but no local auth verification URL was recognized`;
       }
