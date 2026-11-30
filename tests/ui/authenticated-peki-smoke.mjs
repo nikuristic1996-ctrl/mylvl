@@ -10,7 +10,7 @@ assert.ok(supabaseUrl, "MYLVL_TEST_SUPABASE_URL must point to disposable Supabas
 assert.ok(adminKey, "MYLVL_TEST_ADMIN_KEY must be the disposable local service-role key");
 const runTag = randomUUID().slice(0, 12);
 const mailbox = `mylvl-ui-${runTag}`;
-const email = `${mailbox}@example.test`;
+const email = `${mailbox}@example.com`;
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
@@ -116,13 +116,13 @@ async function createLocalMagicLink(supabaseUrl, adminKey, email, redirectTo) {
     headers,
     body: JSON.stringify({ email, password: `Local-UI-${randomUUID()}-Only!`, email_confirm: true }),
   });
-  if (!userResponse.ok) throw new Error(`Could not create isolated local Auth user (HTTP ${userResponse.status})`);
+  if (!userResponse.ok) { const error = await userResponse.json(); throw new Error(`Could not create isolated local Auth user (HTTP ${userResponse.status}: ${error.msg ?? error.message ?? error.code ?? "unknown"})`); }
   const linkResponse = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
     method: "POST",
     headers,
     body: JSON.stringify({ type: "magiclink", email, options: { redirectTo } }),
   });
-  if (!linkResponse.ok) throw new Error(`Could not create isolated local sign-in link (HTTP ${linkResponse.status})`);
+  if (!linkResponse.ok) { const error = await linkResponse.json(); throw new Error(`Could not create isolated local sign-in link (HTTP ${linkResponse.status}: ${error.msg ?? error.message ?? error.code ?? "unknown"})`); }
   const payload = await linkResponse.json();
   if (!payload.action_link) throw new Error("Local Auth did not return a magic-link URL");
   const link = new URL(payload.action_link);
