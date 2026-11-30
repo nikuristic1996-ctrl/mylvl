@@ -21,3 +21,37 @@ Updated: 2026-11-30
 
 ## PEKI coaching limitation
 - Recent race-performance results are not yet converted into individualized pace prescriptions.
+
+
+## PEKI roadmap and Garmin research (Phase 6.10.4 preparation)
+
+### Verified current state
+- Calendar hotfix PR #20 is in production at `8a547cef53ac543c6e572443f86628b535c8b615`; its authenticated production weeks and totals are recorded above.
+- Authenticated browser UI-test architecture is in separate draft PR #21. Its latest documented GitHub Actions checks and Vercel Preview passed on head `ab9dee8990ef15a0f849d7b437383f9ca3c938d3`; it remains unmerged. It runs against a disposable local Supabase stack and makes no production activity/EXP writes.
+- Current PEKI uses a deterministic training plan engine and authenticated private saved state. Recent race results are context only; individualized pace prescription is not implemented.
+- Garmin is not connected; no Garmin schema, credential, sync job, or Garmin production data exists.
+
+### Phase roadmap
+| Phase | Scope | Status |
+|---|---|---|
+| 6.10.1 | Scientific research and architecture | Research foundation exists; ongoing source review is required. |
+| 6.10.2 | Basic deterministic training plan engine | Implemented as the current PEKI foundation. |
+| 6.10.3 | PEKI UI/UX and training progression | Deployed via PR #19; current production status is documented above. |
+| 6.10.3.1 | Monday–Sunday calendar compatibility | Deployed and verified via PR #20; no plan rewrite or migration. |
+| 6.10.4 | Garmin Connect integration | **Blocked before live implementation** pending official Garmin access/tier, costs, exact fields and consent/retention terms. Research and architecture are in draft PR #22. |
+| 6.10.5 | Scientific knowledge base | To do; curated, source-backed entries and review process. |
+| 6.10.6 | AI coaching engine and RAG | To do; no external AI provider or personal-data transfer approved. |
+| 6.10.7 | Athlete performance analytics | To do; individualized pace prescriptions are not implemented. |
+| 6.10.8 | Adaptive training engine | To do; significant changes must remain user-reviewed. |
+| 6.10.9 | Race predictor | To do; must present uncertainty and require sufficient evidence. |
+| 6.10.10 | PEKI AI chat | To do; requires approved model/privacy design. |
+| 6.10.11 | Scientific validation and final testing | To do/ongoing; test scenarios are documented, not a clinical efficacy claim. |
+| 7 | Later roadmap | **Deferred** until explicit owner approval. |
+
+### Garmin Connect 6.10.4 research result
+- Official documentation distinguishes the personal API (one person's own data, pull-only) from the Business Developer Program (OAuth 2.0 after access approval).
+- Garmin's overview shows Starter as push-only with limited users and no history; Enterprise has tailored commercial terms and broader history/access. The overview and detailed Activity/Health pages conflict on which tier includes these APIs, so exact entitlement remains unverified.
+- Public documentation did not provide Business API prices. No account or API was connected, no Garmin key was created, and no paid service or production configuration was changed.
+- Forerunner 165 supports some activity and recovery metrics, but not every watch metric is guaranteed to be exposed by an API or present in every activity. Exact API fields must be confirmed in the authorized portal.
+- Detailed matrix, official-source links, architecture, privacy rules and owner approvals: [docs/GARMIN_CONNECT_INTEGRATION.md](docs/GARMIN_CONNECT_INTEGRATION.md).
+- No migration, live Garmin endpoint, connection UI or automatic activity import is included in the preparation PR. No Season was activated; production activities and EXP remain unchanged.
