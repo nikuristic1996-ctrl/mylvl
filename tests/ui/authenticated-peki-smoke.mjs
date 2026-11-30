@@ -25,9 +25,15 @@ try {
   await page.getByRole("status").filter({ hasText: /Check your email/i }).waitFor();
 
   const magicLink = await createLocalMagicLink(supabaseUrl, adminKey, email, appUrl);
-  await page.goto(magicLink, { waitUntil: "domcontentloaded" });
+  await page.goto(magicLink, { waitUntil: "networkidle" });
   await page.goto(`${appUrl}/settings`);
-  await page.getByText("Cloud sync active", { exact: true }).waitFor();
+  const accountCard = page.locator(".account-settings");
+  await accountCard.waitFor();
+  await page.waitForTimeout(1500);
+  const accountStatus = await accountCard.innerText();
+  assert.ok(accountStatus.includes(`Cloud profile for ${email}`), `Magic link did not establish the expected authenticated session. Account card: ${accountStatus}`);
+  assert.ok(accountStatus.includes("Cloud sync active"), `Signed-in cloud data failed to load. Account card: ${accountStatus}`);
+
 
   await page.goto(appUrl);
   await page.getByRole("heading", { name: /A little better/i }).waitFor();
