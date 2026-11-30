@@ -1,0 +1,189 @@
+import { useCallback, useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { Activity, RefreshCw, Shield, Unlink } from "lucide-react";
+import { supabase } from "./supabase";
+
+type GarminStatus = {
+  configured: boolean;
+  lastSuccessfulSyncAt: string | null;
+  lastErrorCode: string | null;
+  importedActivityCount: number;
+  keyExpiresAt: string | null;
+  automaticSync: boolean;
+  expAwardsEnabled: boolean;
+};
+type ImportedActivity = {
+  provider_activity_id: string;
+  activity_type: string;
+  started_at: string;
+  duration_seconds: number | null;
+  distance_meters: number | null;
+  average_heart_rate_bpm: number | null;
+  data_quality: "complete" | "partial";
+  possible_duplicate_activity_id: string | null;
+  possible_duplicate_activity_ids: string[];
+  possible_duplicate_count: number;
+  linked_activity_id: string | null;
+};
+
+type ActivityCandidate = { id: string; activity_type: string; activity_date: string; distance_km: number | null };
+function dateValue(date: Date) { return date.toISOString().slice(0, 10); }
+function rangeStart(days: number) {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - days + 1);
+  return dateValue(d);
+}
+function niceDate(value: string | null) {
+  if (!value) return "Never";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+export function GarminSettingsCard({ session }: { session: Session | null }) {
+  const [status, setStatus] = useState<GarminStatus | null>(null);
+  const [activities, setActivities] = useState<ImportedActivity[]>([]);
+  const [candidateActivities, setCandidateActivities] = useState<Record<string, ActivityCandidate>>({});
+  const [period, setPeriod] = useState("90");
+  const [fromDate, setFromDate] = useState(rangeStart(90));
+  const [untilDate, setUntilDate] = useState(dateValue(new Date()));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const refresh = useCallback(async () => {
+    if (!session || !supabase) return;
+    setError("");
+    const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "status" } });
+    if (invokeError) { setError("Garmin status is not available yet. The server setup or migration may still be pending."); return; }
+    if (data?.error) { setError(data.error); return; }
+    setStatus(data as GarminStatus);
+    const { data: rows, error: rowError } = await supabase.from("garmin_activity_imports")
+      .select("provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,average_heart_rate_bpm,data_quality,possible_duplicate_activity_id,possible_duplicate_activity_ids,possible_duplicate_count,linked_activity_id")
+      .eq("user_id", session.user.id).order("started_at", { ascending: false }).limit(10);
+    if (rowError) setError("Could not load your private Garmin import history.");
+    else {
+      const imported = (rows ?? []) as ImportedActivity[];
+      setActivities(imported);
+      const ids = [...new Set(imported.flatMap((item) => item.possible_duplicate_activity_ids ?? (item.possible_duplicate_activity_id ? [item.possible_duplicate_activity_id] : [])))];
+      if (ids.length) {
+        const { data: matches, error: candidateError } = await supabase.from("activities")
+          .select("id,activity_type,activity_date,distance_km").in("id", ids);
+        if (candidateError) setError("Could not load possible duplicate details.");
+        else setCandidateActivities(Object.fromEntries(((matches ?? []) as ActivityCandidate[]).map((item) => [item.id, item])));
+      } else setCandidateActivities({});
+    }
+  }, [session]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const linkMatch = async (item: ImportedActivity, activityId: string) => {
+    if (!supabase) return;
+    const candidate = candidateActivities[activityId];
+    const description = candidate ? candidate.activity_type + " on " + candidate.activity_date + (candidate.distance_km == null ? "" : " · " + candidate.distance_km + " km") : "the selected existing activity";
+    if (!window.confirm("Link this Garmin summary to " + description + "? This does not create an activity or award EXP.")) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
+        body: { action: "link", providerActivityId: item.provider_activity_id, activityId },
+      });
+      if (invokeError || data?.error) throw new Error(data?.error ?? "Could not link the activity.");
+      setMessage("Linked to the existing MYLVL activity. No activity or EXP was changed.");
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not link the activity."); }
+    finally { setBusy(false); }
+  };
+
+  const clearImportedData = async () => {
+    if (!supabase || status?.configured) return;
+    if (!window.confirm("Delete all imported Garmin summaries? This never deletes MYLVL activities or EXP. First revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets.")) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "clear" } });
+      if (invokeError || data?.error) throw new Error(data?.error ?? "Garmin data could not be cleared.");
+      setMessage("Deleted " + data.deletedSummaries + " private Garmin summaries. MYLVL activities and EXP were unchanged.");
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Garmin data could not be cleared."); }
+    finally { setBusy(false); }
+  };
+
+  const sync = async () => {
+    if (!session || !supabase) {
+      setError("Sign in to the MYLVL account authorized for Garmin.");
+      return;
+    }
+    const start = period === "custom" ? fromDate : rangeStart(Number(period));
+    const end = period === "custom" ? untilDate : dateValue(new Date());
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
+        body: { action: "sync", fromDate: start, untilDate: end },
+      });
+      if (invokeError) throw new Error("The Garmin sync service is not available. Server setup or migration may still be pending.");
+      if (data?.error) throw new Error(data.error);
+      setMessage("Processed " + data.processed + " Garmin activity summaries. XP awarded: 0.");
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <section className="panel settings-card garmin-card" aria-labelledby="garmin-heading">
+      <div className="settings-card-icon blue-icon"><Activity size={18} /></div>
+      <h3 id="garmin-heading">Garmin Connect · Personal API</h3>
+      <p>Private connection for the owner of this MYLVL account. The personal key stays in Supabase server secrets; it is never entered in this page.</p>
+      {!session ? (
+        <div className="setting-status"><span /> Sign in to manage your Garmin connection.</div>
+      ) : (
+        <>
+          <div className="garmin-status-grid">
+            <div><small>Connection</small><strong>{status?.configured ? "Server key configured" : "Setup required"}</strong></div>
+            <div><small>Last successful sync</small><strong>{niceDate(status?.lastSuccessfulSyncAt ?? null)}</strong></div>
+            <div><small>Imported summaries</small><strong>{status?.importedActivityCount ?? "—"}</strong></div>
+            <div><small>Personal key expiry</small><strong>{status?.keyExpiresAt ? niceDate(status.keyExpiresAt) : "Not configured"}</strong></div>
+          </div>
+          <label className="garmin-period-label" htmlFor="garmin-period">History period</label>
+          <select id="garmin-period" value={period} onChange={(event) => setPeriod(event.target.value)}>
+            <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+            <option value="180">Last 180 days</option><option value="365">Last 365 days</option>
+            <option value="custom">Custom range</option>
+          </select>
+          {period === "custom" && <div className="garmin-date-range">
+            <label>From <input type="date" value={fromDate} max={untilDate} onChange={(e) => setFromDate(e.target.value)} /></label>
+            <label>Until <input type="date" value={untilDate} max={dateValue(new Date())} onChange={(e) => setUntilDate(e.target.value)} /></label>
+          </div>}
+          <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || !status?.configured}>
+            <RefreshCw size={15} /> {busy ? "Syncing Garmin…" : "Sync Garmin now"}
+          </button>
+          <div className="garmin-policy-note"><Shield size={15} /><span>Manual pull only. Automatic sync is off because Garmin's public Personal API rate limit and schedule quota are not specified. This build stores a private review/PEKI copy; it does not create MYLVL activities or award EXP.</span></div>
+          <div className="garmin-policy-note"><Unlink size={15} /><span>To fully disconnect, revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets. Only then can you clear the private imported summaries below; existing MYLVL activities and EXP stay untouched.</span></div>
+          <button className="secondary-button" type="button" onClick={() => void clearImportedData()} disabled={busy || status?.configured !== false}>
+            <Unlink size={15} /> {busy ? "Working…" : "Delete imported Garmin data"}
+          </button>
+          {message && <p className="garmin-success" role="status">{message}</p>}
+          {error && <p className="garmin-error" role="alert">{error}</p>}
+          {status?.lastErrorCode && <p className="garmin-error" role="status">Last sync error: {status.lastErrorCode}</p>}
+          <div className="garmin-imports">
+            <strong>Recent imported summaries</strong>
+            {!activities.length ? <p>No Garmin summaries imported yet.</p> : activities.map((a) => (
+              <div className="garmin-import-row" key={a.provider_activity_id}>
+                <span>{a.activity_type} · {niceDate(a.started_at)}</span>
+                <span>{a.distance_meters == null ? "Distance unavailable" : (a.distance_meters / 1000).toFixed(2) + " km"} · {a.data_quality}</span>
+                {a.linked_activity_id ? <small>Linked to existing MYLVL activity · no EXP added</small>
+                  : (a.possible_duplicate_activity_ids ?? (a.possible_duplicate_activity_id ? [a.possible_duplicate_activity_id] : [])).length > 0 ? (
+                    <div className="garmin-candidate-list"><small>{a.possible_duplicate_count > 1 ? "Review and choose the matching existing activity:" : "Possible duplicate — confirm before linking:"}</small>
+                      {(a.possible_duplicate_activity_ids ?? (a.possible_duplicate_activity_id ? [a.possible_duplicate_activity_id] : [])).map((id) => {
+                        const candidate = candidateActivities[id];
+                        const label = candidate
+                          ? candidate.activity_type + " · " + candidate.activity_date + (candidate.distance_km == null ? "" : " · " + candidate.distance_km + " km")
+                          : "Existing activity";
+                        return <button key={id} className="secondary-button" type="button" disabled={busy} onClick={() => void linkMatch(a, id)}>Link to {label}</button>;
+                      })}
+                    </div>
+                  ) : a.possible_duplicate_count > 0 ? <small>Possible matches are unavailable for review; left unlinked.</small> : null}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

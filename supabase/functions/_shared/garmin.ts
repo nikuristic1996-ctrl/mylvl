@@ -1,0 +1,188 @@
+export type FitnessProviderId = "garmin-personal" | "garmin-business";
+
+export type ProviderCapabilities = {
+  activities: boolean;
+  historicalActivities: boolean;
+  healthSummaries: boolean;
+  pushDelivery: boolean;
+  oauthPerUser: boolean;
+  pullSync: boolean;
+};
+
+export type NormalizedFitnessActivity = {
+  provider: FitnessProviderId;
+  providerActivityId: string;
+  activityType: string;
+  startedAt: string;
+  durationSeconds: number | null;
+  movingDurationSeconds: number | null;
+  distanceMeters: number | null;
+  averageHeartRateBpm: number | null;
+  maximumHeartRateBpm: number | null;
+  caloriesKcal: number | null;
+  elevationGainMeters: number | null;
+  averageCadenceStepsPerMinute: number | null;
+  dataQuality: "complete" | "partial";
+};
+
+export interface FitnessProvider {
+  readonly id: FitnessProviderId;
+  readonly capabilities: ProviderCapabilities;
+  normalizeActivities(payload: unknown): NormalizedFitnessActivity[];
+}
+
+export type NormalizedHealthSummary = {
+  provider: FitnessProviderId;
+  date: string;
+  steps: number | null;
+  restingHeartRateBpm: number | null;
+  hrvMilliseconds: number | null;
+  sleepSeconds: number | null;
+  bodyBattery: number | null;
+  dataQuality: "complete" | "partial";
+};
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+
+function firstValue(source: Record<string, unknown>, keys: string[]): unknown {
+  for (const key of keys) {
+    if (source[key] !== undefined && source[key] !== null && source[key] !== "") return source[key];
+  }
+  return undefined;
+}
+
+function finiteNumber(value: unknown): number | null {
+  const number = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+function boundedInteger(value: unknown, min: number, max: number): number | null {
+  const number = finiteNumber(value);
+  return number !== null && Number.isInteger(number) && number >= min && number <= max ? number : null;
+}
+function boundedMeasure(value: unknown, max: number): number | null {
+  const number = finiteNumber(value);
+  return number !== null && number <= max ? number : null;
+}
+export function normalizeGarminTokenResponse(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 20 ? value.trim() : null;
+}
+export function buildGarminActivitySearchUrl(start: number, limit: number, fromDate: string, untilDate: string): string {
+  if (!Number.isInteger(start) || start < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100
+    || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(untilDate) || fromDate > untilDate) {
+    throw new Error("invalid_garmin_search");
+  }
+  const url = new URL("https://connectapi.garmin.com/activitylist-service/activities/search/activities");
+  url.searchParams.set("start", String(start));
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("startDate", fromDate);
+  url.searchParams.set("endDate", untilDate);
+  return url.toString();
+}
+
+function timestamp(value: unknown): string | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const numeric = typeof value === "number" ? value : /^\d{10,13}$/.test(value) ? Number(value) : NaN;
+  const date = Number.isFinite(numeric)
+    ? new Date(numeric < 10_000_000_000 ? numeric * 1000 : numeric)
+    : new Date(String(value));
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+function activityType(value: unknown): string | null {
+  const nested = record(value);
+  const raw = typeof value === "string"
+    ? value
+    : nested ? firstValue(nested, ["typeKey", "typeName", "name", "key"]) : undefined;
+  if (typeof raw !== "string") return null;
+  const normalized = raw.toLowerCase().replace(/[\s_-]+/g, "");
+  const types: Record<string, string> = {
+    running: "running", trailrunning: "running", treadmillrunning: "running",
+    walking: "walking", hiking: "walking", cycling: "cycling", biking: "cycling",
+    swimming: "swimming", lapswimming: "swimming", poolswimming: "swimming",
+    strengthtraining: "strength", strength: "strength", yoga: "yoga",
+  };
+  return types[normalized] ?? null;
+}
+
+/** Maps only explicitly present Garmin fields; absent measures remain null. */
+export function normalizeGarminActivity(input: unknown): NormalizedFitnessActivity | null {
+  const source = record(input);
+  if (!source) return null;
+  const idValue = firstValue(source, ["activityId", "activity_id", "id"]);
+  const providerActivityId = typeof idValue === "string" || typeof idValue === "number" ? String(idValue) : "";
+  const startedAt = timestamp(firstValue(source, ["startTimeGMT", "startTimeInSeconds", "startTime"]));
+  const type = activityType(firstValue(source, ["activityTypeDTO", "activityType", "sportType", "type"]));
+  if (!providerActivityId || providerActivityId.length > 128 || !startedAt || !type) return null;
+
+  const durationSeconds = boundedInteger(firstValue(source, ["duration", "durationInSeconds", "elapsedDuration"]), 1, 172_800);
+  const movingDurationSeconds = boundedInteger(firstValue(source, ["movingDuration", "movingDurationInSeconds"]), 1, 172_800);
+  const distanceMeters = boundedMeasure(firstValue(source, ["distance", "distanceInMeters", "distanceMeters"]), 1_000_000);
+  const averageHeartRateBpm = boundedInteger(firstValue(source, ["averageHR", "averageHeartRate", "avgHeartRate"]), 1, 300);
+  const maximumHeartRateBpm = boundedInteger(firstValue(source, ["maxHR", "maximumHeartRate", "maxHeartRate"]), 1, 300);
+  const caloriesKcal = boundedInteger(firstValue(source, ["calories", "caloriesKiloCalories"]), 0, 100_000);
+  const elevationGainMeters = boundedMeasure(firstValue(source, ["elevationGain", "totalElevationGain", "elevationGainInMeters"]), 100_000);
+  const averageCadenceStepsPerMinute = boundedMeasure(firstValue(source, ["averageRunningCadenceInStepsPerMinute"]), 300);
+
+  return {
+    provider: "garmin-personal",
+    providerActivityId,
+    activityType: type,
+    startedAt,
+    durationSeconds,
+    movingDurationSeconds,
+    distanceMeters,
+    averageHeartRateBpm,
+    maximumHeartRateBpm,
+    caloriesKcal,
+    elevationGainMeters,
+    averageCadenceStepsPerMinute,
+    dataQuality: durationSeconds !== null && distanceMeters !== null ? "complete" : "partial",
+  };
+}
+
+export function findPotentialDuplicateCandidates(
+  imported: NormalizedFitnessActivity,
+  existing: Array<{ id: string; activity_type: string; activity_date: string; distance_km: number | null; distance: number | null }>,
+): string[] {
+  const day = imported.startedAt.slice(0, 10);
+  const importedKm = imported.distanceMeters === null ? NaN : imported.distanceMeters / 1000;
+  if (!Number.isFinite(importedKm) || importedKm <= 0) return [];
+  return existing.filter((row) => {
+    const rowKm = Number(row.distance_km ?? row.distance);
+    const sameType = row.activity_type.toLowerCase().replace(/[\s_-]+/g, "") === imported.activityType.toLowerCase().replace(/[\s_-]+/g, "");
+    return sameType && row.activity_date.slice(0, 10) === day && Number.isFinite(rowKm) && rowKm > 0
+      && Math.abs(rowKm - importedKm) <= Math.max(0.05, Math.min(rowKm, importedKm) * 0.02);
+  }).map((row) => row.id);
+}
+
+export function unwrapGarminActivityList(input: unknown): unknown[] {
+  if (Array.isArray(input)) return input;
+  const source = record(input);
+  if (!source) throw new Error("garmin_response_shape");
+  for (const key of ["activities", "activitySummaries", "wellnessActivities", "items"]) {
+    if (Array.isArray(source[key])) return source[key] as unknown[];
+  }
+  throw new Error("garmin_response_shape");
+}
+
+
+export class GarminPersonalProvider implements FitnessProvider {
+  readonly id = "garmin-personal" as const;
+  readonly capabilities: ProviderCapabilities = {
+    activities: true,
+    historicalActivities: true,
+    healthSummaries: false,
+    pushDelivery: false,
+    oauthPerUser: false,
+    pullSync: true,
+  };
+
+  normalizeActivities(payload: unknown): NormalizedFitnessActivity[] {
+    return unwrapGarminActivityList(payload)
+      .map(normalizeGarminActivity)
+      .filter((item): item is NormalizedFitnessActivity => item !== null);
+  }
+}
