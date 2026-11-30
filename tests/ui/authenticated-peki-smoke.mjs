@@ -3,9 +3,11 @@ import { randomUUID } from "node:crypto";
 import { chromium } from "playwright";
 
 const appUrl = process.env.MYLVL_TEST_APP_URL;
-const inbucketUrl = process.env.MYLVL_TEST_INBUCKET_URL;
+const supabaseUrl = process.env.MYLVL_TEST_SUPABASE_URL;
+const adminKey = process.env.MYLVL_TEST_ADMIN_KEY;
 assert.ok(appUrl, "MYLVL_TEST_APP_URL must point to the local Vite server");
-assert.ok(inbucketUrl, "MYLVL_TEST_INBUCKET_URL must point to the local Supabase Inbucket");
+assert.ok(supabaseUrl, "MYLVL_TEST_SUPABASE_URL must point to disposable Supabase");
+assert.ok(adminKey, "MYLVL_TEST_ADMIN_KEY must be the disposable local service-role key");
 const runTag = randomUUID().slice(0, 12);
 const mailbox = `mylvl-ui-${runTag}`;
 const email = `${mailbox}@example.test`;
@@ -22,7 +24,7 @@ try {
   await page.getByRole("button", { name: /Email me a sign-in link/i }).click();
   await page.getByRole("status").filter({ hasText: /Check your email/i }).waitFor();
 
-  const magicLink = await waitForMagicLink(inbucketUrl, mailbox);
+  const magicLink = await createLocalMagicLink(supabaseUrl, adminKey, email, appUrl);
   await page.goto(magicLink, { waitUntil: "domcontentloaded" });
   await page.goto(`${appUrl}/settings`);
   await page.getByText("Cloud sync active", { exact: true }).waitFor();
@@ -103,48 +105,29 @@ async function stubOnlyUnavailableSeasonEndpoints(context) {
   });
 }
 
-async function waitForMagicLink(baseUrl, mailbox) {
-  const inboxUrl = `${baseUrl}/api/v1/mailbox/${encodeURIComponent(mailbox)}`;
-  let diagnostic = "mailbox API has not responded";
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    const response = await fetch(inboxUrl);
-    if (response.ok) {
-      const payload = await response.json();
-      const messages = Array.isArray(payload) ? payload : payload.messages ?? [];
-      diagnostic = `mailbox returned ${messages.length} message(s)`;
-      for (const message of messages) {
-        const messageId = message.id ?? message.ID;
-        if (!messageId) { diagnostic += "; message had no id"; continue; }
-        const detailResponse = await fetch(`${inboxUrl}/${encodeURIComponent(messageId)}`);
-        if (!detailResponse.ok) { diagnostic += `; message detail HTTP ${detailResponse.status}`; continue; }
-        const detail = await detailResponse.json();
-        const text = `${detail.text ?? ""}\\n${detail.html ?? ""}`
-          .replaceAll("&amp;", "&").replaceAll("&#x3D;", "=").replaceAll("&#61;", "=");
-        const hrefs = [...text.matchAll(/href=["']([^"']+)["']/gi)].map((match) => match[1]);
-        const candidates = [...hrefs, ...text.replaceAll("\\n", " ").split(" ")];
-        for (const candidate of candidates) {
-          const markerIndex = candidate.indexOf("/auth/v1/verify");
-          if (markerIndex < 0) continue;
-          const httpIndex = Math.max(candidate.lastIndexOf("http://", markerIndex), candidate.lastIndexOf("https://", markerIndex));
-          if (httpIndex < 0) continue;
-          let raw = candidate.slice(httpIndex);
-          for (const delimiter of ["\\\"", "'", "<", ">", " ", ")", "]"]) {
-            const end = raw.indexOf(delimiter);
-            if (end >= 0) raw = raw.slice(0, end);
-          }
-          try {
-            const url = new URL(raw);
-            if (url.pathname === "/auth/v1/verify" && ["localhost", "127.0.0.1"].includes(url.hostname)) return url.toString();
-          } catch { /* Ignore non-URL text fragments. */ }
-        }
-        diagnostic = `message found (subject: ${String(detail.subject ?? message.subject ?? "unknown").slice(0, 80)}) but no local auth verification URL was recognized`;
-      }
-    } else {
-      diagnostic = `mailbox API HTTP ${response.status}`;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
-  }
-  throw new Error(`Timed out waiting for local sign-in email in mailbox ${mailbox}: ${diagnostic}`);
+async function createLocalMagicLink(supabaseUrl, adminKey, email, redirectTo) {
+  const headers = {
+    apikey: adminKey,
+    authorization: `Bearer ${adminKey}`,
+    "content-type": "application/json",
+  };
+  const userResponse = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ email, password: `Local-UI-${randomUUID()}-Only!`, email_confirm: true }),
+  });
+  if (!userResponse.ok) throw new Error(`Could not create isolated local Auth user (HTTP ${userResponse.status})`);
+  const linkResponse = await fetch(`${supabaseUrl}/auth/v1/admin/generate_link`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ type: "magiclink", email, options: { redirectTo } }),
+  });
+  if (!linkResponse.ok) throw new Error(`Could not create isolated local sign-in link (HTTP ${linkResponse.status})`);
+  const payload = await linkResponse.json();
+  if (!payload.action_link) throw new Error("Local Auth did not return a magic-link URL");
+  const link = new URL(payload.action_link);
+  if (!["localhost", "127.0.0.1"].includes(link.hostname)) throw new Error("Refusing an Auth link outside the local test stack");
+  return link.toString();
 }
 
 async function createAndSavePlan(page, eventName) {
