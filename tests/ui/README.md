@@ -1,9 +1,9 @@
 # Authenticated UI smoke test
 
-This workflow runs a browser against a **disposable Supabase local stack** on a GitHub-hosted runner. It creates one unique local email-auth user by submitting the actual MYLVL magic-link form; the sign-in email is read from the local Inbucket mailbox. The browser uses the local publishable/anon key and the normal authenticated session. No production URL, account, database, credential, or service-role key is used.
+This workflow runs a browser against a **disposable Supabase local stack** on a GitHub-hosted runner. It creates a unique, confirmed local email-auth user through the local Auth Admin API, submits the actual MYLVL email magic-link form, and signs in through a normal Supabase-authenticated magic link. The local service-role key is used only by the Node test setup process to create the isolated user and link; it is explicitly removed from the Vite server environment and never passed to the browser. The browser receives only the local publishable/anon key and the normal authenticated session. No production URL, account, database, or credential is used.
 
 The current smoke flow checks:
-- email magic-link sign-in and account/profile loading;
+- email magic-link sign-in flow and account/profile loading;
 - dashboard, progression empty state, and screenshot-import entry;
 - PEKI onboarding, preview, saved plan, weekly navigation, replacement, history, and persistence after a full page reload;
 - a signed-in mobile viewport and horizontal overflow;
