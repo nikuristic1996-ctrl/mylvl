@@ -114,6 +114,7 @@ test("accepts Garmin's plain-text bearer token response and rejects empty data",
   const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjQ1MDAwMDB9.signature";
   assert.equal(normalizeGarminTokenResponse("  " + jwt + "  "), jwt);
   assert.equal(normalizeGarminTokenResponse({ access_token: jwt }), null);
+  assert.equal(normalizeGarminTokenResponse("long-but-not-a-jwt-token-value"), null);
   assert.equal(normalizeGarminTokenResponse(""), null);
 });
 
@@ -134,4 +135,24 @@ test("does not reinterpret an unzoned local activity time as UTC", () => {
     normalizeGarminActivity({ activityId: 100, activityType: "running", startTimeLocal: "2026-11-29T08:30:00" }),
     null,
   );
+});
+
+test("classifies Garmin failures by stage without leaking request data", async () => {
+  const { classifyGarminFailure, safeGarminDiagnostic, isGarminDiagnosticCode } = await import("../supabase/functions/_shared/garminDiagnostics.ts");
+  assert.equal(classifyGarminFailure("token_request", 503), "garmin_token_unavailable");
+  assert.equal(classifyGarminFailure("activity_search", 503), "garmin_activity_unavailable");
+  assert.equal(classifyGarminFailure("activity_search", 401), "garmin_auth_failed");
+  assert.equal(classifyGarminFailure("token_request", 429), "garmin_rate_limited");
+  assert.equal(classifyGarminFailure("activity_search", null, "AbortError"), "garmin_timeout");
+  assert.equal(classifyGarminFailure("activity_search", null, "TypeError"), "garmin_network_error");
+  assert.equal(classifyGarminFailure("database", null), "garmin_storage_error");
+  assert.equal(classifyGarminFailure("normalization", null), "garmin_processing_error");
+  assert.equal(isGarminDiagnosticCode("garmin_storage_error"), true);
+  assert.equal(isGarminDiagnosticCode("Authorization: Bearer secret"), false);
+  const serialized = JSON.stringify(safeGarminDiagnostic("garmin_activity_unavailable", "activity_search", 503));
+  assert.equal(serialized.includes("secret"), false);
+  assert.equal(serialized.includes("token"), false);
+  assert.deepEqual(JSON.parse(serialized), {
+    event: "garmin_sync_failed", code: "garmin_activity_unavailable", stage: "activity_search", httpStatus: 503,
+  });
 });
