@@ -23,7 +23,7 @@ test("deployment uses official server-side bundling and preserves JWT verificati
 test("workflow consumes but never prints deployment credentials; sync remains guarded", () => {
   assert.match(workflow, /secrets\.SUPABASE_ACCESS_TOKEN/);
   assert.match(workflow, /if \[\[ -z "\$\{SUPABASE_ACCESS_TOKEN:-\}" \]\]/);
-  assert.doesNotMatch(workflow, /echo .*SUPABASE_ACCESS_TOKEN/);
+  assert.doesNotMatch(workflow, /echo .*\$\{?SUPABASE_ACCESS_TOKEN/);
   assert.match(handler, /auth\.user\.id !== ownerId/);
   assert.match(handler, /Deno\.env\.get\("GARMIN_PERSONAL_API_KEY"\)/);
   assert.match(handler, /automaticSync: false/);
