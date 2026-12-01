@@ -93,6 +93,12 @@ rollback;
 
 -- Verify atomic imports/links, sync exclusion, cleanup and data preservation.
 begin;
+-- Test-only narrow UPDATE policy lets the fixture expire the lock without
+-- weakening production grants or the migration's actual RLS rules.
+create policy garmin_test_expire_lease on public.garmin_sync_state
+  for update to service_role
+  using (user_id='11111111-1111-4111-8111-111111111111')
+  with check (user_id='11111111-1111-4111-8111-111111111111');
 grant update (sync_lock_until) on public.garmin_sync_state to service_role;
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
