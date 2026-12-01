@@ -114,6 +114,7 @@ test("accepts Garmin's plain-text bearer token response and rejects empty data",
   const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjQ1MDAwMDB9.signature";
   assert.equal(normalizeGarminTokenResponse("  " + jwt + "  "), jwt);
   assert.equal(normalizeGarminTokenResponse({ access_token: jwt }), null);
+  assert.equal(normalizeGarminTokenResponse("long-but-not-a-jwt-token-value"), null);
   assert.equal(normalizeGarminTokenResponse(""), null);
 });
 
