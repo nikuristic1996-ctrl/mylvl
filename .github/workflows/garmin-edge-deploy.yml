@@ -11,6 +11,10 @@ on:
       - "tests/garminDeployWorkflow.test.mjs"
   workflow_dispatch:
     inputs:
+      expected_main_commit:
+        description: "Exact 40-character main commit approved for deployment"
+        required: true
+        type: string
       confirm_production_deployment:
         description: "I explicitly approve deploying garmin-personal to production"
         required: true
@@ -44,7 +48,7 @@ jobs:
         run: node --test tests/garminDeployWorkflow.test.mjs
 
   deploy-production:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production_deployment == true
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production_deployment == true && inputs.expected_main_commit == github.sha
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -54,7 +58,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ inputs.expected_main_commit }}
+      - name: Verify checked out commit before deployment tools run
+        shell: bash
+        env:
+          EXPECTED_MAIN_COMMIT: ${{ inputs.expected_main_commit }}
+        run: |
+          if [[ ! "${EXPECTED_MAIN_COMMIT}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Expected commit must be a full 40-character SHA."
+            exit 1
+          fi
+          actual="$(git rev-parse HEAD)"
+          if [[ "$actual" != "$EXPECTED_MAIN_COMMIT" ]]; then
+            echo "::error::Checked out commit does not match the explicitly approved commit."
+            exit 1
+          fi
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.5.0
