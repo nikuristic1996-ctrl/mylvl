@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildGarminActivitySearchUrl, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../supabase/functions/_shared/garmin.ts";
+import { buildGarminActivitySearchRequest, buildGarminActivitySearchUrl, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../supabase/functions/_shared/garmin.ts";
 import { mapGarminActivityForPeki } from "../src/garminPekiData.ts";
 
 test("normalizes documented Garmin summary fields without inventing absent metrics", () => {
@@ -100,14 +100,19 @@ test("PEKI adapter preserves Garmin metrics and keeps absent fields unknown", ()
 test("uses the documented paginated Personal API activity search contract", () => {
   assert.equal(
     buildGarminActivitySearchUrl(100, 100, "2026-08-20", "2026-11-30"),
-    "https://connectapi.garmin.com/activitylist-service/activities/search/activities?start=100&limit=100&startDate=2026-08-20&endDate=2026-11-30",
+    "https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities?start=100&limit=100&startDate=2026-08-20&endDate=2026-11-30",
   );
   assert.equal(
     buildGarminActivitySearchUrl(1000, 1, "2026-08-20", "2026-11-30"),
-    "https://connectapi.garmin.com/activitylist-service/activities/search/activities?start=1000&limit=1&startDate=2026-08-20&endDate=2026-11-30",
+    "https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities?start=1000&limit=1&startDate=2026-08-20&endDate=2026-11-30",
   );
   assert.throws(() => buildGarminActivitySearchUrl(-1, 100, "2026-01-01", "2026-01-02"), /invalid_garmin_search/);
   assert.throws(() => buildGarminActivitySearchUrl(0, 101, "2026-01-01", "2026-01-02"), /invalid_garmin_search/);
+  const request = buildGarminActivitySearchRequest(0, 20, "2026-11-02", "2026-12-01", "test-token");
+  assert.equal(request.method, "GET");
+  assert.equal(request.url, "https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities?start=0&limit=20&startDate=2026-11-02&endDate=2026-12-01");
+  assert.deepEqual(request.headers, { Authorization: "Bearer test-token", Accept: "application/json" });
+  assert.throws(() => buildGarminActivitySearchRequest(0, 20, "2026-11-02", "2026-12-01", " "), /invalid_garmin_search/);
 });
 
 test("accepts Garmin's plain-text bearer token response and rejects empty data", () => {
