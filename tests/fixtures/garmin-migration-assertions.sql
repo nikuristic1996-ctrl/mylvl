@@ -97,11 +97,11 @@ begin;
 -- user's lease, so the production RPC grants/RLS are not broadened for the test.
 create function public.expire_garmin_sync_fixture() returns void
 language sql security definer set search_path = ''
-as $
+as $expire$
   update public.garmin_sync_state
      set sync_lock_until = now() - interval '1 second'
    where user_id = '11111111-1111-4111-8111-111111111111'
-$;
+$expire$;
 revoke all on function public.expire_garmin_sync_fixture() from public, anon, authenticated, service_role;
 grant execute on function public.expire_garmin_sync_fixture() to service_role;
 set local role service_role;
