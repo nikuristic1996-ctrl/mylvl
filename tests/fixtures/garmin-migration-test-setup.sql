@@ -11,7 +11,6 @@ $fn$;
   end if;
 end;
 $$;
-alter role service_role bypassrls;
 -- Model broad hosted default grants so migrations prove they explicitly revoke them.
 alter default privileges in schema public grant all on tables to public, anon, authenticated, service_role;
 alter default privileges in schema public grant execute on functions to public, anon, authenticated, service_role;
