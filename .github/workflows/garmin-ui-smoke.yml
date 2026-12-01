@@ -50,7 +50,7 @@ jobs:
           psql "$db_url" -v ON_ERROR_STOP=1 -c 'create function public.rls_auto_enable() returns event_trigger language plpgsql as $fixture$ begin end; $fixture$'
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/schema.sql -f supabase/migrations/20261113011810_phase_2_secure_progression.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-test-setup.sql
-          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql
           eval "$(supabase status --workdir "$stack" -o env)"
           {
             echo "MYLVL_TEST_SUPABASE_URL=$API_URL"
