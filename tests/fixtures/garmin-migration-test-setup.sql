@@ -19,4 +19,4 @@ grant usage on schema auth to service_role;
 -- Match hosted Supabase service_role read access on pre-existing MYLVL tables for preservation assertions.
 grant select on public.activities, public.experience_transactions to service_role;
 create role garmin_privilege_parent nologin;
-create table if not exists public.garmin_sync_race_results (claimed boolean not null);
+create table if not exists public.garmin_sync_race_results (sync_lock_token uuid);

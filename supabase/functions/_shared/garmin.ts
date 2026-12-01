@@ -143,18 +143,51 @@ export function normalizeGarminActivity(input: unknown): NormalizedFitnessActivi
   };
 }
 
+function zonedDateKey(value: string, timeZone: string): string | null {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value;
+  const year = part("year"), month = part("month"), day = part("day");
+  return year && month && day ? `${year}-${month}-${day}` : null;
+}
+
+function hasDateOnlyMidnight(value: string, timeZone: string): boolean {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return false;
+  if (date.toISOString().slice(11, 19) === "00:00:00") return true;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  return ["hour", "minute", "second"].every((type) => parts.find((part) => part.type === type)?.value === "00");
+}
+
 export function findPotentialDuplicateCandidates(
   imported: NormalizedFitnessActivity,
   existing: Array<{ id: string; activity_type: string; activity_date: string; distance_km: number | null; distance: number | null }>,
+  timeZone = "UTC",
 ): string[] {
-  const day = imported.startedAt.slice(0, 10);
   const importedKm = imported.distanceMeters === null ? NaN : imported.distanceMeters / 1000;
-  if (!Number.isFinite(importedKm) || importedKm <= 0) return [];
+  const importedTime = Date.parse(imported.startedAt);
+  if (!Number.isFinite(importedKm) || importedKm <= 0 || !Number.isFinite(importedTime)) return [];
+  try { new Intl.DateTimeFormat("en-GB", { timeZone }).format(new Date(importedTime)); }
+  catch { return []; }
+
   return existing.filter((row) => {
     const rowKm = Number(row.distance_km ?? row.distance);
+    const rowTime = Date.parse(row.activity_date);
     const sameType = row.activity_type.toLowerCase().replace(/[\s_-]+/g, "") === imported.activityType.toLowerCase().replace(/[\s_-]+/g, "");
-    return sameType && row.activity_date.slice(0, 10) === day && Number.isFinite(rowKm) && rowKm > 0
+    const sameDistance = Number.isFinite(rowKm) && rowKm > 0
       && Math.abs(rowKm - importedKm) <= Math.max(0.05, Math.min(rowKm, importedKm) * 0.02);
+    if (!sameType || !sameDistance || !Number.isFinite(rowTime)) return false;
+
+    // Real timestamps tolerate small source rounding. Date-only records use the owner's
+    // local calendar day when either source carries the midnight sentinel.
+    if (Math.abs(rowTime - importedTime) <= 15 * 60_000) return true;
+    const sameLocalDate = zonedDateKey(row.activity_date, timeZone) === zonedDateKey(imported.startedAt, timeZone);
+    return sameLocalDate && hasDateOnlyMidnight(row.activity_date, timeZone);
   }).map((row) => row.id);
 }
 

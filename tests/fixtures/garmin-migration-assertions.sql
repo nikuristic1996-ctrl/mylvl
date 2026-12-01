@@ -30,7 +30,7 @@ begin
     end loop;
   end loop;
 
-  foreach v_function in array array['claim_garmin_sync(uuid)','finish_garmin_sync(uuid,boolean,text)','clear_garmin_data(uuid)','upsert_garmin_activity_imports(uuid,jsonb)','link_garmin_activity(uuid,text,uuid)'] loop
+  foreach v_function in array array['claim_garmin_sync(uuid)','finish_garmin_sync(uuid,uuid,boolean,text)','clear_garmin_data(uuid)','upsert_garmin_activity_imports(uuid,uuid,jsonb)','link_garmin_activity(uuid,text,uuid)'] loop
     if has_function_privilege('anon', 'public.' || v_function, 'EXECUTE')
        or has_function_privilege('authenticated', 'public.' || v_function, 'EXECUTE')
        or not has_function_privilege('service_role', 'public.' || v_function, 'EXECUTE') then
@@ -44,7 +44,7 @@ begin
   end loop;
   if exists (
     select 1 from pg_proc p, lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-    where p.oid in ('public.claim_garmin_sync(uuid)'::regprocedure, 'public.finish_garmin_sync(uuid,boolean,text)'::regprocedure, 'public.clear_garmin_data(uuid)'::regprocedure, 'public.upsert_garmin_activity_imports(uuid,jsonb)'::regprocedure, 'public.link_garmin_activity(uuid,text,uuid)'::regprocedure)
+    where p.oid in ('public.claim_garmin_sync(uuid)'::regprocedure, 'public.finish_garmin_sync(uuid,uuid,boolean,text)'::regprocedure, 'public.clear_garmin_data(uuid)'::regprocedure, 'public.upsert_garmin_activity_imports(uuid,uuid,jsonb)'::regprocedure, 'public.link_garmin_activity(uuid,text,uuid)'::regprocedure)
       and a.grantee=0 and a.privilege_type='EXECUTE'
   ) then raise exception 'PUBLIC has direct EXECUTE on Garmin RPC'; end if;
 end;
@@ -93,9 +93,10 @@ rollback;
 
 -- Verify atomic imports/links, sync exclusion, cleanup and data preservation.
 begin;
+grant update (sync_lock_until) on public.garmin_sync_state to service_role;
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
-do $$
+do $
 declare
   v_activities bigint;
   v_exp bigint;
@@ -105,11 +106,16 @@ declare
   v_blocked boolean := false;
   v_saved_link uuid;
   v_saved_duration integer;
+  v_lock_token uuid;
+  v_new_token uuid;
+  v_stale_write_blocked boolean := false;
 begin
   select count(*) into v_activities from public.activities where user_id='11111111-1111-4111-8111-111111111111';
   select coalesce(sum(exp_amount),0) into v_exp from public.experience_transactions where user_id='11111111-1111-4111-8111-111111111111';
 
-  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111',
+  v_lock_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
+  if v_lock_token is null then raise exception 'initial Garmin lease claim failed'; end if;
+  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
     '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1200,"distance_meters":5000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
   if v_upserted <> 1 then raise exception 'expected first Garmin upsert to insert one row'; end if;
 
@@ -119,7 +125,7 @@ begin
     raise exception 'duplicate link was accepted';
   end if;
 
-  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111',
+  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
     '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1800,"distance_meters":6000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
   select linked_activity_id, duration_seconds into v_saved_link, v_saved_duration
     from public.garmin_activity_imports
@@ -131,12 +137,44 @@ begin
   if not public.claim_garmin_sync('11111111-1111-4111-8111-111111111111') then
     raise exception 'sync lease was not claimed for cleanup test';
   end if;
+  -- Force expiration only in this disposable transaction. A new generation must
+  -- own both import writes and completion; late callbacks cannot touch that generation.
+  update public.garmin_sync_state set sync_lock_until = now() - interval '1 second'
+   where user_id = '11111111-1111-4111-8111-111111111111';
+  v_new_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
+  if v_new_token is null or v_new_token = v_lock_token then
+    raise exception 'expired lease was not replaced with a new generation token';
+  end if;
+  if public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_lock_token, true, null) then
+    raise exception 'late worker finalized another generation';
+  end if;
+  if not exists(select 1 from public.garmin_sync_state
+    where user_id='11111111-1111-4111-8111-111111111111'
+      and sync_lock_token=v_new_token and last_successful_sync_at is null) then
+    raise exception 'late worker changed newer lease or success state';
+  end if;
+  begin
+    perform public.upsert_garmin_activity_imports(
+      '11111111-1111-4111-8111-111111111111', v_lock_token, '[]'::jsonb);
+  exception when object_not_in_prerequisite_state then v_stale_write_blocked := true;
+  end;
+  if not v_stale_write_blocked then raise exception 'late worker wrote imports with stale token'; end if;
+  if not public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_new_token, true, null) then
+    raise exception 'current generation could not finish';
+  end if;
+  if public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_new_token, false, 'garmin_unavailable') then
+    raise exception 'duplicate completion was accepted';
+  end if;
+  v_lock_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
+  if v_lock_token is null then raise exception 'sync lease was not claimed for cleanup test'; end if;
   begin
     perform public.clear_garmin_data('11111111-1111-4111-8111-111111111111');
   exception when object_not_in_prerequisite_state then v_blocked := true;
   end;
   if not v_blocked then raise exception 'cleanup RPC did not refuse an active sync'; end if;
-  perform public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', true, null);
+  if not public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_lock_token, true, null) then
+    raise exception 'cleanup sync lease could not finish';
+  end if;
   v_deleted := public.clear_garmin_data('11111111-1111-4111-8111-111111111111');
   if v_deleted <> 1 then raise exception 'cleanup RPC removed wrong number of summaries'; end if;
   if exists(select 1 from public.garmin_activity_imports where user_id='11111111-1111-4111-8111-111111111111')

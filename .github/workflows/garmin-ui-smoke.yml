@@ -1,0 +1,87 @@
+name: Garmin isolated authenticated smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/garmin-ui-smoke.yml"
+      - "src/**"
+      - "supabase/**"
+      - "tests/garminProvider.test.mjs"
+      - "tests/fixtures/garmin-*.sql"
+      - "tests/ui/garmin-*.mjs"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  garmin-ui:
+    name: Deno Edge + authenticated desktop/mobile browser (disposable data)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.58.5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install app and browser test dependencies
+        run: |
+          npm ci
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Start isolated Supabase, apply additive migrations, and create temporary users
+        shell: bash
+        run: |
+          set -euo pipefail
+          stack="$RUNNER_TEMP/mylvl-garmin-ui"
+          mkdir -p "$stack/supabase"
+          cp supabase/config.toml "$stack/supabase/"
+          supabase start --workdir "$stack" -x studio,imgproxy,logflare,vector,edge-runtime
+          db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          psql "$db_url" -v ON_ERROR_STOP=1 -c 'create function public.rls_auto_enable() returns event_trigger language plpgsql as $fixture$ begin end; $fixture$'
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/schema.sql -f supabase/migrations/20261113011810_phase_2_secure_progression.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-test-setup.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql
+          eval "$(supabase status --workdir "$stack" -o env)"
+          {
+            echo "MYLVL_TEST_SUPABASE_URL=$API_URL"
+            echo "MYLVL_TEST_ANON_KEY=$ANON_KEY"
+            echo "MYLVL_TEST_ADMIN_KEY=$SERVICE_ROLE_KEY"
+            echo "MYLVL_TEST_APP_URL=http://127.0.0.1:3000"
+            echo "MYLVL_TEST_GARMIN_EDGE_URL=http://127.0.0.1:8000/"
+          } >> "$GITHUB_ENV"
+          node tests/ui/prepare-garmin-auth.mjs
+      - name: Run the real Deno handler and authenticated desktop/mobile UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          deno run --allow-env --allow-net supabase/functions/garmin-personal/index.ts > "$RUNNER_TEMP/garmin-edge.log" 2>&1 &
+          edge_pid=$!
+          env -u SERVICE_ROLE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u MYLVL_TEST_ADMIN_KEY \
+            VITE_SUPABASE_URL="$MYLVL_TEST_SUPABASE_URL" VITE_SUPABASE_ANON_KEY="$MYLVL_TEST_ANON_KEY" \
+            npm run dev -- --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/garmin-vite.log" 2>&1 &
+          vite_pid=$!
+          cleanup() {
+            kill "$edge_pid" "$vite_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent "$MYLVL_TEST_APP_URL" >/dev/null && curl --fail --silent "$MYLVL_TEST_GARMIN_EDGE_URL" -X OPTIONS -H "Origin: $MYLVL_TEST_APP_URL" >/dev/null; then break; fi
+            if [[ "$attempt" == 40 ]]; then cat "$RUNNER_TEMP/garmin-edge.log" "$RUNNER_TEMP/garmin-vite.log"; exit 1; fi
+            sleep 1
+          done
+          node tests/ui/garmin-owner-smoke.mjs
+      - name: Stop disposable Supabase
+        if: always()
+        shell: bash
+        run: |
+          stack="$RUNNER_TEMP/mylvl-garmin-ui"
+          supabase stop --workdir "$stack" --no-backup || true

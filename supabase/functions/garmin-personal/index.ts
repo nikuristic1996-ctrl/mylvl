@@ -17,6 +17,8 @@ const isDate = (v: unknown): v is string => {
   const date = new Date(v + "T00:00:00Z");
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === v;
 };
+const shiftDate = (value: string, days: number) =>
+  new Date(Date.parse(value + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
 async function requestText(url: string, init: RequestInit, fallback: string): Promise<string> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20_000);
@@ -119,9 +121,12 @@ Deno.serve(async (request: Request) => {
   if (inclusiveDays > 365 || until > new Date().toISOString().slice(0,10)) return json({ error: "The inclusive date range must be up to 365 days and cannot be in the future." }, 400, origin);
   const apiKey = Deno.env.get("GARMIN_PERSONAL_API_KEY");
   if (!apiKey) return json({ error: "Add the Garmin key to Supabase Edge Function secrets before syncing.", code: "configuration_missing" }, 503, origin);
-  const { data: claimed, error: lockError } = await admin.rpc("claim_garmin_sync", { p_user_id: ownerId });
+  const timeZone = Deno.env.get("GARMIN_OWNER_TIME_ZONE") ?? "Europe/Zurich";
+  try { new Intl.DateTimeFormat("en-GB", { timeZone }).format(new Date()); }
+  catch { return json({ error: "The configured Garmin owner time zone is invalid.", code: "configuration_missing" }, 503, origin); }
+  const { data: lockToken, error: lockError } = await admin.rpc("claim_garmin_sync", { p_user_id: ownerId });
   if (lockError) return json({ error: "The Garmin migration is not applied yet.", code: "configuration_missing" }, 503, origin);
-  if (!claimed) return json({ error: "A sync is already running. Try again shortly.", code: "sync_in_progress" }, 409, origin);
+  if (typeof lockToken !== "string") return json({ error: "A sync is already running. Try again shortly.", code: "sync_in_progress" }, 409, origin);
 
   let failure: string | null = null;
   try {
@@ -135,26 +140,38 @@ Deno.serve(async (request: Request) => {
     const items: unknown[] = [];
     const pageSize = 100;
     const maxPages = 10;
+    let allPagesMayBeFull = true;
     for (let page = 0; page < maxPages; page++) {
       const start = page * pageSize;
       const endpoint = buildGarminActivitySearchUrl(start, pageSize, from, until);
       const payload = await requestJson(endpoint, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } }, "garmin_unavailable");
       const batch = unwrapGarminActivityList(payload);
       items.push(...batch);
-      if (batch.length < pageSize) break;
-      if (page === maxPages - 1) throw new Error("garmin_result_limit");
+      if (batch.length < pageSize) { allPagesMayBeFull = false; break; }
+    }
+    // Distinguish an exact 1,000-result boundary from an over-limit result set
+    // without downloading or storing a second full page.
+    if (items.length === maxPages * pageSize && allPagesMayBeFull) {
+      const probe = await requestJson(
+        buildGarminActivitySearchUrl(maxPages * pageSize, 1, from, until),
+        { headers: { Authorization: "Bearer " + token, Accept: "application/json" } },
+        "garmin_unavailable",
+      );
+      if (unwrapGarminActivityList(probe).length > 0) throw new Error("garmin_result_limit");
     }
     const provider = new GarminPersonalProvider();
     const normalizedCandidates = items.flatMap((item) => provider.normalizeActivities([item]));
     const normalized = [...new Map(normalizedCandidates.map((item) => [item.providerActivityId, item])).values()];
-    const lower = from + "T00:00:00.000Z";
-    const upperDate = new Date(Date.parse(until + "T00:00:00Z") + 86_400_000).toISOString();
+    // Widen one day on each side so UTC dates and the owner's local activity date
+    // around midnight are both available to the cross-source matcher.
+    const lower = shiftDate(from, -1) + "T00:00:00.000Z";
+    const upperDate = shiftDate(until, 2) + "T00:00:00.000Z";
     const { data: existingRows, error: existingError } = await admin.from("activities")
       .select("id,activity_type,activity_date,distance_km,distance")
       .eq("user_id", ownerId).gte("activity_date", lower).lt("activity_date", upperDate);
     if (existingError) throw new Error("garmin_unavailable");
     const rows = normalized.map((x) => {
-      const candidates = findPotentialDuplicateCandidates(x, existingRows ?? []);
+      const candidates = findPotentialDuplicateCandidates(x, existingRows ?? [], timeZone);
       return {
         provider_activity_id: x.providerActivityId, activity_type: x.activityType,
         started_at: x.startedAt, duration_seconds: x.durationSeconds, moving_duration_seconds: x.movingDurationSeconds,
@@ -169,7 +186,7 @@ Deno.serve(async (request: Request) => {
       };
     });
     if (rows.length) {
-      const { error } = await admin.rpc("upsert_garmin_activity_imports", { p_user_id: ownerId, p_rows: rows });
+      const { error } = await admin.rpc("upsert_garmin_activity_imports", { p_user_id: ownerId, p_lock_token: lockToken, p_rows: rows });
       if (error) throw new Error("garmin_unavailable");
     }
     return json({
@@ -186,6 +203,11 @@ Deno.serve(async (request: Request) => {
       : "Garmin could not be reached. Retry later.";
     return json({ error: message, code: failure }, failure === "garmin_auth_failed" ? 401 : failure === "garmin_rate_limited" ? 429 : failure === "garmin_result_limit" ? 413 : 502, origin);
   } finally {
-    await admin.rpc("finish_garmin_sync", { p_user_id: ownerId, p_success: failure === null, p_error_code: failure });
+    const { data: finished, error: finishError } = await admin.rpc("finish_garmin_sync", {
+      p_user_id: ownerId, p_lock_token: lockToken, p_success: failure === null, p_error_code: failure,
+    });
+    // A stale worker must never overwrite another run's state; report only a sanitized
+    // operational code if the current lease could not be finalized.
+    if (finishError || finished !== true) console.error("garmin_sync_lease_not_current");
   }
 });

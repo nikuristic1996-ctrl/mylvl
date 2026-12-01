@@ -64,6 +64,10 @@
 - Imported Garmin summaries must not create MYLVL activities or award EXP until the owner approves an explicit server-controlled award policy and cutoff. When enabled, reuse the authenticated award-activity / gameEngine path; no second EXP calculator.
 - Personal API auto-sync must stay disabled unless Garmin's applicable request limits and the existing free scheduler quota are verified. Manual pull with bounded backoff is the safe fallback.
 - Before any Garmin migration or secret setup, read current Supabase docs and test on the disposable CI PostgreSQL/Supabase environment. Check effective table privileges, PUBLIC/anon/authenticated RPC EXECUTE allowlists, RLS cross-user isolation, SECURITY DEFINER settings, and concurrent sync behavior.
+- Garmin sync claims must return a unique generation token. Import writes and finish/release callbacks must verify the still-current unexpired token transactionally; stale workers may neither write late pages nor alter a newer sync's state. Test active competition, expiration/rotation, stale completion, stale writes, and error completion.
+- Cross-source Garmin duplicate detection must compare normalized type and distance plus a documented timestamp/local-date policy, account for UTC/local midnight boundaries, query a widened date range, and remain suggestion-only until explicit user confirmation.
+- Before future Garmin EXP awards, require a durable provider-ID idempotency record that survives deletion of Garmin-private summaries. Current Garmin imports award no EXP; do not describe future duplicate awards as prevented until that durable design is implemented and tested.
+- Split Garmin claims in documentation into shipped code, documented-but-not-built capabilities, account/device-unconfirmed data, and future PEKI inputs. Do not infer Forerunner metrics from device specifications.
 - Do not send Garmin records to an external AI service until retention terms and AI processing permissions have been reviewed and explicitly approved.
 
 

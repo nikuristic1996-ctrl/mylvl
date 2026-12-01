@@ -45,14 +45,36 @@ test("provider capabilities keep Personal API owner-pull-only", () => {
   assert.equal(provider.capabilities.healthSummaries, false);
 });
 
-test("possible screenshot duplicate requires same date, type, and close distance", () => {
+test("cross-source duplicate matching is time-aware and uses the configured local timezone", () => {
   const imported = normalizeGarminActivity({ activityId: 9, activityType: "running", startTimeGMT: "2026-11-29T08:30:00Z", distance: 10000 });
   assert.ok(imported);
-  const exact = [{ id: "a", activity_type: "running", activity_date: "2026-11-29T09:00:00Z", distance_km: 10, distance: null }];
+  const exact = [{ id: "a", activity_type: "Running", activity_date: "2026-11-29T08:35:00Z", distance_km: 10, distance: null }];
   assert.deepEqual(findPotentialDuplicateCandidates(imported, exact), ["a"]);
-  assert.deepEqual(findPotentialDuplicateCandidates(imported, [{ ...exact[0], activity_date: "2026-11-30T09:00:00Z" }]), []);
+  assert.deepEqual(findPotentialDuplicateCandidates(imported, [{ ...exact[0], activity_date: "2026-11-29T09:00:00Z" }]), []);
   assert.deepEqual(findPotentialDuplicateCandidates(imported, [{ ...exact[0], distance_km: 8 }]), []);
   assert.deepEqual(findPotentialDuplicateCandidates(imported, [exact[0], { ...exact[0], id: "b" }]), ["a", "b"]);
+
+  const nearSwissMidnight = normalizeGarminActivity({
+    activityId: 10, activityType: "running", startTimeGMT: "2026-11-29T23:30:00Z", distance: 10000,
+  });
+  assert.ok(nearSwissMidnight);
+  const swissLocalEquivalent = [{
+    id: "local", activity_type: "Running", activity_date: "2026-11-30T00:30:00+01:00", distance_km: 10, distance: null,
+  }];
+  assert.deepEqual(findPotentialDuplicateCandidates(nearSwissMidnight, swissLocalEquivalent, "Europe/Zurich"), ["local"]);
+
+  // A screenshot date stored at UTC midnight has no reliable time. Its Swiss local date
+  // still matches Garmin's timestamp even though their UTC date strings differ.
+  const dateOnly = [{
+    id: "date-only", activity_type: "Running", activity_date: "2026-11-30T00:00:00Z", distance_km: 10, distance: null,
+  }];
+  assert.deepEqual(findPotentialDuplicateCandidates(nearSwissMidnight, dateOnly, "Europe/Zurich"), ["date-only"]);
+
+  // A near-time activity on the previous local day remains a separate suggestion.
+  const differentLocalDay = [{
+    id: "yesterday", activity_type: "Running", activity_date: "2026-11-29T21:30:00Z", distance_km: 10, distance: null,
+  }];
+  assert.deepEqual(findPotentialDuplicateCandidates(nearSwissMidnight, differentLocalDay, "Europe/Zurich"), []);
 });
 
 test("PEKI adapter preserves Garmin metrics and keeps absent fields unknown", () => {
@@ -79,6 +101,10 @@ test("uses the documented paginated Personal API activity search contract", () =
   assert.equal(
     buildGarminActivitySearchUrl(100, 100, "2026-08-20", "2026-11-30"),
     "https://connectapi.garmin.com/activitylist-service/activities/search/activities?start=100&limit=100&startDate=2026-08-20&endDate=2026-11-30",
+  );
+  assert.equal(
+    buildGarminActivitySearchUrl(1000, 1, "2026-08-20", "2026-11-30"),
+    "https://connectapi.garmin.com/activitylist-service/activities/search/activities?start=1000&limit=1&startDate=2026-08-20&endDate=2026-11-30",
   );
   assert.throws(() => buildGarminActivitySearchUrl(-1, 100, "2026-01-01", "2026-01-02"), /invalid_garmin_search/);
   assert.throws(() => buildGarminActivitySearchUrl(0, 101, "2026-01-01", "2026-01-02"), /invalid_garmin_search/);

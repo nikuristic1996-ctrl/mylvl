@@ -30,6 +30,7 @@ create table if not exists public.garmin_sync_state (
   last_successful_sync_at timestamptz,
   last_error_code text check (last_error_code is null or last_error_code in ('garmin_auth_failed','garmin_rate_limited','garmin_unavailable','garmin_response_shape','garmin_result_limit','configuration_missing')),
   sync_lock_until timestamptz,
+  sync_lock_token uuid,
   updated_at timestamptz not null default now()
 );
 
@@ -47,7 +48,7 @@ create policy garmin_sync_state_select_own on public.garmin_sync_state
   for select to authenticated using (auth.uid() = user_id);
 
 
-create or replace function public.upsert_garmin_activity_imports(p_user_id uuid, p_rows jsonb)
+create or replace function public.upsert_garmin_activity_imports(p_user_id uuid, p_lock_token uuid, p_rows jsonb)
 returns integer
 language plpgsql
 security definer
@@ -61,6 +62,12 @@ begin
   end if;
   if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 1000 then
     raise exception 'invalid Garmin import batch' using errcode = '22023';
+  end if;
+  perform 1 from public.garmin_sync_state
+   where user_id = p_user_id and sync_lock_token = p_lock_token and sync_lock_until > now()
+   for update;
+  if not found then
+    raise exception 'Garmin sync lease is no longer current' using errcode = '55000';
   end if;
   insert into public.garmin_activity_imports (
     user_id, provider_activity_id, activity_type, started_at, duration_seconds, moving_duration_seconds,
@@ -101,8 +108,8 @@ begin
   return v_count;
 end;
 $$;
-revoke all on function public.upsert_garmin_activity_imports(uuid, jsonb) from public, anon, authenticated, service_role;
-grant execute on function public.upsert_garmin_activity_imports(uuid, jsonb) to service_role;
+revoke all on function public.upsert_garmin_activity_imports(uuid, uuid, jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.upsert_garmin_activity_imports(uuid, uuid, jsonb) to service_role;
 
 create or replace function public.link_garmin_activity(p_user_id uuid, p_provider_activity_id text, p_activity_id uuid)
 returns boolean
@@ -134,41 +141,45 @@ revoke all on function public.link_garmin_activity(uuid, text, uuid) from public
 grant execute on function public.link_garmin_activity(uuid, text, uuid) to service_role;
 
 create or replace function public.claim_garmin_sync(p_user_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_new_token uuid := gen_random_uuid();
+  v_claimed_token uuid;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' or p_user_id is null then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+  insert into public.garmin_sync_state (user_id, sync_lock_until, sync_lock_token, updated_at)
+  values (p_user_id, now() + interval '5 minutes', v_new_token, now())
+  on conflict (user_id) do update
+    set sync_lock_until = now() + interval '5 minutes',
+        sync_lock_token = v_new_token,
+        last_error_code = null,
+        updated_at = now()
+    where public.garmin_sync_state.sync_lock_until is null
+       or public.garmin_sync_state.sync_lock_until <= now()
+  returning sync_lock_token into v_claimed_token;
+  return v_claimed_token;
+end;
+$$;
+revoke all on function public.claim_garmin_sync(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.claim_garmin_sync(uuid) to service_role;
+
+create or replace function public.finish_garmin_sync(p_user_id uuid, p_lock_token uuid, p_success boolean, p_error_code text default null)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_claimed boolean := false;
+  v_finished boolean;
 begin
-  if coalesce(auth.role(), '') <> 'service_role' or p_user_id is null then
-    raise exception 'service role required' using errcode = '42501';
-  end if;
-  insert into public.garmin_sync_state (user_id, sync_lock_until, updated_at)
-  values (p_user_id, now() + interval '5 minutes', now())
-  on conflict (user_id) do update
-    set sync_lock_until = now() + interval '5 minutes',
-        last_error_code = null,
-        updated_at = now()
-    where public.garmin_sync_state.sync_lock_until is null
-       or public.garmin_sync_state.sync_lock_until <= now()
-  returning true into v_claimed;
-  return coalesce(v_claimed, false);
-end;
-$$;
-revoke all on function public.claim_garmin_sync(uuid) from public, anon, authenticated, service_role;
-grant execute on function public.claim_garmin_sync(uuid) to service_role;
-
-create or replace function public.finish_garmin_sync(p_user_id uuid, p_success boolean, p_error_code text default null)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if coalesce(auth.role(), '') <> 'service_role' or p_user_id is null then
-    raise exception 'service role required' using errcode = '42501';
+  if coalesce(auth.role(), '') <> 'service_role' or p_user_id is null or p_lock_token is null then
+    raise exception 'service role and current lease token required' using errcode = '42501';
   end if;
   if p_error_code is not null and p_error_code not in ('garmin_auth_failed','garmin_rate_limited','garmin_unavailable','garmin_response_shape','garmin_result_limit','configuration_missing') then
     raise exception 'unsupported error code' using errcode = '22023';
@@ -177,12 +188,17 @@ begin
      set last_successful_sync_at = case when p_success then now() else last_successful_sync_at end,
          last_error_code = case when p_success then null else p_error_code end,
          sync_lock_until = null,
+         sync_lock_token = null,
          updated_at = now()
-   where user_id = p_user_id;
+   where user_id = p_user_id
+     and sync_lock_token = p_lock_token
+     and sync_lock_until > now()
+  returning true into v_finished;
+  return coalesce(v_finished, false);
 end;
 $$;
-revoke all on function public.finish_garmin_sync(uuid, boolean, text) from public, anon, authenticated, service_role;
-grant execute on function public.finish_garmin_sync(uuid, boolean, text) to service_role;
+revoke all on function public.finish_garmin_sync(uuid, uuid, boolean, text) from public, anon, authenticated, service_role;
+grant execute on function public.finish_garmin_sync(uuid, uuid, boolean, text) to service_role;
 
 create or replace function public.clear_garmin_data(p_user_id uuid)
 returns bigint

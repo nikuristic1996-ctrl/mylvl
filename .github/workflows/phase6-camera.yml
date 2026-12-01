@@ -71,7 +71,7 @@ jobs:
           second=$!
           wait "$first"
           wait "$second"
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "do \$\$ begin if (select count(*) from public.garmin_sync_race_results where claimed) <> 1 then raise exception 'concurrent Garmin lease was not exclusive'; end if; end \$\$;"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "do \$\$ begin if (select count(*) from public.garmin_sync_race_results where sync_lock_token is not null) <> 1 then raise exception 'concurrent Garmin lease was not exclusive'; end if; end \$\$;"
       - name: Race two identical camera reservations on disposable PostgreSQL
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/phase6-5-concurrent-camera-call.sql > /tmp/camera-one.log &
