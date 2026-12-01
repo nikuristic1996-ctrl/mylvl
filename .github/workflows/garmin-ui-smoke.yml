@@ -59,6 +59,9 @@ jobs:
             echo "MYLVL_TEST_APP_URL=http://127.0.0.1:3000"
             echo "MYLVL_TEST_GARMIN_EDGE_URL=http://127.0.0.1:8000/"
           } >> "$GITHUB_ENV"
+          export MYLVL_TEST_SUPABASE_URL="$API_URL"
+          export MYLVL_TEST_ANON_KEY="$ANON_KEY"
+          export MYLVL_TEST_ADMIN_KEY="$SERVICE_ROLE_KEY"
           node tests/ui/prepare-garmin-auth.mjs
       - name: Run the real Deno handler and authenticated desktop/mobile UI
         shell: bash
