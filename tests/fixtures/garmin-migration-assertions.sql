@@ -93,13 +93,17 @@ rollback;
 
 -- Verify atomic imports/links, sync exclusion, cleanup and data preservation.
 begin;
--- Test-only narrow UPDATE policy lets the fixture expire the lock without
--- weakening production grants or the migration's actual RLS rules.
-create policy garmin_test_expire_lease on public.garmin_sync_state
-  for update to service_role
-  using (user_id='11111111-1111-4111-8111-111111111111')
-  with check (user_id='11111111-1111-4111-8111-111111111111');
-grant update (sync_lock_until) on public.garmin_sync_state to service_role;
+-- Test-only SECURITY DEFINER helper expires only the disposable fixture
+-- user's lease, so the production RPC grants/RLS are not broadened for the test.
+create function public.expire_garmin_sync_fixture() returns void
+language sql security definer set search_path = ''
+as $
+  update public.garmin_sync_state
+     set sync_lock_until = now() - interval '1 second'
+   where user_id = '11111111-1111-4111-8111-111111111111'
+$;
+revoke all on function public.expire_garmin_sync_fixture() from public, anon, authenticated, service_role;
+grant execute on function public.expire_garmin_sync_fixture() to service_role;
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
 do $$
@@ -144,8 +148,7 @@ begin
   -- generation takes ownership before testing that the old worker is rejected.
   -- Force expiration only in this disposable transaction. A new generation must
   -- own both import writes and completion; late callbacks cannot touch that generation.
-  update public.garmin_sync_state set sync_lock_until = now() - interval '1 second'
-   where user_id = '11111111-1111-4111-8111-111111111111';
+  perform public.expire_garmin_sync_fixture();
   v_new_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
   if v_new_token is null or v_new_token = v_lock_token then
     raise exception 'expired lease was not replaced with a new generation token';
