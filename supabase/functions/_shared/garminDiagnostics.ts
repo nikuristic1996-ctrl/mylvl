@@ -57,10 +57,10 @@ export function classifyGarminFailure(
   if (status === 401 || status === 403) return "garmin_auth_failed";
   if (status === 429) return "garmin_rate_limited";
   if (status === 408 || status === 504 || errorName === "AbortError" || errorName === "TimeoutError") return "garmin_timeout";
+  if (stage === "database" || stage === "lease") return "garmin_storage_error";
   if (status === null) return "garmin_network_error";
   if (stage === "token_request") return "garmin_token_unavailable";
   if (stage === "activity_search") return "garmin_activity_unavailable";
-  if (stage === "database" || stage === "lease") return "garmin_storage_error";
   return "garmin_processing_error";
 }
 
