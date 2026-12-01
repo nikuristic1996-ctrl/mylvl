@@ -102,8 +102,20 @@ as $expire$
      set sync_lock_until = now() - interval '1 second'
    where user_id = '11111111-1111-4111-8111-111111111111'
 $expire$;
+create function public.garmin_sync_generation_matches_fixture(p_token uuid) returns boolean
+language sql security definer set search_path = ''
+as $state$
+  select exists (
+    select 1 from public.garmin_sync_state
+     where user_id = '11111111-1111-4111-8111-111111111111'
+       and sync_lock_token = p_token
+       and last_successful_sync_at is null
+  )
+$state$;
 revoke all on function public.expire_garmin_sync_fixture() from public, anon, authenticated, service_role;
+revoke all on function public.garmin_sync_generation_matches_fixture(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.expire_garmin_sync_fixture() to service_role;
+grant execute on function public.garmin_sync_generation_matches_fixture(uuid) to service_role;
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
 do $$
@@ -156,9 +168,7 @@ begin
   if public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_lock_token, true, null) then
     raise exception 'late worker finalized another generation';
   end if;
-  if not exists(select 1 from public.garmin_sync_state
-    where user_id='11111111-1111-4111-8111-111111111111'
-      and sync_lock_token=v_new_token and last_successful_sync_at is null) then
+  if not public.garmin_sync_generation_matches_fixture(v_new_token) then
     raise exception 'late worker changed newer lease or success state';
   end if;
   begin
