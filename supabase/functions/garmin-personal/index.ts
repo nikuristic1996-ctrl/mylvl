@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchUrl, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
+import { classifyGarminFailure, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -8,7 +9,7 @@ const cors = {
   vercelPreviewProject: Deno.env.get("VERCEL_PREVIEW_PROJECT_SLUG") ?? "mylvl",
   vercelPreviewTeam: Deno.env.get("VERCEL_PREVIEW_TEAM_SLUG") ?? "nikuristic1996-5844s-projects",
 };
-const codes = new Set(["garmin_auth_failed","garmin_rate_limited","garmin_unavailable","garmin_response_shape","garmin_result_limit","configuration_missing"]);
+const codes = new Set(["garmin_auth_failed","garmin_rate_limited","garmin_unavailable","garmin_response_shape","garmin_result_limit","configuration_missing","garmin_token_unavailable","garmin_activity_unavailable","garmin_network_error","garmin_timeout","garmin_storage_error","garmin_processing_error"]);
 const json = (body: unknown, status: number, origin: string | null) => new Response(JSON.stringify(body), {
   status, headers: { ...corsHeaders(origin, cors), "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
@@ -19,35 +20,31 @@ const isDate = (v: unknown): v is string => {
 };
 const shiftDate = (value: string, days: number) =>
   new Date(Date.parse(value + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
-async function requestText(url: string, init: RequestInit, fallback: string): Promise<string> {
+async function requestText(url: string, init: RequestInit, stage: GarminSyncStage): Promise<string> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20_000);
   try {
     const response = await fetch(url, { ...init, signal: abort.signal, redirect: "error" });
-    if (response.status === 401 || response.status === 403) throw new Error("garmin_auth_failed");
-    if (response.status === 429) throw new Error("garmin_rate_limited");
-    if (!response.ok) throw new Error(fallback);
+    if (!response.ok) throw new Error(classifyGarminFailure(stage, response.status));
     return await response.text();
   } catch (e) {
     if (e instanceof Error && codes.has(e.message)) throw e;
-    throw new Error(fallback);
+    throw new Error(classifyGarminFailure(stage, null, e instanceof Error ? e.name : undefined));
   } finally { clearTimeout(timer); }
 }
-async function requestJson(url: string, init: RequestInit, fallback: string): Promise<unknown> {
+async function requestJson(url: string, init: RequestInit, stage: GarminSyncStage): Promise<unknown> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20_000);
   try {
     const response = await fetch(url, { ...init, signal: abort.signal, redirect: "error" });
-    if (response.status === 401 || response.status === 403) throw new Error("garmin_auth_failed");
-    if (response.status === 429) throw new Error("garmin_rate_limited");
-    if (!response.ok) throw new Error(fallback);
-    return await response.json();
+    if (!response.ok) throw new Error(classifyGarminFailure(stage, response.status));
+    try { return await response.json(); }
+    catch { throw new Error("garmin_response_shape"); }
   } catch (e) {
     if (e instanceof Error && codes.has(e.message)) throw e;
-    throw new Error(fallback);
+    throw new Error(classifyGarminFailure(stage, null, e instanceof Error ? e.name : undefined));
   } finally { clearTimeout(timer); }
 }
-
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin");
@@ -124,16 +121,24 @@ Deno.serve(async (request: Request) => {
   const timeZone = Deno.env.get("GARMIN_OWNER_TIME_ZONE") ?? "Europe/Zurich";
   try { new Intl.DateTimeFormat("en-GB", { timeZone }).format(new Date()); }
   catch { return json({ error: "The configured Garmin owner time zone is invalid.", code: "configuration_missing" }, 503, origin); }
-  const { data: lockToken, error: lockError } = await admin.rpc("claim_garmin_sync", { p_user_id: ownerId });
-  if (lockError) return json({ error: "The Garmin migration is not applied yet.", code: "configuration_missing" }, 503, origin);
+  let lockToken: unknown;
+  try {
+    const result = await admin.rpc("claim_garmin_sync", { p_user_id: ownerId });
+    lockToken = result.data;
+    if (result.error) throw new Error("lease_storage");
+  } catch {
+    console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "lease")));
+    return json({ error: "Garmin sync could not acquire its database lease.", code: "garmin_storage_error", diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease") }, 503, origin);
+  }
   if (typeof lockToken !== "string") return json({ error: "A sync is already running. Try again shortly.", code: "sync_in_progress" }, 409, origin);
 
   let failure: string | null = null;
+  let stage: GarminSyncStage = "token_request";
   try {
     // Garmin's Personal API token endpoint returns the bearer JWT as plain text.
     const tokenResponse = await requestText("https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token", {
       method: "POST", headers: { Authorization: "ApiKey " + apiKey, Accept: "*/*" },
-    }, "garmin_unavailable");
+    }, "token_request");
     const token = normalizeGarminTokenResponse(tokenResponse);
     if (!token) throw new Error("garmin_response_shape");
     // Use the official paginated Activity Search endpoint; dates are inclusive.
@@ -141,10 +146,11 @@ Deno.serve(async (request: Request) => {
     const pageSize = 100;
     const maxPages = 10;
     let allPagesMayBeFull = true;
+    stage = "activity_search";
     for (let page = 0; page < maxPages; page++) {
       const start = page * pageSize;
       const endpoint = buildGarminActivitySearchUrl(start, pageSize, from, until);
-      const payload = await requestJson(endpoint, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } }, "garmin_unavailable");
+      const payload = await requestJson(endpoint, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } }, "activity_search");
       const batch = unwrapGarminActivityList(payload);
       items.push(...batch);
       if (batch.length < pageSize) { allPagesMayBeFull = false; break; }
@@ -155,10 +161,11 @@ Deno.serve(async (request: Request) => {
       const probe = await requestJson(
         buildGarminActivitySearchUrl(maxPages * pageSize, 1, from, until),
         { headers: { Authorization: "Bearer " + token, Accept: "application/json" } },
-        "garmin_unavailable",
+        "activity_search",
       );
       if (unwrapGarminActivityList(probe).length > 0) throw new Error("garmin_result_limit");
     }
+    stage = "normalization";
     const provider = new GarminPersonalProvider();
     const normalizedCandidates = items.flatMap((item) => provider.normalizeActivities([item]));
     const normalized = [...new Map(normalizedCandidates.map((item) => [item.providerActivityId, item])).values()];
@@ -166,10 +173,11 @@ Deno.serve(async (request: Request) => {
     // around midnight are both available to the cross-source matcher.
     const lower = shiftDate(from, -1) + "T00:00:00.000Z";
     const upperDate = shiftDate(until, 2) + "T00:00:00.000Z";
+    stage = "database";
     const { data: existingRows, error: existingError } = await admin.from("activities")
       .select("id,activity_type,activity_date,distance_km,distance")
       .eq("user_id", ownerId).gte("activity_date", lower).lt("activity_date", upperDate);
-    if (existingError) throw new Error("garmin_unavailable");
+    if (existingError) throw new Error("garmin_storage_error");
     const rows = normalized.map((x) => {
       const candidates = findPotentialDuplicateCandidates(x, existingRows ?? [], timeZone);
       return {
@@ -186,8 +194,9 @@ Deno.serve(async (request: Request) => {
       };
     });
     if (rows.length) {
+      stage = "database";
       const { error } = await admin.rpc("upsert_garmin_activity_imports", { p_user_id: ownerId, p_lock_token: lockToken, p_rows: rows });
-      if (error) throw new Error("garmin_unavailable");
+      if (error) throw new Error("garmin_storage_error");
     }
     return json({
       success: true, processed: rows.length, skippedUnsupported: items.length - normalizedCandidates.length, duplicateResponseItems: normalizedCandidates.length - normalized.length,
@@ -195,19 +204,44 @@ Deno.serve(async (request: Request) => {
       note: "Summaries are stored for review and future PEKI use only. This build does not create MYLVL activities or award EXP.",
     }, 200, origin);
   } catch (e) {
-    failure = e instanceof Error && codes.has(e.message) ? e.message : "garmin_unavailable";
+    const candidate = e instanceof Error ? e.message : "";
+    failure = isGarminDiagnosticCode(candidate) || candidate === "garmin_unavailable" || candidate === "garmin_result_limit"
+      ? candidate : "garmin_processing_error";
+    const safeCode = isGarminDiagnosticCode(failure) ? failure : "garmin_processing_error";
+    const diagnostic = safeGarminDiagnostic(safeCode, stage);
+    console.warn(JSON.stringify(diagnostic));
     const message = failure === "garmin_auth_failed" ? "Garmin rejected the key or access token."
       : failure === "garmin_rate_limited" ? "Garmin rate limit reached. Wait before retrying."
       : failure === "garmin_response_shape" ? "Garmin returned a response this version cannot safely import."
       : failure === "garmin_result_limit" ? "This range contains more than 1,000 activities. Choose a shorter date range."
+      : failure === "garmin_token_unavailable" ? "Garmin token request failed. Check the Personal API key and Garmin token service."
+      : failure === "garmin_activity_unavailable" ? "Garmin activity search failed. Retry later."
+      : failure === "garmin_timeout" ? "Garmin request timed out. Retry later."
+      : failure === "garmin_network_error" ? "A network error interrupted Garmin sync. Retry later."
+      : failure === "garmin_storage_error" ? "Garmin data could not be read or saved in Supabase."
+      : failure === "garmin_processing_error" ? "Garmin data could not be processed safely."
       : "Garmin could not be reached. Retry later.";
-    return json({ error: message, code: failure }, failure === "garmin_auth_failed" ? 401 : failure === "garmin_rate_limited" ? 429 : failure === "garmin_result_limit" ? 413 : 502, origin);
+    return json({ error: message, code: failure, diagnostic }, failure === "garmin_auth_failed" ? 401 : failure === "garmin_rate_limited" ? 429 : failure === "garmin_result_limit" ? 413 : 502, origin);
   } finally {
-    const { data: finished, error: finishError } = await admin.rpc("finish_garmin_sync", {
-      p_user_id: ownerId, p_lock_token: lockToken, p_success: failure === null, p_error_code: failure,
-    });
-    // A stale worker must never overwrite another run's state; report only a sanitized
-    // operational code if the current lease could not be finalized.
-    if (finishError || finished !== true) console.error("garmin_sync_lease_not_current");
+    try {
+      const { data: finished, error: finishError } = await admin.rpc("finish_garmin_sync", {
+        p_user_id: ownerId, p_lock_token: lockToken, p_success: failure === null, p_error_code: failure,
+      });
+      if (finishError || finished !== true) {
+        console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "lease")));
+        if (failure === null) return json({
+          error: "Garmin sync could not safely finalize its database lease.",
+          code: "garmin_storage_error",
+          diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease"),
+        }, 502, origin);
+      }
+    } catch {
+      console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "lease")));
+      if (failure === null) return json({
+        error: "Garmin sync could not safely finalize its database lease.",
+        code: "garmin_storage_error",
+        diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease"),
+      }, 502, origin);
+    }
   }
 });
