@@ -34,6 +34,21 @@ export function isGarminDiagnosticCode(value: unknown): value is GarminDiagnosti
   return typeof value === "string" && CODE_SET.has(value as GarminDiagnosticCode);
 }
 
+export class GarminStageError extends Error {
+  readonly code: GarminDiagnosticCode;
+  readonly stage: GarminSyncStage;
+  readonly httpStatus: number | null;
+
+  constructor(stage: GarminSyncStage, status: number | null, errorName?: string) {
+    const code = classifyGarminFailure(stage, status, errorName);
+    super(code);
+    this.name = "GarminStageError";
+    this.code = code;
+    this.stage = stage;
+    this.httpStatus = status !== null && status >= 100 && status <= 599 ? status : null;
+  }
+}
+
 export function classifyGarminFailure(
   stage: GarminSyncStage,
   status: number | null,
