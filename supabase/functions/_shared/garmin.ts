@@ -84,12 +84,27 @@ export function buildGarminActivitySearchUrl(start: number, limit: number, fromD
     || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(untilDate) || fromDate > untilDate) {
     throw new Error("invalid_garmin_search");
   }
-  const url = new URL("https://connectapi.garmin.com/activitylist-service/activities/search/activities");
+  const url = new URL("https://personal.connectapi.garmin.com/activitylist-service/activities/search/activities");
   url.searchParams.set("start", String(start));
   url.searchParams.set("limit", String(limit));
   url.searchParams.set("startDate", fromDate);
   url.searchParams.set("endDate", untilDate);
   return url.toString();
+}
+
+export function buildGarminActivitySearchRequest(
+  start: number,
+  limit: number,
+  fromDate: string,
+  untilDate: string,
+  bearerToken: string,
+): { url: string; method: "GET"; headers: { Authorization: string; Accept: "application/json" } } {
+  if (!bearerToken.trim()) throw new Error("invalid_garmin_search");
+  return {
+    url: buildGarminActivitySearchUrl(start, limit, fromDate, untilDate),
+    method: "GET",
+    headers: { Authorization: `Bearer ${bearerToken}`, Accept: "application/json" },
+  };
 }
 
 function timestamp(value: unknown): string | null {
