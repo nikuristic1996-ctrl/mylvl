@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchUrl, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
-import { classifyGarminFailure, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
+import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -25,11 +25,11 @@ async function requestText(url: string, init: RequestInit, stage: GarminSyncStag
   const timer = setTimeout(() => abort.abort(), 20_000);
   try {
     const response = await fetch(url, { ...init, signal: abort.signal, redirect: "error" });
-    if (!response.ok) throw new Error(classifyGarminFailure(stage, response.status));
+    if (!response.ok) throw new GarminStageError(stage, response.status);
     return await response.text();
   } catch (e) {
     if (e instanceof Error && codes.has(e.message)) throw e;
-    throw new Error(classifyGarminFailure(stage, null, e instanceof Error ? e.name : undefined));
+    throw new GarminStageError(stage, null, e instanceof Error ? e.name : undefined);
   } finally { clearTimeout(timer); }
 }
 async function requestJson(url: string, init: RequestInit, stage: GarminSyncStage): Promise<unknown> {
@@ -208,7 +208,7 @@ Deno.serve(async (request: Request) => {
     failure = isGarminDiagnosticCode(candidate) || candidate === "garmin_unavailable" || candidate === "garmin_result_limit"
       ? candidate : "garmin_processing_error";
     const safeCode = isGarminDiagnosticCode(failure) ? failure : "garmin_processing_error";
-    const diagnostic = safeGarminDiagnostic(safeCode, stage);
+    const diagnostic = safeGarminDiagnostic(safeCode, e instanceof GarminStageError ? e.stage : stage, e instanceof GarminStageError ? e.httpStatus : null);
     console.warn(JSON.stringify(diagnostic));
     const message = failure === "garmin_auth_failed" ? "Garmin rejected the key or access token."
       : failure === "garmin_rate_limited" ? "Garmin rate limit reached. Wait before retrying."
