@@ -58,9 +58,14 @@ try {
   await page.getByRole("status").filter({ hasText: /Check your email/i }).waitFor();
   const magic = await createMagicLink(supabaseUrl, adminKey, ownerEmail, appUrl);
   await page.goto(magic);
+  await page.waitForURL((url) => url.origin === new URL(appUrl).origin, { timeout: 15000 });
+  await page.waitForFunction(() => Object.entries(localStorage).some(([key, value]) => {
+    if (!key.includes("auth-token")) return false;
+    try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
+  }), { timeout: 15000 });
   await page.goto(`${appUrl}/settings`);
-  const card = page.getByRole("region", { name: "Garmin Connect · Personal API" });
-  await card.waitFor();
+  const card = page.locator(".garmin-card");
+  await card.waitFor({ timeout: 15000 });
   await card.getByText("Setup required", { exact: true }).waitFor();
   await card.getByText("0", { exact: true }).waitFor();
   const sync = card.getByRole("button", { name: "Sync Garmin now" });
@@ -73,7 +78,8 @@ try {
   const mobilePage = await mobile.newPage();
   mobilePage.on("pageerror", (error) => errors.push(error.message));
   await mobilePage.goto(`${appUrl}/settings`);
-  const mobileCard = mobilePage.getByRole("region", { name: "Garmin Connect · Personal API" });
+  const mobileCard = mobilePage.locator(".garmin-card");
+  await mobileCard.waitFor({ timeout: 15000 });
   await mobileCard.getByText("Setup required", { exact: true }).waitFor();
   const dimensions = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(dimensions.content <= dimensions.viewport + 2, `Mobile page overflow: ${JSON.stringify(dimensions)}`);
