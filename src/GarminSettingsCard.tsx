@@ -50,9 +50,22 @@ function garminErrorLabel(code: string) {
   };
   return labels[code] ?? "Garmin sync failed.";
 }
-function safeSyncError(data: any, invokeError: any): string {
-  if (data && typeof data.code === "string") return garminErrorLabel(data.code) + " (" + data.code + ").";
-  const status = typeof invokeError?.context?.status === "number" ? invokeError.context.status : null;
+async function safeSyncError(data: any, invokeError: any): Promise<string> {
+  let safeBody = data;
+  const response = invokeError?.context;
+  if ((!safeBody || typeof safeBody.code !== "string") && response && typeof response.clone === "function") {
+    safeBody = await response.clone().json().catch(() => null);
+  }
+  if (safeBody && typeof safeBody.code === "string") {
+    const code = safeBody.code;
+    const status = Number.isInteger(safeBody?.diagnostic?.httpStatus)
+      && safeBody.diagnostic.httpStatus >= 100 && safeBody.diagnostic.httpStatus <= 599
+      ? safeBody.diagnostic.httpStatus : null;
+    const stage = ["token_request", "activity_search", "database", "normalization", "lease"].includes(safeBody?.diagnostic?.stage)
+      ? safeBody.diagnostic.stage : null;
+    return garminErrorLabel(code) + " (" + code + (stage ? " · " + stage : "") + (status ? " · HTTP " + status : "") + ").";
+  }
+  const status = typeof response?.status === "number" ? response.status : null;
   if (status !== null) return "Garmin sync returned HTTP " + status + ". Check the sanitized server diagnostic code.";
   return "The Garmin sync service is not available. Server setup or migration may still be pending.";
 }
@@ -140,7 +153,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
         body: { action: "sync", fromDate: start, untilDate: end },
       });
-      if (invokeError || data?.error) throw new Error(safeSyncError(data, invokeError));
+      if (invokeError || data?.error) throw new Error(await safeSyncError(data, invokeError));
       setMessage("Processed " + data.processed + " Garmin activity summaries. XP awarded: 0.");
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
