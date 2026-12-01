@@ -33,6 +33,29 @@ function rangeStart(days: number) {
   d.setUTCDate(d.getUTCDate() - days + 1);
   return dateValue(d);
 }
+function garminErrorLabel(code: string) {
+  const labels: Record<string, string> = {
+    garmin_auth_failed: "Garmin rejected the Personal API key or bearer token.",
+    garmin_rate_limited: "Garmin rate limit reached; wait before retrying.",
+    garmin_response_shape: "Garmin returned a response MYLVL cannot safely parse.",
+    garmin_result_limit: "The selected period exceeds the 1,000 activity import limit.",
+    garmin_token_unavailable: "The Garmin token endpoint failed.",
+    garmin_activity_unavailable: "Garmin Activity Search failed.",
+    garmin_network_error: "A network error interrupted the Garmin request.",
+    garmin_timeout: "The Garmin request timed out.",
+    garmin_storage_error: "Supabase could not read, save, or finalize Garmin sync state.",
+    garmin_processing_error: "The Garmin response could not be processed safely.",
+    garmin_unavailable: "Garmin could not be reached.",
+    configuration_missing: "Garmin server configuration is incomplete.",
+  };
+  return labels[code] ?? "Garmin sync failed.";
+}
+function safeSyncError(data: any, invokeError: any): string {
+  if (data && typeof data.code === "string") return garminErrorLabel(data.code) + " (" + data.code + ").";
+  const status = typeof invokeError?.context?.status === "number" ? invokeError.context.status : null;
+  if (status !== null) return "Garmin sync returned HTTP " + status + ". Check the sanitized server diagnostic code.";
+  return "The Garmin sync service is not available. Server setup or migration may still be pending.";
+}
 function niceDate(value: string | null) {
   if (!value) return "Never";
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -117,8 +140,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
         body: { action: "sync", fromDate: start, untilDate: end },
       });
-      if (invokeError) throw new Error("The Garmin sync service is not available. Server setup or migration may still be pending.");
-      if (data?.error) throw new Error(data.error);
+      if (invokeError || data?.error) throw new Error(safeSyncError(data, invokeError));
       setMessage("Processed " + data.processed + " Garmin activity summaries. XP awarded: 0.");
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
@@ -160,7 +182,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
           </button>
           {message && <p className="garmin-success" role="status">{message}</p>}
           {error && <p className="garmin-error" role="alert">{error}</p>}
-          {status?.lastErrorCode && <p className="garmin-error" role="status">Last sync error: {status.lastErrorCode}</p>}
+          {status?.lastErrorCode && <p className="garmin-error" role="status">Last sync error: {garminErrorLabel(status.lastErrorCode)} ({status.lastErrorCode})</p>}
           <div className="garmin-imports">
             <strong>Recent imported summaries</strong>
             {!activities.length ? <p>No Garmin summaries imported yet.</p> : activities.map((a) => (
