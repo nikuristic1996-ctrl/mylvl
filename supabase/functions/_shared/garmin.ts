@@ -67,7 +67,17 @@ function boundedMeasure(value: unknown, max: number): number | null {
   return number !== null && number <= max ? number : null;
 }
 export function normalizeGarminTokenResponse(value: unknown): string | null {
-  return typeof value === "string" && value.trim().length > 20 ? value.trim() : null;
+  if (typeof value !== "string") return null;
+  const token = value.trim();
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts.some((part) => !/^[A-Za-z0-9_-]+$/.test(part))) return null;
+  try {
+    const encoded = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(encoded + "=".repeat((4 - encoded.length % 4) % 4))) as { exp?: unknown };
+    return typeof payload.exp === "number" && Number.isFinite(payload.exp) && payload.exp > 0 ? token : null;
+  } catch {
+    return null;
+  }
 }
 export function buildGarminActivitySearchUrl(start: number, limit: number, fromDate: string, untilDate: string): string {
   if (!Number.isInteger(start) || start < 0 || !Number.isInteger(limit) || limit < 1 || limit > 100
