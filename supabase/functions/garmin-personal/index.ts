@@ -37,12 +37,12 @@ async function requestJson(url: string, init: RequestInit, stage: GarminSyncStag
   const timer = setTimeout(() => abort.abort(), 20_000);
   try {
     const response = await fetch(url, { ...init, signal: abort.signal, redirect: "error" });
-    if (!response.ok) throw new Error(classifyGarminFailure(stage, response.status));
+    if (!response.ok) throw new GarminStageError(stage, response.status);
     try { return await response.json(); }
     catch { throw new Error("garmin_response_shape"); }
   } catch (e) {
     if (e instanceof Error && codes.has(e.message)) throw e;
-    throw new Error(classifyGarminFailure(stage, null, e instanceof Error ? e.name : undefined));
+    throw new GarminStageError(stage, null, e instanceof Error ? e.name : undefined);
   } finally { clearTimeout(timer); }
 }
 
