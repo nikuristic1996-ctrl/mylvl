@@ -134,10 +134,8 @@ begin
     raise exception 'repeat import failed to update metrics or preserve confirmed link';
   end if;
 
-  v_lock_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
-  if v_lock_token is null then
-    raise exception 'sync lease was not claimed for expiration test';
-  end if;
+  -- Expire the original lease after its import checks, then ensure a new
+  -- generation takes ownership before testing that the old worker is rejected.
   -- Force expiration only in this disposable transaction. A new generation must
   -- own both import writes and completion; late callbacks cannot touch that generation.
   update public.garmin_sync_state set sync_lock_until = now() - interval '1 second'
