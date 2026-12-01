@@ -10,8 +10,8 @@ test("production deployment is manual, main-only, and requires explicit boolean 
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /confirm_production_deployment:[\s\S]*type: boolean[\s\S]*default: false/);
   assert.match(workflow, /github\.event_name == 'workflow_dispatch'[\s\S]*github\.ref == 'refs\/heads\/main'[\s\S]*inputs\.confirm_production_deployment == true/);
-  assert.doesNotMatch(workflow, /^\s{2}push:/m);
-  assert.doesNotMatch(workflow, /^\s{2}pull_request:[\s\S]*?deploy-production/m);
+  assert.match(workflow, /verify:[\s\S]*if: github\.event_name == 'pull_request'/);
+  assert.doesNotMatch(workflow, /^  push:/m);
 });
 
 test("deployment uses official server-side bundling and preserves JWT verification", () => {
