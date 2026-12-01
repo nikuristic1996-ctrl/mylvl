@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
-import { buildGarminActivitySearchUrl, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
+import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 
 const cors = {
@@ -149,8 +149,8 @@ Deno.serve(async (request: Request) => {
     stage = "activity_search";
     for (let page = 0; page < maxPages; page++) {
       const start = page * pageSize;
-      const endpoint = buildGarminActivitySearchUrl(start, pageSize, from, until);
-      const payload = await requestJson(endpoint, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } }, "activity_search");
+      const endpoint = buildGarminActivitySearchRequest(start, pageSize, from, until, token);
+      const payload = await requestJson(endpoint.url, { method: endpoint.method, headers: endpoint.headers }, "activity_search");
       const batch = unwrapGarminActivityList(payload);
       items.push(...batch);
       if (batch.length < pageSize) { allPagesMayBeFull = false; break; }
@@ -158,9 +158,10 @@ Deno.serve(async (request: Request) => {
     // Distinguish an exact 1,000-result boundary from an over-limit result set
     // without downloading or storing a second full page.
     if (items.length === maxPages * pageSize && allPagesMayBeFull) {
+      const probeRequest = buildGarminActivitySearchRequest(maxPages * pageSize, 1, from, until, token);
       const probe = await requestJson(
-        buildGarminActivitySearchUrl(maxPages * pageSize, 1, from, until),
-        { headers: { Authorization: "Bearer " + token, Accept: "application/json" } },
+        probeRequest.url,
+        { method: probeRequest.method, headers: probeRequest.headers },
         "activity_search",
       );
       if (unwrapGarminActivityList(probe).length > 0) throw new Error("garmin_result_limit");
