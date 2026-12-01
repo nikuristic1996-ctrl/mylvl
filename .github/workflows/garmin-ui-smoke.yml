@@ -34,6 +34,7 @@ jobs:
           deno-version: v2.x
       - name: Install app and browser test dependencies
         run: |
+          npm install --package-lock-only --ignore-scripts
           npm ci
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
