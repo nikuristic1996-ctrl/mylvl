@@ -53,6 +53,7 @@ import { estimateRunningSteps } from "./stepEstimation";
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
 import { PekiPage } from "./PekiPage";
+import { GarminSettingsCard } from "./GarminSettingsCard";
 import { EMPTY_PROGRESSION_STATS, highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress, type ProgressionStats } from "./progressionStats";
 import {
   loadCloudData,
@@ -2124,6 +2125,7 @@ function SettingsPage({
           </button>
         }
       />
+      {signedIn && <GarminSettingsCard session={session} />}
       <div className="settings-grid">
         <section className="panel settings-card account-settings">
           <div className="settings-card-icon">

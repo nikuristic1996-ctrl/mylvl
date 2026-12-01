@@ -44,6 +44,7 @@ jobs:
           deno check supabase/functions/award-activity/index.ts
           supabase/functions/_shared/cameraValidation.ts
           supabase/functions/_shared/awardService.ts
+          supabase/functions/garmin-personal/index.ts supabase/functions/_shared/garmin.ts
           src/poseRecognition.ts src/plankRecognition.ts src/poseRuntime.ts src/ExerciseCamera.tsx
       - name: Apply Phase 6 migration to disposable PostgreSQL and verify it
         run: |
@@ -58,6 +59,19 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261123210000_phase_6_5_camera_workouts.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/phase6-5-migration-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-test-setup.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-assertions.sql
+      - name: Race two Garmin sync leases on disposable PostgreSQL
+        run: |
+          query="select set_config('request.jwt.claim.role','service_role',false); insert into public.garmin_sync_race_results values (public.claim_garmin_sync('a1000000-0000-4000-8000-000000000001'));"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "$query" > /tmp/garmin-one.log &
+          first=$!
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "$query" > /tmp/garmin-two.log &
+          second=$!
+          wait "$first"
+          wait "$second"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "do \$\$ begin if (select count(*) from public.garmin_sync_race_results where sync_lock_token is not null) <> 1 then raise exception 'concurrent Garmin lease was not exclusive'; end if; end \$\$;"
       - name: Race two identical camera reservations on disposable PostgreSQL
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/phase6-5-concurrent-camera-call.sql > /tmp/camera-one.log &

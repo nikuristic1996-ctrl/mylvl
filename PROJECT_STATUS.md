@@ -1,6 +1,6 @@
 # MYLVL project status
 
-Updated: 2026-11-30
+Updated: 2026-12-01
 
 ## Production checkpoint
 - PR #19 (Phase 6.10.3) was merged and deployed to production at commit `8318177178a2dd7cf53bd567bd5377411c22f823`.
@@ -21,3 +21,25 @@ Updated: 2026-11-30
 
 ## PEKI coaching limitation
 - Recent race-performance results are not yet converted into individualized pace prescriptions.
+
+
+## Phase 6.10.4 — Garmin Connect Personal API
+- Draft PR [#23](https://github.com/nikuristic1996-ctrl/mylvl/pull/23) is open and unmerged. Use the PR's current head and check results as the authoritative revision. No production migration, Edge Function deployment, secret change, Garmin request, or live sync has occurred.
+- Implementation is limited to the single owner configured server-side. The browser uses the authenticated session; Garmin key and short-lived access token are server-side only. The Personal API path uses the official Activity Search endpoint and remains manual, with automatic sync disabled.
+- Imported summaries remain in private Garmin tables, do not create MYLVL activities, and award zero EXP. Confirmed duplicate linking points only to an existing same-owner activity and does not modify it or its EXP. PEKI has a read-only normalized history adapter; no external AI processing is enabled.
+- Migration adds two Garmin-private tables and restricted server RPCs. It does not modify MYLVL activities, EXP, profiles, seasons, or PEKI state. Production was rechecked read-only after implementation: 1 account, 1 profile, 6 activities, 6 EXP transactions totaling 2,535 EXP, 1 PEKI state, 0 PEKI activity links, 0 seasons, and no Garmin tables/migration.
+- GitHub Actions passed for the PR revision: Phase 6 checks (Node tests, TypeScript/build, Deno, PostgreSQL 17 migration/RLS/effective privilege allowlists, transaction/link/cleanup preservation, and concurrent sync lock), PEKI checks, and the disposable Supabase integration job. The PR's current status checks are authoritative for later documentation-only commits.
+- Vercel Preview is generated for the PR; its current commit deployment status is available in the PR checks. No production deploy occurred.
+- Initial CI exposed incorrect SQL dollar quoting and then an incomplete disposable service-role fixture; both were corrected and the final checks passed. No corresponding production change was needed.
+- Not verified: a real Garmin Personal API key/token exchange, exact Forerunner 165 response fields/units, real account sync, Garmin request limits/pricing, retention/AI-processing terms, or physical-device UX. Public request quota and price remain undocumented in the sources reviewed.
+- Owner action is required only after review/approval: create a Garmin Personal API key and add it to Supabase Edge Function secrets with the owner UUID. Never provide the key in chat, GitHub, Vercel variables, or browser code.
+- Automatic EXP, scheduled sync, external AI, Garmin Business OAuth, and Phase 6.10.5+ remain disabled/out of scope.
+
+
+## Phase 6.10.4 final review — in progress
+- PR #23 remains open, draft, and unmerged. Production has not been changed: no migration, Edge Function deployment, secret update, Garmin request, data import, or EXP change.
+- Final review found a stale-sync race: a boolean lease allowed a late worker to finalize a newer run. The prepared PR correction uses a unique lease-generation UUID for claim, import writes, and finish/release. PostgreSQL 17 fixtures now cover parallel claim, expiration/token rotation, stale write rejection, late finish rejection, and current success/error completion.
+- Cross-source matching previously compared only UTC date strings. The prepared correction widens the owner-scoped activity query by one UTC day on each side and matches same type/distance with either a 15-minute timestamp window or the same configured owner-local date when the existing MYLVL row is a date-only midnight. Suggestions still require manual confirmation and never update the existing activity.
+- The API route and query parameters are corroborated from Garmin's current Personal API material and Garmin-maintained client. No live Personal API key or Forerunner 165 payload is available; those remain explicitly unverified. A new isolated CI workflow is prepared for real local Deno-handler execution, authenticated temporary Supabase users, cross-user denial, CORS preflight, and desktop/mobile Settings rendering without a Garmin key.
+- The full final CI/Vercel Preview results are pending for the new PR head. Do not treat the previous head's green checks as verification of these changes.
+- Garmin imports still create no MYLVL activities and award zero EXP. Future Garmin EXP must use a durable idempotency key that survives deletion of private imported summaries; that future policy is documented but is not implemented in this PR.

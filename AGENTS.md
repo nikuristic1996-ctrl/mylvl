@@ -55,3 +55,26 @@
 - Cover desktop and mobile layouts. Simulate hardware, camera, OCR, and unavailable external services where appropriate, and label these checks as simulated; document real-device acceptance separately.
 - If a check cannot run, state the exact limitation. Do not weaken RLS, authentication, or application authorization to make UI automation easier.
 - Keep browser-test dependencies and workflows in a separate, focused PR when requested; do not merge that PR without explicit approval.
+
+## Garmin and fitness provider integration
+- Garmin Connect Personal API may be used only for the single owner account explicitly allowlisted server-side. Never expose or accept Personal API keys or generated tokens in browser code, GitHub, chat, logs, or localStorage.
+- Keep Garmin Personal API pull-only and owner-only. Never use it for multiple users. A future Garmin Business provider must use official OAuth 2.0 consent per user and remain separate behind the shared FitnessProvider interface.
+- Provider adapters must declare capabilities. Preserve absent provider measurements as null; reject unknown activity/response shapes instead of guessing. Do not infer a watch metric from device marketing or populate missing data with zero.
+- Garmin imports must be idempotent by owner and provider activity ID. Cross-source duplicate matches are review suggestions only; link only after explicit user confirmation and never overwrite an existing activity.
+- Imported Garmin summaries must not create MYLVL activities or award EXP until the owner approves an explicit server-controlled award policy and cutoff. When enabled, reuse the authenticated award-activity / gameEngine path; no second EXP calculator.
+- Personal API auto-sync must stay disabled unless Garmin's applicable request limits and the existing free scheduler quota are verified. Manual pull with bounded backoff is the safe fallback.
+- Before any Garmin migration or secret setup, read current Supabase docs and test on the disposable CI PostgreSQL/Supabase environment. Check effective table privileges, PUBLIC/anon/authenticated RPC EXECUTE allowlists, RLS cross-user isolation, SECURITY DEFINER settings, and concurrent sync behavior.
+- Garmin sync claims must return a unique generation token. Import writes and finish/release callbacks must verify the still-current unexpired token transactionally; stale workers may neither write late pages nor alter a newer sync's state. Test active competition, expiration/rotation, stale completion, stale writes, and error completion.
+- Cross-source Garmin duplicate detection must compare normalized type and distance plus a documented timestamp/local-date policy, account for UTC/local midnight boundaries, query a widened date range, and remain suggestion-only until explicit user confirmation.
+- Before future Garmin EXP awards, require a durable provider-ID idempotency record that survives deletion of Garmin-private summaries. Current Garmin imports award no EXP; do not describe future duplicate awards as prevented until that durable design is implemented and tested.
+- Split Garmin claims in documentation into shipped code, documented-but-not-built capabilities, account/device-unconfirmed data, and future PEKI inputs. Do not infer Forerunner metrics from device specifications.
+- Do not send Garmin records to an external AI service until retention terms and AI processing permissions have been reviewed and explicitly approved.
+
+
+## Garmin Personal API safety
+- The Garmin Personal API is limited to one configured MYLVL owner. Never enable it for other accounts; use Garmin Business OAuth only after separate approval.
+- Use the official Personal API Activity Search route for workout records; do not substitute Wellness Activity summaries for recorded workouts. Garmin's vendor-maintained client is an acceptable implementation reference, but live payload compatibility remains unverified until tested with the owner's authorized key.
+- Keep token responses as plain text and all Garmin credentials server-side. Never persist bearer tokens or echo request bodies/credentials to logs.
+- Garmin sync remains manual until official request limits and an existing free scheduler quota are verified.
+- Garmin summaries must remain separate from MYLVL activities and EXP until an explicit approved server award policy exists. User-confirmed cross-source linking must not award duplicate EXP.
+- Deleting Garmin imports must use an owner-authorized, transactional server-side cleanup limited to Garmin-private tables. It must not delete MYLVL activities, EXP or PEKI history. Before any future Garmin EXP awards, define replay/tombstone behavior for deleted imports.

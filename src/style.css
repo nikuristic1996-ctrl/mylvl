@@ -3159,3 +3159,22 @@ a {
  .peki-builder-head{align-items:flex-start}
  .peki-step-content{min-height:0}
 }
+
+
+/* Garmin Personal API */
+.garmin-card { margin-bottom: 24px; }
+.garmin-status-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:18px 0; }
+.garmin-status-grid > div, .garmin-import-row { display:flex; flex-direction:column; gap:5px; padding:12px; border:1px solid var(--line, #2b2d38); border-radius:12px; }
+.garmin-status-grid small { color:var(--muted, #9ca3b5); }
+.garmin-status-grid strong { overflow-wrap:anywhere; }
+.garmin-period-label { display:block; margin:12px 0 6px; }
+.garmin-card select, .garmin-date-range input { padding:10px; border-radius:9px; background:#11131a; color:inherit; border:1px solid #343744; }
+.garmin-date-range { display:flex; gap:12px; flex-wrap:wrap; margin:12px 0; }
+.garmin-date-range label { display:grid; gap:6px; }
+.garmin-policy-note { display:flex; align-items:flex-start; gap:8px; margin-top:12px; color:var(--muted, #b5b8c5); font-size:.9rem; line-height:1.45; }
+.garmin-policy-note svg { flex:none; margin-top:2px; }
+.garmin-success { color:#b7f56a; }
+.garmin-error { color:#ff9a9a; }
+.garmin-imports { margin-top:18px; }
+.garmin-import-row { flex-direction:row; justify-content:space-between; margin-top:8px; gap:16px; }
+@media (max-width:600px) { .garmin-import-row { flex-direction:column; } }
