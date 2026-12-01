@@ -10,11 +10,13 @@ No Garmin request was made during this review. Do not start a Garmin sync until 
 
 The manual GitHub Actions workflow `.github/workflows/garmin-edge-deploy.yml` uses the official Supabase CLI. It deploys just `garmin-personal` with `--use-api`, which asks Supabase to bundle the function and its relative `../_shared/` imports server-side; Docker is not needed. It does not use `--no-verify-jwt`, `--prune`, migrations, or Garmin API calls. The repository config keeps `verify_jwt = true`.
 
-The PR-triggered job only runs Deno type checking and safety assertions. It cannot deploy. The production job is available only through GitHub Actions' **Run workflow** on `main`, and requires the boolean production-approval input to be checked. It uses the `production` GitHub Environment and the existing `SUPABASE_ACCESS_TOKEN` Actions secret if configured. The workflow checks only whether the secret is present; it never prints its value. The GitHub connector cannot inspect secret presence or contents. If the existing secret is absent, the job stops before deployment. No new secret is created or requested here.
+The PR-triggered job only runs Deno type checking and safety assertions. It cannot deploy. The production job is available only through GitHub Actions' **Run workflow** on `main`. It requires both a checked explicit production-approval input and the full 40-character expected `main` commit SHA. The job condition requires that SHA to equal GitHub's dispatch commit SHA; checkout is pinned to that exact SHA and an explicit shell check verifies it before installing the Supabase CLI or running a deploy command. A stale, mistyped, or different SHA skips the deployment job.
+
+It uses the `production` GitHub Environment and the existing `SUPABASE_ACCESS_TOKEN` Actions secret if configured. The workflow checks only whether the secret is present; it never prints its value. The GitHub connector cannot inspect secret presence or contents. If the existing secret is absent, the job stops before deployment. No new secret is created or requested here.
 
 ## Later production acceptance checklist
 
-After a separate explicit deployment approval, run the workflow once, then verify:
+After a separate explicit deployment approval, run the workflow once with the exact approved `main` commit SHA, then verify:
 
 1. Supabase reports a new active version and the entry point resolves to the packaged function.
 2. The function starts and imports all shared modules.
