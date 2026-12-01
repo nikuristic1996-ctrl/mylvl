@@ -96,7 +96,7 @@ begin;
 grant update (sync_lock_until) on public.garmin_sync_state to service_role;
 set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
-do $
+do $$
 declare
   v_activities bigint;
   v_exp bigint;
@@ -134,8 +134,9 @@ begin
     raise exception 'repeat import failed to update metrics or preserve confirmed link';
   end if;
 
-  if not public.claim_garmin_sync('11111111-1111-4111-8111-111111111111') then
-    raise exception 'sync lease was not claimed for cleanup test';
+  v_lock_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
+  if v_lock_token is null then
+    raise exception 'sync lease was not claimed for expiration test';
   end if;
   -- Force expiration only in this disposable transaction. A new generation must
   -- own both import writes and completion; late callbacks cannot touch that generation.
@@ -160,8 +161,7 @@ begin
   end;
   if not v_stale_write_blocked then raise exception 'late worker wrote imports with stale token'; end if;
   if not public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_new_token, true, null) then
-    raise exception 'current generation could not finish';
-  end if;
+    raise exception 'current generation could not finish'; end if;
   if public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_new_token, false, 'garmin_unavailable') then
     raise exception 'duplicate completion was accepted';
   end if;
@@ -173,8 +173,7 @@ begin
   end;
   if not v_blocked then raise exception 'cleanup RPC did not refuse an active sync'; end if;
   if not public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_lock_token, true, null) then
-    raise exception 'cleanup sync lease could not finish';
-  end if;
+    raise exception 'cleanup sync lease could not finish'; end if;
   v_deleted := public.clear_garmin_data('11111111-1111-4111-8111-111111111111');
   if v_deleted <> 1 then raise exception 'cleanup RPC removed wrong number of summaries'; end if;
   if exists(select 1 from public.garmin_activity_imports where user_id='11111111-1111-4111-8111-111111111111')
