@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
-import { diagnoseGarminActivityDuration } from "../_shared/garminDurationDiagnostics.ts";
+import { diagnoseGarminActivityDuration, isGarminDurationDiagnosticsEnabled } from "../_shared/garminDurationDiagnostics.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -93,6 +93,9 @@ Deno.serve(async (request: Request) => {
     }, 200, origin);
   }
   if (body.action === "diagnose_duration") {
+    if (!isGarminDurationDiagnosticsEnabled(Deno.env.get("GARMIN_DURATION_DIAGNOSTICS_ENABLED"))) {
+      return json({ error: "Garmin duration diagnostics are disabled." }, 404, origin);
+    }
     const providerActivityId = typeof body.providerActivityId === "string" ? body.providerActivityId : "";
     const apiKey = Deno.env.get("GARMIN_PERSONAL_API_KEY");
     if (!apiKey) return json({ error: "Garmin duration diagnostics are not configured.", code: "configuration_missing" }, 503, origin);
