@@ -4,7 +4,7 @@ begin
     create role service_role nologin bypassrls;
   end if;
   if not exists (select 1 from pg_roles where rolname='authenticator') then
-    create role authenticator nologin;
+    create role authenticator nologin noinherit;
   end if;
   if to_regprocedure('auth.role()') is null then
     execute $fn$create function auth.role() returns text language sql stable as $body$
@@ -20,6 +20,7 @@ alter default privileges in schema public grant execute on functions to public, 
 grant usage on schema auth to service_role;
 -- Mirror Supabase PostgREST role switching: authenticator can SET ROLE to JWT roles.
 grant anon, authenticated, service_role to authenticator;
+alter role authenticator noinherit;
 -- Match hosted Supabase service_role read access on pre-existing MYLVL tables for preservation assertions.
 grant select on public.activities, public.experience_transactions to service_role;
 create role garmin_privilege_parent nologin;
