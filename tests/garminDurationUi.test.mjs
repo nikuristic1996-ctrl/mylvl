@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   canShowDurationDiagnostic,
   copyableDurationDiagnostic,
+  isCurrentDurationStatusResponse,
+  isDurationDiagnosticStatusAvailable,
   durationDiagnosticAttemptKey,
   markDurationDiagnosticAttempted,
   sanitizeDurationDiagnostic,
@@ -70,4 +72,22 @@ test("storage denial does not throw and leaves in-memory lock as caller fallback
   };
   assert.equal(wasDurationDiagnosticAttempted(storage, "owner"), false);
   assert.doesNotThrow(() => markDurationDiagnosticAttempted(storage, "owner"));
+});
+
+test("diagnostic status is usable only for the current authenticated session after a successful non-refreshing load", () => {
+  const enabled = { durationDiagnosticsVersion: 1, durationDiagnosticsEnabled: true };
+  assert.equal(isDurationDiagnosticStatusAvailable(enabled, "owner-a", "owner-a", false, true), true);
+  assert.equal(isDurationDiagnosticStatusAvailable(enabled, "owner-a", "owner-a", true, true), false, "A status refresh blocks preparation and diagnosis.");
+  assert.equal(isDurationDiagnosticStatusAvailable(enabled, "owner-a", "owner-a", false, false), false, "A failed or pending status load fails closed.");
+  assert.equal(isDurationDiagnosticStatusAvailable(enabled, "owner-a", "owner-b", false, true), false, "A status from a prior account cannot authorize the new session.");
+  assert.equal(isDurationDiagnosticStatusAvailable(enabled, null, "owner-a", false, true), false);
+  assert.equal(isDurationDiagnosticStatusAvailable({ durationDiagnosticsVersion: 1, durationDiagnosticsEnabled: false }, "owner-a", "owner-a", false, true), false);
+  assert.equal(isDurationDiagnosticStatusAvailable({ durationDiagnosticsEnabled: true }, "owner-a", "owner-a", false, true), false);
+});
+
+test("status responses from old requests or a different session are discarded", () => {
+  assert.equal(isCurrentDurationStatusResponse(4, 4, "owner-a", "owner-a"), true);
+  assert.equal(isCurrentDurationStatusResponse(3, 4, "owner-a", "owner-a"), false, "An older refresh must not replace a newer result.");
+  assert.equal(isCurrentDurationStatusResponse(4, 4, "owner-a", "owner-b"), false, "A response arriving after an account switch is stale.");
+  assert.equal(isCurrentDurationStatusResponse(4, 4, "owner-a", null), false);
 });
