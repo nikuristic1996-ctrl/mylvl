@@ -8,14 +8,14 @@ const envFile = process.env.GITHUB_ENV;
 assert.ok(envFile, "GitHub Actions environment file is required.");
 
 async function seedDiagnosticImport(userId) {
-  const headers = { apikey: adminKey, authorization: \`Bearer \${adminKey}\`, "content-type": "application/json" };
-  const claimResponse = await fetch(\`\${base}/rest/v1/rpc/claim_garmin_sync\`, {
+  const headers = { apikey: adminKey, authorization: `Bearer ${adminKey}`, "content-type": "application/json" };
+  const claimResponse = await fetch(`${base}/rest/v1/rpc/claim_garmin_sync`, {
     method: "POST", headers, body: JSON.stringify({ p_user_id: userId }),
   });
   assert.equal(claimResponse.status, 200, "Could not claim the disposable Garmin test lease.");
   const leaseToken = await claimResponse.json();
   assert.equal(typeof leaseToken, "string", "Disposable test lease token must be returned.");
-  const saveResponse = await fetch(\`\${base}/rest/v1/rpc/upsert_garmin_activity_imports\`, {
+  const saveResponse = await fetch(`${base}/rest/v1/rpc/upsert_garmin_activity_imports`, {
     method: "POST", headers,
     body: JSON.stringify({
       p_user_id: userId, p_lock_token: leaseToken,
@@ -30,7 +30,7 @@ async function seedDiagnosticImport(userId) {
     }),
   });
   assert.equal(saveResponse.status, 200, "Could not create the synthetic Garmin summary through its restricted RPC.");
-  const finishResponse = await fetch(\`\${base}/rest/v1/rpc/finish_garmin_sync\`, {
+  const finishResponse = await fetch(`${base}/rest/v1/rpc/finish_garmin_sync`, {
     method: "POST", headers,
     body: JSON.stringify({ p_user_id: userId, p_lock_token: leaseToken, p_success: true, p_error_code: null }),
   });
