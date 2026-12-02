@@ -30,7 +30,7 @@ test("summarizes only duration field shapes at root and nested levels", () => {
     { path: "root.elapsedDuration", valueType: "number", numericShape: "negative", stringShape: undefined, unit: "not_inferred" },
     { path: "nested_depth_1.duration", valueType: "string", numericShape: undefined, stringShape: "numeric_fraction", unit: "not_inferred" },
     { path: "nested_depth_1.movingDuration", valueType: "number", numericShape: "positive_integer", stringShape: undefined, unit: "not_inferred" },
-    { path: "nested_depth_3.elapsedDurationInSeconds", valueType: "number", numericShape: "positive_fraction", stringShape: undefined, unit: "not_inferred" },
+    { path: "nested_depth_2.elapsedDurationInSeconds", valueType: "number", numericShape: "positive_fraction", stringShape: undefined, unit: "not_inferred" },
   ]);
   const serialized = JSON.stringify(output);
   for (const privateValue of ["987654321", "PRIVATE_RUN_NAME", "3630.5", "3630.25", "3599", "3590.5", "-1"]) {
