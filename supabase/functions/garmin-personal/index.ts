@@ -127,8 +127,8 @@ Deno.serve(async (request: Request) => {
     lockToken = result.data;
     if (result.error) throw new Error("lease_storage");
   } catch {
-    console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "lease")));
-    return json({ error: "Garmin sync could not acquire its database lease.", code: "garmin_storage_error", diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease") }, 503, origin);
+    console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "sync_finalize")));
+    return json({ error: "Garmin sync could not acquire its database lease.", code: "garmin_storage_error", diagnostic: safeGarminDiagnostic("garmin_storage_error", "sync_finalize") }, 503, origin);
   }
   if (typeof lockToken !== "string") return json({ error: "A sync is already running. Try again shortly.", code: "sync_in_progress" }, 409, origin);
 
@@ -174,10 +174,10 @@ Deno.serve(async (request: Request) => {
     // around midnight are both available to the cross-source matcher.
     const lower = shiftDate(from, -1) + "T00:00:00.000Z";
     const upperDate = shiftDate(until, 2) + "T00:00:00.000Z";
-    stage = "database";
-    const { data: existingRows, error: existingError } = await admin.from("activities")
-      .select("id,activity_type,activity_date,distance_km,distance")
-      .eq("user_id", ownerId).gte("activity_date", lower).lt("activity_date", upperDate);
+    stage = "database_read";
+    const { data: existingRows, error: existingError } = await admin.rpc("garmin_activity_match_candidates", {
+      p_user_id: ownerId, p_from: lower, p_until: upperDate,
+    });
     if (existingError) throw new Error("garmin_storage_error");
     const rows = normalized.map((x) => {
       const candidates = findPotentialDuplicateCandidates(x, existingRows ?? [], timeZone);
@@ -195,7 +195,7 @@ Deno.serve(async (request: Request) => {
       };
     });
     if (rows.length) {
-      stage = "database";
+      stage = "database_save";
       const { error } = await admin.rpc("upsert_garmin_activity_imports", { p_user_id: ownerId, p_lock_token: lockToken, p_rows: rows });
       if (error) throw new Error("garmin_storage_error");
     }
@@ -224,24 +224,25 @@ Deno.serve(async (request: Request) => {
       : "Garmin could not be reached. Retry later.";
     return json({ error: message, code: failure, diagnostic }, failure === "garmin_auth_failed" ? 401 : failure === "garmin_rate_limited" ? 429 : failure === "garmin_result_limit" ? 413 : 502, origin);
   } finally {
+    stage = "sync_finalize";
     try {
       const { data: finished, error: finishError } = await admin.rpc("finish_garmin_sync", {
         p_user_id: ownerId, p_lock_token: lockToken, p_success: failure === null, p_error_code: failure,
       });
       if (finishError || finished !== true) {
-        console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "lease")));
+        console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "sync_finalize")));
         if (failure === null) return json({
           error: "Garmin sync could not safely finalize its database lease.",
           code: "garmin_storage_error",
-          diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease"),
+          diagnostic: safeGarminDiagnostic("garmin_storage_error", "sync_finalize"),
         }, 502, origin);
       }
     } catch {
-      console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "lease")));
+      console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "sync_finalize")));
       if (failure === null) return json({
         error: "Garmin sync could not safely finalize its database lease.",
         code: "garmin_storage_error",
-        diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease"),
+        diagnostic: safeGarminDiagnostic("garmin_storage_error", "sync_finalize"),
       }, 502, origin);
     }
   }
