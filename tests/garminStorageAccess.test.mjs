@@ -24,10 +24,13 @@ test("Garmin handler consumes the scoped RPC and separates storage operation dia
   assert.match(handler, /stage = "database_read"/);
   assert.match(handler, /stage = "database_save"/);
   assert.match(handler, /stage = "sync_finalize"/);
-  const claimFailure = handler.match(/const result = await admin\\.rpc\\("claim_garmin_sync"[\\s\\S]*?if \\(typeof lockToken/);
-  assert.ok(claimFailure, "claim lease operation should have an isolated error block");
-  assert.match(claimFailure[0], /code: "garmin_storage_error"[\\s\\S]*diagnostic: safeGarminDiagnostic\\("garmin_storage_error", "lease"\\)/);
-  assert.doesNotMatch(claimFailure[0], /diagnostic: safeGarminDiagnostic\\("garmin_storage_error", "sync_finalize"\\)/);
+  const claimStart = handler.indexOf('const result = await admin.rpc("claim_garmin_sync"');
+  const claimEnd = handler.indexOf("if (typeof lockToken", claimStart);
+  assert.notEqual(claimStart, -1, "claim lease operation should exist");
+  assert.notEqual(claimEnd, -1, "claim lease error block should end before lock-token handling");
+  const claimFailure = handler.slice(claimStart, claimEnd);
+  assert.match(claimFailure, /code: "garmin_storage_error"[\\s\\S]*diagnostic: safeGarminDiagnostic\\("garmin_storage_error", "lease"\\)/);
+  assert.doesNotMatch(claimFailure, /diagnostic: safeGarminDiagnostic\\("garmin_storage_error", "sync_finalize"\\)/);
   assert.ok(handler.indexOf("if (auth.user.id !== ownerId)") < handler.indexOf('admin.rpc("garmin_activity_match_candidates"'));
   assert.match(handler, /p_user_id: ownerId, p_from: lower, p_until: upperDate/);
   assert.match(diagnostics, /"database_read"[\s\S]*"database_save"[\s\S]*"sync_finalize"/);
