@@ -293,40 +293,6 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
     finally { setBusy(false); }
   };
 
-  const runDurationDiagnostic = async () => {
-    if (!session || !supabase || !diagnosticActivityId || diagnosticBusy || diagnosticAttemptedRef.current) return;
-    const selected = activities.find((item) => item.provider_activity_id === diagnosticActivityId);
-    if (!selected) return;
-    const distance = selected.distance_meters == null ? "Distance unavailable" : (selected.distance_meters / 1000).toFixed(2) + " km";
-    const confirmed = window.confirm(
-      "Start one read-only Garmin Activity Search diagnostic for " +
-      selected.activity_type + " · " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(selected.started_at)) +
-      " · " + distance + "? It will make one token request and one Activity Search request. No data or EXP will be changed. The action cannot be retried in this browser tab."
-    );
-    if (!confirmed) return;
-
-    diagnosticAttemptedRef.current = true;
-    setDiagnosticAttempted(true);
-    markDurationDiagnosticAttempted(diagnosticSessionStorage(), session.user.id);
-    setDiagnosticBusy(true);
-    setDiagnosticError("");
-    setDiagnosticFields(null);
-    setDiagnosticCopied(false);
-    try {
-      const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
-        body: { action: "diagnose_duration", providerActivityId: diagnosticActivityId },
-      });
-      if (invokeError || !data) throw new Error("diagnostic_failed");
-      const safeFields = sanitizeDurationDiagnostic(data);
-      if (!safeFields) throw new Error("diagnostic_invalid_response");
-      setDiagnosticFields(safeFields);
-    } catch {
-      setDiagnosticError("The diagnostic could not be completed. It is locked for this browser tab to prevent accidental retries. No automatic retry was made.");
-    } finally {
-      setDiagnosticBusy(false);
-    }
-  };
-
   const copyDurationDiagnostic = async () => {
     if (!diagnosticFields) return;
     try {
