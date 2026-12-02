@@ -1,7 +1,6 @@
 export type GarminSyncStage =
   | "token_request"
   | "activity_search"
-  | "activity_detail"
   | "database"
   | "database_read"
   | "database_save"
@@ -65,7 +64,7 @@ export function classifyGarminFailure(
   if (stage === "normalization") return "garmin_processing_error";
   if (status === null) return "garmin_network_error";
   if (stage === "token_request") return "garmin_token_unavailable";
-  if (stage === "activity_search" || stage === "activity_detail") return "garmin_activity_unavailable";
+  if (stage === "activity_search") return "garmin_activity_unavailable";
   return "garmin_processing_error";
 }
 
