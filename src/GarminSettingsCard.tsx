@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity, Clipboard, RefreshCw, Shield, Unlink } from "lucide-react";
-import { canShowDurationDiagnostic, copyableDurationDiagnostic, isCurrentDurationStatusResponse, isDurationDiagnosticStatusAvailable, markDurationDiagnosticAttempted, sanitizeDurationDiagnostic, wasDurationDiagnosticAttempted, type SafeDurationField } from "./garminDurationDiagnostic";
+import { copyableDurationDiagnostic, isCurrentDurationStatusResponse, isDurationDiagnosticStatusAvailable, markDurationDiagnosticAttempted, sanitizeDurationDiagnostic, wasDurationDiagnosticAttempted, type SafeDurationField } from "./garminDurationDiagnostic";
 import { supabase } from "./supabase";
 
 type GarminStatus = {
@@ -190,6 +190,15 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
         setCandidateActivities(Object.fromEntries(((matches ?? []) as ActivityCandidate[]).map((item) => [item.id, item])));
       }
       return snapshot;
+    } catch {
+      if (stillCurrent()) {
+        setStatus(null);
+        setStatusOwnerId(null);
+        setStatusLoaded(false);
+        setActivities([]);
+        setError("Garmin status refresh failed. No diagnostic request was sent.");
+      }
+      return null;
     } finally {
       if (stillCurrent()) {
         statusRefreshingRef.current = false;
@@ -229,7 +238,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
       // A newer refresh, account switch, or lost capability after confirmation aborts before diagnosis.
       if (currentUserIdRef.current !== userId || statusRefreshingRef.current
         || latest.requestId !== statusRequestIdRef.current
-        || !isDurationDiagnosticStatusAvailable(status, statusOwnerId, currentUserIdRef.current, statusRefreshingRef.current, statusLoaded)) {
+        || !isDurationDiagnosticStatusAvailable(latest.status, latest.userId, currentUserIdRef.current, statusRefreshingRef.current, true)) {
         setDiagnosticError("The server diagnostic capability changed. No diagnostic request was sent.");
         return;
       }
