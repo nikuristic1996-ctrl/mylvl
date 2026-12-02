@@ -1,3 +1,5 @@
+import { normalizeGarminActivity, unwrapGarminActivityList, type NormalizedFitnessActivity } from "./garmin.ts";
+
 export function isGarminDurationDiagnosticsEnabled(value: string | undefined): boolean {
   return value === "true";
 }
@@ -49,27 +51,50 @@ function describeField(path: string, value: unknown, present: boolean): GarminDu
   return { path, present: true, valueType: "boolean", unit: "not_inferred" };
 }
 
-/** Returns only an allowlisted duration field shape. Never returns field values or arbitrary keys. */
+/** Returns only duration field names and coarse shapes; values and arbitrary keys are never returned. */
 export function summarizeGarminDurationFields(payload: unknown): GarminDurationFieldShape[] {
-  if (!isRecord(payload)) return DURATION_FIELDS.map((key) => describeField(key, undefined, false));
-  const roots: Array<{ path: string; value: Record<string, unknown> }> = [{ path: "", value: payload }];
-  if (isRecord(payload.summaryDTO)) roots.push({ path: "summaryDTO.", value: payload.summaryDTO });
-
-  return roots.flatMap(({ path, value }) =>
-    DURATION_FIELDS.map((key) => describeField(path + key, value[key], Object.prototype.hasOwnProperty.call(value, key)))
-  );
+  if (!isRecord(payload)) return DURATION_FIELDS.map((key) => describeField(`root.${key}`, undefined, false));
+  const found: GarminDurationFieldShape[] = [];
+  const pending: Array<{ value: unknown; depth: number }> = [{ value: payload, depth: 0 }];
+  let visited = 0;
+  while (pending.length && visited < 2_000) {
+    const item = pending.pop()!;
+    if (item.depth > 4) continue;
+    if (Array.isArray(item.value)) {
+      visited++;
+      for (const child of item.value.slice(0, 100)) pending.push({ value: child, depth: item.depth + 1 });
+      continue;
+    }
+    if (!isRecord(item.value)) continue;
+    visited++;
+    const pathPrefix = item.depth === 0 ? "root" : `nested_depth_${item.depth}`;
+    for (const key of DURATION_FIELDS) {
+      const present = Object.prototype.hasOwnProperty.call(item.value, key);
+      if (present) found.push(describeField(`${pathPrefix}.${key}`, item.value[key], true));
+    }
+    for (const value of Object.values(item.value)) {
+      if (value !== null && typeof value === "object") pending.push({ value, depth: item.depth + 1 });
+    }
+  }
+  if (found.length === 0) return DURATION_FIELDS.map((key) => describeField(`root.${key}`, undefined, false));
+  return found;
 }
 
 export type GarminDurationDiagnosticDependencies = {
-  hasImportedActivity: (userId: string, providerActivityId: string) => Promise<boolean>;
-  fetchActivityDetails: (providerActivityId: string) => Promise<unknown>;
+  findImportedActivityStart: (userId: string, providerActivityId: string) => Promise<string | null>;
+  fetchActivitySearch: (fromDate: string, untilDate: string) => Promise<unknown>;
+  normalizeActivity: (value: unknown) => NormalizedFitnessActivity | null;
+  unwrapActivities: (value: unknown) => unknown[];
 };
 
-/**
- * Read-only diagnostic for one invocation. This does not provide global one-time semantics across Edge Function instances; that requires a durable atomic claim. Dependencies deliberately expose only an import
- * existence read and a single detail fetch; there is no database write capability.
- */
-export async function diagnoseGarminActivityDuration(input: {
+function shiftUtcDate(value: string, days: number): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) throw new Error("garmin_diagnostic_invalid_import_timestamp");
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + days)).toISOString().slice(0, 10);
+}
+
+/** One manually invoked, read-only Activity Search inspection. No global once-only guarantee is claimed. */
+export async function diagnoseGarminActivitySearch(input: {
   enabled: boolean;
   authenticatedUserId: string;
   configuredOwnerId: string;
@@ -80,17 +105,22 @@ export async function diagnoseGarminActivityDuration(input: {
   if (!input.authenticatedUserId || input.authenticatedUserId !== input.configuredOwnerId) {
     throw new Error("garmin_diagnostic_owner_required");
   }
-  if (!/^\d{1,20}$/.test(input.providerActivityId)) {
-    throw new Error("garmin_diagnostic_invalid_activity");
-  }
-  const exists = await input.dependencies.hasImportedActivity(input.authenticatedUserId, input.providerActivityId);
-  if (!exists) throw new Error("garmin_diagnostic_activity_not_imported");
-
-  const payload = await input.dependencies.fetchActivityDetails(input.providerActivityId);
+  if (!/^\\d{1,20}$/.test(input.providerActivityId)) throw new Error("garmin_diagnostic_invalid_activity");
+  const startedAt = await input.dependencies.findImportedActivityStart(input.authenticatedUserId, input.providerActivityId);
+  if (!startedAt) throw new Error("garmin_diagnostic_activity_not_imported");
+  const fromDate = shiftUtcDate(startedAt, -1);
+  const untilDate = shiftUtcDate(startedAt, 1);
+  const payload = await input.dependencies.fetchActivitySearch(fromDate, untilDate);
+  const matches = input.dependencies.unwrapActivities(payload).filter((item) =>
+    input.dependencies.normalizeActivity(item)?.providerActivityId === input.providerActivityId
+  );
+  if (matches.length === 0) throw new Error("garmin_diagnostic_search_match_missing");
+  if (matches.length !== 1) throw new Error("garmin_diagnostic_search_match_ambiguous");
   return {
     success: true,
-    endpoint: "activity-service/activity/{activityId}",
-    providerActivityIdReturned: false,
-    durationFields: summarizeGarminDurationFields(payload),
+    endpoint: "activitylist-service/activities/search/activities",
+    matchedExactlyOneImportedActivity: true,
+    dateWindow: "imported activity date, plus/minus one UTC day",
+    durationFields: summarizeGarminDurationFields(matches[0]),
   };
 }
