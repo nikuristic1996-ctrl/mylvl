@@ -30,6 +30,26 @@ export function canShowDurationDiagnostic(status: DurationDiagnosticStatus | nul
   return status?.durationDiagnosticsVersion === 1 && status.durationDiagnosticsEnabled === true;
 }
 
+export function isDurationDiagnosticStatusAvailable(
+  status: DurationDiagnosticStatus | null | undefined,
+  statusOwnerId: string | null,
+  currentUserId: string | null,
+  refreshing: boolean,
+  successfullyLoaded: boolean,
+): boolean {
+  return successfullyLoaded && !refreshing && Boolean(currentUserId)
+    && statusOwnerId === currentUserId && canShowDurationDiagnostic(status);
+}
+
+export function isCurrentDurationStatusResponse(
+  requestId: number,
+  latestRequestId: number,
+  responseUserId: string,
+  currentUserId: string | null,
+): boolean {
+  return requestId === latestRequestId && Boolean(currentUserId) && responseUserId === currentUserId;
+}
+
 export function durationDiagnosticAttemptKey(userId: string): string {
   return "mylvl:garmin-duration-diagnostic-attempted:" + userId;
 }
