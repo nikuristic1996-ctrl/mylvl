@@ -1,40 +1,29 @@
 # Garmin duration diagnostic (temporary draft)
 
-This Draft PR prepares a one-shot, read-only diagnostic for the missing Garmin elapsed duration. It has **not** been deployed and no Garmin request has been made.
+This Draft PR prepares a diagnostic that is disabled by default. It has not been deployed and no Garmin request has been made.
 
-## Why it is needed
+## What code review established
 
-The imported summaries contain no persisted elapsed duration, but the import table does not retain Garmin's source JSON. The existing parser accepts whole-number seconds only and does not inspect the documented activity-detail summaryDTO shape. That proves a parser limitation, but not which representation Garmin returned for the owner's imported runs.
+The importer parses selected top-level duration fields and accepts whole-number seconds only. It does not inspect nested summaryDTO duration fields. This proves a parser limitation, but not which shape Garmin returned in the original Activity Search payload; that payload was not retained.
 
-Garmin's official Personal API Swagger documents GET /activity-service/activity/{activityId}. The authenticated token exchange is required before that one activity-detail GET. No Activity Search is repeated.
+Garmin public Personal API Swagger and the official Python client document Activity Search and the separate Activity Details GET endpoint. They do not guarantee that both responses contain identical fields or JSON structure. The details response can establish its own structure only. It cannot prove what the earlier Activity Search response contained.
 
-## When separately approved and deployed
+## Disabled-by-default access
 
-A caller must explicitly send action: diagnose_duration and one numeric providerActivityId.
+The route requires all existing protections: a valid Supabase JWT, exact match to the configured MYLVL owner, and an ID already present in that owner’s imported Garmin summaries. Additionally, the server-side environment variable GARMIN_DURATION_DIAGNOSTICS_ENABLED must be exactly true; absent or any other value fails closed before reading the Garmin key or contacting Garmin. No UI, schedule, or automatic invocation is added.
 
-The function will:
+If later separately approved and enabled, the request performs a read-only imported-ID check, one Garmin token exchange, and one Activity Details GET with no retry. The response contains only allowlisted duration-field paths, presence, JSON type, coarse integer/fraction/negative/zero shape, and unit marked not_inferred. It omits values, IDs, raw response, unrelated metrics, tokens, and activity names. No database writes, imports, links, activities, EXP, or PEKI state are changed.
 
-1. Validate the existing authenticated session and configured owner using the current owner gate.
-2. Read-check that the exact provider ID is already present in garmin_activity_imports for that owner.
-3. Exchange the existing server-side Personal API key for a bearer token.
-4. Make exactly one GET to the documented activity-detail endpoint, with no retry.
-5. Return only allowlisted duration-field paths from the top level and summaryDTO, field presence, primitive type, numeric/string integer-vs-fraction shape, and an explicit unit: not inferred.
+## Important one-time limitation
 
-The response does not include the activity ID, activity name, duration values, other measurements, tokens, or raw JSON. No Garmin response is logged or persisted. The database dependency exposes only a read-only existence lookup; it cannot change imports, links, activities, EXP, or PEKI data. Other users fail before the existence lookup and Garmin request. JWT verification remains enabled.
+A server-side feature flag is not a one-time lock. Multiple invocations—including concurrent invocations reaching separate Edge Function instances—can all pass the flag and each make the detail request. This PR does not claim exactly-once execution.
 
-The token exchange plus one activity-detail GET are the only outbound requests. A later approved invocation is a deliberate manual action; this PR creates no UI trigger, schedule, retry, migration, new secret, or paid resource.
+A reliable once-only guarantee requires durable atomic state, such as a narrowly scoped diagnostic-claim record with a unique key and an atomic claim operation; it would require an additional database change and explicit approval. Without that, the safe operational alternative is to keep the flag off. Manually turning the flag off after a request reduces exposure but cannot prevent requests already in flight.
 
-## Isolated tests
+## Tests
 
-The PR adds synthetic tests for fractional and nested duration shapes, omission of values and identifiers, owner rejection, invalid/unimported IDs, a single detail-fetch callback, absence of write capabilities, current fractional-duration rejection, detail failure classification, the owner gate, and verify_jwt = true. These tests do not contact Garmin or Supabase production.
+Synthetic tests cover field redaction, owner and imported-ID checks, disabled-by-default gating, repeated and parallel execution limits, existing JWT verification, read-only contract, nested/fractional shapes, and parser behavior. Tests make no Garmin call.
 
-## Removal after diagnosis
+## Removal
 
-After a separately approved diagnostic deployment and one approved manual diagnostic call, remove:
-
-- the diagnose_duration action block from supabase/functions/garmin-personal/index.ts;
-- supabase/functions/_shared/garminDurationDiagnostics.ts;
-- tests/garminDurationDiagnostics.test.mjs;
-- this temporary document.
-
-Keep or replace the fractional-duration parser regression test with the confirmed normalization fix. Removing the action from source does not remove it from an already deployed function; a separately approved Edge Function deployment is required for cleanup.
+After any later approved diagnostic and deployment, remove the route, temporary helper, tests, and this document, then separately approve/deploy the Edge Function cleanup. Keep or replace the parser regression coverage with the confirmed fix. Source removal alone does not remove an already deployed route.
