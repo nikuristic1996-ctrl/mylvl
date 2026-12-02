@@ -51,6 +51,8 @@ try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
   let diagnosticCalls = 0;
   let statusCalls = 0;
+  let holdNextStatus = false;
+  let releaseHeldStatus = null;
   let diagnosticMode = "success";
   const interceptGarmin = async (route) => {
     const request = route.request();
@@ -58,6 +60,10 @@ try {
     try { body = request.postDataJSON() ?? {}; } catch {}
     if (body.action === "status") {
       statusCalls++;
+      if (holdNextStatus) {
+        holdNextStatus = false;
+        await new Promise((resolve) => { releaseHeldStatus = resolve; });
+      }
       return route.continue({ url: edgeUrl });
     }
     if (body.action !== "diagnose_duration") return route.continue({ url: edgeUrl });
@@ -117,8 +123,16 @@ try {
   assert.ok(!(await diagnostic.innerText()).includes("1234567890123"), "Provider activity ID must not be displayed.");
   await diagnostic.getByLabel("Imported activity").selectOption("1234567890123");
   const statusBeforeCancelledPreparation = statusCalls;
+  holdNextStatus = true;
   await diagnostic.getByRole("button", { name: "Diagnose starten" }).click();
   await waitForStatusCall(statusBeforeCancelledPreparation + 1);
+  const preparingButton = diagnostic.getByRole("button", { name: "Status wird geprüft…" });
+  await preparingButton.waitFor();
+  assert.equal(await preparingButton.isDisabled(), true, "A pending status refresh disables diagnosis preparation.");
+  await preparingButton.evaluate((button) => button.click());
+  assert.equal(diagnosticCalls, 0, "A second click during status refresh must not trigger diagnosis.");
+  releaseHeldStatus?.();
+  await diagnostic.getByRole("button", { name: "Diagnose starten" }).waitFor();
   assert.equal(diagnosticCalls, 0, "The status revalidation before confirmation must never call the diagnostic.");
   assert.equal(statusCalls, statusBeforeCancelledPreparation + 1, "One explicit preparation performs one authenticated status refresh before the confirmation dialog.");
   await page.evaluate(() => {
