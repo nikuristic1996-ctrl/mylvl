@@ -31,6 +31,9 @@ type ImportedActivity = {
 
 type ActivityCandidate = { id: string; activity_type: string; activity_date: string; distance_km: number | null };
 function dateValue(date: Date) { return date.toISOString().slice(0, 10); }
+function diagnosticSessionStorage(): Storage | null {
+  try { return window.sessionStorage; } catch { return null; }
+}
 function rangeStart(days: number) {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() - days + 1);
@@ -97,7 +100,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
 
   useEffect(() => {
     diagnosticAttemptedRef.current = false;
-    setDiagnosticAttempted(wasDurationDiagnosticAttempted(window.sessionStorage, session?.user.id ?? ""));
+    setDiagnosticAttempted(wasDurationDiagnosticAttempted(diagnosticSessionStorage(), session?.user.id ?? ""));
     setDiagnosticFields(null);
     setDiagnosticError("");
     setDiagnosticCopied(false);
@@ -175,7 +178,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
 
     diagnosticAttemptedRef.current = true;
     setDiagnosticAttempted(true);
-    markDurationDiagnosticAttempted(window.sessionStorage, session.user.id);
+    markDurationDiagnosticAttempted(diagnosticSessionStorage(), session.user.id);
     setDiagnosticBusy(true);
     setDiagnosticError("");
     setDiagnosticFields(null);
