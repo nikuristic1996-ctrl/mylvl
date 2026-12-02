@@ -50,11 +50,17 @@ const errors = [];
 try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
   let diagnosticCalls = 0;
+  let statusCalls = 0;
   let diagnosticMode = "success";
   const interceptGarmin = async (route) => {
     const request = route.request();
     let body = {};
     try { body = request.postDataJSON() ?? {}; } catch {}
+    if (body.action === "status") {
+      statusCalls++;
+      windowStatusCallMirror();
+      return route.continue({ url: edgeUrl });
+    }
     if (body.action !== "diagnose_duration") return route.continue({ url: edgeUrl });
     diagnosticCalls++;
     assert.equal(body.providerActivityId, "1234567890123", "Only the seeded synthetic import may be selected.");
@@ -82,6 +88,8 @@ try {
   };
   await desktop.route("**/functions/v1/garmin-personal*", interceptGarmin);
   const page = await desktop.newPage();
+  await page.exposeFunction("__recordGarminStatusCall", () => { statusCalls++; });
+  const windowStatusCallMirror = () => { void page.evaluate(() => { window.__garminStatusCalls = (window.__garminStatusCalls ?? 0) + 1; }); };
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${appUrl}/settings`);
   await page.getByLabel("Email address").fill(ownerEmail);
@@ -106,14 +114,20 @@ try {
   assert.equal(diagnosticCalls, 0, "Page load must never invoke the diagnostic.");
   assert.ok(!(await diagnostic.innerText()).includes("1234567890123"), "Provider activity ID must not be displayed.");
   await diagnostic.getByLabel("Imported activity").selectOption("1234567890123");
+  const statusBeforeCancelledPreparation = statusCalls;
   await diagnostic.getByRole("button", { name: "Diagnose starten" }).click();
-  assert.equal(diagnosticCalls, 0, "Cancelling explicit confirmation must make no request.");
+  await page.waitForFunction((expected) => window.__garminStatusCalls >= expected, statusBeforeCancelledPreparation + 1);
+  assert.equal(diagnosticCalls, 0, "The status revalidation before confirmation must never call the diagnostic.");
+  assert.equal(statusCalls, statusBeforeCancelledPreparation + 1, "One explicit preparation performs one authenticated status refresh before the confirmation dialog.");
   await page.evaluate(() => {
+    window.__garminStatusCalls = 0;
     window.confirm = () => true;
     window.__copiedText = "";
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.__copiedText = text; } } });
   });
+  const statusBeforeConfirmedPreparation = statusCalls;
   await diagnostic.getByRole("button", { name: "Diagnose starten" }).click();
+  await page.waitForFunction((expected) => window.__garminStatusCalls >= expected, statusBeforeConfirmedPreparation + 1);
   await diagnostic.getByText("Bereinigtes Ergebnis").waitFor();
   assert.equal(diagnosticCalls, 1, "One confirmed click must produce one diagnostic request.");
   assert.equal(await diagnostic.getByRole("button", { name: "Diagnose bereits gestartet" }).isDisabled(), true);
