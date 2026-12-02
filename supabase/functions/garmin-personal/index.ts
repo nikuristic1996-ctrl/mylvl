@@ -101,6 +101,7 @@ Deno.serve(async (request: Request) => {
     if (!apiKey) return json({ error: "Garmin duration diagnostics are not configured.", code: "configuration_missing" }, 503, origin);
     try {
       const diagnostic = await diagnoseGarminActivityDuration({
+        enabled: true,
         authenticatedUserId: auth.user.id,
         configuredOwnerId: ownerId,
         providerActivityId,
