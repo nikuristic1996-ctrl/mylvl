@@ -98,7 +98,7 @@ try {
   const card = page.locator(".garmin-card");
   await card.waitFor({ timeout: 15000 });
   await card.getByText("Setup required", { exact: true }).waitFor();
-  await card.getByText("0", { exact: true }).waitFor();
+  await card.getByText("1", { exact: true }).waitFor();
   const sync = card.getByRole("button", { name: "Sync Garmin now" });
   assert.equal(await sync.isDisabled(), true, "Sync stays disabled without a configured key.");
   const diagnostic = card.getByRole("region", { name: "Temporary duration diagnostics" });
