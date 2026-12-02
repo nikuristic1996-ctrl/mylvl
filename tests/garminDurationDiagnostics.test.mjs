@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   diagnoseGarminActivityDuration,
+  isGarminDurationDiagnosticsEnabled,
   summarizeGarminDurationFields,
 } from "../supabase/functions/_shared/garminDurationDiagnostics.ts";
 import { normalizeGarminActivity } from "../supabase/functions/_shared/garmin.ts";
@@ -45,6 +46,7 @@ test("rejects foreign users before database lookup or Garmin request", async () 
   let lookups = 0;
   let requests = 0;
   await assert.rejects(diagnoseGarminActivityDuration({
+    enabled: true,
     authenticatedUserId: "foreign-user",
     configuredOwnerId: "owner-user",
     providerActivityId: "123456",
@@ -65,10 +67,12 @@ test("rejects arbitrary and non-imported activity IDs before Garmin request", as
   };
 
   await assert.rejects(diagnoseGarminActivityDuration({
+    enabled: true,
     authenticatedUserId: "owner-user", configuredOwnerId: "owner-user",
     providerActivityId: "https://example.invalid/other-user", dependencies,
   }), /garmin_diagnostic_invalid_activity/);
   await assert.rejects(diagnoseGarminActivityDuration({
+    enabled: true,
     authenticatedUserId: "owner-user", configuredOwnerId: "owner-user",
     providerActivityId: "654321", dependencies,
   }), /garmin_diagnostic_activity_not_imported/);
@@ -94,6 +98,7 @@ test("inspects one previously imported activity once and cannot write database o
   assert.deepEqual(Object.keys(dependencies).sort(), ["fetchActivityDetails", "hasImportedActivity"]);
 
   const result = await diagnoseGarminActivityDuration({
+    enabled: true,
     authenticatedUserId: "owner-user", configuredOwnerId: "owner-user",
     providerActivityId: "123456", dependencies,
   });
@@ -124,6 +129,48 @@ test("classifies detail endpoint failures without exposing response data", () =>
   assert.equal(classifyGarminFailure("activity_detail", 503), "garmin_activity_unavailable");
 });
 
+test("diagnostic mode is disabled unless the server flag is exactly true", async () => {
+  for (const value of [undefined, "", "false", "TRUE", "1", " true "]) {
+    assert.equal(isGarminDurationDiagnosticsEnabled(value), false);
+  }
+  assert.equal(isGarminDurationDiagnosticsEnabled("true"), true);
+  let lookups = 0;
+  let requests = 0;
+  await assert.rejects(diagnoseGarminActivityDuration({
+    enabled: false, authenticatedUserId: "owner-user", configuredOwnerId: "owner-user",
+    providerActivityId: "123456",
+    dependencies: {
+      hasImportedActivity: async () => { lookups++; return true; },
+      fetchActivityDetails: async () => { requests++; return {}; },
+    },
+  }), /garmin_diagnostic_disabled/);
+  assert.equal(lookups, 0);
+  assert.equal(requests, 0);
+});
+
+test("repeated and parallel enabled invocations are not globally one-time without durable state", async () => {
+  let requests = 0;
+  const dependencies = {
+    hasImportedActivity: async () => true,
+    fetchActivityDetails: async () => { requests++; return {}; },
+  };
+  const input = {
+    enabled: true, authenticatedUserId: "owner-user", configuredOwnerId: "owner-user",
+    providerActivityId: "123456", dependencies,
+  };
+  await diagnoseGarminActivityDuration(input);
+  await Promise.all([diagnoseGarminActivityDuration(input), diagnoseGarminActivityDuration(input)]);
+  assert.equal(requests, 3, "documents that a server flag cannot serialize or consume calls across instances");
+});
+
+test("the diagnostic route fails closed before any Garmin secret or provider use", () => {
+  const source = readFileSync(new URL("../supabase/functions/garmin-personal/index.ts", import.meta.url), "utf8");
+  const ownerGate = source.indexOf("if (auth.user.id !== ownerId)");
+  const routeStart = source.indexOf('if (body.action === "diagnose_duration")');
+  const gate = source.indexOf("GARMIN_DURATION_DIAGNOSTICS_ENABLED", routeStart);
+  const keyRead = source.indexOf('Deno.env.get("GARMIN_PERSONAL_API_KEY")', routeStart);
+  assert.ok(ownerGate >= 0 && routeStart > ownerGate && gate > routeStart && keyRead > gate);
+});
 test("diagnostic route preserves the authenticated owner gate, verified JWT, and read-only contract", () => {
   const source = readFileSync(new URL("../supabase/functions/garmin-personal/index.ts", import.meta.url), "utf8");
   const config = readFileSync(new URL("../supabase/config.toml", import.meta.url), "utf8");
