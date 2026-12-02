@@ -99,8 +99,9 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
   const diagnosticAttemptedRef = useRef(false);
 
   useEffect(() => {
-    diagnosticAttemptedRef.current = false;
-    setDiagnosticAttempted(wasDurationDiagnosticAttempted(diagnosticSessionStorage(), session?.user.id ?? ""));
+    const alreadyAttempted = wasDurationDiagnosticAttempted(diagnosticSessionStorage(), session?.user.id ?? "");
+    diagnosticAttemptedRef.current = alreadyAttempted;
+    setDiagnosticAttempted(alreadyAttempted);
     setDiagnosticFields(null);
     setDiagnosticError("");
     setDiagnosticCopied(false);
