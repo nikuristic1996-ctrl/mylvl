@@ -167,6 +167,7 @@ try {
   const browserStorage = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
   assert.ok(!browserStorage.includes(adminKey), "Service-role key must never reach browser storage.");
 
+  const callsBeforeNonOwner = diagnosticCalls;
   const otherContext = await browser.newContext({ viewport: { width: 1000, height: 800 } });
   await otherContext.route("**/functions/v1/garmin-personal*", interceptGarmin);
   const otherPage = await otherContext.newPage();
@@ -184,7 +185,7 @@ try {
   await otherPage.goto(`${appUrl}/settings`);
   await otherPage.locator(".garmin-card").waitFor();
   assert.equal(await otherPage.getByRole("region", { name: "Temporary duration diagnostics" }).count(), 0, "A non-owner must never see the diagnostic controls.");
-  assert.equal(diagnosticCalls, 1, "A non-owner cannot trigger the diagnostic.");
+  assert.equal(diagnosticCalls, callsBeforeNonOwner, "A non-owner cannot trigger the diagnostic.");
   await otherContext.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await desktop.storageState() });
