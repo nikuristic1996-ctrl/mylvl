@@ -124,8 +124,68 @@ try {
   assert.ok(copied.includes("elapsedDuration"));
   assert.ok(!copied.includes("MUST_NOT_BE_RENDERED") && !copied.includes("PRIVATE_RAW_VALUE"));
 
+  diagnosticMode = "network-error";
+  const failureContext = await browser.newContext({ viewport: { width: 390, height: 844 }, storageState: await desktop.storageState() });
+  await failureContext.route("**/functions/v1/garmin-personal*", interceptGarmin);
+  const failurePage = await failureContext.newPage();
+  await failurePage.addInitScript(() => { window.confirm = () => true; });
+  await failurePage.goto(`${appUrl}/settings`);
+  const failureDiagnostic = failurePage.getByRole("region", { name: "Temporary duration diagnostics" });
+  await failureDiagnostic.waitFor({ timeout: 15000 });
+  await failureDiagnostic.getByLabel("Imported activity").selectOption("1234567890123");
+  await failureDiagnostic.getByRole("button", { name: "Diagnose starten" }).click();
+  await failureDiagnostic.getByRole("alert").waitFor();
+  assert.equal(diagnosticCalls, 2, "The simulated network failure must be one single request.");
+  assert.equal(await failureDiagnostic.getByRole("button", { name: "Diagnose bereits gestartet" }).isDisabled(), true);
+  await failurePage.reload();
+  await failureDiagnostic.waitFor();
+  assert.equal(await failureDiagnostic.getByRole("button", { name: "Diagnose bereits gestartet" }).isDisabled(), true, "Session lock must survive a refresh in the same tab.");
+  assert.equal(diagnosticCalls, 2, "No automatic or repeated request may follow a network failure.");
+  await failureContext.close();
+
+  diagnosticMode = "legacy-status";
+  const legacyContext = await browser.newContext({ viewport: { width: 1000, height: 800 }, storageState: await desktop.storageState() });
+  await legacyContext.route("**/functions/v1/garmin-personal*", async (route) => {
+    let body = {};
+    try { body = route.request().postDataJSON() ?? {}; } catch {}
+    if (body.action === "status") {
+      return route.fulfill({
+        status: 200, headers: { "content-type": "application/json", "access-control-allow-origin": appUrl, "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-credentials": "true" },
+        body: JSON.stringify({ configured: false, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 1, keyExpiresAt: null, automaticSync: false, expAwardsEnabled: false }),
+      });
+    }
+    return interceptGarmin(route);
+  });
+  const legacyPage = await legacyContext.newPage();
+  await legacyPage.goto(`${appUrl}/settings`);
+  await legacyPage.locator(".garmin-card").waitFor();
+  assert.equal(await legacyPage.getByRole("region", { name: "Temporary duration diagnostics" }).count(), 0, "An Edge v6 status without the capability marker must fail closed.");
+  assert.equal(diagnosticCalls, 2);
+  await legacyContext.close();
+
+
   const browserStorage = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
   assert.ok(!browserStorage.includes(adminKey), "Service-role key must never reach browser storage.");
+
+  const otherContext = await browser.newContext({ viewport: { width: 1000, height: 800 } });
+  await otherContext.route("**/functions/v1/garmin-personal*", interceptGarmin);
+  const otherPage = await otherContext.newPage();
+  await otherPage.goto(`${appUrl}/settings`);
+  await otherPage.getByLabel("Email address").fill(otherEmail);
+  await otherPage.getByRole("button", { name: /Email me a sign-in link/i }).click();
+  await otherPage.getByRole("status").filter({ hasText: /Check your email/i }).waitFor();
+  const otherMagic = await createMagicLink(supabaseUrl, adminKey, otherEmail, appUrl);
+  await otherPage.goto(otherMagic);
+  await otherPage.waitForURL((url) => url.origin === new URL(appUrl).origin, { timeout: 15000 });
+  await otherPage.waitForFunction(() => Object.entries(localStorage).some(([key, value]) => {
+    if (!key.includes("auth-token")) return false;
+    try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
+  }), { timeout: 15000 });
+  await otherPage.goto(`${appUrl}/settings`);
+  await otherPage.locator(".garmin-card").waitFor();
+  assert.equal(await otherPage.getByRole("region", { name: "Temporary duration diagnostics" }).count(), 0, "A non-owner must never see the diagnostic controls.");
+  assert.equal(diagnosticCalls, 1, "A non-owner cannot trigger the diagnostic.");
+  await otherContext.close();
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await desktop.storageState() });
   await mobile.route("**/functions/v1/garmin-personal*", interceptGarmin);
