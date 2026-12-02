@@ -1,29 +1,35 @@
-# Garmin duration diagnostic (temporary draft)
+# Garmin Activity Search duration diagnostic (temporary draft)
 
-This Draft PR prepares a diagnostic that is disabled by default. It has not been deployed and no Garmin request has been made.
+This Draft PR prepares a server-side diagnostic that remains disabled unless GARMIN_DURATION_DIAGNOSTICS_ENABLED is exactly true. No Garmin request, migration, or production deployment has occurred.
 
-## What code review established
+## Purpose and evidence
 
-The importer parses selected top-level duration fields and accepts whole-number seconds only. It does not inspect nested summaryDTO duration fields. This proves a parser limitation, but not which shape Garmin returned in the original Activity Search payload; that payload was not retained.
+The importer currently reads selected duration fields only at the top level and accepts whole-number seconds. It does not inspect nested summary objects, and decimal seconds fail its integer validator. The Activity Search payload used during the earlier 13 imports was not retained, so the original response cannot be reconstructed from stored rows.
 
-Garmin public Personal API Swagger and the official Python client document Activity Search and the separate Activity Details GET endpoint. They do not guarantee that both responses contain identical fields or JSON structure. The details response can establish its own structure only. It cannot prove what the earlier Activity Search response contained.
+## Diagnostic request
 
-## Disabled-by-default access
+After a later separate approval and a deliberate owner action, the diagnostic:
 
-The route requires all existing protections: a valid Supabase JWT, exact match to the configured MYLVL owner, and an ID already present in that owner’s imported Garmin summaries. Additionally, the server-side environment variable GARMIN_DURATION_DIAGNOSTICS_ENABLED must be exactly true; absent or any other value fails closed before reading the Garmin key or contacting Garmin. No UI, schedule, or automatic invocation is added.
+1. Requires the existing Supabase JWT and configured owner match; the function config continues to require verify_jwt=true.
+2. Reads the owner’s already-imported provider_activity_id and started_at only.
+3. Derives a three-calendar-day inclusive search window from that server-side timestamp (UTC date minus one day through plus one day), to cover Garmin/user timezone boundaries.
+4. Requests one page from the same official Activity Search builder used by normal sync (start=0, limit=100, startDate, endDate). It does not call Activity Details, paginate, or retry.
+5. Finds the exact imported Garmin ID server-side by passing search entries through the existing normalizer. It returns duration field names, coarse type/number shape, structural depth, and unit not inferred for only that entry.
 
-If later separately approved and enabled, the request performs a read-only imported-ID check, one Garmin token exchange, and one Activity Details GET with no retry. The response contains only allowlisted duration-field paths, presence, JSON type, coarse integer/fraction/negative/zero shape, and unit marked not_inferred. It omits values, IDs, raw response, unrelated metrics, tokens, and activity names. No database writes, imports, links, activities, EXP, or PEKI state are changed.
+Each accepted invocation makes exactly two outbound HTTP requests: one Garmin API-key-to-bearer token exchange (POST) and one Activity Search (GET). Invalid, unimported, disabled, or non-owner calls make zero Garmin HTTP requests. A search miss or duplicate match fails closed and returns no field summary. If the activity is not in the first 100 results, the diagnostic does not paginate or retry.
 
-## Important one-time limitation
+No activity ID, raw response, duration value, activity time, activity name, unrelated measurement, token, or secret is returned or logged. The database path is a single read-only lookup; no imports, links, activities, EXP, or PEKI records change. The regular Garmin sync path is not modified.
 
-A server-side feature flag is not a one-time lock. Multiple invocations—including concurrent invocations reaching separate Edge Function instances—can all pass the flag and each make the detail request. This PR does not claim exactly-once execution.
+## Once-only limitation and manual safeguard
 
-A reliable once-only guarantee requires durable atomic state, such as a narrowly scoped diagnostic-claim record with a unique key and an atomic claim operation; it would require an additional database change and explicit approval. Without that, the safe operational alternative is to keep the flag off. Manually turning the flag off after a request reduces exposure but cannot prevent requests already in flight.
+The enabled endpoint is intentionally repeatable. A server-side feature flag is not a global once-only lock; repeated or concurrent owner requests can each make the two HTTP requests. The diagnostic does not promise exactly-once behavior. No migration is included because the owner accepts a deliberately commissioned, technically repeatable request.
+
+For any later approved run: deploy only after explicit approval; leave the flag unset until ready; have the authenticated owner initiate exactly one request for one imported ID; do not refresh or retry after submitting; immediately disable the flag after the response; then remove the route and redeploy after separate approval. Disabling the flag cannot cancel requests already in flight.
 
 ## Tests
 
-Synthetic tests cover field redaction, owner and imported-ID checks, disabled-by-default gating, repeated and parallel execution limits, existing JWT verification, read-only contract, nested/fractional shapes, and parser behavior. Tests make no Garmin call.
+Synthetic tests cover top-level/nested structures, integer/fraction values, missing fields, filtering one target from several same-window activities, missing/ambiguous matches, owner and imported-ID checks, disabled mode, confidentiality, read-only behavior, and preservation of the sync path. CI does not contact Garmin production.
 
 ## Removal
 
-After any later approved diagnostic and deployment, remove the route, temporary helper, tests, and this document, then separately approve/deploy the Edge Function cleanup. Keep or replace the parser regression coverage with the confirmed fix. Source removal alone does not remove an already deployed route.
+Remove the diagnose_duration branch, its helper import/file, temporary tests, and this document after diagnosis; retain the parser regression tests needed for the eventual fix. A separate approved Edge Function deployment is required to remove already deployed code.
