@@ -188,6 +188,7 @@ try {
   assert.equal(diagnosticCalls, callsBeforeNonOwner, "A non-owner cannot trigger the diagnostic.");
   await otherContext.close();
 
+  const callsBeforeMobile = diagnosticCalls;
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await desktop.storageState() });
   await mobile.route("**/functions/v1/garmin-personal*", interceptGarmin);
   const mobilePage = await mobile.newPage();
@@ -198,7 +199,7 @@ try {
   await mobileCard.getByText("Setup required", { exact: true }).waitFor();
   const mobileDiagnostic = mobileCard.getByRole("region", { name: "Temporary duration diagnostics" });
   await mobileDiagnostic.waitFor();
-  assert.equal(diagnosticCalls, 1, "Mobile page load must not invoke the diagnostic.");
+  assert.equal(diagnosticCalls, callsBeforeMobile, "Mobile page load must not invoke the diagnostic.");
   const mobileDiagnosticBox = await mobileDiagnostic.boundingBox();
   assert.ok(mobileDiagnosticBox && mobileDiagnosticBox.width <= 390, "Diagnostic controls must fit the mobile viewport.");
 
