@@ -54,8 +54,12 @@ begin
     raise exception 'service_role cannot execute the scoped match RPC';
   end if;
   if has_function_privilege('anon', v_function, 'EXECUTE')
-     or has_function_privilege('authenticated', v_function, 'EXECUTE') then
-    raise exception 'anon or authenticated has effective EXECUTE on the RPC';
+     or has_function_privilege('authenticated', v_function, 'EXECUTE')
+     or has_function_privilege('authenticator', v_function, 'EXECUTE') then
+    raise exception 'an API user role has effective EXECUTE on the RPC before PostgREST role switching';
+  end if;
+  if not pg_has_role('authenticator', 'service_role', 'MEMBER') then
+    raise exception 'PostgREST authenticator cannot assume service_role for a verified service JWT';
   end if;
   if exists (
     select 1 from pg_proc p,
