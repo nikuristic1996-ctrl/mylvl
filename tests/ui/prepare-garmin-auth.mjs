@@ -7,6 +7,37 @@ assert.ok(base && adminKey, "A disposable local Supabase URL and service key are
 const envFile = process.env.GITHUB_ENV;
 assert.ok(envFile, "GitHub Actions environment file is required.");
 
+async function seedDiagnosticImport(userId) {
+  const headers = { apikey: adminKey, authorization: \`Bearer \${adminKey}\`, "content-type": "application/json" };
+  const claimResponse = await fetch(\`\${base}/rest/v1/rpc/claim_garmin_sync\`, {
+    method: "POST", headers, body: JSON.stringify({ p_user_id: userId }),
+  });
+  assert.equal(claimResponse.status, 200, "Could not claim the disposable Garmin test lease.");
+  const leaseToken = await claimResponse.json();
+  assert.equal(typeof leaseToken, "string", "Disposable test lease token must be returned.");
+  const saveResponse = await fetch(\`\${base}/rest/v1/rpc/upsert_garmin_activity_imports\`, {
+    method: "POST", headers,
+    body: JSON.stringify({
+      p_user_id: userId, p_lock_token: leaseToken,
+      p_rows: [{
+        provider_activity_id: "1234567890123", activity_type: "running", started_at: "2026-12-01T09:00:00Z",
+        duration_seconds: null, moving_duration_seconds: null, distance_meters: 5000,
+        average_heart_rate_bpm: null, maximum_heart_rate_bpm: null, calories_kcal: null,
+        elevation_gain_meters: null, average_cadence_steps_per_minute: null, data_quality: "partial",
+        possible_duplicate_activity_id: null, possible_duplicate_activity_ids: [], possible_duplicate_count: 0,
+        updated_at: new Date().toISOString(),
+      }],
+    }),
+  });
+  assert.equal(saveResponse.status, 200, "Could not create the synthetic Garmin summary through its restricted RPC.");
+  const finishResponse = await fetch(\`\${base}/rest/v1/rpc/finish_garmin_sync\`, {
+    method: "POST", headers,
+    body: JSON.stringify({ p_user_id: userId, p_lock_token: leaseToken, p_success: true, p_error_code: null }),
+  });
+  assert.equal(finishResponse.status, 200, "Could not finalize the disposable test lease.");
+  assert.equal(await finishResponse.json(), true, "Disposable test lease did not finalize.");
+}
+
 async function createUser(label) {
   const email = `mylvl-garmin-${label}-${randomBytes(8).toString("hex")}@example.com`;
   const password = randomBytes(24).toString("base64url") + "A9!";
@@ -21,6 +52,7 @@ async function createUser(label) {
 }
 const owner = await createUser("owner");
 const other = await createUser("other");
+await seedDiagnosticImport(owner.id);
 const fs = await import("node:fs/promises");
 await fs.appendFile(envFile, [
   `GARMIN_TEST_OWNER_ID=${owner.id}`,
