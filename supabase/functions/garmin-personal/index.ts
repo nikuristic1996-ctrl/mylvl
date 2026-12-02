@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
+import { diagnoseGarminActivityDuration } from "../_shared/garminDurationDiagnostics.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -90,6 +91,55 @@ Deno.serve(async (request: Request) => {
       automaticSync: false,
       expAwardsEnabled: false,
     }, 200, origin);
+  }
+  if (body.action === "diagnose_duration") {
+    const providerActivityId = typeof body.providerActivityId === "string" ? body.providerActivityId : "";
+    const apiKey = Deno.env.get("GARMIN_PERSONAL_API_KEY");
+    if (!apiKey) return json({ error: "Garmin duration diagnostics are not configured.", code: "configuration_missing" }, 503, origin);
+    try {
+      const diagnostic = await diagnoseGarminActivityDuration({
+        authenticatedUserId: auth.user.id,
+        configuredOwnerId: ownerId,
+        providerActivityId,
+        dependencies: {
+          hasImportedActivity: async (userId, importedProviderId) => {
+            const { data, error } = await admin.from("garmin_activity_imports")
+              .select("provider_activity_id")
+              .eq("user_id", userId)
+              .eq("provider_activity_id", importedProviderId)
+              .maybeSingle();
+            if (error) throw new Error("garmin_storage_error");
+            return Boolean(data);
+          },
+          fetchActivityDetails: async (importedProviderId) => {
+            const tokenResponse = await requestText("https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token", {
+              method: "POST", headers: { Authorization: "ApiKey " + apiKey, Accept: "*/*" },
+            }, "token_request");
+            const token = normalizeGarminTokenResponse(tokenResponse);
+            if (!token) throw new GarminStageError("token_request", 502);
+            const detailUrl = "https://personal.connectapi.garmin.com/activity-service/activity/" + encodeURIComponent(importedProviderId);
+            return requestJson(detailUrl, {
+              method: "GET",
+              headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+            }, "activity_detail");
+          },
+        },
+      });
+      return json(diagnostic, 200, origin);
+    } catch (e) {
+      const candidate = e instanceof GarminStageError ? e.code : e instanceof Error ? e.message : "";
+      if (candidate === "garmin_diagnostic_owner_required") return json({ error: "Garmin duration diagnostics are owner-only." }, 403, origin);
+      if (candidate === "garmin_diagnostic_invalid_activity") return json({ error: "Choose one valid imported Garmin activity." }, 400, origin);
+      if (candidate === "garmin_diagnostic_activity_not_imported") return json({ error: "The Garmin activity is not in this owner's imported summaries." }, 404, origin);
+      const code = isGarminDiagnosticCode(candidate) ? candidate : "garmin_processing_error";
+      const stage = e instanceof GarminStageError ? e.stage : candidate === "garmin_storage_error" ? "database_read" : "activity_detail";
+      const httpStatus = e instanceof GarminStageError ? e.httpStatus : null;
+      return json({
+        error: "The read-only Garmin duration diagnostic could not complete.",
+        code,
+        diagnostic: { code, stage, ...(httpStatus === null ? {} : { httpStatus }) },
+      }, 502, origin);
+    }
   }
   if (body.action === "clear") {
     if (Deno.env.get("GARMIN_PERSONAL_API_KEY")) {
