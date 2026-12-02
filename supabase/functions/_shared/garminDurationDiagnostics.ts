@@ -72,7 +72,7 @@ export function summarizeGarminDurationFields(payload: unknown): GarminDurationF
       const present = Object.prototype.hasOwnProperty.call(item.value, key);
       if (present) found.push(describeField(`${pathPrefix}.${key}`, item.value[key], true));
     }
-    for (const value of Object.values(item.value)) {
+    for (const value of Object.values(item.value).reverse()) {
       if (value !== null && typeof value === "object") pending.push({ value, depth: item.depth + 1 });
     }
   }
