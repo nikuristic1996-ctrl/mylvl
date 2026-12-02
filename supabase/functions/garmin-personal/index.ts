@@ -90,6 +90,8 @@ Deno.serve(async (request: Request) => {
       keyExpiresAt: Deno.env.get("GARMIN_PERSONAL_KEY_EXPIRES_AT") ?? null,
       automaticSync: false,
       expAwardsEnabled: false,
+      durationDiagnosticsVersion: 1,
+      durationDiagnosticsEnabled: isGarminDurationDiagnosticsEnabled(Deno.env.get("GARMIN_DURATION_DIAGNOSTICS_ENABLED")),
     }, 200, origin);
   }
   if (body.action === "diagnose_duration") {
