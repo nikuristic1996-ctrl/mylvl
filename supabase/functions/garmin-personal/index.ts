@@ -128,7 +128,7 @@ Deno.serve(async (request: Request) => {
     if (result.error) throw new Error("lease_storage");
   } catch {
     console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "lease")));
-    return json({ error: "Garmin sync could not acquire its database lease.", code: "garmin_storage_error", diagnostic: safeGarminDiagnostic("garmin_storage_error", "sync_finalize") }, 503, origin);
+    return json({ error: "Garmin sync could not acquire its database lease.", code: "garmin_storage_error", diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease") }, 503, origin);
   }
   if (typeof lockToken !== "string") return json({ error: "A sync is already running. Try again shortly.", code: "sync_in_progress" }, 409, origin);
 
