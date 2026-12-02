@@ -1,3 +1,7 @@
+export function isGarminDurationDiagnosticsEnabled(value: string | undefined): boolean {
+  return value === "true";
+}
+
 export type GarminDurationFieldShape = {
   path: string;
   present: boolean;
@@ -62,15 +66,17 @@ export type GarminDurationDiagnosticDependencies = {
 };
 
 /**
- * One-shot read-only diagnostic. Dependencies deliberately expose only an import
+ * Read-only diagnostic for one invocation. This does not provide global one-time semantics across Edge Function instances; that requires a durable atomic claim. Dependencies deliberately expose only an import
  * existence read and a single detail fetch; there is no database write capability.
  */
 export async function diagnoseGarminActivityDuration(input: {
+  enabled: boolean;
   authenticatedUserId: string;
   configuredOwnerId: string;
   providerActivityId: string;
   dependencies: GarminDurationDiagnosticDependencies;
 }) {
+  if (!input.enabled) throw new Error("garmin_diagnostic_disabled");
   if (!input.authenticatedUserId || input.authenticatedUserId !== input.configuredOwnerId) {
     throw new Error("garmin_diagnostic_owner_required");
   }
