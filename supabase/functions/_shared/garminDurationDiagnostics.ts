@@ -105,7 +105,7 @@ export async function diagnoseGarminActivitySearch(input: {
   if (!input.authenticatedUserId || input.authenticatedUserId !== input.configuredOwnerId) {
     throw new Error("garmin_diagnostic_owner_required");
   }
-  if (!/^\\d{1,20}$/.test(input.providerActivityId)) throw new Error("garmin_diagnostic_invalid_activity");
+  if (!/^\d{1,20}$/.test(input.providerActivityId)) throw new Error("garmin_diagnostic_invalid_activity");
   const startedAt = await input.dependencies.findImportedActivityStart(input.authenticatedUserId, input.providerActivityId);
   if (!startedAt) throw new Error("garmin_diagnostic_activity_not_imported");
   const fromDate = shiftUtcDate(startedAt, -1);
