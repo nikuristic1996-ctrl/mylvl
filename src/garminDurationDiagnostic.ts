@@ -58,13 +58,15 @@ export function sanitizeDurationDiagnostic(value: unknown): SafeDurationField[] 
   if (payload.success !== true || !Array.isArray(payload.durationFields) || payload.durationFields.length > 24) return null;
 
   const result: SafeDurationField[] = [];
+  const allowedKeys = new Set(["path", "present", "valueType", "numericShape", "stringShape", "unit"]);
   for (const item of payload.durationFields) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return null;
     const field = item as Record<string, unknown>;
+    if (Object.keys(field).some((key) => !allowedKeys.has(key))) return null;
     if (typeof field.path !== "string" || field.path.length > 80 || typeof field.present !== "boolean"
       || typeof field.valueType !== "string" || !dataTypes.has(field.valueType)
       || field.unit !== "not_inferred") return null;
-    const match = /^(root|nested_depth_([1-4]))\\.([A-Za-z]+)$/.exec(field.path);
+    const match = /^(root|nested_depth_([1-4]))\.([A-Za-z]+)$/.exec(field.path);
     if (!match || !fieldNames.has(match[3])) return null;
     if (!field.present && field.valueType !== "missing") return null;
     if (field.present && field.valueType === "missing") return null;
