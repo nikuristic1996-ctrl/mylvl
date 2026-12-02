@@ -29,8 +29,9 @@ test("Garmin handler consumes the scoped RPC and separates storage operation dia
   assert.notEqual(claimStart, -1, "claim lease operation should exist");
   assert.notEqual(claimEnd, -1, "claim lease error block should end before lock-token handling");
   const claimFailure = handler.slice(claimStart, claimEnd);
-  assert.match(claimFailure, /code: "garmin_storage_error"[\\s\\S]*diagnostic: safeGarminDiagnostic\\("garmin_storage_error", "lease"\\)/);
-  assert.doesNotMatch(claimFailure, /diagnostic: safeGarminDiagnostic\\("garmin_storage_error", "sync_finalize"\\)/);
+  assert.ok(claimFailure.includes('code: "garmin_storage_error"'));
+  assert.ok(claimFailure.includes('diagnostic: safeGarminDiagnostic("garmin_storage_error", "lease")'));
+  assert.ok(!claimFailure.includes('diagnostic: safeGarminDiagnostic("garmin_storage_error", "sync_finalize")'));
   assert.ok(handler.indexOf("if (auth.user.id !== ownerId)") < handler.indexOf('admin.rpc("garmin_activity_match_candidates"'));
   assert.match(handler, /p_user_id: ownerId, p_from: lower, p_until: upperDate/);
   assert.match(diagnostics, /"database_read"[\s\S]*"database_save"[\s\S]*"sync_finalize"/);
