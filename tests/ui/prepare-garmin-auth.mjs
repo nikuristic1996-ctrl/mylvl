@@ -53,6 +53,9 @@ async function createUser(label) {
 const owner = await createUser("owner");
 const other = await createUser("other");
 await seedDiagnosticImport(owner.id);
+for (const value of [owner.id, owner.email, owner.password, other.id, other.email, other.password]) {
+  console.log("::add-mask::" + value);
+}
 const fs = await import("node:fs/promises");
 await fs.appendFile(envFile, [
   `GARMIN_TEST_OWNER_ID=${owner.id}`,
