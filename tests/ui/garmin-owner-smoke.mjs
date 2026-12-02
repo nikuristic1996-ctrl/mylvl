@@ -49,7 +49,38 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
-  await desktop.route("**/functions/v1/garmin-personal*", (route) => route.continue({ url: edgeUrl }));
+  let diagnosticCalls = 0;
+  let diagnosticMode = "success";
+  const interceptGarmin = async (route) => {
+    const request = route.request();
+    let body = {};
+    try { body = request.postDataJSON() ?? {}; } catch {}
+    if (body.action !== "diagnose_duration") return route.continue({ url: edgeUrl });
+    diagnosticCalls++;
+    assert.equal(body.providerActivityId, "1234567890123", "Only the seeded synthetic import may be selected.");
+    const headers = {
+      "content-type": "application/json",
+      "access-control-allow-origin": appUrl,
+      "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-allow-credentials": "true",
+      "vary": "Origin",
+    };
+    if (diagnosticMode === "network-error") {
+      return route.fulfill({ status: 502, headers, body: JSON.stringify({ error: "synthetic network failure" }) });
+    }
+    return route.fulfill({
+      status: 200, headers,
+      body: JSON.stringify({
+        success: true, providerActivityId: "MUST_NOT_BE_RENDERED", raw: "PRIVATE_RAW_VALUE",
+        durationFields: [
+          { path: "root.duration", present: false, valueType: "missing", unit: "not_inferred" },
+          { path: "nested_depth_1.elapsedDuration", present: true, valueType: "number", numericShape: "positive_fraction", unit: "not_inferred" },
+        ],
+      }),
+    });
+  };
+  await desktop.route("**/functions/v1/garmin-personal*", interceptGarmin);
   const page = await desktop.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${appUrl}/settings`);
@@ -70,17 +101,46 @@ try {
   await card.getByText("0", { exact: true }).waitFor();
   const sync = card.getByRole("button", { name: "Sync Garmin now" });
   assert.equal(await sync.isDisabled(), true, "Sync stays disabled without a configured key.");
+  const diagnostic = card.getByRole("region", { name: "Temporary duration diagnostics" });
+  await diagnostic.waitFor();
+  assert.equal(diagnosticCalls, 0, "Page load must never invoke the diagnostic.");
+  assert.ok(!(await diagnostic.innerText()).includes("1234567890123"), "Provider activity ID must not be displayed.");
+  await diagnostic.getByLabel("Imported activity").selectOption("1234567890123");
+  await diagnostic.getByRole("button", { name: "Diagnose starten" }).click();
+  assert.equal(diagnosticCalls, 0, "Cancelling explicit confirmation must make no request.");
+  await page.evaluate(() => {
+    window.confirm = () => true;
+    window.__copiedText = "";
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => { window.__copiedText = text; } } });
+  });
+  await diagnostic.getByRole("button", { name: "Diagnose starten" }).click();
+  await diagnostic.getByText("Bereinigtes Ergebnis").waitFor();
+  assert.equal(diagnosticCalls, 1, "One confirmed click must produce one diagnostic request.");
+  assert.equal(await diagnostic.getByRole("button", { name: "Diagnose bereits gestartet" }).isDisabled(), true);
+  assert.ok((await diagnostic.innerText()).includes("elapsedDuration"));
+  assert.ok(!(await diagnostic.innerText()).includes("PRIVATE_RAW_VALUE"));
+  await diagnostic.getByRole("button", { name: "Ergebnis kopieren" }).click();
+  const copied = await page.evaluate(() => window.__copiedText);
+  assert.ok(copied.includes("elapsedDuration"));
+  assert.ok(!copied.includes("MUST_NOT_BE_RENDERED") && !copied.includes("PRIVATE_RAW_VALUE"));
+
   const browserStorage = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
   assert.ok(!browserStorage.includes(adminKey), "Service-role key must never reach browser storage.");
 
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, storageState: await desktop.storageState() });
-  await mobile.route("**/functions/v1/garmin-personal*", (route) => route.continue({ url: edgeUrl }));
+  await mobile.route("**/functions/v1/garmin-personal*", interceptGarmin);
   const mobilePage = await mobile.newPage();
   mobilePage.on("pageerror", (error) => errors.push(error.message));
   await mobilePage.goto(`${appUrl}/settings`);
   const mobileCard = mobilePage.locator(".garmin-card");
   await mobileCard.waitFor({ timeout: 15000 });
   await mobileCard.getByText("Setup required", { exact: true }).waitFor();
+  const mobileDiagnostic = mobileCard.getByRole("region", { name: "Temporary duration diagnostics" });
+  await mobileDiagnostic.waitFor();
+  assert.equal(diagnosticCalls, 1, "Mobile page load must not invoke the diagnostic.");
+  const mobileDiagnosticBox = await mobileDiagnostic.boundingBox();
+  assert.ok(mobileDiagnosticBox && mobileDiagnosticBox.width <= 390, "Diagnostic controls must fit the mobile viewport.");
+
   const dimensions = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(dimensions.content <= dimensions.viewport + 2, `Mobile page overflow: ${JSON.stringify(dimensions)}`);
   assert.deepEqual(errors, [], "No uncaught browser runtime errors are allowed.");
