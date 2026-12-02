@@ -144,19 +144,16 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
     statusRefreshingRef.current = true;
     setStatusRefreshing(true);
     setError("");
-    setStatus(null);
-    setStatusOwnerId(null);
-    setStatusLoaded(false);
-    setActivities([]);
-    setCandidateActivities({});
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "status" } });
       if (!stillCurrent()) return null;
       if (invokeError) {
+        setStatus(null); setStatusOwnerId(null); setStatusLoaded(false); setActivities([]);
         setError("Garmin status is not available yet. The server setup or migration may still be pending.");
         return null;
       }
       if (!data || typeof data !== "object" || data.error) {
+        setStatus(null); setStatusOwnerId(null); setStatusLoaded(false); setActivities([]);
         setError(typeof data?.error === "string" ? data.error : "Garmin status response is invalid.");
         return null;
       }
@@ -396,7 +393,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
           {message && <p className="garmin-success" role="status">{message}</p>}
           {error && <p className="garmin-error" role="alert">{error}</p>}
           {status?.lastErrorCode && <p className="garmin-error" role="status">Last sync error: {garminErrorLabel(status.lastErrorCode)} ({status.lastErrorCode})</p>}
-          {diagnosticStatusAvailable && activities.length > 0 && (
+          {(diagnosticStatusAvailable || (diagnosticPreparing && statusOwnerId === currentUserId)) && activities.length > 0 && (
             <section className="garmin-diagnostic" aria-labelledby="garmin-diagnostic-heading" style={{ marginTop: 18, padding: 16, border: "1px solid var(--border, #30333d)", borderRadius: 14 }}>
               <h4 id="garmin-diagnostic-heading">Temporary duration diagnostics</h4>
               <p>This owner-only tool inspects the field structure for one already imported activity. It does not sync or change Garmin data, activities, links, or EXP.</p>
