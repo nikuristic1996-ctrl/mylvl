@@ -2,6 +2,9 @@ export type GarminSyncStage =
   | "token_request"
   | "activity_search"
   | "database"
+  | "database_read"
+  | "database_save"
+  | "sync_finalize"
   | "normalization"
   | "lease";
 
@@ -57,7 +60,7 @@ export function classifyGarminFailure(
   if (status === 401 || status === 403) return "garmin_auth_failed";
   if (status === 429) return "garmin_rate_limited";
   if (status === 408 || status === 504 || errorName === "AbortError" || errorName === "TimeoutError") return "garmin_timeout";
-  if (stage === "database" || stage === "lease") return "garmin_storage_error";
+  if (stage === "database" || stage === "database_read" || stage === "database_save" || stage === "sync_finalize" || stage === "lease") return "garmin_storage_error";
   if (stage === "normalization") return "garmin_processing_error";
   if (status === null) return "garmin_network_error";
   if (stage === "token_request") return "garmin_token_unavailable";
