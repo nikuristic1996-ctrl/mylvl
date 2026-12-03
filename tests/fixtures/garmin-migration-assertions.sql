@@ -162,7 +162,7 @@ begin
    where user_id='11111111-1111-4111-8111-111111111111' and provider_activity_id='cleanup-fixture';
   if v_upserted <> 1 or v_import_count <> 1 or v_saved_link <> '22222222-2222-4222-8222-222222222222'
      or v_saved_duration <> 1800 or v_saved_elapsed <> 1900 or v_saved_moving <> 1750 or v_saved_quality <> 'complete' then
-    raise exception 'repeat import failed to update metrics or preserve confirmed link';
+    raise exception 'repeat import failed: count %, rows %, link %, duration %, elapsed %, moving %, quality %', v_upserted, v_import_count, v_saved_link, v_saved_duration, v_saved_elapsed, v_saved_moving, v_saved_quality;
   end if;
 
   -- Expire the original lease after its import checks, then ensure a new
