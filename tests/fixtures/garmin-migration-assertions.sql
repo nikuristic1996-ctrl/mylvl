@@ -130,6 +130,12 @@ declare
   v_saved_elapsed integer;
   v_saved_moving integer;
   v_saved_quality text;
+  v_saved_distance numeric;
+  v_saved_avg_hr integer;
+  v_saved_max_hr integer;
+  v_saved_calories integer;
+  v_saved_elevation numeric;
+  v_saved_cadence numeric;
   v_import_count integer;
   v_lock_token uuid;
   v_new_token uuid;
@@ -140,8 +146,10 @@ begin
 
   v_lock_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
   if v_lock_token is null then raise exception 'initial Garmin lease claim failed'; end if;
+
+  -- First import: actual stored metrics determine data_quality, not client input.
   v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
-    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1200,"elapsed_duration_seconds":1230,"moving_duration_seconds":1190,"distance_meters":5000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
+    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1200,"elapsed_duration_seconds":1230,"moving_duration_seconds":1190,"distance_meters":5000,"average_heart_rate_bpm":140,"maximum_heart_rate_bpm":175,"calories_kcal":300,"elevation_gain_meters":12,"average_cadence_steps_per_minute":160,"data_quality":"partial","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
   if v_upserted <> 1 then raise exception 'expected first Garmin upsert to insert one row'; end if;
 
   v_linked := public.link_garmin_activity('11111111-1111-4111-8111-111111111111','cleanup-fixture','22222222-2222-4222-8222-222222222222');
@@ -150,21 +158,88 @@ begin
     raise exception 'duplicate link was accepted';
   end if;
 
+  -- New valid measurements replace existing ones. A numeric zero remains a valid update.
   v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
-    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1800,"elapsed_duration_seconds":1900,"moving_duration_seconds":1750,"distance_meters":6000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
-  select linked_activity_id, duration_seconds, elapsed_duration_seconds, moving_duration_seconds, data_quality
-    into v_saved_link, v_saved_duration, v_saved_elapsed, v_saved_moving, v_saved_quality
+    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1800,"elapsed_duration_seconds":1900,"moving_duration_seconds":1750,"distance_meters":6000,"average_heart_rate_bpm":141,"maximum_heart_rate_bpm":176,"calories_kcal":301,"elevation_gain_meters":0,"average_cadence_steps_per_minute":161,"data_quality":"partial","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
+  select linked_activity_id, duration_seconds, elapsed_duration_seconds, moving_duration_seconds,
+         distance_meters, average_heart_rate_bpm, maximum_heart_rate_bpm, calories_kcal,
+         elevation_gain_meters, average_cadence_steps_per_minute, data_quality
+    into v_saved_link, v_saved_duration, v_saved_elapsed, v_saved_moving,
+         v_saved_distance, v_saved_avg_hr, v_saved_max_hr, v_saved_calories,
+         v_saved_elevation, v_saved_cadence, v_saved_quality
     from public.garmin_activity_imports
    where user_id='11111111-1111-4111-8111-111111111111' and provider_activity_id='cleanup-fixture';
-  select count(*) into v_import_count
-    from public.garmin_activity_imports
+  select count(*) into v_import_count from public.garmin_activity_imports
    where user_id='11111111-1111-4111-8111-111111111111' and provider_activity_id='cleanup-fixture';
-  if v_upserted <> 1 or v_import_count <> 1 or v_saved_link <> '22222222-2222-4222-8222-222222222222'
-     or v_saved_duration <> 1800 or v_saved_elapsed <> 1900 or v_saved_moving <> 1750 or v_saved_quality <> 'complete' then
-    raise exception 'repeat import failed: count %, rows %, link %, duration %, elapsed %, moving %, quality %', v_upserted, v_import_count, v_saved_link, v_saved_duration, v_saved_elapsed, v_saved_moving, v_saved_quality;
+  if v_upserted <> 1 or v_import_count <> 1
+     or v_saved_link is distinct from '22222222-2222-4222-8222-222222222222'::uuid
+     or v_saved_duration is distinct from 1800 or v_saved_elapsed is distinct from 1900
+     or v_saved_moving is distinct from 1750 or v_saved_distance is distinct from 6000
+     or v_saved_avg_hr is distinct from 141 or v_saved_max_hr is distinct from 176
+     or v_saved_calories is distinct from 301 or v_saved_elevation is distinct from 0
+     or v_saved_cadence is distinct from 161 or v_saved_quality is distinct from 'complete' then
+    raise exception 'valid Garmin refresh failed or overwrote confirmed link';
   end if;
 
-  -- Expire the original lease after its import checks, then ensure a new
+  -- A later payload with null or omitted metrics retains every last known valid value.
+  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
+    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":null,"elapsed_duration_seconds":null,"moving_duration_seconds":null,"distance_meters":null,"average_heart_rate_bpm":null,"maximum_heart_rate_bpm":null,"calories_kcal":null,"elevation_gain_meters":null,"average_cadence_steps_per_minute":null,"data_quality":"partial"}]'::jsonb);
+  select linked_activity_id, duration_seconds, elapsed_duration_seconds, moving_duration_seconds,
+         distance_meters, average_heart_rate_bpm, maximum_heart_rate_bpm, calories_kcal,
+         elevation_gain_meters, average_cadence_steps_per_minute, data_quality
+    into v_saved_link, v_saved_duration, v_saved_elapsed, v_saved_moving,
+         v_saved_distance, v_saved_avg_hr, v_saved_max_hr, v_saved_calories,
+         v_saved_elevation, v_saved_cadence, v_saved_quality
+    from public.garmin_activity_imports
+   where user_id='11111111-1111-4111-8111-111111111111' and provider_activity_id='cleanup-fixture';
+  if v_upserted <> 1 or v_saved_link is distinct from '22222222-2222-4222-8222-222222222222'::uuid
+     or v_saved_duration is distinct from 1800 or v_saved_elapsed is distinct from 1900
+     or v_saved_moving is distinct from 1750 or v_saved_distance is distinct from 6000
+     or v_saved_avg_hr is distinct from 141 or v_saved_max_hr is distinct from 176
+     or v_saved_calories is distinct from 301 or v_saved_elevation is distinct from 0
+     or v_saved_cadence is distinct from 161 or v_saved_quality is distinct from 'complete' then
+    raise exception 'null Garmin refresh did not retain valid stored metrics';
+  end if;
+
+  -- Null-only metrics stay null; a subsequent valid payload can fill them.
+  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
+    '[{"provider_activity_id":"cleanup-empty-fixture","activity_type":"running","started_at":"2026-11-30T08:30:00Z","duration_seconds":null,"elapsed_duration_seconds":null,"moving_duration_seconds":null,"distance_meters":null,"average_heart_rate_bpm":null,"maximum_heart_rate_bpm":null,"calories_kcal":null,"elevation_gain_meters":null,"average_cadence_steps_per_minute":null,"data_quality":"complete"}]'::jsonb);
+  if v_upserted <> 1 or not exists (
+    select 1 from public.garmin_activity_imports
+     where user_id='11111111-1111-4111-8111-111111111111'
+       and provider_activity_id='cleanup-empty-fixture'
+       and duration_seconds is null and distance_meters is null and data_quality='partial'
+  ) then raise exception 'new import with null measurements should remain partial'; end if;
+
+  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
+    '[{"provider_activity_id":"cleanup-empty-fixture","activity_type":"running","started_at":"2026-11-30T08:30:00Z","duration_seconds":600,"elapsed_duration_seconds":650,"moving_duration_seconds":580,"distance_meters":1000,"average_heart_rate_bpm":120,"maximum_heart_rate_bpm":130,"calories_kcal":0,"elevation_gain_meters":0,"average_cadence_steps_per_minute":0,"data_quality":"partial"}]'::jsonb);
+  if v_upserted <> 1 or not exists (
+    select 1 from public.garmin_activity_imports
+     where user_id='11111111-1111-4111-8111-111111111111'
+       and provider_activity_id='cleanup-empty-fixture'
+       and duration_seconds=600 and elapsed_duration_seconds=650 and moving_duration_seconds=580
+       and distance_meters=1000 and average_heart_rate_bpm=120 and maximum_heart_rate_bpm=130
+       and calories_kcal=0 and elevation_gain_meters=0 and average_cadence_steps_per_minute=0
+       and data_quality='complete'
+  ) then raise exception 'valid metrics did not populate a previously empty Garmin import'; end if;
+
+  v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
+    '[{"provider_activity_id":"cleanup-empty-fixture","activity_type":"running","started_at":"2026-11-30T08:30:00Z","duration_seconds":null,"elapsed_duration_seconds":null,"moving_duration_seconds":null,"distance_meters":null,"average_heart_rate_bpm":null,"maximum_heart_rate_bpm":null,"calories_kcal":null,"elevation_gain_meters":null,"average_cadence_steps_per_minute":null,"data_quality":"partial"}]'::jsonb);
+  if v_upserted <> 1 or not exists (
+    select 1 from public.garmin_activity_imports
+     where user_id='11111111-1111-4111-8111-111111111111'
+       and provider_activity_id='cleanup-empty-fixture'
+       and duration_seconds=600 and elapsed_duration_seconds=650 and moving_duration_seconds=580
+       and distance_meters=1000 and average_heart_rate_bpm=120 and maximum_heart_rate_bpm=130
+       and calories_kcal=0 and elevation_gain_meters=0 and average_cadence_steps_per_minute=0
+       and data_quality='complete'
+  ) then raise exception 'null update erased metrics on the second imported activity'; end if;
+
+  select count(*) into v_import_count from public.garmin_activity_imports
+   where user_id='11111111-1111-4111-8111-111111111111';
+  if v_import_count <> 2 then raise exception 'repeated Garmin imports created duplicate summaries'; end if;
+
+    -- Expire the original lease after its import checks, then ensure a new
   -- generation takes ownership before testing that the old worker is rejected.
   -- Force expiration only in this disposable transaction. A new generation must
   -- own both import writes and completion; late callbacks cannot touch that generation.
@@ -200,7 +275,7 @@ begin
   if not public.finish_garmin_sync('11111111-1111-4111-8111-111111111111', v_lock_token, true, null) then
     raise exception 'cleanup sync lease could not finish'; end if;
   v_deleted := public.clear_garmin_data('11111111-1111-4111-8111-111111111111');
-  if v_deleted <> 1 then raise exception 'cleanup RPC removed wrong number of summaries'; end if;
+  if v_deleted <> 2 then raise exception 'cleanup RPC removed wrong number of summaries'; end if;
   if exists(select 1 from public.garmin_activity_imports where user_id='11111111-1111-4111-8111-111111111111')
      or exists(select 1 from public.garmin_sync_state where user_id='11111111-1111-4111-8111-111111111111') then
     raise exception 'cleanup RPC left Garmin rows behind';
