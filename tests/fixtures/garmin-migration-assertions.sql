@@ -102,17 +102,6 @@ as $expire$
      set sync_lock_until = now() - interval '1 second'
    where user_id = '11111111-1111-4111-8111-111111111111'
 $expire$;
-create function public.read_garmin_import_fixture()
-returns table(linked_activity_id uuid, duration_seconds integer, elapsed_duration_seconds integer, moving_duration_seconds integer, data_quality text, import_count bigint)
-language sql security definer set search_path = ''
-as $read$
-  select i.linked_activity_id, i.duration_seconds, i.elapsed_duration_seconds,
-         i.moving_duration_seconds, i.data_quality,
-         count(*) over () as import_count
-    from public.garmin_activity_imports i
-   where i.user_id = '11111111-1111-4111-8111-111111111111'
-     and i.provider_activity_id = 'cleanup-fixture'
-$read$;
 create function public.garmin_sync_generation_matches_fixture(p_token uuid) returns boolean
 language sql security definer set search_path = ''
 as $state$
@@ -123,13 +112,10 @@ as $state$
        and last_successful_sync_at is null
   )
 $state$;
-revoke all on function public.read_garmin_import_fixture() from public, anon, authenticated, service_role;
-grant execute on function public.read_garmin_import_fixture() to service_role;
 revoke all on function public.expire_garmin_sync_fixture() from public, anon, authenticated, service_role;
 revoke all on function public.garmin_sync_generation_matches_fixture(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.expire_garmin_sync_fixture() to service_role;
 grant execute on function public.garmin_sync_generation_matches_fixture(uuid) to service_role;
-set local role service_role;
 select set_config('request.jwt.claim.role','service_role',true);
 do $$
 declare
