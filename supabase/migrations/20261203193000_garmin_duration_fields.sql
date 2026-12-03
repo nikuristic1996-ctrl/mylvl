@@ -52,7 +52,8 @@ begin
   )
   select p_user_id, r.provider_activity_id, r.activity_type, r.started_at, r.duration_seconds, r.elapsed_duration_seconds, r.moving_duration_seconds,
     r.distance_meters, r.average_heart_rate_bpm, r.maximum_heart_rate_bpm, r.calories_kcal,
-    r.elevation_gain_meters, r.average_cadence_steps_per_minute, r.data_quality,
+    r.elevation_gain_meters, r.average_cadence_steps_per_minute,
+    case when r.duration_seconds is not null and r.distance_meters is not null then 'complete' else 'partial' end,
     r.possible_duplicate_activity_id, coalesce(r.possible_duplicate_activity_ids, '{}'::uuid[]),
     coalesce(r.possible_duplicate_count, 0), coalesce(r.updated_at, now())
   from jsonb_to_recordset(p_rows) as r(
@@ -66,16 +67,21 @@ begin
   on conflict (user_id, provider_activity_id) do update set
     activity_type = excluded.activity_type,
     started_at = excluded.started_at,
-    duration_seconds = excluded.duration_seconds,
-    elapsed_duration_seconds = excluded.elapsed_duration_seconds,
-    moving_duration_seconds = excluded.moving_duration_seconds,
-    distance_meters = excluded.distance_meters,
-    average_heart_rate_bpm = excluded.average_heart_rate_bpm,
-    maximum_heart_rate_bpm = excluded.maximum_heart_rate_bpm,
-    calories_kcal = excluded.calories_kcal,
-    elevation_gain_meters = excluded.elevation_gain_meters,
-    average_cadence_steps_per_minute = excluded.average_cadence_steps_per_minute,
-    data_quality = excluded.data_quality,
+    duration_seconds = coalesce(excluded.duration_seconds, public.garmin_activity_imports.duration_seconds),
+    elapsed_duration_seconds = coalesce(excluded.elapsed_duration_seconds, public.garmin_activity_imports.elapsed_duration_seconds),
+    moving_duration_seconds = coalesce(excluded.moving_duration_seconds, public.garmin_activity_imports.moving_duration_seconds),
+    distance_meters = coalesce(excluded.distance_meters, public.garmin_activity_imports.distance_meters),
+    average_heart_rate_bpm = coalesce(excluded.average_heart_rate_bpm, public.garmin_activity_imports.average_heart_rate_bpm),
+    maximum_heart_rate_bpm = coalesce(excluded.maximum_heart_rate_bpm, public.garmin_activity_imports.maximum_heart_rate_bpm),
+    calories_kcal = coalesce(excluded.calories_kcal, public.garmin_activity_imports.calories_kcal),
+    elevation_gain_meters = coalesce(excluded.elevation_gain_meters, public.garmin_activity_imports.elevation_gain_meters),
+    average_cadence_steps_per_minute = coalesce(excluded.average_cadence_steps_per_minute, public.garmin_activity_imports.average_cadence_steps_per_minute),
+    data_quality = case
+      when coalesce(excluded.duration_seconds, public.garmin_activity_imports.duration_seconds) is not null
+       and coalesce(excluded.distance_meters, public.garmin_activity_imports.distance_meters) is not null
+      then 'complete'
+      else 'partial'
+    end,
     possible_duplicate_activity_id = excluded.possible_duplicate_activity_id,
     possible_duplicate_activity_ids = excluded.possible_duplicate_activity_ids,
     possible_duplicate_count = excluded.possible_duplicate_count,
