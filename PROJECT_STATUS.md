@@ -1,6 +1,6 @@
 # MYLVL project status
 
-Updated: 2026-12-01
+Updated: 2026-12-03
 
 ## Production checkpoint
 - PR #19 (Phase 6.10.3) was merged and deployed to production at commit `8318177178a2dd7cf53bd567bd5377411c22f823`.
@@ -43,3 +43,12 @@ Updated: 2026-12-01
 - The API route and query parameters are corroborated from Garmin's current Personal API material and Garmin-maintained client. No live Personal API key or Forerunner 165 payload is available; those remain explicitly unverified. A new isolated CI workflow is prepared for real local Deno-handler execution, authenticated temporary Supabase users, cross-user denial, CORS preflight, and desktop/mobile Settings rendering without a Garmin key.
 - The full final CI/Vercel Preview results are pending for the new PR head. Do not treat the previous head's green checks as verification of these changes.
 - Garmin imports still create no MYLVL activities and award zero EXP. Future Garmin EXP must use a durable idempotency key that survives deletion of private imported summaries; that future policy is documented but is not implemented in this PR.
+
+
+## Phase 6.10.4.5 — Garmin duration parser fix (draft)
+- Root cause confirmed from the owner-provided sanitized diagnostic: Activity Search returned root `duration`, `elapsedDuration`, and `movingDuration` as positive fractional numbers. The former whole-number-only parser rejected them.
+- The draft normalizes each root field independently to positive integer seconds using nearest-second rounding; unverified nested duration lookalikes are ignored. The additive migration adds a nullable elapsed-duration column and updates the existing idempotent upsert without changing confirmed activity links.
+- Repeated imports continue to upsert by (user_id, provider_activity_id); the upsert does not write `linked_activity_id`. Disposable PostgreSQL assertions check one resulting summary, updated duration metrics, and retained link.
+- The temporary duration diagnostic route, status capability fields, UI, feature-flag reference, tests, and documentation are removed. Normal manual sync remains unchanged, creates no MYLVL activities, and awards 0 EXP.
+- No production Garmin request, sync, migration, deployment, secret change, merge, or existing-data change is part of this work. Draft PR/CI results are pending.
+- Average pace can be derived as rounded timer-duration seconds divided by distance in kilometres, when both are present and valid. That gives an internally consistent timer-based pace; it does not assert equivalence to Garmin's distinct moving/elapsed pace display.

@@ -37,3 +37,17 @@ test("Garmin handler consumes the scoped RPC and separates storage operation dia
   assert.match(diagnostics, /"database_read"[\s\S]*"database_save"[\s\S]*"sync_finalize"/);
   assert.match(diagnostics, /garmin_storage_error/);
 });
+
+const durationMigration = await readFile(new URL("../supabase/migrations/20261203193000_garmin_duration_fields.sql", import.meta.url), "utf8");
+
+test("duration migration is additive and its idempotent upsert preserves confirmed links", () => {
+  assert.match(durationMigration, /add column if not exists elapsed_duration_seconds integer/i);
+  assert.match(durationMigration, /create or replace function public\.upsert_garmin_activity_imports/i);
+  assert.match(durationMigration, /duration_seconds = excluded\.duration_seconds/i);
+  assert.match(durationMigration, /elapsed_duration_seconds = excluded\.elapsed_duration_seconds/i);
+  assert.match(durationMigration, /moving_duration_seconds = excluded\.moving_duration_seconds/i);
+  assert.match(durationMigration, /on conflict \(user_id, provider_activity_id\) do update/i);
+  assert.match(durationMigration, /revoke all on function public\.upsert_garmin_activity_imports[\s\S]*grant execute on function public\.upsert_garmin_activity_imports[\s\S]*to service_role/i);
+  assert.doesNotMatch(durationMigration, /linked_activity_id\s*=\s*excluded\.linked_activity_id/i);
+  assert.doesNotMatch(durationMigration, /delete from public\.(activities|experience_transactions|peki_)/i);
+});

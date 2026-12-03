@@ -128,6 +128,10 @@ declare
   v_blocked boolean := false;
   v_saved_link uuid;
   v_saved_duration integer;
+  v_saved_elapsed integer;
+  v_saved_moving integer;
+  v_saved_quality text;
+  v_import_count integer;
   v_lock_token uuid;
   v_new_token uuid;
   v_stale_write_blocked boolean := false;
@@ -138,7 +142,7 @@ begin
   v_lock_token := public.claim_garmin_sync('11111111-1111-4111-8111-111111111111');
   if v_lock_token is null then raise exception 'initial Garmin lease claim failed'; end if;
   v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
-    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1200,"distance_meters":5000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
+    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1200,"elapsed_duration_seconds":1230,"moving_duration_seconds":1190,"distance_meters":5000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
   if v_upserted <> 1 then raise exception 'expected first Garmin upsert to insert one row'; end if;
 
   v_linked := public.link_garmin_activity('11111111-1111-4111-8111-111111111111','cleanup-fixture','22222222-2222-4222-8222-222222222222');
@@ -148,11 +152,16 @@ begin
   end if;
 
   v_upserted := public.upsert_garmin_activity_imports('11111111-1111-4111-8111-111111111111', v_lock_token,
-    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1800,"distance_meters":6000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
-  select linked_activity_id, duration_seconds into v_saved_link, v_saved_duration
+    '[{"provider_activity_id":"cleanup-fixture","activity_type":"running","started_at":"2026-11-29T08:30:00Z","duration_seconds":1800,"elapsed_duration_seconds":1900,"moving_duration_seconds":1750,"distance_meters":6000,"data_quality":"complete","possible_duplicate_activity_ids":["22222222-2222-4222-8222-222222222222"],"possible_duplicate_count":1}]'::jsonb);
+  select linked_activity_id, duration_seconds, elapsed_duration_seconds, moving_duration_seconds, data_quality
+    into v_saved_link, v_saved_duration, v_saved_elapsed, v_saved_moving, v_saved_quality
     from public.garmin_activity_imports
    where user_id='11111111-1111-4111-8111-111111111111' and provider_activity_id='cleanup-fixture';
-  if v_upserted <> 1 or v_saved_link <> '22222222-2222-4222-8222-222222222222' or v_saved_duration <> 1800 then
+  select count(*) into v_import_count
+    from public.garmin_activity_imports
+   where user_id='11111111-1111-4111-8111-111111111111' and provider_activity_id='cleanup-fixture';
+  if v_upserted <> 1 or v_import_count <> 1 or v_saved_link <> '22222222-2222-4222-8222-222222222222'
+     or v_saved_duration <> 1800 or v_saved_elapsed <> 1900 or v_saved_moving <> 1750 or v_saved_quality <> 'complete' then
     raise exception 'repeat import failed to update metrics or preserve confirmed link';
   end if;
 

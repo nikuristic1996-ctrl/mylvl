@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Activity, Clipboard, RefreshCw, Shield, Unlink } from "lucide-react";
-import { copyableDurationDiagnostic, isCurrentDurationStatusResponse, isDurationDiagnosticStatusAvailable, markDurationDiagnosticAttempted, sanitizeDurationDiagnostic, wasDurationDiagnosticAttempted, type SafeDurationField } from "./garminDurationDiagnostic";
+import { Activity, RefreshCw, Shield, Unlink } from "lucide-react";
 import { supabase } from "./supabase";
 
 type GarminStatus = {
@@ -12,14 +11,14 @@ type GarminStatus = {
   keyExpiresAt: string | null;
   automaticSync: boolean;
   expAwardsEnabled: boolean;
-  durationDiagnosticsVersion?: unknown;
-  durationDiagnosticsEnabled?: unknown;
 };
 type ImportedActivity = {
   provider_activity_id: string;
   activity_type: string;
   started_at: string;
   duration_seconds: number | null;
+  elapsed_duration_seconds: number | null;
+  moving_duration_seconds: number | null;
   distance_meters: number | null;
   average_heart_rate_bpm: number | null;
   data_quality: "complete" | "partial";
@@ -30,11 +29,7 @@ type ImportedActivity = {
 };
 
 type ActivityCandidate = { id: string; activity_type: string; activity_date: string; distance_km: number | null };
-type GarminStatusSnapshot = { userId: string; requestId: number; status: GarminStatus };
 function dateValue(date: Date) { return date.toISOString().slice(0, 10); }
-function diagnosticSessionStorage(): Storage | null {
-  try { return window.sessionStorage; } catch { return null; }
-}
 function rangeStart(days: number) {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() - days + 1);
@@ -76,6 +71,14 @@ async function safeSyncError(data: any, invokeError: any): Promise<string> {
   if (status !== null) return "Garmin sync returned HTTP " + status + ". Check the sanitized server diagnostic code.";
   return "The Garmin sync service is not available. Server setup or migration may still be pending.";
 }
+function formatSeconds(value: number | null) {
+  if (value === null || !Number.isFinite(value) || value <= 0) return "—";
+  const whole = Math.round(value);
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const seconds = whole % 60;
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 function niceDate(value: string | null) {
   if (!value) return "Never";
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
@@ -83,9 +86,6 @@ function niceDate(value: string | null) {
 
 export function GarminSettingsCard({ session }: { session: Session | null }) {
   const [status, setStatus] = useState<GarminStatus | null>(null);
-  const [statusOwnerId, setStatusOwnerId] = useState<string | null>(null);
-  const [statusLoaded, setStatusLoaded] = useState(false);
-  const [statusRefreshing, setStatusRefreshing] = useState(false);
   const [activities, setActivities] = useState<ImportedActivity[]>([]);
   const [candidateActivities, setCandidateActivities] = useState<Record<string, ActivityCandidate>>({});
   const [period, setPeriod] = useState("90");
@@ -94,83 +94,48 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [diagnosticActivityId, setDiagnosticActivityId] = useState("");
-  const [diagnosticFields, setDiagnosticFields] = useState<SafeDurationField[] | null>(null);
-  const [diagnosticBusy, setDiagnosticBusy] = useState(false);
-  const [diagnosticPreparing, setDiagnosticPreparing] = useState(false);
-  const [diagnosticAttempted, setDiagnosticAttempted] = useState(false);
-  const [diagnosticError, setDiagnosticError] = useState("");
-  const [diagnosticCopied, setDiagnosticCopied] = useState(false);
   const currentUserId = session?.user.id ?? null;
   const currentUserIdRef = useRef<string | null>(currentUserId);
   currentUserIdRef.current = currentUserId;
   const statusRequestIdRef = useRef(0);
-  const statusRefreshingRef = useRef(false);
-  const diagnosticPreparingRef = useRef(false);
-  const diagnosticAttemptedRef = useRef(false);
-
-  const diagnosticStatusAvailable = isDurationDiagnosticStatusAvailable(
-    status, statusOwnerId, currentUserId, statusRefreshing, statusLoaded,
-  );
 
   useEffect(() => {
     // Invalidate prior-session work synchronously through the ref above; clear its visible state.
     statusRequestIdRef.current += 1;
-    statusRefreshingRef.current = false;
-    diagnosticPreparingRef.current = false;
-    setStatusRefreshing(false);
     setStatus(null);
-    setStatusOwnerId(null);
-    setStatusLoaded(false);
     setActivities([]);
     setCandidateActivities({});
-    setDiagnosticActivityId("");
-    setDiagnosticFields(null);
-    setDiagnosticError("");
-    setDiagnosticCopied(false);
-    const alreadyAttempted = wasDurationDiagnosticAttempted(diagnosticSessionStorage(), currentUserId ?? "");
-    diagnosticAttemptedRef.current = alreadyAttempted;
-    setDiagnosticAttempted(alreadyAttempted);
-    setDiagnosticPreparing(false);
   }, [currentUserId]);
 
-  const refresh = useCallback(async (): Promise<GarminStatusSnapshot | null> => {
-    if (!session || !supabase) return null;
+  const refresh = useCallback(async (): Promise<void> => {
+    if (!session || !supabase) return;
     const userId = session.user.id;
     const requestId = ++statusRequestIdRef.current;
-    const stillCurrent = () => isCurrentDurationStatusResponse(
-      requestId, statusRequestIdRef.current, userId, currentUserIdRef.current,
-    );
-    statusRefreshingRef.current = true;
-    setStatusRefreshing(true);
+    const stillCurrent = () => requestId === statusRequestIdRef.current && userId === currentUserIdRef.current;
     setError("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "status" } });
-      if (!stillCurrent()) return null;
+      if (!stillCurrent()) return;
       if (invokeError) {
-        setStatus(null); setStatusOwnerId(null); setStatusLoaded(false); setActivities([]);
+        setStatus(null); setActivities([]);
         setError("Garmin status is not available yet. The server setup or migration may still be pending.");
-        return null;
+        return;
       }
       if (!data || typeof data !== "object" || data.error) {
-        setStatus(null); setStatusOwnerId(null); setStatusLoaded(false); setActivities([]);
+        setStatus(null); setActivities([]);
         setError(typeof data?.error === "string" ? data.error : "Garmin status response is invalid.");
-        return null;
+        return;
       }
       const loadedStatus = data as GarminStatus;
       setStatus(loadedStatus);
-      setStatusOwnerId(userId);
-      setStatusLoaded(true);
-      const snapshot: GarminStatusSnapshot = { userId, requestId, status: loadedStatus };
 
       const { data: rows, error: rowError } = await supabase.from("garmin_activity_imports")
-        .select("provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,average_heart_rate_bpm,data_quality,possible_duplicate_activity_id,possible_duplicate_activity_ids,possible_duplicate_count,linked_activity_id")
+        .select("provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,data_quality,possible_duplicate_activity_id,possible_duplicate_activity_ids,possible_duplicate_count,linked_activity_id")
         .eq("user_id", userId).order("started_at", { ascending: false }).limit(10);
-      if (!stillCurrent()) return null;
+      if (!stillCurrent()) return;
       if (rowError) {
         setError("Could not load your private Garmin import history.");
-        setStatusLoaded(false);
-        return null;
+        return;
       }
       const imported = (rows ?? []) as ImportedActivity[];
       setActivities(imported);
@@ -178,90 +143,25 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
       if (ids.length) {
         const { data: matches, error: candidateError } = await supabase.from("activities")
           .select("id,activity_type,activity_date,distance_km").in("id", ids);
-        if (!stillCurrent()) return null;
+        if (!stillCurrent()) return;
         if (candidateError) {
           setError("Could not load possible duplicate details.");
-          setStatusLoaded(false);
-          return null;
+          return;
         }
         setCandidateActivities(Object.fromEntries(((matches ?? []) as ActivityCandidate[]).map((item) => [item.id, item])));
       }
-      return snapshot;
+      return;
     } catch {
       if (stillCurrent()) {
         setStatus(null);
-        setStatusOwnerId(null);
-        setStatusLoaded(false);
         setActivities([]);
-        setError("Garmin status refresh failed. No diagnostic request was sent.");
+        setError("Garmin status refresh failed.");
       }
-      return null;
-    } finally {
-      if (stillCurrent()) {
-        statusRefreshingRef.current = false;
-        setStatusRefreshing(false);
-      }
+      return;
     }
   }, [session]);
 
   useEffect(() => { void refresh(); }, [refresh]);
-
-  const runDurationDiagnostic = async () => {
-    if (!session || !supabase || !diagnosticActivityId || !diagnosticStatusAvailable
-      || statusRefreshingRef.current || diagnosticPreparingRef.current || diagnosticBusy
-      || diagnosticAttemptedRef.current) return;
-    const selected = activities.find((item) => item.provider_activity_id === diagnosticActivityId);
-    if (!selected) return;
-    const userId = session.user.id;
-    diagnosticPreparingRef.current = true;
-    setDiagnosticPreparing(true);
-    setDiagnosticError("");
-    try {
-      // Always revalidate via the authenticated status action; it never invokes the diagnostic.
-      const latest = await refresh();
-      if (!latest || latest.userId !== userId || currentUserIdRef.current !== userId
-        || latest.requestId !== statusRequestIdRef.current
-        || !isDurationDiagnosticStatusAvailable(latest.status, latest.userId, currentUserIdRef.current, statusRefreshingRef.current, true)) {
-        setDiagnosticError("The server diagnostic capability is unavailable or changed. No diagnostic request was sent.");
-        return;
-      }
-      const confirmed = window.confirm(
-        "Start one read-only Garmin Activity Search diagnostic for " +
-        selected.activity_type + " · " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(selected.started_at)) +
-        " · " + (selected.distance_meters == null ? "Distance unavailable" : (selected.distance_meters / 1000).toFixed(2) + " km") +
-        "? It will make one token request and one Activity Search request. No data or EXP will be changed. The action cannot be retried in this browser tab."
-      );
-      if (!confirmed) return;
-      // A newer refresh, account switch, or lost capability after confirmation aborts before diagnosis.
-      if (currentUserIdRef.current !== userId || statusRefreshingRef.current
-        || latest.requestId !== statusRequestIdRef.current
-        || !isDurationDiagnosticStatusAvailable(latest.status, latest.userId, currentUserIdRef.current, statusRefreshingRef.current, true)) {
-        setDiagnosticError("The server diagnostic capability changed. No diagnostic request was sent.");
-        return;
-      }
-
-      diagnosticAttemptedRef.current = true;
-      setDiagnosticAttempted(true);
-      markDurationDiagnosticAttempted(diagnosticSessionStorage(), userId);
-      setDiagnosticBusy(true);
-      setDiagnosticError("");
-      setDiagnosticFields(null);
-      setDiagnosticCopied(false);
-      const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
-        body: { action: "diagnose_duration", providerActivityId: diagnosticActivityId },
-      });
-      if (invokeError || !data) throw new Error("diagnostic_failed");
-      const safeFields = sanitizeDurationDiagnostic(data);
-      if (!safeFields) throw new Error("diagnostic_invalid_response");
-      setDiagnosticFields(safeFields);
-    } catch {
-      setDiagnosticError("The diagnostic could not be completed. It is locked for this browser tab to prevent accidental retries. No automatic retry was made.");
-    } finally {
-      setDiagnosticBusy(false);
-      diagnosticPreparingRef.current = false;
-      setDiagnosticPreparing(false);
-    }
-  };
 
   const linkMatch = async (item: ImportedActivity, activityId: string) => {
     if (!supabase) return;
@@ -291,17 +191,6 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Garmin data could not be cleared."); }
     finally { setBusy(false); }
-  };
-
-  const copyDurationDiagnostic = async () => {
-    if (!diagnosticFields) return;
-    try {
-      await navigator.clipboard.writeText(copyableDurationDiagnostic(diagnosticFields));
-      setDiagnosticCopied(true);
-    } catch {
-      setDiagnosticCopied(false);
-      setDiagnosticError("Clipboard access is unavailable. The safe result remains visible for manual copying.");
-    }
   };
 
   const sync = async () => {
@@ -359,53 +248,13 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
           {message && <p className="garmin-success" role="status">{message}</p>}
           {error && <p className="garmin-error" role="alert">{error}</p>}
           {status?.lastErrorCode && <p className="garmin-error" role="status">Last sync error: {garminErrorLabel(status.lastErrorCode)} ({status.lastErrorCode})</p>}
-          {(diagnosticStatusAvailable || (diagnosticPreparing && statusOwnerId === currentUserId)) && activities.length > 0 && (
-            <section className="garmin-diagnostic" aria-labelledby="garmin-diagnostic-heading" style={{ marginTop: 18, padding: 16, border: "1px solid var(--border, #30333d)", borderRadius: 14 }}>
-              <h4 id="garmin-diagnostic-heading">Temporary duration diagnostics</h4>
-              <p>This owner-only tool inspects the field structure for one already imported activity. It does not sync or change Garmin data, activities, links, or EXP.</p>
-              <label htmlFor="garmin-diagnostic-activity">Imported activity</label>
-              <select id="garmin-diagnostic-activity" value={diagnosticActivityId} onChange={(event) => setDiagnosticActivityId(event.target.value)} disabled={diagnosticBusy || diagnosticPreparing || diagnosticAttempted || statusRefreshing}>
-                <option value="">Choose an imported activity</option>
-                {activities.map((item) => (
-                  <option key={item.provider_activity_id} value={item.provider_activity_id}>
-                    {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(item.started_at))} · {item.activity_type} · {item.distance_meters == null ? "Distance unavailable" : (item.distance_meters / 1000).toFixed(2) + " km"}
-                  </option>
-                ))}
-              </select>
-              <button className="secondary-button" type="button" onClick={() => void runDurationDiagnostic()} disabled={!diagnosticActivityId || !diagnosticStatusAvailable || statusRefreshing || diagnosticPreparing || diagnosticBusy || diagnosticAttempted}>
-                {diagnosticPreparing ? "Status wird geprüft…" : diagnosticBusy ? "Diagnose läuft…" : diagnosticAttempted ? "Diagnose bereits gestartet" : "Diagnose starten"}
-              </button>
-              {diagnosticError && <p className="garmin-error" role="alert">{diagnosticError}</p>}
-              {diagnosticFields && (
-                <div className="garmin-diagnostic-result" aria-live="polite">
-                  <strong>Bereinigtes Ergebnis</strong>
-                  <div style={{ overflowX: "auto" }}>
-                    <table>
-                      <thead><tr><th>Dauerfeld</th><th>Verschachtelung</th><th>Vorhanden</th><th>Datentyp</th><th>Werteform</th><th>Einheit</th></tr></thead>
-                      <tbody>{diagnosticFields.map((field, index) => (
-                        <tr key={field.fieldName + "-" + field.nestingDepth + "-" + index}>
-                          <td>{field.fieldName}</td>
-                          <td>{field.nesting === "root" ? "Root" : "Tiefe " + field.nestingDepth}</td>
-                          <td>{field.present ? "Ja" : "Nein"}</td>
-                          <td>{field.dataType}</td>
-                          <td>{field.numericForm ?? field.stringForm ?? "—"}</td>
-                          <td>{field.unit === "not_inferred" ? "Nicht abgeleitet" : field.unit}</td>
-                        </tr>
-                      ))}</tbody>
-                    </table>
-                  </div>
-                  <button className="secondary-button" type="button" onClick={() => void copyDurationDiagnostic()}><Clipboard size={15} /> {diagnosticCopied ? "Bereinigtes Ergebnis kopiert" : "Ergebnis kopieren"}</button>
-                  <p>Die Browser-Sperre gilt nur für diesen Tab/diese Sitzung und ist keine globale Exactly-once-Garantie.</p>
-                </div>
-              )}
-            </section>
-          )}
           <div className="garmin-imports">
             <strong>Recent imported summaries</strong>
             {!activities.length ? <p>No Garmin summaries imported yet.</p> : activities.map((a) => (
               <div className="garmin-import-row" key={a.provider_activity_id}>
                 <span>{a.activity_type} · {niceDate(a.started_at)}</span>
                 <span>{a.distance_meters == null ? "Distance unavailable" : (a.distance_meters / 1000).toFixed(2) + " km"} · {a.data_quality}</span>
+                <small>Timer {formatSeconds(a.duration_seconds)} · elapsed {formatSeconds(a.elapsed_duration_seconds)} · moving {formatSeconds(a.moving_duration_seconds)}</small>
                 {a.linked_activity_id ? <small>Linked to existing MYLVL activity · no EXP added</small>
                   : (a.possible_duplicate_activity_ids ?? (a.possible_duplicate_activity_id ? [a.possible_duplicate_activity_id] : [])).length > 0 ? (
                     <div className="garmin-candidate-list"><small>{a.possible_duplicate_count > 1 ? "Review and choose the matching existing activity:" : "Possible duplicate — confirm before linking:"}</small>
