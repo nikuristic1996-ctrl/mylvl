@@ -50,7 +50,7 @@ jobs:
           psql "$db_url" -v ON_ERROR_STOP=1 -c 'create function public.rls_auto_enable() returns event_trigger language plpgsql as $fixture$ begin end; $fixture$'
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/schema.sql -f supabase/migrations/20261113011810_phase_2_secure_progression.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-test-setup.sql
-          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql -f supabase/migrations/20261203220429_garmin_duration_fields.sql
           eval "$(supabase status --workdir "$stack" -o env)"
           {
             echo "MYLVL_TEST_SUPABASE_URL=$API_URL"
@@ -69,7 +69,7 @@ jobs:
           set -euo pipefail
           SUPABASE_URL="$MYLVL_TEST_SUPABASE_URL" SUPABASE_ANON_KEY="$MYLVL_TEST_ANON_KEY" \
             SUPABASE_SERVICE_ROLE_KEY="$MYLVL_TEST_ADMIN_KEY" GARMIN_OWNER_USER_ID="$GARMIN_TEST_OWNER_ID" \
-            ALLOWED_ORIGINS="$MYLVL_TEST_APP_URL" GARMIN_DURATION_DIAGNOSTICS_ENABLED=true \
+            ALLOWED_ORIGINS="$MYLVL_TEST_APP_URL" \
             deno run --allow-env --allow-net supabase/functions/garmin-personal/index.ts > "$RUNNER_TEMP/garmin-edge.log" 2>&1 &
           edge_pid=$!
           env -u SERVICE_ROLE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u MYLVL_TEST_ADMIN_KEY \

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildGarminActivitySearchRequest, buildGarminActivitySearchUrl, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../supabase/functions/_shared/garmin.ts";
+import { buildGarminActivitySearchRequest, buildGarminActivitySearchUrl, calculateAveragePaceSecondsPerKm, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminDurationSeconds, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../supabase/functions/_shared/garmin.ts";
 import { mapGarminActivityForPeki } from "../src/garminPekiData.ts";
 
 test("normalizes documented Garmin summary fields without inventing absent metrics", () => {
@@ -19,6 +19,9 @@ test("normalizes documented Garmin summary fields without inventing absent metri
   assert.equal(item?.averageHeartRateBpm, 144);
   assert.equal(item?.maximumHeartRateBpm, null);
   assert.equal(item?.averageCadenceStepsPerMinute, null);
+  assert.equal(item?.durationSeconds, 3600);
+  assert.equal(item?.elapsedDurationSeconds, null);
+  assert.equal(item?.movingDurationSeconds, null);
   assert.equal(item?.dataQuality, "complete");
 });
 
@@ -29,6 +32,51 @@ test("rejects unknown or malformed activity identities and preserves missing val
   assert.equal(partial?.distanceMeters, null);
   assert.equal(partial?.durationSeconds, null);
   assert.equal(partial?.dataQuality, "partial");
+});
+
+test("normalizes the three Garmin root duration metrics independently and derives timer pace", () => {
+  const item = normalizeGarminActivity({
+    activityId: "duration-run", activityType: "running", startTimeGMT: "2026-12-02T08:00:00Z",
+    duration: 3725.6, elapsedDuration: 3810.2, movingDuration: 3699.5,
+    summaryDTO: { duration: 999, elapsedDuration: 888, movingDuration: 777 },
+    distance: 12_010,
+  });
+  assert.equal(item?.durationSeconds, 3726);
+  assert.equal(item?.elapsedDurationSeconds, 3810);
+  assert.equal(item?.movingDurationSeconds, 3700);
+  assert.equal(item?.dataQuality, "complete");
+  assert.equal(calculateAveragePaceSecondsPerKm(item?.durationSeconds ?? null, item?.distanceMeters ?? null), 310);
+});
+
+test("rounds positive fractional seconds and rejects missing, invalid, zero, negative, and implausible values", () => {
+  assert.equal(normalizeGarminDurationSeconds(3600), 3600);
+  assert.equal(normalizeGarminDurationSeconds(3600.49), 3600);
+  assert.equal(normalizeGarminDurationSeconds(3600.5), 3601);
+  assert.equal(normalizeGarminDurationSeconds("3600.7"), 3601);
+  for (const invalid of [null, undefined, "", "bad", 0, -0.1, 0.4, Infinity, NaN, 172_800.1, "172801"]) {
+    assert.equal(normalizeGarminDurationSeconds(invalid), null, `Expected ${String(invalid)} to be rejected`);
+  }
+  assert.equal(calculateAveragePaceSecondsPerKm(null, 5000), null);
+  assert.equal(calculateAveragePaceSecondsPerKm(1800, null), null);
+  assert.equal(calculateAveragePaceSecondsPerKm(1800, 0), null);
+});
+
+test("missing root duration fields remain null and nested duration lookalikes are not used", () => {
+  const nested = normalizeGarminActivity({
+    activityId: "nested-only", activityType: "running", startTimeGMT: "2026-12-02T08:00:00Z",
+    summaryDTO: { duration: 1800, elapsedDuration: 1810, movingDuration: 1790 }, distance: 5000,
+  });
+  assert.equal(nested?.durationSeconds, null);
+  assert.equal(nested?.elapsedDurationSeconds, null);
+  assert.equal(nested?.movingDurationSeconds, null);
+  assert.equal(nested?.dataQuality, "partial");
+  const invalid = normalizeGarminActivity({
+    activityId: "invalid-root", activityType: "running", startTimeGMT: "2026-12-02T08:00:00Z",
+    duration: "n/a", elapsedDuration: -2, movingDuration: 200_000, distance: 5000,
+  });
+  assert.equal(invalid?.durationSeconds, null);
+  assert.equal(invalid?.elapsedDurationSeconds, null);
+  assert.equal(invalid?.movingDurationSeconds, null);
 });
 
 test("normalizes list wrappers and rejects unknown response shapes", () => {
@@ -83,6 +131,8 @@ test("PEKI adapter preserves Garmin metrics and keeps absent fields unknown", ()
     activity_type: "running",
     started_at: "2026-11-29T08:30:00Z",
     duration_seconds: 1800,
+    elapsed_duration_seconds: 1830,
+    moving_duration_seconds: 1770,
     distance_meters: 5000,
     average_heart_rate_bpm: null,
     maximum_heart_rate_bpm: null,

@@ -2,7 +2,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
-import { diagnoseGarminActivitySearch, isGarminDurationDiagnosticsEnabled } from "../_shared/garminDurationDiagnostics.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -90,65 +89,7 @@ Deno.serve(async (request: Request) => {
       keyExpiresAt: Deno.env.get("GARMIN_PERSONAL_KEY_EXPIRES_AT") ?? null,
       automaticSync: false,
       expAwardsEnabled: false,
-      durationDiagnosticsVersion: 1,
-      durationDiagnosticsEnabled: isGarminDurationDiagnosticsEnabled(Deno.env.get("GARMIN_DURATION_DIAGNOSTICS_ENABLED")),
     }, 200, origin);
-  }
-  if (body.action === "diagnose_duration") {
-    if (!isGarminDurationDiagnosticsEnabled(Deno.env.get("GARMIN_DURATION_DIAGNOSTICS_ENABLED"))) {
-      return json({ error: "Garmin duration diagnostics are disabled." }, 404, origin);
-    }
-    const providerActivityId = typeof body.providerActivityId === "string" ? body.providerActivityId : "";
-    const apiKey = Deno.env.get("GARMIN_PERSONAL_API_KEY");
-    if (!apiKey) return json({ error: "Garmin duration diagnostics are not configured.", code: "configuration_missing" }, 503, origin);
-    try {
-      const diagnostic = await diagnoseGarminActivitySearch({
-        enabled: true,
-        authenticatedUserId: auth.user.id,
-        configuredOwnerId: ownerId,
-        providerActivityId,
-        dependencies: {
-          findImportedActivityStart: async (userId, importedProviderId) => {
-            const { data, error } = await admin.from("garmin_activity_imports")
-              .select("provider_activity_id,started_at")
-              .eq("user_id", userId)
-              .eq("provider_activity_id", importedProviderId)
-              .maybeSingle();
-            if (error) throw new Error("garmin_storage_error");
-            return typeof data?.started_at === "string" ? data.started_at : null;
-          },
-          fetchActivitySearch: async (fromDate, untilDate) => {
-            const tokenResponse = await requestText("https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token", {
-              method: "POST", headers: { Authorization: "ApiKey " + apiKey, Accept: "*/*" },
-            }, "token_request");
-            const token = normalizeGarminTokenResponse(tokenResponse);
-            if (!token) throw new GarminStageError("token_request", 502);
-            const searchRequest = buildGarminActivitySearchRequest(0, 100, fromDate, untilDate, token);
-            return requestJson(searchRequest.url, {
-              method: searchRequest.method, headers: searchRequest.headers,
-            }, "activity_search");
-          },
-          normalizeActivity: normalizeGarminActivity,
-          unwrapActivities: unwrapGarminActivityList,
-        },
-      });
-      return json(diagnostic, 200, origin);
-    } catch (e) {
-      const candidate = e instanceof GarminStageError ? e.code : e instanceof Error ? e.message : "";
-      if (candidate === "garmin_diagnostic_owner_required") return json({ error: "Garmin duration diagnostics are owner-only." }, 403, origin);
-      if (candidate === "garmin_diagnostic_invalid_activity") return json({ error: "Choose one valid imported Garmin activity." }, 400, origin);
-      if (candidate === "garmin_diagnostic_activity_not_imported") return json({ error: "The Garmin activity is not in this owner\u0027s imported summaries." }, 404, origin);
-      if (candidate === "garmin_diagnostic_search_match_missing") return json({ error: "The imported activity was not found in this one-page Activity Search response." }, 404, origin);
-      if (candidate === "garmin_diagnostic_search_match_ambiguous") return json({ error: "Activity Search returned more than one matching entry; no duration fields were exposed." }, 409, origin);
-      const code = isGarminDiagnosticCode(candidate) ? candidate : "garmin_processing_error";
-      const stage = e instanceof GarminStageError ? e.stage : candidate === "garmin_storage_error" ? "database_read" : "activity_search";
-      const httpStatus = e instanceof GarminStageError ? e.httpStatus : null;
-      return json({
-        error: "The read-only Garmin Activity Search diagnostic could not complete.",
-        code,
-        diagnostic: { code, stage, ...(httpStatus === null ? {} : { httpStatus }) },
-      }, 502, origin);
-    }
   }
   if (body.action === "clear") {
     if (Deno.env.get("GARMIN_PERSONAL_API_KEY")) {
@@ -242,7 +183,7 @@ Deno.serve(async (request: Request) => {
       const candidates = findPotentialDuplicateCandidates(x, existingRows ?? [], timeZone);
       return {
         provider_activity_id: x.providerActivityId, activity_type: x.activityType,
-        started_at: x.startedAt, duration_seconds: x.durationSeconds, moving_duration_seconds: x.movingDurationSeconds,
+        started_at: x.startedAt, duration_seconds: x.durationSeconds, elapsed_duration_seconds: x.elapsedDurationSeconds, moving_duration_seconds: x.movingDurationSeconds,
         distance_meters: x.distanceMeters, average_heart_rate_bpm: x.averageHeartRateBpm,
         maximum_heart_rate_bpm: x.maximumHeartRateBpm, calories_kcal: x.caloriesKcal,
         elevation_gain_meters: x.elevationGainMeters, average_cadence_steps_per_minute: x.averageCadenceStepsPerMinute,

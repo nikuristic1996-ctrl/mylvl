@@ -15,6 +15,7 @@ export type NormalizedFitnessActivity = {
   activityType: string;
   startedAt: string;
   durationSeconds: number | null;
+  elapsedDurationSeconds: number | null;
   movingDurationSeconds: number | null;
   distanceMeters: number | null;
   averageHeartRateBpm: number | null;
@@ -57,6 +58,20 @@ function firstValue(source: Record<string, unknown>, keys: string[]): unknown {
 function finiteNumber(value: unknown): number | null {
   const number = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
   return Number.isFinite(number) && number >= 0 ? number : null;
+}
+/** Garmin Personal Activity Search duration values are seconds.
+ * Preserve the field's meaning and round fractional seconds to nearest second.
+ */
+export function normalizeGarminDurationSeconds(value: unknown): number | null {
+  const seconds = finiteNumber(value);
+  if (seconds === null || seconds <= 0 || seconds > 172_800) return null;
+  const rounded = Math.round(seconds);
+  return rounded >= 1 && rounded <= 172_800 ? rounded : null;
+}
+export function calculateAveragePaceSecondsPerKm(durationSeconds: number | null, distanceMeters: number | null): number | null {
+  if (durationSeconds === null || distanceMeters === null || durationSeconds <= 0 || distanceMeters <= 0) return null;
+  const pace = durationSeconds / (distanceMeters / 1000);
+  return Number.isFinite(pace) && pace > 0 ? Math.round(pace) : null;
 }
 function boundedInteger(value: unknown, min: number, max: number): number | null {
   const number = finiteNumber(value);
@@ -142,8 +157,11 @@ export function normalizeGarminActivity(input: unknown): NormalizedFitnessActivi
   const type = activityType(firstValue(source, ["activityTypeDTO", "activityType", "sportType", "type"]));
   if (!providerActivityId || providerActivityId.length > 128 || !startedAt || !type) return null;
 
-  const durationSeconds = boundedInteger(firstValue(source, ["duration", "durationInSeconds", "elapsedDuration"]), 1, 172_800);
-  const movingDurationSeconds = boundedInteger(firstValue(source, ["movingDuration", "movingDurationInSeconds"]), 1, 172_800);
+  // Confirmed root metrics are distinct. Do not substitute elapsed or moving time
+  // for timer duration, and ignore unverified nested duration lookalikes.
+  const durationSeconds = normalizeGarminDurationSeconds(source.duration);
+  const elapsedDurationSeconds = normalizeGarminDurationSeconds(source.elapsedDuration);
+  const movingDurationSeconds = normalizeGarminDurationSeconds(source.movingDuration);
   const distanceMeters = boundedMeasure(firstValue(source, ["distance", "distanceInMeters", "distanceMeters"]), 1_000_000);
   const averageHeartRateBpm = boundedInteger(firstValue(source, ["averageHR", "averageHeartRate", "avgHeartRate"]), 1, 300);
   const maximumHeartRateBpm = boundedInteger(firstValue(source, ["maxHR", "maximumHeartRate", "maxHeartRate"]), 1, 300);
@@ -157,6 +175,7 @@ export function normalizeGarminActivity(input: unknown): NormalizedFitnessActivi
     activityType: type,
     startedAt,
     durationSeconds,
+    elapsedDurationSeconds,
     movingDurationSeconds,
     distanceMeters,
     averageHeartRateBpm,

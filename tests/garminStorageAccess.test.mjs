@@ -37,3 +37,28 @@ test("Garmin handler consumes the scoped RPC and separates storage operation dia
   assert.match(diagnostics, /"database_read"[\s\S]*"database_save"[\s\S]*"sync_finalize"/);
   assert.match(diagnostics, /garmin_storage_error/);
 });
+
+const durationMigration = await readFile(new URL("../supabase/migrations/20261203220429_garmin_duration_fields.sql", import.meta.url), "utf8");
+
+test("duration migration is additive and its idempotent upsert preserves confirmed links", () => {
+  assert.match(durationMigration, /add column if not exists elapsed_duration_seconds integer/i);
+  assert.match(durationMigration, /create or replace function public\.upsert_garmin_activity_imports/i);
+  for (const metric of [
+    "duration_seconds", "elapsed_duration_seconds", "moving_duration_seconds", "distance_meters",
+    "average_heart_rate_bpm", "maximum_heart_rate_bpm", "calories_kcal",
+    "elevation_gain_meters", "average_cadence_steps_per_minute",
+  ]) {
+    assert.ok(
+      durationMigration.includes(`${metric} = coalesce(excluded.${metric}, public.garmin_activity_imports.${metric})`),
+      `missing Garmin metric ${metric} must preserve its last known value when an import omits it`,
+    );
+  }
+  assert.ok(durationMigration.includes("data_quality = case"));
+  assert.ok(durationMigration.includes("coalesce(excluded.duration_seconds, public.garmin_activity_imports.duration_seconds)"));
+  assert.ok(durationMigration.includes("coalesce(excluded.distance_meters, public.garmin_activity_imports.distance_meters)"));
+  assert.match(durationMigration, /case when r\.duration_seconds is not null and r\.distance_meters is not null then 'complete' else 'partial' end/i);
+  assert.match(durationMigration, /on conflict \(user_id, provider_activity_id\) do update/i);
+  assert.match(durationMigration, /revoke all on function public\.upsert_garmin_activity_imports[\s\S]*grant execute on function public\.upsert_garmin_activity_imports[\s\S]*to service_role/i);
+  assert.doesNotMatch(durationMigration, /linked_activity_id\s*=\s*excluded\.linked_activity_id/i);
+  assert.doesNotMatch(durationMigration, /delete from public\.(activities|experience_transactions|peki_)/i);
+});
