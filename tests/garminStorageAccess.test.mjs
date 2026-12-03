@@ -38,7 +38,7 @@ test("Garmin handler consumes the scoped RPC and separates storage operation dia
   assert.match(diagnostics, /garmin_storage_error/);
 });
 
-const durationMigration = await readFile(new URL("../supabase/migrations/20261203193000_garmin_duration_fields.sql", import.meta.url), "utf8");
+const durationMigration = await readFile(new URL("../supabase/migrations/20261203220429_garmin_duration_fields.sql", import.meta.url), "utf8");
 
 test("duration migration is additive and its idempotent upsert preserves confirmed links", () => {
   assert.match(durationMigration, /add column if not exists elapsed_duration_seconds integer/i);
