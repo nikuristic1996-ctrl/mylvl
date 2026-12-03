@@ -123,7 +123,9 @@ as $state$
        and last_successful_sync_at is null
   )
 $state$;
-revoke all on function public.read_garmin_import_fixture() from public, anon, authenticated, service_role;\ngrant execute on function public.read_garmin_import_fixture() to service_role;\nrevoke all on function public.expire_garmin_sync_fixture() from public, anon, authenticated, service_role;
+revoke all on function public.read_garmin_import_fixture() from public, anon, authenticated, service_role;
+grant execute on function public.read_garmin_import_fixture() to service_role;
+revoke all on function public.expire_garmin_sync_fixture() from public, anon, authenticated, service_role;
 revoke all on function public.garmin_sync_generation_matches_fixture(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.expire_garmin_sync_fixture() to service_role;
 grant execute on function public.garmin_sync_generation_matches_fixture(uuid) to service_role;
