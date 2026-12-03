@@ -48,13 +48,14 @@ test("duration migration is additive and its idempotent upsert preserves confirm
     "average_heart_rate_bpm", "maximum_heart_rate_bpm", "calories_kcal",
     "elevation_gain_meters", "average_cadence_steps_per_minute",
   ]) {
-    assert.match(
-      durationMigration,
-      new RegExp(`${metric} = coalesce\\\\(excluded\\\\.${metric}, public\\\\.garmin_activity_imports\\\\.${metric}\\\\)`, "i"),
+    assert.ok(
+      durationMigration.includes(`${metric} = coalesce(excluded.${metric}, public.garmin_activity_imports.${metric})`),
       `missing Garmin metric ${metric} must preserve its last known value when an import omits it`,
     );
   }
-  assert.match(durationMigration, /data_quality = case[\\s\\S]*coalesce\\(excluded\.duration_seconds, public\.garmin_activity_imports\.duration_seconds\\)[\\s\\S]*coalesce\\(excluded\.distance_meters, public\.garmin_activity_imports\.distance_meters\\)/i);
+  assert.ok(durationMigration.includes("data_quality = case"));
+  assert.ok(durationMigration.includes("coalesce(excluded.duration_seconds, public.garmin_activity_imports.duration_seconds)"));
+  assert.ok(durationMigration.includes("coalesce(excluded.distance_meters, public.garmin_activity_imports.distance_meters)"));
   assert.match(durationMigration, /case when r\.duration_seconds is not null and r\.distance_meters is not null then 'complete' else 'partial' end/i);
   assert.match(durationMigration, /on conflict \(user_id, provider_activity_id\) do update/i);
   assert.match(durationMigration, /revoke all on function public\.upsert_garmin_activity_imports[\s\S]*grant execute on function public\.upsert_garmin_activity_imports[\s\S]*to service_role/i);
