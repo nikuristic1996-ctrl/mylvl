@@ -1,0 +1,103 @@
+name: Phase 6.10.4.6 isolated CI
+
+on:
+  workflow_dispatch:
+    inputs:
+      expected_pr_commit:
+        description: "Exact full commit SHA currently at PR #32 head"
+        required: true
+        type: string
+      confirm_isolated_ci:
+        description: "Run the existing isolated CI suites on this exact PR commit"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: phase-6-10-4-6-ci-${{ inputs.expected_pr_commit }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate PR #32 commit and isolated-run approval
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.expected_pr_commit }}
+          persist-credentials: false
+      - name: Verify selected ref, explicit confirmation, exact commit, and current PR head
+        shell: bash
+        env:
+          EXPECTED_PR_COMMIT: ${{ inputs.expected_pr_commit }}
+          CONFIRM_ISOLATED_CI: ${{ inputs.confirm_isolated_ci }}
+          GH_TOKEN: ${{ github.token }}
+          GH_API_URL: ${{ github.api_url }}
+          GH_REPOSITORY: ${{ github.repository }}
+          SELECTED_REF: ${{ github.ref }}
+          EVENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$CONFIRM_ISOLATED_CI" != "true" ]]; then
+            echo "::error::Explicit confirmation is required."
+            exit 1
+          fi
+          if [[ ! "$EXPECTED_PR_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Provide the full 40-character PR commit SHA."
+            exit 1
+          fi
+          if [[ "$SELECTED_REF" != "refs/heads/codex/phase-6-10-4-6-variant-b" ]]; then
+            echo "::error::Select the PR #32 branch."
+            exit 1
+          fi
+          if [[ "$EVENT_SHA" != "$EXPECTED_PR_COMMIT" || "$(git rev-parse HEAD)" != "$EXPECTED_PR_COMMIT" ]]; then
+            echo "::error::The selected ref or checkout does not match the expected PR commit."
+            exit 1
+          fi
+          response="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GH_API_URL/repos/$GH_REPOSITORY/pulls/32")"
+          pr_head="$(jq -er '.head.sha' <<<"$response")"
+          pr_branch="$(jq -er '.head.ref' <<<"$response")"
+          pr_base="$(jq -er '.base.ref' <<<"$response")"
+          pr_state="$(jq -er '.state' <<<"$response")"
+          pr_draft="$(jq -er '.draft' <<<"$response")"
+          if [[ "$pr_head" != "$EXPECTED_PR_COMMIT" || "$pr_branch" != "codex/phase-6-10-4-6-variant-b" || "$pr_base" != "main" || "$pr_state" != "open" || "$pr_draft" != "true" ]]; then
+            echo "::error::PR #32 is no longer the expected open Draft at the supplied commit."
+            exit 1
+          fi
+          echo "Validated exact open Draft PR #32 head: $EXPECTED_PR_COMMIT"
+
+  peki:
+    name: Existing PEKI checks (isolated PostgreSQL)
+    needs: validate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/peki-checks.yml
+
+  phase6:
+    name: Existing Phase 6, Deno, PostgreSQL and Supabase integration checks
+    needs: peki
+    permissions:
+      contents: read
+    uses: ./.github/workflows/phase6-camera.yml
+
+  garmin_smoke:
+    name: Existing isolated Garmin desktop/mobile smoke
+    needs: phase6
+    permissions:
+      contents: read
+    uses: ./.github/workflows/garmin-ui-smoke.yml
+
+  edge_verify:
+    name: Existing Garmin Edge verification only
+    needs: garmin_smoke
+    permissions:
+      contents: read
+    uses: ./.github/workflows/garmin-edge-deploy.yml
