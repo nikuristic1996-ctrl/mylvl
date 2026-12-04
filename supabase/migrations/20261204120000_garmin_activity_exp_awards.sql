@@ -6,6 +6,10 @@ alter table public.garmin_activity_imports
   add column if not exists exp_award_status text not null default 'history_only',
   add column if not exists exp_award_reason text;
 
+-- This one-way activation boundary prevents a first automatic run from awarding history already imported before opt-in.
+alter table public.garmin_sync_state
+  add column if not exists automatic_exp_awards_activated_at timestamptz;
+
 -- Preserve unknown provider sports as reviewable history instead of dropping the import.
 alter table public.garmin_activity_imports
   drop constraint if exists garmin_activity_imports_activity_type_check;
@@ -40,6 +44,35 @@ create table if not exists public.garmin_activity_award_ledger (
 );
 alter table public.garmin_activity_award_ledger enable row level security;
 revoke all on public.garmin_activity_award_ledger from public, anon, authenticated, service_role;
+
+create or replace function public.activate_garmin_auto_awards(p_user_id uuid)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_activated_at timestamptz;
+begin
+  if coalesce(pg_catalog.current_setting('request.jwt.claim.role', true), '') <> 'service_role'
+     or p_user_id is null then
+    raise exception 'service role required' using errcode = '42501';
+  end if;
+
+  update public.garmin_sync_state
+     set automatic_exp_awards_activated_at =
+       coalesce(automatic_exp_awards_activated_at, transaction_timestamp())
+   where user_id = p_user_id
+   returning automatic_exp_awards_activated_at into v_activated_at;
+
+  if not found then
+    raise exception 'Garmin sync state is unavailable' using errcode = '55000';
+  end if;
+  return v_activated_at;
+end;
+$;
+revoke all on function public.activate_garmin_auto_awards(uuid) from public, anon, authenticated, service_role;
+grant execute on function public.activate_garmin_auto_awards(uuid) to service_role;
 
 create or replace function public.preview_garmin_activity_awards(p_user_id uuid)
 returns jsonb
