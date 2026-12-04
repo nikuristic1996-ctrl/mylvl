@@ -19,14 +19,24 @@ async function seedDiagnosticImport(userId) {
     method: "POST", headers,
     body: JSON.stringify({
       p_user_id: userId, p_lock_token: leaseToken,
-      p_rows: [{
-        provider_activity_id: "1234567890123", activity_type: "running", started_at: "2026-12-01T09:00:00Z",
-        duration_seconds: null, moving_duration_seconds: null, distance_meters: 5000,
-        average_heart_rate_bpm: null, maximum_heart_rate_bpm: null, calories_kcal: null,
-        elevation_gain_meters: null, average_cadence_steps_per_minute: null, data_quality: "partial",
-        possible_duplicate_activity_id: null, possible_duplicate_activity_ids: [], possible_duplicate_count: 0,
-        updated_at: new Date().toISOString(),
-      }],
+      p_rows: [
+        {
+          provider_activity_id: "ci-partial-history", activity_type: "running", started_at: "2026-12-01T09:00:00Z",
+          duration_seconds: null, moving_duration_seconds: null, distance_meters: 5000,
+          average_heart_rate_bpm: null, maximum_heart_rate_bpm: null, calories_kcal: null,
+          elevation_gain_meters: null, average_cadence_steps_per_minute: null, data_quality: "partial",
+          possible_duplicate_activity_id: null, possible_duplicate_activity_ids: [], possible_duplicate_count: 0,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          provider_activity_id: "ci-complete-running", activity_type: "running", started_at: new Date(Date.now() - 300000).toISOString(),
+          duration_seconds: 1800, elapsed_duration_seconds: 1810, moving_duration_seconds: 1790, distance_meters: 5000,
+          average_heart_rate_bpm: 150, maximum_heart_rate_bpm: 175, calories_kcal: 400,
+          elevation_gain_meters: 0, average_cadence_steps_per_minute: 160, data_quality: "complete",
+          possible_duplicate_activity_id: null, possible_duplicate_activity_ids: [], possible_duplicate_count: 0,
+          updated_at: new Date().toISOString(),
+        },
+      ],
     }),
   });
   assert.equal(saveResponse.status, 200, "Could not create the synthetic Garmin summary through its restricted RPC.");

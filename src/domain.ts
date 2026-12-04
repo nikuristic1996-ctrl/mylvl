@@ -46,6 +46,13 @@ export type Activity = {
   sourceKey?: string;
   validationStatus?: ActivityValidationStatus;
   demo?: boolean;
+  sourceOrigins?: string[];
+  providerDetails?: {
+    timerDurationSeconds: number | null; elapsedDurationSeconds: number | null; movingDurationSeconds: number | null;
+    paceSecondsPerKm: number | null; averageHeartRateBpm: number | null; maximumHeartRateBpm: number | null;
+    caloriesKcal: number | null; elevationGainMeters: number | null; averageCadenceStepsPerMinute: number | null;
+    dataQuality: "complete" | "partial"; awardStatus: string; awardReason: string | null; possibleDuplicateCount: number;
+  };
 };
 export type Avatar = {
   name: string;

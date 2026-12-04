@@ -3178,3 +3178,53 @@ a {
 .garmin-imports { margin-top:18px; }
 .garmin-import-row { flex-direction:row; justify-content:space-between; margin-top:8px; gap:16px; }
 @media (max-width:600px) { .garmin-import-row { flex-direction:column; } }
+
+
+/* Phase 6.10.4.6 Garmin timeline and award preview */
+.activity-origin-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+.activity-info .activity-origin-badge {
+  width: fit-content;
+  padding: 2px 7px;
+  border: 1px solid #3b414d;
+  border-radius: 999px;
+  color: #b7f56a;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.activity-details {
+  margin-top: 4px;
+  color: #a0a4ae;
+  font-size: 12px;
+}
+.activity-details summary { cursor: pointer; color: #b7f56a; }
+.activity-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 12px;
+  padding: 8px 0 2px;
+}
+.activity-details-grid span { white-space: normal; overflow-wrap: anywhere; }
+.activity-details-grid b { color: #f4f5f7; font-size: 12px; }
+.garmin-award-review { display: grid; gap: 10px; margin: 16px 0; }
+.garmin-award-review h4, .garmin-award-review p { margin: 0; }
+.garmin-award-preview-list { display: grid; gap: 6px; }
+.garmin-award-preview-list > div {
+  display: flex; justify-content: space-between; gap: 10px;
+  padding: 8px; border: 1px solid #303540; border-radius: 8px;
+}
+.garmin-award-preview-list span { min-width: 0; overflow-wrap: anywhere; }
+.garmin-award-summary { color: var(--lime); }
+@media (max-width: 620px) {
+  .activity-list .activity-row { align-items: flex-start; flex-wrap: wrap; }
+  .activity-info { flex-basis: calc(100% - 55px); }
+  .activity-metric { text-align: left; margin-left: 55px; }
+  .activity-details { width: 100%; }
+  .activity-details-grid { grid-template-columns: 1fr 1fr; }
+  .garmin-award-preview-list > div { flex-direction: column; }
+}

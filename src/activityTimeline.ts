@@ -1,0 +1,113 @@
+import type { Activity, ActivityType } from "./domain";
+
+export type GarminTimelineImport = {
+  provider_activity_id: string;
+  activity_type: string;
+  started_at: string;
+  duration_seconds: number | null;
+  elapsed_duration_seconds: number | null;
+  moving_duration_seconds: number | null;
+  distance_meters: number | null;
+  average_heart_rate_bpm: number | null;
+  maximum_heart_rate_bpm: number | null;
+  calories_kcal: number | null;
+  elevation_gain_meters: number | null;
+  average_cadence_steps_per_minute: number | null;
+  data_quality: "complete" | "partial";
+  linked_activity_id: string | null;
+  exp_award_status?: string | null;
+  exp_award_reason?: string | null;
+  possible_duplicate_count?: number | null;
+};
+
+export type GarminActivityDetails = {
+  timerDurationSeconds: number | null;
+  elapsedDurationSeconds: number | null;
+  movingDurationSeconds: number | null;
+  paceSecondsPerKm: number | null;
+  averageHeartRateBpm: number | null;
+  maximumHeartRateBpm: number | null;
+  caloriesKcal: number | null;
+  elevationGainMeters: number | null;
+  averageCadenceStepsPerMinute: number | null;
+  dataQuality: "complete" | "partial";
+  awardStatus: string;
+  awardReason: string | null;
+  possibleDuplicateCount: number;
+};
+
+const displayTypes: Record<string, ActivityType> = {
+  running: "Running", walking: "Walking", cycling: "Cycling", swimming: "Swimming",
+  strength: "Strength", yoga: "Yoga", pilates: "Pilates",
+};
+
+export function activityOrigin(source: Activity["source"]): string {
+  if (source === "provider") return "Garmin";
+  if (source === "screenshot") return "Screenshot";
+  if (source === "camera" || source === "nose_counter") return "Camera";
+  return "Manual";
+}
+
+export function buildActivityTimeline(
+  activities: Activity[],
+  imports: GarminTimelineImport[],
+): Activity[] {
+  const output = new Map(activities.map((item) => [item.id, {
+    ...item,
+    sourceOrigins: [...new Set([...(item.sourceOrigins ?? []), activityOrigin(item.source)])],
+  }]));
+  for (const item of imports) {
+    if (item.linked_activity_id) {
+      const current = output.get(item.linked_activity_id);
+      if (current) {
+        current.sourceOrigins = [...new Set([...(current.sourceOrigins ?? []), "Garmin"])];
+        current.providerDetails = toDetails(item);
+        current.source = current.source === "provider" ? "provider" : current.source;
+      }
+      // Never materialize a second row for a known link, even if the MYLVL
+      // activity is outside the currently loaded activity page.
+      continue;
+    }
+    const type = displayTypes[item.activity_type.toLowerCase()] ?? "Other";
+    const durationSeconds = item.duration_seconds ?? item.moving_duration_seconds ?? item.elapsed_duration_seconds;
+    const distanceKm = item.distance_meters == null ? undefined : item.distance_meters / 1000;
+    const pace = item.duration_seconds && item.distance_meters && item.distance_meters > 0
+      ? Math.round(item.duration_seconds / (item.distance_meters / 1000)) : null;
+    output.set("garmin-import:" + item.provider_activity_id, {
+      id: "garmin-import:" + item.provider_activity_id,
+      type,
+      date: item.started_at,
+      duration: durationSeconds == null ? 0 : durationSeconds / 60,
+      distance: distanceKm,
+      calories: item.calories_kcal ?? undefined,
+      xp: 0,
+      source: "provider",
+      sourceKey: "garmin:" + item.provider_activity_id,
+      validationStatus: item.exp_award_status === "awarded" ? "provider_verified" : "unverified",
+      sourceOrigins: ["Garmin"],
+      providerDetails: { ...toDetails(item), paceSecondsPerKm: pace },
+      notes: item.exp_award_status === "awarded" ? "Garmin activity" : "Garmin history · no EXP",
+    });
+  }
+  return [...output.values()].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+function toDetails(item: GarminTimelineImport): GarminActivityDetails {
+  const paceSecondsPerKm = item.duration_seconds && item.distance_meters && item.distance_meters > 0
+    ? Math.round(item.duration_seconds / (item.distance_meters / 1000)) : null;
+  return {
+    timerDurationSeconds: item.duration_seconds,
+    elapsedDurationSeconds: item.elapsed_duration_seconds,
+    movingDurationSeconds: item.moving_duration_seconds,
+    paceSecondsPerKm,
+    averageHeartRateBpm: item.average_heart_rate_bpm,
+    maximumHeartRateBpm: item.maximum_heart_rate_bpm,
+    caloriesKcal: item.calories_kcal,
+    elevationGainMeters: item.elevation_gain_meters,
+    averageCadenceStepsPerMinute: item.average_cadence_steps_per_minute,
+    dataQuality: item.data_quality,
+    awardStatus: item.exp_award_status ?? "history_only",
+    awardReason: item.exp_award_reason ?? null,
+    possibleDuplicateCount: Math.max(0, Number(item.possible_duplicate_count ?? 0) || 0),
+  };
+}

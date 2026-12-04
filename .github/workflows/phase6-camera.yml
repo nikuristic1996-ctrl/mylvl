@@ -65,6 +65,22 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-match-rpc-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261204120000_garmin_activity_exp_awards.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-test-seed.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-eligibility-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-arrival-order-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-rollback-assertions.sql
+      - name: Race Garmin and screenshot arrivals on disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-cross-source-garmin-call.sql > /tmp/garmin-cross-one.log &
+          first=$!
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-cross-source-screenshot-call.sql > /tmp/garmin-cross-two.log &
+          second=$!
+          wait "$first"
+          wait "$second"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-cross-source-assertions.sql
       - name: Race two Garmin sync leases on disposable PostgreSQL
         run: |
           query="select set_config('request.jwt.claim.role','service_role',false); insert into public.garmin_sync_race_results values (public.claim_garmin_sync('a1000000-0000-4000-8000-000000000001'));"
@@ -75,6 +91,16 @@ jobs:
           wait "$first"
           wait "$second"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "do \$\$ begin if (select count(*) from public.garmin_sync_race_results where sync_lock_token is not null) <> 1 then raise exception 'concurrent Garmin lease was not exclusive'; end if; end \$\$;"
+      - name: Race duplicate Garmin award reservations on disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-reserve-call.sql > /tmp/garmin-award-one.log &
+          first=$!
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-reserve-call.sql > /tmp/garmin-award-two.log &
+          second=$!
+          wait "$first"
+          wait "$second"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-data-assertions.sql
       - name: Race two identical camera reservations on disposable PostgreSQL
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/phase6-5-concurrent-camera-call.sql > /tmp/camera-one.log &

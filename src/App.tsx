@@ -152,6 +152,7 @@ type AppInstallPromptEvent = Event & {
 
 export default function App() {
   const [data, setData] = useState<AppData>(loadData);
+  const [timelineActivities, setTimelineActivities] = useState<Activity[]>([]);
   const [session, setSession] = useState<Session | null>(null);
   const [cloudTotalXp, setCloudTotalXp] = useState<number | null>(null);
   const [cloudSeason, setCloudSeason] = useState<SeasonSnapshot | null>(null);
@@ -234,10 +235,12 @@ export default function App() {
     }
     let active = true;
     setCloudState("loading");
+    setTimelineActivities([]);
     void loadCloudData(userId)
-      .then(({ data: cloudData, totalXp: xp, season, seasonHistory: history, recentTransactions: transactions, scheduledSeason: upcoming, progressionStats: stats, cosmeticRewards: rewards }) => {
+      .then(({ data: cloudData, totalXp: xp, season, seasonHistory: history, recentTransactions: transactions, scheduledSeason: upcoming, progressionStats: stats, cosmeticRewards: rewards, timelineActivities: timeline }) => {
         if (!active) return;
         setData(cloudData);
+        setTimelineActivities(timeline);
         setCloudTotalXp(xp);
         setCloudSeason(season);
         setSeasonHistory(history);
@@ -249,6 +252,7 @@ export default function App() {
       })
       .catch((error: unknown) => {
         if (!active) return;
+        setTimelineActivities([]);
         setData({
           activities: [],
           avatar: {
@@ -276,6 +280,33 @@ export default function App() {
       active = false;
     };
   }, [userId, userEmail]);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    const refreshCloudView = () => {
+      void loadCloudData(userId).then((snapshot) => {
+        if (!active) return;
+        setData(snapshot.data);
+        setTimelineActivities(snapshot.timelineActivities);
+        setCloudTotalXp(snapshot.totalXp);
+        setCloudSeason(snapshot.season);
+        setSeasonHistory(snapshot.seasonHistory);
+        setRecentTransactions(snapshot.recentTransactions);
+        setScheduledSeason(snapshot.scheduledSeason);
+        setProgressionStats(snapshot.progressionStats);
+        setCosmeticRewards(snapshot.cosmeticRewards);
+        setCloudState("ready");
+      }).catch(() => {
+        if (active) setToast("Cloud activity refresh failed. Reload the page to try again.");
+      });
+    };
+    window.addEventListener("mylvl:refresh-cloud-data", refreshCloudView);
+    return () => {
+      active = false;
+      window.removeEventListener("mylvl:refresh-cloud-data", refreshCloudView);
+    };
+  }, [userId]);
+
   useEffect(() => {
     if (!userId) saveData(data);
   }, [data, userId]);
@@ -310,6 +341,7 @@ export default function App() {
         }
         const refreshed = await loadCloudData(session.user.id);
         setData(refreshed.data);
+        setTimelineActivities(refreshed.timelineActivities);
         setCloudTotalXp(refreshed.totalXp);
         setCloudSeason(refreshed.season);
         setSeasonHistory(refreshed.seasonHistory);
@@ -496,7 +528,8 @@ export default function App() {
               path="/activities"
               element={
                 <ActivitiesPage
-                  activities={data.activities}
+                  activities={session ? timelineActivities : data.activities}
+                  cloudState={cloudState}
                   onAdd={() => setShowAdd(true)}
                 />
               }
@@ -522,7 +555,7 @@ export default function App() {
               path="/import"
               element={<ImportPage addActivity={addActivity} userId={userId} activities={data.activities} heightCm={data.avatar.heightCm} />}
             />
-            <Route path="/peki" element={<PekiPage session={session} activities={data.activities} />} />
+            <Route path="/peki" element={<PekiPage session={session} activities={timelineActivities} />} />
             <Route
               path="/settings"
               element={
@@ -916,10 +949,28 @@ function ActivityList({ activities }: { activities: Activity[] }) {
               {item.notes ? ` · ${item.notes}` : ""}
               {item.validationStatus ? ` · ${activityValidationLabel(item.validationStatus)}` : ""}
             </span>
+            <span className="activity-origin-badges">{(item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"]).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{origin}</small>)}</span>
+            {item.providerDetails && <details className="activity-details">
+              <summary>Training details · Garmin</summary>
+              <div className="activity-details-grid">
+                <span>Timer <b>{formatActivitySeconds(item.providerDetails.timerDurationSeconds)}</b></span>
+                <span>Elapsed <b>{formatActivitySeconds(item.providerDetails.elapsedDurationSeconds)}</b></span>
+                <span>Moving <b>{formatActivitySeconds(item.providerDetails.movingDurationSeconds)}</b></span>
+                <span>Average pace <b>{formatActivityPace(item.providerDetails.paceSecondsPerKm)}</b></span>
+                <span>Average HR <b>{item.providerDetails.averageHeartRateBpm ?? "—"} bpm</b></span>
+                <span>Maximum HR <b>{item.providerDetails.maximumHeartRateBpm ?? "—"} bpm</b></span>
+                <span>Calories <b>{item.providerDetails.caloriesKcal ?? "—"} kcal</b></span>
+                <span>Elevation <b>{item.providerDetails.elevationGainMeters ?? "—"} m</b></span>
+                <span>Cadence <b>{item.providerDetails.averageCadenceStepsPerMinute ?? "—"} steps/min</b></span>
+                <span>Data <b>{item.providerDetails.dataQuality}</b></span>
+                <span>EXP <b>{item.providerDetails.awardStatus.replaceAll("_", " ")}</b></span>
+                {item.providerDetails.awardReason && <span>{item.providerDetails.awardReason.replaceAll("_", " ")}</span>}{item.providerDetails.possibleDuplicateCount > 0 && <span>Possible duplicate match · held for review</span>}
+              </div>
+            </details>}
           </div>
           <div className="activity-metric">
             <b>
-              {item.duration} <small>min</small>
+              {item.duration > 0 ? <>{item.duration} <small>min</small></> : "—"}
             </b>
             <span>
               {item.distance
@@ -928,13 +979,25 @@ function ActivityList({ activities }: { activities: Activity[] }) {
             </span>
           </div>
           <div className="activity-xp">
-            +{item.xp} <small>XP</small>
+            {item.source === "provider" && item.xp === 0 ? <small>History · no EXP</small> : <>+{item.xp} <small>XP</small></>}
           </div>
           <ChevronRight className="activity-chevron" size={16} />
         </div>
       ))}
     </div>
   );
+}
+function formatActivitySeconds(value: number | null) {
+  if (value === null || !Number.isFinite(value) || value <= 0) return "—";
+  const total = Math.round(value);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+function formatActivityPace(value: number | null) {
+  if (value === null || !Number.isFinite(value) || value <= 0) return "—";
+  return `${Math.floor(value / 60)}:${String(Math.round(value % 60)).padStart(2, "0")} /km`;
 }
 function activityValidationLabel(status: NonNullable<Activity["validationStatus"]>) {
   const labels: Record<NonNullable<Activity["validationStatus"]>, string> = {
@@ -1097,20 +1160,22 @@ function AvatarPage({
 
 function ActivitiesPage({
   activities,
+  cloudState,
   onAdd,
 }: {
   activities: Activity[];
+  cloudState: "local" | "loading" | "ready" | "error";
   onAdd: () => void;
 }) {
   const [filter, setFilter] = useState("All activities");
+  const [sourceFilter, setSourceFilter] = useState("All sources");
   const [range, setRange] = useState("Any time");
-  const filtered = activities.filter(
-    (item) =>
-      (filter === "All activities" || item.type === filter) &&
-      (range === "Any time" ||
-        Date.now() - new Date(item.date).getTime() <=
-          (range === "7 days" ? 7 : 30) * 86400000),
-  );
+  const filtered = activities.filter((item) => {
+    const origins = item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"];
+    return (filter === "All activities" || item.type === filter)
+      && (sourceFilter === "All sources" || origins.includes(sourceFilter))
+      && (range === "Any time" || Date.now() - new Date(item.date).getTime() <= (range === "7 days" ? 7 : 30) * 86400000);
+  });
   return (
     <>
       <PageHeading
@@ -1135,6 +1200,14 @@ function ActivitiesPage({
           <ChevronDown size={14} />
         </label>
         <label className="select-wrap">
+          <ActivityIcon size={15} />
+          <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
+            <option>All sources</option>
+            <option>Garmin</option><option>Screenshot</option><option>Camera</option><option>Manual</option>
+          </select>
+          <ChevronDown size={14} />
+        </label>
+        <label className="select-wrap">
           <Clock3 size={15} />
           <select value={range} onChange={(e) => setRange(e.target.value)}>
             <option>Any time</option>
@@ -1147,7 +1220,9 @@ function ActivitiesPage({
           {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
         </span>
       </div>
-      <ActivityList activities={filtered} />
+      {cloudState === "loading" && <div className="empty-state" role="status">Loading your activities…</div>}
+      {cloudState === "error" && <div className="empty-state" role="alert">Could not load cloud activities. Refresh to try again.</div>}
+      {cloudState !== "loading" && cloudState !== "error" && <ActivityList activities={filtered} />}
     </>
   );
 }
@@ -2125,7 +2200,7 @@ function SettingsPage({
           </button>
         }
       />
-      {signedIn && <GarminSettingsCard session={session} />}
+      {signedIn && <GarminSettingsCard session={session} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />}
       <div className="settings-grid">
         <section className="panel settings-card account-settings">
           <div className="settings-card-icon">

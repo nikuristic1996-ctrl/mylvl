@@ -2,6 +2,7 @@ import type { Activity, ActivityType, AppData, Avatar, ActivityValidationStatus 
 import { seasonProgressForXp, type SeasonProgress } from "./gameEngine";
 import { normalizeProgressionStats, type ProgressionStats } from "./progressionStats";
 import { supabase } from "./supabase";
+import { buildActivityTimeline, type GarminTimelineImport } from "./activityTimeline";
 
 type DatabaseActivity = {
   id: string;
@@ -84,17 +85,18 @@ export async function loadCloudData(userId: string): Promise<{
   recentTransactions: RecentExperienceTransaction[];
   progressionStats: ProgressionStats;
   cosmeticRewards: CosmeticRewardSnapshot[];
+  timelineActivities: Activity[];
 }> {
   const client = requireSupabase();
   const { error: archiveError } = await client.rpc("archive_my_ended_seasons");
   if (archiveError) throw archiveError;
   const now = new Date().toISOString();
-  const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery] = await Promise.all([
+  const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery, garminImports] = await Promise.all([
     client.from("profiles").select("username, avatar_configuration").eq("id", userId).maybeSingle(),
     client.from("activities").select("*").eq("user_id", userId).order("activity_date", { ascending: false }).limit(100),
     client.from("experience_transactions")
       .select("id, activity_id, exp_amount, transaction_type, created_at, metadata")
-      .eq("user_id", userId).order("created_at", { ascending: false }).limit(8),
+      .eq("user_id", userId).order("created_at", { ascending: false }).limit(1000),
     client.from("user_progress").select("total_exp").eq("user_id", userId).maybeSingle(),
     client.from("seasons").select("id, season_key, name, starts_at, ends_at")
       .lte("starts_at", now).gt("ends_at", now).order("starts_at", { ascending: false }).limit(1).maybeSingle(),
@@ -106,9 +108,10 @@ export async function loadCloudData(userId: string): Promise<{
       .eq("active", true).order("milestone_exp", { ascending: true }),
     client.from("user_cosmetic_rewards").select("reward_key, unlocked_at").eq("user_id", userId),
     client.rpc("get_my_progression_stats"),
+    client.from("garmin_activity_imports").select("provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,maximum_heart_rate_bpm,calories_kcal,elevation_gain_meters,average_cadence_steps_per_minute,data_quality,linked_activity_id,exp_award_status,exp_award_reason,possible_duplicate_count").eq("user_id", userId).order("started_at", { ascending: false }).limit(1000),
   ]);
   const error = profile.error ?? activities.error ?? transactions.error ?? progress.error ?? seasonRow.error
-    ?? seasonHistoryRows.error ?? nextSeasonRow.error ?? rewardCatalog.error ?? ownedRewards.error ?? statsQuery.error;
+    ?? seasonHistoryRows.error ?? nextSeasonRow.error ?? rewardCatalog.error ?? ownedRewards.error ?? statsQuery.error ?? garminImports.error;
   if (error) throw error;
 
   const currentSeason = seasonRow.data;
@@ -152,6 +155,7 @@ export async function loadCloudData(userId: string): Promise<{
       demo: Boolean(item.metadata?.demo),
     })),
   };
+  const timelineActivities = buildActivityTimeline(data.activities, (garminImports.data ?? []) as GarminTimelineImport[]);
   const season: SeasonSnapshot | null = currentSeason
     ? {
         id: currentSeason.id,
@@ -189,7 +193,7 @@ export async function loadCloudData(userId: string): Promise<{
       startsAt: nextSeasonRow.data.starts_at,
       endsAt: nextSeasonRow.data.ends_at,
     } : null,
-    recentTransactions: transactionRows.map((item) => ({
+    recentTransactions: transactionRows.slice(0, 8).map((item) => ({
       id: item.id,
       activityId: item.activity_id,
       amount: item.exp_amount,
@@ -198,6 +202,7 @@ export async function loadCloudData(userId: string): Promise<{
     })),
     progressionStats: normalizeProgressionStats(statsQuery.data),
     cosmeticRewards,
+    timelineActivities,
   };
 }
 

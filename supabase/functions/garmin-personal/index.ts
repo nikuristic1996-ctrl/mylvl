@@ -2,6 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
+import { calculateActivityXp, normalizeActivityType } from "../_shared/gameEngine.ts";
+import { prepareAward } from "../_shared/awardService.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -20,7 +22,70 @@ const isDate = (v: unknown): v is string => {
 };
 const shiftDate = (value: string, days: number) =>
   new Date(Date.parse(value + "T00:00:00Z") + days * 86_400_000).toISOString().slice(0, 10);
-async function requestText(url: string, init: RequestInit, stage: GarminSyncStage): Promise<string> {
+type GarminAwardPreviewRow = {
+  provider_activity_id: string;
+  activity_type: string;
+  started_at: string;
+  local_date: string;
+  duration_seconds: number | null;
+  elapsed_duration_seconds: number | null;
+  moving_duration_seconds: number | null;
+  distance_meters: number | null;
+  average_heart_rate_bpm: number | null;
+  maximum_heart_rate_bpm: number | null;
+  calories_kcal: number | null;
+  elevation_gain_meters: number | null;
+  average_cadence_steps_per_minute: number | null;
+  daily_metric_before: number | string;
+  reason: string;
+};
+function buildAwardPreview(rows: GarminAwardPreviewRow[]) {
+  const sorted = [...rows].sort((a,b) => a.started_at.localeCompare(b.started_at));
+  const added = new Map<string, number>();
+  const items = sorted.map((row) => {
+    const type = normalizeActivityType(row.activity_type);
+    const distanceKm = row.distance_meters == null ? undefined : Number(row.distance_meters) / 1000;
+    const distanceMeters = row.distance_meters == null ? undefined : Number(row.distance_meters);
+    const durationMinutes = row.duration_seconds == null ? undefined : Number(row.duration_seconds) / 60;
+    if (row.reason !== "eligible" || !type || !distanceMeters || !durationMinutes) {
+      return { row, xp: 0, status: row.reason === "eligible" ? "unsupported" : row.reason };
+    }
+    const key = row.local_date + ":" + type;
+    const dailyMetricBefore = Number(row.daily_metric_before ?? 0) + (added.get(key) ?? 0);
+    const result = calculateActivityXp({
+      type, source: "provider", recordedSession: true, dailyMetricBefore,
+      metrics: { distanceKm, distanceMeters, durationMinutes, activeCalories: row.calories_kcal == null ? undefined : Number(row.calories_kcal) },
+    });
+    if (result.xp > 0) {
+      const metric = type === "swimming" ? distanceMeters : distanceKm ?? 0;
+      added.set(key, (added.get(key) ?? 0) + metric);
+    }
+    return { row, xp: result.xp, status: result.xp > 0 ? "eligible" : result.reason ?? "ineligible" };
+  });
+  const publicItems = items.map(({row,xp,status}) => ({
+    date: row.started_at,
+    type: normalizeActivityType(row.activity_type) ?? "Other",
+    distanceKm: Number(row.distance_meters ?? 0) / 1000,
+    durationMinutes: Number(row.duration_seconds ?? 0) / 60,
+    estimatedXp: xp,
+    reason: status,
+  }));
+  const eligible = publicItems.filter((item) => item.estimatedXp > 0);
+  const duplicates = publicItems.filter((item) => ["duplicate_suppressed","duplicate_review"].includes(item.reason)).length;
+  return {
+    internalRows: sorted,
+    publicPreview: {
+      activities: publicItems,
+      summary: {
+        eligibleCount: eligible.length,
+        estimatedXp: eligible.reduce((sum,item) => sum+item.estimatedXp,0),
+        historyOnly: publicItems.length-eligible.length-duplicates,
+        duplicates,
+      },
+    },
+  };
+}
+\nasync function requestText(url: string, init: RequestInit, stage: GarminSyncStage): Promise<string> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20_000);
   try {
@@ -88,8 +153,58 @@ Deno.serve(async (request: Request) => {
       importedActivityCount: countResult.count ?? 0,
       keyExpiresAt: Deno.env.get("GARMIN_PERSONAL_KEY_EXPIRES_AT") ?? null,
       automaticSync: false,
-      expAwardsEnabled: false,
+      expAwardsEnabled: Deno.env.get("GARMIN_EXP_AWARDS_ENABLED") === "true",
     }, 200, origin);
+  }
+  if (body.action === "preview_awards" || body.action === "award_pending") {
+    const awardEnabled = Deno.env.get("GARMIN_EXP_AWARDS_ENABLED") === "true";
+    if (body.action === "award_pending" && !awardEnabled) {
+      return json({ error: "Garmin EXP awarding is disabled on the server.", code: "garmin_exp_disabled" }, 409, origin);
+    }
+    if (body.action === "award_pending" && body.confirmAward !== true) {
+      return json({ error: "Explicit owner confirmation is required.", code: "confirmation_required" }, 400, origin);
+    }
+    try {
+      const { data: previewData, error: previewError } = await admin.rpc("preview_garmin_activity_awards", { p_user_id: ownerId });
+      if (previewError) throw new Error("preview_failed");
+      const rows = Array.isArray(previewData?.activities) ? previewData.activities as GarminAwardPreviewRow[] : [];
+      const built = buildAwardPreview(rows);
+      if (body.action === "preview_awards") {
+        return json({ ...built.publicPreview, expAwardsEnabled: awardEnabled, readOnly: true }, 200, origin);
+      }
+      let processed = 0;
+      let expAwarded = 0;
+      for (const row of built.internalRows.slice(0, 1000)) {
+        const { data: reservedData, error: reserveError } = await admin.rpc("reserve_garmin_activity_award", {
+          p_user_id: ownerId, p_provider_activity_id: row.provider_activity_id,
+        });
+        if (reserveError) throw new Error("reserve_failed");
+        const reservation = reservedData as Record<string, unknown>;
+        processed++;
+        if (reservation.status !== "pending" || typeof reservation.request_key !== "string" || !reservation.activity) continue;
+        const payload = prepareAward(reservation as never, reservation.request_key);
+        if (!payload) continue;
+        const { data: finalized, error: finalizeError } = await admin.rpc("finalize_activity_award", {
+          p_user_id: ownerId,
+          p_request_key: payload.requestKey,
+          p_result_status: payload.status,
+          p_exp_amount: payload.xp,
+          p_validation_status: payload.validationStatus,
+          p_rule_version: payload.ruleVersion,
+          p_result_metadata: payload.metadata,
+        });
+        if (finalizeError) throw new Error("finalize_failed");
+        const result = finalized as { duplicate?: boolean; xp?: number; status?: string };
+        if (!result.duplicate && result.status === "awarded") expAwarded += Number(result.xp ?? 0);
+      }
+      return json({
+        success: true, processed, expAwarded,
+        remaining: Math.max(0, built.internalRows.length-1000),
+        note: "The server rechecked imported activity data, account creation time, duplicates, and daily limits. No Garmin API request was made.",
+      }, 200, origin);
+    } catch {
+      return json({ error: "The Garmin EXP preview or award transaction could not be completed safely.", code: "garmin_award_storage_error" }, 503, origin);
+    }
   }
   if (body.action === "clear") {
     if (Deno.env.get("GARMIN_PERSONAL_API_KEY")) {

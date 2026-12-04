@@ -171,8 +171,9 @@ export function PekiPage({ session, activities }: Props) {
     const next: Saved = { schemaVersion: 1, plan: pendingPlan, history: saved ? [...(saved.history ?? []), saved.plan] : [] };
     try { await persist(next); } catch { /* error displayed */ }
   }
-  const runs = useMemo(() => activities.filter((activity) => activity.type.toLowerCase() === "running" && !activity.demo && activity.validationStatus !== "rejected"), [activities]);
+  const runs = useMemo(() => activities.filter((activity) => activity.type.toLowerCase() === "running" && !activity.demo && activity.validationStatus !== "rejected" && activity.providerDetails?.awardStatus !== "duplicate_review" && !(activity.providerDetails?.possibleDuplicateCount ?? 0)), [activities]);
   const storedWeeks = saved?.plan.weeks ?? [];
+  const linkableRuns = runs.filter((activity) => !activity.id.startsWith("garmin-import:"));
   const weeks = useMemo(() => normalizePlanCalendar(storedWeeks), [storedWeeks]);
   const today = localDay();
   const current = selectCalendarWeek(weeks, today);
@@ -182,7 +183,8 @@ export function PekiPage({ session, activities }: Props) {
   const next = storedWeeks.flatMap((week) => week.workouts).find((workout) => workout.status === "planned" && workout.date >= today && workout.kind !== "race");
   async function finish(workout: PlannedWorkout) {
     if (!saved) return;
-    const run = runs.find((activity) => activity.id === activityId);
+    const candidateRun = runs.find((activity) => activity.id === activityId);
+    const run = candidateRun && !candidateRun.id.startsWith("garmin-import:") ? candidateRun : undefined;
     const stamp = new Date().toISOString();
     const advice = coachAfterWorkout({ planned: workout, activity: run ? { id: run.id, date: run.date, distanceKm: run.distance, durationMinutes: run.duration, type: run.type } : undefined, rpe, recovery, pain });
     const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "completed" as const, linkedActivityId: run?.id, feedback: { rpe, recovery, pain, savedAt: stamp } } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: advice.action, change: advice.message }] };
@@ -292,7 +294,7 @@ export function PekiPage({ session, activities }: Props) {
         if (!workout) return null;
         return <div className="modal-scrim"><form className="activity-modal peki-box" onSubmit={(event) => { event.preventDefault(); void finish(workout); }}>
           <h2>{c.reflect}</h2><p>{c.reflectIntro}</p>
-          <label className="field-label">{c.existingRun}<select value={activityId} onChange={(event) => setActivityId(event.target.value)}><option value="">{c.self}</option>{runs.filter((activity) => !linked.has(activity.id)).map((activity) => <option key={activity.id} value={activity.id}>{activity.date.slice(0, 10)} · {activity.distance ?? "—"} km · {activity.duration} min</option>)}</select></label>
+          <label className="field-label">{c.existingRun}<select value={activityId} onChange={(event) => setActivityId(event.target.value)}><option value="">{c.self}</option>{linkableRuns.filter((activity) => !linked.has(activity.id)).map((activity) => <option key={activity.id} value={activity.id}>{activity.date.slice(0, 10)} · {activity.distance ?? "—"} km · {activity.duration} min</option>)}</select></label>
           <label className="field-label">{c.rpe} {rpe}/10<input type="range" min="1" max="10" value={rpe} onChange={(event) => setRpe(Number(event.target.value))} /></label>
           <label className="field-label">{c.recoveryLabel}<select value={recovery} onChange={(event) => setRecovery(event.target.value as RecoveryStatus)}><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label>
           <label className="field-label">{c.painLabel}<select value={pain} onChange={(event) => setPain(event.target.value as PainStatus)}><option value="none">{c.none}</option><option value="mild">{c.mild}</option><option value="affects_workout">{c.affects}</option></select></label>

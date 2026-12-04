@@ -144,7 +144,7 @@ function activityType(value: unknown): string | null {
     swimming: "swimming", lapswimming: "swimming", poolswimming: "swimming",
     strengthtraining: "strength", strength: "strength", yoga: "yoga",
   };
-  return types[normalized] ?? null;
+  return types[normalized] ?? "other";
 }
 
 /** Maps only explicitly present Garmin fields; absent measures remain null. */
@@ -154,8 +154,8 @@ export function normalizeGarminActivity(input: unknown): NormalizedFitnessActivi
   const idValue = firstValue(source, ["activityId", "activity_id", "id"]);
   const providerActivityId = typeof idValue === "string" || typeof idValue === "number" ? String(idValue) : "";
   const startedAt = timestamp(firstValue(source, ["startTimeGMT", "startTimeInSeconds", "startTime"]));
-  const type = activityType(firstValue(source, ["activityTypeDTO", "activityType", "sportType", "type"]));
-  if (!providerActivityId || providerActivityId.length > 128 || !startedAt || !type) return null;
+  const type = activityType(firstValue(source, ["activityTypeDTO", "activityType", "sportType", "type"])) ?? "other";
+  if (!providerActivityId || providerActivityId.length > 128 || !startedAt) return null;
 
   // Confirmed root metrics are distinct. Do not substitute elapsed or moving time
   // for timer duration, and ignore unverified nested duration lookalikes.

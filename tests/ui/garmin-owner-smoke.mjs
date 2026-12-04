@@ -8,9 +8,10 @@ const adminKey = process.env.MYLVL_TEST_ADMIN_KEY;
 const edgeUrl = process.env.MYLVL_TEST_GARMIN_EDGE_URL;
 const ownerEmail = process.env.GARMIN_TEST_OWNER_EMAIL;
 const ownerPassword = process.env.GARMIN_TEST_OWNER_PASSWORD;
+const ownerId = process.env.GARMIN_TEST_OWNER_ID;
 const otherEmail = process.env.GARMIN_TEST_OTHER_EMAIL;
 const otherPassword = process.env.GARMIN_TEST_OTHER_PASSWORD;
-for (const [key, value] of Object.entries({ appUrl, supabaseUrl, anonKey, adminKey, edgeUrl, ownerEmail, ownerPassword, otherEmail, otherPassword })) {
+for (const [key, value] of Object.entries({ appUrl, supabaseUrl, anonKey, adminKey, edgeUrl, ownerEmail, ownerPassword, ownerId, otherEmail, otherPassword })) {
   assert.ok(value, `${key} is required by this disposable browser test`);
 }
 
@@ -73,13 +74,100 @@ try {
   const card = page.locator(".garmin-card");
   await card.waitFor({ timeout: 15000 });
   await card.getByText("Setup required", { exact: true }).waitFor();
-  await card.getByText("1", { exact: true }).waitFor();
+  await card.getByText("2", { exact: true }).waitFor();
   assert.equal(await card.getByRole("button", { name: "Sync Garmin now" }).isDisabled(), true, "Sync stays disabled without a configured key.");
   assert.equal(await page.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0, "Temporary diagnostic UI must be absent.");
-  assert.deepEqual(nonStatusActions, [], "Settings load must not invoke a diagnostic or a Garmin write action.");
+  assert.deepEqual(nonStatusActions, [], "Settings load must not invoke a diagnosis, sync, preview, or award.");
+  await card.getByRole("button", { name: "Preview eligible activities" }).click();
+  await card.getByText(/Eligible: 1 · Estimated EXP: 500 · History only: 1 · Duplicate matches: 0/).waitFor();
+  assert.equal(await card.getByText(/ci-complete-running|ci-partial-history/).count(), 0, "Provider IDs must never appear in the preview.");
+  page.on("dialog", (dialog) => dialog.accept());
+  await card.getByRole("button", { name: "Confirm and process current preview" }).click();
+  await card.getByText(/Processed 2 stored Garmin summaries\. New EXP awarded: 500\./).waitFor();
+  const ownerToken = await page.evaluate(() => {
+    for (const [key, value] of Object.entries(localStorage)) {
+      if (!key.includes("auth-token")) continue;
+      try { const parsed = JSON.parse(value); if (parsed?.access_token) return parsed.access_token; } catch {}
+    }
+    return null;
+  });
+  assert.ok(ownerToken, "The authenticated browser session must remain present for duplicate testing.");
+  const duplicateAward = await fetch(edgeUrl, {
+    method: "POST",
+    headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ action: "award_pending", confirmAward: true, xp: 999999, distance_km: 999999, providerActivityId: "client-forged-id" }),
+  });
+  assert.equal(duplicateAward.status, 200);
+  assert.equal((await duplicateAward.json()).expAwarded, 0, "A second award submission must not create additional EXP.");
+
+  const privateLedger = await fetch(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id`, {
+    headers: { apikey: anonKey, authorization: `Bearer ${ownerToken}` },
+  });
+  assert.ok([401, 403, 404].includes(privateLedger.status), "Authenticated users cannot read the private award ledger directly.");
+  const privateRpc = await fetch(`${supabaseUrl}/rest/v1/rpc/preview_garmin_activity_awards`, {
+    method: "POST", headers: { apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ p_user_id: ownerId }),
+  });
+  assert.ok([401, 403, 404].includes(privateRpc.status), "Authenticated users cannot execute private award RPCs.");
+
+  // Prove the durable ledger survives deleting and re-importing the provider summary.
+  const adminHeaders = { apikey: adminKey, authorization: `Bearer ${adminKey}`, "content-type": "application/json" };
+  const removeSummary = await fetch(`${supabaseUrl}/rest/v1/garmin_activity_imports?user_id=eq.${ownerId}&provider_activity_id=eq.ci-complete-running`, {
+    method: "DELETE", headers: adminHeaders,
+  });
+  assert.ok(removeSummary.ok, "The isolated provider summary should be deletable for the re-import test.");
+  const leaseResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/claim_garmin_sync`, {
+    method: "POST", headers: adminHeaders, body: JSON.stringify({ p_user_id: ownerId }),
+  });
+  assert.equal(leaseResponse.status, 200);
+  const leaseToken = await leaseResponse.json();
+  const reimport = await fetch(`${supabaseUrl}/rest/v1/rpc/upsert_garmin_activity_imports`, {
+    method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ p_user_id: ownerId, p_lock_token: leaseToken, p_rows: [{
+      provider_activity_id: "ci-complete-running", activity_type: "running", started_at: new Date(Date.now() - 300000).toISOString(),
+      duration_seconds: 1800, elapsed_duration_seconds: 1810, moving_duration_seconds: 1790, distance_meters: 5000,
+      average_heart_rate_bpm: 150, maximum_heart_rate_bpm: 175, calories_kcal: 400,
+      elevation_gain_meters: 0, average_cadence_steps_per_minute: 160, data_quality: "complete",
+      possible_duplicate_activity_id: null, possible_duplicate_activity_ids: [], possible_duplicate_count: 0,
+      updated_at: new Date().toISOString(),
+    }] }),
+  });
+  assert.equal(reimport.status, 200, "A stored Garmin activity can be re-imported through its regular lease.");
+  const finishLease = await fetch(`${supabaseUrl}/rest/v1/rpc/finish_garmin_sync`, {
+    method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ p_user_id: ownerId, p_lock_token: leaseToken, p_success: true, p_error_code: null }),
+  });
+  assert.equal(finishLease.status, 200);
+  const restoredRowsResponse = await fetch(`${supabaseUrl}/rest/v1/garmin_activity_imports?select=linked_activity_id,exp_award_status&user_id=eq.${ownerId}&provider_activity_id=eq.ci-complete-running`, { headers: adminHeaders });
+  const restoredRows = await restoredRowsResponse.json();
+  assert.equal(restoredRows.length, 1);
+  assert.equal(restoredRows[0].exp_award_status, "awarded", "The permanent ledger restores the prior award state.");
+  assert.ok(restoredRows[0].linked_activity_id, "The original MYLVL activity link is restored.");
+  const afterReimport = await fetch(edgeUrl, {
+    method: "POST",
+    headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ action: "award_pending", confirmAward: true }),
+  });
+  assert.equal(afterReimport.status, 200);
+  assert.equal((await afterReimport.json()).expAwarded, 0, "Re-import after summary deletion cannot award again.");
+  const activityFilter = new URLSearchParams({ select: "id", user_id: `eq.${ownerId}`, source_key: "eq.garmin:ci-complete-running" });
+  const activityResponse = await fetch(`${supabaseUrl}/rest/v1/activities?${activityFilter}`, { headers: adminHeaders });
+  const activityRows = await activityResponse.json();
+  assert.equal(activityRows.length, 1, "Re-import cannot create a duplicate MYLVL activity.");
+  const txFilter = new URLSearchParams({ select: "id,exp_amount", activity_id: `eq.${activityRows[0].id}` });
+  const txResponse = await fetch(`${supabaseUrl}/rest/v1/experience_transactions?${txFilter}`, { headers: adminHeaders });
+  const transactions = await txResponse.json();
+  assert.equal(transactions.length, 1, "The provider activity has exactly one EXP transaction.");
+  assert.equal(transactions[0].exp_amount, 500, "Only the server-calculated stored activity earns EXP.");
+
+  await page.goto(`${appUrl}/activities`);
+  await page.getByText("Garmin", { exact: true }).first().waitFor();
+  await page.getByText("History · no EXP", { exact: true }).waitFor();
+  await page.getByText(/\+500/).waitFor();
   const browserStorage = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
   assert.ok(!browserStorage.includes(adminKey), "Service-role key must never reach browser storage.");
 
+  const desktopActionCount = nonStatusActions.length;
   const mobile = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true,
     hasTouch: true, storageState: await desktop.storageState(),
@@ -97,13 +185,15 @@ try {
   await mobileCard.waitFor({ timeout: 15000 });
   await mobileCard.getByText("Setup required", { exact: true }).waitFor();
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
+  await mobilePage.goto(`${appUrl}/activities`);
+  await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
   const dimensions = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(dimensions.content <= dimensions.viewport + 2, `Mobile page overflow: ${JSON.stringify(dimensions)}`);
-  assert.deepEqual(nonStatusActions, [], "Mobile Settings load must not invoke diagnostics or a Garmin write.");
+  assert.equal(nonStatusActions.length, desktopActionCount, "Mobile Settings load must not invoke diagnostics, sync, preview, or awards.");
   assert.deepEqual(errors, [], "No uncaught browser runtime errors are allowed.");
   await mobile.close();
   await desktop.close();
-  console.log("Garmin smoke passed with disposable local data only: owner status, denied unauthenticated/cross-user calls, CORS, sync disabled without a key, no temporary diagnostics, and desktop/mobile Settings rendering.");
+  console.log("Garmin smoke passed using disposable local data: owner/JWT isolation, CORS, read-only preview, confirmed award, duplicate submission, Garmin history/progression separation, and desktop/mobile Activities rendering.");
 } finally {
   await browser.close();
 }

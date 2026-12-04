@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { Activity, RefreshCw, Shield, Unlink } from "lucide-react";
+import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
 import { supabase } from "./supabase";
 
 type GarminStatus = {
@@ -12,6 +12,7 @@ type GarminStatus = {
   automaticSync: boolean;
   expAwardsEnabled: boolean;
 };
+type AwardPreview = { activities: Array<{ date: string; type: string; distanceKm: number; durationMinutes: number; estimatedXp: number; reason: string }>; summary: { eligibleCount: number; estimatedXp: number; historyOnly: number; duplicates: number } };
 type ImportedActivity = {
   provider_activity_id: string;
   activity_type: string;
@@ -26,6 +27,8 @@ type ImportedActivity = {
   possible_duplicate_activity_ids: string[];
   possible_duplicate_count: number;
   linked_activity_id: string | null;
+  exp_award_status?: string | null;
+  exp_award_reason?: string | null;
 };
 
 type ActivityCandidate = { id: string; activity_type: string; activity_date: string; distance_km: number | null };
@@ -84,9 +87,10 @@ function niceDate(value: string | null) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-export function GarminSettingsCard({ session }: { session: Session | null }) {
+export function GarminSettingsCard({ session, onDataChanged }: { session: Session | null; onDataChanged?: () => void }) {
   const [status, setStatus] = useState<GarminStatus | null>(null);
   const [activities, setActivities] = useState<ImportedActivity[]>([]);
+  const [awardPreview, setAwardPreview] = useState<AwardPreview | null>(null);
   const [candidateActivities, setCandidateActivities] = useState<Record<string, ActivityCandidate>>({});
   const [period, setPeriod] = useState("90");
   const [fromDate, setFromDate] = useState(rangeStart(90));
@@ -130,7 +134,7 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
       setStatus(loadedStatus);
 
       const { data: rows, error: rowError } = await supabase.from("garmin_activity_imports")
-        .select("provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,data_quality,possible_duplicate_activity_id,possible_duplicate_activity_ids,possible_duplicate_count,linked_activity_id")
+        .select("provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,data_quality,possible_duplicate_activity_id,possible_duplicate_activity_ids,possible_duplicate_count,linked_activity_id,exp_award_status,exp_award_reason")
         .eq("user_id", userId).order("started_at", { ascending: false }).limit(10);
       if (!stillCurrent()) return;
       if (rowError) {
@@ -180,6 +184,39 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
     finally { setBusy(false); }
   };
 
+  const previewAwards = async () => {
+    if (!supabase || !session) return;
+    setBusy(true); setError(""); setMessage(""); setAwardPreview(null);
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "preview_awards" } });
+      if (invokeError || data?.error) throw new Error(data?.error ?? "Could not create the award preview.");
+      setAwardPreview(data as AwardPreview);
+      setMessage("Read-only preview created. No activities or EXP were changed.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not create the award preview."); }
+    finally { setBusy(false); }
+  };
+
+  const awardPreviewedActivities = async () => {
+    if (!supabase || !session || !status?.expAwardsEnabled || !awardPreview) return;
+    const confirmed = window.confirm(
+      "Create MYLVL activities and award the current server-calculated EXP for " +
+      awardPreview.summary.eligibleCount + " eligible Garmin activities? The server will re-check registration time, duplicate matches and daily limits. This action cannot be undone."
+    );
+    if (!confirmed) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
+        body: { action: "award_pending", confirmAward: true },
+      });
+      if (invokeError || data?.error) throw new Error(data?.error ?? "The Garmin award action failed.");
+      setMessage("Processed " + data.processed + " stored Garmin summaries. New EXP awarded: " + data.expAwarded + ".");
+      setAwardPreview(null);
+      onDataChanged?.();
+      await refresh();
+    } catch (e) { setError(e instanceof Error ? e.message : "The Garmin award action failed."); }
+    finally { setBusy(false); }
+  };
+
   const clearImportedData = async () => {
     if (!supabase || status?.configured) return;
     if (!window.confirm("Delete all imported Garmin summaries? This never deletes MYLVL activities or EXP. First revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets.")) return;
@@ -206,7 +243,8 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
         body: { action: "sync", fromDate: start, untilDate: end },
       });
       if (invokeError || data?.error) throw new Error(await safeSyncError(data, invokeError));
-      setMessage("Processed " + data.processed + " Garmin activity summaries. XP awarded: 0.");
+      setMessage("Processed " + data.processed + " Garmin activity summaries. EXP awarded: 0. Review the separate award preview before any EXP action.");
+      onDataChanged?.();
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
     finally { setBusy(false); }
@@ -240,7 +278,30 @@ export function GarminSettingsCard({ session }: { session: Session | null }) {
           <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || !status?.configured}>
             <RefreshCw size={15} /> {busy ? "Syncing Garmin…" : "Sync Garmin now"}
           </button>
-          <div className="garmin-policy-note"><Shield size={15} /><span>Manual pull only. Automatic sync is off because Garmin's public Personal API rate limit and schedule quota are not specified. This build stores a private review/PEKI copy; it does not create MYLVL activities or award EXP.</span></div>
+          <div className="garmin-policy-note"><Shield size={15} /><span>Manual pull only. Automatic sync is off because Garmin's public Personal API rate limit and schedule quota are not specified. Manual sync stores a private review/PEKI copy; only a separate owner-confirmed award action can create MYLVL activities or award EXP.</span></div>
+          <div className="garmin-award-review">
+            <h4>Garmin activity EXP</h4>
+            <p>Garmin sync only stores history. Preview is read-only. A separate owner confirmation is required before eligible activities create MYLVL records or award EXP.</p>
+            <button className="secondary-button" type="button" onClick={() => void previewAwards()} disabled={busy}>
+              <Eye size={15} /> {busy ? "Preparing preview…" : "Preview eligible activities"}
+            </button>
+            {awardPreview && <>
+              <p className="garmin-award-summary">
+                Eligible: {awardPreview.summary.eligibleCount} · Estimated EXP: {awardPreview.summary.estimatedXp} · History only: {awardPreview.summary.historyOnly} · Duplicate matches: {awardPreview.summary.duplicates}
+              </p>
+              <div className="garmin-award-preview-list">
+                {awardPreview.activities.map((item, index) => <div key={item.date + item.type + index}>
+                  <span>{item.date} · {item.type} · {item.distanceKm.toFixed(2)} km · {item.durationMinutes.toFixed(1)} min</span>
+                  <b>{item.estimatedXp} EXP</b>
+                </div>)}
+              </div>
+              {status?.expAwardsEnabled
+                ? <button className="primary-button" type="button" onClick={() => void awardPreviewedActivities()} disabled={busy || !awardPreview.summary.eligibleCount}>
+                    <Zap size={15} /> Confirm and process current preview
+                  </button>
+                : <p className="garmin-policy-note"><Shield size={15} /><span>Server-side Garmin EXP awarding is currently disabled. Preview cannot create activities or grant EXP.</span></p>}
+            </>}
+          </div>
           <div className="garmin-policy-note"><Unlink size={15} /><span>To fully disconnect, revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets. Only then can you clear the private imported summaries below; existing MYLVL activities and EXP stay untouched.</span></div>
           <button className="secondary-button" type="button" onClick={() => void clearImportedData()} disabled={busy || status?.configured !== false}>
             <Unlink size={15} /> {busy ? "Working…" : "Delete imported Garmin data"}

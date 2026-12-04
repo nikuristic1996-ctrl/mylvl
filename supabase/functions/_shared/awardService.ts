@@ -44,7 +44,8 @@ export function prepareAward(
   const source = row.source === "screenshot" ? "screenshot"
     : row.source === "manual" ? "manual"
     : row.source === "camera" ? "camera"
-    : row.source === "nose_counter" ? "nose_counter" : null;
+    : row.source === "nose_counter" ? "nose_counter"
+    : row.source === "garmin" ? "provider" : null;
   const demo = Boolean((row.metadata as Record<string, unknown> | undefined)?.demo);
   if (!type || !source) {
     return {
@@ -71,7 +72,7 @@ export function prepareAward(
     source,
     demo,
     screenshotConfirmed: row.validation_status === "user_confirmed",
-    recordedSession: source === "camera" || source === "nose_counter",
+    recordedSession: source === "camera" || source === "nose_counter" || source === "provider",
     noseCounterConfirmed: source === "nose_counter"
       && row.validation_status === "user_confirmed"
       && (row.metadata as Record<string, unknown> | undefined)?.nose_counter_confirmed === true,
@@ -107,7 +108,7 @@ export function prepareAward(
       validation: result.validation,
       reason: result.reason ?? null,
       warnings: result.warnings,
-      validation_method: demo ? "demo_extraction" : source === "nose_counter" && result.validation === "user-confirmed"
+      validation_method: demo ? "demo_extraction" : source === "provider" ? "garmin_personal_api" : source === "nose_counter" && result.validation === "user-confirmed"
         ? "nose_touch_self_report" : result.validation === "user-confirmed"
           ? "screenshot_user_confirmation" : result.validation === "pose-validated" ? "local_pose_landmarks" : "not_verified",
       ...(camera ? { exercise_validation: camera } : {}),

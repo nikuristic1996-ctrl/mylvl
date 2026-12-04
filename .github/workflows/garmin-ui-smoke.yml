@@ -9,6 +9,7 @@ on:
       - "supabase/**"
       - "tests/garminProvider.test.mjs"
       - "tests/fixtures/garmin-*.sql"
+      - "supabase/migrations/20261204120000_garmin_activity_exp_awards.sql"
       - "tests/ui/garmin-*.mjs"
       - "package.json"
       - "package-lock.json"
@@ -48,9 +49,10 @@ jobs:
           supabase start --workdir "$stack" -x studio,imgproxy,logflare,vector,edge-runtime
           db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
           psql "$db_url" -v ON_ERROR_STOP=1 -c 'create function public.rls_auto_enable() returns event_trigger language plpgsql as $fixture$ begin end; $fixture$'
-          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/schema.sql -f supabase/migrations/20261113011810_phase_2_secure_progression.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/schema.sql -f supabase/migrations/20261113011810_phase_2_secure_progression.sql -f supabase/migrations/20261113150000_screenshot_duplicate_guard.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-test-setup.sql
-          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql -f supabase/migrations/20261203220429_garmin_duration_fields.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql -f supabase/migrations/20261203220429_garmin_duration_fields.sql -f supabase/migrations/20261204120000_garmin_activity_exp_awards.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
           eval "$(supabase status --workdir "$stack" -o env)"
           {
             echo "MYLVL_TEST_SUPABASE_URL=$API_URL"
@@ -63,12 +65,19 @@ jobs:
           export MYLVL_TEST_ANON_KEY="$ANON_KEY"
           export MYLVL_TEST_ADMIN_KEY="$SERVICE_ROLE_KEY"
           node tests/ui/prepare-garmin-auth.mjs
+      - name: Backdate only the disposable UI test account
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 \
+            -c "update auth.users set created_at=now()-interval '1 day' where id='$GARMIN_TEST_OWNER_ID'"
+
       - name: Run the real Deno handler and authenticated desktop/mobile UI
         shell: bash
         run: |
           set -euo pipefail
           SUPABASE_URL="$MYLVL_TEST_SUPABASE_URL" SUPABASE_ANON_KEY="$MYLVL_TEST_ANON_KEY" \
-            SUPABASE_SERVICE_ROLE_KEY="$MYLVL_TEST_ADMIN_KEY" GARMIN_OWNER_USER_ID="$GARMIN_TEST_OWNER_ID" \
+            SUPABASE_SERVICE_ROLE_KEY="$MYLVL_TEST_ADMIN_KEY" GARMIN_OWNER_USER_ID="$GARMIN_TEST_OWNER_ID" GARMIN_EXP_AWARDS_ENABLED="true" \
             ALLOWED_ORIGINS="$MYLVL_TEST_APP_URL" \
             deno run --allow-env --allow-net supabase/functions/garmin-personal/index.ts > "$RUNNER_TEMP/garmin-edge.log" 2>&1 &
           edge_pid=$!
