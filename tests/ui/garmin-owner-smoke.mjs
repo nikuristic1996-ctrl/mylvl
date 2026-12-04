@@ -294,7 +294,9 @@ try {
   console.log("Smoke checkpoint: delete/reimport preserved link and permanent award ledger.");
 
   await page.goto(`${appUrl}/activities`);
-  await page.getByText("Garmin", { exact: true }).first().waitFor();
+  const garminOriginBadge = page.locator(".activity-origin-badge.origin-garmin").filter({ hasText: /^Garmin$/ }).first();
+  await garminOriginBadge.waitFor({ state: "visible" });
+  assert.equal((await garminOriginBadge.textContent())?.trim(), "Garmin", "The Garmin source badge must be visibly rendered.");
   await page.getByText("History · no EXP", { exact: true }).waitFor();
   await page.getByText(/\+500/).waitFor();
   const browserStorage = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
