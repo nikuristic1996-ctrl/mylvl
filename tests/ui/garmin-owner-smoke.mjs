@@ -92,7 +92,7 @@ try {
   }, "Synthetic server preview must contain exactly one eligible run and one history-only row.");
   const renderedPreview = card.locator(".garmin-award-summary");
   await renderedPreview.waitFor();
-  const renderedPreviewText = (await renderedPreview.textContent() ?? "").replace(/\\s+/g, " ").trim();
+  const renderedPreviewText = (await renderedPreview.textContent() ?? "").replace(/\s+/g, " ").trim();
   assert.match(renderedPreviewText, /Eligible: 1 · Estimated EXP: 500 · History only: 1 · Duplicate matches: 0/,
     "The page must render the same server-calculated preview summary.");
   assert.equal(await card.getByText(/ci-complete-running|ci-partial-history/).count(), 0, "Provider IDs must never appear in the preview.");
