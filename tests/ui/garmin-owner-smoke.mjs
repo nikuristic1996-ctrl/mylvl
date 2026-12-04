@@ -237,12 +237,17 @@ try {
   const adminHeaders = { apikey: adminKey, authorization: `Bearer ${adminKey}`, "content-type": "application/json" };
   assert.match(ownerId, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     "Only the generated disposable owner UUID may be used for the database-only cleanup.");
-  const removedRows = execFileSync("psql", [
+  const removedCount = execFileSync("psql", [
     testDbUrl,
     "-v", "ON_ERROR_STOP=1",
-    "-Atc", `delete from public.garmin_activity_imports where user_id='${ownerId}'::uuid and provider_activity_id='ci-complete-running' returning 1`,
+    "-qAtc", `with deleted as (
+      delete from public.garmin_activity_imports
+      where user_id='${ownerId}'::uuid and provider_activity_id='ci-complete-running'
+      returning 1
+    )
+    select count(*) from deleted`,
   ], { encoding: "utf8" }).trim();
-  assert.equal(removedRows, "1", "Exactly one disposable provider summary must be removed through the isolated PostgreSQL connection.");
+  assert.equal(removedCount, "1", "Exactly one disposable provider summary must be removed through the isolated PostgreSQL connection.");
   const leaseResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/claim_garmin_sync`, {
     method: "POST", headers: adminHeaders, body: JSON.stringify({ p_user_id: ownerId }),
   });
