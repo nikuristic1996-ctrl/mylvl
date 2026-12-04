@@ -3,7 +3,7 @@ import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 import { calculateActivityXp, normalizeActivityType } from "../_shared/gameEngine.ts";
-import { prepareAward } from "../_shared/awardService.ts";
+import { automaticAwardActivationEpoch, prepareAward, selectAutomaticGarminAwardCandidates } from "../_shared/awardService.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -143,7 +143,7 @@ Deno.serve(async (request: Request) => {
   } catch { return json({ error: "Invalid request body." }, 400, origin); }
   if (body.action === "status") {
     const [stateResult, countResult] = await Promise.all([
-      admin.from("garmin_sync_state").select("last_successful_sync_at,last_error_code").eq("user_id", ownerId).maybeSingle(),
+      admin.from("garmin_sync_state").select("last_successful_sync_at,last_error_code,automatic_exp_awards_activated_at").eq("user_id", ownerId).maybeSingle(),
       admin.from("garmin_activity_imports").select("provider_activity_id", { count: "exact", head: true }).eq("user_id", ownerId),
     ]);
     if (stateResult.error || countResult.error) return json({ error: "Garmin storage is not deployed yet.", code: "configuration_missing" }, 503, origin);
@@ -155,6 +155,11 @@ Deno.serve(async (request: Request) => {
       keyExpiresAt: Deno.env.get("GARMIN_PERSONAL_KEY_EXPIRES_AT") ?? null,
       automaticSync: false,
       expAwardsEnabled: Deno.env.get("GARMIN_EXP_AWARDS_ENABLED") === "true",
+      automaticExpAwardsEnabled: Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true"
+        && Boolean(stateResult.data?.automatic_exp_awards_activated_at),
+      automaticExpAwardsActivationPending: Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true"
+        && !stateResult.data?.automatic_exp_awards_activated_at,
+      automaticExpAwardsActivatedAt: stateResult.data?.automatic_exp_awards_activated_at ?? null,
     }, 200, origin);
   }
   if (body.action === "preview_awards" || body.action === "award_pending") {
@@ -250,7 +255,16 @@ Deno.serve(async (request: Request) => {
 
   let failure: string | null = null;
   let stage: GarminSyncStage = "token_request";
+  let leaseFinalized = false;
+  let automaticAwardsActivatedAt: string | null = null;
+  let automaticExpAwarded = 0;
   try {
+    if (Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true") {
+      stage = "database_read";
+      const activation = await admin.rpc("activate_garmin_auto_awards", { p_user_id: ownerId });
+      if (activation.error || typeof activation.data !== "string") throw new Error("auto_award_activation_failed");
+      automaticAwardsActivatedAt = activation.data;
+    }
     // Garmin's Personal API token endpoint returns the bearer JWT as plain text.
     const tokenResponse = await requestText("https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token", {
       method: "POST", headers: { Authorization: "ApiKey " + apiKey, Accept: "*/*" },
@@ -315,10 +329,58 @@ Deno.serve(async (request: Request) => {
       const { error } = await admin.rpc("upsert_garmin_activity_imports", { p_user_id: ownerId, p_lock_token: lockToken, p_rows: rows });
       if (error) throw new Error("garmin_storage_error");
     }
+
+    if (automaticAwardsActivatedAt !== null) {
+      // Award reservations block while a sync lease is held. Finalize this import
+      // first, then award only exact provider IDs returned by this Garmin response.
+      stage = "sync_finalize";
+      const release = await admin.rpc("finish_garmin_sync", {
+        p_user_id: ownerId, p_lock_token: lockToken, p_success: true, p_error_code: null,
+      });
+      if (release.error || release.data !== true) throw new Error("garmin_storage_error");
+      leaseFinalized = true;
+
+      stage = "award_processing";
+      const previewResult = await admin.rpc("preview_garmin_activity_awards", { p_user_id: ownerId });
+      if (previewResult.error) throw new Error("garmin_award_storage_error");
+      const previewRows = Array.isArray(previewResult.data?.activities)
+        ? previewResult.data.activities as GarminAwardPreviewRow[] : [];
+      const eligible = selectAutomaticGarminAwardCandidates(
+        previewRows,
+        new Set(rows.map((row) => row.provider_activity_id)),
+        Date.parse(automaticAwardsActivatedAt),
+      );
+      for (const row of eligible.slice(0, 1000)) {
+        const reservationResult = await admin.rpc("reserve_garmin_activity_award", {
+          p_user_id: ownerId, p_provider_activity_id: row.provider_activity_id,
+        });
+        if (reservationResult.error) throw new Error("garmin_award_storage_error");
+        const reservation = reservationResult.data as Record<string, unknown>;
+        if (reservation.status !== "pending" || typeof reservation.request_key !== "string" || !reservation.activity) continue;
+        const payload = prepareAward(reservation as never, reservation.request_key);
+        if (!payload) continue;
+        const finalized = await admin.rpc("finalize_activity_award", {
+          p_user_id: ownerId,
+          p_request_key: payload.requestKey,
+          p_result_status: payload.status,
+          p_exp_amount: payload.xp,
+          p_validation_status: payload.validationStatus,
+          p_rule_version: payload.ruleVersion,
+          p_result_metadata: payload.metadata,
+        });
+        if (finalized.error) throw new Error("garmin_award_storage_error");
+        const result = finalized.data as { duplicate?: boolean; xp?: number; status?: string };
+        if (!result.duplicate && result.status === "awarded") automaticExpAwarded += Number(result.xp ?? 0);
+      }
+    }
+
     return json({
       success: true, processed: rows.length, skippedUnsupported: items.length - normalizedCandidates.length, duplicateResponseItems: normalizedCandidates.length - normalized.length,
-      expAwarded: 0, expStatus: "disabled_pending_owner_approval",
-      note: "Summaries are stored for review and future PEKI use only. This build does not create MYLVL activities or award EXP.",
+      expAwarded: automaticExpAwarded,
+      expStatus: automaticAwardsActivatedAt === null ? "disabled" : "automatic_since_activation",
+      note: automaticAwardsActivatedAt === null
+        ? "Summaries were stored for review and PEKI use. Automatic Garmin EXP awarding is disabled."
+        : "Summaries were stored. Only eligible activities returned in this sync and starting at or after the immutable server activation time were considered for EXP; the durable ledger prevents duplicate awards.",
     }, 200, origin);
   } catch (e) {
     const candidate = e instanceof Error ? e.message : "";
@@ -340,7 +402,8 @@ Deno.serve(async (request: Request) => {
       : "Garmin could not be reached. Retry later.";
     return json({ error: message, code: failure, diagnostic }, failure === "garmin_auth_failed" ? 401 : failure === "garmin_rate_limited" ? 429 : failure === "garmin_result_limit" ? 413 : 502, origin);
   } finally {
-    stage = "sync_finalize";
+    if (!leaseFinalized) {
+      stage = "sync_finalize";
     try {
       const { data: finished, error: finishError } = await admin.rpc("finish_garmin_sync", {
         p_user_id: ownerId, p_lock_token: lockToken, p_success: failure === null, p_error_code: failure,
@@ -360,6 +423,7 @@ Deno.serve(async (request: Request) => {
         code: "garmin_storage_error",
         diagnostic: safeGarminDiagnostic("garmin_storage_error", "sync_finalize"),
       }, 502, origin);
+    }
     }
   }
 });
