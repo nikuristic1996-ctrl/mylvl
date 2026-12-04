@@ -78,6 +78,37 @@ const noAuth = await fetchWithTimeout(edgeUrl, {
 assert.equal(noAuth.status, 401, "Unauthenticated requests must be rejected.");
 console.log("Smoke checkpoint: unauthenticated request was rejected.");
 
+// Probe the same read-only endpoint outside Playwright so a browser body-stream issue
+// can be distinguished from an Edge Function/RPC failure. The account is disposable.
+const ownerLogin = await fetchWithTimeout(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+  method: "POST",
+  headers: { apikey: anonKey, "content-type": "application/json" },
+  body: JSON.stringify({ email: ownerEmail, password: ownerPassword }),
+});
+assert.equal(ownerLogin.status, 200, "The disposable owner must authenticate for the isolated preview diagnostic.");
+const ownerSession = await ownerLogin.json();
+assert.ok(ownerSession.access_token, "Local Auth must return the disposable owner's session.");
+console.log("Smoke checkpoint: disposable owner password authentication passed.");
+const directPreviewResponse = await fetchWithTimeout(edgeUrl, {
+  method: "POST",
+  headers: {
+    Origin: appUrl,
+    apikey: anonKey,
+    authorization: `Bearer ${ownerSession.access_token}`,
+    "content-type": "application/json",
+  },
+  body: JSON.stringify({ action: "preview_awards" }),
+});
+const directPreviewText = await withTimeout(directPreviewResponse.text(), 15000, "direct preview response body");
+let directPreviewPayload;
+try { directPreviewPayload = JSON.parse(directPreviewText); } catch {}
+assert.equal(directPreviewResponse.status, 200,
+  `Read-only preview endpoint failed (HTTP ${directPreviewResponse.status}, code ${directPreviewPayload?.code ?? "invalid_json"}).`);
+assert.deepEqual(directPreviewPayload?.summary, {
+  eligibleCount: 1, estimatedXp: 500, historyOnly: 1, duplicates: 0,
+}, "Direct read-only preview must return the exact server-calculated synthetic summary.");
+console.log("Smoke checkpoint: direct read-only preview returned the expected summary.");
+
 const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
