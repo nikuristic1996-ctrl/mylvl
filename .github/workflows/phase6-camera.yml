@@ -1,6 +1,7 @@
 name: Phase 6 camera checks
 
 on:
+  workflow_call:
   push:
     branches: [codex/phase-6-camera]
   pull_request:
