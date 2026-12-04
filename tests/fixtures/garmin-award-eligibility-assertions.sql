@@ -6,6 +6,7 @@ declare
   v_result jsonb;
   v_local_date date;
 begin
+  perform set_config('request.jwt.claim.role','service_role',true);
   if (select (value->>'daily_metric_before')::numeric from jsonb_array_elements(
       (public.preview_garmin_activity_awards(v_user)->'activities')) value
       where value->>'provider_activity_id'='ci-garmin-award-parallel') <> 29.5 then
