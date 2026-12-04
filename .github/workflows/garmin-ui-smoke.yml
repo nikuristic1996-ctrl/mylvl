@@ -105,7 +105,7 @@ jobs:
           if [[ -f "$log" ]]; then
             # Emit only a static phase and SQLSTATE token from the narrowly scoped
             # award-preview diagnostic. Never print the Edge log or response payload.
-            match="$(grep -Eo 'garmin_award_preview_failure stage=(rpc db_code=[A-Z0-9]{4,10}|preview_rpc|preview_build)' "$log" | tail -n 1 || true)"
+            match="$(grep -Eo 'garmin_award_preview_failure stage=(rpc db_code=[A-Z0-9]{4,10}|preview_rpc error_type=(TypeError|Error|PostgrestError|FunctionsHttpError|FunctionsFetchError|Unknown) db_code=[A-Z0-9]{4,10} http_status=(unknown|[1-5][0-9]{2})|preview_build)' "$log" | tail -n 1 || true)"
             if [[ -n "$match" ]]; then
               echo "Sanitized Garmin award preview diagnostic: $match"
             else
