@@ -29,6 +29,12 @@ create table public.profiles (
   username text not null default 'Adventurer',
   timezone text not null default 'UTC'
 );
+create table public.user_progress (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  total_exp bigint not null default 0 check (total_exp >= 0),
+  current_level integer not null default 1 check (current_level >= 1),
+  updated_at timestamptz not null default now()
+);
 create table public.seasons (
   id uuid primary key default gen_random_uuid(),
   season_key text not null unique,
@@ -115,6 +121,8 @@ grant select on public.profiles, public.activity_award_attempts to authenticated
 insert into auth.users(id) values ('11111111-1111-4111-8111-111111111111');
 insert into public.profiles(id,username,timezone)
 values ('11111111-1111-4111-8111-111111111111','CI existing user','Europe/Zurich');
+insert into public.user_progress(user_id,total_exp,current_level)
+values ('11111111-1111-4111-8111-111111111111',720,1);
 insert into public.activities(id,user_id,activity_type,duration,duration_minutes,activity_date,source,source_key,validation_status)
 values ('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','Running',30,30,'2026-11-01T10:00:00Z','screenshot','baseline-activity','user_confirmed');
 insert into public.experience_transactions(id,user_id,activity_id,transaction_type,exp_amount)
