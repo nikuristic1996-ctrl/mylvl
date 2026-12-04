@@ -46,9 +46,10 @@ test("unsupported and unavailable metrics are not invented", () => {
   assert.equal(timeline.length, 2);
   assert.equal(timeline[0].type, "Other", "Unsupported imported sports remain visible as history only.");
   assert.equal(timeline[0].xp, 0);
+  assert.equal(timeline[0].distance, 12.01, "Known Garmin distance remains visible.");
   assert.equal(timeline[1].duration, 0);
-  assert.equal(timeline[0].distance, undefined);
-  assert.equal(timeline[0].providerDetails.paceSecondsPerKm, null);
+  assert.equal(timeline[1].distance, undefined, "Missing distance remains unavailable.");
+  assert.equal(timeline[1].providerDetails.paceSecondsPerKm, null);
 });
 
 test("server award service uses the shared game engine for Garmin provider records", () => {
