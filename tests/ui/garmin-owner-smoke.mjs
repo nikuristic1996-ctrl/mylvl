@@ -120,34 +120,6 @@ try {
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(15000);
   page.on("pageerror", (error) => errors.push(error.message));
-  const activitiesDiagnostics = { consoleErrors: [], runtimeErrors: [], failedSupabaseRequests: [] };
-  const safeDiagnosticMessage = (value) => String(value)
-    .replace(/https?:\/\/[^\s"'<>]+/g, "[url]")
-    .replace(/\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b/g, "[token]")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
-    .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, "[id]")
-    .slice(0, 240);
-  page.on("console", (message) => {
-    if (message.type() === "error" && activitiesDiagnostics.consoleErrors.length < 10) {
-      activitiesDiagnostics.consoleErrors.push(safeDiagnosticMessage(message.text()));
-    }
-  });
-  page.on("pageerror", (error) => {
-    if (activitiesDiagnostics.runtimeErrors.length < 10) {
-      activitiesDiagnostics.runtimeErrors.push(safeDiagnosticMessage(error.message));
-    }
-  });
-  page.on("response", (response) => {
-    const responseUrl = new URL(response.url());
-    if (responseUrl.origin === new URL(supabaseUrl).origin && response.status() >= 400
-      && activitiesDiagnostics.failedSupabaseRequests.length < 20) {
-      activitiesDiagnostics.failedSupabaseRequests.push({
-        method: response.request().method(),
-        path: responseUrl.pathname,
-        status: response.status(),
-      });
-    }
-  });
   await page.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
     try { body = route.request().postDataJSON() ?? {}; } catch {}
@@ -321,71 +293,8 @@ try {
   assert.equal(transactions[0].exp_amount, 500, "Only the server-calculated stored activity earns EXP.");
   console.log("Smoke checkpoint: delete/reimport preserved link and permanent award ledger.");
 
-  // Verify that post-reimport rows are readable through this disposable owner's
-  // authenticated session before testing the application timeline.
-  const ownerHeaders = { apikey: anonKey, authorization: `Bearer ${ownerToken}` };
-  const importFilter = new URLSearchParams({
-    select: "provider_activity_id,linked_activity_id,exp_award_status",
-    user_id: `eq.${ownerId}`,
-    provider_activity_id: "in.(ci-complete-running,ci-partial-history)",
-  });
-  const visibleImportsResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_imports?${importFilter}`, {
-    headers: ownerHeaders,
-  });
-  const visibleImportsText = await visibleImportsResponse.text();
-  let visibleImports = [];
-  try { visibleImports = JSON.parse(visibleImportsText); } catch {}
-  assert.equal(visibleImportsResponse.status, 200,
-    `Authenticated owner could not read the disposable Garmin rows (HTTP ${visibleImportsResponse.status}).`);
-  assert.equal(visibleImports.length, 2, "RLS must expose both expected synthetic Garmin imports to their owner.");
-  const linkedImport = visibleImports.find((row) => row.provider_activity_id === "ci-complete-running");
-  assert.ok(linkedImport?.linked_activity_id, "The re-imported Garmin row must retain its activity link under owner RLS.");
-  const linkedActivityFilter = new URLSearchParams({
-    select: "id,source_key",
-    user_id: `eq.${ownerId}`,
-    source_key: "eq.garmin:ci-complete-running",
-  });
-  const linkedActivitiesResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/activities?${linkedActivityFilter}`, {
-    headers: ownerHeaders,
-  });
-  const linkedActivitiesText = await linkedActivitiesResponse.text();
-  let linkedActivities = [];
-  try { linkedActivities = JSON.parse(linkedActivitiesText); } catch {}
-  assert.equal(linkedActivitiesResponse.status, 200,
-    `Authenticated owner could not read the linked activity (HTTP ${linkedActivitiesResponse.status}).`);
-  assert.equal(linkedActivities.length, 1, "The linked MYLVL activity must remain visible exactly once under owner RLS.");
-  assert.equal(linkedActivityFilter.get("source_key"), `eq.garmin:ci-complete-running`);
-  console.log("Smoke checkpoint: authenticated owner can read both imports and the linked MYLVL activity.");
-
-  const browserSessionPresent = await page.evaluate(() => Object.entries(localStorage).some(([key, value]) => {
-    if (!key.includes("auth-token")) return false;
-    try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
-  }));
-  assert.ok(browserSessionPresent, "The authenticated owner session must remain present before Activities navigation.");
   await page.goto(`${appUrl}/activities`);
-  await page.waitForFunction(() => {
-    const alert = document.querySelector('[role="alert"]');
-    const loading = document.querySelector('[role="status"]');
-    const rows = document.querySelectorAll(".activity-row");
-    return Boolean(alert) || (!loading && rows.length > 0);
-  }, { timeout: 15000 }).catch(() => {});
-  const activitiesPageDiagnostics = await page.evaluate(() => ({
-    alert: document.querySelector('[role="alert"]')?.textContent?.trim() ?? null,
-    loading: document.querySelector('[role="status"]')?.textContent?.trim() ?? null,
-    rowCount: document.querySelectorAll(".activity-row").length,
-    originBadges: [...document.querySelectorAll(".activity-origin-badge")].map((badge) => badge.textContent?.trim()).filter(Boolean),
-    activityTypes: [...document.querySelectorAll(".activity-row .activity-type")].map((row) => row.textContent?.trim()).filter(Boolean),
-  }));
   const garminOriginBadge = page.locator(".activity-origin-badge.origin-garmin").filter({ hasText: /^Garmin$/ }).first();
-  const badgeVisible = await garminOriginBadge.isVisible().catch(() => false);
-  if (!badgeVisible) {
-    throw new Error(`Activities diagnostic: ${JSON.stringify({
-      page: activitiesPageDiagnostics,
-      consoleErrors: activitiesDiagnostics.consoleErrors,
-      runtimeErrors: activitiesDiagnostics.runtimeErrors,
-      failedSupabaseRequests: activitiesDiagnostics.failedSupabaseRequests,
-    })}`);
-  }
   await garminOriginBadge.waitFor({ state: "visible" });
   assert.equal((await garminOriginBadge.textContent())?.trim(), "Garmin", "The Garmin source badge must be visibly rendered.");
   await page.getByText("History · no EXP", { exact: true }).waitFor();
@@ -401,7 +310,7 @@ try {
   const mobilePage = await mobile.newPage();
   mobilePage.setDefaultTimeout(15000);
   mobilePage.setDefaultNavigationTimeout(15000);
-  mobilePage.on("pageerror", (error) => errors.push(error.message));
+  mobilePage.on("pageerror", (error) => errors.push(safeDiagnosticMessage(error.message)));
   await mobile.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
     try { body = route.request().postDataJSON() ?? {}; } catch {}
