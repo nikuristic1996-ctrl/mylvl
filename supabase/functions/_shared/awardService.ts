@@ -116,6 +116,35 @@ export function prepareAward(
   };
 }
 
+/** Parses the strict server-side auto-award gate. Missing, malformed, or disabled configuration fails closed. */
+export function automaticAwardActivationEpoch(enabled: unknown, activatedAt: unknown): number | null {
+  if (enabled !== "true" || typeof activatedAt !== "string"
+    || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(activatedAt)) {
+    return null;
+  }
+  const epoch = Date.parse(activatedAt);
+  return Number.isFinite(epoch) ? epoch : null;
+}
+
+/** Auto-award only current-sync IDs whose activity time is at/after the immutable server activation boundary. */
+export function selectAutomaticGarminAwardCandidates<T extends {
+  provider_activity_id: string;
+  started_at: string;
+  reason: string;
+}>(
+  rows: T[],
+  currentSyncProviderIds: ReadonlySet<string>,
+  activatedAtEpoch: number | null,
+  nowEpoch = Date.now(),
+): T[] {
+  if (activatedAtEpoch === null || !Number.isFinite(activatedAtEpoch)) return [];
+  return rows.filter((row) => {
+    if (!currentSyncProviderIds.has(row.provider_activity_id) || row.reason !== "eligible") return false;
+    const startedAt = Date.parse(row.started_at);
+    return Number.isFinite(startedAt) && startedAt >= activatedAtEpoch && startedAt <= nowEpoch;
+  });
+}
+
 export async function finishAward(
   reservation: ReservedActivity,
   payload: FinalizePayload | null,
