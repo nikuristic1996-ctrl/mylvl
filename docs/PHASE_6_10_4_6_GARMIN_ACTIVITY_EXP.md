@@ -12,7 +12,9 @@ This Draft PR implements Variant B: validated Garmin summaries can be made regul
 - `garmin_activity_award_ledger` is private, RLS-enabled, and has no client table grants. Unique owner/provider activity and request keys persist after clearing a provider summary.
 - Server-only RPCs check the service role and pin an empty search path. The Edge Function first validates the incoming JWT user against the configured owner. Client-submitted user IDs, EXP, metric values, and activity IDs are not trusted.
 - The reservation inserts one activity, award attempt, durable ledger record, and Garmin link. The existing `prepareAward`/shared game engine computes EXP; the existing transactional finalization RPC writes the EXP transaction/progression effects. A pending reservation can be retried idempotently if a later finalization call fails; no second EXP transaction is minted.
-- A user-visible preview is read-only. The award action requires both a server-side `GARMIN_EXP_AWARDS_ENABLED=true` flag and explicit confirmation in the authenticated owner UI. Missing flag means disabled. Sync never invokes award processing.
+- A user-visible preview is read-only. The separate owner-confirmed award action remains gated by `GARMIN_EXP_AWARDS_ENABLED=true`.
+- Automatic sync-time awards are a separate mode gated by `GARMIN_EXP_AUTO_AWARDS_ENABLED=true` (unset/false by default). On the first authorized manual sync while enabled, a service-only RPC records a one-way database activation timestamp with `coalesce(existing, transaction_timestamp())`. Only eligible provider IDs present in that exact sync response and whose activity start is at/after that timestamp are considered. Earlier imported history cannot be swept into the first automatic award pass.
+- The sync first persists imports and releases its lease, then invokes the existing server reserve/prepare/finalize pipeline. It uses the same durable provider-activity ledger, award attempts, duplicate checks, daily limits, registration boundary, game engine and EXP transaction path. Repeated or concurrent actions cannot issue a second award. No client-supplied EXP or IDs control the award.
 - The service-role RPC trusts its server caller; the Edge Function's JWT/owner check is the boundary that prevents a client from choosing another user. No service credential is sent to the browser.
 
 ## Duplicate and display behavior
@@ -26,9 +28,10 @@ This Draft PR implements Variant B: validated Garmin summaries can be made regul
 2. After approval, apply only the new migration.
 3. Merge the PR and verify the exact Vercel commit.
 4. Deploy only `garmin-personal`; verify its version and JWT enforcement.
-5. Run non-destructive status and UI checks.
-6. Only after separate approval, inspect the read-only eligibility preview and separately approve an award action. The action creates eligible activity records/EXP; sync itself remains zero-EXP.
-7. Compare resulting activity/transaction counts before and after. No backfill is automatic.
+5. Run non-destructive status and UI checks with both award flags absent/false.
+6. Keep `GARMIN_EXP_AUTO_AWARDS_ENABLED` unset for the first production rollout. When separately approved later, enable only this server-side flag; the first owner-authorized manual sync records the immutable database activation boundary. No old activity (before that boundary) may receive automatic EXP.
+7. If instead operating in the owner-confirmed introduction mode, `GARMIN_EXP_AWARDS_ENABLED` remains a distinct switch and awards still require the explicit UI confirmation.
+8. Compare resulting activity/transaction counts before and after. No backfill is automatic.
 
 ## Known boundaries
 - Reservation and finalization are two server RPC transactions, not one transaction spanning network calls. The durable pending ledger and idempotent finalizer make recovery safe, but a transient failure may leave an activity visibly pending until retried.
@@ -45,7 +48,9 @@ This Draft PR implements Variant B: validated Garmin summaries can be made regul
 - Once the dispatcher is available on the default branch, open [the Phase 6.10.4.6 isolated CI workflow](https://github.com/nikuristic1996-ctrl/mylvl/actions/workflows/phase-6-10-4-6-ci.yml), choose branch `codex/phase-6-10-4-6-variant-b`, enter the current PR #32 head as `expected_pr_commit`, and set `confirm_isolated_ci=true`. The guard rejects a stale SHA, a different branch, a non-open/non-Draft PR, or any commit that is no longer PR #32's head.
 
 
-## Rollout-Modus A und späterer Betriebsmodus B
-- **A (Einführungsmodus, implementiert):** Die normale Garmin-Synchronisierung speichert/verarbeitet Importdaten, gibt 0 EXP aus und erstellt keine MYLVL-Aktivität. Award-Verarbeitung ist standardmässig per serverseitigem Flag aus. Der getrennte Award-Aufruf benötigt derzeit weiterhin Owner-Bestätigung.
-- **B (späterer automatischer Modus, nicht implementiert):** Nach einer gesonderten Freigabe soll ein autorisierter Garmin-Sync eligible, neu eingegangene Aktivitäten ohne zweite Bestätigung mit der bestehenden Game Engine vergeben können.
-- **Konkreter Sicherheitsblocker für B:** Ein blosses Einschalten des bestehenden Flags und automatisches Verarbeiten aller unbewerteten Importe wäre rückwirkend: ein Sync mit einem historischen Zeitraum kann ältere, bereits gespeicherte Garmin-Einheiten erneut zurückgeben. Die aktuelle Ledger kennt keinen serverseitig festgelegten Zeitpunkt/Import-Batch, ab dem automatische EXP-Vergabe zulässig ist. Vor B braucht es deshalb eine dauerhafte, serverkontrollierte Vergabestart-Grenze oder eine gleichwertige Erfassung der erstmals nach Aktivierung importierten IDs; der Sync darf nur neue Einträge nach dieser Grenze automatisch reservieren. Das muss mit parallelen/retry/import-order Tests abgedeckt sein. Dieses PR aktiviert keine automatische Vergabe und behauptet nicht, dass B bereits fertig ist.
+## Rollout-Modus A und Betriebsmodus B
+- **A (sicherer Einführungsmodus):** Standard bleibt deaktiviert. Ohne serverseitige Flags importiert ein manueller Garmin-Sync nur Verlauf, erstellt keine MYLVL-Aktivitäten und vergibt 0 EXP. `GARMIN_EXP_AWARDS_ENABLED` steuert weiterhin den separaten owner-bestätigten Award-Ablauf.
+- **B (automatischer Modus, im Draft vorbereitet):** Ein autorisierter manueller Garmin-Sync kann bei explizit gesetztem `GARMIN_EXP_AUTO_AWARDS_ENABLED=true` berechtigten Einheiten ohne zweite Bestätigung EXP vergeben. Die Option ist im Code standardmässig aus; PR-Merge/Deployment aktiviert sie nicht.
+- **Rückwirkungsgrenze:** Bei der ersten Sync-Anfrage mit automatischem Modus setzt eine server-only SECURITY DEFINER-RPC einmalig `garmin_sync_state.automatic_exp_awards_activated_at`; der Wert hat keinen Default und kann nicht rückdatiert oder durch Wiederholung verschoben werden. Nur eindeutige Aktivitäts-IDs aus genau dieser Garmin-Antwort mit Startzeit ab der gespeicherten Grenze werden betrachtet. Frühere Importe bleiben history-only.
+- **Idempotenz und Bedingungen:** Die bestehende langlebige Ledger-ID, eindeutiger Provider-Key, Award-Attempts, Owner/Registrierungsprüfung, Duplikat- und Tageslimitprüfung, Plausibilitätsregeln und zentrale Game Engine bleiben verpflichtend. Der automatische Pfad verwendet dieselbe Finalisierungs-RPC; er führt keine separate XP-Berechnung ein.
+- **Sicherheitsgrenze:** Das automatische Flag muss unset/false bleiben im ersten Produktionsrollout. Kein automatischer Sync-Job ist enthalten. Der Aktivierungscode ist vorbereitet, aber erst nach separater Produktionsfreigabe und Deployment nutzbar.
