@@ -11,6 +11,9 @@ type GarminStatus = {
   keyExpiresAt: string | null;
   automaticSync: boolean;
   expAwardsEnabled: boolean;
+  automaticExpAwardsEnabled?: boolean;
+  automaticExpAwardsActivationPending?: boolean;
+  automaticExpAwardsActivatedAt?: string | null;
 };
 type AwardPreview = { activities: Array<{ date: string; type: string; distanceKm: number; durationMinutes: number; estimatedXp: number; reason: string }>; summary: { eligibleCount: number; estimatedXp: number; historyOnly: number; duplicates: number } };
 type ImportedActivity = {
@@ -66,7 +69,7 @@ async function safeSyncError(data: any, invokeError: any): Promise<string> {
     const status = Number.isInteger(safeBody?.diagnostic?.httpStatus)
       && safeBody.diagnostic.httpStatus >= 100 && safeBody.diagnostic.httpStatus <= 599
       ? safeBody.diagnostic.httpStatus : null;
-    const stage = ["token_request", "activity_search", "database", "normalization", "lease"].includes(safeBody?.diagnostic?.stage)
+    const stage = ["token_request", "activity_search", "database", "database_read", "database_save", "normalization", "lease", "sync_finalize", "award_processing"].includes(safeBody?.diagnostic?.stage)
       ? safeBody.diagnostic.stage : null;
     return garminErrorLabel(code) + " (" + code + (stage ? " · " + stage : "") + (status ? " · HTTP " + status : "") + ").";
   }
@@ -243,7 +246,10 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         body: { action: "sync", fromDate: start, untilDate: end },
       });
       if (invokeError || data?.error) throw new Error(await safeSyncError(data, invokeError));
-      setMessage("Processed " + data.processed + " Garmin activity summaries. EXP awarded: 0. Review the separate award preview before any EXP action.");
+      setMessage("Processed " + data.processed + " Garmin activity summaries. EXP awarded: " + Number(data.expAwarded ?? 0) + "."
+        + (data.expStatus === "automatic_since_activation"
+          ? " The server automatically evaluated only eligible activities recorded at or after activation."
+          : " Automatic EXP awarding is disabled; the import added no EXP."));
       onDataChanged?.();
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
@@ -278,7 +284,12 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
           <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || !status?.configured}>
             <RefreshCw size={15} /> {busy ? "Syncing Garmin…" : "Sync Garmin now"}
           </button>
-          <div className="garmin-policy-note"><Shield size={15} /><span>Manual pull only. Automatic sync is off because Garmin's public Personal API rate limit and schedule quota are not specified. Manual sync stores a private review/PEKI copy; only a separate owner-confirmed award action can create MYLVL activities or award EXP.</span></div>
+          <div className="garmin-policy-note"><Shield size={15} /><span>Garmin sync is manual; scheduled sync is off. By default, imports are history-only and award 0 EXP. A separately enabled server-side automatic-award mode uses a one-way activation timestamp, the current sync response, existing eligibility/daily-limit checks, and a permanent idempotency ledger.</span></div>
+          {status?.automaticExpAwardsEnabled && status.automaticExpAwardsActivatedAt
+            ? <p className="garmin-policy-note">Automatic awards are active from {niceDate(status.automaticExpAwardsActivatedAt)}. Earlier activities remain history-only.</p>
+            : status?.automaticExpAwardsActivationPending
+              ? <p className="garmin-policy-note">Automatic awards are configured but not yet activated. The server records its activation boundary on the next authorized manual sync.</p>
+              : null}
           <div className="garmin-award-review">
             <h4>Garmin activity EXP</h4>
             <p>Garmin sync only stores history. Preview is read-only. A separate owner confirmation is required before eligible activities create MYLVL records or award EXP.</p>
