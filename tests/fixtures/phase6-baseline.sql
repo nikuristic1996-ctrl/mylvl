@@ -41,6 +41,7 @@ create table public.activities (
   user_id uuid not null references auth.users(id) on delete cascade,
   activity_type text not null,
   duration integer not null,
+  distance numeric(12,3),
   duration_minutes numeric(10,2) not null default 1,
   activity_date timestamptz not null,
   source text not null default 'manual',
