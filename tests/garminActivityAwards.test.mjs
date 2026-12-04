@@ -134,6 +134,8 @@ test("automatic Garmin awards only select eligible IDs in the current sync after
     { provider_activity_id: "current-future", started_at: "2026-12-05T12:00:00Z", reason: "eligible" },
   ];
   const selected = selectAutomaticGarminAwardCandidates(rows, syncIds, activation, Date.parse("2026-12-04T13:00:00Z"));
-  assert.deepEqual(selected.map((row) => row.provider_activity_id), ["new-after-activation"]);
+  // An awaiting_data ledger row from this exact sync is re-reserved so the
+  // database can re-check updated measurements; an incomplete row remains unawarded.
+  assert.deepEqual(selected.map((row) => row.provider_activity_id), ["new-after-activation", "current-incomplete"]);
   assert.deepEqual(selectAutomaticGarminAwardCandidates(rows, syncIds, null), []);
 });
