@@ -27,7 +27,10 @@ $$;
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text not null default 'Adventurer',
-  timezone text not null default 'UTC'
+  avatar_configuration jsonb not null default '{"hair":"#b7f56a","skin":"#d89b73","outfit":"#a893ff"}'::jsonb,
+  timezone text not null default 'UTC',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 create table public.user_progress (
   user_id uuid primary key references auth.users(id) on delete cascade,
