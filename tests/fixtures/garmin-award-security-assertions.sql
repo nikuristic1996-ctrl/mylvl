@@ -32,6 +32,17 @@ begin
     raise exception 'SECURITY DEFINER owner lacks required activity access';
   end if;
 
+  if not has_table_privilege(
+    (select proowner from pg_proc where oid='public.activate_garmin_auto_awards(uuid)'::regprocedure),
+    'public.garmin_sync_state','UPDATE') then
+    raise exception 'Activation RPC owner lacks Garmin sync state update access';
+  end if;
+  if (select column_default from information_schema.columns
+      where table_schema='public' and table_name='garmin_sync_state'
+        and column_name='automatic_exp_awards_activated_at') is not null then
+    raise exception 'Automatic award activation boundary must default to disabled (NULL)';
+  end if;
+
   foreach v_proc in array array[
     'public.preview_garmin_activity_awards(uuid)'::regprocedure,
     'public.reserve_garmin_activity_award(uuid,text)'::regprocedure,
