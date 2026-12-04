@@ -50,7 +50,7 @@ returns timestamptz
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_activated_at timestamptz;
 begin
@@ -70,8 +70,7 @@ begin
   end if;
   return v_activated_at;
 end;
-$;
-revoke all on function public.activate_garmin_auto_awards(uuid) from public, anon, authenticated, service_role;
+$$;revoke all on function public.activate_garmin_auto_awards(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.activate_garmin_auto_awards(uuid) to service_role;
 
 create or replace function public.preview_garmin_activity_awards(p_user_id uuid)
