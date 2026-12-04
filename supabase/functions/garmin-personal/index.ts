@@ -215,8 +215,15 @@ Deno.serve(async (request: Request) => {
         remaining: Math.max(0, built.internalRows.length-1000),
         note: "The server rechecked imported activity data, account creation time, duplicates, and daily limits. No Garmin API request was made.",
       }, 200, origin);
-    } catch {
-      console.error(`garmin_award_preview_failure stage=${awardPreviewStage}`);
+    } catch (error) {
+      const errorRecord = error && typeof error === "object" ? error as Record<string, unknown> : {};
+      const allowedErrorTypes = new Set(["TypeError", "Error", "PostgrestError", "FunctionsHttpError", "FunctionsFetchError"]);
+      const errorType = error instanceof Error && allowedErrorTypes.has(error.name) ? error.name : "Unknown";
+      const rawCode = typeof errorRecord.code === "string" ? errorRecord.code : "";
+      const safeCode = /^[A-Z0-9]{4,10}$/.test(rawCode) ? rawCode : "unknown";
+      const status = typeof errorRecord.status === "number" && Number.isInteger(errorRecord.status)
+        && errorRecord.status >= 100 && errorRecord.status <= 599 ? String(errorRecord.status) : "unknown";
+      console.error(`garmin_award_preview_failure stage=${awardPreviewStage} error_type=${errorType} db_code=${safeCode} http_status=${status}`);
       return json({ error: "The Garmin EXP preview or award transaction could not be completed safely.", code: "garmin_award_storage_error" }, 503, origin);
     }
   }
