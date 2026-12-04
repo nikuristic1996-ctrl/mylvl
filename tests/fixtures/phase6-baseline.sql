@@ -115,8 +115,6 @@ create policy "activities are readable by their owner" on public.activities
   for select to authenticated using (user_id = (select auth.uid()));
 create policy "activities are deletable by their owner" on public.activities
   for delete to authenticated using (user_id = (select auth.uid()));
-create policy "Award attempts are private to their owner" on public.activity_award_attempts
-  for select to authenticated using (user_id = (select auth.uid()));
 grant usage on schema public, auth to authenticated;
 grant select, delete on public.activities to authenticated;
 grant select on public.profiles, public.activity_award_attempts to authenticated;
