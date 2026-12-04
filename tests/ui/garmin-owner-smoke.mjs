@@ -415,7 +415,25 @@ try {
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
   await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
-  const dimensions = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  const dimensions = await mobilePage.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const offenders = [...document.querySelectorAll("body *")].map((element) => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return {
+        tag: element.tagName.toLowerCase(),
+        id: element.id || null,
+        className: typeof element.className === "string" ? element.className.slice(0, 120) : null,
+        width: Math.round(rect.width),
+        right: Math.round(rect.right),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        display: style.display,
+      };
+    }).filter((item) => item.right > viewport + 2 || item.scrollWidth > item.clientWidth + 2)
+      .sort((a, b) => b.right - a.right || b.scrollWidth - a.scrollWidth).slice(0, 12);
+    return { viewport, content: document.documentElement.scrollWidth, offenders };
+  });
   assert.ok(dimensions.content <= dimensions.viewport + 2, `Mobile page overflow: ${JSON.stringify(dimensions)}`);
   assert.equal(nonStatusActions.length, desktopActionCount, "Mobile Settings load must not invoke diagnostics, sync, preview, or awards.");
   assert.deepEqual(errors, [], "No uncaught browser runtime errors are allowed.");
