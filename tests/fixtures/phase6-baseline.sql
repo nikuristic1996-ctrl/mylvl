@@ -24,6 +24,12 @@ as $$
     else null end
 $$;
 
+-- Legacy Phase 1 routines exist in the pre-Phase-2 catalog and are revoked by the real migration.
+create function public.record_activity(jsonb) returns jsonb language sql as $ select '{}'::jsonb $;
+create function public.calculate_activity_exp(text, integer) returns integer language sql as $ select 0 $;
+create function public.create_profile_for_user() returns trigger language plpgsql as $ begin return new; end $;
+create function public.rls_auto_enable() returns event_trigger language plpgsql as $ begin end $;
+
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text not null default 'Adventurer',
