@@ -51,8 +51,15 @@ const errors = [];
 try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
   const nonStatusActions = [];
+  let serverStatus = null;
   const page = await desktop.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("response", async (response) => {
+    if (!response.url().includes("/functions/v1/garmin-personal")) return;
+    try {
+      if (response.request().postDataJSON()?.action === "status") serverStatus = await response.json();
+    } catch {}
+  });
   await page.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
     try { body = route.request().postDataJSON() ?? {}; } catch {}
@@ -75,6 +82,8 @@ try {
   await card.waitFor({ timeout: 15000 });
   await card.getByText("Setup required", { exact: true }).waitFor();
   await card.getByText("2", { exact: true }).waitFor();
+  assert.equal(serverStatus?.automaticExpAwardsEnabled, false, "Automatic EXP awards must remain disabled when their dedicated server flag is absent.");
+  assert.equal(serverStatus?.automaticExpAwardsActivationPending, false, "An absent automatic-award flag must not create or announce activation.");
   assert.equal(await card.getByRole("button", { name: "Sync Garmin now" }).isDisabled(), true, "Sync stays disabled without a configured key.");
   assert.equal(await page.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0, "Temporary diagnostic UI must be absent.");
   assert.deepEqual(nonStatusActions, [], "Settings load must not invoke a diagnosis, sync, preview, or award.");
