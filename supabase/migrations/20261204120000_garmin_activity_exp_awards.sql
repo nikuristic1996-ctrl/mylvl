@@ -54,7 +54,11 @@ as $$
 declare
   v_activated_at timestamptz;
 begin
-  if coalesce(pg_catalog.current_setting('request.jwt.claim.role', true), '') <> 'service_role'
+  if coalesce(
+    nullif(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
+    (nullif(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
+  ) <> 'service_role'
      or p_user_id is null then
     raise exception 'service role required' using errcode = '42501';
   end if;
@@ -82,7 +86,11 @@ as $$
 declare
   v_result jsonb;
 begin
-  if coalesce(pg_catalog.current_setting('request.jwt.claim.role', true), '') <> 'service_role' or p_user_id is null then
+  if coalesce(
+    nullif(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
+    (nullif(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
+  ) <> 'service_role' or p_user_id is null then
     raise exception 'service role required' using errcode = '42501';
   end if;
 
@@ -227,7 +235,11 @@ declare
   v_max_distance_meters numeric;
   v_pace_seconds_per_unit numeric;
 begin
-  if coalesce(pg_catalog.current_setting('request.jwt.claim.role', true), '') <> 'service_role' or p_user_id is null
+  if coalesce(
+    nullif(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
+    (nullif(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'),
+    ''
+  ) <> 'service_role' or p_user_id is null
      or p_provider_activity_id is null or length(p_provider_activity_id) not between 1 and 128 then
     raise exception 'service role and valid provider activity required' using errcode = '42501';
   end if;
