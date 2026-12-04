@@ -96,6 +96,24 @@ jobs:
             sleep 1
           done
           node tests/ui/garmin-owner-smoke.mjs
+      - name: Report sanitized award-preview database diagnostic
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/garmin-edge.log"
+          if [[ -f "$log" ]]; then
+            # Emit only a static phase and SQLSTATE token from the narrowly scoped
+            # award-preview diagnostic. Never print the Edge log or response payload.
+            match="$(grep -Eo 'garmin_award_preview_failure stage=(rpc db_code=[A-Z0-9]{4,10}|preview_rpc|preview_build)' "$log" | tail -n 1 || true)"
+            if [[ -n "$match" ]]; then
+              echo "Sanitized Garmin award preview diagnostic: $match"
+            else
+              echo "No sanitized award-preview database diagnostic was emitted."
+            fi
+          else
+            echo "Garmin Edge log was not available for sanitized diagnosis."
+          fi
       - name: Stop disposable Supabase
         if: always()
         shell: bash
