@@ -46,3 +46,24 @@ test("workflow consumes but never prints credentials; sync and EXP remain guarde
   assert.ok(handler.includes('Deno.env.get("GARMIN_EXP_AWARDS_ENABLED") === "true"'));
   assert.ok(handler.includes('body.action === "award_pending" && !awardEnabled'));
 });
+
+const dispatcher = readFileSync(".github/workflows/phase-6-10-4-6-ci.yml", "utf8");
+
+test("isolated workflow_dispatch runs Edge verification without opening production deployment", () => {
+  const verifyJob = workflow.split("  deploy-production:")[0];
+  const deployJob = workflow.split("  deploy-production:")[1];
+  assert.ok(verifyJob.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(verifyJob.includes("github.event_name == 'pull_request'"));
+  assert.ok(verifyJob.includes("github.event_name == 'workflow_call'"));
+  assert.ok(deployJob.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(deployJob.includes("github.ref == 'refs/heads/main'"));
+  assert.ok(deployJob.includes("inputs.confirm_production_deployment == true"));
+  assert.ok(deployJob.includes("inputs.expected_main_commit == github.sha"));
+
+  assert.ok(dispatcher.includes("expected_pr_commit"));
+  assert.ok(dispatcher.includes("confirm_isolated_ci"));
+  assert.ok(dispatcher.includes("refs/heads/codex/phase-6-10-4-6-variant-b"));
+  assert.ok(dispatcher.includes("pulls/32"));
+  assert.ok(!dispatcher.includes("secrets: inherit"));
+  assert.ok(!dispatcher.includes("SUPABASE_ACCESS_TOKEN"));
+});
