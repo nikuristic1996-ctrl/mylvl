@@ -51,15 +51,8 @@ const errors = [];
 try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
   const nonStatusActions = [];
-  let serverStatus = null;
   const page = await desktop.newPage();
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("response", async (response) => {
-    if (!response.url().includes("/functions/v1/garmin-personal")) return;
-    try {
-      if (response.request().postDataJSON()?.action === "status") serverStatus = await response.json();
-    } catch {}
-  });
   await page.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
     try { body = route.request().postDataJSON() ?? {}; } catch {}
@@ -77,7 +70,13 @@ try {
     if (!key.includes("auth-token")) return false;
     try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
   }), { timeout: 15000 });
+  const statusResponsePromise = page.waitForResponse((response) => {
+    if (!response.url().includes("/functions/v1/garmin-personal")) return false;
+    try { return response.request().postDataJSON()?.action === "status"; } catch { return false; }
+  });
   await page.goto(`${appUrl}/settings`);
+  const statusResponse = await statusResponsePromise;
+  const serverStatus = await statusResponse.json();
   const card = page.locator(".garmin-card");
   await card.waitFor({ timeout: 15000 });
   await card.getByText("Setup required", { exact: true }).waitFor();
