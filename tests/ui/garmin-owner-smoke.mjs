@@ -78,8 +78,23 @@ try {
   assert.equal(await card.getByRole("button", { name: "Sync Garmin now" }).isDisabled(), true, "Sync stays disabled without a configured key.");
   assert.equal(await page.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0, "Temporary diagnostic UI must be absent.");
   assert.deepEqual(nonStatusActions, [], "Settings load must not invoke a diagnosis, sync, preview, or award.");
+  const previewResponsePromise = page.waitForResponse((response) => {
+    if (!response.url().includes("/functions/v1/garmin-personal")) return false;
+    try { return response.request().postDataJSON()?.action === "preview_awards"; } catch { return false; }
+  });
   await card.getByRole("button", { name: "Preview eligible activities" }).click();
-  await card.getByText(/Eligible: 1 · Estimated EXP: 500 · History only: 1 · Duplicate matches: 0/).waitFor();
+  const previewResponse = await previewResponsePromise;
+  const previewPayload = await previewResponse.json();
+  assert.equal(previewResponse.status(), 200,
+    `Award preview endpoint failed safely (HTTP ${previewResponse.status()}, code ${previewPayload?.code ?? "none"}).`);
+  assert.deepEqual(previewPayload?.summary, {
+    eligibleCount: 1, estimatedXp: 500, historyOnly: 1, duplicates: 0,
+  }, "Synthetic server preview must contain exactly one eligible run and one history-only row.");
+  const renderedPreview = card.locator(".garmin-award-summary");
+  await renderedPreview.waitFor();
+  const renderedPreviewText = (await renderedPreview.textContent() ?? "").replace(/\\s+/g, " ").trim();
+  assert.match(renderedPreviewText, /Eligible: 1 · Estimated EXP: 500 · History only: 1 · Duplicate matches: 0/,
+    "The page must render the same server-calculated preview summary.");
   assert.equal(await card.getByText(/ci-complete-running|ci-partial-history/).count(), 0, "Provider IDs must never appear in the preview.");
   page.on("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "Confirm and process current preview" }).click();
