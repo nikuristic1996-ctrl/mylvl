@@ -42,6 +42,8 @@ create table public.activities (
   activity_type text not null,
   duration integer not null,
   distance numeric(12,3),
+  distance_km numeric(10,3),
+  distance_meters numeric(12,2),
   duration_minutes numeric(10,2) not null default 1,
   activity_date timestamptz not null,
   source text not null default 'manual',
