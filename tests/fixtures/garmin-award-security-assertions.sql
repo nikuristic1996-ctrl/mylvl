@@ -34,7 +34,8 @@ begin
 
   foreach v_proc in array array[
     'public.preview_garmin_activity_awards(uuid)'::regprocedure,
-    'public.reserve_garmin_activity_award(uuid,text)'::regprocedure
+    'public.reserve_garmin_activity_award(uuid,text)'::regprocedure,
+    'public.activate_garmin_auto_awards(uuid)'::regprocedure
   ] loop
     if not (select prosecdef from pg_proc where oid=v_proc) then raise exception 'Garmin award RPC must be SECURITY DEFINER'; end if;
     if not exists(select 1 from pg_proc p, unnest(p.proconfig) cfg where p.oid=v_proc and cfg='search_path=""') then
