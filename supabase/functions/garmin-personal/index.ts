@@ -262,8 +262,9 @@ Deno.serve(async (request: Request) => {
     if (Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true") {
       stage = "database_read";
       const activation = await admin.rpc("activate_garmin_auto_awards", { p_user_id: ownerId });
-      if (activation.error || typeof activation.data !== "string") throw new Error("auto_award_activation_failed");
-      automaticAwardsActivatedAt = activation.data;
+      const activationEpoch = automaticAwardActivationEpoch("true", activation.data);
+      if (activation.error || activationEpoch === null) throw new Error("garmin_storage_error");
+      automaticAwardsActivatedAt = new Date(activationEpoch).toISOString();
     }
     // Garmin's Personal API token endpoint returns the bearer JWT as plain text.
     const tokenResponse = await requestText("https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token", {
@@ -384,8 +385,9 @@ Deno.serve(async (request: Request) => {
     }, 200, origin);
   } catch (e) {
     const candidate = e instanceof Error ? e.message : "";
-    failure = isGarminDiagnosticCode(candidate) || candidate === "garmin_unavailable" || candidate === "garmin_result_limit"
-      ? candidate : "garmin_processing_error";
+    failure = candidate === "garmin_award_storage_error" ? "garmin_storage_error"
+      : isGarminDiagnosticCode(candidate) || candidate === "garmin_unavailable" || candidate === "garmin_result_limit"
+        ? candidate : "garmin_processing_error";
     const safeCode = isGarminDiagnosticCode(failure) ? failure : "garmin_processing_error";
     const diagnostic = safeGarminDiagnostic(safeCode, e instanceof GarminStageError ? e.stage : stage, e instanceof GarminStageError ? e.httpStatus : null);
     console.warn(JSON.stringify(diagnostic));
