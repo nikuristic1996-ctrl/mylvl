@@ -119,7 +119,7 @@ export function prepareAward(
 /** Parses the strict server-side auto-award gate. Missing, malformed, or disabled configuration fails closed. */
 export function automaticAwardActivationEpoch(enabled: unknown, activatedAt: unknown): number | null {
   if (enabled !== "true" || typeof activatedAt !== "string"
-    || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(activatedAt)) {
+    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(activatedAt)) {
     return null;
   }
   const epoch = Date.parse(activatedAt);
