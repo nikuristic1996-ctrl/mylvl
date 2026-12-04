@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
 
 async function fetchWithTimeout(url, options = {}) {
   try {
@@ -29,6 +30,7 @@ const supabaseUrl = process.env.MYLVL_TEST_SUPABASE_URL;
 const anonKey = process.env.MYLVL_TEST_ANON_KEY;
 const adminKey = process.env.MYLVL_TEST_ADMIN_KEY;
 const edgeUrl = process.env.MYLVL_TEST_GARMIN_EDGE_URL;
+const testDbUrl = process.env.MYLVL_TEST_DB_URL;
 const ownerEmail = process.env.GARMIN_TEST_OWNER_EMAIL;
 const ownerPassword = process.env.GARMIN_TEST_OWNER_PASSWORD;
 const ownerId = process.env.GARMIN_TEST_OWNER_ID;
@@ -40,7 +42,7 @@ function isGarminEdgeResponse(responseUrl, targetUrl) {
 }
 const otherEmail = process.env.GARMIN_TEST_OTHER_EMAIL;
 const otherPassword = process.env.GARMIN_TEST_OTHER_PASSWORD;
-for (const [key, value] of Object.entries({ appUrl, supabaseUrl, anonKey, adminKey, edgeUrl, ownerEmail, ownerPassword, ownerId, otherEmail, otherPassword })) {
+for (const [key, value] of Object.entries({ appUrl, supabaseUrl, anonKey, adminKey, edgeUrl, testDbUrl, ownerEmail, ownerPassword, ownerId, otherEmail, otherPassword })) {
   assert.ok(value, `${key} is required by this disposable browser test`);
 }
 
@@ -233,10 +235,14 @@ try {
 
   // Prove the durable ledger survives deleting and re-importing the provider summary.
   const adminHeaders = { apikey: adminKey, authorization: `Bearer ${adminKey}`, "content-type": "application/json" };
-  const removeSummary = await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_imports?user_id=eq.${ownerId}&provider_activity_id=eq.ci-complete-running`, {
-    method: "DELETE", headers: adminHeaders,
-  });
-  assert.ok(removeSummary.ok, "The isolated provider summary should be deletable for the re-import test.");
+  assert.match(ownerId, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    "Only the generated disposable owner UUID may be used for the database-only cleanup.");
+  const removedRows = execFileSync("psql", [
+    testDbUrl,
+    "-v", "ON_ERROR_STOP=1",
+    "-Atc", `delete from public.garmin_activity_imports where user_id='${ownerId}'::uuid and provider_activity_id='ci-complete-running' returning 1`,
+  ], { encoding: "utf8" }).trim();
+  assert.equal(removedRows, "1", "Exactly one disposable provider summary must be removed through the isolated PostgreSQL connection.");
   const leaseResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/claim_garmin_sync`, {
     method: "POST", headers: adminHeaders, body: JSON.stringify({ p_user_id: ownerId }),
   });
