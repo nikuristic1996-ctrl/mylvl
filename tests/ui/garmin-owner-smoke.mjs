@@ -121,10 +121,10 @@ try {
   page.setDefaultNavigationTimeout(15000);
   const activitiesDiagnostics = { consoleErrors: [], runtimeErrors: [], failedSupabaseRequests: [] };
   const safeDiagnosticMessage = (value) => String(value)
-    .replace(/https?:\\/\\/[^\\s"'<>]+/g, "[url]")
-    .replace(/\\beyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{10,}\\b/g, "[token]")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[email]")
-    .replace(/\\b[0-9a-f]{8}-[0-9a-f-]{27,}\\b/gi, "[id]")
+    .replace(/https?:\/\/[^\s"'<>]+/g, "[url]")
+    .replace(/\beyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b/g, "[token]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, "[id]")
     .slice(0, 240);
   page.on("pageerror", (error) => {
     const safe = safeDiagnosticMessage(error.message);
