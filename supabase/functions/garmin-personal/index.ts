@@ -170,9 +170,16 @@ Deno.serve(async (request: Request) => {
     if (body.action === "award_pending" && body.confirmAward !== true) {
       return json({ error: "Explicit owner confirmation is required.", code: "confirmation_required" }, 400, origin);
     }
+    let awardPreviewStage = "preview_rpc";
     try {
       const { data: previewData, error: previewError } = await admin.rpc("preview_garmin_activity_awards", { p_user_id: ownerId });
-      if (previewError) throw new Error("preview_failed");
+      if (previewError) {
+        const dbCode = typeof previewError.code === "string" && /^[A-Z0-9]{4,10}$/.test(previewError.code)
+          ? previewError.code : "unknown";
+        console.error(`garmin_award_preview_failure stage=rpc db_code=${dbCode}`);
+        throw new Error("preview_failed");
+      }
+      awardPreviewStage = "preview_build";
       const rows = Array.isArray(previewData?.activities) ? previewData.activities as GarminAwardPreviewRow[] : [];
       const built = buildAwardPreview(rows);
       if (body.action === "preview_awards") {
@@ -209,6 +216,7 @@ Deno.serve(async (request: Request) => {
         note: "The server rechecked imported activity data, account creation time, duplicates, and daily limits. No Garmin API request was made.",
       }, 200, origin);
     } catch {
+      console.error(`garmin_award_preview_failure stage=${awardPreviewStage}`);
       return json({ error: "The Garmin EXP preview or award transaction could not be completed safely.", code: "garmin_award_storage_error" }, 503, origin);
     }
   }
