@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
+async function fetchWithTimeout(url, options = {}) {
+  try {
+    return await fetchWithTimeout(url, { ...options, signal: AbortSignal.timeout(15000) });
+  } catch (error) {
+    const path = new URL(url).pathname;
+    throw new Error(`HTTP request to ${path} failed: ${error instanceof Error ? error.name : "unknown"}`);
+  }
+}
+
 const appUrl = process.env.MYLVL_TEST_APP_URL;
 const supabaseUrl = process.env.MYLVL_TEST_SUPABASE_URL;
 const anonKey = process.env.MYLVL_TEST_ANON_KEY;
@@ -21,7 +30,7 @@ for (const [key, value] of Object.entries({ appUrl, supabaseUrl, anonKey, adminK
   assert.ok(value, `${key} is required by this disposable browser test`);
 }
 
-const preflight = await fetch(edgeUrl, {
+const preflight = await fetchWithTimeout(edgeUrl, {
   method: "OPTIONS",
   headers: {
     Origin: appUrl,
@@ -31,26 +40,29 @@ const preflight = await fetch(edgeUrl, {
 });
 assert.equal(preflight.status, 204, "Production-shaped localhost CORS preflight must be accepted.");
 assert.equal(preflight.headers.get("access-control-allow-origin"), appUrl, "CORS must echo the exact allowed app origin.");
+console.log("Smoke checkpoint: CORS preflight passed.");
 
-const login = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+const login = await fetchWithTimeout(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
   method: "POST",
   headers: { apikey: anonKey, "content-type": "application/json" },
   body: JSON.stringify({ email: otherEmail, password: otherPassword }),
 });
 assert.equal(login.status, 200, "The second local user must authenticate for owner-isolation testing.");
+console.log("Smoke checkpoint: disposable non-owner authentication passed.");
 const outsider = await login.json();
-const denied = await fetch(edgeUrl, {
+const denied = await fetchWithTimeout(edgeUrl, {
   method: "POST",
   headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${outsider.access_token}`, "content-type": "application/json" },
   body: JSON.stringify({ action: "status" }),
 });
 assert.equal(denied.status, 403, "A different authenticated account must be rejected by the owner-only Edge Function.");
 
-const noAuth = await fetch(edgeUrl, {
+const noAuth = await fetchWithTimeout(edgeUrl, {
   method: "POST", headers: { Origin: appUrl, apikey: anonKey, "content-type": "application/json" },
   body: JSON.stringify({ action: "status" }),
 });
 assert.equal(noAuth.status, 401, "Unauthenticated requests must be rejected.");
+console.log("Smoke checkpoint: unauthenticated request was rejected.");
 
 const browser = await chromium.launch({ headless: true });
 const errors = [];
@@ -58,6 +70,8 @@ try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
   const nonStatusActions = [];
   const page = await desktop.newPage();
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(15000);
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
@@ -92,6 +106,7 @@ try {
   assert.equal(await card.getByRole("button", { name: "Sync Garmin now" }).isDisabled(), true, "Sync stays disabled without a configured key.");
   assert.equal(await page.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0, "Temporary diagnostic UI must be absent.");
   assert.deepEqual(nonStatusActions, [], "Settings load must not invoke a diagnosis, sync, preview, or award.");
+  console.log("Smoke checkpoint: authenticated owner status and settings passed.");
   const previewResponsePromise = page.waitForResponse((response) => {
     if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "preview_awards"; } catch { return false; }
@@ -104,11 +119,13 @@ try {
   assert.deepEqual(previewPayload?.summary, {
     eligibleCount: 1, estimatedXp: 500, historyOnly: 1, duplicates: 0,
   }, "Synthetic server preview must contain exactly one eligible run and one history-only row.");
+  console.log("Smoke checkpoint: server award-preview summary passed.");
   const renderedPreview = card.locator(".garmin-award-summary");
   await renderedPreview.waitFor();
   const renderedPreviewText = (await renderedPreview.textContent() ?? "").replace(/\s+/g, " ").trim();
   assert.match(renderedPreviewText, /Eligible: 1 · Estimated EXP: 500 · History only: 1 · Duplicate matches: 0/,
     "The page must render the same server-calculated preview summary.");
+  console.log("Smoke checkpoint: rendered Award Preview summary passed.");
   assert.equal(await card.getByText(/ci-complete-running|ci-partial-history/).count(), 0, "Provider IDs must never appear in the preview.");
   page.on("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "Confirm and process current preview" }).click();
@@ -121,19 +138,20 @@ try {
     return null;
   });
   assert.ok(ownerToken, "The authenticated browser session must remain present for duplicate testing.");
-  const duplicateAward = await fetch(edgeUrl, {
+  const duplicateAward = await fetchWithTimeout(edgeUrl, {
     method: "POST",
     headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
     body: JSON.stringify({ action: "award_pending", confirmAward: true, xp: 999999, distance_km: 999999, providerActivityId: "client-forged-id" }),
   });
   assert.equal(duplicateAward.status, 200);
   assert.equal((await duplicateAward.json()).expAwarded, 0, "A second award submission must not create additional EXP.");
+  console.log("Smoke checkpoint: duplicate award request was idempotent.");
 
-  const privateLedger = await fetch(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id`, {
+  const privateLedger = await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id`, {
     headers: { apikey: anonKey, authorization: `Bearer ${ownerToken}` },
   });
   assert.ok([401, 403, 404].includes(privateLedger.status), "Authenticated users cannot read the private award ledger directly.");
-  const privateRpc = await fetch(`${supabaseUrl}/rest/v1/rpc/preview_garmin_activity_awards`, {
+  const privateRpc = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/preview_garmin_activity_awards`, {
     method: "POST", headers: { apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
     body: JSON.stringify({ p_user_id: ownerId }),
   });
@@ -141,16 +159,16 @@ try {
 
   // Prove the durable ledger survives deleting and re-importing the provider summary.
   const adminHeaders = { apikey: adminKey, authorization: `Bearer ${adminKey}`, "content-type": "application/json" };
-  const removeSummary = await fetch(`${supabaseUrl}/rest/v1/garmin_activity_imports?user_id=eq.${ownerId}&provider_activity_id=eq.ci-complete-running`, {
+  const removeSummary = await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_imports?user_id=eq.${ownerId}&provider_activity_id=eq.ci-complete-running`, {
     method: "DELETE", headers: adminHeaders,
   });
   assert.ok(removeSummary.ok, "The isolated provider summary should be deletable for the re-import test.");
-  const leaseResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/claim_garmin_sync`, {
+  const leaseResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/claim_garmin_sync`, {
     method: "POST", headers: adminHeaders, body: JSON.stringify({ p_user_id: ownerId }),
   });
   assert.equal(leaseResponse.status, 200);
   const leaseToken = await leaseResponse.json();
-  const reimport = await fetch(`${supabaseUrl}/rest/v1/rpc/upsert_garmin_activity_imports`, {
+  const reimport = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/upsert_garmin_activity_imports`, {
     method: "POST", headers: adminHeaders,
     body: JSON.stringify({ p_user_id: ownerId, p_lock_token: leaseToken, p_rows: [{
       provider_activity_id: "ci-complete-running", activity_type: "running", started_at: new Date(Date.now() - 300000).toISOString(),
@@ -162,17 +180,17 @@ try {
     }] }),
   });
   assert.equal(reimport.status, 200, "A stored Garmin activity can be re-imported through its regular lease.");
-  const finishLease = await fetch(`${supabaseUrl}/rest/v1/rpc/finish_garmin_sync`, {
+  const finishLease = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/finish_garmin_sync`, {
     method: "POST", headers: adminHeaders,
     body: JSON.stringify({ p_user_id: ownerId, p_lock_token: leaseToken, p_success: true, p_error_code: null }),
   });
   assert.equal(finishLease.status, 200);
-  const restoredRowsResponse = await fetch(`${supabaseUrl}/rest/v1/garmin_activity_imports?select=linked_activity_id,exp_award_status&user_id=eq.${ownerId}&provider_activity_id=eq.ci-complete-running`, { headers: adminHeaders });
+  const restoredRowsResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_imports?select=linked_activity_id,exp_award_status&user_id=eq.${ownerId}&provider_activity_id=eq.ci-complete-running`, { headers: adminHeaders });
   const restoredRows = await restoredRowsResponse.json();
   assert.equal(restoredRows.length, 1);
   assert.equal(restoredRows[0].exp_award_status, "awarded", "The permanent ledger restores the prior award state.");
   assert.ok(restoredRows[0].linked_activity_id, "The original MYLVL activity link is restored.");
-  const afterReimport = await fetch(edgeUrl, {
+  const afterReimport = await fetchWithTimeout(edgeUrl, {
     method: "POST",
     headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
     body: JSON.stringify({ action: "award_pending", confirmAward: true }),
@@ -180,14 +198,15 @@ try {
   assert.equal(afterReimport.status, 200);
   assert.equal((await afterReimport.json()).expAwarded, 0, "Re-import after summary deletion cannot award again.");
   const activityFilter = new URLSearchParams({ select: "id", user_id: `eq.${ownerId}`, source_key: "eq.garmin:ci-complete-running" });
-  const activityResponse = await fetch(`${supabaseUrl}/rest/v1/activities?${activityFilter}`, { headers: adminHeaders });
+  const activityResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/activities?${activityFilter}`, { headers: adminHeaders });
   const activityRows = await activityResponse.json();
   assert.equal(activityRows.length, 1, "Re-import cannot create a duplicate MYLVL activity.");
   const txFilter = new URLSearchParams({ select: "id,exp_amount", activity_id: `eq.${activityRows[0].id}` });
-  const txResponse = await fetch(`${supabaseUrl}/rest/v1/experience_transactions?${txFilter}`, { headers: adminHeaders });
+  const txResponse = await fetchWithTimeout(`${supabaseUrl}/rest/v1/experience_transactions?${txFilter}`, { headers: adminHeaders });
   const transactions = await txResponse.json();
   assert.equal(transactions.length, 1, "The provider activity has exactly one EXP transaction.");
   assert.equal(transactions[0].exp_amount, 500, "Only the server-calculated stored activity earns EXP.");
+  console.log("Smoke checkpoint: delete/reimport preserved link and permanent award ledger.");
 
   await page.goto(`${appUrl}/activities`);
   await page.getByText("Garmin", { exact: true }).first().waitFor();
@@ -202,6 +221,8 @@ try {
     hasTouch: true, storageState: await desktop.storageState(),
   });
   const mobilePage = await mobile.newPage();
+  mobilePage.setDefaultTimeout(15000);
+  mobilePage.setDefaultNavigationTimeout(15000);
   mobilePage.on("pageerror", (error) => errors.push(error.message));
   await mobile.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
@@ -228,7 +249,7 @@ try {
 }
 
 async function createMagicLink(url, key, email, redirectTo) {
-  const response = await fetch(`${url}/auth/v1/admin/generate_link`, {
+  const response = await fetchWithTimeout(`${url}/auth/v1/admin/generate_link`, {
     method: "POST",
     headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({ type: "magiclink", email, options: { redirectTo } }),
