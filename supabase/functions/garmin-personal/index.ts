@@ -85,7 +85,8 @@ function buildAwardPreview(rows: GarminAwardPreviewRow[]) {
     },
   };
 }
-\nasync function requestText(url: string, init: RequestInit, stage: GarminSyncStage): Promise<string> {
+
+async function requestText(url: string, init: RequestInit, stage: GarminSyncStage): Promise<string> {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 20_000);
   try {
