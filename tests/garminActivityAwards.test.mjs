@@ -124,7 +124,7 @@ test("automatic Garmin awards fail closed unless the server flag and immutable a
 
 test("automatic Garmin awards only select eligible IDs in the current sync after activation", () => {
   const activation = Date.parse("2026-12-04T12:00:00Z");
-  const syncIds = new Set(["new-after-activation", "new-before-activation"]);
+  const syncIds = new Set(["new-after-activation", "new-before-activation", "current-incomplete"]);
   const rows = [
     { provider_activity_id: "new-after-activation", started_at: "2026-12-04T12:00:00Z", reason: "eligible" },
     { provider_activity_id: "new-before-activation", started_at: "2026-12-04T11:59:59Z", reason: "eligible" },
