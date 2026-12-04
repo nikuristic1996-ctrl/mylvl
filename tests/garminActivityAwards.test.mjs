@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildActivityTimeline } from "../src/activityTimeline.ts";
-import { prepareAward } from "../supabase/functions/_shared/awardService.ts";
+import { automaticAwardActivationEpoch, prepareAward, selectAutomaticGarminAwardCandidates } from "../supabase/functions/_shared/awardService.ts";
 
 const screenshot = {
   id: "activity-screenshot-1", type: "Running", date: "2026-12-02T15:55:00.000Z",
@@ -111,4 +111,29 @@ test("ambiguous Garmin duplicate candidates remain history-only with an explicit
   assert.equal(timeline[0].xp, 0);
   assert.equal(timeline[0].providerDetails.possibleDuplicateCount, 2);
   assert.equal(timeline[0].providerDetails.awardStatus, "duplicate_review");
+});
+
+test("automatic Garmin awards fail closed unless the server flag and immutable activation timestamp are both valid", () => {
+  assert.equal(automaticAwardActivationEpoch(undefined, "2026-12-04T12:00:00Z"), null);
+  assert.equal(automaticAwardActivationEpoch("false", "2026-12-04T12:00:00Z"), null);
+  assert.equal(automaticAwardActivationEpoch("true", undefined), null);
+  assert.equal(automaticAwardActivationEpoch("true", "2026-12-04"), null);
+  assert.equal(automaticAwardActivationEpoch("true", "not-a-date"), null);
+  assert.equal(automaticAwardActivationEpoch("true", "2026-12-04T12:00:00Z"), Date.parse("2026-12-04T12:00:00Z"));
+});
+
+test("automatic Garmin awards only select eligible IDs in the current sync after activation", () => {
+  const activation = Date.parse("2026-12-04T12:00:00Z");
+  const syncIds = new Set(["new-after-activation", "new-before-activation"]);
+  const rows = [
+    { provider_activity_id: "new-after-activation", started_at: "2026-12-04T12:00:00Z", reason: "eligible" },
+    { provider_activity_id: "new-before-activation", started_at: "2026-12-04T11:59:59Z", reason: "eligible" },
+    { provider_activity_id: "history-from-earlier-sync", started_at: "2026-12-04T12:30:00Z", reason: "eligible" },
+    { provider_activity_id: "current-duplicate", started_at: "2026-12-04T12:30:00Z", reason: "duplicate_suppressed" },
+    { provider_activity_id: "current-incomplete", started_at: "2026-12-04T12:30:00Z", reason: "awaiting_data" },
+    { provider_activity_id: "current-future", started_at: "2026-12-05T12:00:00Z", reason: "eligible" },
+  ];
+  const selected = selectAutomaticGarminAwardCandidates(rows, syncIds, activation, Date.parse("2026-12-04T13:00:00Z"));
+  assert.deepEqual(selected.map((row) => row.provider_activity_id), ["new-after-activation"]);
+  assert.deepEqual(selectAutomaticGarminAwardCandidates(rows, syncIds, null), []);
 });
