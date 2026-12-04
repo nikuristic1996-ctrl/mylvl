@@ -139,7 +139,8 @@ export function selectAutomaticGarminAwardCandidates<T extends {
 ): T[] {
   if (activatedAtEpoch === null || !Number.isFinite(activatedAtEpoch)) return [];
   return rows.filter((row) => {
-    if (!currentSyncProviderIds.has(row.provider_activity_id) || row.reason !== "eligible") return false;
+    if (!currentSyncProviderIds.has(row.provider_activity_id)
+      || (row.reason !== "eligible" && row.reason !== "awaiting_data")) return false;
     const startedAt = Date.parse(row.started_at);
     return Number.isFinite(startedAt) && startedAt >= activatedAtEpoch && startedAt <= nowEpoch;
   });
