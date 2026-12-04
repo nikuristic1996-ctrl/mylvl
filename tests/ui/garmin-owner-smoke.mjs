@@ -10,6 +10,20 @@ async function fetchWithTimeout(url, options = {}) {
   }
 }
 
+async function withTimeout(promise, timeoutMs, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs} ms`)), timeoutMs);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const appUrl = process.env.MYLVL_TEST_APP_URL;
 const supabaseUrl = process.env.MYLVL_TEST_SUPABASE_URL;
 const anonKey = process.env.MYLVL_TEST_ANON_KEY;
@@ -107,13 +121,42 @@ try {
   assert.equal(await page.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0, "Temporary diagnostic UI must be absent.");
   assert.deepEqual(nonStatusActions, [], "Settings load must not invoke a diagnosis, sync, preview, or award.");
   console.log("Smoke checkpoint: authenticated owner status and settings passed.");
+  page.on("request", (request) => {
+    if (!isGarminEdgeResponse(request.url(), edgeUrl)) return;
+    try {
+      const action = request.postDataJSON()?.action;
+      if (action === "preview_awards") console.log("Preview trace: browser dispatched preview_awards request.");
+    } catch {}
+  });
+  page.on("requestfailed", (request) => {
+    if (!isGarminEdgeResponse(request.url(), edgeUrl)) return;
+    try {
+      const action = request.postDataJSON()?.action;
+      if (action === "preview_awards") console.log(`Preview trace: preview_awards request failed (${request.failure()?.errorText ?? "unknown"}).`);
+    } catch {}
+  });
+  page.on("response", (response) => {
+    if (!isGarminEdgeResponse(response.url(), edgeUrl)) return;
+    try {
+      if (response.request().postDataJSON()?.action === "preview_awards") {
+        console.log(`Preview trace: preview_awards HTTP response received (${response.status()}).`);
+      }
+    } catch {}
+  });
+
+  const previewButton = card.getByRole("button", { name: "Preview eligible activities" });
+  assert.equal(await previewButton.isDisabled(), false, "Read-only award preview must be available to the authenticated owner.");
+  console.log("Preview trace: preview button is enabled; registering response waiter.");
   const previewResponsePromise = page.waitForResponse((response) => {
     if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "preview_awards"; } catch { return false; }
-  });
-  await card.getByRole("button", { name: "Preview eligible activities" }).click();
+  }, { timeout: 15000 });
+  console.log("Preview trace: clicking preview button.");
+  await previewButton.click({ timeout: 15000 });
+  console.log("Preview trace: click completed; awaiting matching HTTP response.");
   const previewResponse = await previewResponsePromise;
-  const previewPayload = await previewResponse.json();
+  console.log(`Preview trace: response promise resolved (HTTP ${previewResponse.status()}); reading response body.`);
+  const previewPayload = await withTimeout(previewResponse.json(), 15000, "preview_awards response JSON");
   assert.equal(previewResponse.status(), 200,
     `Award preview endpoint failed safely (HTTP ${previewResponse.status()}, code ${previewPayload?.code ?? "none"}).`);
   assert.deepEqual(previewPayload?.summary, {
