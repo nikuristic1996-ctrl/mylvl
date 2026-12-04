@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 
 async function fetchWithTimeout(url, options = {}) {
   try {
-    return await fetchWithTimeout(url, { ...options, signal: AbortSignal.timeout(15000) });
+    return await fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
   } catch (error) {
     const path = new URL(url).pathname;
     throw new Error(`HTTP request to ${path} failed: ${error instanceof Error ? error.name : "unknown"}`);
