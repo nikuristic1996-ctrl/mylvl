@@ -9,6 +9,12 @@ const edgeUrl = process.env.MYLVL_TEST_GARMIN_EDGE_URL;
 const ownerEmail = process.env.GARMIN_TEST_OWNER_EMAIL;
 const ownerPassword = process.env.GARMIN_TEST_OWNER_PASSWORD;
 const ownerId = process.env.GARMIN_TEST_OWNER_ID;
+function isGarminEdgeResponse(responseUrl, targetUrl) {
+  const response = new URL(responseUrl);
+  const target = new URL(targetUrl);
+  return response.pathname.includes("/functions/v1/garmin-personal")
+    || (response.origin === target.origin && response.pathname === target.pathname);
+}
 const otherEmail = process.env.GARMIN_TEST_OTHER_EMAIL;
 const otherPassword = process.env.GARMIN_TEST_OTHER_PASSWORD;
 for (const [key, value] of Object.entries({ appUrl, supabaseUrl, anonKey, adminKey, edgeUrl, ownerEmail, ownerPassword, ownerId, otherEmail, otherPassword })) {
@@ -71,7 +77,7 @@ try {
     try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
   }), { timeout: 15000 });
   const statusResponsePromise = page.waitForResponse((response) => {
-    if (!response.url().includes("/functions/v1/garmin-personal")) return false;
+    if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "status"; } catch { return false; }
   });
   await page.goto(`${appUrl}/settings`);
@@ -87,7 +93,7 @@ try {
   assert.equal(await page.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0, "Temporary diagnostic UI must be absent.");
   assert.deepEqual(nonStatusActions, [], "Settings load must not invoke a diagnosis, sync, preview, or award.");
   const previewResponsePromise = page.waitForResponse((response) => {
-    if (!response.url().includes("/functions/v1/garmin-personal")) return false;
+    if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "preview_awards"; } catch { return false; }
   });
   await card.getByRole("button", { name: "Preview eligible activities" }).click();
