@@ -3,6 +3,8 @@ do $$
 declare
   v_user uuid := '11111111-1111-4111-8111-111111111111';
   v_token uuid;
+  v_activation timestamptz;
+  v_activation_again timestamptz;
   v_rows jsonb;
   v_registered_at timestamptz := '2020-01-01T23:00:00Z';
 begin
@@ -25,6 +27,11 @@ begin
   on conflict (user_id,idempotency_key) do nothing;
   v_token := public.claim_garmin_sync(v_user);
   if v_token is null then raise exception 'Could not acquire isolated Garmin lease'; end if;
+  v_activation := public.activate_garmin_auto_awards(v_user);
+  v_activation_again := public.activate_garmin_auto_awards(v_user);
+  if v_activation is null or v_activation_again is distinct from v_activation then
+    raise exception 'Garmin auto-award activation boundary must be present and immutable';
+  end if;
   v_rows := jsonb_build_array(
     jsonb_build_object(
       'provider_activity_id','ci-garmin-award-parallel','activity_type','running',
