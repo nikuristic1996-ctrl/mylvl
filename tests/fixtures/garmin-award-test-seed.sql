@@ -59,7 +59,7 @@ begin
     jsonb_build_object(
       'provider_activity_id','ci-garmin-after-registration','activity_type','running',
       'started_at',v_registered_at+interval '1 second','duration_seconds',1800,'elapsed_duration_seconds',1810,
-      'moving_duration_seconds',1790,'distance_meters',5000,'data_quality','complete',
+      'moving_duration_seconds',1790,'distance_meters',6300,'data_quality','complete',
       'possible_duplicate_activity_id',null,'possible_duplicate_activity_ids','{}'::uuid[],
       'possible_duplicate_count',0,'updated_at',clock_timestamp()
     ),
