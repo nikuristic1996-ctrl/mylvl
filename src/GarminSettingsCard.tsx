@@ -266,6 +266,14 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
       setError("Sign in to the MYLVL account authorized for Garmin.");
       return;
     }
+    const liveSafetyBlock = getGarminSyncBlockReason({
+      status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: Date.now(),
+      maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
+    });
+    if (liveSafetyBlock || !status?.configured) {
+      setError("Garmin sync is blocked: " + (liveSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+      return;
+    }
     const start = period === "custom" ? fromDate : rangeStart(Number(period));
     const end = period === "custom" ? untilDate : dateValue(new Date());
     setBusy(true); setError(""); setMessage("");
