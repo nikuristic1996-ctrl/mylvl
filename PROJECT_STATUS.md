@@ -1,6 +1,6 @@
 # MYLVL project status
 
-Updated: 2026-12-03
+Updated: 2026-12-05
 
 ## Production checkpoint
 - PR #19 (Phase 6.10.3) was merged and deployed to production at commit `8318177178a2dd7cf53bd567bd5377411c22f823`.
@@ -24,31 +24,32 @@ Updated: 2026-12-03
 
 
 ## Phase 6.10.4 — Garmin Connect Personal API
-- Draft PR [#23](https://github.com/nikuristic1996-ctrl/mylvl/pull/23) is open and unmerged. Use the PR's current head and check results as the authoritative revision. No production migration, Edge Function deployment, secret change, Garmin request, or live sync has occurred.
-- Implementation is limited to the single owner configured server-side. The browser uses the authenticated session; Garmin key and short-lived access token are server-side only. The Personal API path uses the official Activity Search endpoint and remains manual, with automatic sync disabled.
-- Imported summaries remain in private Garmin tables, do not create MYLVL activities, and award zero EXP. Confirmed duplicate linking points only to an existing same-owner activity and does not modify it or its EXP. PEKI has a read-only normalized history adapter; no external AI processing is enabled.
-- Migration adds two Garmin-private tables and restricted server RPCs. It does not modify MYLVL activities, EXP, profiles, seasons, or PEKI state. Production was rechecked read-only after implementation: 1 account, 1 profile, 6 activities, 6 EXP transactions totaling 2,535 EXP, 1 PEKI state, 0 PEKI activity links, 0 seasons, and no Garmin tables/migration.
-- GitHub Actions passed for the PR revision: Phase 6 checks (Node tests, TypeScript/build, Deno, PostgreSQL 17 migration/RLS/effective privilege allowlists, transaction/link/cleanup preservation, and concurrent sync lock), PEKI checks, and the disposable Supabase integration job. The PR's current status checks are authoritative for later documentation-only commits.
-- Vercel Preview is generated for the PR; its current commit deployment status is available in the PR checks. No production deploy occurred.
-- Initial CI exposed incorrect SQL dollar quoting and then an incomplete disposable service-role fixture; both were corrected and the final checks passed. No corresponding production change was needed.
-- Not verified: a real Garmin Personal API key/token exchange, exact Forerunner 165 response fields/units, real account sync, Garmin request limits/pricing, retention/AI-processing terms, or physical-device UX. Public request quota and price remain undocumented in the sources reviewed.
-- Owner action is required only after review/approval: create a Garmin Personal API key and add it to Supabase Edge Function secrets with the owner UUID. Never provide the key in chat, GitHub, Vercel variables, or browser code.
-- Automatic EXP, scheduled sync, external AI, Garmin Business OAuth, and Phase 6.10.5+ remain disabled/out of scope.
+- Garmin Personal API is deployed to the existing production project. The owner-reported successful Edge Function deployment is version 11 from main commit `1ec5b89f7052a7f2e0b7ed210e2cbced577866cf`, with `verify_jwt=true`.
+- The owner performed a manual 30-day sync after the Duration Parser rollout. The UI reported 12 processed summaries and 0 EXP awarded. No scheduled/automatic sync or Garmin-based EXP is enabled by sync.
+- Garmin credentials remain server-side in Supabase. MYLVL still requires manual synchronization; no external AI processing is enabled.
+- A read-only reconciliation of import counts and existing application data after that sync was requested but not completed in the current verified record. Do not infer current production counts from earlier baselines.
+- No production secret values are recorded in project documentation.
+
+## Phase 6.10.4.5 — Garmin duration parser fix (production)
+- The additive migration `20261203220429_garmin_duration_fields` was applied and PR #30 was merged. The Vercel production frontend and Garmin Edge Function version 11 were reported deployed.
+- The owner subsequently performed one manual sync. MYLVL reported 12 summaries processed, zero EXP awarded, and displayed separate timer, elapsed, and moving durations. The owner compared the 12.01 km reference run with Garmin Connect: 4,872-second timer duration and 6:46/km timer-derived pace matched.
+- The temporary duration diagnostics were removed. No automatic sync, Garmin EXP, or production API calls were performed as part of this implementation task.
+- A later read-only production data reconciliation was requested but is not claimed as completed here.
+
+## Phase 6.10.4.6 — Garmin activities and secure EXP (Draft PR)
+- Variant B is prepared on a separate branch. PR #31 remains unchanged.
+- In the currently active production Garmin Edge Function v11, Garmin sync remains history-only and awards 0 EXP; the PR #32 award handlers are not deployed. No production secret or flag was changed. The PR's manual-preview and automatic award paths remain off until separately approved and deployed.
+- Award eligibility uses Garmin's actual `started_at` instant compared with the authenticated account's `auth.users.created_at`; equality is eligible. The owner's configured time zone determines activity-local dates and daily limits. Unknown/missing sport labels are retained as `other`; incomplete, unsupported, pre-registration, future-dated, implausible, or ambiguous duplicate data remain history/review-only.
+- A private durable ledger keyed by owner/provider activity ID survives removal and re-import of Garmin summaries. Secure server RPCs reserve the activity and award attempt; the existing shared game engine calculates EXP and the existing finalization RPC performs the award transaction. No second EXP formula is introduced.
+- Manual/screenshot and Garmin arrival paths share the existing owner/day/activity-type serialization guard and a narrow duplicate matcher. A linked import is represented once in the Activities timeline. Garmin history-only projections are excluded from permanent/seasonal progression, EXP, and ordinary activity counts. PEKI receives the combined timeline but excludes ambiguous duplicate candidates and cannot link a read-only projection as an activity record.
+- Daily diminishing-return totals include pending/awarded attempts and transaction-backed legacy activity awards without an attempt row; attempt-backed rows are counted once.
+- The additive schema migration from PR #32 was applied on 2026-12-05 and recorded by Supabase as version `20261205021012` (`garmin_activity_exp_awards`). Its SQL is unchanged; the Draft PR file and isolated workflow references are aligned to `20261205021012_garmin_activity_exp_awards.sql`. Post-migration read-only checks confirmed 13 imports/IDs, 3 links, 6 MYLVL activities, 6 EXP transactions/2,535 EXP, 1 PEKI plan, an empty award ledger, null activation boundary, and no active season or sync. The migration did not award EXP or alter existing rows.
+- Proposed rollout: additive migration; merge/Vercel; Garmin Edge Function deploy; read-only status smoke; separately approved award preview/backfill action. No backfill is automatic.
 
 
-## Phase 6.10.4 final review — in progress
-- PR #23 remains open, draft, and unmerged. Production has not been changed: no migration, Edge Function deployment, secret update, Garmin request, data import, or EXP change.
-- Final review found a stale-sync race: a boolean lease allowed a late worker to finalize a newer run. The prepared PR correction uses a unique lease-generation UUID for claim, import writes, and finish/release. PostgreSQL 17 fixtures now cover parallel claim, expiration/token rotation, stale write rejection, late finish rejection, and current success/error completion.
-- Cross-source matching previously compared only UTC date strings. The prepared correction widens the owner-scoped activity query by one UTC day on each side and matches same type/distance with either a 15-minute timestamp window or the same configured owner-local date when the existing MYLVL row is a date-only midnight. Suggestions still require manual confirmation and never update the existing activity.
-- The API route and query parameters are corroborated from Garmin's current Personal API material and Garmin-maintained client. No live Personal API key or Forerunner 165 payload is available; those remain explicitly unverified. A new isolated CI workflow is prepared for real local Deno-handler execution, authenticated temporary Supabase users, cross-user denial, CORS preflight, and desktop/mobile Settings rendering without a Garmin key.
-- The full final CI/Vercel Preview results are pending for the new PR head. Do not treat the previous head's green checks as verification of these changes.
-- Garmin imports still create no MYLVL activities and award zero EXP. Future Garmin EXP must use a durable idempotency key that survives deletion of private imported summaries; that future policy is documented but is not implemented in this PR.
-
-
-## Phase 6.10.4.5 — Garmin duration parser fix (draft)
-- Root cause confirmed from the owner-provided sanitized diagnostic: Activity Search returned root `duration`, `elapsedDuration`, and `movingDuration` as positive fractional numbers. The former whole-number-only parser rejected them.
-- The draft normalizes each root field independently to positive integer seconds using nearest-second rounding; unverified nested duration lookalikes are ignored. The additive migration adds a nullable elapsed-duration column and updates the existing idempotent upsert without changing confirmed activity links. The repository migration filename is aligned in this PR to the already-applied production version, `20261203220429_garmin_duration_fields.sql` (ledger version `20261203220429`). No SQL body or production history is changed; do not replay this migration.
-- Repeated imports continue to upsert by (user_id, provider_activity_id); the upsert does not write `linked_activity_id`. Disposable PostgreSQL assertions check one resulting summary, updated duration metrics, and retained link.
-- The temporary duration diagnostic route, status capability fields, UI, feature-flag reference, tests, and documentation are removed. Normal manual sync remains unchanged, creates no MYLVL activities, and awards 0 EXP.
-- No production Garmin request, sync, migration, deployment, secret change, merge, or existing-data change is part of this work. Draft PR/CI results are pending.
-- Average pace can be derived as rounded timer-duration seconds divided by distance in kilometres, when both are present and valid. That gives an internally consistent timer-based pace; it does not assert equivalence to Garmin's distinct moving/elapsed pace display.
+### PR #32 follow-up — CI fixture, browser smoke, and automatic award mode (in progress)
+- The owner-triggered isolated dispatcher run `47244457833` confirmed the PostgreSQL fixture error: `tests/fixtures/phase6-baseline.sql` modeled `auth.users` without the Supabase `created_at` column, while award eligibility correctly reads that field. The disposable fixture now includes `created_at timestamptz not null default now()`; no production schema was changed.
+- The earlier Garmin browser smoke failed waiting for the rendered award preview summary. That run did not record the actual HTTP response, so the endpoint cause was not proven. The test now separately awaits and validates the preview response JSON and the rendered summary, with a safe status/code assertion when the endpoint fails. The exact preview smoke has not yet been rerun on the current PR head.
+- The requested automatic Garmin-award mode is prepared behind a new dedicated server flag, `GARMIN_EXP_AUTO_AWARDS_ENABLED`, which is absent/false by default. A service-only SECURITY DEFINER RPC sets a nullable, immutable first-activation timestamp in `garmin_sync_state`; only activities from the exact current sync response at/after that boundary are candidates. The path releases its sync lease before using the existing reserve/prepare/finalize award pipeline, preserving the durable ledger, game engine, daily caps, duplicate matching, and registration checks.
+- SQL tests cover the null-by-default boundary, server-only RPC privileges, and repeated activation preserving the timestamp. Unit tests cover disabled/invalid configuration, cutoff boundaries, current-sync ID scoping, incomplete-row revalidation, and prior-history exclusion.
+- The automatic mode remains unactivated. The schema-only migration is the sole production change for this phase; no Garmin API call, sync, EXP award, secret/flag change, merge, Vercel production deploy, or Edge Function deployment occurred. Verify all CI and Preview results on the final PR head before any merge.

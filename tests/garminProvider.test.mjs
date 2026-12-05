@@ -25,8 +25,11 @@ test("normalizes documented Garmin summary fields without inventing absent metri
   assert.equal(item?.dataQuality, "complete");
 });
 
-test("rejects unknown or malformed activity identities and preserves missing values", () => {
-  assert.equal(normalizeGarminActivity({ activityId: 1, activityType: "unknown", startTimeGMT: "2026-01-01T00:00:00Z" }), null);
+test("preserves unknown sports as history-only and rejects malformed identities", () => {
+  const unknown = normalizeGarminActivity({ activityId: 1, activityType: "unknown", startTimeGMT: "2026-01-01T00:00:00Z" });
+  assert.equal(unknown?.activityType, "other", "Unknown sports remain available for history review and are not award-eligible.");
+  const missingType = normalizeGarminActivity({ activityId: 3, startTimeGMT: "2026-01-01T00:00:00Z" });
+  assert.equal(missingType?.activityType, "other", "A missing sport label must not silently discard an otherwise identifiable activity.");
   assert.equal(normalizeGarminActivity({ activityId: 1, activityType: "running", startTimeGMT: "not-a-date" }), null);
   const partial = normalizeGarminActivity({ activityId: "2", activityType: "running", startTimeGMT: "2026-01-01T00:00:00Z" });
   assert.equal(partial?.distanceMeters, null);
