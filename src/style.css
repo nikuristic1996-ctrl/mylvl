@@ -3228,3 +3228,17 @@ a {
   .activity-details-grid { grid-template-columns: 1fr 1fr; }
   .garmin-award-preview-list > div { flex-direction: column; }
 }
+
+.garmin-exp-safety { display:grid; gap:10px; margin:16px 0; padding:12px; border:1px solid var(--line, #2b2d38); border-radius:12px; background:rgba(255,255,255,.02); }
+.garmin-exp-safety.is-blocked { border-color:rgba(255,170,85,.55); }
+.garmin-exp-safety.is-clear { border-color:rgba(183,245,106,.35); }
+.garmin-exp-safety-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.garmin-status-refresh { padding:7px 10px; border:1px solid var(--line, #2b2d38); border-radius:9px; background:transparent; color:inherit; }
+.garmin-exp-safety-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.garmin-exp-safety-grid > div { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.garmin-exp-safety-grid small, .garmin-exp-safety-check { color:var(--muted, #9ca3b5); }
+.garmin-exp-safety-grid strong { overflow-wrap:anywhere; }
+.garmin-exp-safety-check, .garmin-exp-safety-block, .garmin-exp-safety-clear { margin:0; font-size:.85rem; line-height:1.4; }
+.garmin-exp-safety-block { color:#ffc277; }
+.garmin-exp-safety-clear { color:#b7f56a; }
+.garmin-status-refresh:disabled { opacity:.6; }
