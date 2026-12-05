@@ -10,7 +10,7 @@ on:
       - "supabase/**"
       - "tests/garminProvider.test.mjs"
       - "tests/fixtures/garmin-*.sql"
-      - "supabase/migrations/20261204120000_garmin_activity_exp_awards.sql"
+      - "supabase/migrations/20261205021012_garmin_activity_exp_awards.sql"
       - "tests/ui/garmin-*.mjs"
       - "package.json"
       - "package-lock.json"
@@ -52,7 +52,7 @@ jobs:
           psql "$db_url" -v ON_ERROR_STOP=1 -c 'create function public.rls_auto_enable() returns event_trigger language plpgsql as $fixture$ begin end; $fixture$'
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/schema.sql -f supabase/migrations/20261113011810_phase_2_secure_progression.sql -f supabase/migrations/20261114090000_season_lifecycle_rewards_dashboard.sql -f supabase/migrations/20261113150000_screenshot_duplicate_guard.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-test-setup.sql
-          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql -f supabase/migrations/20261203220429_garmin_duration_fields.sql -f supabase/migrations/20261204120000_garmin_activity_exp_awards.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql -f supabase/migrations/20261203220429_garmin_duration_fields.sql -f supabase/migrations/20261205021012_garmin_activity_exp_awards.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
           eval "$(supabase status --workdir "$stack" -o env)"
           {
