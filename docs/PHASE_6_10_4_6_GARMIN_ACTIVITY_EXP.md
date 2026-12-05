@@ -1,7 +1,7 @@
 # Phase 6.10.4.6 — Garmin activities and secure EXP
 
 ## Scope
-This Draft PR implements Variant B: validated Garmin summaries can be made regular MYLVL activities and awarded EXP through an explicit owner-confirmed action. A normal Garmin sync remains read-only with respect to MYLVL activities and EXP. No production migration, deployment, Garmin request, or sync is included.
+This Draft PR implements Variant B: validated Garmin summaries can be made regular MYLVL activities and awarded EXP through an explicit owner-confirmed action. A normal Garmin sync remains read-only with respect to MYLVL activities and EXP. The additive schema migration has been applied to production as Supabase version `20261205021012` (`garmin_activity_exp_awards`); the SQL content is unchanged. PR #32 remains Draft and unmerged, and neither the frontend nor Edge Function has been deployed from it. No Garmin request or sync was made for the migration.
 
 ## Eligibility and history
 - The server compares the activity's actual `started_at` instant to the account's `auth.users.created_at`. The exact registration instant is eligible; earlier activities are pre-registration history.
@@ -24,14 +24,13 @@ This Draft PR implements Variant B: validated Garmin summaries can be made regul
 - PEKI receives the combined timeline as historical training context. Synthetic Garmin projections cannot be saved as database links; ambiguous duplicate candidates are excluded from its run measurements.
 
 ## Rollout and verification
-1. Review the additive migration against current production schema and migration history. Do not replay historical migrations.
-2. After approval, apply only the new migration.
-3. Merge the PR and verify the exact Vercel commit.
-4. Deploy only `garmin-personal`; verify its version and JWT enforcement.
-5. Run non-destructive status and UI checks with both award flags absent/false.
-6. Keep `GARMIN_EXP_AUTO_AWARDS_ENABLED` unset for the first production rollout. When separately approved later, enable only this server-side flag; the first owner-authorized manual sync records the immutable database activation boundary. No old activity (before that boundary) may receive automatic EXP.
-7. If instead operating in the owner-confirmed introduction mode, `GARMIN_EXP_AWARDS_ENABLED` remains a distinct switch and awards still require the explicit UI confirmation.
-8. Compare resulting activity/transaction counts before and after. No backfill is automatic.
+1. The additive migration is already applied and recorded as Supabase version `20261205021012`; verify this ledger entry and never replay it or earlier migrations.
+2. After separate approval, merge the PR and verify the exact Vercel commit.
+3. After separate approval, deploy only `garmin-personal`; verify its version and JWT enforcement.
+4. Run non-destructive status and UI checks. Keep both award modes inactive; no production secret/flag state was changed in this rollout.
+5. Keep `GARMIN_EXP_AUTO_AWARDS_ENABLED` unset/false for the first code deployment. If separately approved later, the first owner-authorized sync records the immutable activation boundary. No prior activity can receive automatic EXP.
+6. The owner-confirmed award path remains a separate mode requiring a distinct flag and explicit UI confirmation.
+7. Compare activity and transaction counts before and after later deployments. No backfill is automatic.
 
 ## Known boundaries
 - Reservation and finalization are two server RPC transactions, not one transaction spanning network calls. The durable pending ledger and idempotent finalizer make recovery safe, but a transient failure may leave an activity visibly pending until retried.

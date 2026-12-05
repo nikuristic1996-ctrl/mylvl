@@ -1,6 +1,6 @@
 # MYLVL project status
 
-Updated: 2026-12-04
+Updated: 2026-12-05
 
 ## Production checkpoint
 - PR #19 (Phase 6.10.3) was merged and deployed to production at commit `8318177178a2dd7cf53bd567bd5377411c22f823`.
@@ -38,12 +38,12 @@ Updated: 2026-12-04
 
 ## Phase 6.10.4.6 — Garmin activities and secure EXP (Draft PR)
 - Variant B is prepared on a separate branch. PR #31 remains unchanged.
-- Manual Garmin sync remains history-only and awards 0 EXP. A separate preview and explicitly confirmed, server-side award action is feature-gated; `GARMIN_EXP_AWARDS_ENABLED` is false unless explicitly set to `true`. No production flag was changed.
+- In the currently active production Garmin Edge Function v11, Garmin sync remains history-only and awards 0 EXP; the PR #32 award handlers are not deployed. No production secret or flag was changed. The PR's manual-preview and automatic award paths remain off until separately approved and deployed.
 - Award eligibility uses Garmin's actual `started_at` instant compared with the authenticated account's `auth.users.created_at`; equality is eligible. The owner's configured time zone determines activity-local dates and daily limits. Unknown/missing sport labels are retained as `other`; incomplete, unsupported, pre-registration, future-dated, implausible, or ambiguous duplicate data remain history/review-only.
 - A private durable ledger keyed by owner/provider activity ID survives removal and re-import of Garmin summaries. Secure server RPCs reserve the activity and award attempt; the existing shared game engine calculates EXP and the existing finalization RPC performs the award transaction. No second EXP formula is introduced.
 - Manual/screenshot and Garmin arrival paths share the existing owner/day/activity-type serialization guard and a narrow duplicate matcher. A linked import is represented once in the Activities timeline. Garmin history-only projections are excluded from permanent/seasonal progression, EXP, and ordinary activity counts. PEKI receives the combined timeline but excludes ambiguous duplicate candidates and cannot link a read-only projection as an activity record.
 - Daily diminishing-return totals include pending/awarded attempts and transaction-backed legacy activity awards without an attempt row; attempt-backed rows are counted once.
-- The migration and UI are prepared only in the Draft PR. No production schema/data, Garmin API, sync, EXP, secret, or deployment was touched. CI and Preview results must be checked against the final PR head before merge.
+- The additive schema migration from PR #32 was applied on 2026-12-05 and recorded by Supabase as version `20261205021012` (`garmin_activity_exp_awards`). Its SQL is unchanged; the Draft PR file and isolated workflow references are aligned to `20261205021012_garmin_activity_exp_awards.sql`. Post-migration read-only checks confirmed 13 imports/IDs, 3 links, 6 MYLVL activities, 6 EXP transactions/2,535 EXP, 1 PEKI plan, an empty award ledger, null activation boundary, and no active season or sync. The migration did not award EXP or alter existing rows.
 - Proposed rollout: additive migration; merge/Vercel; Garmin Edge Function deploy; read-only status smoke; separately approved award preview/backfill action. No backfill is automatic.
 
 
@@ -52,4 +52,4 @@ Updated: 2026-12-04
 - The earlier Garmin browser smoke failed waiting for the rendered award preview summary. That run did not record the actual HTTP response, so the endpoint cause was not proven. The test now separately awaits and validates the preview response JSON and the rendered summary, with a safe status/code assertion when the endpoint fails. The exact preview smoke has not yet been rerun on the current PR head.
 - The requested automatic Garmin-award mode is prepared behind a new dedicated server flag, `GARMIN_EXP_AUTO_AWARDS_ENABLED`, which is absent/false by default. A service-only SECURITY DEFINER RPC sets a nullable, immutable first-activation timestamp in `garmin_sync_state`; only activities from the exact current sync response at/after that boundary are candidates. The path releases its sync lease before using the existing reserve/prepare/finalize award pipeline, preserving the durable ledger, game engine, daily caps, duplicate matching, and registration checks.
 - SQL tests cover the null-by-default boundary, server-only RPC privileges, and repeated activation preserving the timestamp. Unit tests cover disabled/invalid configuration, cutoff boundaries, current-sync ID scoping, incomplete-row revalidation, and prior-history exclusion.
-- The automatic mode remains unactivated; no production migration, secret, sync, API call, EXP, merge, or deployment was performed. All new checks remain pending until the current head is run through the four-workflow dispatcher.
+- The automatic mode remains unactivated. The schema-only migration is the sole production change for this phase; no Garmin API call, sync, EXP award, secret/flag change, merge, Vercel production deploy, or Edge Function deployment occurred. Verify all CI and Preview results on the final PR head before any merge.

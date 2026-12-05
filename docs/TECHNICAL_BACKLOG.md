@@ -10,6 +10,7 @@ The production migration ledger has historically recorded Garmin migrations unde
 | Garmin sync diagnostics | `20261201215051_garmin_sync_diagnostics.sql` | `20261201223527` |
 | Garmin activity matching RPC | `20261202193000_garmin_activity_match_rpc.sql` | `20261202204958` |
 | Garmin duration fields | `20261203220429_garmin_duration_fields.sql` | `20261203220429` (aligned by this PR to the already-applied production version) |
+| Garmin activity awards | `20261205021012_garmin_activity_exp_awards.sql` | `20261205021012` (applied under `garmin_activity_exp_awards`; SQL unchanged) |
 
 Future work should reconcile repository migration identity against the live ledger before applying anything. Never rerun historical SQL to repair timestamp bookkeeping. Any broader history normalization requires its own review and must preserve production ledger records.
 
