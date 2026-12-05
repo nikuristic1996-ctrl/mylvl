@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
 import { supabase } from "./supabase";
+import { getGarminSyncBlockReason, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
 
 type GarminStatus = {
   configured: boolean;
@@ -11,9 +12,9 @@ type GarminStatus = {
   keyExpiresAt: string | null;
   automaticSync: boolean;
   expAwardsEnabled: boolean;
-  automaticExpAwardsEnabled?: boolean;
-  automaticExpAwardsActivationPending?: boolean;
-  automaticExpAwardsActivatedAt?: string | null;
+  automaticExpAwardsEnabled: boolean;
+  automaticExpAwardsActivationPending: boolean;
+  automaticExpAwardsActivatedAt: string | null;
 };
 type AwardPreview = { activities: Array<{ date: string; type: string; distanceKm: number; durationMinutes: number; estimatedXp: number; reason: string }>; summary: { eligibleCount: number; estimatedXp: number; historyOnly: number; duplicates: number } };
 type ImportedActivity = {
@@ -92,6 +93,9 @@ function niceDate(value: string | null) {
 
 export function GarminSettingsCard({ session, onDataChanged }: { session: Session | null; onDataChanged?: () => void }) {
   const [status, setStatus] = useState<GarminStatus | null>(null);
+  const [statusCheckedAt, setStatusCheckedAt] = useState<number | null>(null);
+  const [statusRefreshing, setStatusRefreshing] = useState(false);
+  const [clockNow, setClockNow] = useState(() => Date.now());
   const [activities, setActivities] = useState<ImportedActivity[]>([]);
   const [awardPreview, setAwardPreview] = useState<AwardPreview | null>(null);
   const [candidateActivities, setCandidateActivities] = useState<Record<string, ActivityCandidate>>({});
@@ -110,31 +114,43 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
     // Invalidate prior-session work synchronously through the ref above; clear its visible state.
     statusRequestIdRef.current += 1;
     setStatus(null);
+    setStatusCheckedAt(null);
+    setStatusRefreshing(false);
     setActivities([]);
     setCandidateActivities({});
   }, [currentUserId]);
 
   const refresh = useCallback(async (): Promise<void> => {
-    if (!session || !supabase) return;
+    if (!session || !supabase) {
+      setStatus(null); setStatusCheckedAt(null); setStatusRefreshing(false);
+      return;
+    }
     const userId = session.user.id;
     const requestId = ++statusRequestIdRef.current;
     const stillCurrent = () => requestId === statusRequestIdRef.current && userId === currentUserIdRef.current;
+    setStatusRefreshing(true);
     setError("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "status" } });
       if (!stillCurrent()) return;
       if (invokeError) {
-        setStatus(null); setActivities([]);
+        setStatus(null); setStatusCheckedAt(null); setActivities([]);
         setError("Garmin status is not available yet. The server setup or migration may still be pending.");
         return;
       }
       if (!data || typeof data !== "object" || data.error) {
-        setStatus(null); setActivities([]);
+        setStatus(null); setStatusCheckedAt(null); setActivities([]);
         setError(typeof data?.error === "string" ? data.error : "Garmin status response is invalid.");
+        return;
+      }
+      if (!isGarminExpSafetyStatus(data)) {
+        setStatus(null); setStatusCheckedAt(null); setActivities([]);
+        setError("Garmin safety status is incomplete or invalid. Sync is blocked.");
         return;
       }
       const loadedStatus = data as GarminStatus;
       setStatus(loadedStatus);
+      setStatusCheckedAt(Date.now());
 
       const { data: rows, error: rowError } = await supabase.from("garmin_activity_imports")
         .select("provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,data_quality,possible_duplicate_activity_id,possible_duplicate_activity_ids,possible_duplicate_count,linked_activity_id,exp_award_status,exp_award_reason")
@@ -161,14 +177,26 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
     } catch {
       if (stillCurrent()) {
         setStatus(null);
+        setStatusCheckedAt(null);
         setActivities([]);
         setError("Garmin status refresh failed.");
       }
       return;
+    } finally {
+      if (stillCurrent()) setStatusRefreshing(false);
     }
   }, [session]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 10_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const syncSafetyBlock = getGarminSyncBlockReason({
+    status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: clockNow,
+    maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
+  });
 
   const linkMatch = async (item: ImportedActivity, activityId: string) => {
     if (!supabase) return;
@@ -271,6 +299,27 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
             <div><small>Imported summaries</small><strong>{status?.importedActivityCount ?? "—"}</strong></div>
             <div><small>Personal key expiry</small><strong>{status?.keyExpiresAt ? niceDate(status.keyExpiresAt) : "Not configured"}</strong></div>
           </div>
+          <div className={`garmin-exp-safety${syncSafetyBlock ? " is-blocked" : " is-clear"}`} aria-labelledby="garmin-exp-safety-heading">
+            <div className="garmin-exp-safety-heading">
+              <strong id="garmin-exp-safety-heading">EXP safety status</strong>
+              <button className="garmin-status-refresh" type="button" onClick={() => void refresh()} disabled={busy || statusRefreshing}>
+                {statusRefreshing ? "Checking…" : "Refresh status"}
+              </button>
+            </div>
+            <div className="garmin-exp-safety-grid">
+              <div><small>Manual EXP</small><strong>{status ? (status.expAwardsEnabled ? "Enabled" : "Disabled") : "Unavailable"}</strong></div>
+              <div><small>Automatic EXP</small><strong>{status ? (status.automaticExpAwardsEnabled ? "Enabled" : "Disabled") : "Unavailable"}</strong></div>
+              <div><small>Activation pending</small><strong>{status ? (status.automaticExpAwardsActivationPending ? "Yes" : "No") : "Unavailable"}</strong></div>
+              <div><small>Activated since</small><strong>{status ? (status.automaticExpAwardsActivatedAt ? niceDate(status.automaticExpAwardsActivatedAt) : "Not activated") : "Unavailable"}</strong></div>
+            </div>
+            <p className="garmin-exp-safety-check" role="status">
+              {statusRefreshing ? "Refreshing server status…" : statusCheckedAt === null
+                ? "Last successful status check: Never"
+                : "Last successful status check: " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(statusCheckedAt))}
+            </p>
+            {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">Sync blocked: {syncSafetyBlock}</p>}
+            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear">Both EXP modes are off; no activation is pending.</p>}
+          </div>
           <label className="garmin-period-label" htmlFor="garmin-period">History period</label>
           <select id="garmin-period" value={period} onChange={(event) => setPeriod(event.target.value)}>
             <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
@@ -281,7 +330,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
             <label>From <input type="date" value={fromDate} max={untilDate} onChange={(e) => setFromDate(e.target.value)} /></label>
             <label>Until <input type="date" value={untilDate} max={dateValue(new Date())} onChange={(e) => setUntilDate(e.target.value)} /></label>
           </div>}
-          <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || !status?.configured}>
+          <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || statusRefreshing || Boolean(syncSafetyBlock) || !status?.configured}>
             <RefreshCw size={15} /> {busy ? "Syncing Garmin…" : "Sync Garmin now"}
           </button>
           <div className="garmin-policy-note"><Shield size={15} /><span>Garmin sync is manual; scheduled sync is off. By default, imports are history-only and award 0 EXP. A separately enabled server-side automatic-award mode uses a one-way activation timestamp, the current sync response, existing eligibility/daily-limit checks, and a permanent idempotency ledger.</span></div>
