@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
 import { supabase } from "./supabase";
-import { t } from "./i18n";
-import { t } from "./i18n";
+import { t, formatLocaleDate, formatLocaleNumber, type TranslationKey } from "./i18n";
 import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
 
 type GarminStatus = {
@@ -89,8 +88,8 @@ function formatSeconds(value: number | null) {
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 function niceDate(value: string | null) {
-  if (!value) return "Never";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  if (!value) return t("Never");
+  return formatLocaleDate(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function GarminSettingsCard({ session, onDataChanged }: { session: Session | null; onDataChanged?: () => void }) {
@@ -364,7 +363,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
     <section className="panel settings-card garmin-card" aria-labelledby="garmin-heading">
       <div className="settings-card-icon blue-icon"><Activity size={18} /></div>
       <h3 id="garmin-heading">{t("Garmin Connect · Personal API")}</h3>
-      <p>Private connection for the owner of this MYLVL account. The personal key stays in Supabase server secrets; it is never entered in this page.</p>
+      <p>{t("Private connection for the owner of this MYLVL account. The personal key stays in Supabase server secrets; it is never entered in this page.")}</p>
       {!session ? (
         <div className="setting-status"><span /> {t("Sign in to manage your Garmin connection.")}</div>
       ) : (
@@ -391,7 +390,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
             <p className="garmin-exp-safety-check" role="status">
               {statusRefreshing ? "Refreshing server status…" : statusCheckedAt === null
                 ? "Last successful status check: Never"
-                : "Last successful status check: " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(statusCheckedAt))}
+                : t("Last successful status check: {date}").replace("{date}", formatLocaleDate(statusCheckedAt, { dateStyle: "medium", timeStyle: "short" }))}
             </p>
             {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">Sync blocked: {syncSafetyBlock}</p>}
             {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear" data-testid="garmin-sync-exp-mode">Server status is valid and fresh. Sync effect: {syncExpMode?.replaceAll("_", " ")}.</p>}
@@ -422,7 +421,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
               </p>
               <div className="garmin-award-preview-list">
                 {awardPreview.activities.map((item, index) => <div key={item.date + item.type + index}>
-                  <span>{item.date} · {item.type} · {item.distanceKm.toFixed(2)} km · {item.durationMinutes.toFixed(1)} min</span>
+                  <span>{formatLocaleDate(item.date)} · {t(item.type as TranslationKey)} · {formatLocaleNumber(item.distanceKm, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km · {formatLocaleNumber(item.durationMinutes, { maximumFractionDigits: 1 })} min</span>
                   <b>{item.estimatedXp} EXP</b>
                 </div>)}
               </div>
@@ -445,8 +444,8 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
             {!activities.length ? <p>{t("No Garmin summaries imported yet.")}</p> : activities.map((a) => (
               <div className="garmin-import-row" key={a.provider_activity_id}>
                 <span>{a.activity_type} · {niceDate(a.started_at)}</span>
-                <span>{a.distance_meters == null ? "Distance unavailable" : (a.distance_meters / 1000).toFixed(2) + " km"} · {a.data_quality}</span>
-                <small>Timer {formatSeconds(a.duration_seconds)} · elapsed {formatSeconds(a.elapsed_duration_seconds)} · moving {formatSeconds(a.moving_duration_seconds)}</small>
+                <span>{a.distance_meters == null ? t("Distance unavailable") : formatLocaleNumber(a.distance_meters / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " km"} · {t(a.data_quality as TranslationKey)}</span>
+                <small>{t("Timer")} {formatSeconds(a.duration_seconds)} · {t("Elapsed")} {formatSeconds(a.elapsed_duration_seconds)} · {t("Moving")} {formatSeconds(a.moving_duration_seconds)}</small>
                 {a.linked_activity_id ? <small>{t("Linked to existing MYLVL activity · no EXP added")}</small>
                   : (a.possible_duplicate_activity_ids ?? (a.possible_duplicate_activity_id ? [a.possible_duplicate_activity_id] : [])).length > 0 ? (
                     <div className="garmin-candidate-list"><small>{a.possible_duplicate_count > 1 ? "Review and choose the matching existing activity:" : "Possible duplicate — confirm before linking:"}</small>
@@ -455,10 +454,10 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
                         const label = candidate
                           ? candidate.activity_type + " · " + candidate.activity_date + (candidate.distance_km == null ? "" : " · " + candidate.distance_km + " km")
                           : "Existing activity";
-                        return <button key={id} className="secondary-button" type="button" disabled={busy} onClick={() => void linkMatch(a, id)}>Link to {label}</button>;
+                        return <button key={id} className="secondary-button" type="button" disabled={busy} onClick={() => void linkMatch(a, id)}>{t("Link to {label}").replace("{label}", label)}</button>;
                       })}
                     </div>
-                  ) : a.possible_duplicate_count > 0 ? <small>Possible matches are unavailable for review; left unlinked.</small> : null}
+                  ) : a.possible_duplicate_count > 0 ? <small>{t("Possible matches are unavailable for review; left unlinked.")}</small> : null}
               </div>
             ))}
           </div>
