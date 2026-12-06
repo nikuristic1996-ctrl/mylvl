@@ -1,34 +1,23 @@
-# mylvl — Real-Life RPG
+# MYLVL – Fitness RPG
 
-A mobile-first fitness PWA where real-world movement earns experience and helps your avatar level up.
+MYLVL ist eine mobile-first Fitness-PWA, in der bestätigte Aktivitäten in sichere EXP-Progression und langfristig in eine personalisierte Laufcoach-Erfahrung einfliessen.
 
-## Run locally
+## Aktueller Funktionsumfang
 
-```bash
-npm install
-npm run dev
-```
+- Supabase-Anmeldung und benutzerspezifische Cloud-Daten mit RLS.
+- Permanenter EXP-/Level-Fortschritt und vorbereitetes Season-/Reward-System.
+- Gemeinsame Aktivitätshistorie mit Screenshot-, Kamera-, manuellen und Garmin-Herkünften.
+- Browser-Screenshot-OCR mit Deutsch/Englisch, editierbarer Prüfung und ausdrücklicher Bestätigung.
+- Lokale Kamera-Schätzung für Push-ups, Squats, Sit-ups und Plank sowie Push-up-Nose-Counter.
+- Owner-only manuelle Garmin Personal API-Integration; der Tokenabruf ist derzeit blockiert.
+- Deterministischer PEKI-Laufplaner mit gespeicherten Plänen und Workout-Verknüpfungen.
 
-For a production build, run `npm run build`.
+Die vollständige, versionierte Projektquelle mit Produktionsstatus, tatsächlichen Regeln, Roadmap und offenen Abnahmekriterien ist [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md). Der kompakte Live-Checkpoint steht in [PROJECT_STATUS.md](PROJECT_STATUS.md); Aufgaben stehen in [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md).
 
-## Prototype features
+## Entwicklungsnotizen
 
-- Responsive dashboard with level progression, weekly consistency, activity history and streak overview.
-- Avatar appearance customization and activity statistics.
-- Manual activity logging with configurable, centralized XP rules.
-- Screenshot upload, analysis preview, editable metrics and explicit confirmation before earning XP. Without an analysis endpoint, the UI uses clearly reviewable demo values.
-- Duplicate screenshot import protection.
-- Local browser persistence for the prototype.
-- PWA manifest and offline shell caching.
-- Supabase email magic-link sign-in, cloud activity and avatar storage when configured, plus the secure database schema in `supabase/schema.sql`.
-- Provider connection states are placeholders. Apple Health, Health Connect, Garmin and Strava are not connected.
+Frontend: React, TypeScript und Vite. Hosting: Vercel. Datenbank/Auth/Edge Functions: Supabase. Das lokale Entwickler-Setup ist optional; die Projektleitung bevorzugt cloudbasierte GitHub-, Supabase- und Vercel-Abläufe.
 
-## Environment
+Es gibt derzeit keine aktive Strava-, Apple-Health- oder Health-Connect-Integration, kein generatives KI-Modell und keine aktive Season 01. Garmin Sync kann wegen des Token-Endpunktfehlers aktuell fehlschlagen. Näheres und aktuelle Nachweise stehen im Masterdokument.
 
-Copy `.env.example` to `.env.local` and configure the Supabase project URL and publishable key to enable authentication and cloud storage. Run `supabase/schema.sql` in the Supabase SQL editor. Add the local development URL and the deployed Vercel URL to Supabase Auth's allowed redirect URLs. Never use a service-role key in the browser. The screenshot analysis endpoint must be a server you control; keep provider API secrets server-side. Its response can include `type`, `date`, `duration`, `distance`, `calories`, `steps`, and `notes`.
-
-With no signed-in account, the prototype saves to local browser storage. Once Supabase is configured and a user signs in, activities and avatar changes use the private cloud tables. Existing local demo data is not uploaded automatically.
-
-## Deploy to Vercel
-
-Import the GitHub repository in Vercel. The Vite build command is `npm run build` and the output directory is `dist`. Add Supabase environment variables in the Vercel project settings if cloud sign-in is enabled.
+Niemals Service-Role-Keys, Garmin-Keys oder andere privilegierte Secrets in Browsercode, README, Issues oder Chat veröffentlichen. Produktionsmigrationen, EXP-Vergabe, Secret-Änderungen und Deployments erfordern die jeweilige Freigabe.
