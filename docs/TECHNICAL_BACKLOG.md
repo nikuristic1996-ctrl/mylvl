@@ -38,7 +38,7 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Mehrsprachigkeit: PEKI teils Deutsch/Englisch; Gesamt-App nicht vollständig lokalisiert.
 - Theme-Umschaltung: kein vollständiger Theme-Switch nachgewiesen.
 - Saison 01: Name vorbereitet, aber disabled und ohne Startdatum. Aktivierung erfordert Nutzerbestätigung.
-- PEKI 6.10.5 PR #37: 26 Quellen/17 Claims am geprüften Head. Offen: bibliografische Prüfung jeder Quelle, falsche Zuordnungen, doppelte Quellen, Claims/Quellen-Grenzen, Datenqualitätsfälle und deutsch-englische Suche.
+- PEKI 6.10.5 PR #37: 23 eindeutige Quellen/17 Claims. Quellen-/Claim-Audit dokumentiert Einsichtstiefe und Grenzen; Retrieval prüft Wort-/Phrasen statt beliebige Teilstrings; Datenvertrauen wird als trusted/context_only/unusable ausgegeben. Physische Geräteabnahme und unabhängige Nutzerprüfung bleiben offen.
 
 ## P2 – Dokumentation und Wartbarkeit
 
@@ -74,4 +74,4 @@ Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweich
 ## PEKI 6.10.5 – offene Wissenslücken und Abnahme
 - Keine direkte belastbare Freizeitsport-Evidenz für exakte Easy-Run-Pace, universelle Regenerationswoche oder quantitative Umrechnung von Fußball in Laufbelastung.
 - Keine individuelle Pace-Berechnung, Wettkampfprognose, RAG/LLM oder automatische Plananpassung in PR #37.
-- Auf Head e797d72e4842b5402ed2a8e8edb8e181d8262f03 sind PEKI Run 47680876597, Phase-6/isolierte Supabase-Integration Run 47680876581, Garmin/Deno/authentifizierter Browser-Smoke Run 47680876628 und Vercel Preview Dv6WaumeRVmm4X9ankJTm65AYK4c erfolgreich. PR bleibt Draft; echte Android-/iOS-Geräteabnahme und unabhängige Nutzerprüfung stehen aus.
+- Die finalen Cloud-Checks und Vercel Preview müssen am aktuellen PR-Head grün sein. Authentifizierte physische Android-/iOS-Geräteabnahme und unabhängige Nutzerprüfung bleiben separat.

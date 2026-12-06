@@ -36,6 +36,37 @@ Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen u
 | Faude et al. 2009, lactate threshold concepts | 10.2165/00007256-200939060-00003 | 19453206 | Review of threshold concepts and endurance assessment; protocol definitions differ. |
 | Manresa-Rocamora et al. 2021, HRV-guided training | 10.3390/ijerph181910299 | 34639599 | Methodological systematic review/meta-analysis across sedentary, active and trained populations; methods vary, not a single-reading rule. |
 
+
+### Tatsächlich eingesehene Publikationsteile
+
+Für alle 23 Einträge wurden der PubMed-Datensatz und der Abstract eingesehen. Eine vollständige Volltextprüfung wird ausdrücklich **nicht** behauptet. Für die unten markierten Quellen existiert ein PMC-Volltextlink, der hier nicht als vollständig gelesen oder bewertet gewertet wurde. Bibliografisch-only geprüfte Einträge: keine. Abstracts ersetzen keine vollständige Prüfung von Methoden und Supplementen.
+
+| PMID | eingesehener Datensatz | verifizierbarer Link | Volltextstatus |
+|---:|---|---|---|
+| 31704026 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/31704026/ | kein vollständig geprüfter Volltext dokumentiert |
+| 16430681 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/16430681/ | kein vollständig geprüfter Volltext dokumentiert |
+| 39888556 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/39888556/ | kein vollständig geprüfter Volltext dokumentiert |
+| 38717713 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/38717713/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
+| 34749417 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/34749417/ | kein vollständig geprüfter Volltext dokumentiert |
+| 35072942 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/35072942/ | kein vollständig geprüfter Volltext dokumentiert |
+| 37462761 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/37462761/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
+| 31802956 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/31802956/ | kein vollständig geprüfter Volltext dokumentiert |
+| 33826121 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/33826121/ | kein vollständig geprüfter Volltext dokumentiert |
+| 23247672 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/23247672/ | kein vollständig geprüfter Volltext dokumentiert |
+| 34478518 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/34478518/ | kein vollständig geprüfter Volltext dokumentiert |
+| 30534459 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/30534459/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
+| 40623829 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/40623829/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
+| 37163550 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/37163550/ | kein vollständig geprüfter Volltext dokumentiert |
+| 26920240 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/26920240/ | kein vollständig geprüfter Volltext dokumentiert |
+| 32044213 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/32044213/ | kein vollständig geprüfter Volltext dokumentiert |
+| 33144349 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/33144349/ | kein vollständig geprüfter Volltext dokumentiert |
+| 27570626 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/27570626/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
+| 31575820 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/31575820/ | kein vollständig geprüfter Volltext dokumentiert |
+| 34442212 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/34442212/ | kein vollständig geprüfter Volltext dokumentiert |
+| 39652049 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/39652049/ | kein vollständig geprüfter Volltext dokumentiert |
+| 19453206 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/19453206/ | kein vollständig geprüfter Volltext dokumentiert |
+| 34639599 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/34639599/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
+
 ### Korrekturen, Entfernung und Ergänzungen
 - PMID 31575820 ist Keogh et al. 2019, Prediction Equations for Marathon Performance, nicht Vickers. Vickers & Vertosick ist PMID 27570626 (2016). Die zwei alten Referenzen wurden in die zwei richtigen eigenständigen Quellen aufgeteilt.
 - PMID 34478518 ist Fredette et al. (Verletzungsparameter; Publikation 2022), nicht Damsted. Damsted et al. ist eine getrennte Review, PMID 30534459 (2018), mit nur vier eingeschlossenen Studien.
@@ -68,18 +99,43 @@ Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen u
 | Football | Soccer combined/concurrent-training reviews | Context-specific; no individual running-load conversion. |
 | Training pace | Product limitation | Individual prescriptions and race projections are not implemented. |
 
+
+### Evidenzgrade
+
+Die Grade bewerten die **konkrete, begrenzte Claim-Aussage**, nicht pauschal die Qualität des Studientyps. Berücksichtigt werden Direktheit, Konsistenz, Populationstransfer, Heterogenität und Bias. **A** bedeutet hier: mehrere passende Quellen oder ein einschlägiger Konsens stützen die vorsichtige Aussage; es bedeutet weder individuelle Gewissheit noch eine Trainingsvorschrift. **B** bedeutet: begrenzte, indirekte, beobachtende oder heterogene Evidenz; der Claim ist deshalb nur Kontext. **H** ist eine Produktgrenze und kein Wissenschaftsgrad.
+
+| Claim-ID | Grad | Begründung der Einstufung |
+|---|---:|---|
+| periodization-context | A | Mehrere Synthesen/Kohorten tragen die enge Aussage, dass Periodisierung strukturieren kann, ohne ein universelles Modell zu belegen. |
+| zones-method-dependent | A | Review der Lauf-Intensitätsverteilung und Schwellenliteratur stützen direkt die Methodensensitivität; keine individuelle Zonengrenze wird behauptet. |
+| lactate-threshold-context | A | Die Review untersucht direkt unterschiedliche Schwellenkonzepte; die Claim-Grenze verhindert Austauschbarkeit. |
+| vo2-device-uncertainty | A | Expertenstatement und Validierungsliteratur stützen ausdrücklich die Vorsicht bei Wearable-Schätzungen. |
+| polarized-not-universal | A | Vergleichende Synthesen beantworten den engen Nicht-Universalitäts-Claim; Populations- und Outcome-Heterogenität begrenzt Stärke. |
+| 80-20-descriptive | B | Die bekannte Primärbeobachtung umfasst nur 12 Junior-Eliteläufer; Übertragbarkeit und Zonenmethoden sind begrenzt. |
+| progressive-load-individual | B | Verletzungsdaten sind überwiegend beobachtend und widersprüchlich; sie stützen Vorsicht, keine sichere Prozentregel. |
+| long-run-context | B | Leistungsassoziationen und Elite-Intensitätsdaten sind indirekt und keine Kausal- oder Freizeitläufer-Prescription. |
+| intervals-individual | A | Eine systematische Review/Metaanalyse untersucht Programmierungsmerkmale; die Claim-Aussage bleibt auf fehlende Einheitslösung beschränkt. |
+| race-preparation-cautious | B | Prognosegleichungen zeigen heterogene Stichproben und Fehler; sie stützen Unsicherheit statt individuelle Garantie. |
+| recovery-overtraining | A | Konsensus und Schlafempfehlungen stützen allgemeine Vorsicht, aber keine App-Diagnose. |
+| injury-not-single-factor | A | Mehrere Reviews dokumentieren multifaktorielle, gemischte Zusammenhänge; der Claim behauptet keine Präventionswirkung. |
+| taper-reduce-load | A | Die Metaanalyse untersucht Taper-Interventionen; die Aussage bleibt auf den untersuchten Lastabbau und Kontextgrenzen beschränkt. |
+| nutrition-individual | A | Positionspapier und klinische Leitlinie stützen allgemeine Sicherheitsgrundsätze, nicht individuelle Verordnungen. |
+| adaptive-signal-quality | B | HRV- und Schlafliteratur ist methodisch heterogen; sie stützt ein Unsicherheits-/Mehrsignal-Prinzip, keine konkrete Anpassungsformel. |
+| football-load | B | Die Fussballreviews sind sportartspezifisch und heterogen; sie stützen nur die Einordnung als zusätzlicher Kontext. |
+| pace-no-prescription | H | Produktgrenze/Heuristik, ausdrücklich kein wissenschaftlicher Evidenzgrad und keine validierte Pace-Empfehlung. |
+
 ## Themenabdeckung und offene Lücken
 Abgedeckt sind Periodisierung, progressive Last, aerobe Belastung und Zonen, Herzfrequenz, VO2max, Laktatschwelle, POL/PYR und beschreibendes 80/20, Easy-/Long-Run-Kontext, Tempo/Intervalle, Halb-/Marathon, Erholung und Schlaf, Taper, Verletzungsgrenzen, Kohlenhydrat-/Sporternährung und Hydratation, Fußball sowie adaptive Signale.
 
 Offen bleiben direkte belastbare Freizeitläufer-Experimente zu idealer Easy-Run-Pace, eine allgemein gültige Methode persönlicher Schwellenmessung, quantitatives Fußball-zu-Laufbelastungs-Mapping und eine universelle Regenerationswoche. Das Register füllt diese Lücken nicht mit Produktheuristiken oder erfundenen Daten.
 
 ## Suche und Datenqualität
-Die Suche ist lokal und deterministisch. Ein gepflegtes Aliaslexikon ordnet deutsche und englische Begriffe konkreten Themen und Claim-IDs zu; nur hinterlegte Claims und ihre Quellen können zurückgegeben werden. Unbekannte Fragen liefern keine Treffer. Es gibt keine externe KI-API.
+Die Suche ist lokal und deterministisch. Sie normalisiert Wörter, prüft ganze Wortfolgen und begrenzte Flexions-/Kompositaregeln; beliebige Teilstrings erzeugen keine Treffer. Ein gepflegtes Aliaslexikon ordnet deutsche und englische Begriffe konkreten Themen und Claim-IDs zu. Mehrere erkannte Themen bleiben getrennt auffindbar; Unbekanntes liefert keine Treffer. Es gibt keine externe KI-API.
 
-Datenqualität trennt Herkunft (user/activity/garmin/unknown), gemeldetem Status (measured/estimated/missing), Vorhandensein, Plausibilität, Aktualität und Widerspruch. Fehlend/null bleibt fehlend; negative Werte, NaN/Infinity, unrealistische Zahlen, Zukunftsdatum, veraltete Werte und Konflikte werden markiert. Messbereiche sind technische Plausibilitätsfilter, keine medizinischen Grenzwerte. Unterstützte Kennzahlen umfassen Distanz, Dauer, Pace, Herzfrequenz, Kadenz, Kalorien, Wettkampfzeit, VO2max, HRV und Schlaf. Keine nicht verfügbaren Garmin-/Gesundheitswerte werden ergänzt.
+Datenqualität trennt Herkunft (user/activity/garmin/unknown), gemeldetem Status (measured/estimated/missing), Vorhandensein, Plausibilität, Aktualität und Widerspruch. Zusätzlich weist jeder Wert deterministisch eine Empfehlungsnutzung zu: trusted, context_only oder unusable. Nur plausible, frische, als measured markierte Garmin-/Aktivitätswerte mit bekannter Herkunft und Zeitstempel können trusted sein. Fehlende/inkonsistente Qualität, undefinierte oder ungültige Werte und Konflikte sind unusable; unbekannte Herkunft, Selbstangabe, Schätzwerte, fehlende Zeitstempel und veraltete Werte bleiben höchstens context_only. Dies ist informativ und ändert keine Pläne. Fehlend/null bleibt fehlend; negative Werte, NaN/Infinity, unrealistische Zahlen, Zukunftsdatum, veraltete Werte und Konflikte werden markiert. Messbereiche sind technische Plausibilitätsfilter, keine medizinischen Grenzwerte. Unterstützte Kennzahlen umfassen Distanz, Dauer, Pace, Herzfrequenz, Kadenz, Kalorien, Wettkampfzeit, VO2max, HRV und Schlaf. Keine nicht verfügbaren Garmin-/Gesundheitswerte werden ergänzt.
 
 ## Architektur und Rollout
 Typed registry und bounded retrieval bleiben im Repository; Claims führen stabile Source-IDs und Regel-IDs. Versionierung und Metadaten können später als RAG-Input dienen, aber Embeddings, Vektordatenbank, LLM, externe Verarbeitung und automatische Planänderung sind nicht Teil dieser Phase. Der bestehende deterministische Planer bleibt autoritativ; bei fehlender/ungültiger Evidenz entsteht keine Ersatzempfehlung.
 
 ## Abnahme
-Automatisierte Tests prüfen Eindeutigkeit von IDs und DOI/PMID, Quellenverknüpfungen und Metadaten, Claim-Grenzen, Deutsch/Englisch-Beispiele, unbekannte Suche, fehlende/ungültige/veraltete/geschätzte/widersprüchliche Daten und unveränderte Planobjekte. Auf Head e797d72e4842b5402ed2a8e8edb8e181d8262f03 waren PEKI Run 47680876597, Phase-6/isolierte Supabase-Integration Run 47680876581, Garmin/Deno/authentifizierter Browser-Smoke Run 47680876628 sowie Vercel Preview Dv6WaumeRVmm4X9ankJTm65AYK4c erfolgreich. Authentifizierte physische Mobilgeräte-Abnahme bleibt separat; Viewport-/Browser-Smoke ersetzt kein Android/iOS-Gerät.
+Automatisierte Tests prüfen Eindeutigkeit von IDs und DOI/PMID, Quellenverknüpfungen und Metadaten, Claim-Grenzen, Deutsch/Englisch-Retrieval, falsche Teilstrings, unbekannte Suche, Vertrauensstufen und inkonsistente Datenqualität sowie unveränderte Planobjekte. Den jeweils aktuellen CI- und Preview-Stand zeigt PR #37. Authentifizierte physische Mobilgeräte-Abnahme bleibt separat; Browser-Viewport-Tests ersetzen kein echtes Android-/iOS-Gerät.

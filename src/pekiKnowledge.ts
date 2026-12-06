@@ -14,10 +14,128 @@ type ClaimRow=[string,KnowledgeTopic,EvidenceGrade,EvidenceClass,string,string,s
 const makeClaim=(r:ClaimRow):PekiClaim=>({id:r[0],topic:r[1],grade:r[2],evidenceClass:r[3],statement:r[4],boundary:r[5],sourceIds:r[6],ruleIds:r[7]});
 export const PEKI_CLAIMS=([["periodization-context","periodization","A","evidence","Periodization can organize training emphasis over time, but current evidence does not establish one universally best calendar model for every runner.","Choose around event, capacity and available days; evidence from mixed or elite groups is not an individual guarantee.",["block-periodization-2019","doherty-marathon-2020"],["plan.phase"]],["zones-method-dependent","zones","A","evidence","Training-zone boundaries depend on measurement method and threshold definition; HR or pace zones are estimates, not universal physiological cutoffs.","Use an individual tested threshold when available. Do not infer exact zones from age, one workout or an unvalidated wearable.",["zone-methods-2021","lactate-threshold-review-2009"],["intensity.guardrail"]],["lactate-threshold-context","lactate","A","evidence","Lactate-threshold concepts can describe endurance capacity, but protocols and threshold definitions are not interchangeable.","PEKI does not derive or prescribe a threshold from ordinary activity data; a test method must be specified.",["lactate-threshold-review-2009"],["data.quality"]],["vo2-device-uncertainty","vo2max","A","consensus","Consumer-wearable VO2max estimates require validation and are uncertain context rather than a direct test result.","Do not diagnose health or prescribe pace from one device estimate.",["garmin-vo2-review-2022"],["data.quality"]],["polarized-not-universal","polarized_pyramidal","A","evidence","Polarized and pyramidal distributions are both studied; pooled comparisons do not establish a universal winner across outcomes and populations.","Do not enforce a fixed distribution as scientific law; zone definitions, athlete level and outcome affect comparisons.",["rosenblat-polarized-2025","olivera-polarized-2024"],["intensity.balance"]],["80-20-descriptive","80_20","B","evidence","80/20 describes a pattern reported in some endurance cohorts, not a mandatory prescription for every recreational runner.","The ratio changes with zone model and whether sessions or time-in-zone are counted; do not enforce with sparse data.",["seiler-intensity-2007","zone-methods-2021"],["intensity.balance"]],["progressive-load-individual","progression","B","evidence","Progression should reflect tolerance and recovery; observational evidence does not establish a universally safe weekly increase percentage.","A 10% rule is no safety guarantee. Do not automatically progress when pain is reported.",["load-injury-2025","running-injury-2021","load-change-review-2018"],["load.progression","safety.pain"]],["long-run-context","long_run","B","evidence","Higher training volume and long-run measures are associated with marathon performance, but do not define one required long-run distance or easy-run pace.","Set load within history, weekly volume, experience, recovery and event goal; easy effort remains individual.",["doherty-marathon-2020","seiler-intensity-2007"],["workout.long"]],["intervals-individual","intervals_tempo","A","evidence","Interval outcomes depend on programming, baseline fitness and measured outcome; evidence does not identify one recipe as best for all runners.","Use effort guidance when an individual threshold is unavailable; do not turn uncertain predictions into exact pace.",["interval-programming-2021","lactate-threshold-review-2009"],["workout.quality"]],["race-preparation-cautious","race_preparation","B","evidence","Prior race results and training history can frame a possible longer-race range, but prediction depends on preparation and conditions.","A predicted finish time is not promised performance or validated individual training prescription.",["race-prediction-2019","marathon-equations-review-2019"],["race.readiness"]],["recovery-overtraining","recovery_overtraining","A","consensus","Overtraining syndrome is a diagnosis of exclusion; persistent underperformance and fatigue warrant recovery and possibly professional assessment.","PEKI does not diagnose or treat one wearable/sleep value as diagnosis.",["overtraining-consensus-2013","sleep-consensus-2021"],["recovery.guardrail"]],["injury-not-single-factor","injury_prevention","A","evidence","Running-injury risk is multifactorial and evidence about individual training parameters is mixed; some observational session spikes are associated with higher risk.","Do not present a mileage formula as prevention or turn an association into causation. Pain changing movement stops automated progression.",["running-injury-2021","load-injury-2025","load-change-review-2018"],["safety.pain"]],["taper-reduce-load","taper","A","evidence","Taper research generally examines reduced training load before competition; optimal duration and size depend on context.","Do not add missed sessions during taper or promise a particular outcome.",["taper-2023"],["plan.taper"]],["nutrition-individual","nutrition_hydration","A","consensus","Nutrition and fluid needs depend on duration, conditions, tolerance and individual health; only general guidance belongs here.","Avoid medical prescriptions, supplement promises and forced drinking; refer medical needs to professionals.",["nutrition-position-2016","hydration-guideline-2019"],["safety.nutrition"]],["adaptive-signal-quality","adaptive_planning","B","evidence","HRV-guided approaches are method-sensitive; adaptation should combine signals and account for uncertainty instead of reacting to one reading.","Material plan changes require user confirmation; saved plans stay until explicit replacement.",["hrv-guidance-2023","hrv-guided-training-2021","sleep-consensus-2021"],["plan.adaptation","data.quality"]],["football-load","football","B","evidence","Football adds intermittent high-intensity and schedule load; combination with running requires recovery-aware scheduling and evidence is context-specific.","Treat football as context, not an automatically converted distance or individual training load.",["football-concurrent-2021","football-concurrent-2024"],["schedule.other_sport"]],["pace-no-prescription","pace_prescription","H","product_heuristic","PEKI may show arithmetic pace from a user-entered race result, but recent results are not converted into validated individualized training-pace prescriptions.","Display no inferred training zones until a separately reviewed method and validation set exist.",["race-prediction-2019","marathon-equations-review-2019"],["pace.current_limit"]]] as ClaimRow[]).map(makeClaim) as readonly PekiClaim[];
 export function validatePekiKnowledgeBase(){const problems:string[]=[];const ids=new Set<string>(),dois=new Set<string>(),pmids=new Set<string>();for(const s of PEKI_SOURCES){if(ids.has(s.id))problems.push("duplicate source id: "+s.id);ids.add(s.id);const d=s.doi.toLowerCase();if(dois.has(d))problems.push("duplicate DOI: "+d);dois.add(d);if(pmids.has(s.pmid))problems.push("duplicate PMID: "+s.pmid);pmids.add(s.pmid);if(!/^https:\/\//.test(s.url)||!s.title||!s.authors||!s.journal||!s.population||!s.findings||!s.limits||!s.relevance||!Number.isInteger(s.year))problems.push("incomplete metadata: "+s.id)}const claimIds=new Set<string>();for(const c of PEKI_CLAIMS){if(claimIds.has(c.id))problems.push("duplicate claim id: "+c.id);claimIds.add(c.id);if(!c.statement||!c.boundary||!c.sourceIds.length||!c.ruleIds.length)problems.push("incomplete claim: "+c.id);for(const sid of c.sourceIds)if(!ids.has(sid))problems.push("unknown source "+sid+" for "+c.id);if(c.grade==="H"&&c.evidenceClass!=="product_heuristic")problems.push("heuristic mismatch: "+c.id)}return{valid:problems.length===0,problems,version:PEKI_KNOWLEDGE_VERSION,sources:PEKI_SOURCES.length,claims:PEKI_CLAIMS.length}}
-const lexicon:Record<KnowledgeTopic,string[]>={periodization:["periodisierung","trainingsphase","periodisierung training","periodization","training phase"],zones:["zone 2","zone two","trainingszone","herzfrequenzzone","pulszone","aerobe zone","aerobic zone","heart rate zone","training zones","aerobic training zones"],vo2max:["vo2max","vo2 max","maximale sauerstoffaufnahme","maximal oxygen uptake"],lactate:["laktatschwelle","laktat schwelle","anaerobe schwelle","lactate threshold"],polarized_pyramidal:["polarisiert","polarisiertes training","pyramidal","polarized training","pyramidal training"],"80_20":["80/20","80 20","80 zu 20","achtzig zwanzig"],progression:["steigerung","pro woche steigern","kilometer pro woche","kilometer steigern","wochenkilometer steigern","belastungsaufbau","weekly mileage progression","increase weekly mileage","load progression"],long_run:["langer lauf","langen lauf","long run","easy run","lockerer lauf"],intervals_tempo:["intervall","intervalltraining","tempolauf","tempo run","interval training","threshold run"],race_preparation:["halbmarathon","marathon","wettkampfvorbereitung","half marathon","race preparation","race prediction"],recovery_overtraining:["regeneration","erholung","erholungswoche","müdigkeit","übertraining","recovery","overtraining","rest"],injury_prevention:["verletzung","verletzungsprävention","schmerzen","injury prevention","running injury","pain"],taper:["taper","tapering","vor dem marathon weniger trainieren","vor einem marathon weniger trainieren","marathon tapering"],nutrition_hydration:["ernährung","kohlenhydrate","verpflegung","hydrierung","nutrition","carbohydrate","fueling","hydration"],adaptive_planning:["anpassung","trainingsplan anpassen","herzfrequenzvariabilität","adaptive training","hrv"],football:["fußball","fussball","football","soccer","marathonvorbereitung mit fussball","concurrent training"],pace_prescription:["trainingstempo","tempozonen","pace prescription","training pace"]};
+const lexicon:Record<KnowledgeTopic,string[]>={
+ periodization:["periodisierung","periodisierungen","trainingsphase","training periodization","periodization","training phase"],
+ zones:["zone 2","zone two","trainingszone","herzfrequenzzone","herzfrequenzzonen","pulszone","aerobe zone","aerobic zone","heart rate zone","training zones","aerobic training zones"],
+ vo2max:["vo2max","vo2 max","maximale sauerstoffaufnahme","maximal oxygen uptake"],
+ lactate:["laktatschwelle","laktat schwelle","anaerobe schwelle","lactate threshold"],
+ polarized_pyramidal:["polarisiert","polarisiertes training","polarisiertes ausdauertraining","pyramidal","pyramidales training","polarized training","pyramidal training"],
+ "80_20":["80/20","80 20","80 zu 20","achtzig zwanzig"],
+ progression:["steigerung","pro woche steigern","kilometer pro woche","kilometer steigern","wochenkilometer steigern","wochenkilometer","trainingsbelastung erhöhen","belastungsaufbau","weekly mileage progression","increase weekly mileage","load progression"],
+ long_run:["langer lauf","langen lauf","long run","long runs","long run intensity","easy run","lockerer lauf"],
+ intervals_tempo:["intervall","intervalltraining","tempolauf","tempo run","interval training","threshold run"],
+ race_preparation:["halbmarathon","marathon","wettkampfvorbereitung","halbmarathonvorbereitung","marathonvorbereitung","half marathon","race preparation","race prediction"],
+ recovery_overtraining:["schlaf","schlafen","schlafqualität","schlafdauer","erholungsschlaf","sleep","sleep quality","sleep duration","sleep recovery","regeneration","erholung","erholungswoche","müdigkeit","übertraining","recovery","overtraining","rest"],
+ injury_prevention:["verletzung","verletzungen","verletzungsprävention","schmerzen","injury prevention","running injury","pain"],
+ taper:["taper","tapering","vor dem marathon weniger trainieren","vor einem marathon weniger trainieren","marathon tapering"],
+ nutrition_hydration:["ernährung","kohlenhydrate","verpflegung","hydrierung","nutrition","carbohydrate","fueling","hydration"],
+ adaptive_planning:["anpassung","trainingsplan anpassen","herzfrequenzvariabilität","adaptive training","hrv"],
+ football:["fußball","fussball","fußballtraining","football","soccer","marathonvorbereitung mit fussball","concurrent training"],
+ pace_prescription:["trainingstempo","tempozonen","pace prescription","training pace"]
+};
 const norm=(s:string)=>s.toLocaleLowerCase("de-CH").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
-export function retrievePekiKnowledge(query:string,limit=5){const q=norm(query);if(!q)return[];const scores=new Map<KnowledgeTopic,number>();for(const [topic,terms]of Object.entries(lexicon)as[KnowledgeTopic,string[]][]){for(const raw of terms){const term=norm(raw);if(q.includes(term)){scores.set(topic,(scores.get(topic)??0)+term.split(" ").length);break}}}const ordered=[...scores.entries()].sort((a,b)=>b[1]-a[1]).map(([t])=>t);return PEKI_CLAIMS.filter(c=>scores.has(c.topic)).sort((a,b)=>ordered.indexOf(a.topic)-ordered.indexOf(b.topic)||PEKI_CLAIMS.indexOf(a)-PEKI_CLAIMS.indexOf(b)).slice(0,Math.max(0,Math.min(10,Math.floor(limit)))).map(claim=>({claim,sources:PEKI_SOURCES.filter(s=>claim.sourceIds.includes(s.id))}))}
-export type DatumAssessment={source:PekiDatum<unknown>["source"];reportedQuality:PekiDatum<unknown>["quality"];valueStatus:"missing"|"present";plausibility:"plausible"|"implausible"|"not_applicable";freshness:"fresh"|"stale"|"unknown"|"not_applicable";warnings:string[]};
+const INFLECTION_SUFFIXES=new Set(["s","es","n","en","e","er","ern","em","ing","ed","ies"]);
+function tokenMatchesAlias(token:string,aliasToken:string){
+ if(token===aliasToken)return true;
+ if(!token.startsWith(aliasToken))return false;
+ const suffix=token.slice(aliasToken.length);
+ if(!suffix)return true;
+ if(aliasToken.length>=5)return true;
+ return INFLECTION_SUFFIXES.has(suffix);
+}
+function aliasMatchesQuery(queryTokens:string[],rawAlias:string){
+ const aliasTokens=norm(rawAlias).split(" ").filter(Boolean);
+ if(!aliasTokens.length||aliasTokens.length>queryTokens.length)return 0;
+ let best=0;
+ for(let start=0;start<=queryTokens.length-aliasTokens.length;start++){
+  const window=queryTokens.slice(start,start+aliasTokens.length);
+  if(aliasTokens.every((term,i)=>tokenMatchesAlias(window[i],term))){
+   const exact=window.every((token,i)=>token===aliasTokens[i]);
+   best=Math.max(best,aliasTokens.length*3+(exact?2:0));
+  }
+ }
+ return best;
+}
+export function retrievePekiKnowledge(query:string,limit=5){
+ const queryTokens=norm(query).split(" ").filter(Boolean);
+ if(!queryTokens.length)return[];
+ const scores=new Map<KnowledgeTopic,number>();
+ for(const [topic,terms]of Object.entries(lexicon)as[KnowledgeTopic,string[]][]){
+  let best=0;
+  for(const term of terms)best=Math.max(best,aliasMatchesQuery(queryTokens,term));
+  if(best)scores.set(topic,best);
+ }
+ const ordered=[...scores.entries()].sort((a,b)=>b[1]-a[1]).map(([topic])=>topic);
+ return PEKI_CLAIMS.filter(claim=>scores.has(claim.topic))
+  .sort((a,b)=>ordered.indexOf(a.topic)-ordered.indexOf(b.topic)||PEKI_CLAIMS.indexOf(a)-PEKI_CLAIMS.indexOf(b))
+  .slice(0,Math.max(0,Math.min(10,Math.floor(limit))))
+  .map(claim=>({claim,sources:PEKI_SOURCES.filter(source=>claim.sourceIds.includes(source.id))}));
+}
+export type RecommendationUse="trusted"|"context_only"|"unusable";
+export type DatumAssessment={source:PekiDatum<unknown>["source"];reportedQuality:PekiDatum<unknown>["quality"];valueStatus:"missing"|"present";plausibility:"plausible"|"implausible"|"not_applicable";freshness:"fresh"|"stale"|"unknown"|"not_applicable";recommendationUse:RecommendationUse;warnings:string[]};
 const bounds:Record<string,{min:number;max:number;days:number}>={weeklyDistanceKm:{min:.1,max:350,days:14},longestRunKm:{min:.1,max:120,days:42},durationMinutes:{min:.5,max:1440,days:14},paceMinutesPerKm:{min:1.5,max:30,days:180},heartRate:{min:30,max:240,days:14},cadenceSpm:{min:60,max:260,days:14},caloriesKcal:{min:0,max:20000,days:14},recentRaceTimeMinutes:{min:.1,max:1500,days:180},vo2max:{min:10,max:100,days:180},hrv:{min:1,max:300,days:7},sleepHours:{min:0,max:24,days:7}};
-export function assessPekiDatum(field:string,datum:PekiDatum<unknown>|undefined,asOf=new Date().toISOString()):DatumAssessment{const source=datum?.source??"unknown",quality=datum?.quality??"missing",warnings:string[]=[];if(!datum||datum.value===null||quality==="missing"){if(datum?.value!==null&&datum?.value!==undefined)warnings.push("missing-quality-has-value");if((quality==="measured"||quality==="estimated")&&(datum?.value===null||datum?.value===undefined))warnings.push("nonmissing-quality-has-no-value");return{source,reportedQuality:quality,valueStatus:"missing",plausibility:"not_applicable",freshness:"not_applicable",warnings}}const b=bounds[field];let plausibility:DatumAssessment["plausibility"]="not_applicable";if(b){if(typeof datum.value!=="number"||!Number.isFinite(datum.value)||datum.value<b.min||datum.value>b.max){plausibility="implausible";warnings.push("value-outside-supported-range")}else plausibility="plausible"}else if(field==="perceivedRecovery"){if(!["fresh","normal","tired"].includes(String(datum.value))){plausibility="implausible";warnings.push("unsupported-recovery-value")}else plausibility="plausible"}else warnings.push("field-not-validated");let freshness:DatumAssessment["freshness"]="not_applicable";if(b){if(!datum.observedAt){freshness="unknown";warnings.push("measurement-age-unknown")}else{const v=Date.parse(datum.observedAt),now=Date.parse(asOf);if(!Number.isFinite(v)||!Number.isFinite(now)){freshness="unknown";warnings.push("invalid-observation-date")}else if(v>now+86400000){freshness="unknown";warnings.push("observation-in-future")}else if(now-v>b.days*86400000){freshness="stale";warnings.push("measurement-stale")}else freshness="fresh"}}if(source==="unknown")warnings.push("source-unknown");if(quality==="estimated")warnings.push("value-is-estimated");if(datum.conflicting){plausibility="implausible";warnings.push("conflicting-values")}return{source,reportedQuality:quality,valueStatus:"present",plausibility,freshness,warnings}}
+const VALID_SOURCES=new Set(["user","activity","garmin","unknown"]);
+const VALID_QUALITIES=new Set(["measured","estimated","missing"]);
+export function assessPekiDatum(field:string,datum:PekiDatum<unknown>|undefined,asOf=new Date().toISOString()):DatumAssessment{
+ const warnings:string[]=[];
+ if(!datum||typeof datum!=="object"||Array.isArray(datum)){
+  return{source:"unknown",reportedQuality:"missing",valueStatus:"missing",plausibility:"not_applicable",freshness:"not_applicable",recommendationUse:"unusable",warnings:["datum-missing-or-invalid"]};
+ }
+ const raw=datum as PekiDatum<unknown>&Record<string,unknown>;
+ const rawSource=raw.source,rawQuality=raw.quality,value=raw.value;
+ const source=VALID_SOURCES.has(String(rawSource))?rawSource as PekiDatum<unknown>["source"]:"unknown";
+ const quality=VALID_QUALITIES.has(String(rawQuality))?rawQuality as PekiDatum<unknown>["quality"]:"missing";
+ if(!VALID_SOURCES.has(String(rawSource)))warnings.push("invalid-or-unknown-source");
+ if(!VALID_QUALITIES.has(String(rawQuality)))warnings.push("invalid-quality");
+ const hasValue=value!==null&&value!==undefined;
+ const valueStatus=hasValue?"present":"missing";
+ if(value===undefined)warnings.push("undefined-value");
+ if(value===null)warnings.push("null-value");
+ if(quality==="missing"&&hasValue)warnings.push("missing-quality-has-value");
+ if((quality==="measured"||quality==="estimated")&&!hasValue)warnings.push("nonmissing-quality-has-no-value");
+ if(source==="unknown")warnings.push("source-unknown");
+ if(quality==="estimated")warnings.push("value-is-estimated");
+ if(quality==="missing")warnings.push("quality-missing");
+ if(source==="user"&&quality==="measured")warnings.push("self-reported-source");
+ const b=bounds[field];
+ let plausibility:DatumAssessment["plausibility"]="not_applicable";
+ if(hasValue&&b){
+  if(typeof value!=="number"||!Number.isFinite(value)||value<b.min||value>b.max){
+   plausibility="implausible";warnings.push("value-outside-supported-range");
+  }else plausibility="plausible";
+ }else if(hasValue&&field==="perceivedRecovery"){
+  if(!["fresh","normal","tired"].includes(String(value))){
+   plausibility="implausible";warnings.push("unsupported-recovery-value");
+  }else plausibility="plausible";
+ }else if(hasValue){warnings.push("field-not-validated");}
+ if(raw.conflicting===true){warnings.push("conflicting-values");}
+ else if(raw.conflicting!==undefined&&raw.conflicting!==false){warnings.push("invalid-conflict-flag");}
+ let freshness:DatumAssessment["freshness"]="not_applicable";
+ if(hasValue&&b){
+  if(typeof raw.observedAt!=="string"||!raw.observedAt.trim()){
+   freshness="unknown";warnings.push("measurement-age-unknown");
+  }else{
+   const observed=Date.parse(raw.observedAt),now=Date.parse(asOf);
+   if(!Number.isFinite(observed)||!Number.isFinite(now)){
+    freshness="unknown";warnings.push("invalid-observation-date");
+   }else if(observed>now+86400000){
+    freshness="unknown";warnings.push("observation-in-future");
+   }else if(now-observed>b.days*86400000){
+    freshness="stale";warnings.push("measurement-stale");
+   }else freshness="fresh";
+  }
+ }
+ const structuralMismatch=warnings.some(w=>[
+  "datum-missing-or-invalid","invalid-or-unknown-source","invalid-quality","undefined-value",
+  "missing-quality-has-value","nonmissing-quality-has-no-value","conflicting-values",
+  "invalid-conflict-flag","value-outside-supported-range","unsupported-recovery-value"
+ ].includes(w));
+ let recommendationUse:RecommendationUse;
+ if(!hasValue||structuralMismatch)recommendationUse="unusable";
+ else if(source==="garmin"||source==="activity"){
+  recommendationUse=quality==="measured"&&plausibility==="plausible"&&freshness==="fresh"&&!warnings.includes("field-not-validated")
+   ?"trusted":"context_only";
+ }else recommendationUse="context_only";
+ return{source,reportedQuality:quality,valueStatus,plausibility,freshness,recommendationUse,warnings};
+}
 export function buildPekiKnowledgeContext(input:PekiKnowledgeInput,query:string,limit=5,asOf=new Date().toISOString()){const evidence=retrievePekiKnowledge(query,limit);const fields=[...Object.keys(bounds),"perceivedRecovery"];const dataQuality=Object.fromEntries(fields.map(k=>[k,assessPekiDatum(k,(input as Record<string,unknown>)[k] as PekiDatum<unknown>|undefined,asOf)]));return{knowledgeVersion:PEKI_KNOWLEDGE_VERSION,evidence,dataQuality,advisoryOnly:true as const,changesPlan:false as const}}
