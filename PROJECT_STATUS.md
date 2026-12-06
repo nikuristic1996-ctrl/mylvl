@@ -36,23 +36,12 @@ Updated: 2026-12-05
 - The temporary duration diagnostics were removed. No automatic sync, Garmin EXP, or production API calls were performed as part of this implementation task.
 - A later read-only production data reconciliation was requested but is not claimed as completed here.
 
-## Phase 6.10.4.6 — Garmin activities and secure EXP (Draft PR)
-- Variant B is prepared on a separate branch. PR #31 remains unchanged.
-- In the currently active production Garmin Edge Function v11, Garmin sync remains history-only and awards 0 EXP; the PR #32 award handlers are not deployed. No production secret or flag was changed. The PR's manual-preview and automatic award paths remain off until separately approved and deployed.
-- Award eligibility uses Garmin's actual `started_at` instant compared with the authenticated account's `auth.users.created_at`; equality is eligible. The owner's configured time zone determines activity-local dates and daily limits. Unknown/missing sport labels are retained as `other`; incomplete, unsupported, pre-registration, future-dated, implausible, or ambiguous duplicate data remain history/review-only.
-- A private durable ledger keyed by owner/provider activity ID survives removal and re-import of Garmin summaries. Secure server RPCs reserve the activity and award attempt; the existing shared game engine calculates EXP and the existing finalization RPC performs the award transaction. No second EXP formula is introduced.
-- Manual/screenshot and Garmin arrival paths share the existing owner/day/activity-type serialization guard and a narrow duplicate matcher. A linked import is represented once in the Activities timeline. Garmin history-only projections are excluded from permanent/seasonal progression, EXP, and ordinary activity counts. PEKI receives the combined timeline but excludes ambiguous duplicate candidates and cannot link a read-only projection as an activity record.
-- Daily diminishing-return totals include pending/awarded attempts and transaction-backed legacy activity awards without an attempt row; attempt-backed rows are counted once.
-- The additive schema migration from PR #32 was applied on 2026-12-05 and recorded by Supabase as version `20261205021012` (`garmin_activity_exp_awards`). Its SQL is unchanged; the Draft PR file and isolated workflow references are aligned to `20261205021012_garmin_activity_exp_awards.sql`. Post-migration read-only checks confirmed 13 imports/IDs, 3 links, 6 MYLVL activities, 6 EXP transactions/2,535 EXP, 1 PEKI plan, an empty award ledger, null activation boundary, and no active season or sync. The migration did not award EXP or alter existing rows.
-- Proposed rollout: additive migration; merge/Vercel; Garmin Edge Function deploy; read-only status smoke; separately approved award preview/backfill action. No backfill is automatic.
-
-
-### PR #32 follow-up — CI fixture, browser smoke, and automatic award mode (in progress)
-- The owner-triggered isolated dispatcher run `47244457833` confirmed the PostgreSQL fixture error: `tests/fixtures/phase6-baseline.sql` modeled `auth.users` without the Supabase `created_at` column, while award eligibility correctly reads that field. The disposable fixture now includes `created_at timestamptz not null default now()`; no production schema was changed.
-- The earlier Garmin browser smoke failed waiting for the rendered award preview summary. That run did not record the actual HTTP response, so the endpoint cause was not proven. The test now separately awaits and validates the preview response JSON and the rendered summary, with a safe status/code assertion when the endpoint fails. The exact preview smoke has not yet been rerun on the current PR head.
-- The requested automatic Garmin-award mode is prepared behind a new dedicated server flag, `GARMIN_EXP_AUTO_AWARDS_ENABLED`, which is absent/false by default. A service-only SECURITY DEFINER RPC sets a nullable, immutable first-activation timestamp in `garmin_sync_state`; only activities from the exact current sync response at/after that boundary are candidates. The path releases its sync lease before using the existing reserve/prepare/finalize award pipeline, preserving the durable ledger, game engine, daily caps, duplicate matching, and registration checks.
-- SQL tests cover the null-by-default boundary, server-only RPC privileges, and repeated activation preserving the timestamp. Unit tests cover disabled/invalid configuration, cutoff boundaries, current-sync ID scoping, incomplete-row revalidation, and prior-history exclusion.
-- The automatic mode remains unactivated. The schema-only migration is the sole production change for this phase; no Garmin API call, sync, EXP award, secret/flag change, merge, Vercel production deploy, or Edge Function deployment occurred. Verify all CI and Preview results on the final PR head before any merge.
+## Phase 6.10.4.6 — Garmin activities and secure EXP (merged; operational acceptance pending)
+- PR #36 was merged as `f59d5869825bf4d51b058d191f4cf741f4709d8d`; GitHub reports the Vercel status for that commit as successful.
+- The additive award schema is recorded in production as migration `20261205021012_garmin_activity_exp_awards`. Read-only production inspection confirms 13 Garmin import rows, 3 links, 6 MYLVL activities, 6 EXP transactions totaling 2,535 lifetime EXP, an empty durable award ledger, one PEKI plan, and no active sync lease at inspection.
+- The merged implementation contains the durable/idempotent award path, registration-time eligibility boundary, shared-engine EXP calculation, duplicate handling, daily caps, history-only behavior, and the separate automatic-award activation boundary.
+- Code/schema delivery is complete. Production activation of either award mode, historical awards, and live Garmin validation are separate operations and are not claimed complete. Garmin live acceptance remains blocked by the external token endpoint failure tracked under Phase 6.10.4.7. The verified production state did not include any new Garmin awards.
+- No background sync was introduced. The exact current secret-flag values are not asserted here; verify the authenticated server status and controlled flags before any later production sync or award operation.
 
 ## Phase 6.10.4.7 — Garmin Personal API token recovery (BLOCKED)
 
@@ -86,3 +75,8 @@ Updated: 2026-12-05
 
 ### Phase completion criteria
 Phase 6.10.4.7 remains **BLOCKED** until all are true: (a) Garmin confirms resolution or supplies a supported remedy; (b) one separately approved, end-to-end manual catch-up sync succeeds from the production function; (c) both missing runs are imported and validated against Garmin Connect; (d) provider-ID idempotency, pre-existing imports and links are preserved; (e) sync state records success and releases its lease; (f) the recovery sync awards zero EXP and both EXP modes remain disabled. Report any later repeat-sync/idempotency check separately; do not claim it ran unless authorized and executed.
+
+## Phase 6.10.5 — Scientific PEKI knowledge base (Draft PR #37)
+- Draft PR #37 adds a typed, versioned, source-linked claim registry, evidence grades/boundaries, deterministic bounded retrieval, a measured/estimated/missing data-quality contract, and a read-only PEKI evidence panel.
+- The existing deterministic training-plan engine and saved PEKI state are unchanged. No migration, external AI, RAG service, production data write, Garmin request, or EXP award is included.
+- Individualized training-pace prescriptions from recent race results remain unimplemented. Authenticated device acceptance is still pending.
