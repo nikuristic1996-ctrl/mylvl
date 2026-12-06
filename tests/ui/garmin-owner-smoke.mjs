@@ -486,6 +486,44 @@ try {
     console.log(`Smoke checkpoint: ${modeCase.name} status is clear and no Garmin request was sent.`);
   }
 
+  const changedModeContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await desktop.storageState() });
+  const changedModePage = await changedModeContext.newPage();
+  let statusReadCount = 0;
+  let changedModeSyncRequests = 0;
+  const changedModeConfirmations = [];
+  changedModePage.on("dialog", async (dialog) => { changedModeConfirmations.push(dialog.message()); await dialog.dismiss(); });
+  await changedModePage.route("**/functions/v1/garmin-personal*", async (route) => {
+    let body = {};
+    try { body = route.request().postDataJSON() ?? {}; } catch {}
+    if (body.action === "sync") {
+      changedModeSyncRequests++;
+      await route.fulfill({ status: 500, body: "Unexpected sync request in status-refresh smoke test." });
+      return;
+    }
+    if (body.action === "status") {
+      statusReadCount++;
+      const response = await route.fetch({ url: edgeUrl });
+      const payload = await response.json();
+      const changedStatus = statusReadCount === 1
+        ? { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }
+        : { expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" };
+      await route.fulfill({ response, body: JSON.stringify({ ...payload, configured: true, ...changedStatus }) });
+      return;
+    }
+    await route.continue({ url: edgeUrl });
+  });
+  await changedModePage.goto(`${appUrl}/settings`);
+  const changedModeCard = changedModePage.locator(".garmin-card");
+  await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/history only/i).waitFor();
+  await changedModeCard.getByRole("button", { name: "Sync Garmin now" }).click();
+  assert.equal(statusReadCount, 2, "Sync click must make a fresh authenticated status read before deciding the EXP effect.");
+  assert.equal(changedModeConfirmations.length, 1, "A newly active server flag must trigger the automatic EXP confirmation.");
+  assert.match(changedModeConfirmations[0], /EXP is active/i);
+  await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/automatic awards active/i).waitFor();
+  assert.equal(changedModeSyncRequests, 0, "The sync must not be sent after its automatic EXP confirmation is cancelled.");
+  await changedModeContext.close();
+  console.log("Smoke checkpoint: changed server EXP status was refreshed before confirmation.");
+
   const invalidContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await desktop.storageState() });
   const invalidPage = await invalidContext.newPage();
   await invalidPage.route("**/functions/v1/garmin-personal*", async (route) => {
