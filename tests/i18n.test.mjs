@@ -17,7 +17,7 @@ test("locale defaults to Swiss German and ignores browser language", () => {
 
 test("locale preference persists on device and switches without reload", () => {
   let stored = "";
-  const storage = { getItem: () => stored || null, setItem: (_key: string, value: string) => { stored = value; } };
+  const storage = { getItem: () => stored || null, setItem: (_key, value) => { stored = value; } };
   saveLocale("en", storage);
   assert.equal(readSavedLocale(storage), "en");
   setActiveLocale("de-CH");
