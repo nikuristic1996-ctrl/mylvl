@@ -413,8 +413,8 @@ export default function App() {
     <div className="app-shell">
       {updateAvailable && (
         <div className="pwa-update-banner" role="status" aria-live="polite">
-          <span>A new MYLVL version is available.</span>
-          <button type="button" onClick={() => window.dispatchEvent(new Event("mylvl:pwa-update-apply"))}>Update</button>
+          <span>{t("A new MYLVL version is available.")}</span>
+          <button type="button" onClick={() => window.dispatchEvent(new Event("mylvl:pwa-update-apply"))}>{t("Update")}</button>
           <button type="button" className="pwa-update-dismiss" aria-label="Dismiss update notice" onClick={() => setUpdateAvailable(false)}><X size={16} /></button>
         </div>
       )}
@@ -427,7 +427,7 @@ export default function App() {
             mylvl<span className="brand-period">.</span>
           </span>
         </Link>
-        <div className="workspace-label">YOUR SPACE</div>
+        <div className="workspace-label">{t("YOUR SPACE")}</div>
         <nav className="side-nav">
           {nav.map((item) => (
             <NavLink
@@ -483,14 +483,14 @@ export default function App() {
             mylvl<span className="brand-period">.</span>
           </div>
           <div className="breadcrumb">
-            <span>My space</span>
+            <span>{t("My space")}</span>
             <ChevronRight size={14} />
             {pageTitle}
           </div>
           <div className="top-actions">
             <div className="streak-chip">
               <Flame size={15} fill="currentColor" /> <b>4</b>
-              <span>day streak</span>
+              <span>{t("day streak")}</span>
             </div>
             <button aria-label="Notifications" className="icon-button">
               <Bell size={18} />
@@ -696,14 +696,14 @@ function LevelCard({
     <section className="panel level-card">
       <div className="level-top">
         <div>
-          <div className="eyebrow">YOUR JOURNEY</div>
+          <div className="eyebrow">{t("YOUR JOURNEY")}</div>
           <h2>
-            Level <strong>{level.level}</strong>
+            {t("Level")} <strong>{level.level}</strong>
           </h2>
-          <p>Every move adds up. Keep going.</p>
+          <p>{t("Every move adds up. Keep going.")}</p>
         </div>
         <div className="level-badge">
-          <span>LVL</span>
+          <span>{t("LVL")}</span>
           <b>{level.level}</b>
         </div>
       </div>
@@ -764,15 +764,15 @@ function Dashboard({
         eyebrow={todayLabel}
         title={
           <>
-            A little better,
-            <br className="mobile-break" /> every day
+            {t("A little better,")}
+            <br className="mobile-break" /> {t("every day")}
             <span className="heading-period">.</span>
           </>
         }
         detail="Your real life is your greatest adventure."
         action={
           <button className="primary-button" onClick={onAdd}>
-            <Plus size={17} /> Log activity
+            <Plus size={17} /> {t("Log activity")}
           </button>
         }
       />
@@ -781,15 +781,15 @@ function Dashboard({
           <section className="welcome-card">
             <div className="welcome-copy">
               <div className="online-label">
-                <span /> YOUR ADVENTURE IS IN PROGRESS
+                <span /> {t("YOUR ADVENTURE IS IN PROGRESS")}
               </div>
               <h2>
                 Hey, {data.avatar.name}
                 <span className="wave">✳</span>
               </h2>
-              <p>Show up for yourself today. The rest follows.</p>
+              <p>{t("Show up for yourself today. The rest follows.")}</p>
               <Link className="text-link" to="/avatar">
-                View your avatar <ArrowRight size={15} />
+                {t("View your avatar")} <ArrowRight size={15} />
               </Link>
             </div>
             <div className="welcome-avatar">
@@ -797,7 +797,7 @@ function Dashboard({
               <div className="avatar-orbit orbit-two" />
               <AvatarFace avatar={data.avatar} />
               <div className="level-float">
-                <span>LEVEL</span>
+                <span>{t("LEVEL")}</span>
                 <b>{level.level}</b>
               </div>
               <div className="sparkle-float">✦</div>
@@ -806,10 +806,10 @@ function Dashboard({
           </section>
           <div className="section-heading">
             <div>
-              <h2>Today at a glance</h2>
-              <p>Small wins, big momentum.</p>
+              <h2>{t("Today at a glance")}</h2>
+              <p>{t("Small wins, big momentum.")}</p>
             </div>
-            <span className="muted-date">TODAY</span>
+            <span className="muted-date">{t("TODAY")}</span>
           </div>
           <div className="stats-grid">
             <StatCard
@@ -843,11 +843,11 @@ function Dashboard({
           </div>
           <div className="section-heading activity-section-title">
             <div>
-              <h2>Recent activity</h2>
-              <p>Your effort, all in one place.</p>
+              <h2>{t("Recent activity")}</h2>
+              <p>{t("Your effort, all in one place.")}</p>
             </div>
             <Link to="/activities" className="subtle-link">
-              See all <ArrowRight size={14} />
+              {t("See all")} <ArrowRight size={14} />
             </Link>
           </div>
           <ActivityList activities={data.activities.slice(0, 3)} />
@@ -857,8 +857,8 @@ function Dashboard({
           <section className="panel week-card">
             <div className="card-heading">
               <div>
-                <div className="eyebrow">YOUR CONSISTENCY</div>
-                <h3>This week</h3>
+                <div className="eyebrow">{t("YOUR CONSISTENCY")}</div>
+                <h3>{t("This week")}</h3>
               </div>
               <button className="dots-button" aria-label="More options">
                 ···
@@ -879,7 +879,7 @@ function Dashboard({
             </div>
             <div className="week-legend">
               <span>
-                <i /> Active
+                <i /> {t("Active")}
               </span>
               <b>{activeDays} active days</b>
             </div>
@@ -887,11 +887,10 @@ function Dashboard({
           <section className="quote-card">
             <span className="quote-mark">“</span>
             <p>
-              We are what we repeatedly do. Excellence, then, is not an act, but
-              a habit.
+              {t("We are what we repeatedly do. Excellence, then, is not an act, but a habit.")}
             </p>
             <span className="quote-credit">
-              ARISTOTLE <i />
+              {t("ARISTOTLE")} <i />
             </span>
           </section>
         </aside>
@@ -933,8 +932,8 @@ function ActivityList({ activities }: { activities: Activity[] }) {
         <div className="empty-icon">
           <ActivityIcon size={20} />
         </div>
-        <b>Your next chapter starts here.</b>
-        <p>Log an activity and watch your progress grow.</p>
+        <b>{t("Your next chapter starts here.")}</b>
+        <p>{t("Log an activity and watch your progress grow.")}</p>
       </div>
     );
   return (
@@ -953,26 +952,26 @@ function ActivityList({ activities }: { activities: Activity[] }) {
             </span>
             <span className="activity-origin-badges">{(item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"]).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{t(origin as TranslationKey)}</small>)}</span>
             {item.providerDetails && <details className="activity-details">
-              <summary>Training details · Garmin</summary>
+              <summary>{t("Training details · Garmin")}</summary>
               <div className="activity-details-grid">
-                <span>Timer <b>{formatActivitySeconds(item.providerDetails.timerDurationSeconds)}</b></span>
-                <span>Elapsed <b>{formatActivitySeconds(item.providerDetails.elapsedDurationSeconds)}</b></span>
-                <span>Moving <b>{formatActivitySeconds(item.providerDetails.movingDurationSeconds)}</b></span>
-                <span>Average pace <b>{formatActivityPace(item.providerDetails.paceSecondsPerKm)}</b></span>
-                <span>Average HR <b>{item.providerDetails.averageHeartRateBpm ?? "—"} bpm</b></span>
-                <span>Maximum HR <b>{item.providerDetails.maximumHeartRateBpm ?? "—"} bpm</b></span>
-                <span>Calories <b>{item.providerDetails.caloriesKcal ?? "—"} kcal</b></span>
-                <span>Elevation <b>{item.providerDetails.elevationGainMeters ?? "—"} m</b></span>
-                <span>Cadence <b>{item.providerDetails.averageCadenceStepsPerMinute ?? "—"} steps/min</b></span>
-                <span>Data <b>{item.providerDetails.dataQuality}</b></span>
-                <span>EXP <b>{item.providerDetails.awardStatus.replaceAll("_", " ")}</b></span>
-                {item.providerDetails.awardReason && <span>{item.providerDetails.awardReason.replaceAll("_", " ")}</span>}{item.providerDetails.possibleDuplicateCount > 0 && <span>Possible duplicate match · held for review</span>}
+                <span>{t("Timer")} <b>{formatActivitySeconds(item.providerDetails.timerDurationSeconds)}</b></span>
+                <span>{t("Elapsed")} <b>{formatActivitySeconds(item.providerDetails.elapsedDurationSeconds)}</b></span>
+                <span>{t("Moving")} <b>{formatActivitySeconds(item.providerDetails.movingDurationSeconds)}</b></span>
+                <span>{t("Average pace")} <b>{formatActivityPace(item.providerDetails.paceSecondsPerKm)}</b></span>
+                <span>{t("Average HR")} <b>{item.providerDetails.averageHeartRateBpm ?? "—"} bpm</b></span>
+                <span>{t("Maximum HR")} <b>{item.providerDetails.maximumHeartRateBpm ?? "—"} bpm</b></span>
+                <span>{t("Calories")} <b>{item.providerDetails.caloriesKcal ?? "—"} kcal</b></span>
+                <span>{t("Elevation")} <b>{item.providerDetails.elevationGainMeters ?? "—"} m</b></span>
+                <span>{t("Cadence")} <b>{item.providerDetails.averageCadenceStepsPerMinute ?? "—"} steps/min</b></span>
+                <span>{t("Data")} <b>{item.providerDetails.dataQuality}</b></span>
+                <span>{t("EXP")} <b>{item.providerDetails.awardStatus.replaceAll("_", " ")}</b></span>
+                {item.providerDetails.awardReason && <span>{item.providerDetails.awardReason.replaceAll("_", " ")}</span>}{item.providerDetails.possibleDuplicateCount > 0 && <span>{t("Possible duplicate match · held for review")}</span>}
               </div>
             </details>}
           </div>
           <div className="activity-metric">
             <b>
-              {item.duration > 0 ? <>{item.duration} <small>min</small></> : "—"}
+              {item.duration > 0 ? <>{item.duration} <small>{t("min")}</small></> : "—"}
             </b>
             <span>
               {item.distance
@@ -981,7 +980,7 @@ function ActivityList({ activities }: { activities: Activity[] }) {
             </span>
           </div>
           <div className="activity-xp">
-            {item.source === "provider" && item.xp === 0 ? <small>History · no EXP</small> : <>+{item.xp} <small>XP</small></>}
+            {item.source === "provider" && item.xp === 0 ? <small>{t("History · no EXP")}</small> : <>+{item.xp} <small>XP</small></>}
           </div>
           <ChevronRight className="activity-chevron" size={16} />
         </div>
@@ -1059,31 +1058,31 @@ function AvatarPage({
             <span className="character-spark">✦</span>
           </div>
           <span className="class-tag">
-            <Sparkles size={13} /> EVERYDAY HERO
+            <Sparkles size={13} /> {t("EVERYDAY HERO")}
           </span>
           <h2>{draft.name || "Your avatar"}</h2>
           <p>Level {level.level} · Trailblazer</p>
           <div className="character-stats">
             <span>
               <b>{totalXp.toLocaleString()}</b>
-              <small>TOTAL XP</small>
+              <small>{t("TOTAL XP")}</small>
             </span>
             <span>
               <b>{level.level}</b>
-              <small>LEVEL</small>
+              <small>{t("LEVEL")}</small>
             </span>
             <span>
-              <b>4 days</b>
-              <small>STREAK</small>
+              <b>{t("4 days")}</b>
+              <small>{t("STREAK")}</small>
             </span>
           </div>
         </section>
         <form className="panel customize-card" onSubmit={save}>
-          <div className="eyebrow">MAKE IT YOURS</div>
-          <h2>Character details</h2>
-          <p>Change a few details to make your adventurer feel like you.</p>
+          <div className="eyebrow">{t("MAKE IT YOURS")}</div>
+          <h2>{t("Character details")}</h2>
+          <p>{t("Change a few details to make your adventurer feel like you.")}</p>
           <label className="field-label">
-            Avatar name
+            {t("Avatar name")}
             <input
               value={draft.name}
               maxLength={20}
@@ -1096,7 +1095,7 @@ function AvatarPage({
             <input type="number" min="120" max="220" value={draft.heightCm ?? ""} onChange={(e) => setDraft({ ...draft, heightCm: e.target.value ? Number(e.target.value) : undefined })} />
           </label>
           <label className="field-label">
-            Hair color
+            {t("Hair color")}
             <div className="swatch-row">
               {[
                 "#b7f56a",
@@ -1118,7 +1117,7 @@ function AvatarPage({
             </div>
           </label>
           <label className="field-label">
-            Skin tone
+            {t("Skin tone")}
             <div className="swatch-row">
               {["#f0c8a8", "#d89b73", "#a96f51", "#80543f", "#603e37"].map(
                 (color) => (
@@ -1135,7 +1134,7 @@ function AvatarPage({
             </div>
           </label>
           <label className="field-label">
-            Outfit color
+            {t("Outfit color")}
             <div className="swatch-row">
               {["#a893ff", "#b7f56a", "#6cbbed", "#ec8caa", "#f5ba69"].map(
                 (color) => (
@@ -1152,7 +1151,7 @@ function AvatarPage({
             </div>
           </label>
           <button className="primary-button save-avatar" type="submit">
-            <Check size={16} /> Save changes
+            <Check size={16} /> {t("Save changes")}
           </button>
         </form>
       </div>
@@ -1186,7 +1185,7 @@ function ActivitiesPage({
         detail="Your activity, effort, and earned XP."
         action={
           <button className="primary-button" onClick={onAdd}>
-            <Plus size={17} /> Log activity
+            <Plus size={17} /> {t("Log activity")}
           </button>
         }
       />
@@ -1194,7 +1193,7 @@ function ActivitiesPage({
         <label className="select-wrap">
           <ListFilter size={15} />
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option>All activities</option>
+            <option value="All activities">{t("All activities")}</option>
             {activityTypes.map((type) => (
               <option key={type} value={type}>{t(type as TranslationKey)}</option>
             ))}
@@ -1204,17 +1203,17 @@ function ActivitiesPage({
         <label className="select-wrap">
           <ActivityIcon size={15} />
           <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
-            <option>All sources</option>
-            <option>Garmin</option><option>Screenshot</option><option>Camera</option><option>Manual</option>
+            <option value="All sources">{t("All sources")}</option>
+            <option value="Garmin">{t("Garmin")}</option><option value="Screenshot">{t("Screenshot")}</option><option value="Camera">{t("Camera")}</option><option value="Manual">{t("Manual")}</option>
           </select>
           <ChevronDown size={14} />
         </label>
         <label className="select-wrap">
           <Clock3 size={15} />
           <select value={range} onChange={(e) => setRange(e.target.value)}>
-            <option>Any time</option>
-            <option>7 days</option>
-            <option>30 days</option>
+            <option value="Any time">{t("Any time")}</option>
+            <option value="7 days">{t("7 days")}</option>
+            <option value="30 days">{t("30 days")}</option>
           </select>
           <ChevronDown size={14} />
         </label>
@@ -1222,8 +1221,8 @@ function ActivitiesPage({
           {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
         </span>
       </div>
-      {cloudState === "loading" && <div className="empty-state" role="status">Loading your activities…</div>}
-      {cloudState === "error" && <div className="empty-state" role="alert">Could not load cloud activities. Refresh to try again.</div>}
+      {cloudState === "loading" && <div className="empty-state" role="status">{t("Loading your activities…")}</div>}
+      {cloudState === "error" && <div className="empty-state" role="alert">{t("Could not load cloud activities. Refresh to try again.")}</div>}
       {cloudState !== "loading" && cloudState !== "error" && <ActivityList activities={filtered} />}
     </>
   );
@@ -1265,24 +1264,24 @@ function ProgressPage({
       <div className="progress-overview">
         <LevelCard totalXp={totalXp} level={level} />
         <div className="panel progress-total">
-          <div className="eyebrow">THIS WEEK</div>
+          <div className="eyebrow">{t("THIS WEEK")}</div>
           <div className="total-figure">
             +{xpThisWeek}
             <span> XP</span>
           </div>
           <div className="trend-note">
-            <ArrowUpRight size={15} /> You're building a habit
+            <ArrowUpRight size={15} /> {t("You're building a habit")}
           </div>
-          <small>Based on server-recorded activity rewards from the last 7 UTC days.</small>
+          <small>{t("Based on server-recorded activity rewards from the last 7 UTC days.")}</small>
         </div>
       </div>
       <section className="panel season-progression-card">
         <div>
-          <div className="eyebrow">CURRENT SEASON</div>
+          <div className="eyebrow">{t("CURRENT SEASON")}</div>
           {cloudState === "loading" && !season ? (
-            <p>Loading season progress…</p>
+            <p>{t("Loading season progress…")}</p>
           ) : cloudState === "error" ? (
-            <p>Season progress could not be loaded. Try again after cloud sync recovers.</p>
+            <p>{t("Season progress could not be loaded. Try again after cloud sync recovers.")}</p>
           ) : season ? (
             <>
               <h2>{season.name}</h2>
@@ -1304,7 +1303,7 @@ function ProgressPage({
                 </div>
               )}
               <div className="season-countdown"><Clock3 size={14} />{countdown?.expired ? "Season ended · history is preserved" : `${countdown?.days ?? 0}d ${countdown?.hours ?? 0}h remaining`}</div>
-              <p className="season-highest-rank">Highest rank in previous seasons: <b>{highestRank ?? "None yet"}</b></p>
+              <p className="season-highest-rank">{t("Highest rank in previous seasons:")} <b>{highestRank ?? "None yet"}</b></p>
             </>
           ) : scheduledSeason ? (
             <>
@@ -1313,19 +1312,19 @@ function ProgressPage({
               <div className="season-countdown"><Clock3 size={14} />Starts in {countdown?.days ?? 0}d {countdown?.hours ?? 0}h</div>
             </>
           ) : (
-            <p>Season 01 – Find Your Rhythm is prepared but not activated. It will start after a start date is approved.</p>
+            <p>{t("Season 01 – Find Your Rhythm is prepared but not activated. It will start after a start date is approved.")}</p>
           )}
         </div>
       </section>
       <div className="section-heading progress-section">
-        <div><h2>Activity statistics</h2><p>Aggregated from your saved Supabase activity and EXP records.</p></div>
+        <div><h2>{t("Activity statistics")}</h2><p>{t("Aggregated from your saved Supabase activity and EXP records.")}</p></div>
       </div>
       {cloudState === "loading" ? (
-        <div className="panel progress-empty-state">Loading your activity statistics…</div>
+        <div className="panel progress-empty-state">{t("Loading your activity statistics…")}</div>
       ) : cloudState === "error" ? (
-        <div className="panel progress-empty-state">Activity statistics could not be loaded.</div>
+        <div className="panel progress-empty-state">{t("Activity statistics could not be loaded.")}</div>
       ) : cloudState === "local" ? (
-        <div className="panel progress-empty-state">Sign in to view statistics from your saved account.</div>
+        <div className="panel progress-empty-state">{t("Sign in to view statistics from your saved account.")}</div>
       ) : (
         <>
           <div className="progress-stat-grid">
@@ -1335,7 +1334,7 @@ function ProgressPage({
             <ProgressStatCard label="Estimated running steps" value={progressionStats.estimatedRunningSteps.toLocaleString()} detail="Informational only · no walking EXP" />
           </div>
           {progressionStats.totalActivities === 0 ? (
-            <div className="panel progress-empty-state">No activities yet. Confirm an activity import or log a real activity to start your statistics.</div>
+            <div className="panel progress-empty-state">{t("No activities yet. Confirm an activity import or log a real activity to start your statistics.")}</div>
           ) : (
             <>
               <div className="progress-trend-grid">
@@ -1343,15 +1342,15 @@ function ProgressPage({
                 <TrendCard title="Monthly activity trend" subtitle="Last 6 months · UTC" points={progressionStats.monthlyTrend} />
               </div>
               <section className="panel activity-exp-breakdown">
-                <h3>EXP by activity type</h3>
+                <h3>{t("EXP by activity type")}</h3>
                 {Object.entries(progressionStats.xpByActivityType).length ? (
                   Object.entries(progressionStats.xpByActivityType).sort((a, b) => b[1] - a[1]).map(([type, xp]) => (
                     <div className="activity-exp-row" key={type}><span>{type}</span><b>{xp.toLocaleString()} XP</b></div>
                   ))
-                ) : <p>No activity EXP transactions yet.</p>}
+                ) : <p>{t("No activity EXP transactions yet.")}</p>}
               </section>
               <section className="panel recent-progress-activities">
-                <h3>Recent activities</h3>
+                <h3>{t("Recent activities")}</h3>
                 {activities.slice(0, 5).map((activity) => (
                   <div className="activity-exp-row" key={activity.id}>
                     <span><b>{activity.type}</b><small>{formatDate(activity.date)}{activity.distance !== undefined ? ` · ${activity.distance} km` : ""}</small></span>
@@ -1364,14 +1363,14 @@ function ProgressPage({
         </>
       )}
       <div className="section-heading progress-section">
-        <div><h2>Cosmetic inventory</h2><p>Season rewards you unlock remain in your account permanently.</p></div>
+        <div><h2>{t("Cosmetic inventory")}</h2><p>{t("Season rewards you unlock remain in your account permanently.")}</p></div>
       </div>
       {cloudState === "loading" ? (
-        <div className="panel progress-empty-state">Loading your inventory…</div>
+        <div className="panel progress-empty-state">{t("Loading your inventory…")}</div>
       ) : cloudState === "error" ? (
-        <div className="panel progress-empty-state">Your cosmetic inventory could not be loaded.</div>
+        <div className="panel progress-empty-state">{t("Your cosmetic inventory could not be loaded.")}</div>
       ) : cloudState === "local" ? (
-        <div className="panel progress-empty-state">Sign in to view your permanently owned rewards.</div>
+        <div className="panel progress-empty-state">{t("Sign in to view your permanently owned rewards.")}</div>
       ) : cosmeticRewards.length ? (
         <div className="cosmetic-inventory-grid">
           {cosmeticRewards.map((reward) => {
@@ -1389,12 +1388,12 @@ function ProgressPage({
           })}
         </div>
       ) : (
-        <div className="panel progress-empty-state">No cosmetic rewards are configured yet.</div>
+        <div className="panel progress-empty-state">{t("No cosmetic rewards are configured yet.")}</div>
       )}
       <div className="section-heading progress-section">
         <div>
-          <h2>Your milestones</h2>
-          <p>Progress isn't always loud. It's always yours.</p>
+          <h2>{t("Your milestones")}</h2>
+          <p>{t("Progress isn't always loud. It's always yours.")}</p>
         </div>
       </div>
       <div className="milestones-grid">
@@ -1422,14 +1421,14 @@ function ProgressPage({
       </div>
       <div className="section-heading progress-section">
         <div>
-          <h2>Recent EXP transactions</h2>
-          <p>Server-recorded rewards from your account.</p>
+          <h2>{t("Recent EXP transactions")}</h2>
+          <p>{t("Server-recorded rewards from your account.")}</p>
         </div>
       </div>
       {cloudState === "loading" ? (
-        <div className="panel progress-empty-state">Loading your EXP ledger…</div>
+        <div className="panel progress-empty-state">{t("Loading your EXP ledger…")}</div>
       ) : cloudState === "error" ? (
-        <div className="panel progress-empty-state">The EXP ledger could not be loaded. Check your connection and try again.</div>
+        <div className="panel progress-empty-state">{t("The EXP ledger could not be loaded. Check your connection and try again.")}</div>
       ) : recentTransactions.length ? (
         <div className="panel xp-transaction-list">
           {recentTransactions.map((transaction) => (
@@ -1444,12 +1443,12 @@ function ProgressPage({
           ))}
         </div>
       ) : (
-        <div className="panel progress-empty-state">No EXP transactions yet. Eligible, confirmed activities will appear here.</div>
+        <div className="panel progress-empty-state">{t("No EXP transactions yet. Eligible, confirmed activities will appear here.")}</div>
       )}
       <div className="section-heading progress-section">
         <div>
-          <h2>Season history</h2>
-          <p>Completed seasons are archived and never reset permanent EXP.</p>
+          <h2>{t("Season history")}</h2>
+          <p>{t("Completed seasons are archived and never reset permanent EXP.")}</p>
         </div>
       </div>
       {seasonHistory.length ? (
@@ -1466,7 +1465,7 @@ function ProgressPage({
           ))}
         </div>
       ) : (
-        <div className="panel progress-empty-state">No completed seasons to show yet.</div>
+        <div className="panel progress-empty-state">{t("No completed seasons to show yet.")}</div>
       )}
     </>
   );
@@ -1496,7 +1495,7 @@ function TrendCard({ title, subtitle, points }: { title: string; subtitle: strin
             </div>
           ))}
         </div>
-      ) : <p>No trend data yet.</p>}
+      ) : <p>{t("No trend data yet.")}</p>}
     </section>
   );
 }
@@ -1794,9 +1793,9 @@ function ImportPage({
           <section className="panel import-panel">
             <div className="import-panel-heading">
               <div>
-                <div className="eyebrow">SCREENSHOT IMPORT</div>
-                <h2>From screenshot to XP.</h2>
-                <p>We’ll help read the details. You’re always in control.</p>
+                <div className="eyebrow">{t("SCREENSHOT IMPORT")}</div>
+                <h2>{t("From screenshot to XP.")}</h2>
+                <p>{t("We’ll help read the details. You’re always in control.")}</p>
               </div>
               <div className="upload-ornament">
                 <ImagePlus size={22} />
@@ -1819,11 +1818,11 @@ function ImportPage({
                 <div className="upload-circle">
                   <Upload size={19} />
                 </div>
-                <b>Drop a screenshot here</b>
+                <b>{t("Drop a screenshot here")}</b>
                 <span>
-                  or <i>choose a file</i> from your device
+                  or <i>{t("choose a file")}</i> {t("from your device")}
                 </span>
-                <small>PNG, JPG, JPEG or WEBP · max. 15 MB</small>
+                <small>{t("PNG, JPG, JPEG or WEBP · max. 15 MB")}</small>
               </label>
             ) : (
               <div className="selected-file">
@@ -1889,7 +1888,7 @@ function ImportPage({
             )}
             {ocrState === "failed" && (
               <div className="ocr-failure" role="alert">
-                <b>OCR failed.</b> {ocrError || "The screenshot could not be analyzed."}
+                <b>{t("OCR failed.")}</b> {ocrError || "The screenshot could not be analyzed."}
                 {file && !draft && (
                   <button className="secondary-button" type="button" onClick={() => {
                     setDraft({ type: "Other", date: "", time: "", duration: "", distance: "", pace: "", heartRate: "", calories: "", elevation: "", steps: "", sourceApp: "Unknown", notes: "", uncertain: ["type", "date", "time", "duration", "distance", "sourceApp"] });
@@ -1897,28 +1896,28 @@ function ImportPage({
                     setOcrState("manual");
                     setOcrError("");
                   }}>
-                    Enter details manually
+                    {t("Enter details manually")}
                   </button>
                 )}
               </div>
             )}
-            {ocrState === "loading" && <p className="ocr-phase" role="status">Loading OCR engine…</p>}
-            {ocrState === "recognizing" && <p className="ocr-phase" role="status">Recognizing screenshot…</p>}
-            {ocrState === "partial" && <p className="ocr-partial" role="status">Partial extraction — review the fields below. Missing values have not been filled in.</p>}
-            {ocrState === "success" && <p className="ocr-success" role="status">Extraction successful. Review every field before confirming.</p>}
+            {ocrState === "loading" && <p className="ocr-phase" role="status">{t("Loading OCR engine…")}</p>}
+            {ocrState === "recognizing" && <p className="ocr-phase" role="status">{t("Recognizing screenshot…")}</p>}
+            {ocrState === "partial" && <p className="ocr-partial" role="status">{t("Partial extraction — review the fields below. Missing values have not been filled in.")}</p>}
+            {ocrState === "success" && <p className="ocr-success" role="status">{t("Extraction successful. Review every field before confirming.")}</p>}
             {file && (
               <details className="ocr-diagnostics">
                 <summary>Mobile OCR diagnostics · {ocrState === "failed" ? "failed" : ocrReport?.languageEstimate ?? "not analyzed"}</summary>
                 <div className="ocr-diagnostics-content">
-                  <p><b>App version / commit:</b> {MYLVL_APP_VERSION} / {__MYLVL_BUILD_COMMIT__}</p>
-                  <p><b>Browser / platform:</b> {(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || "Unknown"}</p>
-                  <p><b>User agent:</b> {navigator.userAgent || "Unavailable"}</p>
-                  <p><b>Installed PWA:</b> {window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) ? "yes" : "no"}</p>
-                  <p><b>OCR initialization / status:</b> {ocrState === "failed" ? `failed · ${ocrPhase || "unknown phase"}` : ocrLanguages ? "worker ready" : ocrPhase || "not started"}</p>
-                  <p><b>OCR languages:</b> {ocrLanguages || "English (eng) + German (deu), not loaded yet"}</p>
-                  <p><b>Image dimensions:</b> source {ocrImageDiagnostics ? `${ocrImageDiagnostics.sourceDimensions.width} × ${ocrImageDiagnostics.sourceDimensions.height}` : "not decoded"}; processed {ocrImageDiagnostics ? `${ocrImageDiagnostics.processedDimensions.width} × ${ocrImageDiagnostics.processedDimensions.height}` : "not prepared"}</p>
-                  <p><b>Preprocessing:</b> {ocrImageDiagnostics?.preprocessing || "not completed"}</p>
-                  <p><b>High-resolution OCR regions:</b> {ocrImageDiagnostics?.ocrTileDimensions.length ? ocrImageDiagnostics.ocrTileDimensions.map(({ width, height }) => `${width} × ${height}`).join(", ") : "not used"}</p>
+                  <p><b>{t("App version / commit:")}</b> {MYLVL_APP_VERSION} / {__MYLVL_BUILD_COMMIT__}</p>
+                  <p><b>{t("Browser / platform:")}</b> {(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || "Unknown"}</p>
+                  <p><b>{t("User agent:")}</b> {navigator.userAgent || "Unavailable"}</p>
+                  <p><b>{t("Installed PWA:")}</b> {window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) ? "yes" : "no"}</p>
+                  <p><b>{t("OCR initialization / status:")}</b> {ocrState === "failed" ? `failed · ${ocrPhase || "unknown phase"}` : ocrLanguages ? "worker ready" : ocrPhase || "not started"}</p>
+                  <p><b>{t("OCR languages:")}</b> {ocrLanguages || "English (eng) + German (deu), not loaded yet"}</p>
+                  <p><b>{t("Image dimensions:")}</b> source {ocrImageDiagnostics ? `${ocrImageDiagnostics.sourceDimensions.width} × ${ocrImageDiagnostics.sourceDimensions.height}` : "not decoded"}; processed {ocrImageDiagnostics ? `${ocrImageDiagnostics.processedDimensions.width} × ${ocrImageDiagnostics.processedDimensions.height}` : "not prepared"}</p>
+                  <p><b>{t("Preprocessing:")}</b> {ocrImageDiagnostics?.preprocessing || "not completed"}</p>
+                  <p><b>{t("High-resolution OCR regions:")}</b> {ocrImageDiagnostics?.ocrTileDimensions.length ? ocrImageDiagnostics.ocrTileDimensions.map(({ width, height }) => `${width} × ${height}`).join(", ") : "not used"}</p>
                   <ul className="ocr-confidence-list">
                     {([
                       ["Date", draft?.date || "Missing; manual review required"],
@@ -1926,11 +1925,11 @@ function ImportPage({
                       [effectiveStepSource === "measured" ? "Measured steps" : effectiveStepSource === "estimated" ? "Estimated steps" : "Steps", displayedSteps || "Unavailable"],
                     ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
                   </ul>
-                  {ocrReport?.warnings.length ? <><b>Warnings</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></> : null}
-                  {ocrError && <p role="alert"><b>OCR error:</b> {ocrError}</p>}
-                  <b>Raw recognized text</b>
+                  {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></> : null}
+                  {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {ocrError}</p>}
+                  <b>{t("Raw recognized text")}</b>
                   <pre>{ocrRawText || "No text recognized yet."}</pre>
-                  <button className="secondary-button diagnostics-copy" type="button" onClick={() => void copyOcrDiagnostics()}><Copy size={15} /> Copy diagnostics</button>
+                  <button className="secondary-button diagnostics-copy" type="button" onClick={() => void copyOcrDiagnostics()}><Copy size={15} /> {t("Copy diagnostics")}</button>
                   {ocrCopyStatus && <p role="status">{ocrCopyStatus}</p>}
                 </div>
               </details>
@@ -1946,28 +1945,28 @@ function ImportPage({
               <form className="import-form" onSubmit={saveImport}>
                 <div className="form-heading">
                   <div>
-                    <b>Review the details</b>
-                    <span>Make any edits before confirming.</span>
+                    <b>{t("Review the details")}</b>
+                    <span>{t("Make any edits before confirming.")}</span>
                   </div>
-                  <span className="xp-preview">Server calculates XP</span>
+                  <span className="xp-preview">{t("Server calculates XP")}</span>
                 </div>
                 {draft.uncertain.length > 0 && <p className="ocr-warning">Please review: {draft.uncertain.map((field) => fieldLabels[field] ?? field).join(", ")}.</p>}
                 {ocrConfidence !== null && <p className="ocr-confidence">Local OCR confidence: {Math.round(ocrConfidence)}% · Screenshot stays on this device.</p>}
                 {possibleDuplicate && <p className="ocr-warning">Similar saved activity: {possibleDuplicate.type}, {possibleDuplicate.distance ?? "?"} km, {formatDate(possibleDuplicate.date)}. Duplicate import is blocked.</p>}
                 <div className="form-grid">
                   <label className="field-label">
-                    Activity
+                    {t("Activity")}
                     <select
                       value={draft.type}
                       onChange={(e) => update("type", e.target.value as ActivityType)}
                     >
                       {activityTypes.map((type) => (
-                        <option key={type}>{type}</option>
+                        <option key={type} value={type}>{t(type as TranslationKey)}</option>
                       ))}
                     </select>
                   </label>
                   <label className="field-label">
-                    Date
+                    {t("Date")}
                     <input
                       type="date"
                       required
@@ -1976,11 +1975,11 @@ function ImportPage({
                     />
                   </label>
                   <label className="field-label">
-                    Start time
+                    {t("Start time")}
                     <input type="time" required value={draft.time} onChange={(e) => update("time", e.target.value)} />
                   </label>
                   <label className="field-label">
-                    Duration (min)
+                    {t("Duration (min)")}
                     <input
                       type="number"
                       min="1"
@@ -1990,7 +1989,7 @@ function ImportPage({
                     />
                   </label>
                   <label className="field-label">
-                    Distance (km)
+                    {t("Distance (km)")}
                     <input
                       type="text"
                       inputMode="decimal"
@@ -2000,7 +1999,7 @@ function ImportPage({
                     />
                   </label>
                   <label className="field-label">
-                    Calories
+                    {t("Calories")}
                     <input
                       type="text"
                       inputMode="decimal"
@@ -2021,24 +2020,24 @@ function ImportPage({
                       }}
                     />
                     {effectiveStepSource === "estimated" && <small>Estimated only; this does not add EXP. Method: {stepEstimate?.method === "cadence" ? "cadence × moving time" : stepEstimate?.method === "personalized" ? "your verified runs" : "distance ÷ estimated step length"}{stepEstimate?.stepLengthMeters ? ` · ${stepEstimate.stepLengthMeters} m per step` : ""}.</small>}
-                    {effectiveStepSource === "manual" && <small>Entered or adjusted manually; running steps add no walking EXP.</small>}
+                    {effectiveStepSource === "manual" && <small>{t("Entered or adjusted manually; running steps add no walking EXP.")}</small>}
                   </label>
                   <label className="field-label">
-                    Average pace
+                    {t("Average pace")}
                     <input value={draft.pace} onChange={(e) => update("pace", e.target.value)} placeholder="6:30 min/km" />
                   </label>
                   <label className="field-label">
-                    Average heart rate (bpm)
+                    {t("Average heart rate (bpm)")}
                     <input type="number" min="30" max="240" value={draft.heartRate} onChange={(e) => update("heartRate", e.target.value)} />
                   </label>
                   <label className="field-label">
-                    Screenshot app
+                    {t("Screenshot app")}
                     <select value={draft.sourceApp} onChange={(e) => update("sourceApp", e.target.value)}>
                       {["Unknown", "Garmin", "Strava", "Runna", "Apple Fitness / Health", "Other"].map((source) => <option key={source}>{source}</option>)}
                     </select>
                   </label>
                   <label className="field-label full-field">
-                    Notes
+                    {t("Notes")}
                     <input
                       value={draft.notes}
                       onChange={(e) => update("notes", e.target.value)}
@@ -2055,17 +2054,16 @@ function ImportPage({
           <div className="privacy-note">
             <Shield size={16} />
             <span>
-              <b>Your data stays yours.</b> Screenshots are only used to
-              identify your activity details.
+              <b>{t("Your data stays yours.")}</b> {t("Screenshots are only used to identify your activity details.")}
             </span>
           </div>
         </div>
         <aside className="import-side">
           <section className="panel providers-card">
-            <div className="eyebrow">CONNECTED APPS</div>
-            <h3>Your fitness toolkit</h3>
+            <div className="eyebrow">{t("CONNECTED APPS")}</div>
+            <h3>{t("Your fitness toolkit")}</h3>
             <p>
-              Direct connections are on the roadmap. They’re not active yet.
+              {t("Direct connections are on the roadmap. They’re not active yet.")}
             </p>
             {[
               {
@@ -2086,17 +2084,16 @@ function ImportPage({
                   <b>{provider.name}</b>
                   <small>{provider.sub}</small>
                 </span>
-                <span className="soon-pill">COMING SOON</span>
+                <span className="soon-pill">{t("COMING SOON")}</span>
               </div>
             ))}
           </section>
           <section className="import-tip">
             <Sparkles size={16} />
             <p>
-              <b>Good to know</b>
+              <b>{t("Good to know")}</b>
               <br />
-              Browser apps can’t read HealthKit or Health Connect directly. A
-              native companion can bridge that gap later.
+              {t("Browser apps can’t read HealthKit or Health Connect directly. A native companion can bridge that gap later.")}
             </p>
           </section>
         </aside>
@@ -2218,7 +2215,7 @@ function SettingsPage({
           <div className="settings-card-icon">
             <Shield size={18} />
           </div>
-          <h3>Your account</h3>
+          <h3>{t("Your account")}</h3>
           <p>
             {configured
               ? signedIn
@@ -2244,7 +2241,7 @@ function SettingsPage({
                 className="secondary-button"
                 onClick={() => void signOut()}
               >
-                Sign out <ArrowRight size={15} />
+                {t("Sign out")} <ArrowRight size={15} />
               </button>
             ) : (
               <div className="settings-auth-options">
@@ -2255,10 +2252,10 @@ function SettingsPage({
                   onClick={() => void signInWithGoogle()}
                 >
                   <span className="social-provider-mark google-mark" aria-hidden="true">G</span>
-                  Continue with Google / Gmail
+                  {t("Continue with Google / Gmail")}
                   <ArrowRight size={15} />
                 </button>
-                <div className="auth-divider"><span>or use email</span></div>
+                <div className="auth-divider"><span>{t("or use email")}</span></div>
                 <form className="settings-auth-form" onSubmit={requestSignIn}>
                   <input
                     type="email"
@@ -2272,15 +2269,15 @@ function SettingsPage({
                     {authBusy ? "Sending…" : "Email me a sign-in link"}
                     <ArrowRight size={15} />
                   </button>
-                  <small className="auth-helper">New accounts are created when you use your email link.</small>
+                  <small className="auth-helper">{t("New accounts are created when you use your email link.")}</small>
                   {authMessage && <small role="status">{authMessage}</small>}
                 </form>
               </div>
             )
           ) : (
             <div className="setup-hint">
-              Add <code>VITE_SUPABASE_URL</code> and{" "}
-              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to enable sign-in.
+              {t("Add")} <code>VITE_SUPABASE_URL</code> and{" "}
+              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> {t("to enable sign-in.")}
             </div>
           )}
         </section>
@@ -2288,26 +2285,25 @@ function SettingsPage({
           <div className="settings-card-icon purple-icon">
             <Zap size={18} />
           </div>
-          <h3>Experience system</h3>
+          <h3>{t("Experience system")}</h3>
           <p>
-            Every completed activity is rewarded using the same clear set of
-            rules.
+            {t("Every completed activity is rewarded using the same clear set of rules.")}
           </p>
           <div className="setting-status">
-            <span className="status-online" /> XP rules are active
+            <span className="status-online" /> {t("XP rules are active")}
           </div>
           <button
             className="secondary-button"
             onClick={() => window.location.assign("/progress")}
           >
-            View your progression <ArrowRight size={15} />
+            {t("View your progression")} <ArrowRight size={15} />
           </button>
         </section>
         <section className="panel settings-card">
           <div className="settings-card-icon blue-icon">
             <Shield size={18} />
           </div>
-          <h3>Your data</h3>
+          <h3>{t("Your data")}</h3>
           <p>
             {signedIn && cloudState === "ready"
               ? "Your activities and avatar are saved to your account."
@@ -2337,14 +2333,13 @@ function SettingsPage({
                 window.location.reload();
               }}
             >
-              Reset demo data <ArrowDownRight size={15} />
+              {t("Reset demo data")} <ArrowDownRight size={15} />
             </button>
           )}
         </section>
       </div>
       <div className="settings-footnote">
-        mylvl is an early access prototype. Integrations are clearly marked
-        until a secure provider connection is available.
+        {t("mylvl is an early access prototype. Integrations are clearly marked until a secure provider connection is available.")}
       </div>
       {showInstallGuide && (
         <div
@@ -2363,8 +2358,8 @@ function SettingsPage({
           >
             <div className="modal-head">
               <div>
-                <div className="eyebrow">TAKE MYLVL WITH YOU</div>
-                <h2 id="install-help-title">Install mylvl</h2>
+                <div className="eyebrow">{t("TAKE MYLVL WITH YOU")}</div>
+                <h2 id="install-help-title">{t("Install mylvl")}</h2>
               </div>
               <button
                 className="icon-button"
@@ -2376,28 +2371,26 @@ function SettingsPage({
             </div>
             {isIosDevice() ? (
               <ol className="install-steps">
-                <li>Open this page in Safari.</li>
-                <li>Tap Share (the square with the arrow).</li>
-                <li>Choose “Add to Home Screen”, then tap “Add”.</li>
+                <li>{t("Open this page in Safari.")}</li>
+                <li>{t("Tap Share (the square with the arrow).")}</li>
+                <li>{t("Choose “Add to Home Screen”, then tap “Add”.")}</li>
               </ol>
             ) : isAndroidDevice() ? (
               <ol className="install-steps">
-                <li>Open this page in Chrome.</li>
-                <li>Tap ⋮, then “Install app” or “Add to Home screen”.</li>
-                <li>Confirm by tapping “Install”.</li>
+                <li>{t("Open this page in Chrome.")}</li>
+                <li>{t("Tap ⋮, then “Install app” or “Add to Home screen”.")}</li>
+                <li>{t("Confirm by tapping “Install”.")}</li>
               </ol>
             ) : (
               <p className="install-help-copy">
-                On Android, open mylvl in Chrome and choose “Install app” from
-                the ⋮ menu. On iPhone or iPad, open it in Safari, tap Share,
-                then “Add to Home Screen”.
+                {t("On Android, open mylvl in Chrome and choose “Install app” from the ⋮ menu. On iPhone or iPad, open it in Safari, tap Share, then “Add to Home Screen”.")}
               </p>
             )}
             <button
               className="primary-button install-help-done"
               onClick={() => setShowInstallGuide(false)}
             >
-              Got it
+              {t("Got it")}
             </button>
           </section>
         </div>
@@ -2466,8 +2459,8 @@ function ActivityModal({
       <form className="activity-modal" onSubmit={save}>
         <div className="modal-head">
           <div>
-            <div className="eyebrow">A WIN WORTH LOGGING</div>
-            <h2>Log an activity</h2>
+            <div className="eyebrow">{t("A WIN WORTH LOGGING")}</div>
+            <h2>{t("Log an activity")}</h2>
           </div>
           <button
             type="button"
@@ -2478,13 +2471,13 @@ function ActivityModal({
             <X size={18} />
           </button>
         </div>
-        <p>Capture the effort. We’ll take care of the XP.</p>
+        <p>{t("Capture the effort. We’ll take care of the XP.")}</p>
         <div className="exercise-entry-options">
-          {cameraAvailable && <button type="button" className="secondary-button camera-entry-button" onClick={() => setCameraMode(true)}><Camera size={16}/> Record push-ups, squats, sit-ups or plank with camera</button>}
-          <button type="button" className="secondary-button camera-entry-button nose-counter-entry-button" onClick={() => setNoseCounterMode(true)}>Push-ups · Nose counter (no camera)</button>
+          {cameraAvailable && <button type="button" className="secondary-button camera-entry-button" onClick={() => setCameraMode(true)}><Camera size={16}/> {t("Record push-ups, squats, sit-ups or plank with camera")}</button>}
+          <button type="button" className="secondary-button camera-entry-button nose-counter-entry-button" onClick={() => setNoseCounterMode(true)}>{t("Push-ups · Nose counter (no camera)")}</button>
         </div>
         <label className="field-label">
-          Activity type
+          {t("Activity type")}
           <select
             value={type}
             onChange={(e) => setType(e.target.value as ActivityType)}
@@ -2496,7 +2489,7 @@ function ActivityModal({
         </label>
         <div className="form-grid">
           <label className="field-label">
-            Date
+            {t("Date")}
             <input
               required
               type="date"
@@ -2505,7 +2498,7 @@ function ActivityModal({
             />
           </label>
           <label className="field-label">
-            Duration (min)
+            {t("Duration (min)")}
             <input
               required
               type="number"
@@ -2515,7 +2508,7 @@ function ActivityModal({
             />
           </label>
           <label className="field-label">
-            Distance (km)
+            {t("Distance (km)")}
             <input
               type="number"
               min="0"
@@ -2525,7 +2518,7 @@ function ActivityModal({
             />
           </label>
           <label className="field-label">
-            Calories
+            {t("Calories")}
             <input
               type="number"
               min="0"
@@ -2535,7 +2528,7 @@ function ActivityModal({
           </label>
         </div>
         <label className="field-label">
-          Notes <span className="optional">OPTIONAL</span>
+          {t("Notes")} <span className="optional">{t("OPTIONAL")}</span>
           <textarea
             rows={2}
             value={notes}
@@ -2548,8 +2541,8 @@ function ActivityModal({
             <Zap size={17} fill="currentColor" />
           </div>
           <span>
-            <b>Your reward</b>
-            <small>Manual logs are saved without EXP.</small>
+            <b>{t("Your reward")}</b>
+            <small>{t("Manual logs are saved without EXP.")}</small>
           </span>
           <strong>
             +{activityXpPreview({
@@ -2561,7 +2554,7 @@ function ActivityModal({
           </strong>
         </div>
         <button className="primary-button modal-submit" type="submit">
-          <Check size={16} /> Save activity
+          <Check size={16} /> {t("Save activity")}
         </button>
       </form>
     </div>

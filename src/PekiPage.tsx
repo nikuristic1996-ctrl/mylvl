@@ -214,7 +214,7 @@ export function PekiPage({ session, activities }: Props) {
     const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "missed" as const } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: "missed", change: advice.message }] };
     try { await persist({ schemaVersion: 1, plan: nextPlan, history: saved.history ?? [] }); } catch { /* error displayed */ }
   }
-  if (!session) return <section className="panel peki-box"><h1>PEKI</h1><p>{c.login}</p></section>;
+  if (!session) return <section className="panel peki-box"><h1>{t("PEKI")}</h1><p>{c.login}</p></section>;
   if (loading || loadedFor !== uid) return <section className="panel peki-box" role="status">{c.loading}</section>;
   const readiness = saved ? raceReadiness(saved.plan, runs.map((activity) => ({ id: activity.id, date: activity.date, distanceKm: activity.distance, durationMinutes: activity.duration, type: activity.type }))) : null;
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
