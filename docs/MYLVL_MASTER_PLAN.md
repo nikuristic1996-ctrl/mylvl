@@ -167,7 +167,7 @@ PR #37 bleibt Draft. Die wissenschaftliche Überarbeitung konsolidiert den urspr
 
 Der PR erweitert das versionierte Register um vollständige Metadaten, Evidenzklasse, Grenzen, DOI/PMID- und Quellen-Deduplizierung, deterministisches Deutsch/Englisch-Retrieval sowie Datenqualität nach Herkunft, measured/estimated/missing, Plausibilität, Aktualität und Widerspruch. Ein einklappbares Panel heißt „Wissenschaftliche Grundlagen von PEKI“ und sagt ausdrücklich, dass diese Wissensbasis die Trainingsplanberechnung noch nicht direkt beeinflusst.
 
-Keine RAG-/LLM-Integration, Datenbankmigration, Änderung bestehender Trainingspläne, EXP, Garmin oder Produktion. Individuelle Trainingstempi und Wettkampfprognosen bleiben nicht implementiert. Verbleibende Wissenslücken: direkte Evidenz für optimale Easy-Run-Pace, allgemeingültige Regenerationswochen und quantitative Fußball-Laufbelastung. Die finale Cloud-CI/Preview und eine authentifizierte physische Mobilgeräte-Abnahme bleiben vor dem Abschluss erforderlich.
+Keine RAG-/LLM-Integration, Datenbankmigration, Änderung bestehender Trainingspläne, EXP, Garmin oder Produktion. Individuelle Trainingstempi und Wettkampfprognosen bleiben nicht implementiert. Verbleibende Wissenslücken: direkte Evidenz für optimale Easy-Run-Pace, allgemeingültige Regenerationswochen und quantitative Fußball-Laufbelastung. GitHub-Checks und Vercel Preview sind auf Head 76184bbc507c1ea813ab942c746519c5be8dec4a erfolgreich (PEKI #47680068260, Phase-6 #47680068287, Garmin/Deno/Browser #47680068248; Vercel Preview H1cnzf3VqZY2vvt8HN1ZcNcTDSh2). Die authentifizierte physische Mobilgeräte-Abnahme bleibt offen.
 
 ## 9. Verbindliche PEKI-Roadmap
 
@@ -177,7 +177,7 @@ Nummerierung dient gemeinsamer Planung und benennt keine früheren Phasen rückw
 |---|---|---|
 | 6.10.4.6 | Garmin-EXP-Integration | Technisch integriert, aber produktive Vergabe nicht live abgenommen; gewünschte Vereinfachung gegenüber Aktivierungsgrenze offen |
 | 6.10.4.7 | Garmin Sync Recovery | BLOCKED durch Token-HTTP-500; beide fehlenden Läufe noch nicht live verifiziert importiert |
-| 6.10.5 | Wissenschaftliche PEKI-Wissensdatenbank | PR #37 Draft; wissenschaftliche Quellenkorrekturen und bilingualer Retrievaltest offen |
+| 6.10.5 | Wissenschaftliche PEKI-Wissensdatenbank | PR #37 Draft; 23 Quellen/17 Claims, Quellenkorrekturen und bilingualer Retrievaltest umgesetzt; CI/Preview grün, physische Geräteabnahme offen |
 | 6.10.6 | Echte KI-Integration und RAG | Geplant, nicht implementiert; Provider, Datenübermittlung, Kosten, Datenschutz und Sicherheitsprüfung offen |
 | 6.10.7 | Trainingsdatenanalyse und individuelle Trainingstempi | Geplant, nicht implementiert; nur ausreichend verifizierte Messdaten verwenden |
 | 6.10.8 | Adaptive Trainingspläne | Geplant, nicht implementiert; Änderungen am gespeicherten Plan müssen kontrolliert und bestätigt werden |
@@ -236,7 +236,7 @@ Vor jeder künftigen Migration: Live-Migrationsledger und Live-Schema read-only 
 
 ## 13. PR-Status und Empfehlungen
 
-- PR #37: offen, Draft; wissenschaftliche Überarbeitung läuft auf Basis main 6e4e9cfb87d4eff81acd44461e87c6d1e1339879. CI: PEKI checks Run 47606583398 erfolgreich; Phase-6/isolierte Supabase-Integration Run 47606583465 erfolgreich; Deno und authentifizierter Browser-Smoke Run 47606583400 erfolgreich; Vercel Preview erfolgreich. Diese Checks sind Branchchecks, keine Produktionsabnahme.
+- PR #37: offen, Draft; wissenschaftliche Überarbeitung basiert auf main 6e4e9cfb87d4eff81acd44461e87c6d1e1339879; finaler Head 76184bbc507c1ea813ab942c746519c5be8dec4a. CI auf diesem Head: PEKI Run 47680068260, Phase-6 inklusive isolierter Supabase-Integration Run 47680068287, Garmin/Deno/Browser-Smoke Run 47680068248 — alle erfolgreich. Vercel Preview H1cnzf3VqZY2vvt8HN1ZcNcTDSh2 erfolgreich. Branchchecks, keine Produktionsabnahme.
 - PR #21: offen/Draft, enthält ein separates authentifiziertes PEKI-Browser-Smoke-Setup. Aktuelle main enthält stattdessen Garmin-spezifische Smoke-Tests; die PEKI-Szenarien sind daher potenziell eigenständig. Empfehlung: nicht blind mergen; Tests gegen aktuelle main-Architektur rebasen/portieren oder nach bewusster Entscheidung schliessen.
 - PR #22: offen/Draft, überholter Garmin-Vorbereitungsstand und Änderungen an AGENTS/PROJECT_STATUS, die der inzwischen implementierten Garmin-Integration vorausgingen. Empfehlung: durch aktuelle Dokumentation ersetzen und nach Prüfung schliessen; nicht mergen.
 - PR #31: offen/Draft, ändert ausschließlich PROJECT_STATUS.md aus einem älteren main-Basisstand. Empfehlung: die nützlichen Fakten in dieses Master-/Statusdokument übernehmen und den alten PR anschließend schliessen; nicht mergen.

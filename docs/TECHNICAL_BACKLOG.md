@@ -71,7 +71,7 @@ Die Produktions-Migrationsledger-Zeitstempel können von Repository-Dateinamen a
 Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweichungen zu „beheben“.  
 
 
-## PEKI 6.10.5 – offene Wissenslücken
+## PEKI 6.10.5 – offene Wissenslücken und Abnahme
 - Keine direkte belastbare Freizeitsport-Evidenz für exakte Easy-Run-Pace, universelle Regenerationswoche oder quantitative Umrechnung von Fußball in Laufbelastung.
 - Keine individuelle Pace-Berechnung, Wettkampfprognose, RAG/LLM oder automatische Plananpassung in PR #37.
-- Vor Merge: finale CI-/Preview-Checks auf synchronisiertem Head; echte Geräteabnahme durch Owner bleibt separat.
+- Auf Head 76184bbc507c1ea813ab942c746519c5be8dec4a sind PEKI Run 47680068260, Phase-6/isolierte Supabase-Integration Run 47680068287, Garmin/Deno/authentifizierter Browser-Smoke Run 47680068248 und Vercel Preview H1cnzf3VqZY2vvt8HN1ZcNcTDSh2 erfolgreich. PR bleibt Draft; echte Android-/iOS-Geräteabnahme und unabhängige Nutzerprüfung stehen aus.

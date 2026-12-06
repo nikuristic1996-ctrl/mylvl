@@ -30,17 +30,17 @@
 
 ## Pull Requests
 
-- PR #37: offen, Draft, Phase 6.10.5; wissenschaftlich überarbeiteter Stand wird mit main 6e4e9cfb87d4eff81acd44461e87c6d1e1339879 synchronisiert. Entwurf: 23 eindeutige Quellen/17 Claims; die abschliessenden Cloud-Checks und Vercel Preview sind noch auszuführen. Authentifizierte physische Mobilgeräte-Abnahme bleibt offen.
+- PR #37: offen und Draft; Basis main 6e4e9cfb87d4eff81acd44461e87c6d1e1339879, aktueller Head 76184bbc507c1ea813ab942c746519c5be8dec4a. 23 eindeutige Quellen/17 Claims. GitHub-Checks und Vercel Preview sind auf diesem Head erfolgreich; die authentifizierte Abnahme auf einem physischen Android-/iOS-Gerät bleibt offen.
 
 - PR #21: eigenständige PEKI-Browser-Smoke-Tests; Empfehlung im Masterplan: gegen aktuelle main-Architektur prüfen/portieren.
 - PR #22: alter Garmin-Vorbereitungsstand; bereits durch spätere Garmin-PRs überholt. Keine eigenständige Zusammenführung ohne Vergleich.
 - PR #31: älterer PROJECT_STATUS-only Draft; Inhalte durch aktuellen Status/Masterplan ersetzen, nicht mergen.
 
-Keine PRs wurden geschlossen oder gemergt. Keine neuen Produktfunktionen wurden implementiert.
+Keine PRs wurden geschlossen oder gemergt. Änderungen aus PR #37 sind ausschliesslich im Draft-Branch und nicht in main oder Produktion.
 
 ## Phase 6.10.5 – PEKI-Wissensbasis (PR #37, Draft)
 - Der Registerentwurf reduziert 26 Quellen auf 23 verifizierte, deduplizierte Einträge und behält nach Zusammenlegung doppelter Claims plus Ergänzung Laktatschwelle 17 Claims.
 - Bibliografische Korrekturen, Claim-Grenzen, thematische Lücken und technische Qualitätsprüfung sind in docs/PEKI_KNOWLEDGE_BASE.md dokumentiert.
 - Implementierung: deutsch/englisches deterministisches Retrieval; Herkunft, Mess-/Schätz-/Fehlstatus, Plausibilität, Alter und Konflikte bei Trainingswerten; fehlende Daten bleiben explizit missing; kompaktes, aufklappbares „Wissenschaftliche Grundlagen von PEKI“-Panel.
 - Keine Planberechnung, gespeicherten Pläne, RAG/LLM, Garmin, EXP oder Datenbankmigration verändert. Individuelle Trainingstempi/Wettkampfprognosen bleiben nicht implementiert.
-- Status: Review-/CI-Abschluss auf finalem synchronisierten Head und echte Android-/iOS-Geräteabnahme offen. Kein Produktivabschluss behauptet.
+- Status: automatisierte GitHub-Prüfungen und Vercel Preview auf Head 76184bbc507c1ea813ab942c746519c5be8dec4a erfolgreich (PEKI #47680068260, Phase-6 #47680068287, Garmin/Deno/Browser #47680068248; Vercel Preview H1cnzf3VqZY2vvt8HN1ZcNcTDSh2). Authentifizierte Abnahme auf einem physischen Android-/iOS-Gerät bleibt offen; keine Produktionsabnahme behauptet.
