@@ -1,12 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { PEKI_CLAIMS } from "../src/pekiKnowledge.ts";
 import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n.ts";
 
 test("German and English catalogs have identical keys and non-empty labels", () => {
   assert.deepEqual(Object.keys(catalogs["de-CH"]).sort(), Object.keys(catalogs.en).sort());
   assert.ok(Object.values(deCH).every((value) => typeof value === "string" && value.trim().length > 0));
   assert.ok(Object.values(en).every((value) => typeof value === "string" && value.trim().length > 0));
+});
+
+test("every scientific PEKI statement and limitation has central de-CH and English translations", () => {
+  assert.equal(PEKI_CLAIMS.length, 17);
+  for (const claim of PEKI_CLAIMS) {
+    assert.ok(Object.hasOwn(deCH, claim.statement), `Missing German claim translation: ${claim.id}`);
+    assert.ok(Object.hasOwn(en, claim.statement), `Missing English claim translation: ${claim.id}`);
+    assert.ok(Object.hasOwn(deCH, claim.boundary), `Missing German boundary translation: ${claim.id}`);
+    assert.ok(Object.hasOwn(en, claim.boundary), `Missing English boundary translation: ${claim.id}`);
+  }
 });
 
 test("locale defaults to Swiss German and ignores browser language", () => {
@@ -68,7 +79,7 @@ test("OCR warnings are localized while raw OCR recognition remains separate", ()
 test("PEKI dictionaries and literal UI keys stay complete across both locales", () => {
   assert.deepEqual(Object.keys(pekiCopy.de).sort(), Object.keys(pekiCopy.en).sort());
   assert.deepEqual(Object.keys(pekiCopy.de.phase).sort(), Object.keys(pekiCopy.en.phase).sort());
-  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx"]) {
+  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiKnowledgePanel.tsx"]) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/\bt(?:Format)?\("([^"]+)"\)/g)) {
       assert.ok(Object.hasOwn(deCH, key), `${file} uses missing de-CH key: ${key}`);

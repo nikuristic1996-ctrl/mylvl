@@ -161,23 +161,13 @@ PEKI ist aktuell deterministisch. Eingaben umfassen Event und Datum, Distanz, Zi
 
 Aktivitätsverknüpfung nutzt eine abgesicherte RPC und erzeugt weder neue MYLVL-Aktivität noch EXP. Nutzerfeedback kann RPE, Erholung, Schmerzstatus und Notizen enthalten. Keine Diagnose, keine garantierte Wettkampfzeit. Aktuelle Pace-Grenze: jüngste Rennleistung wird nicht zuverlässig in individuelle Trainingstempi oder Herzfrequenzzonen überführt.
 
-### PR #37 – Wissensdatenbank, nicht produktiv
+### Phase 6.10.5 – Wissenschaftliche PEKI-Wissensbasis
 
-PR #37 bleibt Draft. Am geprüften Head 9c78aa379dd1564bdfae5ffdafdd5e2cad2bcfeb enthält src/pekiKnowledge.ts **26 Source-Einträge und 17 Claim-Einträge**. Die abweichenden Zahlen 25/17 und 26/16 waren Zählfehler aus früheren Bestandsaufnahmen; die direkte Zählung ergab 26/17. Die bestehende Testdatei prüft mindestens 20 Quellen und 15 Claims, nicht diese exakten Gesamtzahlen.
+Das versionierte Register enthält 23 eindeutige Quellen und 17 quellengebundene Aussagen mit Evidenzgrad, Evidenzklasse und Anwendungsgrenzen. Die Quelldokumentation nennt jeweils, dass Datensatz und Abstract geprüft wurden; eine vollständige Volltextprüfung wird nicht behauptet.
 
-Der PR bietet ein versioniertes TypeScript-Register, Claim-Boundaries, Quellenlinks, deterministisches Themen-Retrieval und Datenqualitätsstatus; optionales PEKI-Evidence-Panel. Der bestehende Planer bleibt maßgeblich. Kein LLM, kein Vektorindex, keine produktive RAG-Pipeline, kein Plan-Schreibzugriff aus dem Register.
+Enthalten sind deterministisches Wort-/Phrasen-Retrieval auf Deutsch und Englisch sowie eine konservative, deterministische Einstufung von Trainingsdaten (trusted, context_only, unusable) nach Quelle, Qualität, Plausibilität, Aktualität und Widersprüchen. Das einklappbare PEKI-Panel zeigt repräsentative Aussagen, Evidenz und Grenzen und ist zentral für de-CH/en lokalisiert.
 
-Offene Abnahme für PR #37:
-- Bibliografie jeder Quelle vollständig und anhand der Publikation prüfen.
-- Fehlzugeordnete Referenzen korrigieren.
-- Doppelte oder überlappende Quellen konsolidieren.
-- Prüfen, ob Claims korrekt von Quellen getragen werden.
-- Datenqualitätsvalidierung über synthetische, ungültige und veraltete Messwerte erweitern.
-- Deutsch- und Englisch-Suche mit Regressionstests nachweisen.
-- UI-Aussagen müssen die tatsächliche Nutzung und Grenzen präzise benennen.
-- Mobile authentifizierte Abnahme vor Abschluss; CI ist kein physischer Gerätetest.
-
-Die Umsetzung bleibt separat freizugeben und PR #37 wird durch dieses Dokumentations-PR nicht geändert.
+Die Funktion ist beratend: keine RAG-/LLM-Integration, keine Änderung des Planers oder gespeicherter Pläne, keine EXP-, Garmin- oder Datenbankänderung. Individuelle Trainingstempi, Wettkampfprognosen und quantitative Fußball-Laufbelastung sind nicht implementiert. Die physische Android-/iOS-Abnahme bleibt nach dem Deployment offen.
 
 ## 9. Verbindliche PEKI-Roadmap
 
@@ -187,7 +177,7 @@ Nummerierung dient gemeinsamer Planung und benennt keine früheren Phasen rückw
 |---|---|---|
 | 6.10.4.6 | Garmin-EXP-Integration | Technisch integriert, aber produktive Vergabe nicht live abgenommen; gewünschte Vereinfachung gegenüber Aktivierungsgrenze offen |
 | 6.10.4.7 | Garmin Sync Recovery | BLOCKED durch Token-HTTP-500; beide fehlenden Läufe noch nicht live verifiziert importiert |
-| 6.10.5 | Wissenschaftliche PEKI-Wissensdatenbank | PR #37 Draft; wissenschaftliche Quellenkorrekturen und bilingualer Retrievaltest offen |
+| 6.10.5 | Wissenschaftliche PEKI-Wissensdatenbank | Implementiert: 23 eindeutige Quellen/17 Claims, DE/EN-Retrieval, Datenqualität und lokalisiertes Panel; Geräteabnahme nach Deployment offen |
 | 6.10.6 | Echte KI-Integration und RAG | Geplant, nicht implementiert; Provider, Datenübermittlung, Kosten, Datenschutz und Sicherheitsprüfung offen |
 | 6.10.7 | Trainingsdatenanalyse und individuelle Trainingstempi | Geplant, nicht implementiert; nur ausreichend verifizierte Messdaten verwenden |
 | 6.10.8 | Adaptive Trainingspläne | Geplant, nicht implementiert; Änderungen am gespeicherten Plan müssen kontrolliert und bestätigt werden |
@@ -220,7 +210,7 @@ Langfristiges PEKI-Ziel: wissenschaftlich begründete Empfehlungen, Analyse abso
 | 6.10.4.1–6.10.4.5 | Garmin Personal API, Diagnose/Host, Berechtigungen, Dauerparser | PR #23–30 |
 | 6.10.4.6 | Garmin Aktivitäten und sichere EXP | PR #32, #34, #36 |
 | 6.10.4.7 | Garmin Recovery | PR #35 dokumentiert Recovery; Status BLOCKED |
-| 6.10.5+ | PEKI-Wissensbasis und folgende Zukunftsphasen | PR #37 Draft für 6.10.5; spätere Phasen nicht implementiert |
+| 6.10.5+ | PEKI-Wissensbasis und folgende Zukunftsphasen | 6.10.5 im PR #37 integriert; individuelle Pace-Vorgaben, RAG/LLM und Folgephasen nicht implementiert |
 | 6.11 | App-weites Redesign | Geplant, nicht implementiert |
 | 7 | Avatar/RPG-Ausbau | Geplant, nicht begonnen |
 
@@ -246,7 +236,7 @@ Vor jeder künftigen Migration: Live-Migrationsledger und Live-Schema read-only 
 
 ## 13. PR-Status und Empfehlungen
 
-- PR #37: offen, Draft, Head 9c78aa379dd1564bdfae5ffdafdd5e2cad2bcfeb. CI: PEKI checks Run 47606583398 erfolgreich; Phase-6/isolierte Supabase-Integration Run 47606583465 erfolgreich; Deno und authentifizierter Browser-Smoke Run 47606583400 erfolgreich; Vercel Preview erfolgreich. Diese Checks sind Branchchecks, keine Produktionsabnahme.
+- PR #37 liefert Phase 6.10.5: 23 Quellen/17 Claims, bilingualer Abruf und Datenvertrauensbewertung. Finalen CI-/Vercel-Stand und Merge-Commit zeigt GitHub; physische Geräteabnahme bleibt manuell.
 - PR #21: offen/Draft, enthält ein separates authentifiziertes PEKI-Browser-Smoke-Setup. Aktuelle main enthält stattdessen Garmin-spezifische Smoke-Tests; die PEKI-Szenarien sind daher potenziell eigenständig. Empfehlung: nicht blind mergen; Tests gegen aktuelle main-Architektur rebasen/portieren oder nach bewusster Entscheidung schliessen.
 - PR #22: offen/Draft, überholter Garmin-Vorbereitungsstand und Änderungen an AGENTS/PROJECT_STATUS, die der inzwischen implementierten Garmin-Integration vorausgingen. Empfehlung: durch aktuelle Dokumentation ersetzen und nach Prüfung schliessen; nicht mergen.
 - PR #31: offen/Draft, ändert ausschließlich PROJECT_STATUS.md aus einem älteren main-Basisstand. Empfehlung: die nützlichen Fakten in dieses Master-/Statusdokument übernehmen und den alten PR anschließend schliessen; nicht mergen.
@@ -307,8 +297,8 @@ Die App-weite Internationalisierung wird in einem eigenen Branch/PR auf Basis de
 
 Ein typisiertes gemeinsames Übersetzungssystem hält UI-Katalog und PEKI-Planungsbegriffe zusammen. Lokalisierung verändert nur die Darstellung: interne Aktivitätstypen, Enums, API-Codes, IDs, ISO-Daten, Zeitzone Europe/Zurich, gespeicherte Pläne und EXP-Berechnungen bleiben stabil. OCR behält Deutsch und Englisch unabhängig von der ausgewählten Oberflächensprache.
 
-Die vollständige PEKI Evidence-Komponente aus dem noch separaten PR #37 ist nicht Teil dieses Zweisprachigkeits-PRs. Sie wird nach Integration von PR #37 als eigener Anschlussumfang lokalisiert. Phase 6.11 bleibt ein separates UI/UX-Redesign.
+PR #39 hat die App-weite de-CH/en-Infrastruktur eingeführt. Das Evidence-Panel aus PR #37 verwendet den zentralen Katalog. Phase 6.11 bleibt ein separates UI/UX-Redesign.
 
 ## App-wide i18n final QA (PR #39)
 
-The de-CH/en implementation is being audited for remaining visible strings, dynamic activity/status labels, locale-aware dates and mobile layouts on the existing PR #39 branch. This is draft-only until the PR checks and Preview pass; no production deployment or data changes are part of this work. PR #37 remains separate and draft. Its scientific PEKI Evidence component still requires a later localization pass after integration.
+PR #39 established the app-wide de-CH/en implementation. PR #37 integrates the localized scientific PEKI Evidence panel; its authenticated physical-device acceptance remains a post-deployment check.

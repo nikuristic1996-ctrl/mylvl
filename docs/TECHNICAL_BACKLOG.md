@@ -35,10 +35,10 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Strava: Mitgliedschaft/API-Anforderungen und Bedingungen klären, bevor Implementation.
 - Apple Health und Google Health Connect: keine bestehende Provider-Integration.
 - Benachrichtigungen: sichtbarer UI-Platzhalter, kein abgeschlossener Notification-Flow.
-- Mehrsprachigkeit: PEKI teils Deutsch/Englisch; Gesamt-App nicht vollständig lokalisiert.
+- Mehrsprachigkeit: de-CH ist Standard und Englisch ist app-weit verfügbar; das PEKI-Wissenspanel nutzt den zentralen Katalog.
 - Theme-Umschaltung: kein vollständiger Theme-Switch nachgewiesen.
 - Saison 01: Name vorbereitet, aber disabled und ohne Startdatum. Aktivierung erfordert Nutzerbestätigung.
-- PEKI 6.10.5 PR #37: 26 Quellen/17 Claims am geprüften Head. Offen: bibliografische Prüfung jeder Quelle, falsche Zuordnungen, doppelte Quellen, Claims/Quellen-Grenzen, Datenqualitätsfälle und deutsch-englische Suche.
+- PEKI 6.10.5: 23 eindeutige Quellen/17 Claims, Quellen-/Claim-Audit, Wort-/Phrasen-Retrieval und konservative Datenqualitätsbewertung umgesetzt. Nach Deployment bleibt die physische Geräteabnahme offen.
 
 ## P2 – Dokumentation und Wartbarkeit
 
