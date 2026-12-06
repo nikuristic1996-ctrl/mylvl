@@ -1,40 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPekiKnowledgeContext, PEKI_CLAIMS, PEKI_SOURCES, retrievePekiKnowledge, validatePekiKnowledgeBase } from "../src/pekiKnowledge.ts";
-
-test("knowledge registry has unique, linked, HTTPS references and evidence boundaries", () => {
- const report = validatePekiKnowledgeBase();
- assert.equal(report.valid, true, report.problems.join("\n"));
- assert.ok(report.sources >= 20);
- assert.ok(report.claims >= 15);
- assert.ok(PEKI_CLAIMS.every(claim => claim.boundary.length > 20));
-});
-
-test("topic retrieval is deterministic, bounded and links each claim to sources", () => {
- const first = retrievePekiKnowledge("polarized versus pyramidal 80/20", 10);
- assert.deepEqual(first, retrievePekiKnowledge("polarized versus pyramidal 80/20", 10));
- assert.ok(first.length >= 2);
- assert.ok(first.every(item => item.sources.length > 0));
- assert.ok(retrievePekiKnowledge("injury", 99).length <= 10);
- assert.equal(retrievePekiKnowledge("unmatched keyword").length, 0);
-});
-
-test("context is advisory, reports missing data, and never changes a saved plan", () => {
- const saved = Object.freeze({ plan: Object.freeze({ id:"existing", workouts:Object.freeze([{id:"w1",date:"2026-12-07"}]) }), history:Object.freeze([{id:"h1"}]) });
- const before = JSON.stringify(saved);
- const ctx = buildPekiKnowledgeContext({ weeklyDistanceKm:{value:20,source:"activity",quality:"measured"}, vo2max:{value:null,source:"unknown",quality:"missing"} }, "vo2max and recovery");
- assert.equal(ctx.advisoryOnly, true);
- assert.equal(ctx.changesPlan, false);
- assert.equal(ctx.dataQuality.weeklyDistanceKm, "measured");
- assert.equal(ctx.dataQuality.vo2max, "missing");
- assert.equal(JSON.stringify(saved), before);
- assert.ok(ctx.evidence.every(x => x.claim.grade && x.claim.boundary));
-});
-
-test("known limits remain explicit", () => {
- const pace = PEKI_CLAIMS.find(c => c.id === "pace-no-prescription");
- assert.match(pace.statement, /not yet converted/i);
- assert.match(pace.boundary, /no inferred training-pace zones/i);
- const rule8020 = PEKI_CLAIMS.find(c => c.id === "80-20-descriptive");
- assert.match(rule8020.boundary, /literal ratio/i);
-});
+import {assessPekiDatum,buildPekiKnowledgeContext,PEKI_CLAIMS,PEKI_SOURCES,retrievePekiKnowledge,validatePekiKnowledgeBase} from "../src/pekiKnowledge.ts";
+test("source and claim registry is unique, complete, linked and evidence-bounded",()=>{const r=validatePekiKnowledgeBase();assert.equal(r.valid,true,r.problems.join("\n"));assert.equal(r.sources,23);assert.equal(r.claims,17);assert.equal(new Set(PEKI_SOURCES.map(s=>s.id)).size,23);assert.equal(new Set(PEKI_CLAIMS.map(c=>c.id)).size,17);assert.equal(new Set(PEKI_SOURCES.map(s=>s.doi)).size,23);assert.equal(new Set(PEKI_SOURCES.map(s=>s.pmid)).size,23);assert.ok(PEKI_CLAIMS.every(c=>c.sourceIds.length&&c.ruleIds.length&&c.boundary.length>20));assert.equal(PEKI_SOURCES.find(s=>s.pmid==="31575820").title,"Prediction Equations for Marathon Performance: A Systematic Review");assert.equal(PEKI_SOURCES.find(s=>s.pmid==="27570626").authors,"Andrew J. Vickers and Emily A. Vertosick");assert.equal(PEKI_SOURCES.find(s=>s.pmid==="34478518").authors,"Caitlin Fredette et al.");assert.equal(PEKI_SOURCES.find(s=>s.pmid==="30534459"),undefined)});
+test("retrieval deterministically maps German and English to supported claims",()=>{const qs=[["Wie schnell soll ich meinen langen Lauf absolvieren?","long_run-context"],["Long Run intensity","long_run-context"],["Wie viele Kilometer darf ich pro Woche steigern?","progressive-load-individual"],["Weekly mileage progression","progressive-load-individual"],["Wie beeinflusst Fussball meine Marathonvorbereitung?","football-load"],["Football and concurrent training","football-load"],["Wann sollte ich vor einem Marathon weniger trainieren?","taper-reduce-load"],["Marathon tapering","taper-reduce-load"],["Wie viel Regeneration benötige ich?","recovery-overtraining"],["Recovery and training load","recovery-overtraining"],["Was ist Zone 2?","zones-method-dependent"],["Aerobic training zones","zones-method-dependent"]];for(const[q,id]of qs){const a=retrievePekiKnowledge(q);assert.deepEqual(a,retrievePekiKnowledge(q));assert.ok(a.some(x=>x.claim.id===id),q);assert.ok(a.every(x=>x.sources.length>0))}assert.deepEqual(retrievePekiKnowledge("quantum shoes for purple dragons"),[]);assert.ok(retrievePekiKnowledge("long run",99).length<=10)});
+test("data validation distinguishes missing, plausibility, freshness, source and estimate",()=>{const now="2026-12-06T12:00:00Z",d=(value,source="garmin",quality="measured",observedAt="2026-12-05T12:00:00Z",extra={})=>({value,source,quality,observedAt,...extra});assert.equal(assessPekiDatum("weeklyDistanceKm",undefined,now).valueStatus,"missing");assert.equal(assessPekiDatum("weeklyDistanceKm",d(null),now).plausibility,"not_applicable");assert.equal(assessPekiDatum("weeklyDistanceKm",d(0),now).plausibility,"implausible");for(const n of[-1,NaN,Infinity,-Infinity,10000])assert.equal(assessPekiDatum("weeklyDistanceKm",d(n),now).plausibility,"implausible");assert.equal(assessPekiDatum("sleepHours",d(0),now).plausibility,"plausible");assert.equal(assessPekiDatum("caloriesKcal",d(0),now).plausibility,"plausible");assert.equal(assessPekiDatum("weeklyDistanceKm",d(25),now).freshness,"fresh");assert.equal(assessPekiDatum("weeklyDistanceKm",d(25,"garmin","measured","2026-11-01T12:00:00Z"),now).freshness,"stale");assert.equal(assessPekiDatum("weeklyDistanceKm",d(25,"unknown","estimated",undefined),now).freshness,"unknown");assert.ok(assessPekiDatum("weeklyDistanceKm",d(25,"unknown","estimated",undefined),now).warnings.includes("source-unknown"));for(const [field,val]of [["durationMinutes",60],["cadenceSpm",180],["caloriesKcal",500],["paceMinutesPerKm",6],["heartRate",150]])assert.equal(assessPekiDatum(field,d(val),now).plausibility,"plausible");assert.equal(assessPekiDatum("paceMinutesPerKm",d(0),now).plausibility,"implausible");assert.ok(assessPekiDatum("weeklyDistanceKm",d(25,"activity","measured","2026-12-05T12:00:00Z",{conflicting:true}),now).warnings.includes("conflicting-values"));assert.ok(assessPekiDatum("weeklyDistanceKm",d(25,"garmin","estimated"),now).warnings.includes("value-is-estimated"))});
+test("advisory context keeps saved plan unchanged and never fills missing data",()=>{const saved=Object.freeze({plan:Object.freeze({id:"existing",workouts:Object.freeze([{id:"w1",date:"2026-12-07"}])}),history:Object.freeze([{id:"h1"}])}),before=JSON.stringify(saved),ctx=buildPekiKnowledgeContext({weeklyDistanceKm:{value:20,source:"activity",quality:"measured",observedAt:"2026-12-05T12:00:00Z"},vo2max:{value:null,source:"unknown",quality:"missing"}},"vo2max and recovery",5,"2026-12-06T12:00:00Z");assert.equal(ctx.advisoryOnly,true);assert.equal(ctx.changesPlan,false);assert.equal(ctx.dataQuality.weeklyDistanceKm.plausibility,"plausible");assert.equal(ctx.dataQuality.vo2max.valueStatus,"missing");assert.equal(JSON.stringify(saved),before);assert.ok(ctx.evidence.every(x=>x.claim.grade&&x.claim.boundary&&x.claim.evidenceClass))});
+test("individual pace prescriptions remain explicitly unimplemented",()=>{const c=PEKI_CLAIMS.find(x=>x.id==="pace-no-prescription");assert.match(c.statement,/not converted into validated/i);assert.equal(c.evidenceClass,"product_heuristic")});
