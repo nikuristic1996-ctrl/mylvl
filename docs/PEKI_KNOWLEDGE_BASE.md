@@ -1,76 +1,85 @@
-# PEKI scientific knowledge base
+# PEKI – Wissenschaftliche Wissensbasis
 
-Schema version: 1.0.0 · Review date: 2026-12-06
+Schema-Version 1.1.0 · Quellenprüfung 6. Dezember 2026 · Draft PR #37
 
-## Purpose and safety
+## Zweck und Status
+Dies ist ein versioniertes, quellengebundenes Register mit deterministischer Suche. Es ist weder KI noch medizinisches System. Es verändert keine Trainingspläne, schreibt keinen PEKI-Zustand, diagnostiziert nicht und vergibt keine EXP. Keine LLM-, RAG-, Vektor- oder externe API-Integration. Jüngste Wettkampfergebnisse werden nicht in individuelle Trainingstempi oder Wettkampfprognosen übersetzt.
 
-This is a versioned, source-linked knowledge registry and deterministic retrieval layer. It is not an AI model or a medical system. It does not generate or replace plans, write PEKI state, infer health conditions, or award EXP. Existing PEKI plan generation, state, history, authentication, RLS, and migrations are unchanged. Recent race results are **not yet** converted into individualized training-pace prescriptions.
+Evidenzklasse unterscheidet Forschung, Expertenkonsens/Positionspapier, praktische Einordnung und Produktheuristik. Die Buchstaben A/B sind grobe Designklassen, keine Sicherheit für eine Person. Beobachtungszusammenhänge werden nicht kausal dargestellt; Elite-Ergebnisse nicht ungeprüft auf Freizeitsport übertragen.
 
-Each claim has a topic, evidence grade, limits/boundary, source IDs, and PEKI rule IDs. Evidence grades follow the existing project convention: A systematic review/meta-analysis/consensus or controlled evidence; B observational associations; C descriptive practice; D coaching practice; H explicit engineering heuristic. Grades describe broad study design, not certainty for an individual. The registry validator checks stable IDs, HTTPS source links, and source references.
+## Ergebnis der Quellenprüfung
+Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen und 17 Claims. Die zwei redundanten 80/20-Aussagen wurden in einem Claim zusammengeführt; ein gesonderter Laktatschwellen-Claim ergänzt. Alle Quellenobjekte enthalten Titel, Autoren-Kurzform, Jahr, Journal, DOI/PMID, Population, Design, Ergebnis, Grenzen, Relevanz, URL und Prüfdatum. Vollständige Metadaten stehen im TypeScript-Register.
 
-## Architecture
+| Record | DOI | PMID | Type, population, contribution and limit |
+|---|---|---:|---|
+| Doherty et al. 2020, marathon determinants | 10.1016/j.jsams.2019.09.013 | 31704026 | Meta-analysis/meta-regression, 85 studies/137 cohorts. Training factors associated with outcomes; largely observational, not causal universal prescription. |
+| Seiler & Kjerland 2006, intensity distribution | 10.1111/j.1600-0838.2004.00418.x | 16430681 | Observational, 12 junior XC skiers. Descriptive elite pattern only; not recreational 80/20 rule. |
+| Rosenblat et al. 2025, TID IPD network meta-analysis | 10.1007/s40279-024-02149-3 | 39888556 | 13 studies/348 recreational and competitive endurance athletes. No overall POL vs PYR difference on primary outcomes; subgroup results vary by level. |
+| Oliveira et al. 2024, POL comparison | 10.1007/s40279-024-02034-z | 38717713 | Systematic review/meta-analysis, 17 studies/437 athletes. Comparisons across multiple sports/outcomes; protocols and zones heterogeneous. |
+| Campos et al. 2022, running TID | 10.1055/a-1559-3623 | 34749417 | Systematic review, 20 middle/long-distance studies. Zone allocation varies with HR, lactate, pace, speed and sRPE methods. |
+| Molina-Garcia et al. 2022, INTERLIVE wearable VO2max | 10.1007/s40279-021-01639-y | 35072942 | Systematic review/meta-analysis and expert statement of consumer wearables; measurement error and device/population dependence. |
+| Kaufmann et al. 2023, HRV thresholds | 10.1186/s40798-023-00607-2 | 37462761 | Systematic review/meta-analyses comparing HRV-derived with ventilatory/lactate thresholds; heterogeneity limits interchangeability. |
+| Mølmen et al. 2019, block periodization | 10.2147/OAJSM.S180408 | 31802956 | Systematic review/meta-analysis of endurance training; limited heterogeneous studies, no universal best model. |
+| Rosenblat et al. 2021, interval programming | 10.1007/s40279-021-01457-2 | 33826121 | Systematic review/meta-analysis in adult HIIT/SIT time-trial studies; no single optimal recipe across individuals. |
+| Meeusen et al. 2013, overtraining consensus | 10.1249/MSS.0b013e318279a10a | 23247672 | ECSS/ACSM consensus; complex differential diagnosis, not app-diagnosable. |
+| Fredette et al. 2022, running injuries | 10.4085/1062-6050-0195.21 | 34478518 | Systematic review, 36 prospective studies/23,047 runners; associations with individual parameters conflict. |
+| Damsted et al. 2018, load-change injury review | 10.26603/ijspt20180931 | 30534459 | Separate systematic review of four eligible studies; imprecise/limited. Not Fredette. |
+| Frandsen et al. 2025, high-risk sessions | 10.1136/bjsports-2024-109380 | 40623829 | Cohort of 5,205 runners/588,071 sessions; single-session spikes associated with overuse injury, weekly ratios differed; observational, not causation. |
+| Wang et al. 2023, taper | 10.1371/journal.pone.0282838 | 37163550 | Systematic review/meta-analysis; context-dependent protocols, no guaranteed individual optimum. |
+| Thomas, Erdman & Burke 2016, nutrition position stand | 10.1016/j.jand.2015.12.006 | 26920240 | AND/DC/ACSM position stand for athletes; general evidence guidance, not personalized medical nutrition advice. |
+| Bennett et al. WMS 2019 update (published 2020), hyponatremia | 10.1016/j.wem.2019.11.003 | 32044213 | Practice guideline for EAH; clinical context, not rigid personalized drinking advice. |
+| Walsh et al. 2020/2021 consensus, athlete sleep | 10.1136/bjsports-2020-102025 | 33144349 | Narrative review and expert consensus; sleep needs vary and app data cannot diagnose. |
+| Vickers & Vertosick 2016, recreational race times | 10.1186/s13102-016-0052-y | 27570626 | Observational Internet survey of 2,303 recreational runners; race equation error in this sample; self-selection and prediction limits. |
+| Keogh et al. 2019, marathon prediction equations | 10.1123/ijspp.2019-0360 | 31575820 | Systematic review, 36 studies/114 equations; heterogeneity and no single best equation. |
+| Ribeiro et al. 2021, combined training in soccer | 10.3390/healthcare9081075 | 34442212 | Review of eight eligible soccer studies; varied protocols and outcomes; does not quantify an individual's running load. |
+| Malamud & Smukas 2025, concurrent training in team sports/soccer | 10.23736/S0022-4707.24.16357-8 | 39652049 | Review of team-sport/soccer programming; scheduling, volume and recovery matter; no personalized run-distance conversion. |
+| Faude et al. 2009, lactate threshold concepts | 10.2165/00007256-200939060-00003 | 19453206 | Review of threshold concepts and endurance assessment; protocol definitions differ. |
+| Manresa-Rocamora et al. 2021, HRV-guided training | 10.3390/ijerph181910299 | 34639599 | Methodological systematic review/meta-analysis across sedentary, active and trained populations; methods vary, not a single-reading rule. |
 
-- **Structured source and claim registry:** typed TypeScript records in `src/pekiKnowledge.ts`; source review date and schema version are explicit.
-- **Deterministic retrieval:** topic keywords select a bounded list of reviewed claims; it performs no network or model call.
-- **Data quality contract:** every optional measurement can carry its origin and measured/estimated/missing quality. Missing values stay missing.
-- **Evidence panel:** a concise, optional panel in PEKI shows the guardrails and source links. It never changes stored plan state.
-- **Later RAG:** only after separate approval, records can be indexed from this schema. Retrieval must retain citations/boundaries and use only the signed-in user's authorized data. No external AI/API is introduced here.
-- **Versioning:** schema version is SemVer; each source records review date, claims have stable IDs; rule IDs point to current deterministic engine rules. Future edits require tests and a new review date.
-- **Fallback:** the existing deterministic PEKI plan remains authoritative. Unknown/missing evidence means no recommendation; no generic model answer is substituted.
+### Korrekturen, Entfernung und Ergänzungen
+- PMID 31575820 ist Keogh et al. 2019, Prediction Equations for Marathon Performance, nicht Vickers. Vickers & Vertosick ist PMID 27570626 (2016). Die zwei alten Referenzen wurden in die zwei richtigen eigenständigen Quellen aufgeteilt.
+- PMID 34478518 ist Fredette et al. (Verletzungsparameter; Publikation 2022), nicht Damsted. Damsted et al. ist eine getrennte Review, PMID 30534459 (2018), mit nur vier eingeschlossenen Studien.
+- PMC10354346 / PMID 37462761 ist Kaufmanns Review zu HRV-abgeleiteten Schwellen, nicht die allgemeine HRV-guided-Training-Intervention. Letztere ist separat Manresa-Rocamora et al., PMID 34639599.
+- Die Schlaf-Konsensquelle ist PMID 33144349; die zuvor verwendete 33504459 gehört zu einem anderen Fachgebiet.
+- Die WMS-Hyponatriämie-Leitlinie ist PMID 32044213; 33587580 ist ein Kommentar, nicht die Leitlinie.
+- Quellen-Duplikate zu Doherty (31704026), Frandsen (40623829), taper (37163550), HRV-Schwellen (37462761) und den alten Vickers/Keogh-Zuordnungen wurden bereinigt. Fehlattributierte Referenzen zu Fredette/Damsted wurden getrennt.
+- Neu hinzugefügt: Laktatschwellen-Review Faude et al. 2009, PMID 19453206, und korrekte HRV-guided-Interventions-Review Manresa-Rocamora et al. 2021, PMID 34639599.
+- Metadaten-Korrekturen: Campos-Review ist 2022 (online 2021); Ernährungspapier führt Thomas/Erdman/Burke; WMS-Update 2019 wurde 2020 publiziert; Fußball- und POL/PYR-Titel wurden auf Originalangaben korrigiert.
+- Stabile Code-IDs bleiben, wo möglich, auch wenn ein alter ID-Suffix ein vorheriges Jahr/Schreibweise enthielt; Titel, DOI, PMID und Jahr sind maßgeblich und korrigiert.
 
-### Architecture comparison
+## Geprüfte Claims und Grenzen
+| Claim | Basis | Evidence boundary |
+|---|---|---|
+| Periodization | Review/meta-analysis plus marathon cohorts | Organizes focus; no calendar model universal. |
+| Training zones and HR | Running TID review plus lactate concepts | Boundaries depend on protocol; no age-only zone estimates. |
+| Lactate threshold | Threshold-concept review | Concepts are not interchangeable; not derived from ordinary activity data. |
+| VO2max | INTERLIVE consensus | Wearable estimate is uncertain context, not a direct test/diagnosis. |
+| Polarized/pyramidal | Comparative meta-analyses | No universal winner; population and method matter. |
+| 80/20 | Descriptive elite cohort and running review | Not a mandatory ratio; time vs session counting and zone method change result. |
+| Load progression | Injury reviews and cohort | No universally safe weekly percentage; observed associations are not causal guarantees. |
+| Easy/long runs | Marathon meta-regression and intensity cohorts | Volume/long-run measures are associated; no universal distance/easy pace. |
+| Tempo/intervals | Interval-programming review | No single recipe is best for every runner. |
+| Half/marathon preparation | Prediction studies/review | Forecasts uncertain; conditions and endurance training matter. |
+| Recovery/overtraining | ECSS/ACSM consensus and sleep review | No app diagnosis; persistent symptoms may need professional review. |
+| Injury prevention | Systematic review and cohort | Multifactorial, mixed evidence; no mileage formula prevents injury. |
+| Taper | Meta-analysis | Training volume reduction studied; individual duration/size varies. |
+| Nutrition/hydration | Position stand and clinical guideline | General only; no forced fluids or medical plan. |
+| Adaptive planning | HRV reviews and sleep consensus | Use multiple quality signals, not one reading; user confirms material change. |
+| Football | Soccer combined/concurrent-training reviews | Context-specific; no individual running-load conversion. |
+| Training pace | Product limitation | Individual prescriptions and race projections are not implemented. |
 
-| Option | Quality | Scale | Safety | Cost |
-|---|---|---|---|---|
-| Typed in-repo registry + deterministic retrieval (implemented) | Auditable, citations travel with claims; manual curation | Suitable for current library | No user-data transmission, no DB writes | No new service |
-| Supabase tables + pgvector | Search can grow; embedding quality needs validation | Better for a large corpus | Requires RLS, migrations and data lifecycle | Within existing project may fit, but storage/compute and migration burden |
-| Hosted RAG/LLM | Flexible natural-language answers | Easy to expand | Sends user context to a provider; output needs strict validation | Potential recurring cost; not enabled |
+## Themenabdeckung und offene Lücken
+Abgedeckt sind Periodisierung, progressive Last, aerobe Belastung und Zonen, Herzfrequenz, VO2max, Laktatschwelle, POL/PYR und beschreibendes 80/20, Easy-/Long-Run-Kontext, Tempo/Intervalle, Halb-/Marathon, Erholung und Schlaf, Taper, Verletzungsgrenzen, Kohlenhydrat-/Sporternährung und Hydratation, Fußball sowie adaptive Signale.
 
-## Topic coverage and evidence interpretation
+Offen bleiben direkte belastbare Freizeitläufer-Experimente zu idealer Easy-Run-Pace, eine allgemein gültige Methode persönlicher Schwellenmessung, quantitatives Fußball-zu-Laufbelastungs-Mapping und eine universelle Regenerationswoche. Das Register füllt diese Lücken nicht mit Produktheuristiken oder erfundenen Daten.
 
-- Periodization: useful planning structure; no single calendar model is universal.
-- Aerobic/anaerobic zones and HR: boundaries depend on measurement method; use tested personal thresholds where available.
-- VO2max and HRV: wearable values are estimates and should be interpreted as trends/context; neither is a diagnosis.
-- Polarized, pyramidal and 80/20: useful descriptions, not a mandatory ratio; comparative evidence is mixed and definitions differ.
-- Load progression, long runs, intervals, tempo: account for training history and recovery; no universal weekly increase or one best interval recipe.
-- Half-marathon/marathon and race prediction: observational predictors are not promises; no individualized pace prescription is implemented.
-- Recovery and overtraining: avoid diagnosis; persistent performance decline/fatigue merits rest and professional evaluation.
-- Injury prevention: risk is multifactorial; no mileage formula guarantees prevention.
-- Taper: generally reduce volume while maintaining some intensity, with individual context.
-- Nutrition/hydration: general sports guidance only; avoid forced fluids, supplements/medical advice.
-- Adaptation: use multiple quality-checked signals; explicit user confirmation for material plan replacement.
-- Football: include as schedule/recovery context, not as an invented running distance.
+## Suche und Datenqualität
+Die Suche ist lokal und deterministisch. Ein gepflegtes Aliaslexikon ordnet deutsche und englische Begriffe konkreten Themen und Claim-IDs zu; nur hinterlegte Claims und ihre Quellen können zurückgegeben werden. Unbekannte Fragen liefern keine Treffer. Es gibt keine externe KI-API.
 
-### Current documented sources
+Datenqualität trennt Herkunft (user/activity/garmin/unknown), gemeldetem Status (measured/estimated/missing), Vorhandensein, Plausibilität, Aktualität und Widerspruch. Fehlend/null bleibt fehlend; negative Werte, NaN/Infinity, unrealistische Zahlen, Zukunftsdatum, veraltete Werte und Konflikte werden markiert. Messbereiche sind technische Plausibilitätsfilter, keine medizinischen Grenzwerte. Unterstützte Kennzahlen umfassen Distanz, Dauer, Pace, Herzfrequenz, Kadenz, Kalorien, Wettkampfzeit, VO2max, HRV und Schlaf. Keine nicht verfügbaren Garmin-/Gesundheitswerte werden ergänzt.
 
-- Doherty et al. 2020 marathon training determinants, meta-analysis: https://pubmed.ncbi.nlm.nih.gov/31704026/
-- Seiler & Kjerland intensity distribution: https://doi.org/10.1080/02640410500457191
-- Rosenblat et al. 2025 polarized vs pyramidal network meta-analysis: https://pubmed.ncbi.nlm.nih.gov/39888556/
-- Oliveira et al. 2024 polarized training meta-analysis: https://pubmed.ncbi.nlm.nih.gov/38717713/
-- Running intensity-zone definition review: https://pubmed.ncbi.nlm.nih.gov/34749417/
-- INTERLIVE wearable VO2max consensus: https://pubmed.ncbi.nlm.nih.gov/35072942/
-- HRV-guided training review: https://pmc.ncbi.nlm.nih.gov/articles/PMC10354346/
-- Overtraining consensus: https://pubmed.ncbi.nlm.nih.gov/23247672/
-- Running injury review: https://pubmed.ncbi.nlm.nih.gov/34478518/
-- Load/injury cohort: https://pubmed.ncbi.nlm.nih.gov/40623829/
-- Endurance taper review: https://pubmed.ncbi.nlm.nih.gov/37163550/
-- Nutrition position stand: https://pubmed.ncbi.nlm.nih.gov/26920240/
-- Exercise-associated hyponatremia guideline: https://doi.org/10.1016/j.wem.2019.11.003
-- Athlete sleep consensus: https://bjsm.bmj.com/content/55/7/356
-- Soccer concurrent-training review: https://pubmed.ncbi.nlm.nih.gov/34442212/
-- Short-race prediction study: https://pubmed.ncbi.nlm.nih.gov/31575820/
+## Architektur und Rollout
+Typed registry und bounded retrieval bleiben im Repository; Claims führen stabile Source-IDs und Regel-IDs. Versionierung und Metadaten können später als RAG-Input dienen, aber Embeddings, Vektordatenbank, LLM, externe Verarbeitung und automatische Planänderung sind nicht Teil dieser Phase. Der bestehende deterministische Planer bleibt autoritativ; bei fehlender/ungültiger Evidenz entsteht keine Ersatzempfehlung.
 
-## Staged delivery
-
-1. **6.10.5.1** evidence schema and source registry.
-2. **6.10.5.2** evidence grades, claim boundaries, review dates, and rule mapping.
-3. **6.10.5.3** deterministic topic retrieval with bounded results.
-4. **6.10.5.4** typed measured/estimated/missing data quality contract.
-5. **6.10.5.5** PEKI evidence panel, source links, no plan writes.
-6. **6.10.5.6** regression coverage for claims, retrieval, boundaries and no-write behavior.
-7. **6.10.5.7** CI and Vercel Preview validation.
-8. **6.10.5.8** future RAG integration point documented only; no model or paid service.
-
-## Known limits
-
-The library is a curated first version, not exhaustive; source coverage and claim extraction should receive a domain-expert review before coaching recommendations depend on it. Some topics rely on indirect or observational evidence. No individual prescription is generated. Browser-level authenticated mobile acceptance remains separate from unit/build CI.
+## Abnahme
+Automatisierte Tests prüfen Eindeutigkeit von IDs und DOI/PMID, Quellenverknüpfungen und Metadaten, Claim-Grenzen, Deutsch/Englisch-Beispiele, unbekannte Suche, fehlende/ungültige/veraltete/geschätzte/widersprüchliche Daten und unveränderte Planobjekte. Cloud-CI und Vercel Preview müssen auf dem finalen synchronisierten PR-Head erfolgreich sein. Authentifizierte physische Mobilgeräte-Abnahme bleibt separat; Viewport-/Browser-Smoke ersetzt kein Android/iOS-Gerät.
