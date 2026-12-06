@@ -2202,8 +2202,8 @@ function SettingsPage({
             <option value="en">{t("English")}</option>
           </select>
         </label>
-      </section>
-      <GarminSettingsCard session={session} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />}
+      </section>}
+      <GarminSettingsCard session={session} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
       <div className="settings-grid">
         <section className="panel settings-card account-settings">
           <div className="settings-card-icon">
