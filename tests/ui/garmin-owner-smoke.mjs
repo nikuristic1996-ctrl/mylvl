@@ -504,6 +504,7 @@ try {
   const changedModeContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await desktop.storageState() });
   const changedModePage = await changedModeContext.newPage();
   let statusReadCount = 0;
+  let switchToAutomaticMode = false;
   let changedModeSyncRequests = 0;
   await changedModePage.addInitScript(() => {
     window.__mylvlConfirmMessages = [];
@@ -519,9 +520,9 @@ try {
     }
     if (body.action === "status") {
       statusReadCount++;
-      const changedStatus = statusReadCount === 1
-        ? { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }
-        : { expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" };
+      const changedStatus = switchToAutomaticMode
+        ? { expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" }
+        : { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null };
       await route.fulfill({
         status: 200, contentType: "application/json",
         body: JSON.stringify({ configured: true, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 0,
@@ -534,6 +535,7 @@ try {
   await changedModePage.goto(`${appUrl}/settings`);
   const changedModeCard = changedModePage.locator(".garmin-card");
   await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/history only/i).waitFor();
+  switchToAutomaticMode = true;
   await changedModeCard.getByRole("button", { name: "Sync Garmin now" }).click();
   await changedModePage.waitForFunction(() => window.__mylvlConfirmMessages?.length === 1, { timeout: 10000 });
   assert.equal(statusReadCount >= 2, true, "Sync click must make a fresh authenticated status read before deciding the EXP effect.");
