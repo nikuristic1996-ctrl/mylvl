@@ -1,23 +1,71 @@
-# Technical backlog — migration history reconciliation
+# MYLVL – Technischer Backlog
 
-## Supabase migration timestamp drift
+**Stand:** 6. Dezember 2026. Prioritäten sind Vorschläge, sofern nicht ausdrücklich als bestätigte Anforderung markiert. Die vollständige Begründung, Roadmap und Produktionsquelle steht im [Master-Projektdokument](MYLVL_MASTER_PLAN.md).
 
-The production migration ledger has historically recorded Garmin migrations under timestamps that differ from their repository filenames. This is a bookkeeping divergence; it does not authorize replaying or rewriting production history.
+## P0-Vorschlag – externe Blockade
 
-| Migration | Repository filename/version | Production ledger version |
-| --- | --- | --- |
-| Garmin Personal API | `20261130100000_garmin_personal_provider.sql` | `20261201210519` |
-| Garmin sync diagnostics | `20261201215051_garmin_sync_diagnostics.sql` | `20261201223527` |
-| Garmin activity matching RPC | `20261202193000_garmin_activity_match_rpc.sql` | `20261202204958` |
-| Garmin duration fields | `20261203220429_garmin_duration_fields.sql` | `20261203220429` (aligned by this PR to the already-applied production version) |
-| Garmin activity awards | `20261205021012_garmin_activity_exp_awards.sql` | `20261205021012` (applied under `garmin_activity_exp_awards`; SQL unchanged) |
+### Garmin Personal API Token-Endpunkt
 
-Future work should reconcile repository migration identity against the live ledger before applying anything. Never rerun historical SQL to repair timestamp bookkeeping. Any broader history normalization requires its own review and must preserve production ledger records.
+- Letzter erfolgreicher Sync: 3.12.2026 22:39 UTC.
+- Letzter gespeicherter Fehler: garmin_token_unavailable; UI/Diagnose bezeichnete Phase token_request und HTTP 500.
+- Garmin-Ursache nicht bestätigt. Keine Garmin-Aufrufe oder Wiederholungen ohne separate Freigabe.
+- Abnahmekriterium nach offizieller Lösung: ein freigegebener Catch-up-Sync, fehlende Läufe gegen Garmin Connect validiert, keine Duplikate/Linkverluste, Lease freigegeben, EXP unverändert, sofern nicht separat freigegeben.
 
+## P1 – Sicherheit und Datenqualität
 
-## Garmin activity award integration (Phase 6.10.4.6)
-- Keep provider imports history-only during sync. EXP may be granted only through the separately feature-gated, authenticated, owner-confirmed flow and the existing shared game engine.
-- Keep the durable owner/provider activity ledger when private import summaries are cleared, so delete/re-import cannot erase the award idempotency key or create another MYLVL activity/EXP transaction.
-- Daily caps use activity-local dates and include pending/current attempt metrics plus prior activity awards that have a positive `activity` EXP transaction but predate the attempt ledger; do not count attempt-backed rows twice.
-- History-only Garmin projections may appear in the combined timeline and PEKI context, but must not affect EXP, levels, seasons, streaks or progression statistics. Never show a linked workout twice; preserve manual/screenshot activity data and EXP.
-- Before production rollout, verify the repository migration against the actual Supabase migration history, then deploy schema, frontend, and the Garmin Edge Function in the approved order. Do not run a Garmin sync or award action without separate approval.
+### Garmin Status Freshness / PWA
+Die angemeldete Settings-Seite zeigte nach Statusrefresh die vier EXP-Sicherheitswerte als deaktiviert/nicht aktiviert, meldete aber zugleich „server status is stale“ und sperrte den Sync. Ein Update-Hinweis war sichtbar; die aktuelle PWA-Version wurde nicht im Rahmen der Bestandsaufnahme aktualisiert. Status muss weiterhin fail-closed bleiben.
+
+### Garmin EXP Zielabweichung
+Aktuell gibt es getrennte manuelle/automatische Awardmodi und eine zusätzliche automatische Aktivierungsgrenze. Die gewünschte langfristige Vereinfachung ist: alle ab Registrierung berechtigten Aktivitätseinträge nutzen dieselbe idempotente Serverlogik. Vor jeder Änderung müssen Doppelzählung, dauerhafte Ledger-ID, historische Limits, Quellenreihenfolge und bestehender Schutz geprüft werden. Keine Flags aktivieren, keine historische Vergabe ohne gesonderte Freigabe.
+
+Vorherige Preview (nicht neu berechnet): 8 berechtigte Garmin-Aktivitäten, 5’532 geschätzte EXP, 3 Duplikate und 2 History-only. Bereits importierte Zeilen können prinzipiell ohne neue Tokenabfrage anhand gespeicherter Daten beurteilt werden; dies genehmigt keine produktive Gutschrift.
+
+### Unvollständiger Garmin-Import
+Produktion enthält 12 vollständige und 1 unvollständigen Import. Die partielle Zeile hat Moving Duration, aber keine Timer-/Elapsed-Dauer. Werte nicht ableiten/erfinden; Aktualisierung nur bei erlaubtem späteren Sync.
+
+### Android-Abnahme
+Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, Push-up-Tempo und sichtbarer Bestätigung noch separat durchführen. CI simuliert Browser-/Mobile-Viewports, ersetzt kein reales Gerät.
+
+## P2 – Produktumfang und Datenqualität
+
+- Klimmzugerkennung: Engine-Regel existiert, aber keine unterstützte Kameraübung.
+- Automatische tägliche Schritte: Apple Health oder Google Health Connect evaluieren; Lauf-Schritte müssen vor Walking-EXP abgezogen werden.
+- Dynamische Streak-Berechnung: aktuelle UI zeigt feste Zahl „4“.
+- Strava: Mitgliedschaft/API-Anforderungen und Bedingungen klären, bevor Implementation.
+- Apple Health und Google Health Connect: keine bestehende Provider-Integration.
+- Benachrichtigungen: sichtbarer UI-Platzhalter, kein abgeschlossener Notification-Flow.
+- Mehrsprachigkeit: PEKI teils Deutsch/Englisch; Gesamt-App nicht vollständig lokalisiert.
+- Theme-Umschaltung: kein vollständiger Theme-Switch nachgewiesen.
+- Saison 01: Name vorbereitet, aber disabled und ohne Startdatum. Aktivierung erfordert Nutzerbestätigung.
+- PEKI 6.10.5 PR #37: 26 Quellen/17 Claims am geprüften Head. Offen: bibliografische Prüfung jeder Quelle, falsche Zuordnungen, doppelte Quellen, Claims/Quellen-Grenzen, Datenqualitätsfälle und deutsch-englische Suche.
+
+## P2 – Dokumentation und Wartbarkeit
+
+- README und Projektstatus wurden mit dem tatsächlichen main-/Produktionsstand synchronisiert, aber müssen nach jedem freigegebenen Release aktualisiert werden.
+- Historische Migrationsversionsabweichungen vollständig dokumentieren und bei jeder Migration gegen den Live-Ledger prüfen. Nie alte SQL-Dateien zum Reparieren der Historie blind erneut anwenden.
+- PR #21 enthält eigenständige PEKI-Browser-Smoke-Tests, die nicht im aktuellen main nachgewiesen sind: prüfen, ob sie auf aktuellem Stand weitergeführt/portiert oder geschlossen werden.
+- PR #22 enthält einen überholten Garmin-Vorbereitungsstand; Empfehlung: nicht mergen, nach Nutzwertvergleich schließen.
+- PR #31 ist ein älterer Status-only Draft; Empfehlung: nützliche Fakten nur in die aktuellen Dokumente übernehmen, dann schließen.
+- PR #37 bleibt Draft und ist nicht Bestandteil des Produktionsstands.
+
+## P3 – spätere Produktphasen
+
+- Phase 6.10.6: echte KI/RAG, nur nach separater Freigabe, Kosten-/Datenschutzprüfung und Quellenbindung.
+- Phase 6.10.7–6.10.11: Datenanalyse, individuelle Tempi, adaptive Pläne, Wettkampfprognosen, Coach-Chat und wissenschaftliche Validierung.
+- Phase 6.11: app-weites Mobile-first-Redesign, nicht nur PEKI.
+- Phase 7: Avatar/RPG-Ausbau; Ganzkörper-Avatar, permanente und saisonale Entwicklung, Kosmetik. Achievements/Quests bleiben unverbindliche Ideen bis Freigabe.
+
+## Bekannte Migrationshistorie-Abweichungen
+
+Die Produktions-Migrationsledger-Zeitstempel können von Repository-Dateinamen abweichen. Die folgenden bestätigten Garmin-Abweichungen sind dokumentiert; die tatsächliche Liste der früheren Season-, Screenshot-, Kamera- und PEKI-Abweichungen steht im Masterdokument und muss vor weiterer Normalisierung neu gegen den Live-Ledger geprüft werden.
+
+| Migration | Repository-Version | Produktionsversion |
+|---|---|---|
+| Garmin Personal API | 20261130100000 | 20261201210519 |
+| Garmin Sync Diagnostics | 20261201215051 | 20261201223527 |
+| Garmin Activity Matching RPC | 20261202193000 | 20261202204958 |
+| Garmin Duration Fields | 20261203220429 | 20261203220429 |
+| Garmin Activity EXP Awards | 20261205021012 | 20261205021012 |
+
+Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweichungen zu „beheben“.  
