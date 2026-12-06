@@ -62,5 +62,5 @@ test("source inspection and claim-grade rationale are disclosed for every regist
  const rationale=documentation.split("### Evidenzgrade")[1]?.split("## Themenabdeckung")[0]??"";
  for(const source of PEKI_SOURCES)assert.match(audit,new RegExp("\\|\\s*"+source.pmid+"\\s*\\|"),source.pmid);
  for(const claim of PEKI_CLAIMS)assert.ok(rationale.includes(claim.id),claim.id);
- assert.ok(audit.includes("Volltext nicht")||audit.includes("Volltext nicht als vollständig geprüft"));
+ assert.match(audit,/vollständige Volltextprüfung wird ausdrücklich \\*\\*nicht\\*\\* behauptet/i);
 });
