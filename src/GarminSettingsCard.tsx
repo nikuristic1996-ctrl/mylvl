@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
 import { supabase } from "./supabase";
-import { getGarminSyncBlockReason, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
+import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
 
 type GarminStatus = {
   configured: boolean;
@@ -109,6 +109,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
   const currentUserIdRef = useRef<string | null>(currentUserId);
   currentUserIdRef.current = currentUserId;
   const statusRequestIdRef = useRef(0);
+  const syncInFlightRef = useRef(false);
 
   useEffect(() => {
     // Invalidate prior-session work synchronously through the ref above; clear its visible state.
@@ -197,6 +198,16 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
     status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: clockNow,
     maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
   });
+  const syncExpMode = getGarminSyncExpMode(status);
+  const syncExpMessage = syncSafetyBlock
+    ? "EXP effect unavailable until a fresh, valid server status is loaded."
+    : syncExpMode === "automatic_awards_active"
+      ? "Automatic EXP is active. This manual sync can create MYLVL activities and award EXP for eligible activities at or after the activation boundary; registration time, duplicate checks and daily limits still apply."
+      : syncExpMode === "automatic_activation_pending"
+        ? "Automatic EXP is awaiting its first manual sync. That sync sets the server activation boundary; only eligible activities at or after the boundary can receive EXP."
+        : syncExpMode === "manual_historical_awards"
+          ? "This sync imports history without EXP. A separate preview and explicit confirmation are required for manual historical awards."
+          : "This sync imports Garmin history only and awards no EXP.";
 
   const linkMatch = async (item: ImportedActivity, activityId: string) => {
     if (!supabase) return;
@@ -262,22 +273,46 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
   };
 
   const sync = async () => {
-    if (!session || !supabase) {
-      setError("Sign in to the MYLVL account authorized for Garmin.");
-      return;
-    }
-    const liveSafetyBlock = getGarminSyncBlockReason({
-      status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: Date.now(),
-      maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
-    });
-    if (liveSafetyBlock || !status?.configured) {
-      setError("Garmin sync is blocked: " + (liveSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
-      return;
-    }
-    const start = period === "custom" ? fromDate : rangeStart(Number(period));
-    const end = period === "custom" ? untilDate : dateValue(new Date());
-    setBusy(true); setError(""); setMessage("");
+    if (syncInFlightRef.current) return;
+    syncInFlightRef.current = true;
     try {
+      if (!session || !supabase) {
+        setError("Sign in to the MYLVL account authorized for Garmin.");
+        return;
+      }
+      const liveSafetyBlock = getGarminSyncBlockReason({
+        status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: Date.now(),
+        maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
+      });
+      if (liveSafetyBlock || !status?.configured) {
+        setError("Garmin sync is blocked: " + (liveSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+        return;
+      }
+
+      const mode = getGarminSyncExpMode(status);
+      if (!mode) {
+        setError("Garmin sync is blocked: server EXP status is invalid.");
+        return;
+      }
+      const confirmation = mode === "automatic_activation_pending"
+        ? "Automatic EXP is configured but not active yet. This sync will set the permanent activation boundary. The server may create MYLVL activities and award EXP only for eligible activities at or after that boundary; older activities remain history-only. Continue?"
+        : mode === "automatic_awards_active"
+          ? "Automatic EXP is active from " + niceDate(status.automaticExpAwardsActivatedAt) + ". This sync may create MYLVL activities and award EXP for eligible activities at or after that boundary. Registration time, duplicate detection and daily limits are checked again on the server. Continue?"
+          : null;
+      if (confirmation && !window.confirm(confirmation)) return;
+
+      const finalSafetyBlock = getGarminSyncBlockReason({
+        status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: Date.now(),
+        maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
+      });
+      if (finalSafetyBlock || !status.configured) {
+        setError("Garmin sync is blocked: " + (finalSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+        return;
+      }
+
+      const start = period === "custom" ? fromDate : rangeStart(Number(period));
+      const end = period === "custom" ? untilDate : dateValue(new Date());
+      setBusy(true); setError(""); setMessage("");
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
         body: { action: "sync", fromDate: start, untilDate: end },
       });
@@ -285,11 +320,11 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
       setMessage("Processed " + data.processed + " Garmin activity summaries. EXP awarded: " + Number(data.expAwarded ?? 0) + "."
         + (data.expStatus === "automatic_since_activation"
           ? " The server automatically evaluated only eligible activities recorded at or after activation."
-          : " Automatic EXP awarding is disabled; the import added no EXP."));
+          : " This sync awarded no EXP."));
       onDataChanged?.();
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
-    finally { setBusy(false); }
+    finally { setBusy(false); syncInFlightRef.current = false; }
   };
 
   return (
@@ -326,7 +361,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
                 : "Last successful status check: " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(statusCheckedAt))}
             </p>
             {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">Sync blocked: {syncSafetyBlock}</p>}
-            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear">Both EXP modes are off; no activation is pending.</p>}
+            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear">Server status is valid and fresh. Sync effect: {syncExpMode?.replaceAll("_", " ")}.</p>}
           </div>
           <label className="garmin-period-label" htmlFor="garmin-period">History period</label>
           <select id="garmin-period" value={period} onChange={(event) => setPeriod(event.target.value)}>
@@ -341,15 +376,10 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
           <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || statusRefreshing || Boolean(syncSafetyBlock) || !status?.configured}>
             <RefreshCw size={15} /> {busy ? "Syncing Garmin…" : "Sync Garmin now"}
           </button>
-          <div className="garmin-policy-note"><Shield size={15} /><span>Garmin sync is manual; scheduled sync is off. By default, imports are history-only and award 0 EXP. A separately enabled server-side automatic-award mode uses a one-way activation timestamp, the current sync response, existing eligibility/daily-limit checks, and a permanent idempotency ledger.</span></div>
-          {status?.automaticExpAwardsEnabled && status.automaticExpAwardsActivatedAt
-            ? <p className="garmin-policy-note">Automatic awards are active from {niceDate(status.automaticExpAwardsActivatedAt)}. Earlier activities remain history-only.</p>
-            : status?.automaticExpAwardsActivationPending
-              ? <p className="garmin-policy-note">Automatic awards are configured but not yet activated. The server records its activation boundary on the next authorized manual sync.</p>
-              : null}
+          <div className="garmin-policy-note"><Shield size={15} /><span>Scheduled sync is off. {syncExpMessage}</span></div>
           <div className="garmin-award-review">
             <h4>Garmin activity EXP</h4>
-            <p>Garmin sync only stores history. Preview is read-only. A separate owner confirmation is required before eligible activities create MYLVL records or award EXP.</p>
+            <p>Preview is read-only. Historical awards require this separate preview and confirmation flow. The sync effect is shown above before you start.</p>
             <button className="secondary-button" type="button" onClick={() => void previewAwards()} disabled={busy}>
               <Eye size={15} /> {busy ? "Preparing preview…" : "Preview eligible activities"}
             </button>
