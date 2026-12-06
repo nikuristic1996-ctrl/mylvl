@@ -2194,7 +2194,7 @@ function SettingsPage({
           </button>
         }
       />
-      {signedIn && <section className="panel settings-card language-settings" aria-labelledby="language-setting-title">
+      <section className="panel settings-card language-settings" aria-labelledby="language-setting-title">
         <h3 id="language-setting-title">{t("App language")}</h3>
         <p>{t("Saved on this device")}</p>
         <label className="field-label" htmlFor="mylvl-language">{t("Language")}
@@ -2203,7 +2203,7 @@ function SettingsPage({
             <option value="en">{t("English")}</option>
           </select>
         </label>
-      </section>}
+      </section>
       <GarminSettingsCard session={session} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
       <div className="settings-grid">
         <section className="panel settings-card account-settings">
