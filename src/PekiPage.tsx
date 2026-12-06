@@ -4,6 +4,7 @@ import type { Activity } from "./domain";
 import { supabase } from "./supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
+import { PekiKnowledgePanel } from "./PekiKnowledgePanel";
 
 type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
@@ -223,6 +224,7 @@ export function PekiPage({ session, activities }: Props) {
       <div><div className="eyebrow">{c.eyebrow}</div><h1>{c.title}</h1><p>{c.intro}</p></div>
       {saved && !editing && <div className="peki-header-meta"><span>{saved.plan.profile.distanceKm} km</span><strong>{dateText(saved.plan.profile.eventDate, locale)}</strong></div>}
     </header>
+    <PekiKnowledgePanel locale={locale} />
     {errorText && <div className="peki-alert" role="alert">{errorText}</div>}
     {notice && <div className="peki-ok" role="status">{notice}</div>}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
