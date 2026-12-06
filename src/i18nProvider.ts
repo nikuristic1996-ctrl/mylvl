@@ -9,6 +9,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setActiveLocale(locale);
     saveLocale(locale);
+    if (typeof document !== "undefined") document.documentElement.lang = locale;
   }, [locale]);
   const setLocale = useCallback((next: AppLocale) => {
     setActiveLocale(next);
