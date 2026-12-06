@@ -463,7 +463,9 @@ try {
   const germanActivityLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(germanActivityLayout.content <= germanActivityLayout.viewport + 2, `German mobile activity navigation overflow: ${JSON.stringify(germanActivityLayout)}`);
   await mobilePage.goto(`${appUrl}/progress`);
-  await mobilePage.getByText(/AKTUELLE SAISON|Saison/i).first().waitFor();
+  const germanSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");
+  await germanSeasonHeading.waitFor({ state: "visible" });
+  assert.equal((await germanSeasonHeading.textContent())?.trim(), "AKTUELLE SAISON");
   await mobilePage.goto(`${appUrl}/import`);
   await mobilePage.getByText("Dein Einsatz wurde importiert.", { exact: true }).waitFor();
   assert.match(await mobilePage.locator('input[type="file"]').getAttribute("accept"), /image\/png/);
@@ -480,7 +482,9 @@ try {
   await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
   await mobilePage.goto(`${appUrl}/progress`);
-  await mobilePage.getByText(/CURRENT SEASON|Season/i).first().waitFor();
+  const englishSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");
+  await englishSeasonHeading.waitFor({ state: "visible" });
+  assert.equal((await englishSeasonHeading.textContent())?.trim(), "CURRENT SEASON");
   await mobilePage.goto(`${appUrl}/import`);
   await mobilePage.getByText("Your effort, imported.", { exact: true }).waitFor();
   const englishImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
