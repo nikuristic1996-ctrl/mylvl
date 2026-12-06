@@ -2109,6 +2109,7 @@ function SettingsPage({
   appInstalled: boolean;
   onInstallPromptConsumed: () => void;
 }) {
+  const { locale, setLocale } = useLanguage();
   const configured = Boolean(supabase);
   const [email, setEmail] = useState("");
   const [authMessage, setAuthMessage] = useState("");
