@@ -155,6 +155,17 @@ try {
     await route.continue({ url: edgeUrl });
   });
   await page.goto(`${appUrl}/settings`);
+  await page.getByLabel("Email address").fill(ownerEmail);
+  await page.getByRole("button", { name: /Email me a sign-in link/i }).click();
+  await page.getByRole("status").filter({ hasText: /Check your email/i }).waitFor();
+  const magic = await createMagicLink(supabaseUrl, adminKey, ownerEmail, appUrl);
+  await page.goto(magic);
+  await page.waitForURL((url) => url.origin === new URL(appUrl).origin, { timeout: 15000 });
+  await page.waitForFunction(() => Object.entries(localStorage).some(([key, value]) => {
+    if (!key.includes("auth-token")) return false;
+    try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
+  }), { timeout: 15000 });
+  await page.goto(`${appUrl}/settings`);
   const desktopLanguage = page.locator("#mylvl-language");
   await desktopLanguage.waitFor({ timeout: 15000 });
   const appTimeOrigin = await page.evaluate(() => performance.timeOrigin);
@@ -168,16 +179,6 @@ try {
   assert.equal(await page.locator("#mylvl-language").inputValue(), "de-CH", "Saved language must survive reload.");
   await page.locator("#mylvl-language").selectOption("en");
   await page.waitForFunction(() => document.documentElement.lang === "en");
-  await page.getByLabel("Email address").fill(ownerEmail);
-  await page.getByRole("button", { name: /Email me a sign-in link/i }).click();
-  await page.getByRole("status").filter({ hasText: /Check your email/i }).waitFor();
-  const magic = await createMagicLink(supabaseUrl, adminKey, ownerEmail, appUrl);
-  await page.goto(magic);
-  await page.waitForURL((url) => url.origin === new URL(appUrl).origin, { timeout: 15000 });
-  await page.waitForFunction(() => Object.entries(localStorage).some(([key, value]) => {
-    if (!key.includes("auth-token")) return false;
-    try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
-  }), { timeout: 15000 });
   const statusResponsePromise = page.waitForResponse((response) => {
     if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "status"; } catch { return false; }

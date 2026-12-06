@@ -355,7 +355,7 @@ export default function App() {
           result.duplicate
             ? t("Camera workout already saved · progress synced.")
             : result.xp > 0
-            ? tFormat("+{xp} EEXP awarded · nice work", { xp: formatLocaleNumber(result.xp) })
+            ? tFormat("+{xp} EXP awarded · nice work", { xp: formatLocaleNumber(result.xp) })
             : activity.demo
               ? t("Demo activity saved. It earned no EXP.")
               : result.status === "requires_review" || result.status === "requires-review"
@@ -721,9 +721,9 @@ function LevelCard({
       <div className="xp-foot">
         <span>
           <Zap size={14} fill="currentColor" /> {formatLocaleNumber(totalXp)} {t("total XP")}
-          XP
+          EXP
         </span>
-        <span>{Math.round(progress)}% complete</span>
+        <span>{tFormat("Progress {percent}% complete", { percent: formatLocaleNumber(Math.round(progress)) })}</span>
       </div>
     </section>
   );
@@ -778,7 +778,7 @@ function Dashboard({
                 <span /> {t("YOUR ADVENTURE IS IN PROGRESS")}
               </div>
               <h2>
-                Hey, {data.avatar.name}
+                {t("Hey,")} {data.avatar.name}
                 <span className="wave">✳</span>
               </h2>
               <p>{t("Show up for yourself today. The rest follows.")}</p>
@@ -1055,11 +1055,11 @@ function AvatarPage({
             <Sparkles size={13} /> {t("EVERYDAY HERO")}
           </span>
           <h2>{draft.name || t("Your avatar")}</h2>
-          <p>Level {level.level} · Trailblazer</p>
+          <p>{tFormat("Level {level} · {rank}", { level: formatLocaleNumber(level.level), rank: tSafe("Trailblazer") })}</p>
           <div className="character-stats">
             <span>
               <b>{formatLocaleNumber(totalXp)}</b>
-              <small>{t("TOTAL XP")}</small>
+              <small>{t("TOTAL EXP")}</small>
             </span>
             <span>
               <b>{level.level}</b>
@@ -1085,7 +1085,7 @@ function AvatarPage({
             />
           </label>
           <label className="field-label">
-            Height for step estimates (cm, optional)
+            {t("Height for step estimates (cm, optional)")}
             <input type="number" min="120" max="220" value={draft.heightCm ?? ""} onChange={(e) => setDraft({ ...draft, heightCm: e.target.value ? Number(e.target.value) : undefined })} />
           </label>
           <label className="field-label">
@@ -1393,21 +1393,21 @@ function ProgressPage({
       <div className="milestones-grid">
         <Milestone
           icon={<Flame size={19} />}
-          name=t("Finding a rhythm")
+          name={t("Finding a rhythm")}
           detail={t("Log activities on 5 different days")}
           progress={Math.min(cloudState === "ready" ? progressionStats.totalActivities : 0, 5)}
           max={5}
         />
         <Milestone
           icon={<Zap size={19} />}
-          name=t("First 1,000 XP")
+          name={t("First 1,000 XP")}
           detail={t("Earn your first thousand experience")}
           progress={Math.min(totalXp, 1000)}
           max={1000}
         />
         <Milestone
           icon={<Heart size={19} />}
-          name=t("Showing up")
+          name={t("Showing up")}
           detail={t("Complete 10 real-life activities")}
           progress={Math.min(cloudState === "ready" ? progressionStats.totalActivities : 0, 10)}
           max={10}
@@ -2013,7 +2013,7 @@ function ImportPage({
                         if (effectiveStepSource === "estimated") setStepSource("manual");
                       }}
                     />
-                    {effectiveStepSource === "estimated" && <small>Estimated only; this does not add EXP. Method: {stepEstimate?.method === "cadence" ? t("cadence × moving time") : stepEstimate?.method === "personalized" ? t("your verified runs") : t("distance ÷ estimated step length")}{stepEstimate?.stepLengthMeters ? ` · ${stepEstimate.stepLengthMeters} m per step` : ""}.</small>}
+                    {effectiveStepSource === "estimated" && <small>{tFormat("Estimated steps are informational only and add no EXP. Method: {method}{length}", { method: tSafe(stepEstimate?.method === "cadence" ? t("cadence × moving time") : stepEstimate?.method === "personalized" ? t("your verified runs") : t("distance ÷ estimated step length")), length: stepEstimate?.stepLengthMeters ? ` · ${formatLocaleNumber(stepEstimate.stepLengthMeters, { maximumFractionDigits: 2 })} m per step` : "" })}</small>}
                     {effectiveStepSource === "manual" && <small>{t("Entered or adjusted manually; running steps add no walking EXP.")}</small>}
                   </label>
                   <label className="field-label">
@@ -2271,7 +2271,7 @@ function SettingsPage({
             )
           ) : (
             <div className="setup-hint">
-              {t("Add")} <code>VITE_SUPABASE_URL</code> and{" "}
+              {t("Add")} <code>VITE_SUPABASE_URL</code> {t("and")}{" "}
               <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> {t("to enable sign-in.")}
             </div>
           )}

@@ -389,7 +389,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
                 ? t("Last successful status check: Never")
                 : t("Last successful status check: {date}").replace("{date}", formatLocaleDate(statusCheckedAt, { dateStyle: "medium", timeStyle: "short" }))}
             </p>
-            {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">Sync blocked: {syncSafetyBlock}</p>}
+            {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">{tFormat("Sync blocked: {reason}", { reason: tSafe(syncSafetyBlock) })}</p>}
             {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear" data-testid="garmin-sync-exp-mode">{tFormat("Server status is valid and fresh. Sync effect: {mode}.", { mode: tSafe(syncExpMode?.replaceAll("_", " ")) })}</p>}
           </div>
           <label className="garmin-period-label" htmlFor="garmin-period">{t("History period")}</label>
@@ -405,7 +405,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
           <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || statusRefreshing || Boolean(syncSafetyBlock) || !status?.configured}>
             <RefreshCw size={15} /> {busy ? t("Syncing Garmin…") : t("Sync Garmin now")}
           </button>
-          <div className="garmin-policy-note"><Shield size={15} /><span>Scheduled sync is off. {syncExpMessage}</span></div>
+          <div className="garmin-policy-note"><Shield size={15} /><span>{t("Scheduled sync is off.")} {tSafe(syncExpMessage)}</span></div>
           <div className="garmin-award-review">
             <h4>{t("Garmin activity EXP")}</h4>
             <p>{t("Preview is read-only. Historical awards require this separate preview and confirmation flow. The sync effect is shown above before you start.")}</p>

@@ -54,7 +54,7 @@ test("OCR warnings are localized while raw OCR recognition remains separate", ()
   assert.match(localizeOcrMessage("Distance was not reliably recognized; enter it manually."), /Distanz/);
   assert.match(localizeOcrMessage("The screenshot date had no year; the current year (2026) was applied. Verify the date."), /2026/);
   assert.match(localizeOcrMessage("Tesseract worker failed"), /OCR/);
-  assert.match(localizeOcrMessage("Activity date was not reliably recognized; enter it manually."), /Datum/);
+  assert.match(localizeOcrMessage("Activity date was not reliably recognized; enter it manually."), /Aktivitätsdatum/);
   assert.match(t("Partial extraction — review the fields below. Missing values have not been filled in."), /Teilweise/);
   assert.match(t("Extraction successful. Review every field before confirming."), /prüf/i);
   setActiveLocale("en");
@@ -106,7 +106,7 @@ test("structured messages interpolate values and preserve missing placeholders",
 test("visible JSX text and accessible labels use the shared catalog", async () => {
   const ts = await import("typescript");
   const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx"];
-  const approved = new Set(["MYLVL", "PEKI", "GARMIN", "Garmin", "Strava", "Runna", "OCR", "EXP", "XP", "km", "m", "min", "s", "bpm", "kcal", "UTC", "PNG", "JPG", "JPEG", "WEBP", "Google", "Supabase", "MediaPipe Pose Landmarker Lite", "G"]);
+  const approved = new Set(["MYLVL", "PEKI", "GARMIN", "Garmin", "Strava", "Runna", "OCR", "EXP", "XP", "km", "m", "min", "s", "bpm", "kcal", "UTC", "PNG", "JPG", "JPEG", "WEBP", "Google", "Supabase", "MediaPipe Pose Landmarker Lite", "G", "mylvl", "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "steps/min"]);
   const violations = [];
   for (const file of files) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
