@@ -47,7 +47,8 @@ import {
 } from "./domain";
 import { calculateActivityXp, type ActivityType as EngineActivityType } from "./gameEngine";
 import { supabase } from "./supabase";
-import { t, useLanguage, formatLocaleDate, getActiveLocale, type TranslationKey } from "./i18n";
+import { t, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
+import { useLanguage } from "./i18nProvider";
 import { fingerprintScreenshot, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
 import { ExerciseCamera } from "./ExerciseCamera";
@@ -142,7 +143,7 @@ function activityXpPreview({
     },
   }).xp;
 }
-const days = ["M", "T", "W", "T", "F", "S", "S"];
+const weekdayInitials = () => Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB", { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, index + 1))));
 const chartBars = [38, 64, 45, 80, 56, 93, 68];
 
 type AppInstallPromptEvent = Event & {
@@ -414,7 +415,7 @@ export default function App() {
         <div className="pwa-update-banner" role="status" aria-live="polite">
           <span>{t("A new MYLVL version is available.")}</span>
           <button type="button" onClick={() => window.dispatchEvent(new Event("mylvl:pwa-update-apply"))}>{t("Update")}</button>
-          <button type="button" className="pwa-update-dismiss" aria-label="Dismiss update notice" onClick={() => setUpdateAvailable(false)}><X size={16} /></button>
+          <button type="button" className="pwa-update-dismiss" aria-label={t("Dismiss update notice")} onClick={() => setUpdateAvailable(false)}><X size={16} /></button>
         </div>
       )}
       <aside className="sidebar">
@@ -491,11 +492,11 @@ export default function App() {
               <Flame size={15} fill="currentColor" /> <b>4</b>
               <span>{t("day streak")}</span>
             </div>
-            <button aria-label="Notifications" className="icon-button">
+            <button aria-label={t("Notifications")} className="icon-button">
               <Bell size={18} />
               <i />
             </button>
-            <button aria-label="Help" className="icon-button help-button">
+            <button aria-label={t("Help")} className="icon-button help-button">
               <CircleHelp size={18} />
             </button>
             <AvatarFace avatar={data.avatar} small />
@@ -621,7 +622,7 @@ export default function App() {
             <Check size={15} />
           </span>
           {toast}
-          <button onClick={() => setToast("")} aria-label="Dismiss">
+          <button onClick={() => setToast("")} aria-label={t("Dismiss")}>
             <X size={15} />
           </button>
         </div>
@@ -708,10 +709,10 @@ function LevelCard({
       </div>
       <div className="xp-labels">
         <span>
-          <b>{level.current.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")}</b> XP
+          <b>{formatLocaleNumber(level.current)}</b> XP
         </span>
         <span>
-          {level.needed.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP to level {level.level + 1}
+          {formatLocaleNumber(level.needed)} {t("XP to level {level}").replace("{level}", String(level.level + 1))}
         </span>
       </div>
       <div className="xp-track">
@@ -719,7 +720,7 @@ function LevelCard({
       </div>
       <div className="xp-foot">
         <span>
-          <Zap size={14} fill="currentColor" /> {totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} total
+          <Zap size={14} fill="currentColor" /> {formatLocaleNumber(totalXp)} {t("total XP")}
           XP
         </span>
         <span>{Math.round(progress)}% complete</span>
@@ -825,11 +826,11 @@ function Dashboard({
               icon={<Target size={16} />}
               label={t("Weekly goal")}
               value={`${activeDays}/5`}
-              suffix="days"
+              suffix={t("days")}
               note={
                 activeDays >= 5
                   ? t("Goal complete")
-                  : t("{count} days to your goal").replace("{count}", String(5 - Math.min(activeDays, 5)))
+                  : t("{count} days to your goal").replace("{count}", formatLocaleNumber(5 - Math.min(activeDays, 5)))
               }
               accent="blue"
             />
@@ -866,7 +867,7 @@ function Dashboard({
                       style={{ height: `${height}%` }}
                     />
                   </div>
-                  <small>{days[i]}</small>
+                  <small>{weekdayInitials()[i]}</small>
                 </div>
               ))}
             </div>
@@ -874,7 +875,7 @@ function Dashboard({
               <span>
                 <i /> {t("Active")}
               </span>
-              <b>{activeDays} active days</b>
+              <b>{activeDays} {t("active days")}</b>
             </div>
           </section>
           <section className="quote-card">
@@ -1057,7 +1058,7 @@ function AvatarPage({
           <p>Level {level.level} · Trailblazer</p>
           <div className="character-stats">
             <span>
-              <b>{totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")}</b>
+              <b>{formatLocaleNumber(totalXp)}</b>
               <small>{t("TOTAL XP")}</small>
             </span>
             <span>
@@ -1278,30 +1279,30 @@ function ProgressPage({
           ) : season ? (
             <>
               <h2>{season.name}</h2>
-              <p>Level {season.progress.level} · {season.progress.rank} · {season.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} seasonal EXP</p>
+              <p>Level {season.progress.level} · {season.progress.rank} · {formatLocaleNumber(season.progress.totalXp)} {t("seasonal EXP")}</p>
               <div className="season-progress-track" aria-label={`${season.progress.currentXp} of ${season.progress.neededXp} EXP in current season level`}>
                 <i style={{ width: `${Math.min(100, (season.progress.currentXp / season.progress.neededXp) * 100)}%` }} />
               </div>
-              <small>{season.progress.capped ? "Season level cap reached" : `${season.progress.currentXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} / ${season.progress.neededXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} EXP to next season level`}</small>
+              <small>{season.progress.capped ? t("Season level cap reached") : `${formatLocaleNumber(season.progress.currentXp)} / ${formatLocaleNumber(season.progress.neededXp)} EXP to next season level`}</small>
               {rankProgress && (
                 <div className="season-rank-progress">
                   <div className="season-rank-copy">
                     <b>{season.progress.rank} rank</b>
-                    <span>{rankProgress.nextRank ? `${rankProgress.xpRemaining.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} EXP to ${rankProgress.nextRank}` : "Highest seasonal rank"}</span>
+                    <span>{rankProgress.nextRank ? `${formatLocaleNumber(rankProgress.xpRemaining)} EXP to ${rankProgress.nextRank}` : t("Highest seasonal rank")}</span>
                   </div>
                   <div className="season-progress-track" aria-label={`${rankProgress.progressPercent}% progress to next rank`}>
                     <i style={{ width: `${rankProgress.progressPercent}%` }} />
                   </div>
-                  <small>{rankProgress.nextRank ? `${season.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} / ${rankProgress.nextRankXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} EXP` : `${season.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} seasonal EXP`}</small>
+                  <small>{rankProgress.nextRank ? `${formatLocaleNumber(season.progress.totalXp)} / ${formatLocaleNumber(rankProgress.nextRankXp)} EXP` : `${formatLocaleNumber(season.progress.totalXp)} seasonal EXP`}</small>
                 </div>
               )}
-              <div className="season-countdown"><Clock3 size={14} />{countdown?.expired ? "Season ended · history is preserved" : `${countdown?.days ?? 0}d ${countdown?.hours ?? 0}h remaining`}</div>
+              <div className="season-countdown"><Clock3 size={14} />{countdown?.expired ? t("Season ended · history is preserved") : `${countdown?.days ?? 0}d ${countdown?.hours ?? 0}h remaining`}</div>
               <p className="season-highest-rank">{t("Highest rank in previous seasons:")} <b>{highestRank ?? "None yet"}</b></p>
             </>
           ) : scheduledSeason ? (
             <>
               <h2>{scheduledSeason.name}</h2>
-              <p>Starts {formatDate(scheduledSeason.startsAt)} · 12 weeks · UTC</p>
+              <p>Starts {formatLocaleDate(scheduledSeason.startsAt)} · 12 weeks · UTC</p>
               <div className="season-countdown"><Clock3 size={14} />Starts in {countdown?.days ?? 0}d {countdown?.hours ?? 0}h</div>
             </>
           ) : (
@@ -1321,24 +1322,24 @@ function ProgressPage({
       ) : (
         <>
           <div className="progress-stat-grid">
-            <ProgressStatCard label={t("Total activities")} value={progressionStats.totalActivities.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
-            <ProgressStatCard label={t("Running distance")} value={`${progressionStats.runningDistanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`} />
-            <ProgressStatCard label={t("Measured running steps")} value={progressionStats.measuredRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
-            <ProgressStatCard label={t("Estimated running steps")} value={progressionStats.estimatedRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} detail={t("Informational only · no walking EXP")} />
+            <ProgressStatCard label={t("Total activities")} value={formatLocaleNumber(progressionStats.totalActivities)} />
+            <ProgressStatCard label={t("Running distance")} value={`${formatLocaleNumber(progressionStats.runningDistanceKm, { maximumFractionDigits: 1 })} km`} />
+            <ProgressStatCard label={t("Measured running steps")} value={formatLocaleNumber(progressionStats.measuredRunningSteps)} />
+            <ProgressStatCard label={t("Estimated running steps")} value={formatLocaleNumber(progressionStats.estimatedRunningSteps)} detail={t("Informational only · no walking EXP")} />
           </div>
           {progressionStats.totalActivities === 0 ? (
             <div className="panel progress-empty-state">{t("No activities yet. Confirm an activity import or log a real activity to start your statistics.")}</div>
           ) : (
             <>
               <div className="progress-trend-grid">
-                <TrendCard title={t("Weekly activity trend")} subtitle="Last 7 days · UTC" points={progressionStats.weeklyTrend} />
-                <TrendCard title={t("Monthly activity trend")} subtitle="Last 6 months · UTC" points={progressionStats.monthlyTrend} />
+                <TrendCard title={t("Weekly activity trend")} subtitle={t("Last 7 days · UTC")} points={progressionStats.weeklyTrend} />
+                <TrendCard title={t("Monthly activity trend")} subtitle={t("Last 6 months · UTC")} points={progressionStats.monthlyTrend} />
               </div>
               <section className="panel activity-exp-breakdown">
                 <h3>{t("EXP by activity type")}</h3>
                 {Object.entries(progressionStats.xpByActivityType).length ? (
                   Object.entries(progressionStats.xpByActivityType).sort((a, b) => b[1] - a[1]).map(([type, xp]) => (
-                    <div className="activity-exp-row" key={type}><span>{type}</span><b>{xp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP</b></div>
+                    <div className="activity-exp-row" key={type}><span>{t(type as TranslationKey)}</span><b>{formatLocaleNumber(xp)} XP</b></div>
                   ))
                 ) : <p>{t("No activity EXP transactions yet.")}</p>}
               </section>
@@ -1346,7 +1347,7 @@ function ProgressPage({
                 <h3>{t("Recent activities")}</h3>
                 {activities.slice(0, 5).map((activity) => (
                   <div className="activity-exp-row" key={activity.id}>
-                    <span><b>{activity.type}</b><small>{formatDate(activity.date)}{activity.distance !== undefined ? ` · ${activity.distance} km` : ""}</small></span>
+                    <span><b>{activity.type}</b><small>{formatLocaleDate(activity.date)}{activity.distance !== undefined ? ` · ${activity.distance} km` : ""}</small></span>
                     <b>{activity.duration} min</b>
                   </div>
                 ))}
@@ -1373,9 +1374,9 @@ function ProgressPage({
                 <span className="cosmetic-reward-type">{reward.type.replace("_", " ")}</span>
                 <h3>{reward.name}</h3>
                 <p>{reward.description}</p>
-                <div className="cosmetic-reward-status">{reward.owned ? "Permanently owned" : `Unlock at ${reward.milestoneXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} seasonal EXP`}</div>
+                <div className="cosmetic-reward-status">{reward.owned ? "Permanently owned" : `Unlock at ${formatLocaleNumber(reward.milestoneXp)} seasonal EXP`}</div>
                 {!reward.owned && <div className="season-progress-track"><i style={{ width: `${progress}%` }} /></div>}
-                {reward.owned && reward.unlockedAt && <small>Unlocked {formatDate(reward.unlockedAt)}</small>}
+                {reward.owned && reward.unlockedAt && <small>Unlocked {formatLocaleDate(reward.unlockedAt)}</small>}
               </article>
             );
           })}
@@ -1431,7 +1432,7 @@ function ProgressPage({
                 <b>{transaction.type === "step_settlement" ? "Daily steps" : "Activity reward"}</b>
                 <small>{formatLocaleDate(transaction.createdAt, { day: "numeric", month: "short", year: "numeric" })}</small>
               </span>
-              <strong>+{transaction.amount.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP</strong>
+              <strong>+{formatLocaleNumber(transaction.amount)} XP</strong>
             </div>
           ))}
         </div>
@@ -1451,9 +1452,9 @@ function ProgressPage({
               <span className="xp-transaction-icon season-history-icon"><Flame size={16} /></span>
               <span className="xp-transaction-copy">
                 <b>{item.name} · {item.progress.rank}</b>
-                <small>{formatDate(item.startsAt)} – {formatDate(item.endsAt)}</small>
+                <small>{formatLocaleDate(item.startsAt)} – {formatLocaleDate(item.endsAt)}</small>
               </span>
-              <strong>{item.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP · Lv {item.progress.level}</strong>
+              <strong>{formatLocaleNumber(item.progress.totalXp)} XP · Lv {item.progress.level}</strong>
             </div>
           ))}
         </div>
@@ -1516,7 +1517,7 @@ function Milestone({
           <i style={{ width: `${(progress / max) * 100}%` }} />
         </div>
         <small>
-          {progress.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} / {max.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")}
+          {formatLocaleNumber(progress)} / {formatLocaleNumber(max)}
         </small>
       </div>
       {progress >= max && (
@@ -1560,7 +1561,7 @@ function validateAndPick(file: File | undefined, pick: (file?: File) => void, se
   if (!file) return;
   const validationError = screenshotFileError(file);
   if (validationError) {
-    setStatus(validationError);
+    setStatus(localizeOcrMessage(validationError));
     return;
   }
   pick(file);
@@ -1660,7 +1661,7 @@ function ImportPage({
       setOcrState(complete ? "success" : "partial");
       setStatus("");
     } catch (error) {
-      setOcrError(error instanceof Error ? error.message : "The OCR engine could not read this image.");
+      setOcrError(localizeOcrMessage(error instanceof Error ? error.message : t("The OCR engine could not read this image.")));
       setOcrState("failed");
       setStatus("");
       setOcrRawText("");
@@ -1827,7 +1828,7 @@ function ImportPage({
                 <div className="file-info">
                   <b>{file.name}</b>
                   <span>
-                    {(file.size / 1024 / 1024).toFixed(2)} MB · Ready to review
+                    {formatLocaleNumber(file.size / 1024 / 1024, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB · Ready to review
                   </span>
                   {draft && (
                     <div className="analyzed-note">
@@ -1918,10 +1919,10 @@ function ImportPage({
                       [effectiveStepSource === "measured" ? "Measured steps" : effectiveStepSource === "estimated" ? "Estimated steps" : "Steps", displayedSteps || "Unavailable"],
                     ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
                   </ul>
-                  {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></> : null}
+                  {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{localizeOcrMessage(warning)}</li>)}</ul></> : null}
                   {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {ocrError}</p>}
                   <b>{t("Raw recognized text")}</b>
-                  <pre>{ocrRawText || "No text recognized yet."}</pre>
+                  <pre>{ocrRawText || t("No text recognized yet.")}</pre>
                   <button className="secondary-button diagnostics-copy" type="button" onClick={() => void copyOcrDiagnostics()}><Copy size={15} /> {t("Copy diagnostics")}</button>
                   {ocrCopyStatus && <p role="status">{ocrCopyStatus}</p>}
                 </div>
@@ -1945,7 +1946,7 @@ function ImportPage({
                 </div>
                 {draft.uncertain.length > 0 && <p className="ocr-warning">Please review: {draft.uncertain.map((field) => fieldLabels[field] ?? field).join(", ")}.</p>}
                 {ocrConfidence !== null && <p className="ocr-confidence">Local OCR confidence: {Math.round(ocrConfidence)}% · Screenshot stays on this device.</p>}
-                {possibleDuplicate && <p className="ocr-warning">Similar saved activity: {possibleDuplicate.type}, {possibleDuplicate.distance ?? "?"} km, {formatDate(possibleDuplicate.date)}. Duplicate import is blocked.</p>}
+                {possibleDuplicate && <p className="ocr-warning">Similar saved activity: {possibleDuplicate.type}, {possibleDuplicate.distance ?? "?"} km, {formatLocaleDate(possibleDuplicate.date)}. Duplicate import is blocked.</p>}
                 <div className="form-grid">
                   <label className="field-label">
                     {t("Activity")}
@@ -2017,7 +2018,7 @@ function ImportPage({
                   </label>
                   <label className="field-label">
                     {t("Average pace")}
-                    <input value={draft.pace} onChange={(e) => update("pace", e.target.value)} placeholder="6:30 min/km" />
+                    <input value={draft.pace} onChange={(e) => update("pace", e.target.value)} placeholder={t("6:30 min/km")} />
                   </label>
                   <label className="field-label">
                     {t("Average heart rate (bpm)")}
@@ -2255,7 +2256,7 @@ function SettingsPage({
                     required
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={t("you@example.com")}
                     aria-label={t("Email address")}
                   />
                   <button className="secondary-button" type="submit" disabled={authBusy}>
