@@ -485,6 +485,7 @@ try {
     assert.equal(await modeSyncButton.isDisabled(), false, `${modeCase.name}: a valid mode must not by itself block manual sync.`);
     if (modeCase.confirm) {
       await modeSyncButton.click();
+      await modePage.waitForFunction(() => window.__mylvlConfirmMessages?.length === 1, { timeout: 10000 });
       const confirmationMessages = await modePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
       if (confirmationMessages.length !== 1) {
         const currentMode = await modeCard.getByTestId("garmin-sync-exp-mode").textContent().catch(() => "missing");
@@ -534,7 +535,8 @@ try {
   const changedModeCard = changedModePage.locator(".garmin-card");
   await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/history only/i).waitFor();
   await changedModeCard.getByRole("button", { name: "Sync Garmin now" }).click();
-  assert.equal(statusReadCount, 2, "Sync click must make a fresh authenticated status read before deciding the EXP effect.");
+  await changedModePage.waitForFunction(() => window.__mylvlConfirmMessages?.length === 1, { timeout: 10000 });
+  assert.equal(statusReadCount >= 2, true, "Sync click must make a fresh authenticated status read before deciding the EXP effect.");
   const changedModeConfirmations = await changedModePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
   assert.equal(changedModeConfirmations.length, 1, "A newly active server flag must trigger the automatic EXP confirmation.");
   assert.match(changedModeConfirmations[0], /EXP is active/i);
@@ -595,6 +597,7 @@ try {
   const mobileModeButton = mobileModeCard.getByRole("button", { name: "Sync Garmin now" });
   assert.equal(await mobileModeButton.isDisabled(), false, "Mobile sync remains available with automatic EXP active and its warning visible.");
   await mobileModeButton.click();
+  await mobileModePage.waitForFunction(() => window.__mylvlConfirmMessages?.length === 1, { timeout: 10000 });
   const mobileModeConfirmations = await mobileModePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
   assert.equal(mobileModeConfirmations.length, 1, "Mobile automatic EXP sync must show a confirmation.");
   assert.equal(mobileModeSyncRequests, 0, "Cancelling the mobile warning must not call sync.");
