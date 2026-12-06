@@ -437,6 +437,176 @@ try {
   assert.ok(dimensions.content <= dimensions.viewport + 2, `Mobile page overflow: ${JSON.stringify(dimensions)}`);
   assert.equal(nonStatusActions.length, desktopActionCount, "Mobile Settings load must not invoke diagnostics, sync, preview, or awards.");
   assert.deepEqual(errors, [], "No uncaught browser runtime errors are allowed.");
+
+  // Exercise each server-reported EXP mode through authenticated settings with synthetic status only.
+  // Every automatic-award confirmation is cancelled; no Garmin sync action is sent.
+  const syncModeCases = [
+    { name: "history only", status: { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }, expected: /history only/i, confirm: false },
+    { name: "manual historical awards", status: { expAwardsEnabled: true, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }, expected: /manual historical awards/i, confirm: false },
+    { name: "automatic activation pending", status: { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: true, automaticExpAwardsActivatedAt: null }, expected: /automatic activation pending/i, confirm: true },
+    { name: "automatic awards active", status: { expAwardsEnabled: true, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" }, expected: /automatic awards active/i, confirm: true },
+  ];
+  for (const modeCase of syncModeCases) {
+    const modeContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await desktop.storageState() });
+    const modePage = await modeContext.newPage();
+    modePage.setDefaultTimeout(15000);
+    let syncRequests = 0;
+    const modeActions = [];
+    const modePageErrors = [];
+    const confirmationMessages = [];
+    modePage.on("pageerror", (error) => modePageErrors.push(safeDiagnosticMessage(error.message)));
+    await modePage.addInitScript(() => {
+      window.__mylvlConfirmMessages = [];
+      window.confirm = (message) => { window.__mylvlConfirmMessages.push(String(message)); return false; };
+    });
+    await modePage.route("**/functions/v1/garmin-personal*", async (route) => {
+      let body = {};
+      try { body = route.request().postDataJSON() ?? {}; } catch {}
+      if (body.action) modeActions.push(body.action);
+      if (body.action === "sync") {
+        syncRequests++;
+        await route.fulfill({ status: 500, body: "Unexpected sync request in UI-only smoke test." });
+        return;
+      }
+      if (body.action === "status") {
+        await route.fulfill({
+          status: 200, contentType: "application/json",
+          body: JSON.stringify({ configured: true, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 0,
+            keyExpiresAt: null, automaticSync: false, ...modeCase.status }),
+        });
+        return;
+      }
+      await route.continue({ url: edgeUrl });
+    });
+    await modePage.goto(`${appUrl}/settings`);
+    const modeCard = modePage.locator(".garmin-card");
+    await modeCard.getByTestId("garmin-sync-exp-mode").getByText(modeCase.expected).waitFor();
+    const modeSyncButton = modeCard.getByRole("button", { name: "Sync Garmin now" });
+    assert.equal(await modeSyncButton.isDisabled(), false, `${modeCase.name}: a valid mode must not by itself block manual sync.`);
+    if (modeCase.confirm) {
+      await modeSyncButton.click();
+      await modePage.waitForFunction(() => window.__mylvlConfirmMessages?.length === 1, { timeout: 10000 });
+      const confirmationMessages = await modePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
+      if (confirmationMessages.length !== 1) {
+        const currentMode = await modeCard.getByTestId("garmin-sync-exp-mode").textContent().catch(() => "missing");
+        const visibleAlerts = await modeCard.getByRole("alert").allTextContents().catch(() => []);
+        throw new Error(`${modeCase.name}: expected exactly one EXP confirmation; mode=${currentMode}; alerts=${JSON.stringify(visibleAlerts)}; actions=${modeActions.join(",")}; pageErrors=${modePageErrors.join(" | ")}`);
+      }
+      assert.match(confirmationMessages[0], /EXP|activation boundary/i);
+    } else {
+      assert.deepEqual(await modePage.evaluate(() => window.__mylvlConfirmMessages ?? []), [], `${modeCase.name}: no automatic-award confirmation is needed.`);
+    }
+    assert.equal(syncRequests, 0, `${modeCase.name}: the UI smoke must not dispatch a Garmin sync.`);
+    await modeContext.close();
+    console.log(`Smoke checkpoint: ${modeCase.name} status is clear and no Garmin request was sent.`);
+  }
+
+  const changedModeContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await desktop.storageState() });
+  const changedModePage = await changedModeContext.newPage();
+  let statusReadCount = 0;
+  let switchToAutomaticMode = false;
+  let changedModeSyncRequests = 0;
+  await changedModePage.addInitScript(() => {
+    window.__mylvlConfirmMessages = [];
+    window.confirm = (message) => { window.__mylvlConfirmMessages.push(String(message)); return false; };
+  });
+  await changedModePage.route("**/functions/v1/garmin-personal*", async (route) => {
+    let body = {};
+    try { body = route.request().postDataJSON() ?? {}; } catch {}
+    if (body.action === "sync") {
+      changedModeSyncRequests++;
+      await route.fulfill({ status: 500, body: "Unexpected sync request in status-refresh smoke test." });
+      return;
+    }
+    if (body.action === "status") {
+      statusReadCount++;
+      const changedStatus = switchToAutomaticMode
+        ? { expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" }
+        : { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null };
+      await route.fulfill({
+        status: 200, contentType: "application/json",
+        body: JSON.stringify({ configured: true, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 0,
+          keyExpiresAt: null, automaticSync: false, ...changedStatus }),
+      });
+      return;
+    }
+    await route.continue({ url: edgeUrl });
+  });
+  await changedModePage.goto(`${appUrl}/settings`);
+  const changedModeCard = changedModePage.locator(".garmin-card");
+  await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/history only/i).waitFor();
+  switchToAutomaticMode = true;
+  await changedModeCard.getByRole("button", { name: "Sync Garmin now" }).click();
+  await changedModePage.waitForFunction(() => window.__mylvlConfirmMessages?.length === 1, { timeout: 10000 });
+  assert.equal(statusReadCount >= 2, true, "Sync click must make a fresh authenticated status read before deciding the EXP effect.");
+  const changedModeConfirmations = await changedModePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
+  assert.equal(changedModeConfirmations.length, 1, "A newly active server flag must trigger the automatic EXP confirmation.");
+  assert.match(changedModeConfirmations[0], /EXP is active/i);
+  await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/automatic awards active/i).waitFor();
+  assert.equal(changedModeSyncRequests, 0, "The sync must not be sent after its automatic EXP confirmation is cancelled.");
+  await changedModeContext.close();
+  console.log("Smoke checkpoint: changed server EXP status was refreshed before confirmation.");
+
+  const invalidContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, storageState: await desktop.storageState() });
+  const invalidPage = await invalidContext.newPage();
+  await invalidPage.route("**/functions/v1/garmin-personal*", async (route) => {
+    let body = {};
+    try { body = route.request().postDataJSON() ?? {}; } catch {}
+    if (body.action === "status") {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ configured: true }) });
+      return;
+    }
+    await route.continue({ url: edgeUrl });
+  });
+  await invalidPage.goto(`${appUrl}/settings`);
+  const invalidCard = invalidPage.locator(".garmin-card");
+  await invalidCard.getByRole("alert").filter({ hasText: /server safety status is unavailable/i }).waitFor();
+  assert.equal(await invalidCard.getByRole("button", { name: "Sync Garmin now" }).isDisabled(), true, "Missing status fields must block sync.");
+  await invalidContext.close();
+
+  const mobileModeContext = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    storageState: await desktop.storageState(),
+  });
+  const mobileModePage = await mobileModeContext.newPage();
+  let mobileModeSyncRequests = 0;
+  await mobileModePage.addInitScript(() => {
+    window.__mylvlConfirmMessages = [];
+    window.confirm = (message) => { window.__mylvlConfirmMessages.push(String(message)); return false; };
+  });
+  await mobileModePage.route("**/functions/v1/garmin-personal*", async (route) => {
+    let body = {};
+    try { body = route.request().postDataJSON() ?? {}; } catch {}
+    if (body.action === "sync") {
+      mobileModeSyncRequests++;
+      await route.fulfill({ status: 500, body: "Unexpected sync request in mobile UI-only smoke test." });
+      return;
+    }
+    if (body.action === "status") {
+      await route.fulfill({
+        status: 200, contentType: "application/json",
+        body: JSON.stringify({ configured: true, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 0,
+          keyExpiresAt: null, automaticSync: false, expAwardsEnabled: false, automaticExpAwardsEnabled: true,
+          automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" }),
+      });
+      return;
+    }
+    await route.continue({ url: edgeUrl });
+  });
+  await mobileModePage.goto(`${appUrl}/settings`);
+  const mobileModeCard = mobileModePage.locator(".garmin-card");
+  await mobileModeCard.getByTestId("garmin-sync-exp-mode").getByText(/automatic awards active/i).waitFor();
+  const mobileModeButton = mobileModeCard.getByRole("button", { name: "Sync Garmin now" });
+  assert.equal(await mobileModeButton.isDisabled(), false, "Mobile sync remains available with automatic EXP active and its warning visible.");
+  await mobileModeButton.click();
+  await mobileModePage.waitForFunction(() => window.__mylvlConfirmMessages?.length === 1, { timeout: 10000 });
+  const mobileModeConfirmations = await mobileModePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
+  assert.equal(mobileModeConfirmations.length, 1, "Mobile automatic EXP sync must show a confirmation.");
+  assert.equal(mobileModeSyncRequests, 0, "Cancelling the mobile warning must not call sync.");
+  const mobileModeWidth = await mobileModePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  assert.ok(mobileModeWidth.content <= mobileModeWidth.viewport + 2, `Mobile EXP mode UI overflow: ${JSON.stringify(mobileModeWidth)}`);
+  await mobileModeContext.close();
+  console.log("Smoke checkpoint: mobile automatic-award warning and cancellation passed.");
   await mobile.close();
   await desktop.close();
   console.log("Garmin smoke passed using disposable local data: owner/JWT isolation, CORS, read-only preview, confirmed award, duplicate submission, Garmin history/progression separation, and desktop/mobile Activities rendering.");
