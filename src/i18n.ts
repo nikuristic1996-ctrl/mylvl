@@ -455,7 +455,66 @@ const extraDeCH = {
   "Please enter a valid activity date and time in the past.": "Gib ein gültiges Aktivitätsdatum und eine vergangene Uhrzeit ein.",
   "Enter a valid duration and, for distance activities, a valid distance.": "Gib eine gültige Dauer und bei Distanzaktivitäten eine gültige Distanz ein."
 } as const;
-export const deCH = { ...coreDeCH, ...extraDeCH } as const;
+const extraUiDeCH = {
+  "Garmin Connect · Personal API": "Garmin Connect · Personal API",
+  "Sign in to manage your Garmin connection.": "Melde dich an, um deine Garmin-Verbindung zu verwalten.",
+  "Connection": "Verbindung",
+  "Last successful sync": "Letzte erfolgreiche Synchronisierung",
+  "Imported summaries": "Importierte Zusammenfassungen",
+  "Personal key expiry": "Ablauf des Personal Keys",
+  "EXP safety status": "EXP-Sicherheitsstatus",
+  "Manual EXP": "Manuelle EXP",
+  "Automatic EXP": "Automatische EXP",
+  "Activation pending": "Aktivierung ausstehend",
+  "Activated since": "Aktiviert seit",
+  "History period": "Zeitraum",
+  "Last 30 days": "Letzte 30 Tage",
+  "Last 90 days": "Letzte 90 Tage",
+  "Last 180 days": "Letzte 180 Tage",
+  "Last 365 days": "Letzte 365 Tage",
+  "Custom range": "Benutzerdefinierter Zeitraum",
+  "From": "Von",
+  "Until": "Bis",
+  "Garmin activity EXP": "Garmin-Aktivitäts-EXP",
+  "Preview is read-only. Historical awards require this separate preview and confirmation flow. The sync effect is shown above before you start.": "Die Vorschau ist schreibgeschützt. Historische EXP benötigen eine separate Vorschau und Bestätigung. Die Wirkung des Syncs wird oben angezeigt.",
+  "Confirm and process current preview": "Aktuelle Vorschau bestätigen und verarbeiten",
+  "Server-side Garmin EXP awarding is currently disabled. Preview cannot create activities or grant EXP.": "Die serverseitige Garmin-EXP-Vergabe ist derzeit deaktiviert. Die Vorschau erstellt keine Aktivitäten und vergibt keine EXP.",
+  "Recent imported summaries": "Zuletzt importierte Zusammenfassungen",
+  "No Garmin summaries imported yet.": "Noch keine Garmin-Zusammenfassungen importiert.",
+  "Linked to existing MYLVL activity · no EXP added": "Mit bestehender MYLVL-Aktivität verknüpft · keine EXP hinzugefügt",
+  "ON-DEVICE EXERCISE RECOGNITION": "BEWEGUNGSERKENNUNG AUF DEM GERÄT",
+  "Camera workout": "Kamera-Training",
+  "Front view · recommended": "Frontansicht · empfohlen",
+  "Side view · alternative": "Seitenansicht · Alternative",
+  "Camera preview will appear here.": "Die Kameravorschau erscheint hier.",
+  "HEAD": "KOPF",
+  "SHOULDERS": "SCHULTERN",
+  "HANDS": "HÄNDE",
+  "Live analysis active": "Live-Analyse aktiv",
+  "Rear camera": "Rückkamera",
+  "Front camera": "Frontkamera",
+  "Start · 3-second countdown": "Start · 3-Sekunden-Countdown",
+  "Cancel countdown": "Countdown abbrechen",
+  "Finish set & analyze": "Einheit beenden und analysieren",
+  "Cancel session": "Einheit abbrechen",
+  "Compare and validate": "Vergleichen und bestätigen",
+  "Retry recording": "Aufnahme wiederholen",
+  "Server recalculates this using the existing activity rates and daily limits.": "Der Server berechnet die EXP mit den bestehenden Aktivitätsraten und Tageslimiten neu.",
+  "No EXP is awarded. Retry with a clear camera view and a complete movement cycle.": "Es werden keine EXP vergeben. Versuche es erneut mit freier Kamerasicht und einem vollständigen Bewegungszyklus.",
+  "Retry": "Erneut versuchen",
+  "Retry camera": "Kamera erneut starten",
+  "Supported camera workouts: push-ups, bodyweight squats, sit-ups and forearm planks. Pull-ups remain available through the general activity flow. Exercise variations and form quality are not assessed. Leaving the screen stops the camera and releases resources.": "Unterstützte Kameraübungen: Liegestütze, Kniebeugen mit Eigengewicht, Sit-ups und Unterarm-Plank. Klimmzüge bleiben über die allgemeine Aktivitätserfassung verfügbar. Varianten und Ausführungsqualität werden nicht bewertet. Beim Verlassen der Seite wird die Kamera beendet.",
+  "Half marathon": "Halbmarathon",
+  "5 km": "5 km",
+  "10 km": "10 km",
+  "Marathon": "Marathon",
+  "Language": "Sprache",
+  "App language": "App-Sprache",
+  "Deutsch (Schweiz)": "Deutsch (Schweiz)",
+  "English": "English",
+  "Saved on this device": "Auf diesem Gerät gespeichert"
+} as const;
+export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH } as const;
 export type TranslationKey = keyof typeof deCH;
 export type AppLocale = "de-CH" | "en";
 export const en: Record<TranslationKey, string> = Object.fromEntries(
@@ -464,7 +523,7 @@ export const en: Record<TranslationKey, string> = Object.fromEntries(
 export const catalogs = { "de-CH": deCH, en } as const;
 
 const STORAGE_KEY = "mylvl.locale";
-let activeLocale: AppLocale = "de-CH";
+let activeLocale: AppLocale = readSavedLocale();
 
 export function readSavedLocale(storage?: Pick<Storage, "getItem">): AppLocale {
   try {

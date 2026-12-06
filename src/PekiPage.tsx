@@ -236,7 +236,7 @@ export function PekiPage({ session, activities }: Props) {
         {step === 0 && <div className="peki-step-content"><h3>{c.race}</h3><p>{c.raceIntro}</p><div className="peki-grid">
           <label>{c.eventName}<input required maxLength={100} value={form.eventName} onChange={(event) => setForm({ ...form, eventName: event.target.value })} /></label>
           <label>{c.eventDate}<input required type="date" min={new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)} value={form.eventDate} onChange={(event) => setForm({ ...form, eventDate: event.target.value })} /></label>
-          <label>{c.distance}<select value={form.distanceKm} onChange={(event) => setForm({ ...form, distanceKm: Number(event.target.value) as PekiProfile["distanceKm"] })}><option value="5">5 km</option><option value="10">10 km</option><option value="21.0975">Half marathon</option><option value="42.195">Marathon</option></select></label>
+          <label>{c.distance}<select value={form.distanceKm} onChange={(event) => setForm({ ...form, distanceKm: Number(event.target.value) as PekiProfile["distanceKm"] })}><option value="5">{t("5 km")}</option><option value="10">{t("10 km")}</option><option value="21.0975">{t("Half marathon")}</option><option value="42.195">{t("Marathon")}</option></select></label>
           <label>{c.goal}<input type="number" min="20" max="1000" step="1" value={form.goalTimeMinutes ?? ""} onChange={(event) => setForm({ ...form, goalTimeMinutes: event.target.value ? Number(event.target.value) : undefined })} /></label>
         </div></div>}
         {step === 1 && <div className="peki-step-content"><h3>{c.basics}</h3><p>{c.runningIntro}</p><div className="peki-grid">

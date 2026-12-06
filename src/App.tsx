@@ -48,7 +48,7 @@ import {
 } from "./domain";
 import { calculateActivityXp, type ActivityType as EngineActivityType } from "./gameEngine";
 import { supabase } from "./supabase";
-import { t, useLanguage, formatLocaleDate, formatLocaleNumber, type TranslationKey } from "./i18n";
+import { t, useLanguage, formatLocaleDate, getActiveLocale, type TranslationKey } from "./i18n";
 import { fingerprintScreenshot, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
 import { ExerciseCamera } from "./ExerciseCamera";
@@ -709,10 +709,10 @@ function LevelCard({
       </div>
       <div className="xp-labels">
         <span>
-          <b>{level.current.toLocaleString()}</b> XP
+          <b>{level.current.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")}</b> XP
         </span>
         <span>
-          {level.needed.toLocaleString()} XP to level {level.level + 1}
+          {level.needed.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP to level {level.level + 1}
         </span>
       </div>
       <div className="xp-track">
@@ -720,7 +720,7 @@ function LevelCard({
       </div>
       <div className="xp-foot">
         <span>
-          <Zap size={14} fill="currentColor" /> {totalXp.toLocaleString()} total
+          <Zap size={14} fill="currentColor" /> {totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} total
           XP
         </span>
         <span>{Math.round(progress)}% complete</span>
@@ -1064,7 +1064,7 @@ function AvatarPage({
           <p>Level {level.level} · Trailblazer</p>
           <div className="character-stats">
             <span>
-              <b>{totalXp.toLocaleString()}</b>
+              <b>{totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")}</b>
               <small>{t("TOTAL XP")}</small>
             </span>
             <span>
@@ -1285,21 +1285,21 @@ function ProgressPage({
           ) : season ? (
             <>
               <h2>{season.name}</h2>
-              <p>Level {season.progress.level} · {season.progress.rank} · {season.progress.totalXp.toLocaleString()} seasonal EXP</p>
+              <p>Level {season.progress.level} · {season.progress.rank} · {season.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} seasonal EXP</p>
               <div className="season-progress-track" aria-label={`${season.progress.currentXp} of ${season.progress.neededXp} EXP in current season level`}>
                 <i style={{ width: `${Math.min(100, (season.progress.currentXp / season.progress.neededXp) * 100)}%` }} />
               </div>
-              <small>{season.progress.capped ? "Season level cap reached" : `${season.progress.currentXp.toLocaleString()} / ${season.progress.neededXp.toLocaleString()} EXP to next season level`}</small>
+              <small>{season.progress.capped ? "Season level cap reached" : `${season.progress.currentXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} / ${season.progress.neededXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} EXP to next season level`}</small>
               {rankProgress && (
                 <div className="season-rank-progress">
                   <div className="season-rank-copy">
                     <b>{season.progress.rank} rank</b>
-                    <span>{rankProgress.nextRank ? `${rankProgress.xpRemaining.toLocaleString()} EXP to ${rankProgress.nextRank}` : "Highest seasonal rank"}</span>
+                    <span>{rankProgress.nextRank ? `${rankProgress.xpRemaining.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} EXP to ${rankProgress.nextRank}` : "Highest seasonal rank"}</span>
                   </div>
                   <div className="season-progress-track" aria-label={`${rankProgress.progressPercent}% progress to next rank`}>
                     <i style={{ width: `${rankProgress.progressPercent}%` }} />
                   </div>
-                  <small>{rankProgress.nextRank ? `${season.progress.totalXp.toLocaleString()} / ${rankProgress.nextRankXp.toLocaleString()} EXP` : `${season.progress.totalXp.toLocaleString()} seasonal EXP`}</small>
+                  <small>{rankProgress.nextRank ? `${season.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} / ${rankProgress.nextRankXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} EXP` : `${season.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} seasonal EXP`}</small>
                 </div>
               )}
               <div className="season-countdown"><Clock3 size={14} />{countdown?.expired ? "Season ended · history is preserved" : `${countdown?.days ?? 0}d ${countdown?.hours ?? 0}h remaining`}</div>
@@ -1328,10 +1328,10 @@ function ProgressPage({
       ) : (
         <>
           <div className="progress-stat-grid">
-            <ProgressStatCard label="Total activities" value={progressionStats.totalActivities.toLocaleString()} />
+            <ProgressStatCard label="Total activities" value={progressionStats.totalActivities.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
             <ProgressStatCard label="Running distance" value={`${progressionStats.runningDistanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`} />
-            <ProgressStatCard label="Measured running steps" value={progressionStats.measuredRunningSteps.toLocaleString()} />
-            <ProgressStatCard label="Estimated running steps" value={progressionStats.estimatedRunningSteps.toLocaleString()} detail="Informational only · no walking EXP" />
+            <ProgressStatCard label="Measured running steps" value={progressionStats.measuredRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
+            <ProgressStatCard label="Estimated running steps" value={progressionStats.estimatedRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} detail="Informational only · no walking EXP" />
           </div>
           {progressionStats.totalActivities === 0 ? (
             <div className="panel progress-empty-state">{t("No activities yet. Confirm an activity import or log a real activity to start your statistics.")}</div>
@@ -1345,7 +1345,7 @@ function ProgressPage({
                 <h3>{t("EXP by activity type")}</h3>
                 {Object.entries(progressionStats.xpByActivityType).length ? (
                   Object.entries(progressionStats.xpByActivityType).sort((a, b) => b[1] - a[1]).map(([type, xp]) => (
-                    <div className="activity-exp-row" key={type}><span>{type}</span><b>{xp.toLocaleString()} XP</b></div>
+                    <div className="activity-exp-row" key={type}><span>{type}</span><b>{xp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP</b></div>
                   ))
                 ) : <p>{t("No activity EXP transactions yet.")}</p>}
               </section>
@@ -1380,7 +1380,7 @@ function ProgressPage({
                 <span className="cosmetic-reward-type">{reward.type.replace("_", " ")}</span>
                 <h3>{reward.name}</h3>
                 <p>{reward.description}</p>
-                <div className="cosmetic-reward-status">{reward.owned ? "Permanently owned" : `Unlock at ${reward.milestoneXp.toLocaleString()} seasonal EXP`}</div>
+                <div className="cosmetic-reward-status">{reward.owned ? "Permanently owned" : `Unlock at ${reward.milestoneXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} seasonal EXP`}</div>
                 {!reward.owned && <div className="season-progress-track"><i style={{ width: `${progress}%` }} /></div>}
                 {reward.owned && reward.unlockedAt && <small>Unlocked {formatDate(reward.unlockedAt)}</small>}
               </article>
@@ -1438,7 +1438,7 @@ function ProgressPage({
                 <b>{transaction.type === "step_settlement" ? "Daily steps" : "Activity reward"}</b>
                 <small>{formatDate(transaction.createdAt)}</small>
               </span>
-              <strong>+{transaction.amount.toLocaleString()} XP</strong>
+              <strong>+{transaction.amount.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP</strong>
             </div>
           ))}
         </div>
@@ -1460,7 +1460,7 @@ function ProgressPage({
                 <b>{item.name} · {item.progress.rank}</b>
                 <small>{formatDate(item.startsAt)} – {formatDate(item.endsAt)}</small>
               </span>
-              <strong>{item.progress.totalXp.toLocaleString()} XP · Lv {item.progress.level}</strong>
+              <strong>{item.progress.totalXp.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP · Lv {item.progress.level}</strong>
             </div>
           ))}
         </div>
@@ -1523,7 +1523,7 @@ function Milestone({
           <i style={{ width: `${(progress / max) * 100}%` }} />
         </div>
         <small>
-          {progress.toLocaleString()} / {max.toLocaleString()}
+          {progress.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} / {max.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")}
         </small>
       </div>
       {progress >= max && (
@@ -2263,7 +2263,7 @@ function SettingsPage({
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     placeholder="you@example.com"
-                    aria-label="Email address"
+                    aria-label={t("Email address")}
                   />
                   <button className="secondary-button" type="submit" disabled={authBusy}>
                     {authBusy ? "Sending…" : "Email me a sign-in link"}
@@ -2466,7 +2466,7 @@ function ActivityModal({
             type="button"
             className="icon-button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
           >
             <X size={18} />
           </button>
