@@ -115,7 +115,7 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
-  await desktop.addInitScript(() => localStorage.setItem("mylvl.locale", "en"));
+  await desktop.addInitScript(() => { if (!localStorage.getItem("mylvl.locale")) localStorage.setItem("mylvl.locale", "en"); });
   const nonStatusActions = [];
   const page = await desktop.newPage();
   page.setDefaultTimeout(15000);
