@@ -355,7 +355,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
               <div><small>Activation pending</small><strong>{status ? (status.automaticExpAwardsActivationPending ? "Yes" : "No") : "Unavailable"}</strong></div>
               <div><small>Activated since</small><strong>{status ? (status.automaticExpAwardsActivatedAt ? niceDate(status.automaticExpAwardsActivatedAt) : "Not activated") : "Unavailable"}</strong></div>
             </div>
-            <p className="garmin-exp-safety-check" role="status">
+            <p className="garmin-exp-safety-check" data-testid="garmin-sync-exp-mode" role="status">
               {statusRefreshing ? "Refreshing server status…" : statusCheckedAt === null
                 ? "Last successful status check: Never"
                 : "Last successful status check: " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(statusCheckedAt))}
