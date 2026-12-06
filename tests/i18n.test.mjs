@@ -28,7 +28,7 @@ test("locale preference persists on device and switches without reload", () => {
 
 test("number and date formatters are locale-aware and keep Europe/Zurich", () => {
   setActiveLocale("de-CH");
-  assert.match(formatLocaleNumber(1234.5), /1.?234,5/);
+  assert.match(formatLocaleNumber(1234.5), /1['’]234\\.5/);
   const german = formatLocaleDate("2026-12-01T00:30:00Z", { dateStyle: "short" });
   setActiveLocale("en");
   const english = formatLocaleDate("2026-12-01T00:30:00Z", { dateStyle: "short" });
