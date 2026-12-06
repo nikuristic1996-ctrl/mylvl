@@ -117,7 +117,7 @@ begin
     ),
     jsonb_build_object(
       'provider_activity_id','ci-garmin-cross-source-race','activity_type','running',
-      'started_at','2020-01-03T08:00:00Z','duration_seconds',1800,'elapsed_duration_seconds',1810,
+      'started_at','2020-01-04T08:00:00Z','duration_seconds',1800,'elapsed_duration_seconds',1810,
       'moving_duration_seconds',1790,'distance_meters',5000,'data_quality','complete',
       'possible_duplicate_activity_id',null,'possible_duplicate_activity_ids','{}'::uuid[],
       'possible_duplicate_count',0,'updated_at',clock_timestamp()
