@@ -69,3 +69,11 @@ Die Produktions-Migrationsledger-Zeitstempel können von Repository-Dateinamen a
 | Garmin Activity EXP Awards | 20261205021012 | 20261205021012 |
 
 Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweichungen zu „beheben“.  
+
+
+## Zweisprachigkeit – Implementierung in separatem PR
+
+- App-weite DE-CH/EN-Lokalisierung läuft in `codex/app-i18n-de-en`, getrennt von PR #37 und ohne Produktionsänderung.
+- Abnahme umfasst Katalog-Parität, persistente Sprachwahl, localeabhängige Anzeige, Desktop-/Mobile-Smokes und den vollständigen CI-/Vercel-Preview-Lauf.
+- Nachgelagert: lokalisieren der PEKI Evidence-Komponente aus PR #37, sobald diese separat integriert ist.
+- Phase 6.11 bleibt das spätere vollständige UI/UX-Redesign.
