@@ -5,16 +5,38 @@ export type GarminExpSafetyStatus = {
   automaticExpAwardsActivatedAt: string | null;
 };
 
+export type GarminSyncExpMode =
+  | "history_only"
+  | "manual_historical_awards"
+  | "automatic_activation_pending"
+  | "automatic_awards_active";
+
 export const GARMIN_STATUS_MAX_AGE_MS = 60_000;
 
 export function isGarminExpSafetyStatus(value: unknown): value is GarminExpSafetyStatus {
   if (!value || typeof value !== "object") return false;
   const row = value as Record<string, unknown>;
   const activatedAt = row.automaticExpAwardsActivatedAt;
-  return typeof row.expAwardsEnabled === "boolean"
-    && typeof row.automaticExpAwardsEnabled === "boolean"
-    && typeof row.automaticExpAwardsActivationPending === "boolean"
-    && (activatedAt === null || (typeof activatedAt === "string" && Number.isFinite(Date.parse(activatedAt))));
+  if (typeof row.expAwardsEnabled !== "boolean"
+    || typeof row.automaticExpAwardsEnabled !== "boolean"
+    || typeof row.automaticExpAwardsActivationPending !== "boolean"
+    || !(activatedAt === null || (typeof activatedAt === "string" && Number.isFinite(Date.parse(activatedAt))))) {
+    return false;
+  }
+
+  // These combinations mirror the server state machine. An activation boundary
+  // remains valid after auto-awards are later switched off.
+  if (row.automaticExpAwardsEnabled && (activatedAt === null || row.automaticExpAwardsActivationPending)) return false;
+  if (row.automaticExpAwardsActivationPending && (row.automaticExpAwardsEnabled || activatedAt !== null)) return false;
+  return true;
+}
+
+export function getGarminSyncExpMode(value: unknown): GarminSyncExpMode | null {
+  if (!isGarminExpSafetyStatus(value)) return null;
+  if (value.automaticExpAwardsActivationPending) return "automatic_activation_pending";
+  if (value.automaticExpAwardsEnabled) return "automatic_awards_active";
+  if (value.expAwardsEnabled) return "manual_historical_awards";
+  return "history_only";
 }
 
 export function isGarminStatusFresh(checkedAt: number | null, now: number, maxAgeMs = GARMIN_STATUS_MAX_AGE_MS): boolean {
@@ -33,10 +55,5 @@ export function getGarminSyncBlockReason(input: {
   if (input.refreshing) return "server status is being checked";
   if (!isGarminExpSafetyStatus(input.status)) return "server safety status is unavailable";
   if (!isGarminStatusFresh(input.checkedAt, input.now, input.maxAgeMs)) return "server safety status is stale; refresh it";
-  const status = input.status;
-  if (status.expAwardsEnabled || status.automaticExpAwardsEnabled
-    || status.automaticExpAwardsActivationPending || status.automaticExpAwardsActivatedAt !== null) {
-    return "an EXP mode is enabled, activation is pending, or an activation boundary exists";
-  }
   return null;
 }
