@@ -451,11 +451,15 @@ try {
     const modePage = await modeContext.newPage();
     modePage.setDefaultTimeout(15000);
     let syncRequests = 0;
+    const modeActions = [];
+    const modePageErrors = [];
     const confirmationMessages = [];
+    modePage.on("pageerror", (error) => modePageErrors.push(safeDiagnosticMessage(error.message)));
     modePage.on("dialog", async (dialog) => { confirmationMessages.push(dialog.message()); await dialog.dismiss(); });
     await modePage.route("**/functions/v1/garmin-personal*", async (route) => {
       let body = {};
       try { body = route.request().postDataJSON() ?? {}; } catch {}
+      if (body.action) modeActions.push(body.action);
       if (body.action === "sync") {
         syncRequests++;
         await route.fulfill({ status: 500, body: "Unexpected sync request in UI-only smoke test." });
@@ -478,7 +482,11 @@ try {
     assert.equal(await modeSyncButton.isDisabled(), false, `${modeCase.name}: a valid mode must not by itself block manual sync.`);
     if (modeCase.confirm) {
       await modeSyncButton.click();
-      assert.equal(confirmationMessages.length, 1, `${modeCase.name}: a confirmation must explain the EXP effect.`);
+      if (confirmationMessages.length !== 1) {
+        const currentMode = await modeCard.getByTestId("garmin-sync-exp-mode").textContent().catch(() => "missing");
+        const visibleAlerts = await modeCard.getByRole("alert").allTextContents().catch(() => []);
+        throw new Error(`${modeCase.name}: expected exactly one EXP confirmation; mode=${currentMode}; alerts=${JSON.stringify(visibleAlerts)}; actions=${modeActions.join(",")}; pageErrors=${modePageErrors.join(" | ")}`);
+      }
       assert.match(confirmationMessages[0], /EXP|activation boundary/i);
     } else {
       assert.equal(confirmationMessages.length, 0, `${modeCase.name}: no automatic-award confirmation is needed.`);
