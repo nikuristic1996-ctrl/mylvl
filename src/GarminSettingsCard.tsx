@@ -275,39 +275,66 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
   const sync = async () => {
     if (syncInFlightRef.current) return;
     syncInFlightRef.current = true;
+    let statusCheckInFlight = false;
     try {
       if (!session || !supabase) {
         setError("Sign in to the MYLVL account authorized for Garmin.");
         return;
       }
-      const liveSafetyBlock = getGarminSyncBlockReason({
+      const cachedSafetyBlock = getGarminSyncBlockReason({
         status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: Date.now(),
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
-      if (liveSafetyBlock || !status?.configured) {
-        setError("Garmin sync is blocked: " + (liveSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+      if (cachedSafetyBlock || !status?.configured) {
+        setError("Garmin sync is blocked: " + (cachedSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
         return;
       }
 
-      const mode = getGarminSyncExpMode(status);
-      if (!mode) {
-        setError("Garmin sync is blocked: server EXP status is invalid.");
-        return;
+      // Re-read the owner-bound status immediately before the sync. This call is
+      // read-only and ensures a recently changed server flag cannot be hidden by
+      // an otherwise still-fresh client cache.
+      setError("");
+      setStatusRefreshing(true);
+      statusCheckInFlight = true;
+      const { data: latestData, error: statusError } = await supabase.functions.invoke("garmin-personal", {
+        body: { action: "status" },
+      });
+      if (statusError || !latestData || typeof latestData !== "object" || latestData.error
+        || !isGarminExpSafetyStatus(latestData)) {
+        setStatus(null);
+        setStatusCheckedAt(null);
+        throw new Error("Fresh Garmin EXP status could not be verified. Sync is blocked.");
       }
+      const latestStatus = latestData as GarminStatus;
+      const checkedAt = Date.now();
+      setStatus(latestStatus);
+      setStatusCheckedAt(checkedAt);
+      setStatusRefreshing(false);
+      statusCheckInFlight = false;
+
+      const liveSafetyBlock = getGarminSyncBlockReason({
+        status: latestStatus, checkedAt, refreshing: false, now: Date.now(),
+        maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
+      });
+      if (liveSafetyBlock || !latestStatus.configured) {
+        throw new Error("Garmin sync is blocked: " + (liveSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+      }
+
+      const mode = getGarminSyncExpMode(latestStatus);
+      if (!mode) throw new Error("Garmin sync is blocked: server EXP status is invalid.");
       const confirmation = mode === "automatic_activation_pending"
         ? "Automatic EXP is configured but not active yet. This sync will set the permanent activation boundary, even if the Garmin request later fails. The server may create MYLVL activities and award EXP only for eligible activities at or after that boundary; older activities remain history-only. Continue?"
         : mode === "automatic_awards_active"
-          ? "Automatic EXP is active from " + niceDate(status.automaticExpAwardsActivatedAt) + ". This sync may create MYLVL activities and award EXP for eligible activities at or after that boundary. Registration time, duplicate detection and daily limits are checked again on the server. Continue?"
+          ? "Automatic EXP is active from " + niceDate(latestStatus.automaticExpAwardsActivatedAt) + ". This sync may create MYLVL activities and award EXP for eligible activities at or after that boundary. Registration time, duplicate detection and daily limits are checked again on the server. Continue?"
           : null;
       if (confirmation && !window.confirm(confirmation)) return;
 
       const finalSafetyBlock = getGarminSyncBlockReason({
-        status, checkedAt: statusCheckedAt, refreshing: statusRefreshing, now: Date.now(),
+        status: latestStatus, checkedAt, refreshing: false, now: Date.now(),
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
-      if (finalSafetyBlock || !status.configured) {
-        setError("Garmin sync is blocked: " + (finalSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
-        return;
+      if (finalSafetyBlock || !latestStatus.configured) {
+        throw new Error("Garmin sync is blocked: " + (finalSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
       }
 
       const start = period === "custom" ? fromDate : rangeStart(Number(period));
@@ -324,7 +351,11 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
       onDataChanged?.();
       await refresh();
     } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
-    finally { setBusy(false); syncInFlightRef.current = false; }
+    finally {
+      if (statusCheckInFlight) setStatusRefreshing(false);
+      setBusy(false);
+      syncInFlightRef.current = false;
+    }
   };
 
   return (
