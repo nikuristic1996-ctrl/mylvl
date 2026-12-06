@@ -514,7 +514,44 @@ const extraUiDeCH = {
   "English": "English",
   "Saved on this device": "Auf diesem Gerät gespeichert"
 } as const;
-export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH } as const;
+const extraAppDeCH = {
+  "Your real life is your greatest adventure.": "Dein echtes Leben ist dein grösstes Abenteuer.",
+  "CHARACTER PROFILE": "CHARAKTERPROFIL",
+  "XP earned": "Verdiente EXP",
+  "Keep that momentum": "Bleib dran",
+  "Start with one move": "Starte mit einem Schritt",
+  "Active minutes": "Aktive Minuten",
+  "Weekly goal": "Wochenziel",
+  "Goal complete": "Ziel erreicht",
+  "{count} activities logged": "{count} Aktivitäten erfasst",
+  "{count} days to your goal": "Noch {count} Tage bis zum Ziel",
+  "More options": "Weitere Optionen",
+  "THE JOURNEY SO FAR": "DEIN BISHERIGER WEG",
+  "YOUR PROGRESS": "DEIN FORTSCHRITT",
+  "Daily steps": "Tagesschritte",
+  "Activity reward": "Aktivitätsbelohnung",
+  "BRING IT ALL TOGETHER": "ALLES ZUSAMMENFÜHREN",
+  "This looks very similar to an activity already saved. Check your Activities page before importing it again.": "Diese Aktivität ähnelt einem bereits gespeicherten Eintrag. Prüfe deine Aktivitäten, bevor du sie erneut importierst.",
+  "Screenshot source: {source}": "Screenshot-Quelle: {source}",
+  "Pace {pace}": "Tempo {pace}",
+  "Average heart rate {bpm} bpm": "Durchschnittliche Herzfrequenz {bpm} bpm",
+  "Steps source: measured": "Schritte: gemessen",
+  "Steps source: estimated ({method}{stepLength})": "Schritte: geschätzt ({method}{stepLength})",
+  "Steps source: manually entered": "Schritte: manuell erfasst",
+  "step length {meters} m": "Schrittlänge {meters} m",
+  "{value} (estimated; {method})": "{value} (geschätzt; {method})",
+  " (mobile)": " (mobil)",
+  "success": "Erfolgreich",
+  "complete": "Vollständig",
+  "partial": "Teilweise",
+  "History only": "Nur Verlauf",
+  "Awarded": "Vergütet",
+  "Pending": "Ausstehend",
+  "Rejected": "Abgelehnt",
+  "Eligible": "Berechtigt",
+  "Duplicate": "Duplikat"
+} as const;
+export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH } as const;
 export type TranslationKey = keyof typeof deCH;
 export type AppLocale = "de-CH" | "en";
 export const en: Record<TranslationKey, string> = Object.fromEntries(

@@ -37,7 +37,6 @@ import {
   Zap,
 } from "lucide-react";
 import {
-  formatDate,
   levelForXp,
   loadData,
   saveData,
@@ -602,7 +601,7 @@ export default function App() {
             }
           >
             <item.icon size={19} />
-            <span>{item.label}</span>
+            <span>{t(item.label as TranslationKey)}</span>
           </NavLink>
         ))}
       </nav>
@@ -740,13 +739,7 @@ function Dashboard({
   onAdd: () => void;
 }) {
   const today = new Date().toDateString();
-  const todayLabel = new Intl.DateTimeFormat(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  })
-    .format(new Date())
-    .toUpperCase();
+  const todayLabel = formatLocaleDate(new Date(), { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
   const todayItems = data.activities.filter(
     (item) => new Date(item.date).toDateString() === today,
   );
@@ -769,7 +762,7 @@ function Dashboard({
             <span className="heading-period">.</span>
           </>
         }
-        detail="Your real life is your greatest adventure."
+        detail={t("Your real life is your greatest adventure.")}
         action={
           <button className="primary-button" onClick={onAdd}>
             <Plus size={17} /> {t("Log activity")}
@@ -814,29 +807,29 @@ function Dashboard({
           <div className="stats-grid">
             <StatCard
               icon={<Zap size={16} />}
-              label="XP earned"
+              label={t("XP earned")}
               value={`+${todayXp}`}
               suffix="XP"
-              note={todayXp > 0 ? "Keep that momentum" : "Start with one move"}
+              note={todayXp > 0 ? t("Keep that momentum") : t("Start with one move")}
               accent="lime"
             />
             <StatCard
               icon={<Footprints size={16} />}
-              label="Active minutes"
+              label={t("Active minutes")}
               value={todayItems.reduce((s, a) => s + a.duration, 0)}
-              suffix="min"
-              note={`${todayItems.length} activities logged`}
+              suffix={t("min")}
+              note={t("{count} activities logged").replace("{count}", String(todayItems.length))}
               accent="purple"
             />
             <StatCard
               icon={<Target size={16} />}
-              label="Weekly goal"
+              label={t("Weekly goal")}
               value={`${activeDays}/5`}
               suffix="days"
               note={
                 activeDays >= 5
-                  ? "Goal complete"
-                  : `${5 - Math.min(activeDays, 5)} days to your goal`
+                  ? t("Goal complete")
+                  : t("{count} days to your goal").replace("{count}", String(5 - Math.min(activeDays, 5)))
               }
               accent="blue"
             />
@@ -860,7 +853,7 @@ function Dashboard({
                 <div className="eyebrow">{t("YOUR CONSISTENCY")}</div>
                 <h3>{t("This week")}</h3>
               </div>
-              <button className="dots-button" aria-label="More options">
+              <button className="dots-button" aria-label={t("More options")}>
                 ···
               </button>
             </div>
@@ -1044,9 +1037,9 @@ function AvatarPage({
   return (
     <>
       <PageHeading
-        eyebrow="CHARACTER PROFILE"
-        title="Meet your avatar."
-        detail="A reflection of the work you put in."
+        eyebrow={t("CHARACTER PROFILE")}
+        title={t("Meet your avatar.")}
+        detail={t("A reflection of the work you put in.")}
       />
       <div className="avatar-layout">
         <section className="panel character-card">
@@ -1087,7 +1080,7 @@ function AvatarPage({
               value={draft.name}
               maxLength={20}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              placeholder="Choose a name"
+              placeholder={t("Choose a name")}
             />
           </label>
           <label className="field-label">
@@ -1180,9 +1173,9 @@ function ActivitiesPage({
   return (
     <>
       <PageHeading
-        eyebrow="THE JOURNEY SO FAR"
-        title="Every move counts."
-        detail="Your activity, effort, and earned XP."
+        eyebrow={t("THE JOURNEY SO FAR")}
+        title={t("Every move counts.")}
+        detail={t("Your activity, effort, and earned XP.")}
         action={
           <button className="primary-button" onClick={onAdd}>
             <Plus size={17} /> {t("Log activity")}
@@ -1257,9 +1250,9 @@ function ProgressPage({
   return (
     <>
       <PageHeading
-        eyebrow="YOUR PROGRESS"
-        title="Look how far you’ve come."
-        detail="Consistency is the real superpower."
+        eyebrow={t("YOUR PROGRESS")}
+        title={t("Look how far you’ve come.")}
+        detail={t("Consistency is the real superpower.")}
       />
       <div className="progress-overview">
         <LevelCard totalXp={totalXp} level={level} />
@@ -1328,18 +1321,18 @@ function ProgressPage({
       ) : (
         <>
           <div className="progress-stat-grid">
-            <ProgressStatCard label="Total activities" value={progressionStats.totalActivities.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
-            <ProgressStatCard label="Running distance" value={`${progressionStats.runningDistanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`} />
-            <ProgressStatCard label="Measured running steps" value={progressionStats.measuredRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
-            <ProgressStatCard label="Estimated running steps" value={progressionStats.estimatedRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} detail="Informational only · no walking EXP" />
+            <ProgressStatCard label={t("Total activities")} value={progressionStats.totalActivities.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
+            <ProgressStatCard label={t("Running distance")} value={`${progressionStats.runningDistanceKm.toLocaleString(undefined, { maximumFractionDigits: 1 })} km`} />
+            <ProgressStatCard label={t("Measured running steps")} value={progressionStats.measuredRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} />
+            <ProgressStatCard label={t("Estimated running steps")} value={progressionStats.estimatedRunningSteps.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} detail={t("Informational only · no walking EXP")} />
           </div>
           {progressionStats.totalActivities === 0 ? (
             <div className="panel progress-empty-state">{t("No activities yet. Confirm an activity import or log a real activity to start your statistics.")}</div>
           ) : (
             <>
               <div className="progress-trend-grid">
-                <TrendCard title="Weekly activity trend" subtitle="Last 7 days · UTC" points={progressionStats.weeklyTrend} />
-                <TrendCard title="Monthly activity trend" subtitle="Last 6 months · UTC" points={progressionStats.monthlyTrend} />
+                <TrendCard title={t("Weekly activity trend")} subtitle="Last 7 days · UTC" points={progressionStats.weeklyTrend} />
+                <TrendCard title={t("Monthly activity trend")} subtitle="Last 6 months · UTC" points={progressionStats.monthlyTrend} />
               </div>
               <section className="panel activity-exp-breakdown">
                 <h3>{t("EXP by activity type")}</h3>
@@ -1400,21 +1393,21 @@ function ProgressPage({
         <Milestone
           icon={<Flame size={19} />}
           name="Finding a rhythm"
-          detail="Log activities on 5 different days"
+          detail={t("Log activities on 5 different days")}
           progress={Math.min(cloudState === "ready" ? progressionStats.totalActivities : 0, 5)}
           max={5}
         />
         <Milestone
           icon={<Zap size={19} />}
           name="First 1,000 XP"
-          detail="Earn your first thousand experience"
+          detail={t("Earn your first thousand experience")}
           progress={Math.min(totalXp, 1000)}
           max={1000}
         />
         <Milestone
           icon={<Heart size={19} />}
           name="Showing up"
-          detail="Complete 10 real-life activities"
+          detail={t("Complete 10 real-life activities")}
           progress={Math.min(cloudState === "ready" ? progressionStats.totalActivities : 0, 10)}
           max={10}
         />
@@ -1436,7 +1429,7 @@ function ProgressPage({
               <span className="xp-transaction-icon"><Zap size={16} /></span>
               <span className="xp-transaction-copy">
                 <b>{transaction.type === "step_settlement" ? "Daily steps" : "Activity reward"}</b>
-                <small>{formatDate(transaction.createdAt)}</small>
+                <small>{formatLocaleDate(transaction.createdAt, { day: "numeric", month: "short", year: "numeric" })}</small>
               </span>
               <strong>+{transaction.amount.toLocaleString(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB")} XP</strong>
             </div>
@@ -1681,13 +1674,13 @@ function ImportPage({
     event.preventDefault();
     if (!draft || !file) return;
     if (!userId) {
-      setStatus("Sign in first to save a screenshot activity to your account.");
+      setStatus(t("Sign in first to save a screenshot activity to your account."));
       return;
     }
     const dateTimeLocal = `${draft.date}T${draft.time}`;
     const dateTime = new Date(dateTimeLocal);
     if (Number.isNaN(dateTime.getTime()) || dateTimeTimeIsFuture(dateTime)) {
-      setStatus("Please enter a valid activity date and time in the past.");
+      setStatus(t("Please enter a valid activity date and time in the past."));
       return;
     }
     const durationValue = parseLocalizedNumber(draft.duration);
@@ -1696,13 +1689,13 @@ function ImportPage({
     const stepsValue = effectiveStepSource === "measured" || effectiveStepSource === "manual"
       ? parseLocalizedNumber(draft.steps) : stepEstimate?.steps ?? parseLocalizedNumber(draft.steps);
     if (durationValue === undefined || durationValue <= 0 || ((draft.type === "Running" || draft.type === "Cycling" || draft.type === "Swimming") && (distanceValue === undefined || distanceValue <= 0))) {
-      setStatus("Enter a valid duration and, for distance activities, a valid distance.");
+      setStatus(t("Enter a valid duration and, for distance activities, a valid distance."));
       return;
     }
     const duplicate = possibleDuplicate ?? findPossibleDuplicate(activities, draft, dateTime);
     if (duplicate) {
       setPossibleDuplicate(duplicate);
-      setStatus("This looks very similar to an activity already saved. Check your Activities page before importing it again.");
+      setStatus(t("This looks very similar to an activity already saved. Check your Activities page before importing it again."));
       return;
     }
     const canonical = [draft.type.toLowerCase(), dateTime.toISOString(), durationValue, distanceValue?.toFixed(3) ?? ""].join("|");
@@ -1776,17 +1769,17 @@ function ImportPage({
         textarea.remove();
         if (!copied) throw new Error("Clipboard access was unavailable.");
       }
-      setOcrCopyStatus("Diagnostics copied. The report contains no authentication tokens.");
+      setOcrCopyStatus(t("Diagnostics copied. The report contains no authentication tokens."));
     } catch {
-      setOcrCopyStatus("Could not copy automatically. You can select and copy the diagnostics text below.");
+      setOcrCopyStatus(t("Could not copy automatically. You can select and copy the diagnostics text below."));
     }
   };
   return (
     <>
       <PageHeading
-        eyebrow="BRING IT ALL TOGETHER"
-        title="Your effort, imported."
-        detail="Connect a fitness app or bring in a screenshot."
+        eyebrow={t("BRING IT ALL TOGETHER")}
+        title={t("Your effort, imported.")}
+        detail={t("Connect a fitness app or bring in a screenshot.")}
       />
       <div className="import-layout">
         <div className="import-main">
@@ -1828,7 +1821,7 @@ function ImportPage({
               <div className="selected-file">
                 <div className="preview-image">
                   {preview && (
-                    <img src={preview} alt="Uploaded activity screenshot" />
+                    <img src={preview} alt={t("Uploaded activity screenshot")} />
                   )}
                 </div>
                 <div className="file-info">
@@ -1848,7 +1841,7 @@ function ImportPage({
                 </div>
                 <button
                   className="icon-button"
-                  aria-label="Remove image"
+                  aria-label={t("Remove image")}
                   onClick={() => {
                     setFile(null);
                     setDraft(null);
@@ -2041,7 +2034,7 @@ function ImportPage({
                     <input
                       value={draft.notes}
                       onChange={(e) => update("notes", e.target.value)}
-                      placeholder="Anything you’d like to remember"
+                      placeholder={t("Anything you’d like to remember")}
                     />
                   </label>
                 </div>
@@ -2185,9 +2178,9 @@ function SettingsPage({
   return (
     <>
       <PageHeading
-        eyebrow="YOUR SPACE"
-        title="The little details."
-        detail="A few things that make mylvl yours."
+        eyebrow={t("YOUR SPACE")}
+        title={t("The little details.")}
+        detail={t("A few things that make mylvl yours.")}
         action={
           <button
             className="primary-button install-app-button"
@@ -2364,7 +2357,7 @@ function SettingsPage({
               <button
                 className="icon-button"
                 onClick={() => setShowInstallGuide(false)}
-                aria-label="Close install instructions"
+                aria-label={t("Close install instructions")}
               >
                 <X size={18} />
               </button>
@@ -2533,7 +2526,7 @@ function ActivityModal({
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="How did it feel?"
+            placeholder={t("How did it feel?")}
           />
         </label>
         <div className="modal-reward">
