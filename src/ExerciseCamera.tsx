@@ -5,25 +5,26 @@ import { calculateActivityXp, validateExerciseEstimate } from "./gameEngine";
 import type { Activity, ActivityType } from "./domain";
 import { ExerciseRepRecognizer, type CameraPerspective, type ExerciseKind, type PoseLandmark } from "./poseRecognition";
 import { MAX_PLANK_SAMPLE_GAP_MS, PlankHoldRecognizer, type PlankAnalysis } from "./plankRecognition";
+import { t } from "./i18n";
 import { CAMERA_RECORDING_LIMIT_SECONDS, loadPoseRuntime, stopCameraTracks, type PoseRuntime } from "./poseRuntime";
 
 const EXERCISES: { kind: ExerciseKind; label: string }[] = [
   { kind: "pushups", label: "Push-ups" },
   { kind: "squats", label: "Squats" },
   { kind: "situps", label: "Sit-ups" },
-  { kind: "plank", label: "Plank" },
+  { kind: "plank", label: t("Plank") },
 ];
 const MIN_VISIBILITY = 0.55;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function cameraErrorMessage(error: unknown) {
   const name = error instanceof DOMException ? error.name : "";
-  if (!window.isSecureContext) return "Camera access requires a secure HTTPS connection.";
-  if (name === "NotAllowedError" || name === "SecurityError") return "Camera permission was denied. Allow camera access in your browser settings, then retry.";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "No compatible camera was found on this device.";
-  if (name === "NotReadableError") return "The camera is busy in another app. Close that app and retry.";
-  if (!navigator.mediaDevices?.getUserMedia) return "This browser does not support camera access. Update Chrome and open MYLVL over HTTPS.";
-  return error instanceof Error ? error.message : "The camera could not be started. Please retry.";
+  if (!window.isSecureContext) return t("Camera access requires a secure HTTPS connection.");
+  if (name === "NotAllowedError" || name === "SecurityError") return t("Camera permission was denied. Allow camera access in your browser settings, then retry.");
+  if (name === "NotFoundError" || name === "OverconstrainedError") return t("No compatible camera was found on this device.");
+  if (name === "NotReadableError") return t("The camera is busy in another app. Close that app and retry.");
+  if (!navigator.mediaDevices?.getUserMedia) return t("This browser does not support camera access. Update Chrome and open MYLVL over HTTPS.");
+  return error instanceof Error ? error.message : t("The camera could not be started. Please retry.");
 }
 
 function hasVisibleBody(landmarks: PoseLandmark[] | null, kind: ExerciseKind, perspective: CameraPerspective) {
@@ -76,7 +77,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
   const [countdown, setCountdown] = useState(3);
   const [elapsed, setElapsed] = useState(0);
   const [livePlankValid, setLivePlankValid] = useState(false);
-  const [repStatus, setRepStatus] = useState("Waiting for a clear arm cycle.");
+  const [repStatus, setRepStatus] = useState(t("Waiting for a clear arm cycle."));
   const [reported, setReported] = useState("");
   const [analysis, setAnalysis] = useState<ReturnType<ExerciseRepRecognizer["finish"]> | null>(null);
   const [plankAnalysis, setPlankAnalysis] = useState<PlankAnalysis | null>(null);
@@ -103,7 +104,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
       if (!document.hidden) return;
       if (stageRef.current === "recording") {
         runningRef.current = false; cancelAnimationFrame(rafRef.current);
-        setAnalysis(null); setError("The camera session was stopped because MYLVL went into the background. No activity was saved.");
+        setAnalysis(null); setError(t("The camera session was stopped because MYLVL went into the background. No activity was saved."));
         cleanup(); setCameraLive(false); setStage("error");
       } else if (stageRef.current === "countdown" || stageRef.current === "setup") {
         cleanup(); setCameraLive(false);
@@ -127,7 +128,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
       lastPlankSampleAtRef.current = 0;
       lastShownSecondRef.current = -1;
       setLivePlankValid(false);
-      setRepStatus(exercise === "plank" ? "Hold the plank position steadily." : "Start in the ready position, then complete the movement.");
+      setRepStatus(exercise === "plank" ? t("Hold the plank position steadily.") : t("Start in the ready position, then complete the movement."));
       sessionIdRef.current = crypto.randomUUID();
       startRef.current = performance.now(); lastInferenceRef.current = 0;
       runningRef.current = true; setStage("recording"); return;
@@ -189,14 +190,14 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
       setStartingCamera(true);
       setError("");
       setStage("setup");
-      setRuntimeStatus("Loading camera and pose model…");
+      setRuntimeStatus(t("Loading camera and pose model…"));
       lastPositionRef.current = false;
       setPositionReady(false);
       releaseCamera();
       setCameraLive(false);
       try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser does not support camera access.");
-        if (!window.isSecureContext) throw new Error("Camera access requires HTTPS.");
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error(t("This browser does not support camera access."));
+        if (!window.isSecureContext) throw new Error(t("Camera access requires HTTPS."));
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }, audio: false });
         if (!keepCameraResource(stream, signal, stopCameraTracks)) return;
         streamRef.current = stream;
@@ -204,7 +205,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
           if (streamRef.current !== stream) return;
           setAnalysis(null);
           setPlankAnalysis(null);
-          setError("The camera was interrupted. This session was discarded without EXP.");
+          setError(t("The camera was interrupted. This session was discarded without EXP."));
           cleanup();
           setCameraLive(false);
           setStage("error");
@@ -217,7 +218,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
         if (signal.aborted) return;
         setCameraLive(true);
         const runtime = await loadPoseRuntime((state) => {
-          if (!signal.aborted) setRuntimeStatus(state === "ready" ? "Ready" : state === "error" ? "Could not load" : "Loading pose model…");
+          if (!signal.aborted) setRuntimeStatus(state === "ready" ? "Ready" : state === "error" ? t("Could not load") : t("Loading pose model…"));
         });
         if (!keepCameraResource(runtime, signal, (resource) => resource.close())) return;
         runtimeRef.current = runtime;
@@ -234,7 +235,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
       }
     });
     if (!started && !startingCamera) {
-      setError("A previous camera request is still finishing. Wait for it to close, then retry.");
+      setError(t("A previous camera request is still finishing. Wait for it to close, then retry."));
       setStage("error");
     }
   }
@@ -285,7 +286,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
     if (detectedAmount === undefined || confidence === undefined || frames === undefined || ratio === undefined || durationSeconds === undefined || !comparison || comparison.status !== "accepted" || !sessionId || !UUID.test(sessionId)) return;
     setBusy(true);
     try {
-      const type: ActivityType = exercise === "pushups" ? "Push-ups" : exercise === "squats" ? "Squats" : exercise === "situps" ? "Sit-ups" : "Plank";
+      const type: ActivityType = exercise === "pushups" ? "Push-ups" : exercise === "squats" ? "Squats" : exercise === "situps" ? "Sit-ups" : t("Plank");
       const metricType = exercise === "plank" ? "hold_seconds" as const : "repetitions" as const;
       const preview = calculateActivityXp({ type: exercise, source: "camera", recordedSession: true,
         metrics: exercise === "plank" ? { holdSeconds: detectedAmount } : { repetitions: detectedAmount },
@@ -316,7 +317,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
     <header className="modal-head"><div><div className="eyebrow">ON-DEVICE EXERCISE RECOGNITION</div><h2 id="camera-title">Camera workout</h2></div><button className="icon-button" onClick={() => { cleanup(); onClose(); }} aria-label="Close"><X size={18}/></button></header>
     <p>Choose a standard bodyweight movement. The app analyzes the live camera feed on this device; it does not record or upload a video.</p>
     <div className="camera-exercise-tabs">{EXERCISES.map((item) => <button key={item.kind} className={exercise === item.kind ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => { setExercise(item.kind); if (item.kind === "plank" || item.kind === "situps") setPerspective("side"); setStage("setup"); setAnalysis(null); setPlankAnalysis(null); setComparison(null); }}>{item.label}</button>)}</div>
-    <div className="camera-perspectives" role="group" aria-label="Camera angle">
+    <div className="camera-perspectives" role="group" aria-label=t("Camera angle")>
       <button className={perspective === "front" ? "active" : ""} disabled={exercise === "plank" || exercise === "situps" || stage === "recording" || stage === "countdown"} onClick={() => setPerspective("front")}>Front view · recommended</button>
       <button className={perspective === "side" ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => setPerspective("side")}>Side view · alternative</button>
     </div>
@@ -330,22 +331,22 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
           <div className="camera-guide-line shoulders"><b>SHOULDERS</b></div>
           <div className="camera-guide-line hands"><b>HANDS</b></div>
         </div>}
-        <span>{perspective === "front" ? "Line up your head, shoulders and hands · 1–2 m away · 30–60 cm high" : "SIDE · phone beside you · 2–3 m away · 30–60 cm high"}</span>
+        <span>{perspective === "front" ? t("Line up your head, shoulders and hands · 1–2 m away · 30–60 cm high") : t("SIDE · phone beside you · 2–3 m away · 30–60 cm high")}</span>
       </div>}
       {(stage === "countdown" || stage === "recording") && <div className="camera-status-pill">{stage === "countdown" ? `Ready in ${countdown}` : `Recording · ${String(Math.floor(elapsed / 60)).padStart(2,"0")}:${String(elapsed % 60).padStart(2,"0")}`}</div>}
     </div>
     <div className={`camera-position ${positionReady ? "ready" : ""}`} role="status" aria-live="polite"><span className="camera-state-dot"/>{positionReady ? "Required body landmarks are visible — hold the selected camera angle." : cameraLive ? (exercise === "plank" || exercise === "situps" ? "MYLVL needs your shoulder, hip, knee and ankle visible from the side. Adjust the phone to the guide." : "MYLVL cannot see enough of your body yet. Adjust the phone to the guide; you can still start, but detection may be limited.") : <>{exercise === "pushups" && perspective !== "side" ? "Face the camera at the head end; keep your head, shoulders, both arms and hands visible. Aim to include the full body." : "Stand side-on to the camera; keep the required body landmarks visible. For planks, keep your forearm, shoulder, hip, knee and ankle in frame."} Use good light and leave space around you.</>}</div>
     <div className="camera-note"><Shield size={16}/><span>Local recognition is a helpful estimate, not tamper-proof proof or professional form assessment. Maximum analysis time: 90 seconds. Performance metrics may be provided by the model host; video frames stay on your device.</span></div>
-    {stage === "recording" && <div className="camera-recording-guidance" role="status" aria-live="polite"><strong>Live analysis active</strong><span>{exercise === "plank" ? (livePlankValid ? "Plank posture is being tracked." : "Adjust to the side-view guide and hold a steady plank.") : repStatus} Detected totals stay hidden until you enter your estimate. Finish the set to compare and confirm; nothing is saved yet.</span></div>}
+    {stage === "recording" && <div className="camera-recording-guidance" role="status" aria-live="polite"><strong>Live analysis active</strong><span>{exercise === "plank" ? (livePlankValid ? t("Plank posture is being tracked.") : t("Adjust to the side-view guide and hold a steady plank.")) : repStatus} Detected totals stay hidden until you enter your estimate. Finish the set to compare and confirm; nothing is saved yet.</span></div>}
     <div className={`camera-controls ${stage === "recording" ? "is-recording" : ""}`}>
       {stage === "setup" && <><label>Camera<select value={facing} onChange={(e) => setFacing(e.target.value as "user"|"environment")}><option value="environment">Rear camera</option><option value="user">Front camera</option></select></label><button className="primary-button" disabled={startingCamera} onClick={() => void startCamera()}>{startingCamera ? "Starting camera…" : cameraLive ? "Reload camera" : "Enable camera"}</button>{!startingCamera && cameraLive && runtimeRef.current && <button className="primary-button" onClick={() => { setError(""); setCountdown(3); setStage("countdown"); }}>Start · 3-second countdown</button>}</>}
       {stage === "countdown" && <button className="secondary-button" onClick={() => setStage("setup")}>Cancel countdown</button>}
       {stage === "recording" && <><span>Pose engine: {runtimeStatus} · no video file is created</span><button className="primary-button" onClick={stopSession}>Finish set &amp; analyze</button><button className="secondary-button" onClick={() => { runningRef.current = false; cleanup(); setCameraLive(false); setAnalysis(null); setStage("setup"); }}>Cancel session</button></>}
-      {stage === "report" && <><label className="field-label">{exercise === "plank" ? "How many seconds did you hold the plank? Enter your estimate before seeing the detected duration." : "How many repetitions did you complete? Enter your estimate before seeing the detected result."}<input type="number" min={exercise === "plank" ? "0.1" : "1"} max={exercise === "plank" ? "90" : "500"} step={exercise === "plank" ? "0.1" : "1"} inputMode="decimal" value={reported} onChange={(e) => { setReported(e.target.value); setError(""); }} /></label>{error && <div className="camera-warning" role="alert">{error}</div>}<button className="primary-button" disabled={!Number.isFinite(Number(reported)) || Number(reported) <= 0 || Number(reported) > (exercise === "plank" ? 90 : 500) || (exercise !== "plank" && !Number.isSafeInteger(Number(reported)))} onClick={validate}>Compare and validate</button><button className="secondary-button" onClick={() => void retry()}><RotateCcw size={15}/> Retry recording</button></>}
+      {stage === "report" && <><label className="field-label">{exercise === "plank" ? t("How many seconds did you hold the plank? Enter your estimate before seeing the detected duration.") : t("How many repetitions did you complete? Enter your estimate before seeing the detected result.")}<input type="number" min={exercise === "plank" ? "0.1" : "1"} max={exercise === "plank" ? "90" : "500"} step={exercise === "plank" ? "0.1" : "1"} inputMode="decimal" value={reported} onChange={(e) => { setReported(e.target.value); setError(""); }} /></label>{error && <div className="camera-warning" role="alert">{error}</div>}<button className="primary-button" disabled={!Number.isFinite(Number(reported)) || Number(reported) <= 0 || Number(reported) > (exercise === "plank" ? 90 : 500) || (exercise !== "plank" && !Number.isSafeInteger(Number(reported)))} onClick={validate}>Compare and validate</button><button className="secondary-button" onClick={() => void retry()}><RotateCcw size={15}/> Retry recording</button></>}
       {stage === "result" && <><div className="camera-result"><b>{exercise === "plank" ? `Detected valid hold ${(plankAnalysis?.validSeconds ?? 0).toFixed(1)} s` : `Detected ${analysis?.repetitions ?? 0} repetitions`} · You reported {reported}{exercise === "plank" ? " s" : ""}</b><span>Pose confidence {Math.round(((exercise === "plank" ? plankAnalysis?.confidence : analysis?.confidence) ?? 0) * 100)}% · usable frames {exercise === "plank" ? plankAnalysis?.usableFrames : analysis?.usableFrames}/{exercise === "plank" ? plankAnalysis?.totalFrames : analysis?.totalFrames}</span><span className={comparison?.status === "accepted" ? "camera-success" : "camera-warning"}>{comparison?.status === "accepted" ? `Validated · ${comparison.deviationPercent?.toFixed(1)}% difference` : `Not validated · ${comparison?.status}${comparison?.deviationPercent == null ? "" : ` · ${comparison.deviationPercent.toFixed(1)}% difference`}`}</span>{(exercise === "plank" ? plankAnalysis?.warnings : analysis?.warnings)?.map((warning) => <small key={warning}>{warning}</small>)}{exercise === "plank" && plankAnalysis && <small>Unvalidated time: {plankAnalysis.invalidSeconds.toFixed(1)} s. Only validated hold time contributes to EXP.</small>}</div>{comparison?.status === "accepted" ? <><div className="camera-result"><b>Estimated reward: {expPreview} EXP</b><span>Server recalculates this using the existing activity rates and daily limits.</span></div><button className="primary-button" disabled={busy || expPreview <= 0} onClick={() => void confirmActivity()}><Check size={16}/> {busy ? "Saving…" : "Confirm activity"}</button></> : <p className="camera-warning">No EXP is awarded. Retry with a clear camera view and a complete movement cycle.</p>}<button className="secondary-button" onClick={() => void retry()}><RotateCcw size={15}/> Retry</button></>}
       {stage === "error" && <><div className="camera-warning" role="alert">{error}</div><button className="primary-button" disabled={startingCamera} onClick={() => void startCamera()}>Retry camera</button></>}
     </div>
-    <small className="camera-runtime">Pose runtime: {runtimeStatus}{cameraEpoch ? " · MediaPipe Pose Landmarker Lite" : ""}{error && stage !== "error" ? ` · ${error}` : ""}</small>
+    <small className="camera-runtime">Pose runtime: {runtimeStatus}{cameraEpoch ? t(" · MediaPipe Pose Landmarker Lite") : ""}{error && stage !== "error" ? ` · ${error}` : ""}</small>
     <p className="camera-limits">Supported camera workouts: push-ups, bodyweight squats, sit-ups and forearm planks. Pull-ups remain available through the general activity flow. Exercise variations and form quality are not assessed. Leaving the screen stops the camera and releases resources.</p>
   </section></div>;
 }

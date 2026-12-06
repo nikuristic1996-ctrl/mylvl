@@ -4,6 +4,7 @@ import type { Activity } from "./domain";
 import { supabase } from "./supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
+import { useLanguage } from "./i18n";
 
 type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
@@ -103,7 +104,8 @@ const dateText = (date: string, locale: Locale) => new Intl.DateTimeFormat(local
 
 export function PekiPage({ session, activities }: Props) {
   const uid = session?.user.id;
-  const locale: Locale = typeof navigator !== "undefined" && navigator.language.toLowerCase().startsWith("de") ? "de" : "en";
+  const { locale: appLocale } = useLanguage();
+  const locale: Locale = appLocale === "de-CH" ? "de" : "en";
   const c = copy[locale];
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);

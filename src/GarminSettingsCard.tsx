@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
 import { supabase } from "./supabase";
+import { t } from "./i18n";
 import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
 
 type GarminStatus = {
@@ -57,7 +58,7 @@ function garminErrorLabel(code: string) {
     garmin_unavailable: "Garmin could not be reached.",
     configuration_missing: "Garmin server configuration is incomplete.",
   };
-  return labels[code] ?? "Garmin sync failed.";
+  return labels[code] ?? t("Garmin sync failed.");
 }
 async function safeSyncError(data: any, invokeError: any): Promise<string> {
   let safeBody = data;

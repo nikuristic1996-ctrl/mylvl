@@ -48,6 +48,7 @@ import {
 } from "./domain";
 import { calculateActivityXp, type ActivityType as EngineActivityType } from "./gameEngine";
 import { supabase } from "./supabase";
+import { t, useLanguage, formatLocaleDate, formatLocaleNumber, type TranslationKey } from "./i18n";
 import { fingerprintScreenshot, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
 import { ExerciseCamera } from "./ExerciseCamera";
@@ -151,6 +152,7 @@ type AppInstallPromptEvent = Event & {
 };
 
 export default function App() {
+  useLanguage();
   const [data, setData] = useState<AppData>(loadData);
   const [timelineActivities, setTimelineActivities] = useState<Activity[]>([]);
   const [session, setSession] = useState<Session | null>(null);
@@ -437,7 +439,7 @@ export default function App() {
               }
             >
               <item.icon size={18} strokeWidth={1.8} />
-              <span>{item.label}</span>
+              <span>{t(item.label as TranslationKey)}</span>
               {item.to === "/progress" && <i className="nav-dot" />}
             </NavLink>
           ))}
@@ -943,13 +945,13 @@ function ActivityList({ activities }: { activities: Activity[] }) {
             {activityIcon(item.type)}
           </div>
           <div className="activity-info">
-            <b>{item.type}</b>
+            <b>{t(item.type as TranslationKey)}</b>
             <span>
-              {formatDate(item.date)}
+              {formatLocaleDate(item.date, { day: "numeric", month: "short", year: "numeric" })}
               {item.notes ? ` · ${item.notes}` : ""}
               {item.validationStatus ? ` · ${activityValidationLabel(item.validationStatus)}` : ""}
             </span>
-            <span className="activity-origin-badges">{(item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"]).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{origin}</small>)}</span>
+            <span className="activity-origin-badges">{(item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"]).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{t(origin as TranslationKey)}</small>)}</span>
             {item.providerDetails && <details className="activity-details">
               <summary>Training details · Garmin</summary>
               <div className="activity-details-grid">
@@ -1194,7 +1196,7 @@ function ActivitiesPage({
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option>All activities</option>
             {activityTypes.map((type) => (
-              <option key={type}>{type}</option>
+              <option key={type} value={type}>{t(type as TranslationKey)}</option>
             ))}
           </select>
           <ChevronDown size={14} />
@@ -2200,7 +2202,17 @@ function SettingsPage({
           </button>
         }
       />
-      {signedIn && <GarminSettingsCard session={session} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />}
+      {signedIn && <section className="panel settings-card language-settings" aria-labelledby="language-setting-title">
+        <h3 id="language-setting-title">{t("App language")}</h3>
+        <p>{t("Saved on this device")}</p>
+        <label className="field-label" htmlFor="mylvl-language">{t("Language")}
+          <select id="mylvl-language" value={locale} onChange={(event) => setLocale(event.target.value as "de-CH" | "en")}>
+            <option value="de-CH">{t("Deutsch (Schweiz)")}</option>
+            <option value="en">{t("English")}</option>
+          </select>
+        </label>
+      </section>
+      <GarminSettingsCard session={session} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />}
       <div className="settings-grid">
         <section className="panel settings-card account-settings">
           <div className="settings-card-icon">
@@ -2478,7 +2490,7 @@ function ActivityModal({
             onChange={(e) => setType(e.target.value as ActivityType)}
           >
             {activityTypes.map((item) => (
-              <option key={item}>{item}</option>
+              <option key={item} value={item}>{t(item as TranslationKey)}</option>
             ))}
           </select>
         </label>

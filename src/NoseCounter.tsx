@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, Undo2, X, Zap } from "lucide-react";
 import type { Activity } from "./domain";
+import { t } from "./i18n";
 import { NOSE_COUNTER_COOLDOWN_MS, noseCounterWaitRemainingMs } from "./noseCounter";
 
 type NoseCounterProps = {
@@ -73,7 +74,7 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
       date: new Date(startedAt).toISOString(),
       duration: Math.min(180, duration),
       reps: count,
-      notes: "Self-reported with Nose counter.",
+      notes: t("Self-reported with Nose counter."),
       xp: 0,
       source: "nose_counter",
       sourceKey: id,
@@ -81,9 +82,9 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
     };
     try {
       const saved = await onSave(activity);
-      if (!saved) setError("Could not save this set. Check your connection and try again.");
+      if (!saved) setError(t("Could not save this set. Check your connection and try again."));
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save this set.");
+      setError(saveError instanceof Error ? saveError.message : t("Could not save this set."));
     } finally {
       setSaving(false);
     }
@@ -103,21 +104,21 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
         </div>
         <p className="nose-counter-copy">
           {stage === "ready"
-            ? "Place your phone safely on the floor. After each complete push-up, tap the large button once with your nose."
+            ? t("Place your phone safely on the floor. After each complete push-up, tap the large button once with your nose.")
             : stage === "counting"
-              ? "One nose tap equals one self-reported push-up. Tap once after each full repetition."
-              : "Review your self-reported set before saving it."}
+              ? t("One nose tap equals one self-reported push-up. Tap once after each full repetition.")
+              : t("Review your self-reported set before saving it.")}
         </p>
         <div className="nose-counter-status" role="status">
           {stage === "ready"
-            ? "No camera or video is used. EXP is calculated by MYLVL when you save."
+            ? t("No camera or video is used. EXP is calculated by MYLVL when you save.")
             : stage === "counting"
               ? `Set in progress · ${formatElapsed(elapsedSeconds)}`
-              : "Ready to save · self-reported count"}
+              : t("Ready to save · self-reported count")}
         </div>
         <div className="nose-counter-reading" aria-live="polite">
           <strong>{count}</strong>
-          <span>{stage === "review" ? "push-ups to save" : "push-ups counted"}</span>
+          <span>{stage === "review" ? t("push-ups to save") : t("push-ups counted")}</span>
         </div>
         {stage === "ready" && (
           <button type="button" className="primary-button modal-submit" onClick={start}>Start set</button>
@@ -140,7 +141,7 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
           <>
             <div className="nose-counter-status"><b>{count} push-ups</b> · {formatElapsed(elapsedSeconds)} · self-reported</div>
             <button type="button" className="primary-button modal-submit" onClick={() => void save()} disabled={saving}>
-              <Check size={16} /> {saving ? "Saving…" : "Confirm and save set"}
+              <Check size={16} /> {saving ? "Saving…" : t("Confirm and save set")}
             </button>
             <button type="button" className="secondary-button modal-submit" onClick={() => setStage("counting")} disabled={saving}>Continue counting</button>
           </>
