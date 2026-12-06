@@ -459,7 +459,7 @@ try {
   if (!(await mobileGarminBadge.isVisible().catch(() => false))) {
     throw new Error(`Mobile Activities diagnostic: ${JSON.stringify(mobileActivityDiagnostics)}`);
   }
-  await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
+  await mobilePage.getByText("Historie · keine EXP", { exact: true }).waitFor();
   const germanActivityLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(germanActivityLayout.content <= germanActivityLayout.viewport + 2, `German mobile activity navigation overflow: ${JSON.stringify(germanActivityLayout)}`);
   await mobilePage.goto(`${appUrl}/progress`);
