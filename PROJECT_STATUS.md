@@ -1,13 +1,13 @@
 # MYLVL – Projektstatus
 
 **Zuletzt read-only abgeglichen:** 6. Dezember 2026  
-**Geprüfter main-Commit:** 6e4e9cfb87d4eff81acd44461e87c6d1e1339879  
+**Geprüfter main-Basisstand vor Phase 6.10.5:** 8a1375d053228722ed7aec44fbb25391858739e4  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
 
 ## Produktionscheckpoint
 
-- GitHub main: 6e4e9cfb87d4eff81acd44461e87c6d1e1339879, Merge PR #38 (Master-Source-of-Truth-Dokumentation).
+- GitHub main vor PR #37: 8a1375d053228722ed7aec44fbb25391858739e4, PR #39 (App-weite DE-CH/EN-Lokalisierung) gemergt.
 - GitHub meldet für den Commit das Vercel-Production-Deployment als erfolgreich (6.12.2026, 03:38 UTC).
 - Supabase Projekt mylvl: ACTIVE_HEALTHY, PostgreSQL 17.11, Region eu-west-1.
 - Edge Functions: award-activity v10 ACTIVE, garmin-personal v12 ACTIVE; verify_jwt=true für beide.
@@ -24,23 +24,22 @@
 1. Garmin Token-HTTP-500 ist nicht als gelöst bestätigt; Phase 6.10.4.7 bleibt BLOCKED.
 2. Ein Datensatz ist unvollständig; keine Werte erfinden oder Award-Vergabe ausführen.
 3. Historische und automatische Garmin-EXP-Modi sind implementiert, aber Produktions-Awards wurden nicht ausgeführt. Die gewünschte Vereinfachung auf Registrierung-only-Grenze ist als offene Anforderung dokumentiert.
-4. PEKI-Phase 6.10.5 liegt in Draft-PR #37, nicht in main oder Produktion.
+4. PEKI Phase 6.10.5 liefert eine quellengebundene Wissensbasis mit 23 eindeutigen Quellen und 17 Claims; die physische Geräteabnahme bleibt nach dem Deployment offen.
 5. Authentifizierte Android-Abnahme von OCR/Kamera/PWA und aktueller UI fehlt für diesen Checkpoint.
 6. Season 01 ist nicht aktiviert.
 
 ## Pull Requests
 
-- PR #37: offen und Draft; Basis main 6e4e9cfb87d4eff81acd44461e87c6d1e1339879. Aktueller Scope: Quellen-/Claim-Prüfung, zweisprachiges Retrieval und informative Datenvertrauensbewertung; siehe Live-Checks im PR. Physische Android-/iOS-Abnahme bleibt offen.
-
+- PR #37 – Phase 6.10.5: 23 eindeutige Quellen, 17 wissenschaftliche Claims, evidenzbasierte Grenzen, DE/EN-Retrieval und konservative Datenqualitätseinstufung. Das Panel ist an das zentrale Übersetzungssystem angebunden. Planlogik bleibt unverändert; die physische Geräteabnahme ist separat.
 - PR #21: eigenständige PEKI-Browser-Smoke-Tests; Empfehlung im Masterplan: gegen aktuelle main-Architektur prüfen/portieren.
 - PR #22: alter Garmin-Vorbereitungsstand; bereits durch spätere Garmin-PRs überholt. Keine eigenständige Zusammenführung ohne Vergleich.
 - PR #31: älterer PROJECT_STATUS-only Draft; Inhalte durch aktuellen Status/Masterplan ersetzen, nicht mergen.
 
-Keine PRs wurden geschlossen oder gemergt. Änderungen aus PR #37 sind ausschliesslich im Draft-Branch und nicht in main oder Produktion.
+Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
-## Phase 6.10.5 – PEKI-Wissensbasis (PR #37, Draft)
-- Der Registerentwurf reduziert 26 Quellen auf 23 verifizierte, deduplizierte Einträge und behält nach Zusammenlegung doppelter Claims plus Ergänzung Laktatschwelle 17 Claims.
-- Bibliografische Korrekturen, Claim-Grenzen, thematische Lücken und technische Qualitätsprüfung sind in docs/PEKI_KNOWLEDGE_BASE.md dokumentiert.
-- Implementierung: deutsch/englisches deterministisches Retrieval; Herkunft, Mess-/Schätz-/Fehlstatus, Plausibilität, Alter und Konflikte bei Trainingswerten; fehlende Daten bleiben explizit missing; kompaktes, aufklappbares „Wissenschaftliche Grundlagen von PEKI“-Panel.
-- Keine Planberechnung, gespeicherten Pläne, RAG/LLM, Garmin, EXP oder Datenbankmigration verändert. Individuelle Trainingstempi/Wettkampfprognosen bleiben nicht implementiert.
-- Status: finale Cloud-CI und Vercel Preview werden auf dem aktuellen PR-Head geprüft. Authentifizierte physische Android-/iOS-Abnahme bleibt offen; keine Produktionsabnahme behauptet.
+
+## Phase 6.10.5 – PEKI-Wissensbasis
+
+Das Register enthält 23 eindeutige Quellen und 17 Aussagen mit Evidenzklassen, Evidenzgraden, Grenzen und Quellenverknüpfungen. Die Retrieval-Funktion unterstützt Deutsch und Englisch; Datenpunkte werden deterministisch als trusted, context_only oder unusable bewertet. Das wissenschaftliche Panel verwendet den zentralen de-CH/en-Katalog.
+
+Die Wissensbasis ist informativ: Sie verändert keine gespeicherten Trainingspläne, EXP, Aktivitäten oder Garmin-Daten. Keine LLM-/RAG-Integration und keine individuellen Pace-Vorgaben. Die manuelle Android-/iOS-Geräteabnahme erfolgt nach dem Deployment.

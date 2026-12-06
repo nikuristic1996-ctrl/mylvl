@@ -3243,6 +3243,10 @@ a {
 .garmin-exp-safety-clear { color:#b7f56a; }
 .garmin-status-refresh:disabled { opacity:.6; }
 
+/* Compact language preference control. Locale changes keep the current route and PWA storage. */
+.language-settings { display:flex; flex-direction:column; gap:10px; }
+.language-settings .field-label { display:grid; gap:8px; }
+.language-settings select { width:100%; min-height:44px; }
 
 .peki-knowledge {
   padding: 20px;

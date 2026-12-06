@@ -35,10 +35,10 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Strava: Mitgliedschaft/API-Anforderungen und Bedingungen klären, bevor Implementation.
 - Apple Health und Google Health Connect: keine bestehende Provider-Integration.
 - Benachrichtigungen: sichtbarer UI-Platzhalter, kein abgeschlossener Notification-Flow.
-- Mehrsprachigkeit: PEKI teils Deutsch/Englisch; Gesamt-App nicht vollständig lokalisiert.
+- Mehrsprachigkeit: de-CH ist Standard und Englisch ist app-weit verfügbar; das PEKI-Wissenspanel nutzt den zentralen Katalog.
 - Theme-Umschaltung: kein vollständiger Theme-Switch nachgewiesen.
 - Saison 01: Name vorbereitet, aber disabled und ohne Startdatum. Aktivierung erfordert Nutzerbestätigung.
-- PEKI 6.10.5 PR #37: 23 eindeutige Quellen/17 Claims. Quellen-/Claim-Audit dokumentiert Einsichtstiefe und Grenzen; Retrieval prüft Wort-/Phrasen statt beliebige Teilstrings; Datenvertrauen wird als trusted/context_only/unusable ausgegeben. Physische Geräteabnahme und unabhängige Nutzerprüfung bleiben offen.
+- PEKI 6.10.5: 23 eindeutige Quellen/17 Claims, Quellen-/Claim-Audit, Wort-/Phrasen-Retrieval und konservative Datenqualitätsbewertung umgesetzt. Nach Deployment bleibt die physische Geräteabnahme offen.
 
 ## P2 – Dokumentation und Wartbarkeit
 
@@ -71,7 +71,13 @@ Die Produktions-Migrationsledger-Zeitstempel können von Repository-Dateinamen a
 Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweichungen zu „beheben“.  
 
 
-## PEKI 6.10.5 – offene Wissenslücken und Abnahme
-- Keine direkte belastbare Freizeitsport-Evidenz für exakte Easy-Run-Pace, universelle Regenerationswoche oder quantitative Umrechnung von Fußball in Laufbelastung.
-- Keine individuelle Pace-Berechnung, Wettkampfprognose, RAG/LLM oder automatische Plananpassung in PR #37.
-- Die finalen Cloud-Checks und Vercel Preview müssen am aktuellen PR-Head grün sein. Authentifizierte physische Android-/iOS-Geräteabnahme und unabhängige Nutzerprüfung bleiben separat.
+## Zweisprachigkeit – Implementierung in separatem PR
+
+- App-weite DE-CH/EN-Lokalisierung läuft in `codex/app-i18n-de-en`, getrennt von PR #37 und ohne Produktionsänderung.
+- Abnahme umfasst Katalog-Parität, persistente Sprachwahl, localeabhängige Anzeige, Desktop-/Mobile-Smokes und den vollständigen CI-/Vercel-Preview-Lauf.
+- Nachgelagert: lokalisieren der PEKI Evidence-Komponente aus PR #37, sobald diese separat integriert ist.
+- Phase 6.11 bleibt das spätere vollständige UI/UX-Redesign.
+
+## App-wide i18n follow-up
+
+PR #39 final QA is scoped to the existing app surfaces and remains separate from PR #37. The scientific PEKI Evidence component in PR #37 must be localized after that component is integrated; do not treat it as covered by PR #39. No production data, migrations, Garmin settings, EXP or training plans are changed by this work.

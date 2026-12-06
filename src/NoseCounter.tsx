@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, Undo2, X, Zap } from "lucide-react";
 import type { Activity } from "./domain";
+import { t, tSafe, tFormat, formatLocaleNumber } from "./i18n";
 import { NOSE_COUNTER_COOLDOWN_MS, noseCounterWaitRemainingMs } from "./noseCounter";
 
 type NoseCounterProps = {
@@ -73,7 +74,7 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
       date: new Date(startedAt).toISOString(),
       duration: Math.min(180, duration),
       reps: count,
-      notes: "Self-reported with Nose counter.",
+      notes: t("Self-reported with Nose counter."),
       xp: 0,
       source: "nose_counter",
       sourceKey: id,
@@ -81,9 +82,9 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
     };
     try {
       const saved = await onSave(activity);
-      if (!saved) setError("Could not save this set. Check your connection and try again.");
+      if (!saved) setError(t("Could not save this set. Check your connection and try again."));
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Could not save this set.");
+      setError(saveError instanceof Error ? saveError.message : t("Could not save this set."));
     } finally {
       setSaving(false);
     }
@@ -94,61 +95,61 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
       <section className="activity-modal nose-counter-modal" role="dialog" aria-modal="true" aria-labelledby="nose-counter-title">
         <div className="modal-head">
           <div>
-            <div className="eyebrow">PUSH-UPS · NO CAMERA</div>
-            <h2 id="nose-counter-title">Nose counter</h2>
+            <div className="eyebrow">{t("PUSH-UPS · NO CAMERA")}</div>
+            <h2 id="nose-counter-title">{t("Nose counter")}</h2>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </div>
         <p className="nose-counter-copy">
           {stage === "ready"
-            ? "Place your phone safely on the floor. After each complete push-up, tap the large button once with your nose."
+            ? t("Place your phone safely on the floor. After each complete push-up, tap the large button once with your nose.")
             : stage === "counting"
-              ? "One nose tap equals one self-reported push-up. Tap once after each full repetition."
-              : "Review your self-reported set before saving it."}
+              ? t("One nose tap equals one self-reported push-up. Tap once after each full repetition.")
+              : t("Review your self-reported set before saving it.")}
         </p>
         <div className="nose-counter-status" role="status">
           {stage === "ready"
-            ? "No camera or video is used. EXP is calculated by MYLVL when you save."
+            ? t("No camera or video is used. EXP is calculated by MYLVL when you save.")
             : stage === "counting"
-              ? `Set in progress · ${formatElapsed(elapsedSeconds)}`
-              : "Ready to save · self-reported count"}
+              ? tFormat("Set in progress · {time}", { time: formatElapsed(elapsedSeconds) })
+              : t("Ready to save · self-reported count")}
         </div>
         <div className="nose-counter-reading" aria-live="polite">
           <strong>{count}</strong>
-          <span>{stage === "review" ? "push-ups to save" : "push-ups counted"}</span>
+          <span>{tFormat(stage === "review" ? "{count} push-ups to save" : "{count} push-ups counted", { count: formatLocaleNumber(count) })}</span>
         </div>
         {stage === "ready" && (
-          <button type="button" className="primary-button modal-submit" onClick={start}>Start set</button>
+          <button type="button" className="primary-button modal-submit" onClick={start}>{t("Start set")}</button>
         )}
         {stage === "counting" && (
           <>
-            <button type="button" className={`nose-counter-push${noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? " waiting" : ""}`} onClick={tap} disabled={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0} aria-label={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? "Wait before counting the next push-up" : "Count one push-up"}>{noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? "WAIT" : "PUSH UP"}</button>
+            <button type="button" className={`nose-counter-push${noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? " waiting" : ""}`} onClick={tap} disabled={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0} aria-label={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? t("Wait before counting the next push-up") : t("Count one push-up")}>{noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? t("WAIT") : t("PUSH UP")}</button>
             <div className="nose-counter-actions">
               <button type="button" className="secondary-button" onClick={() => setCount((current) => Math.max(0, current - 1))} disabled={count === 0}>
-                <Undo2 size={16} /> Undo tap
+                <Undo2 size={16} /> {t("Undo tap")}
               </button>
-              <button type="button" className="secondary-button" onClick={() => setStage("review")} disabled={count === 0}>Finish set</button>
+              <button type="button" className="secondary-button" onClick={() => setStage("review")} disabled={count === 0}>{t("Finish set")}</button>
             </div>
             <button type="button" className="secondary-button modal-submit" onClick={() => { setCount(0); setStartedAt(Date.now()); setElapsedSeconds(0); setWaitUntil(0); setWaitNow(Date.now()); lastTap.current = 0; }}>
-              <RotateCcw size={15} /> Reset count
+              <RotateCcw size={15} /> {t("Reset count")}
             </button>
           </>
         )}
         {stage === "review" && (
           <>
-            <div className="nose-counter-status"><b>{count} push-ups</b> · {formatElapsed(elapsedSeconds)} · self-reported</div>
+            <div className="nose-counter-status"><b>{tFormat("{count} push-ups", { count: formatLocaleNumber(count) })}</b> · {formatElapsed(elapsedSeconds)} · {t("Self-reported")}</div>
             <button type="button" className="primary-button modal-submit" onClick={() => void save()} disabled={saving}>
-              <Check size={16} /> {saving ? "Saving…" : "Confirm and save set"}
+              <Check size={16} /> {saving ? t("Saving…") : t("Confirm and save set")}
             </button>
-            <button type="button" className="secondary-button modal-submit" onClick={() => setStage("counting")} disabled={saving}>Continue counting</button>
+            <button type="button" className="secondary-button modal-submit" onClick={() => setStage("counting")} disabled={saving}>{t("Continue counting")}</button>
           </>
         )}
-        {error && <p className="nose-counter-error" role="alert">{error}</p>}
+        {error && <p className="nose-counter-error" role="alert">{tSafe(error)}</p>}
         <div className="modal-reward">
           <div className="reward-icon"><Zap size={17} fill="currentColor" /></div>
-          <span><b>EXP rules</b><small>Existing push-up rate and daily limit apply. No bonus for the counting method.</small></span>
+          <span><b>{t("EXP rules")}</b><small>{t("Existing push-up rate and daily limit apply. No bonus for the counting method.")}</small></span>
         </div>
       </section>
     </div>

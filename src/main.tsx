@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import "./style.css";
+import { LanguageProvider } from "./i18nProvider";
 const updateServiceWorker = registerSW({
   immediate: true,
   onNeedRefresh() { window.dispatchEvent(new Event("mylvl:pwa-update-ready")); },
@@ -29,7 +30,7 @@ window.addEventListener("mylvl:pwa-update-apply", () => {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <LanguageProvider><App /></LanguageProvider>
     </BrowserRouter>
   </React.StrictMode>,
 );

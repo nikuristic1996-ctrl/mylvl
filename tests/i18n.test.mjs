@@ -1,0 +1,143 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PEKI_CLAIMS } from "../src/pekiKnowledge.ts";
+import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n.ts";
+
+test("German and English catalogs have identical keys and non-empty labels", () => {
+  assert.deepEqual(Object.keys(catalogs["de-CH"]).sort(), Object.keys(catalogs.en).sort());
+  assert.ok(Object.values(deCH).every((value) => typeof value === "string" && value.trim().length > 0));
+  assert.ok(Object.values(en).every((value) => typeof value === "string" && value.trim().length > 0));
+});
+
+test("every scientific PEKI statement and limitation has central de-CH and English translations", () => {
+  assert.equal(PEKI_CLAIMS.length, 17);
+  for (const claim of PEKI_CLAIMS) {
+    assert.ok(Object.hasOwn(deCH, claim.statement), `Missing German claim translation: ${claim.id}`);
+    assert.ok(Object.hasOwn(en, claim.statement), `Missing English claim translation: ${claim.id}`);
+    assert.ok(Object.hasOwn(deCH, claim.boundary), `Missing German boundary translation: ${claim.id}`);
+    assert.ok(Object.hasOwn(en, claim.boundary), `Missing English boundary translation: ${claim.id}`);
+  }
+});
+
+test("locale defaults to Swiss German and ignores browser language", () => {
+  assert.equal(readSavedLocale({ getItem: () => null }), "de-CH");
+  assert.equal(readSavedLocale({ getItem: () => "fr-FR" }), "de-CH");
+  assert.equal(readSavedLocale({ getItem: () => "en" }), "en");
+});
+
+test("locale preference persists on device and switches without reload", () => {
+  let stored = "";
+  const storage = { getItem: () => stored || null, setItem: (_key, value) => { stored = value; } };
+  saveLocale("en", storage);
+  assert.equal(readSavedLocale(storage), "en");
+  setActiveLocale("de-CH");
+  assert.equal(getActiveLocale(), "de-CH");
+  setActiveLocale("en");
+  assert.equal(getActiveLocale(), "en");
+});
+
+test("number and date formatters are locale-aware and keep Europe/Zurich", () => {
+  setActiveLocale("de-CH");
+  assert.match(formatLocaleNumber(1234.5), /1['’]234\.5/);
+  const german = formatLocaleDate("2026-12-01T00:30:00Z", { dateStyle: "short" });
+  setActiveLocale("en");
+  const english = formatLocaleDate("2026-12-01T00:30:00Z", { dateStyle: "short" });
+  assert.notEqual(german, english);
+  assert.equal(formatLocaleDate("2026-12-01T00:30:00Z", { weekday: "long" }), "Tuesday");
+  setActiveLocale("de-CH");
+});
+
+
+test("central labels switch between Swiss German and English", () => {
+  setActiveLocale("de-CH");
+  assert.equal(t("Settings"), "Einstellungen");
+  assert.equal(t("Language"), "Sprache");
+  setActiveLocale("en");
+  assert.equal(t("Settings"), "Settings");
+  assert.equal(t("Language"), "Language");
+  setActiveLocale("de-CH");
+});
+
+
+test("OCR warnings are localized while raw OCR recognition remains separate", () => {
+  setActiveLocale("de-CH");
+  assert.match(localizeOcrMessage("Distance was not reliably recognized; enter it manually."), /Distanz/);
+  assert.match(localizeOcrMessage("The screenshot date had no year; the current year (2026) was applied. Verify the date."), /2026/);
+  assert.match(localizeOcrMessage("Tesseract worker failed"), /OCR/);
+  assert.match(localizeOcrMessage("Activity date was not reliably recognized; enter it manually."), /Aktivitätsdatum/);
+  assert.match(t("Partial extraction — review the fields below. Missing values have not been filled in."), /Teilweise/);
+  assert.match(t("Extraction successful. Review every field before confirming."), /prüf/i);
+  setActiveLocale("en");
+  assert.equal(localizeOcrMessage("Distance was not reliably recognized; enter it manually."), "Distance was not reliably recognized; enter it manually.");
+  assert.equal(localizeOcrMessage("Activity date was not reliably recognized; enter it manually."), "Activity date was not reliably recognized; enter it manually.");
+  assert.match(t("Partial extraction — review the fields below. Missing values have not been filled in."), /Partial extraction/);
+  setActiveLocale("de-CH");
+});
+
+
+test("PEKI dictionaries and literal UI keys stay complete across both locales", () => {
+  assert.deepEqual(Object.keys(pekiCopy.de).sort(), Object.keys(pekiCopy.en).sort());
+  assert.deepEqual(Object.keys(pekiCopy.de.phase).sort(), Object.keys(pekiCopy.en.phase).sort());
+  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiKnowledgePanel.tsx"]) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+    for (const [, key] of source.matchAll(/\bt(?:Format)?\("([^"]+)"\)/g)) {
+      assert.ok(Object.hasOwn(deCH, key), `${file} uses missing de-CH key: ${key}`);
+      assert.ok(Object.hasOwn(en, key), `${file} uses missing English key: ${key}`);
+    }
+  }
+  const placeholders = (value) => [...value.matchAll(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g)].map((match) => match[1]).sort();
+  for (const key of Object.keys(deCH)) {
+    assert.deepEqual(placeholders(deCH[key]), placeholders(en[key]), `Placeholder parity failed for ${key}`);
+  }
+});
+
+
+test("dynamic activity labels fall back safely and follow the active language", () => {
+  setActiveLocale("de-CH");
+  assert.equal(tSafe("running"), "Laufen");
+  assert.equal(tSafe("Bronze"), "Bronze");
+  assert.ok(tSafe("future_provider_activity").length > 0);
+  setActiveLocale("en");
+  assert.equal(tSafe("running"), "Running");
+  assert.equal(tSafe("Bronze"), "Bronze");
+  setActiveLocale("de-CH");
+});
+
+test("structured messages interpolate values and preserve missing placeholders", () => {
+  setActiveLocale("de-CH");
+  assert.equal(tFormat("{count} push-ups counted", { count: 6 }), "6 Liegestütze gezählt");
+  assert.equal(tFormat("Camera runtime: {status}", { status: tSafe("Ready") }), "Kamera-Laufzeit: Bereit");
+  assert.match(tFormat("Processed {count} Garmin activity summaries. EXP awarded: {xp}.", { count: "12", xp: "0" }), /12/);
+  setActiveLocale("en");
+  assert.equal(tFormat("{count} push-ups counted", { count: 6 }), "6 push-ups counted");
+  setActiveLocale("de-CH");
+});
+
+test("visible JSX text and accessible labels use the shared catalog", async () => {
+  const ts = await import("typescript");
+  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx"];
+  const approved = new Set(["MYLVL", "PEKI", "GARMIN", "Garmin", "Strava", "Runna", "OCR", "EXP", "XP", "km", "m", "min", "s", "bpm", "kcal", "UTC", "PNG", "JPG", "JPEG", "WEBP", "Google", "Supabase", "MediaPipe Pose Landmarker Lite", "G", "mylvl", "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "steps/min"]);
+  const violations = [];
+  for (const file of files) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+    const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const visit = (node) => {
+      if (ts.isJsxText(node)) {
+        const text = node.getText(ast).replace(/\s+/g, " ").trim();
+        if (/[A-Za-zÄÖÜäöü]{3}/.test(text) && !approved.has(text)) {
+          violations.push(`${file}: raw JSX text "${text}"`);
+        }
+      }
+      if (ts.isJsxAttribute(node) && ["aria-label", "alt", "title", "placeholder"].includes(node.name.getText(ast))) {
+        const value = node.initializer;
+        if (value && ts.isStringLiteral(value) && /[A-Za-zÄÖÜäöü]{3}/.test(value.text) && !approved.has(value.text)) {
+          violations.push(`${file}: raw ${node.name.getText(ast)} "${value.text}"`);
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(ast);
+  }
+  assert.deepEqual(violations, [], `Visible JSX strings should use t()/tFormat(); document stable brand/unit exceptions in this allowlist.\\n${violations.join("\\n")}`);
+});
