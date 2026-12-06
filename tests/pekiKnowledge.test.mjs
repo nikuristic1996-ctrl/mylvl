@@ -35,6 +35,6 @@ test("known limits remain explicit", () => {
  const pace = PEKI_CLAIMS.find(c => c.id === "pace-no-prescription");
  assert.match(pace.statement, /not yet converted/i);
  assert.match(pace.boundary, /no inferred training-pace zones/i);
- const 8020 = PEKI_CLAIMS.find(c => c.id === "80-20-descriptive");
- assert.match(8020.boundary, /literal ratio/i);
+ const rule8020 = PEKI_CLAIMS.find(c => c.id === "80-20-descriptive");
+ assert.match(rule8020.boundary, /literal ratio/i);
 });
