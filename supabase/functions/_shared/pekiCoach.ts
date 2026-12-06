@@ -66,7 +66,16 @@ export function preparePekiCoachContext(
     const value = datum?.value;
     if (assessment?.recommendationUse === "trusted" && (typeof value === "number" || typeof value === "string")) {
       trusted.push({ field, value, ...(typeof datum?.unit === "string" ? { unit: datum.unit } : {}) });
-    } else if (assessment?.recommendationUse === "context_only" && (typeof value === "number" || typeof value === "string")) {
+    } else if (
+      assessment?.recommendationUse === "context_only" &&
+      (typeof value === "number" || typeof value === "string") &&
+      !assessment.warnings.some((warning) => [
+        "source-unknown", "invalid-or-unknown-source", "invalid-quality",
+        "missing-quality-has-value", "nonmissing-quality-has-no-value",
+        "undefined-value", "conflicting-values", "invalid-conflict-flag",
+        "value-outside-supported-range", "unsupported-recovery-value",
+      ].includes(warning))
+    ) {
       contextOnly.push({ field, value, ...(typeof datum?.unit === "string" ? { unit: datum.unit } : {}), warnings: safeWarnings(assessment.warnings) });
     } else {
       unusable.push({ field, warnings: safeWarnings(assessment?.warnings ?? ["datum-missing-or-invalid"]) });

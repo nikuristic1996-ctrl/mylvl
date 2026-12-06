@@ -53,7 +53,7 @@ test("missing, stale, conflicting, and unusable health values are never promoted
     vo2max: { value: null, source: "unknown", quality: "missing", unit: "ml/kg/min" },
   }, "2026-12-06T12:00:00Z");
   assert.equal(context.individualTrainingData.trusted.length, 0);
-  assert.ok(context.individualTrainingData.unusable.some((item) => item.field === "sleepHours"));
+  assert.ok(context.individualTrainingData.contextOnly.some((item) => item.field === "sleepHours" && item.warnings.includes("measurement-stale")));
   assert.ok(context.individualTrainingData.unusable.some((item) => item.field === "hrv"));
   assert.ok(context.individualTrainingData.unusable.some((item) => item.field === "vo2max"));
 });
