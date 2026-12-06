@@ -462,9 +462,11 @@ try {
         return;
       }
       if (body.action === "status") {
-        const response = await route.fetch({ url: edgeUrl });
-        const payload = await response.json();
-        await route.fulfill({ response, body: JSON.stringify({ ...payload, configured: true, ...modeCase.status }) });
+        await route.fulfill({
+          status: 200, contentType: "application/json",
+          body: JSON.stringify({ configured: true, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 0,
+            keyExpiresAt: null, automaticSync: false, ...modeCase.status }),
+        });
         return;
       }
       await route.continue({ url: edgeUrl });
@@ -502,12 +504,14 @@ try {
     }
     if (body.action === "status") {
       statusReadCount++;
-      const response = await route.fetch({ url: edgeUrl });
-      const payload = await response.json();
       const changedStatus = statusReadCount === 1
         ? { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }
         : { expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" };
-      await route.fulfill({ response, body: JSON.stringify({ ...payload, configured: true, ...changedStatus }) });
+      await route.fulfill({
+        status: 200, contentType: "application/json",
+        body: JSON.stringify({ configured: true, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 0,
+          keyExpiresAt: null, automaticSync: false, ...changedStatus }),
+      });
       return;
     }
     await route.continue({ url: edgeUrl });
@@ -557,11 +561,11 @@ try {
       return;
     }
     if (body.action === "status") {
-      const response = await route.fetch({ url: edgeUrl });
-      const payload = await response.json();
       await route.fulfill({
-        response,
-        body: JSON.stringify({ ...payload, configured: true, expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" }),
+        status: 200, contentType: "application/json",
+        body: JSON.stringify({ configured: true, lastSuccessfulSyncAt: null, lastErrorCode: null, importedActivityCount: 0,
+          keyExpiresAt: null, automaticSync: false, expAwardsEnabled: false, automaticExpAwardsEnabled: true,
+          automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: "2026-12-05T12:00:00Z" }),
       });
       return;
     }
