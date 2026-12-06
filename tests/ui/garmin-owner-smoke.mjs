@@ -443,7 +443,23 @@ try {
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
   await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
-  await mobilePage.getByText("Garmin", { exact: true }).first().waitFor();
+  await mobilePage.waitForFunction(() => {
+    const alert = document.querySelector('[role="alert"]');
+    const loading = document.querySelector('[role="status"]');
+    const rows = document.querySelectorAll(".activity-row");
+    return Boolean(alert) || (!loading && rows.length > 0);
+  }, { timeout: 15000 });
+  const mobileActivityDiagnostics = await mobilePage.evaluate(() => ({
+    alert: document.querySelector('[role="alert"]')?.textContent?.trim() ?? null,
+    loading: document.querySelector('[role="status"]')?.textContent?.trim() ?? null,
+    rowCount: document.querySelectorAll(".activity-row").length,
+    visibleOrigins: [...document.querySelectorAll(".activity-origin-badge")].filter((badge) => badge.getClientRects().length > 0).map((badge) => badge.textContent?.trim()).filter(Boolean),
+  }));
+  const mobileGarminBadge = mobilePage.locator(".activity-origin-badge.origin-garmin").filter({ hasText: /^Garmin$/ }).first();
+  if (!(await mobileGarminBadge.isVisible().catch(() => false))) {
+    throw new Error(`Mobile Activities diagnostic: ${JSON.stringify(mobileActivityDiagnostics)}`);
+  }
+  await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
   const germanActivityLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(germanActivityLayout.content <= germanActivityLayout.viewport + 2, `German mobile activity navigation overflow: ${JSON.stringify(germanActivityLayout)}`);
   await mobilePage.goto(`${appUrl}/progress`);
