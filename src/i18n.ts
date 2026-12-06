@@ -549,7 +549,7 @@ const extraAppDeCH = {
   "Pending": "Ausstehend",
   "Rejected": "Abgelehnt",
   "Eligible": "Berechtigt",
-  "Duplicate": "Duplikat"
+  "Duplicate": "Duplikat",
   "Multiple equally labelled distances were found; distance was left blank.": "Mehrere gleich beschriftete Distanzen gefunden; die Distanz bleibt leer.",
   "Moving time and elapsed time both appear; elapsed or total time is selected for review.": "Bewegungs- und Gesamtzeit sind vorhanden; die verstrichene oder gesamte Zeit wird zur Prüfung ausgewählt.",
   "More than one equally labelled duration was found; duration was left blank.": "Mehrere gleich beschriftete Zeitangaben gefunden; die Dauer bleibt leer.",
