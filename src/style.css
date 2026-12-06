@@ -3261,3 +3261,10 @@ a {
   .peki-knowledge { padding: 16px; }
   .peki-knowledge-sources { display: grid; }
 }
+.peki-knowledge > summary { display:grid; gap:6px; cursor:pointer; list-style:none; }
+.peki-knowledge > summary::-webkit-details-marker { display:none; }
+.peki-knowledge > summary::after { content:"+"; justify-self:end; color:var(--purple); font-size:22px; }
+.peki-knowledge[open] > summary::after { content:"−"; }
+.peki-knowledge > summary strong { font-size:18px; }
+.peki-knowledge-content { padding-top:12px; }
+.peki-knowledge-content > p { color:var(--muted); margin:0 0 10px; line-height:1.5; }
