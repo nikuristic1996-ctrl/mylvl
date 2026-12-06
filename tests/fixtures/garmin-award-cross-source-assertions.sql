@@ -3,7 +3,7 @@ declare v_user uuid := '11111111-1111-4111-8111-111111111111'; v_activity_id uui
 begin
   if (select count(*) from public.activities
       where user_id=v_user and lower(activity_type)='running'
-        and activity_date between '2020-01-03T07:55:00Z' and '2020-01-03T08:05:00Z'
+        and activity_date between '2020-01-04T07:55:00Z' and '2020-01-04T08:05:00Z'
         and abs(coalesce(distance_km,distance)-5)<=0.01
         and source in ('garmin','screenshot')) <> 1 then
     raise exception 'Concurrent Garmin/screenshot arrival created duplicate activity rows';

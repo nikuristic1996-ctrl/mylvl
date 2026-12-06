@@ -7,6 +7,7 @@ import { decodePekiState, type SavedPekiState } from "./pekiState";
 import { t, tSafe, pekiCopy as copy, formatLocaleDate, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { PekiKnowledgePanel } from "./PekiKnowledgePanel";
+import { PekiCoachChat } from "./PekiCoachChat";
 
 type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
@@ -147,6 +148,7 @@ export function PekiPage({ session, activities }: Props) {
       {saved && !editing && <div className="peki-header-meta"><span>{km(saved.plan.profile.distanceKm)}</span><strong>{dateText(saved.plan.profile.eventDate, locale)}</strong></div>}
     </header>
     <PekiKnowledgePanel />
+    <PekiCoachChat />
     {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
     {notice && <div className="peki-ok" role="status">{tSafe(notice)}</div>}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}

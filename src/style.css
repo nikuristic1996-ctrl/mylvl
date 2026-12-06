@@ -3272,3 +3272,37 @@ a {
 .peki-knowledge > summary strong { font-size:18px; }
 .peki-knowledge-content { padding-top:12px; }
 .peki-knowledge-content > p { color:var(--muted); margin:0 0 10px; line-height:1.5; }
+
+
+/* Phase 6.10.6: inactive PEKI AI chat preparation */
+.peki-ai-preview {
+  display: grid;
+  gap: 12px;
+}
+.peki-ai-preview .peki-ai-state {
+  width: fit-content;
+  border: 1px solid var(--border, #343743);
+  border-radius: 999px;
+  padding: 4px 10px;
+  color: var(--muted, #a6a9b4);
+  font-size: .78rem;
+  font-weight: 700;
+}
+.peki-ai-preview textarea {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+  opacity: .72;
+}
+.peki-ai-preview button:disabled,
+.peki-ai-preview textarea:disabled {
+  cursor: not-allowed;
+}
+.peki-ai-context-separation {
+  display: grid;
+  gap: 6px;
+  border-left: 2px solid var(--accent, #b6f36b);
+  padding-left: 12px;
+  color: var(--muted, #a6a9b4);
+  font-size: .88rem;
+}
