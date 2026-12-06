@@ -299,3 +299,12 @@ Keine aktuellen Rechnungen oder Tarife wurden eingesehen. Bestehender Supabase-F
 - PEKI: docs/PEKI_TRAINING_ENGINE.md, docs/PEKI_ADAPTATION_RULES.md, docs/PEKI_RESEARCH.md, docs/PEKI_KNOWLEDGE_BASE.md auf PR #37.
 - Backlog: docs/TECHNICAL_BACKLOG.md.
 - Aktuelle Wissensdatenbankänderung: PR #37.
+
+
+## Zweisprachigkeit – separater Arbeitsstrang
+
+Die App-weite Internationalisierung wird in einem eigenen Branch/PR auf Basis des aktuellen main umgesetzt. Deutsch (Schweiz, `de-CH`) ist Standard; Englisch (`en`) ist jederzeit in Einstellungen umschaltbar. Ohne gespeicherte Auswahl wird nicht anhand der Browser-Sprache gewechselt. Die Auswahl wird lokal unter `mylvl.locale` gespeichert, damit sie Reloads, Anmeldung und PWA-Updates übersteht. Eine spätere Profil-Synchronisierung ist optional und erfordert keine Änderung der bestehenden Aktivitäts- oder EXP-Daten.
+
+Ein typisiertes gemeinsames Übersetzungssystem hält UI-Katalog und PEKI-Planungsbegriffe zusammen. Lokalisierung verändert nur die Darstellung: interne Aktivitätstypen, Enums, API-Codes, IDs, ISO-Daten, Zeitzone Europe/Zurich, gespeicherte Pläne und EXP-Berechnungen bleiben stabil. OCR behält Deutsch und Englisch unabhängig von der ausgewählten Oberflächensprache.
+
+Die vollständige PEKI Evidence-Komponente aus dem noch separaten PR #37 ist nicht Teil dieses Zweisprachigkeits-PRs. Sie wird nach Integration von PR #37 als eigener Anschlussumfang lokalisiert. Phase 6.11 bleibt ein separates UI/UX-Redesign.
