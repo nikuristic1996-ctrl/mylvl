@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, readSavedLocale, saveLocale, setActiveLocale } from "../src/i18n.ts";
+import { readFileSync } from "node:fs";
+import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t } from "../src/i18n.ts";
 
 test("German and English catalogs have identical keys and non-empty labels", () => {
   assert.deepEqual(Object.keys(catalogs["de-CH"]).sort(), Object.keys(catalogs.en).sort());
@@ -34,4 +35,39 @@ test("number and date formatters are locale-aware and keep Europe/Zurich", () =>
   assert.notEqual(german, english);
   assert.equal(formatLocaleDate("2026-12-01T00:30:00Z", { weekday: "long" }), "Tuesday");
   setActiveLocale("de-CH");
+});
+
+
+test("central labels switch between Swiss German and English", () => {
+  setActiveLocale("de-CH");
+  assert.equal(t("Settings"), "Einstellungen");
+  assert.equal(t("Language"), "Sprache");
+  setActiveLocale("en");
+  assert.equal(t("Settings"), "Settings");
+  assert.equal(t("Language"), "Language");
+  setActiveLocale("de-CH");
+});
+
+
+test("OCR warnings are localized while raw OCR recognition remains separate", () => {
+  setActiveLocale("de-CH");
+  assert.match(localizeOcrMessage("Distance was not reliably recognized; enter it manually."), /Distanz/);
+  assert.match(localizeOcrMessage("The screenshot date had no year; the current year (2026) was applied. Verify the date."), /2026/);
+  assert.match(localizeOcrMessage("Tesseract worker failed"), /OCR/);
+  setActiveLocale("en");
+  assert.equal(localizeOcrMessage("Distance was not reliably recognized; enter it manually."), "Distance was not reliably recognized; enter it manually.");
+  setActiveLocale("de-CH");
+});
+
+
+test("PEKI dictionaries and literal UI keys stay complete across both locales", () => {
+  assert.deepEqual(Object.keys(pekiCopy.de).sort(), Object.keys(pekiCopy.en).sort());
+  assert.deepEqual(Object.keys(pekiCopy.de.phase).sort(), Object.keys(pekiCopy.en.phase).sort());
+  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx"]) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+    for (const [, key] of source.matchAll(/\bt\("([^"]+)"\)/g)) {
+      assert.ok(Object.hasOwn(deCH, key), `${file} uses missing de-CH key: ${key}`);
+      assert.ok(Object.hasOwn(en, key), `${file} uses missing English key: ${key}`);
+    }
+  }
 });
