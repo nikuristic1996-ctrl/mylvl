@@ -295,7 +295,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         return;
       }
       const confirmation = mode === "automatic_activation_pending"
-        ? "Automatic EXP is configured but not active yet. This sync will set the permanent activation boundary. The server may create MYLVL activities and award EXP only for eligible activities at or after that boundary; older activities remain history-only. Continue?"
+        ? "Automatic EXP is configured but not active yet. This sync will set the permanent activation boundary, even if the Garmin request later fails. The server may create MYLVL activities and award EXP only for eligible activities at or after that boundary; older activities remain history-only. Continue?"
         : mode === "automatic_awards_active"
           ? "Automatic EXP is active from " + niceDate(status.automaticExpAwardsActivatedAt) + ". This sync may create MYLVL activities and award EXP for eligible activities at or after that boundary. Registration time, duplicate detection and daily limits are checked again on the server. Continue?"
           : null;
@@ -355,13 +355,13 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
               <div><small>Activation pending</small><strong>{status ? (status.automaticExpAwardsActivationPending ? "Yes" : "No") : "Unavailable"}</strong></div>
               <div><small>Activated since</small><strong>{status ? (status.automaticExpAwardsActivatedAt ? niceDate(status.automaticExpAwardsActivatedAt) : "Not activated") : "Unavailable"}</strong></div>
             </div>
-            <p className="garmin-exp-safety-check" data-testid="garmin-sync-exp-mode" role="status">
+            <p className="garmin-exp-safety-check" role="status">
               {statusRefreshing ? "Refreshing server status…" : statusCheckedAt === null
                 ? "Last successful status check: Never"
                 : "Last successful status check: " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(statusCheckedAt))}
             </p>
             {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">Sync blocked: {syncSafetyBlock}</p>}
-            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear">Server status is valid and fresh. Sync effect: {syncExpMode?.replaceAll("_", " ")}.</p>}
+            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear" data-testid="garmin-sync-exp-mode">Server status is valid and fresh. Sync effect: {syncExpMode?.replaceAll("_", " ")}.</p>}
           </div>
           <label className="garmin-period-label" htmlFor="garmin-period">History period</label>
           <select id="garmin-period" value={period} onChange={(event) => setPeriod(event.target.value)}>
