@@ -3242,3 +3242,22 @@ a {
 .garmin-exp-safety-block { color:#ffc277; }
 .garmin-exp-safety-clear { color:#b7f56a; }
 .garmin-status-refresh:disabled { opacity:.6; }
+
+
+.peki-knowledge {
+  padding: 20px;
+  margin: 0 0 20px;
+  border-color: rgba(168, 147, 255, .28);
+}
+.peki-knowledge h2 { margin: 6px 0 8px; font-size: 18px; }
+.peki-knowledge > p { color: var(--muted); margin: 0 0 14px; }
+.peki-knowledge ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.peki-knowledge li { display: grid; gap: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.peki-knowledge li > strong { text-transform: capitalize; color: var(--purple); }
+.peki-knowledge li > span, .peki-knowledge li > small, .peki-knowledge > small { line-height: 1.5; color: var(--soft); }
+.peki-knowledge-sources { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.peki-knowledge-sources a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+@media (max-width: 640px) {
+  .peki-knowledge { padding: 16px; }
+  .peki-knowledge-sources { display: grid; }
+}
