@@ -455,7 +455,10 @@ try {
     const modePageErrors = [];
     const confirmationMessages = [];
     modePage.on("pageerror", (error) => modePageErrors.push(safeDiagnosticMessage(error.message)));
-    modePage.on("dialog", async (dialog) => { confirmationMessages.push(dialog.message()); await dialog.dismiss(); });
+    await modePage.addInitScript(() => {
+      window.__mylvlConfirmMessages = [];
+      window.confirm = (message) => { window.__mylvlConfirmMessages.push(String(message)); return false; };
+    });
     await modePage.route("**/functions/v1/garmin-personal*", async (route) => {
       let body = {};
       try { body = route.request().postDataJSON() ?? {}; } catch {}
@@ -482,6 +485,7 @@ try {
     assert.equal(await modeSyncButton.isDisabled(), false, `${modeCase.name}: a valid mode must not by itself block manual sync.`);
     if (modeCase.confirm) {
       await modeSyncButton.click();
+      const confirmationMessages = await modePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
       if (confirmationMessages.length !== 1) {
         const currentMode = await modeCard.getByTestId("garmin-sync-exp-mode").textContent().catch(() => "missing");
         const visibleAlerts = await modeCard.getByRole("alert").allTextContents().catch(() => []);
@@ -489,7 +493,7 @@ try {
       }
       assert.match(confirmationMessages[0], /EXP|activation boundary/i);
     } else {
-      assert.equal(confirmationMessages.length, 0, `${modeCase.name}: no automatic-award confirmation is needed.`);
+      assert.deepEqual(await modePage.evaluate(() => window.__mylvlConfirmMessages ?? []), [], `${modeCase.name}: no automatic-award confirmation is needed.`);
     }
     assert.equal(syncRequests, 0, `${modeCase.name}: the UI smoke must not dispatch a Garmin sync.`);
     await modeContext.close();
@@ -500,8 +504,10 @@ try {
   const changedModePage = await changedModeContext.newPage();
   let statusReadCount = 0;
   let changedModeSyncRequests = 0;
-  const changedModeConfirmations = [];
-  changedModePage.on("dialog", async (dialog) => { changedModeConfirmations.push(dialog.message()); await dialog.dismiss(); });
+  await changedModePage.addInitScript(() => {
+    window.__mylvlConfirmMessages = [];
+    window.confirm = (message) => { window.__mylvlConfirmMessages.push(String(message)); return false; };
+  });
   await changedModePage.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
     try { body = route.request().postDataJSON() ?? {}; } catch {}
@@ -529,6 +535,7 @@ try {
   await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/history only/i).waitFor();
   await changedModeCard.getByRole("button", { name: "Sync Garmin now" }).click();
   assert.equal(statusReadCount, 2, "Sync click must make a fresh authenticated status read before deciding the EXP effect.");
+  const changedModeConfirmations = await changedModePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
   assert.equal(changedModeConfirmations.length, 1, "A newly active server flag must trigger the automatic EXP confirmation.");
   assert.match(changedModeConfirmations[0], /EXP is active/i);
   await changedModeCard.getByTestId("garmin-sync-exp-mode").getByText(/automatic awards active/i).waitFor();
@@ -559,7 +566,10 @@ try {
   });
   const mobileModePage = await mobileModeContext.newPage();
   let mobileModeSyncRequests = 0;
-  mobileModePage.on("dialog", async (dialog) => { await dialog.dismiss(); });
+  await mobileModePage.addInitScript(() => {
+    window.__mylvlConfirmMessages = [];
+    window.confirm = (message) => { window.__mylvlConfirmMessages.push(String(message)); return false; };
+  });
   await mobileModePage.route("**/functions/v1/garmin-personal*", async (route) => {
     let body = {};
     try { body = route.request().postDataJSON() ?? {}; } catch {}
@@ -585,6 +595,8 @@ try {
   const mobileModeButton = mobileModeCard.getByRole("button", { name: "Sync Garmin now" });
   assert.equal(await mobileModeButton.isDisabled(), false, "Mobile sync remains available with automatic EXP active and its warning visible.");
   await mobileModeButton.click();
+  const mobileModeConfirmations = await mobileModePage.evaluate(() => window.__mylvlConfirmMessages ?? []);
+  assert.equal(mobileModeConfirmations.length, 1, "Mobile automatic EXP sync must show a confirmation.");
   assert.equal(mobileModeSyncRequests, 0, "Cancelling the mobile warning must not call sync.");
   const mobileModeWidth = await mobileModePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(mobileModeWidth.content <= mobileModeWidth.viewport + 2, `Mobile EXP mode UI overflow: ${JSON.stringify(mobileModeWidth)}`);
