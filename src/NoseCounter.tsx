@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, Undo2, X, Zap } from "lucide-react";
 import type { Activity } from "./domain";
-import { t } from "./i18n";
+import { t, tSafe, tFormat, formatLocaleNumber } from "./i18n";
 import { NOSE_COUNTER_COOLDOWN_MS, noseCounterWaitRemainingMs } from "./noseCounter";
 
 type NoseCounterProps = {
@@ -98,7 +98,7 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
             <div className="eyebrow">{t("PUSH-UPS · NO CAMERA")}</div>
             <h2 id="nose-counter-title">{t("Nose counter")}</h2>
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t("Close")}>
             <X size={18} />
           </button>
         </div>
@@ -113,19 +113,19 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
           {stage === "ready"
             ? t("No camera or video is used. EXP is calculated by MYLVL when you save.")
             : stage === "counting"
-              ? `Set in progress · ${formatElapsed(elapsedSeconds)}`
+              ? tFormat("Set in progress · {time}", { time: formatElapsed(elapsedSeconds) })
               : t("Ready to save · self-reported count")}
         </div>
         <div className="nose-counter-reading" aria-live="polite">
           <strong>{count}</strong>
-          <span>{stage === "review" ? t("push-ups to save") : t("push-ups counted")}</span>
+          <span>{tFormat(stage === "review" ? "{count} push-ups to save" : "{count} push-ups counted", { count: formatLocaleNumber(count) })}</span>
         </div>
         {stage === "ready" && (
           <button type="button" className="primary-button modal-submit" onClick={start}>{t("Start set")}</button>
         )}
         {stage === "counting" && (
           <>
-            <button type="button" className={`nose-counter-push${noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? " waiting" : ""}`} onClick={tap} disabled={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0} aria-label={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? "Wait before counting the next push-up" : "Count one push-up"}>{noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? "WAIT" : "PUSH UP"}</button>
+            <button type="button" className={`nose-counter-push${noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? " waiting" : ""}`} onClick={tap} disabled={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0} aria-label={noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? t("Wait before counting the next push-up") : t("Count one push-up")}>{noseCounterWaitRemainingMs(waitNow, waitUntil) > 0 ? t("WAIT") : t("PUSH UP")}</button>
             <div className="nose-counter-actions">
               <button type="button" className="secondary-button" onClick={() => setCount((current) => Math.max(0, current - 1))} disabled={count === 0}>
                 <Undo2 size={16} /> {t("Undo tap")}
@@ -139,14 +139,14 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
         )}
         {stage === "review" && (
           <>
-            <div className="nose-counter-status"><b>{count} push-ups</b> · {formatElapsed(elapsedSeconds)} · self-reported</div>
+            <div className="nose-counter-status"><b>{tFormat("{count} push-ups", { count: formatLocaleNumber(count) })}</b> · {formatElapsed(elapsedSeconds)} · {t("Self-reported")}</div>
             <button type="button" className="primary-button modal-submit" onClick={() => void save()} disabled={saving}>
-              <Check size={16} /> {saving ? "Saving…" : t("Confirm and save set")}
+              <Check size={16} /> {saving ? t("Saving…") : t("Confirm and save set")}
             </button>
             <button type="button" className="secondary-button modal-submit" onClick={() => setStage("counting")} disabled={saving}>{t("Continue counting")}</button>
           </>
         )}
-        {error && <p className="nose-counter-error" role="alert">{error}</p>}
+        {error && <p className="nose-counter-error" role="alert">{tSafe(error)}</p>}
         <div className="modal-reward">
           <div className="reward-icon"><Zap size={17} fill="currentColor" /></div>
           <span><b>{t("EXP rules")}</b><small>{t("Existing push-up rate and daily limit apply. No bonus for the counting method.")}</small></span>

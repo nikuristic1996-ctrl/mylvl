@@ -308,3 +308,7 @@ Die App-weite Internationalisierung wird in einem eigenen Branch/PR auf Basis de
 Ein typisiertes gemeinsames Übersetzungssystem hält UI-Katalog und PEKI-Planungsbegriffe zusammen. Lokalisierung verändert nur die Darstellung: interne Aktivitätstypen, Enums, API-Codes, IDs, ISO-Daten, Zeitzone Europe/Zurich, gespeicherte Pläne und EXP-Berechnungen bleiben stabil. OCR behält Deutsch und Englisch unabhängig von der ausgewählten Oberflächensprache.
 
 Die vollständige PEKI Evidence-Komponente aus dem noch separaten PR #37 ist nicht Teil dieses Zweisprachigkeits-PRs. Sie wird nach Integration von PR #37 als eigener Anschlussumfang lokalisiert. Phase 6.11 bleibt ein separates UI/UX-Redesign.
+
+## App-wide i18n final QA (PR #39)
+
+The de-CH/en implementation is being audited for remaining visible strings, dynamic activity/status labels, locale-aware dates and mobile layouts on the existing PR #39 branch. This is draft-only until the PR checks and Preview pass; no production deployment or data changes are part of this work. PR #37 remains separate and draft. Its scientific PEKI Evidence component still requires a later localization pass after integration.

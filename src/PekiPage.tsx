@@ -4,7 +4,7 @@ import type { Activity } from "./domain";
 import { supabase } from "./supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
-import { t, pekiCopy as copy, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
+import { t, tSafe, tFormat, pekiCopy as copy, formatLocaleDate, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 
 type Saved = SavedPekiState;
@@ -20,7 +20,7 @@ const localDay = () => {
 };
 const dayLabel = (day: number, locale: Locale) => new Intl.DateTimeFormat(locale === "de" ? "de-CH" : "en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 7 + day)));
 
-const dateText = (date: string, locale: Locale) => new Intl.DateTimeFormat(locale === "de" ? "de-CH" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(date + "T00:00:00Z"));
+const dateText = (date: string, _locale: Locale) => formatLocaleDate(date + "T00:00:00Z", { day: "numeric", month: "short", year: "numeric" });
 
 export function PekiPage({ session, activities }: Props) {
   const uid = session?.user.id;
@@ -61,7 +61,7 @@ export function PekiPage({ session, activities }: Props) {
         setLoadedFor(uid); setLoading(false);
       } catch (readError) {
         if (!live) return;
-        setError(readError instanceof Error ? readError.message : "PEKI could not be loaded.");
+        setError(readError instanceof Error ? readError.message : t("PEKI could not be loaded."));
         setLoadedFor(uid); setLoading(false);
       }
     })();
@@ -75,7 +75,7 @@ export function PekiPage({ session, activities }: Props) {
       if (writeError) throw writeError;
       setSaved(next); setEditing(false); setPendingPlan(null); setNotice(c.savedNotice);
     } catch (writeError) {
-      setError(writeError instanceof Error ? writeError.message : "Could not save the plan.");
+      setError(writeError instanceof Error ? writeError.message : t("Could not save the plan."));
       throw writeError;
     } finally { setSaving(false); }
   }
@@ -86,7 +86,7 @@ export function PekiPage({ session, activities }: Props) {
   function create(event: FormEvent) {
     event.preventDefault(); setError("");
     try { setPendingPlan(generatePekiPlan({ ...form, today: localDay() })); }
-    catch (generationError) { setError(generationError instanceof Error ? generationError.message : "Could not build a plan."); }
+    catch (generationError) { setError(generationError instanceof Error ? generationError.message : t("Could not build a plan.")); }
   }
   async function confirmPlan() {
     if (!pendingPlan) return;
@@ -117,10 +117,10 @@ export function PekiPage({ session, activities }: Props) {
         const { data, error: rpcError } = await supabase.rpc("peki_complete_linked_workout", { p_activity_id: run.id, p_workout_id: workout.id, p_feedback: { rpe, recovery, pain } });
         if (rpcError) throw rpcError;
         const updatedState = decodePekiState(data);
-        if (!updatedState) throw Error("The server returned an invalid PEKI state document.");
+        if (!updatedState) throw Error(t("The server returned an invalid PEKI state document."));
         setSaved(updatedState);
-        setNotice(locale === "de" ? "Lauf verknüpft · keine zusätzliche EXP." : "Run linked · no additional EXP.");
-      } catch (rpcError) { setError(rpcError instanceof Error ? rpcError.message : "Could not securely link the run."); }
+        setNotice(t("Run linked · no additional EXP."));
+      } catch (rpcError) { setError(rpcError instanceof Error ? rpcError.message : t("Could not securely link the run.")); }
       finally { setSaving(false); }
     } else {
       try { await persist(nextState); } catch { /* error displayed */ }
@@ -145,8 +145,8 @@ export function PekiPage({ session, activities }: Props) {
       <div><div className="eyebrow">{c.eyebrow}</div><h1>{c.title}</h1><p>{c.intro}</p></div>
       {saved && !editing && <div className="peki-header-meta"><span>{km(saved.plan.profile.distanceKm)}</span><strong>{dateText(saved.plan.profile.eventDate, locale)}</strong></div>}
     </header>
-    {errorText && <div className="peki-alert" role="alert">{errorText}</div>}
-    {notice && <div className="peki-ok" role="status">{notice}</div>}
+    {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
+    {notice && <div className="peki-ok" role="status">{tSafe(notice)}</div>}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
 
     {(!saved || editing) && <section className="panel peki-box peki-builder">
@@ -166,10 +166,10 @@ export function PekiPage({ session, activities }: Props) {
           <label>{c.consistency}<input type="number" min="0" max="52" step="1" value={form.recentConsistencyWeeks ?? ""} onChange={(event) => setForm({ ...form, recentConsistencyWeeks: event.target.value ? Number(event.target.value) : undefined })} /></label>
           <label>{c.performanceDistance}<input type="number" min="1" max="100" step="0.1" value={form.performanceDistanceKm ?? ""} onChange={(event) => setForm({ ...form, performanceDistanceKm: event.target.value ? Number(event.target.value) : undefined })} /></label>
           <label>{c.performanceTime}<input type="number" min="3" max="1000" step="0.1" value={form.performanceTimeMinutes ?? ""} onChange={(event) => setForm({ ...form, performanceTimeMinutes: event.target.value ? Number(event.target.value) : undefined })} /></label>
-        </div><p className="peki-field-hint">{locale === "de" ? "Wettkampf und Zeit gemeinsam ausfüllen oder beide leer lassen." : "Enter both benchmark distance and time, or leave both blank."}</p></div>}
+        </div><p className="peki-field-hint">{t("Enter both benchmark distance and time, or leave both blank.")}</p></div>}
         {step === 2 && <div className="peki-step-content"><h3>{c.schedule}</h3><p>{c.scheduleIntro}</p>
           <fieldset><legend>{c.runDays}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.trainingDays.includes(day)} onChange={(event) => toggle("trainingDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
-          <label className="peki-select-field">{c.longDay}<select value={form.longRunDay ?? ""} onChange={(event) => setForm({ ...form, longRunDay: event.target.value ? Number(event.target.value) : undefined })}><option value="">{locale === "de" ? "Automatisch wählen" : "Choose automatically"}</option>{days.map((day) => <option key={day} value={day}>{dayLabel(day, locale)}</option>)}</select></label>
+          <label className="peki-select-field">{c.longDay}<select value={form.longRunDay ?? ""} onChange={(event) => setForm({ ...form, longRunDay: event.target.value ? Number(event.target.value) : undefined })}><option value="">{t("Choose automatically")}</option>{days.map((day) => <option key={day} value={day}>{dayLabel(day, locale)}</option>)}</select></label>
           <fieldset><legend>{c.sports}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.footballDays.includes(day)} onChange={(event) => toggle("footballDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
           <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? "normal"} onChange={(event) => setForm({ ...form, recoveryBaseline: event.target.value as RecoveryStatus })}><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => setForm({ ...form, limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
         </div>}
@@ -182,7 +182,7 @@ export function PekiPage({ session, activities }: Props) {
       </form>
     </section>}
 
-    {pendingPlan && <section className="panel peki-preview" aria-live="polite"><div><div className="eyebrow">{c.previewTitle}</div><h2>{pendingPlan.profile.eventName} · {km(pendingPlan.profile.distanceKm)}</h2><p>{dateText(pendingPlan.profile.eventDate, locale)} · {pendingPlan.weeks.length} {locale === "de" ? "Planwochen" : "plan weeks"}</p></div>
+    {pendingPlan && <section className="panel peki-preview" aria-live="polite"><div><div className="eyebrow">{c.previewTitle}</div><h2>{tSafe(pendingPlan.profile.eventName)} · {km(pendingPlan.profile.distanceKm)}</h2><p>{dateText(pendingPlan.profile.eventDate, locale)} · {pendingPlan.weeks.length} {t("plan weeks")}</p></div>
       <div className="peki-preview-stat"><span>{c.peak}</span><strong>{km(pendingPlan.loadAssessment?.calculatedPeakKm ?? 0)}</strong><small>{c.evidence}: {pendingPlan.loadAssessment?.confidence === "strong" ? c.confidenceStrong : pendingPlan.loadAssessment?.confidence === "moderate" ? c.confidenceModerate : c.confidenceLimited}</small></div>
       <p className="peki-estimate-note">{c.estimateNote}</p>
       {warnings.length > 0 && <div className="peki-notes"><h3>{c.warnings}</h3>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</div>}
@@ -190,10 +190,10 @@ export function PekiPage({ session, activities }: Props) {
     </section>}
 
     {saved && !editing && <>
-      <section className="panel peki-hero"><div><div className="eyebrow">{c.yourEvent}</div><h2>{saved.plan.profile.eventName}</h2><p>{saved.plan.profile.distanceKm} km · {dateText(saved.plan.profile.eventDate, locale)}</p><div className="peki-hero-stats"><div><span>{c.goalPace}</span><b>{formatPace(saved.plan.racePaceSecondsPerKm) ?? (locale === "de" ? "Nicht gesetzt" : "Not set")}</b></div><div><span>{c.currentWeek}</span><b>{current?.number ?? "—"} / {weeks.length}</b></div><div><span>{locale === "de" ? "Spitzenumfang" : "Peak volume"}</span><b>{km(saved.plan.loadAssessment?.calculatedPeakKm ?? 0)} / wk</b></div></div></div>
+      <section className="panel peki-hero"><div><div className="eyebrow">{c.yourEvent}</div><h2>{tSafe(saved.plan.profile.eventName)}</h2><p>{saved.plan.profile.distanceKm} km · {dateText(saved.plan.profile.eventDate, locale)}</p><div className="peki-hero-stats"><div><span>{c.goalPace}</span><b>{formatPace(saved.plan.racePaceSecondsPerKm) ?? (t("Not set"))}</b></div><div><span>{c.currentWeek}</span><b>{current?.number ?? "—"} / {weeks.length}</b></div><div><span>{t("Peak volume")}</span><b>{km(saved.plan.loadAssessment?.calculatedPeakKm ?? 0)} / wk</b></div></div></div>
         <div className="peki-coach-note"><div className="eyebrow">{c.insight}</div><h3>{localizeEngine(readiness?.category ?? c.noData, locale)}</h3><p>{localizeEngine(readiness?.detail ?? "", locale)}</p></div>
       </section>
-      {next && <section className="panel peki-next"><div><div className="eyebrow">{locale === "de" ? "ALS NÄCHSTES" : "UP NEXT"} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {km(next.distanceKm)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{locale === "de" ? "Woche ansehen" : "View week"}</button></section>}
+      {next && <section className="panel peki-next"><div><div className="eyebrow">{t("UP NEXT")} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {km(next.distanceKm)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{t("View week")}</button></section>}
       {warnings.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{c.warnings} <span>{warnings.length}</span></summary>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
       {selected && selectedSummary && <section className="panel peki-week-view">
         <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {km(selected.plannedKm)}</p></div>
@@ -216,7 +216,7 @@ export function PekiPage({ session, activities }: Props) {
         if (!workout) return null;
         return <div className="modal-scrim"><form className="activity-modal peki-box" onSubmit={(event) => { event.preventDefault(); void finish(workout); }}>
           <h2>{c.reflect}</h2><p>{c.reflectIntro}</p>
-          <label className="field-label">{c.existingRun}<select value={activityId} onChange={(event) => setActivityId(event.target.value)}><option value="">{c.self}</option>{linkableRuns.filter((activity) => !linked.has(activity.id)).map((activity) => <option key={activity.id} value={activity.id}>{activity.date.slice(0, 10)} · {activity.distance ?? "—"} km · {activity.duration} min</option>)}</select></label>
+          <label className="field-label">{c.existingRun}<select value={activityId} onChange={(event) => setActivityId(event.target.value)}><option value="">{c.self}</option>{linkableRuns.filter((activity) => !linked.has(activity.id)).map((activity) => <option key={activity.id} value={activity.id}>{formatLocaleDate(activity.date, { day: "numeric", month: "short", year: "numeric" })} · {activity.distance ?? "—"} km · {activity.duration} min</option>)}</select></label>
           <label className="field-label">{c.rpe} {rpe}/10<input type="range" min="1" max="10" value={rpe} onChange={(event) => setRpe(Number(event.target.value))} /></label>
           <label className="field-label">{c.recoveryLabel}<select value={recovery} onChange={(event) => setRecovery(event.target.value as RecoveryStatus)}><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label>
           <label className="field-label">{c.painLabel}<select value={pain} onChange={(event) => setPain(event.target.value as PainStatus)}><option value="none">{c.none}</option><option value="mild">{c.mild}</option><option value="affects_workout">{c.affects}</option></select></label>

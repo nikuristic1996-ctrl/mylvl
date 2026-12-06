@@ -47,7 +47,7 @@ import {
 } from "./domain";
 import { calculateActivityXp, type ActivityType as EngineActivityType } from "./gameEngine";
 import { supabase } from "./supabase";
-import { t, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
+import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { fingerprintScreenshot, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
@@ -274,8 +274,8 @@ export default function App() {
         setCloudState("error");
         setToast(
           error instanceof Error
-            ? `Cloud sync failed: ${error.message}`
-            : "Cloud sync failed.",
+            ? tFormat("Cloud sync failed: {message}", { message: tSafe(error.message) })
+            : t("Cloud sync failed."),
         );
       });
     return () => {
@@ -299,7 +299,7 @@ export default function App() {
         setCosmeticRewards(snapshot.cosmeticRewards);
         setCloudState("ready");
       }).catch(() => {
-        if (active) setToast("Cloud activity refresh failed. Reload the page to try again.");
+        if (active) setToast(t("Cloud activity refresh failed. Reload the page to try again."));
       });
     };
     window.addEventListener("mylvl:refresh-cloud-data", refreshCloudView);
@@ -323,14 +323,14 @@ export default function App() {
   const level = levelForXp(totalXp);
   const addActivity = async (activity: Activity) => {
     if (session && cloudState !== "ready") {
-      setToast("Wait until your cloud profile finishes loading.");
+      setToast(t("Wait until your cloud profile finishes loading."));
       return false;
     }
     if (
       activity.sourceKey &&
       data.activities.some((item) => item.sourceKey === activity.sourceKey)
     ) {
-      setToast("This activity was already imported.");
+      setToast(t("This activity was already imported."));
       return false;
     }
     let savedActivity = activity;
@@ -338,7 +338,7 @@ export default function App() {
       try {
         const result = await recordCloudActivity(activity);
         if (result.duplicate && !(activity.source === "camera" && result.status === "awarded")) {
-          setToast("This activity was already imported.");
+          setToast(t("This activity was already imported."));
           return false;
         }
         const refreshed = await loadCloudData(session.user.id);
@@ -353,21 +353,21 @@ export default function App() {
         setCosmeticRewards(refreshed.cosmeticRewards);
         setToast(
           result.duplicate
-            ? "Camera workout already saved · progress synced."
+            ? t("Camera workout already saved · progress synced.")
             : result.xp > 0
-            ? `+${result.xp} XP awarded · nice work`
+            ? tFormat("+{xp} EEXP awarded · nice work", { xp: formatLocaleNumber(result.xp) })
             : activity.demo
-              ? "Demo activity saved. It earned no EXP."
+              ? t("Demo activity saved. It earned no EXP.")
               : result.status === "requires_review" || result.status === "requires-review"
-                ? "Activity saved for review; no EXP was awarded."
-                : "Activity saved. This source is not eligible for EXP.",
+                ? t("Activity saved for review; no EXP was awarded.")
+                : t("Activity saved. This source is not eligible for EXP."),
         );
         return true;
       } catch (error) {
         setToast(
           error instanceof Error
-            ? `Could not save activity: ${error.message}`
-            : "Could not save activity.",
+            ? tFormat("Could not save activity: {message}", { message: tSafe(error.message) })
+            : t("Could not save activity."),
         );
         return false;
       }
@@ -378,14 +378,14 @@ export default function App() {
     }));
     setToast(
       savedActivity.xp > 0
-        ? `+${savedActivity.xp} demo EXP · local to this device`
-        : "Activity saved locally without EXP.",
+        ? tFormat("+{xp} demo EXP · local to this device", { xp: formatLocaleNumber(savedActivity.xp) })
+        : t("Activity saved locally without EXP."),
     );
     return true;
   };
   const updateAvatar = async (avatar: Avatar) => {
     if (session && cloudState !== "ready") {
-      setToast("Wait until your cloud profile finishes loading.");
+      setToast(t("Wait until your cloud profile finishes loading."));
       return;
     }
     if (session) {
@@ -394,8 +394,8 @@ export default function App() {
       } catch (error) {
         setToast(
           error instanceof Error
-            ? `Could not save avatar: ${error.message}`
-            : "Could not save avatar.",
+            ? tFormat("Could not save avatar: {message}", { message: tSafe(error.message) })
+            : t("Could not save avatar."),
         );
         return;
       }
@@ -403,8 +403,8 @@ export default function App() {
     setData((current) => ({ ...current, avatar }));
     setToast(
       session
-        ? "Avatar saved to your account."
-        : "Avatar saved on this device.",
+        ? t("Avatar saved to your account.")
+        : t("Avatar saved on this device."),
     );
   };
   const pageTitle =
@@ -450,13 +450,13 @@ export default function App() {
               <Zap size={16} fill="currentColor" />
             </div>
             <div>
-              <b>{cloudSeason?.name ?? "No season scheduled"}</b>
+              <b>{cloudSeason?.name ? tSafe(cloudSeason.name) : t("No season scheduled")}</b>
               <span>
                 {cloudSeason
-                  ? `Level ${cloudSeason.progress.level} · ${cloudSeason.progress.rank}`
+                  ? tFormat("Level {level} · {rank}", { level: cloudSeason.progress.level, rank: tSafe(cloudSeason.progress.rank) })
                   : session && cloudState === "loading"
-                    ? "Loading season progress"
-                    : "Waiting for a season schedule"}
+                    ? t("Loading season progress")
+                    : t("Waiting for a season schedule")}
               </span>
             </div>
             <ChevronRight size={16} />
@@ -468,7 +468,7 @@ export default function App() {
             <AvatarFace avatar={data.avatar} small />
             <span>
               <b>{data.avatar.name}</b>
-              <small>Level {level.level} adventurer</small>
+              <small>{tFormat("Level {level} adventurer", { level: level.level })}</small>
             </span>
             <ChevronDown size={15} />
           </button>
@@ -621,7 +621,7 @@ export default function App() {
           <span className="toast-check">
             <Check size={15} />
           </span>
-          {toast}
+          {tSafe(toast)}
           <button onClick={() => setToast("")} aria-label={t("Dismiss")}>
             <X size={15} />
           </button>
@@ -938,13 +938,13 @@ function ActivityList({ activities }: { activities: Activity[] }) {
             {activityIcon(item.type)}
           </div>
           <div className="activity-info">
-            <b>{t(item.type as TranslationKey)}</b>
+            <b>{tSafe(item.type)}</b>
             <span>
               {formatLocaleDate(item.date, { day: "numeric", month: "short", year: "numeric" })}
               {item.notes ? ` · ${item.notes}` : ""}
-              {item.validationStatus ? ` · ${activityValidationLabel(item.validationStatus)}` : ""}
+              {item.validationStatus ? ` · ${tSafe(activityValidationLabel(item.validationStatus))}` : ""}
             </span>
-            <span className="activity-origin-badges">{(item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"]).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{t(origin as TranslationKey)}</small>)}</span>
+            <span className="activity-origin-badges">{(item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"]).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{tSafe(origin)}</small>)}</span>
             {item.providerDetails && <details className="activity-details">
               <summary>{t("Training details · Garmin")}</summary>
               <div className="activity-details-grid">
@@ -957,24 +957,24 @@ function ActivityList({ activities }: { activities: Activity[] }) {
                 <span>{t("Calories")} <b>{item.providerDetails.caloriesKcal ?? "—"} kcal</b></span>
                 <span>{t("Elevation")} <b>{item.providerDetails.elevationGainMeters ?? "—"} m</b></span>
                 <span>{t("Cadence")} <b>{item.providerDetails.averageCadenceStepsPerMinute ?? "—"} steps/min</b></span>
-                <span>{t("Data")} <b>{item.providerDetails.dataQuality}</b></span>
-                <span>{t("EXP")} <b>{item.providerDetails.awardStatus.replaceAll("_", " ")}</b></span>
-                {item.providerDetails.awardReason && <span>{item.providerDetails.awardReason.replaceAll("_", " ")}</span>}{item.providerDetails.possibleDuplicateCount > 0 && <span>{t("Possible duplicate match · held for review")}</span>}
+                <span>{t("Data")} <b>{tSafe(item.providerDetails.dataQuality)}</b></span>
+                <span>{t("EXP")} <b>{tSafe(item.providerDetails.awardStatus)}</b></span>
+                {item.providerDetails.awardReason && <span>{tSafe(item.providerDetails.awardReason)}</span>}{item.providerDetails.possibleDuplicateCount > 0 && <span>{t("Possible duplicate match · held for review")}</span>}
               </div>
             </details>}
           </div>
           <div className="activity-metric">
             <b>
-              {item.duration > 0 ? <>{item.duration} <small>{t("min")}</small></> : "—"}
+              {item.duration > 0 ? <>{formatLocaleNumber(item.duration)} <small>{t("min")}</small></> : "—"}
             </b>
             <span>
               {item.distance
-                ? `${item.distance} km`
-                : `${item.calories ?? "—"} kcal`}
+                ? `${formatLocaleNumber(item.distance)} km`
+                : `${item.calories == null ? "—" : formatLocaleNumber(item.calories)} kcal`}
             </span>
           </div>
           <div className="activity-xp">
-            {item.source === "provider" && item.xp === 0 ? <small>{t("History · no EXP")}</small> : <>+{item.xp} <small>XP</small></>}
+            {item.source === "provider" && item.xp === 0 ? <small>{t("History · no EXP")}</small> : <>+{formatLocaleNumber(item.xp)} <small>EXP</small></>}
           </div>
           <ChevronRight className="activity-chevron" size={16} />
         </div>
@@ -997,15 +997,15 @@ function formatActivityPace(value: number | null) {
 function activityValidationLabel(status: NonNullable<Activity["validationStatus"]>) {
   const labels: Record<NonNullable<Activity["validationStatus"]>, string> = {
     unverified: "Unverified",
-    user_confirmed: "User confirmed",
-    provider_verified: "Provider verified",
-    pose_validated: "Camera checked",
-    pending_review: "Pending review",
-    rejected: "Not eligible for EXP",
-    demo: "Demo only",
-    legacy_unreviewed: "Legacy record",
+    user_confirmed: t("User confirmed"),
+    provider_verified: t("Provider verified"),
+    pose_validated: t("Camera checked"),
+    pending_review: t("Pending review"),
+    rejected: t("Not eligible for EXP"),
+    demo: t("Demo only"),
+    legacy_unreviewed: t("Legacy record"),
   };
-  return labels[status];
+  return tSafe(labels[status]);
 }
 function activityIcon(type: ActivityType) {
   const common = { size: 17, strokeWidth: 1.8 };
@@ -1054,7 +1054,7 @@ function AvatarPage({
           <span className="class-tag">
             <Sparkles size={13} /> {t("EVERYDAY HERO")}
           </span>
-          <h2>{draft.name || "Your avatar"}</h2>
+          <h2>{draft.name || t("Your avatar")}</h2>
           <p>Level {level.level} · Trailblazer</p>
           <div className="character-stats">
             <span>
@@ -1162,14 +1162,14 @@ function ActivitiesPage({
   cloudState: "local" | "loading" | "ready" | "error";
   onAdd: () => void;
 }) {
-  const [filter, setFilter] = useState("All activities");
-  const [sourceFilter, setSourceFilter] = useState("All sources");
-  const [range, setRange] = useState("Any time");
+  const [filter, setFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [range, setRange] = useState("all");
   const filtered = activities.filter((item) => {
     const origins = item.sourceOrigins ?? [item.source === "provider" ? "Garmin" : item.source === "screenshot" ? "Screenshot" : item.source === "camera" || item.source === "nose_counter" ? "Camera" : "Manual"];
-    return (filter === "All activities" || item.type === filter)
-      && (sourceFilter === "All sources" || origins.includes(sourceFilter))
-      && (range === "Any time" || Date.now() - new Date(item.date).getTime() <= (range === "7 days" ? 7 : 30) * 86400000);
+    return (filter === "all" || item.type === filter)
+      && (sourceFilter === "all" || origins.includes(sourceFilter))
+      && (range === "all" || Date.now() - new Date(item.date).getTime() <= (range === "7d" ? 7 : 30) * 86400000);
   });
   return (
     <>
@@ -1187,7 +1187,7 @@ function ActivitiesPage({
         <label className="select-wrap">
           <ListFilter size={15} />
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="All activities">{t("All activities")}</option>
+            <option value="all">{t("All activities")}</option>
             {activityTypes.map((type) => (
               <option key={type} value={type}>{t(type as TranslationKey)}</option>
             ))}
@@ -1197,7 +1197,7 @@ function ActivitiesPage({
         <label className="select-wrap">
           <ActivityIcon size={15} />
           <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
-            <option value="All sources">{t("All sources")}</option>
+            <option value="all">{t("All sources")}</option>
             <option value="Garmin">{t("Garmin")}</option><option value="Screenshot">{t("Screenshot")}</option><option value="Camera">{t("Camera")}</option><option value="Manual">{t("Manual")}</option>
           </select>
           <ChevronDown size={14} />
@@ -1205,14 +1205,14 @@ function ActivitiesPage({
         <label className="select-wrap">
           <Clock3 size={15} />
           <select value={range} onChange={(e) => setRange(e.target.value)}>
-            <option value="Any time">{t("Any time")}</option>
-            <option value="7 days">{t("7 days")}</option>
-            <option value="30 days">{t("30 days")}</option>
+            <option value="all">{t("Any time")}</option>
+            <option value="7d">{t("7 days")}</option>
+            <option value="30d">{t("30 days")}</option>
           </select>
           <ChevronDown size={14} />
         </label>
         <span className="result-count">
-          {filtered.length} {filtered.length === 1 ? "activity" : "activities"}
+          {tFormat("{count} {label}", { count: formatLocaleNumber(filtered.length), label: filtered.length === 1 ? t("activity") : t("activities") })}
         </span>
       </div>
       {cloudState === "loading" && <div className="empty-state" role="status">{t("Loading your activities…")}</div>}
@@ -1261,7 +1261,7 @@ function ProgressPage({
           <div className="eyebrow">{t("THIS WEEK")}</div>
           <div className="total-figure">
             +{xpThisWeek}
-            <span> XP</span>
+            <span> EXP</span>
           </div>
           <div className="trend-note">
             <ArrowUpRight size={15} /> {t("You're building a habit")}
@@ -1278,32 +1278,32 @@ function ProgressPage({
             <p>{t("Season progress could not be loaded. Try again after cloud sync recovers.")}</p>
           ) : season ? (
             <>
-              <h2>{season.name}</h2>
-              <p>Level {season.progress.level} · {season.progress.rank} · {formatLocaleNumber(season.progress.totalXp)} {t("seasonal EXP")}</p>
-              <div className="season-progress-track" aria-label={`${season.progress.currentXp} of ${season.progress.neededXp} EXP in current season level`}>
+              <h2>{tSafe(season.name)}</h2>
+              <p>{tFormat("Level {level} · {rank} · {exp} seasonal EXP", { level: season.progress.level, rank: tSafe(season.progress.rank), exp: formatLocaleNumber(season.progress.totalXp) })}</p>
+              <div className="season-progress-track" aria-label={tFormat("{current} of {needed} EXP in current season level", { current: formatLocaleNumber(season.progress.currentXp), needed: formatLocaleNumber(season.progress.neededXp) })}>
                 <i style={{ width: `${Math.min(100, (season.progress.currentXp / season.progress.neededXp) * 100)}%` }} />
               </div>
-              <small>{season.progress.capped ? t("Season level cap reached") : `${formatLocaleNumber(season.progress.currentXp)} / ${formatLocaleNumber(season.progress.neededXp)} EXP to next season level`}</small>
+              <small>{season.progress.capped ? t("Season level cap reached") : tFormat("{current} / {needed} EXP to next season level", { current: formatLocaleNumber(season.progress.currentXp), needed: formatLocaleNumber(season.progress.neededXp) })}</small>
               {rankProgress && (
                 <div className="season-rank-progress">
                   <div className="season-rank-copy">
-                    <b>{season.progress.rank} rank</b>
-                    <span>{rankProgress.nextRank ? `${formatLocaleNumber(rankProgress.xpRemaining)} EXP to ${rankProgress.nextRank}` : t("Highest seasonal rank")}</span>
+                    <b>{tFormat("{rank} rank", { rank: tSafe(season.progress.rank) })}</b>
+                    <span>{rankProgress.nextRank ? tFormat("{exp} EXP to {rank}", { exp: formatLocaleNumber(rankProgress.xpRemaining), rank: tSafe(rankProgress.nextRank) }) : t("Highest seasonal rank")}</span>
                   </div>
-                  <div className="season-progress-track" aria-label={`${rankProgress.progressPercent}% progress to next rank`}>
+                  <div className="season-progress-track" aria-label={tFormat("{percent}% progress to next rank", { percent: formatLocaleNumber(rankProgress.progressPercent) })}>
                     <i style={{ width: `${rankProgress.progressPercent}%` }} />
                   </div>
-                  <small>{rankProgress.nextRank ? `${formatLocaleNumber(season.progress.totalXp)} / ${formatLocaleNumber(rankProgress.nextRankXp)} EXP` : `${formatLocaleNumber(season.progress.totalXp)} seasonal EXP`}</small>
+                  <small>{rankProgress.nextRank ? `${formatLocaleNumber(season.progress.totalXp)} / ${formatLocaleNumber(rankProgress.nextRankXp)} EXP` : tFormat("{exp} seasonal EXP", { exp: formatLocaleNumber(season.progress.totalXp) })}</small>
                 </div>
               )}
-              <div className="season-countdown"><Clock3 size={14} />{countdown?.expired ? t("Season ended · history is preserved") : `${countdown?.days ?? 0}d ${countdown?.hours ?? 0}h remaining`}</div>
-              <p className="season-highest-rank">{t("Highest rank in previous seasons:")} <b>{highestRank ?? "None yet"}</b></p>
+              <div className="season-countdown"><Clock3 size={14} />{countdown?.expired ? t("Season ended · history is preserved") : tFormat("{days}d {hours}h remaining", { days: countdown?.days ?? 0, hours: countdown?.hours ?? 0 })}</div>
+              <p className="season-highest-rank">{t("Highest rank in previous seasons:")} <b>{tSafe(highestRank ?? t("None yet"))}</b></p>
             </>
           ) : scheduledSeason ? (
             <>
-              <h2>{scheduledSeason.name}</h2>
-              <p>Starts {formatLocaleDate(scheduledSeason.startsAt)} · 12 weeks · UTC</p>
-              <div className="season-countdown"><Clock3 size={14} />Starts in {countdown?.days ?? 0}d {countdown?.hours ?? 0}h</div>
+              <h2>{tSafe(scheduledSeason.name)}</h2>
+              <p>{tFormat("Starts {date} · 12 weeks · UTC", { date: formatLocaleDate(scheduledSeason.startsAt) })}</p>
+              <div className="season-countdown"><Clock3 size={14} />{tFormat("Starts in {days}d {hours}h", { days: countdown?.days ?? 0, hours: countdown?.hours ?? 0 })}</div>
             </>
           ) : (
             <p>{t("Season 01 – Find Your Rhythm is prepared but not activated. It will start after a start date is approved.")}</p>
@@ -1347,8 +1347,8 @@ function ProgressPage({
                 <h3>{t("Recent activities")}</h3>
                 {activities.slice(0, 5).map((activity) => (
                   <div className="activity-exp-row" key={activity.id}>
-                    <span><b>{activity.type}</b><small>{formatLocaleDate(activity.date)}{activity.distance !== undefined ? ` · ${activity.distance} km` : ""}</small></span>
-                    <b>{activity.duration} min</b>
+                    <span><b>{tSafe(activity.type)}</b><small>{formatLocaleDate(activity.date)}{activity.distance !== undefined ? ` · ${formatLocaleNumber(activity.distance)} km` : ""}</small></span>
+                    <b>{formatLocaleNumber(activity.duration)} min</b>
                   </div>
                 ))}
               </section>
@@ -1372,11 +1372,11 @@ function ProgressPage({
             return (
               <article className={`panel cosmetic-reward-card${reward.owned ? " owned" : ""}`} key={reward.key}>
                 <span className="cosmetic-reward-type">{reward.type.replace("_", " ")}</span>
-                <h3>{reward.name}</h3>
-                <p>{reward.description}</p>
-                <div className="cosmetic-reward-status">{reward.owned ? "Permanently owned" : `Unlock at ${formatLocaleNumber(reward.milestoneXp)} seasonal EXP`}</div>
+                <h3>{tSafe(reward.name)}</h3>
+                <p>{tSafe(reward.description)}</p>
+                <div className="cosmetic-reward-status">{reward.owned ? t("Permanently owned") : tFormat("Unlock at {xp} seasonal EXP", { xp: formatLocaleNumber(reward.milestoneXp) })}</div>
                 {!reward.owned && <div className="season-progress-track"><i style={{ width: `${progress}%` }} /></div>}
-                {reward.owned && reward.unlockedAt && <small>Unlocked {formatLocaleDate(reward.unlockedAt)}</small>}
+                {reward.owned && reward.unlockedAt && <small>{tFormat("Unlocked {date}", { date: formatLocaleDate(reward.unlockedAt) })}</small>}
               </article>
             );
           })}
@@ -1393,21 +1393,21 @@ function ProgressPage({
       <div className="milestones-grid">
         <Milestone
           icon={<Flame size={19} />}
-          name="Finding a rhythm"
+          name=t("Finding a rhythm")
           detail={t("Log activities on 5 different days")}
           progress={Math.min(cloudState === "ready" ? progressionStats.totalActivities : 0, 5)}
           max={5}
         />
         <Milestone
           icon={<Zap size={19} />}
-          name="First 1,000 XP"
+          name=t("First 1,000 XP")
           detail={t("Earn your first thousand experience")}
           progress={Math.min(totalXp, 1000)}
           max={1000}
         />
         <Milestone
           icon={<Heart size={19} />}
-          name="Showing up"
+          name=t("Showing up")
           detail={t("Complete 10 real-life activities")}
           progress={Math.min(cloudState === "ready" ? progressionStats.totalActivities : 0, 10)}
           max={10}
@@ -1429,7 +1429,7 @@ function ProgressPage({
             <div className="xp-transaction-row" key={transaction.id}>
               <span className="xp-transaction-icon"><Zap size={16} /></span>
               <span className="xp-transaction-copy">
-                <b>{transaction.type === "step_settlement" ? "Daily steps" : "Activity reward"}</b>
+                <b>{transaction.type === "step_settlement" ? t("Daily steps") : t("Activity reward")}</b>
                 <small>{formatLocaleDate(transaction.createdAt, { day: "numeric", month: "short", year: "numeric" })}</small>
               </span>
               <strong>+{formatLocaleNumber(transaction.amount)} XP</strong>
@@ -1631,7 +1631,7 @@ function ImportPage({
     setOcrConfidence(null);
     setOcrError("");
     setOcrState("loading");
-    setOcrPhase("Loading OCR engine");
+    setOcrPhase(t("Loading OCR engine"));
     setStatus("");
     try {
       const result = await recognizeScreenshot(file, (phase, progress, diagnostics) => {
@@ -1714,12 +1714,12 @@ function ImportPage({
       source: "screenshot",
       sourceKey,
       validationStatus: "user_confirmed",
-      notes: [draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : "Screenshot import", draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
-        stepsValue !== undefined ? effectiveStepSource === "measured" ? "Steps source: measured" : effectiveStepSource === "estimated" ? "Steps source: estimated (" + (stepEstimate?.method ?? "pace") + (stepEstimate?.stepLengthMeters ? ", step length " + stepEstimate.stepLengthMeters + " m" : "") + ")" : "Steps source: manually entered" : "",
+      notes: [draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : t("Screenshot import"), draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
+        stepsValue !== undefined ? effectiveStepSource === "measured" ? t("Steps source: measured") : effectiveStepSource === "estimated" ? "Steps source: estimated (" + (stepEstimate?.method ?? "pace") + (stepEstimate?.stepLengthMeters ? ", step length " + stepEstimate.stepLengthMeters + " m" : "") + ")" : t("Steps source: manually entered") : "",
         draft.notes].filter(Boolean).join(" · ").slice(0, 500),
     };
     if (await addActivity(activity)) {
-      setStatus("Activity confirmed and sent securely. MYLVL has refreshed your progression.");
+      setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
       setOcrState("idle");
       setFile(null);
       setDraft(null);
@@ -1734,10 +1734,10 @@ function ImportPage({
     const userAgent = navigator.userAgent || "Unknown";
     const extendedNavigator = navigator as Navigator & { userAgentData?: { platform?: string; mobile?: boolean } };
     const platform = extendedNavigator.userAgentData?.platform
-      ? `${extendedNavigator.userAgentData.platform}${extendedNavigator.userAgentData.mobile ? " (mobile)" : ""}`
+      ? `${extendedNavigator.userAgentData.platform}${extendedNavigator.userAgentData.mobile ? t(" (mobile)") : ""}`
       : navigator.platform || "Unknown";
     const estimatedStepText = effectiveStepSource === "estimated" && displayedSteps
-      ? `${displayedSteps} (estimated; ${stepEstimate?.method ?? "distance/pace"})` : "Not available";
+      ? `${displayedSteps} (estimated; ${stepEstimate?.method ?? "distance/pace"})` : t("Not available");
     const report = [
       `MYLVL ${MYLVL_APP_VERSION} · commit ${__MYLVL_BUILD_COMMIT__}`,
       `Platform: ${platform}`,
@@ -1768,7 +1768,7 @@ function ImportPage({
         textarea.select();
         const copied = document.execCommand("copy");
         textarea.remove();
-        if (!copied) throw new Error("Clipboard access was unavailable.");
+        if (!copied) throw new Error(t("Clipboard access was unavailable."));
       }
       setOcrCopyStatus(t("Diagnostics copied. The report contains no authentication tokens."));
     } catch {
@@ -1814,7 +1814,7 @@ function ImportPage({
                 </div>
                 <b>{t("Drop a screenshot here")}</b>
                 <span>
-                  or <i>{t("choose a file")}</i> {t("from your device")}
+                  {t("or")} <i>{t("choose a file")}</i> {t("from your device")}
                 </span>
                 <small>{t("PNG, JPG, JPEG or WEBP · max. 15 MB")}</small>
               </label>
@@ -1828,15 +1828,15 @@ function ImportPage({
                 <div className="file-info">
                   <b>{file.name}</b>
                   <span>
-                    {formatLocaleNumber(file.size / 1024 / 1024, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB · Ready to review
+                    {formatLocaleNumber(file.size / 1024 / 1024, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB · {t("Ready to review")}
                   </span>
                   {draft && (
                     <div className="analyzed-note">
                       <Check size={13} /> {ocrState === "manual"
-                        ? "Manual entry mode — enter the activity details below."
+                        ? t("Manual entry mode — enter the activity details below.")
                         : ocrState === "success"
-                          ? "Extraction successful — review every field before confirming."
-                          : "Partial extraction — review highlighted fields or enter missing values."}
+                          ? t("Extraction successful — review every field before confirming.")
+                          : t("Partial extraction — review highlighted fields or enter missing values.")}
                     </div>
                   )}
                 </div>
@@ -1871,18 +1871,18 @@ function ImportPage({
               >
                 {analyzing ? (
                   <>
-                    <span className="spinner" /> {ocrPhase || "Loading OCR engine"}… {Math.round(ocrProgress * 100)}%
+                    <span className="spinner" /> {ocrPhase || t("Loading OCR engine")}… {Math.round(ocrProgress * 100)}%
                   </>
                 ) : (
                   <>
-                    <Sparkles size={16} /> {ocrState === "failed" ? "Retry OCR" : "Analyze screenshot"}
+                    <Sparkles size={16} /> {ocrState === "failed" ? t("Retry OCR") : t("Analyze screenshot")}
                   </>
                 )}
               </button>
             )}
             {ocrState === "failed" && (
               <div className="ocr-failure" role="alert">
-                <b>{t("OCR failed.")}</b> {ocrError || "The screenshot could not be analyzed."}
+                <b>{t("OCR failed.")}</b> {tSafe(ocrError || t("The screenshot could not be analyzed."))}
                 {file && !draft && (
                   <button className="secondary-button" type="button" onClick={() => {
                     setDraft({ type: "Other", date: "", time: "", duration: "", distance: "", pace: "", heartRate: "", calories: "", elevation: "", steps: "", sourceApp: "Unknown", notes: "", uncertain: ["type", "date", "time", "duration", "distance", "sourceApp"] });
@@ -1901,38 +1901,38 @@ function ImportPage({
             {ocrState === "success" && <p className="ocr-success" role="status">{t("Extraction successful. Review every field before confirming.")}</p>}
             {file && (
               <details className="ocr-diagnostics">
-                <summary>Mobile OCR diagnostics · {ocrState === "failed" ? "failed" : ocrReport?.languageEstimate ?? "not analyzed"}</summary>
+                <summary>{tFormat("Mobile OCR diagnostics · {status}", { status: tSafe(ocrState === "failed" ? "failed" : ocrReport?.languageEstimate ?? t("not analyzed")) })}</summary>
                 <div className="ocr-diagnostics-content">
                   <p><b>{t("App version / commit:")}</b> {MYLVL_APP_VERSION} / {__MYLVL_BUILD_COMMIT__}</p>
-                  <p><b>{t("Browser / platform:")}</b> {(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || "Unknown"}</p>
+                  <p><b>{t("Browser / platform:")}</b> {(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || t("Unknown")}</p>
                   <p><b>{t("User agent:")}</b> {navigator.userAgent || "Unavailable"}</p>
-                  <p><b>{t("Installed PWA:")}</b> {window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) ? "yes" : "no"}</p>
-                  <p><b>{t("OCR initialization / status:")}</b> {ocrState === "failed" ? `failed · ${ocrPhase || "unknown phase"}` : ocrLanguages ? "worker ready" : ocrPhase || "not started"}</p>
-                  <p><b>{t("OCR languages:")}</b> {ocrLanguages || "English (eng) + German (deu), not loaded yet"}</p>
-                  <p><b>{t("Image dimensions:")}</b> source {ocrImageDiagnostics ? `${ocrImageDiagnostics.sourceDimensions.width} × ${ocrImageDiagnostics.sourceDimensions.height}` : "not decoded"}; processed {ocrImageDiagnostics ? `${ocrImageDiagnostics.processedDimensions.width} × ${ocrImageDiagnostics.processedDimensions.height}` : "not prepared"}</p>
-                  <p><b>{t("Preprocessing:")}</b> {ocrImageDiagnostics?.preprocessing || "not completed"}</p>
-                  <p><b>{t("High-resolution OCR regions:")}</b> {ocrImageDiagnostics?.ocrTileDimensions.length ? ocrImageDiagnostics.ocrTileDimensions.map(({ width, height }) => `${width} × ${height}`).join(", ") : "not used"}</p>
+                  <p><b>{t("Installed PWA:")}</b> {window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) ? t("Yes") : t("No")}</p>
+                  <p><b>{t("OCR initialization / status:")}</b> {ocrState === "failed" ? tFormat("failed · {phase}", { phase: tSafe(ocrPhase || t("unknown phase")) }) : ocrLanguages ? t("worker ready") : tSafe(ocrPhase || t("not started"))}</p>
+                  <p><b>{t("OCR languages:")}</b> {ocrLanguages || t("English (eng) + German (deu), not loaded yet")}</p>
+                  <p><b>{t("Image dimensions:")}</b> {t("source")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.sourceDimensions.width} × ${ocrImageDiagnostics.sourceDimensions.height}` : t("not decoded")}; {t("processed")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.processedDimensions.width} × ${ocrImageDiagnostics.processedDimensions.height}` : t("not prepared")}</p>
+                  <p><b>{t("Preprocessing:")}</b> {ocrImageDiagnostics?.preprocessing || t("not completed")}</p>
+                  <p><b>{t("High-resolution OCR regions:")}</b> {ocrImageDiagnostics?.ocrTileDimensions.length ? ocrImageDiagnostics.ocrTileDimensions.map(({ width, height }) => `${width} × ${height}`).join(", ") : t("not used")}</p>
                   <ul className="ocr-confidence-list">
                     {([
-                      ["Date", draft?.date || "Missing; manual review required"],
-                      ["Distance", draft?.distance ? `${draft.distance} km` : "Missing; manual review required"],
-                      [effectiveStepSource === "measured" ? "Measured steps" : effectiveStepSource === "estimated" ? "Estimated steps" : "Steps", displayedSteps || "Unavailable"],
+                      [t("Date"), draft?.date || t("Missing; manual review required")],
+                      [t("Distance"), draft?.distance ? `${formatLocaleNumber(Number(draft.distance))} km` : t("Missing; manual review required")],
+                      [effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : t("Steps"), displayedSteps || t("Unavailable")],
                     ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
                   </ul>
                   {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{localizeOcrMessage(warning)}</li>)}</ul></> : null}
-                  {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {ocrError}</p>}
+                  {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {tSafe(ocrError)}</p>}
                   <b>{t("Raw recognized text")}</b>
                   <pre>{ocrRawText || t("No text recognized yet.")}</pre>
                   <button className="secondary-button diagnostics-copy" type="button" onClick={() => void copyOcrDiagnostics()}><Copy size={15} /> {t("Copy diagnostics")}</button>
-                  {ocrCopyStatus && <p role="status">{ocrCopyStatus}</p>}
+                  {ocrCopyStatus && <p role="status">{tSafe(ocrCopyStatus)}</p>}
                 </div>
               </details>
             )}
             {status && (
               <p
-                className={`inline-status${status.startsWith("Activity confirmed") ? " success" : ""}`}
+                className={`inline-status${status.startsWith(tSafe("Activity confirmed and sent securely. MYLVL has refreshed your progression.")) ? " success" : ""}`}
               >
-                {status}
+                {tSafe(status)}
               </p>
             )}
             {draft && (
@@ -1944,9 +1944,9 @@ function ImportPage({
                   </div>
                   <span className="xp-preview">{t("Server calculates XP")}</span>
                 </div>
-                {draft.uncertain.length > 0 && <p className="ocr-warning">Please review: {draft.uncertain.map((field) => fieldLabels[field] ?? field).join(", ")}.</p>}
-                {ocrConfidence !== null && <p className="ocr-confidence">Local OCR confidence: {Math.round(ocrConfidence)}% · Screenshot stays on this device.</p>}
-                {possibleDuplicate && <p className="ocr-warning">Similar saved activity: {possibleDuplicate.type}, {possibleDuplicate.distance ?? "?"} km, {formatLocaleDate(possibleDuplicate.date)}. Duplicate import is blocked.</p>}
+                {draft.uncertain.length > 0 && <p className="ocr-warning">{tFormat("Review warnings: {warnings}", { warnings: draft.uncertain.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}</p>}
+                {ocrConfidence !== null && <p className="ocr-confidence">{tFormat("Local OCR confidence: {percent}% · Screenshot stays on this device.", { percent: Math.round(ocrConfidence) })}</p>}
+                {possibleDuplicate && <p className="ocr-warning">{tFormat("Similar saved activity: {type}, {distance} km, {date}. Duplicate import is blocked.", { type: tSafe(possibleDuplicate.type), distance: possibleDuplicate.distance === undefined ? "?" : formatLocaleNumber(possibleDuplicate.distance), date: formatLocaleDate(possibleDuplicate.date) })}</p>}
                 <div className="form-grid">
                   <label className="field-label">
                     {t("Activity")}
@@ -2003,7 +2003,7 @@ function ImportPage({
                     />
                   </label>
                   <label className="field-label">
-                    {effectiveStepSource === "measured" ? "Measured steps" : effectiveStepSource === "estimated" ? "Estimated steps" : "Steps"}
+                    {effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : "Steps"}
                     <input
                       type="number"
                       min="0"
@@ -2013,7 +2013,7 @@ function ImportPage({
                         if (effectiveStepSource === "estimated") setStepSource("manual");
                       }}
                     />
-                    {effectiveStepSource === "estimated" && <small>Estimated only; this does not add EXP. Method: {stepEstimate?.method === "cadence" ? "cadence × moving time" : stepEstimate?.method === "personalized" ? "your verified runs" : "distance ÷ estimated step length"}{stepEstimate?.stepLengthMeters ? ` · ${stepEstimate.stepLengthMeters} m per step` : ""}.</small>}
+                    {effectiveStepSource === "estimated" && <small>Estimated only; this does not add EXP. Method: {stepEstimate?.method === "cadence" ? t("cadence × moving time") : stepEstimate?.method === "personalized" ? t("your verified runs") : t("distance ÷ estimated step length")}{stepEstimate?.stepLengthMeters ? ` · ${stepEstimate.stepLengthMeters} m per step` : ""}.</small>}
                     {effectiveStepSource === "manual" && <small>{t("Entered or adjusted manually; running steps add no walking EXP.")}</small>}
                   </label>
                   <label className="field-label">
@@ -2027,7 +2027,7 @@ function ImportPage({
                   <label className="field-label">
                     {t("Screenshot app")}
                     <select value={draft.sourceApp} onChange={(e) => update("sourceApp", e.target.value)}>
-                      {["Unknown", "Garmin", "Strava", "Runna", "Apple Fitness / Health", "Other"].map((source) => <option key={source}>{source}</option>)}
+                      {["Unknown", "Garmin", "Strava", "Runna", t("Apple Fitness / Health"), "Other"].map((source) => <option key={source}>{source}</option>)}
                     </select>
                   </label>
                   <label className="field-label full-field">
@@ -2040,7 +2040,7 @@ function ImportPage({
                   </label>
                 </div>
                 <button className="primary-button confirm-import" type="submit" disabled={!userId}>
-                  <Check size={16} /> {userId ? "Confirm activity" : "Sign in to confirm activity"}
+                  <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
                 </button>
               </form>
             )}
@@ -2061,15 +2061,15 @@ function ImportPage({
             </p>
             {[
               {
-                name: "Apple Health",
+                name: t("Apple Health"),
                 mark: "♥",
-                sub: "iOS native bridge · planned",
+                sub: t("iOS native bridge · planned"),
               },
               { name: "Strava", mark: "⌁", sub: "Activity sync · planned" },
               {
-                name: "Garmin Connect",
+                name: t("Garmin Connect"),
                 mark: "◌",
-                sub: "Health API · planned",
+                sub: t("Health API · planned"),
               },
             ].map((provider) => (
               <div className="provider-row" key={provider.name}>
@@ -2145,11 +2145,11 @@ function SettingsPage({
       setAuthMessage(
         error
           ? error.message
-          : "Check your email for a secure link to create your account or sign in.",
+          : t("Check your email for a secure link to create your account or sign in."),
       );
     } catch (error) {
       setAuthMessage(
-        error instanceof Error ? error.message : "Could not send sign-in link.",
+        error instanceof Error ? error.message : t("Could not send sign-in link."),
       );
     } finally {
       setAuthBusy(false);
@@ -2167,14 +2167,14 @@ function SettingsPage({
       if (error) setAuthMessage(error.message);
     } catch (error) {
       setAuthMessage(
-        error instanceof Error ? error.message : "Could not start Google sign-in.",
+        error instanceof Error ? error.message : t("Could not start Google sign-in."),
       );
       setAuthBusy(false);
     }
   };
   const signOut = async () => {
     const { error } = (await supabase?.auth.signOut()) ?? {};
-    setAuthMessage(error ? error.message : "You have signed out.");
+    setAuthMessage(error ? error.message : t("You have signed out."));
   };
   const signedIn = Boolean(session);
   return (
@@ -2190,7 +2190,7 @@ function SettingsPage({
             disabled={appInstalled}
           >
             {appInstalled ? <Check size={17} /> : <Download size={17} />}
-            {appInstalled ? "App installed" : "Install app"}
+            {appInstalled ? t("App installed") : t("Install app")}
           </button>
         }
       />
@@ -2214,21 +2214,21 @@ function SettingsPage({
           <p>
             {configured
               ? signedIn
-                ? `Cloud profile for ${session?.user.email ?? "your account"}.`
-                : "Sign in securely to sync your profile and activity history."
-              : "Your progress is saved in this browser for now."}
+                ? `Cloud profile for ${session?.user.email ?? t("your account")}.`
+                : t("Sign in securely to sync your profile and activity history.")
+              : t("Your progress is saved in this browser for now.")}
           </p>
           <div className="setting-status">
             <span className={cloudState === "ready" ? "status-online" : ""} />
             {configured
               ? signedIn
                 ? cloudState === "loading"
-                  ? "Loading cloud data"
+                  ? t("Loading cloud data")
                   : cloudState === "error"
-                    ? "Cloud sync error"
-                    : "Cloud sync active"
-                : "Supabase ready"
-              : "Local demo mode"}
+                    ? t("Cloud sync error")
+                    : t("Cloud sync active")
+                : t("Supabase ready")
+              : t("Local demo mode")}
           </div>
           {configured ? (
             signedIn ? (
@@ -2261,7 +2261,7 @@ function SettingsPage({
                     aria-label={t("Email address")}
                   />
                   <button className="secondary-button" type="submit" disabled={authBusy}>
-                    {authBusy ? "Sending…" : "Email me a sign-in link"}
+                    {authBusy ? "Sending…" : t("Email me a sign-in link")}
                     <ArrowRight size={15} />
                   </button>
                   <small className="auth-helper">{t("New accounts are created when you use your email link.")}</small>
@@ -2301,10 +2301,10 @@ function SettingsPage({
           <h3>{t("Your data")}</h3>
           <p>
             {signedIn && cloudState === "ready"
-              ? "Your activities and avatar are saved to your account."
+              ? t("Your activities and avatar are saved to your account.")
               : signedIn
-                ? "Your cloud account is signed in, but sync needs attention."
-                : "Activity data is saved in this browser on this device."}
+                ? t("Your cloud account is signed in, but sync needs attention.")
+                : t("Activity data is saved in this browser on this device.")}
           </p>
           <div className="setting-status">
             <span
@@ -2314,11 +2314,11 @@ function SettingsPage({
             />
             {signedIn
               ? cloudState === "loading"
-                ? "Syncing with Supabase"
+                ? t("Syncing with Supabase")
                 : cloudState === "error"
-                  ? "Cloud sync needs attention"
-                  : "Backed up to your account"
-              : "Stored on this device"}
+                  ? t("Cloud sync needs attention")
+                  : t("Backed up to your account")
+              : t("Stored on this device")}
           </div>
           {!signedIn && (
             <button

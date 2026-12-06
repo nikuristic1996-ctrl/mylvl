@@ -77,3 +77,7 @@ Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweich
 - Abnahme umfasst Katalog-Parität, persistente Sprachwahl, localeabhängige Anzeige, Desktop-/Mobile-Smokes und den vollständigen CI-/Vercel-Preview-Lauf.
 - Nachgelagert: lokalisieren der PEKI Evidence-Komponente aus PR #37, sobald diese separat integriert ist.
 - Phase 6.11 bleibt das spätere vollständige UI/UX-Redesign.
+
+## App-wide i18n follow-up
+
+PR #39 final QA is scoped to the existing app surfaces and remains separate from PR #37. The scientific PEKI Evidence component in PR #37 must be localized after that component is integrated; do not treat it as covered by PR #39. No production data, migrations, Garmin settings, EXP or training plans are changed by this work.
