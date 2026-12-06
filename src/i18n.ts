@@ -682,6 +682,7 @@ export function localizePekiWorkoutText(text: string, locale: PekiLocale) {
 
 const extraAuditDeCH = {
   "rank": "rang",
+  "TOTAL EXP": "Gesamt-EXP",
   "{current} / {needed} EXP to next season level": "{current} / {needed} EXP bis zum nächsten Saisonlevel",
   "{rank} rank": "Rang {rank}",
   "{exp} EXP to {rank}": "{exp} EXP bis Rang {rank}",
@@ -994,6 +995,7 @@ const extraAuditDeCH = {
 } as const;
 const extraAuditEn: Record<keyof typeof extraAuditDeCH, string> = {
   "rank": "rank",
+  "TOTAL EXP": "TOTAL EXP",
   "{current} / {needed} EXP to next season level": "{current} / {needed} EXP to next season level",
   "{rank} rank": "{rank} rank",
   "{exp} EXP to {rank}": "{exp} EXP to {rank}",
