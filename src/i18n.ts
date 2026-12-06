@@ -1307,16 +1307,10 @@ const extraAuditEn: Record<keyof typeof extraAuditDeCH, string> = {
   "Scheduled sync is off.": "Scheduled sync is off.",
 } as const;
 
-// These additional labels intentionally override a few legacy catalog entries.
-// Widen their object type at spread time so TypeScript does not reject those
-// deliberate overrides as duplicate-property diagnostics. Key/placeholder parity
-// remains checked by the i18n regression tests.
-const auditEnglishOverrides: Record<string, string> = extraAuditEn;
-
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH } as const;
 export type TranslationKey = keyof typeof deCH;
 export type AppLocale = "de-CH" | "en";
-export const en: Record<TranslationKey, string> = {
+const enBase = {
   "Overview": "Overview",
   "Avatar": "Avatar",
   "Activities": "Activities",
@@ -1889,8 +1883,8 @@ export const en: Record<TranslationKey, string> = {
   "seasonal EXP": "seasonal EXP",
   "Link to {label}": "Link to {label}",
   "Possible matches are unavailable for review; left unlinked.": "Possible matches are unavailable for review; left unlinked.",
-  ...auditEnglishOverrides,
 };
+export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn);
 export const catalogs = { "de-CH": deCH, en } as const;
 
 export function localizeOcrMessage(message: string): string {
