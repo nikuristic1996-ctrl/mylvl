@@ -4,7 +4,7 @@ import type { Activity } from "./domain";
 import { supabase } from "./supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
-import { pekiCopy as copy, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
+import { t, pekiCopy as copy, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 
 type Saved = SavedPekiState;
