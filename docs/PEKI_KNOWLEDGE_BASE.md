@@ -27,7 +27,7 @@ Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen u
 | Frandsen et al. 2025, high-risk sessions | 10.1136/bjsports-2024-109380 | 40623829 | Cohort of 5,205 runners/588,071 sessions; single-session spikes associated with overuse injury, weekly ratios differed; observational, not causation. |
 | Wang et al. 2023, taper | 10.1371/journal.pone.0282838 | 37163550 | Systematic review/meta-analysis; context-dependent protocols, no guaranteed individual optimum. |
 | Thomas, Erdman & Burke 2016, nutrition position stand | 10.1016/j.jand.2015.12.006 | 26920240 | AND/DC/ACSM position stand for athletes; general evidence guidance, not personalized medical nutrition advice. |
-| Bennett et al. WMS 2019 update (published 2020), hyponatremia | 10.1016/j.wem.2019.11.003 | 32044213 | Practice guideline for EAH; clinical context, not rigid personalized drinking advice. |
+| Bennett et al. WMS 2019 update guideline (published 2020), hyponatremia | 10.1016/j.wem.2019.11.003 | 32044213 | Practice guideline for EAH; clinical context, not rigid personalized drinking advice. |
 | Walsh et al. 2020/2021 consensus, athlete sleep | 10.1136/bjsports-2020-102025 | 33144349 | Narrative review and expert consensus; sleep needs vary and app data cannot diagnose. |
 | Vickers & Vertosick 2016, recreational race times | 10.1186/s13102-016-0052-y | 27570626 | Observational Internet survey of 2,303 recreational runners; race equation error in this sample; self-selection and prediction limits. |
 | Keogh et al. 2019, marathon prediction equations | 10.1123/ijspp.2019-0360 | 31575820 | Systematic review, 36 studies/114 equations; heterogeneity and no single best equation. |
@@ -44,7 +44,7 @@ Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen u
 - Die WMS-Hyponatriämie-Leitlinie ist PMID 32044213; 33587580 ist ein Kommentar, nicht die Leitlinie.
 - Quellen-Duplikate zu Doherty (31704026), Frandsen (40623829), taper (37163550), HRV-Schwellen (37462761) und den alten Vickers/Keogh-Zuordnungen wurden bereinigt. Fehlattributierte Referenzen zu Fredette/Damsted wurden getrennt.
 - Neu hinzugefügt: Laktatschwellen-Review Faude et al. 2009, PMID 19453206, und korrekte HRV-guided-Interventions-Review Manresa-Rocamora et al. 2021, PMID 34639599.
-- Metadaten-Korrekturen: Campos-Review ist 2022 (online 2021); Ernährungspapier führt Thomas/Erdman/Burke; WMS-Update 2019 wurde 2020 publiziert; Fußball- und POL/PYR-Titel wurden auf Originalangaben korrigiert.
+- Metadaten-Korrekturen: Campos-Review ist 2022 (online 2021); Ernährungspapier führt Thomas/Erdman/Burke und den vollständigen Positionspapier-Titel; die WMS-Quelle ist als Praxisleitlinie klassifiziert (Update 2019, publiziert 2020); Fußball- und POL/PYR-Titel wurden auf Originalangaben korrigiert.
 - Stabile Code-IDs bleiben, wo möglich, auch wenn ein alter ID-Suffix ein vorheriges Jahr/Schreibweise enthielt; Titel, DOI, PMID und Jahr sind maßgeblich und korrigiert.
 
 ## Geprüfte Claims und Grenzen
