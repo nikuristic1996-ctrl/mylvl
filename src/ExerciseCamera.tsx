@@ -12,7 +12,7 @@ const EXERCISES: { kind: ExerciseKind; label: string }[] = [
   { kind: "pushups", label: "Push-ups" },
   { kind: "squats", label: "Squats" },
   { kind: "situps", label: "Sit-ups" },
-  { kind: "plank", label: t("Plank") },
+  { kind: "plank", label: "Plank" },
 ];
 const MIN_VISIBILITY = 0.55;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -24,7 +24,7 @@ export function cameraErrorMessage(error: unknown) {
   if (name === "NotFoundError" || name === "OverconstrainedError") return t("No compatible camera was found on this device.");
   if (name === "NotReadableError") return t("The camera is busy in another app. Close that app and retry.");
   if (!navigator.mediaDevices?.getUserMedia) return t("This browser does not support camera access. Update Chrome and open MYLVL over HTTPS.");
-  return error instanceof Error ? error.message : t("The camera could not be started. Please retry.");
+  return t("The camera could not be started. Please retry.");
 }
 
 function hasVisibleBody(landmarks: PoseLandmark[] | null, kind: ExerciseKind, perspective: CameraPerspective) {
@@ -314,15 +314,15 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
     exerciseValidation: { detectedAmount, userEstimate: Number(reported), confidence: currentConfidence, minimumConfidence: 0.60, maximumDeviationPercent: 10 } }).xp : 0;
 
   return <div className="modal-scrim camera-scrim" role="presentation"><section className="activity-modal exercise-camera" role="dialog" aria-modal="true" aria-labelledby="camera-title">
-    <header className="modal-head"><div><div className="eyebrow">{t("ON-DEVICE EXERCISE RECOGNITION")}</div><h2 id="camera-title">{t("Camera workout")}</h2></div><button className="icon-button" onClick={() => { cleanup(); onClose(); }} aria-label="Close"><X size={18}/></button></header>
-    <p>Choose a standard bodyweight movement. The app analyzes the live camera feed on this device; it does not record or upload a video.</p>
+    <header className="modal-head"><div><div className="eyebrow">{t("ON-DEVICE EXERCISE RECOGNITION")}</div><h2 id="camera-title">{t("Camera workout")}</h2></div><button className="icon-button" onClick={() => { cleanup(); onClose(); }} aria-label={t("Close")}><X size={18}/></button></header>
+    <p>{t("Choose a standard bodyweight movement. The app analyzes the live camera feed on this device; it does not record or upload a video.")}</p>
     <div className="camera-exercise-tabs">{EXERCISES.map((item) => <button key={item.kind} className={exercise === item.kind ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => { setExercise(item.kind); if (item.kind === "plank" || item.kind === "situps") setPerspective("side"); setStage("setup"); setAnalysis(null); setPlankAnalysis(null); setComparison(null); }}>{item.label}</button>)}</div>
-    <div className="camera-perspectives" role="group" aria-label=t("Camera angle")>
+    <div className="camera-perspectives" role="group" aria-label={t("Camera angle")}>
       <button className={perspective === "front" ? "active" : ""} disabled={exercise === "plank" || exercise === "situps" || stage === "recording" || stage === "countdown"} onClick={() => setPerspective("front")}>{t("Front view · recommended")}</button>
       <button className={perspective === "side" ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => setPerspective("side")}>{t("Side view · alternative")}</button>
     </div>
     <div className="camera-preview-wrap">
-      <video ref={videoRef} className={facing === "user" ? "camera-preview mirrored" : "camera-preview"} playsInline muted aria-label="Live camera preview" />
+      <video ref={videoRef} className={facing === "user" ? "camera-preview mirrored" : "camera-preview"} playsInline muted aria-label={t("Live camera preview")} />
       {!cameraLive && <div className="camera-placeholder"><Camera size={26}/><span>{t("Camera preview will appear here.")}</span></div>}
       {stage === "setup" && <div className={`camera-guide-overlay ${perspective}`} aria-hidden="true">
         <div className="camera-guide-frame"><svg viewBox="0 0 240 120" focusable="false"><path className="guide-silhouette" d="M120 8c-10 0-17 8-17 18 0 8 4 14 11 17v5c-13 1-25 4-32 10-5 4-10 11-15 20L49 96c-3 5 0 10 5 10 3 0 5-2 7-5l19-22 15-16-6 24-7 23h76l-7-23-6-24 15 16 19 22c2 3 4 5 7 5 5 0 8-5 5-10l-18-18c-5-9-10-16-15-20-7-6-19-9-32-10v-5c7-3 11-9 11-17 0-10-7-18-17-18z"/><path className="guide-center" d="M120 49v58M87 58l33 9 33-9"/></svg></div>
