@@ -36,3 +36,15 @@
 - PR #31: älterer PROJECT_STATUS-only Draft; Inhalte durch aktuellen Status/Masterplan ersetzen, nicht mergen.
 
 Keine PRs wurden geschlossen oder gemergt. Keine neuen Produktfunktionen wurden implementiert.
+
+
+## Separater Zweisprachigkeits-PR (in Arbeit)
+
+- Eigenständiger Branch `codex/app-i18n-de-en` auf Basis von main `6e4e9cfb87d4eff81acd44461e87c6d1e1339879`; keine Änderungen an PR #37.
+- Zentrale typisierte Sprachkataloge für Deutsch (Schweiz) und Englisch, Gerätespeicherung unter `mylvl.locale`, Standard de-CH ohne Browser-Spracherkennung und Umschaltung ohne Reload.
+- Localeformatierung betrifft nur Anzeige; ISO-Werte, fachliche IDs, EXP und Zeitzone Europe/Zurich bleiben unverändert.
+- CI/Preview-Abnahme ist noch ausstehend. PEKI Evidence-Komponente aus dem offenen PR #37 wird separat nach dessen Integration lokalisiert.
+
+## App-wide i18n final QA (PR #39)
+
+The de-CH/en implementation is being audited for remaining visible strings, dynamic activity/status labels, locale-aware dates and mobile layouts on the existing PR #39 branch. This is draft-only until the PR checks and Preview pass; no production deployment or data changes are part of this work. PR #37 remains separate and draft. Its scientific PEKI Evidence component still requires a later localization pass after integration.

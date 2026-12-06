@@ -115,6 +115,7 @@ const browser = await chromium.launch({ headless: true });
 const errors = [];
 try {
   const desktop = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+  await desktop.addInitScript(() => { if (!localStorage.getItem("mylvl.locale")) localStorage.setItem("mylvl.locale", "en"); });
   const nonStatusActions = [];
   const page = await desktop.newPage();
   page.setDefaultTimeout(15000);
@@ -164,6 +165,20 @@ try {
     if (!key.includes("auth-token")) return false;
     try { return Boolean(JSON.parse(value)?.access_token); } catch { return false; }
   }), { timeout: 15000 });
+  await page.goto(`${appUrl}/settings`);
+  const desktopLanguage = page.locator("#mylvl-language");
+  await desktopLanguage.waitFor({ timeout: 15000 });
+  const appTimeOrigin = await page.evaluate(() => performance.timeOrigin);
+  assert.equal(await desktopLanguage.inputValue(), "en", "Smoke selectors start in English explicitly.");
+  await desktopLanguage.selectOption("de-CH");
+  await page.waitForFunction(() => document.documentElement.lang === "de-CH");
+  assert.match(await page.locator("body").innerText(), /Sprache/);
+  assert.equal(await page.evaluate(() => performance.timeOrigin), appTimeOrigin, "Language switches must not reload the page.");
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.lang === "de-CH");
+  assert.equal(await page.locator("#mylvl-language").inputValue(), "de-CH", "Saved language must survive reload.");
+  await page.locator("#mylvl-language").selectOption("en");
+  await page.waitForFunction(() => document.documentElement.lang === "en");
   const statusResponsePromise = page.waitForResponse((response) => {
     if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "status"; } catch { return false; }
@@ -174,6 +189,9 @@ try {
   const card = page.locator(".garmin-card");
   await card.waitFor({ timeout: 15000 });
   await card.getByText("Setup required", { exact: true }).waitFor();
+  await card.getByText("Disabled", { exact: true }).first().waitFor();
+  await card.getByText("No", { exact: true }).first().waitFor();
+  await page.getByText("Install app", { exact: true }).waitFor();
   await card.getByText("2", { exact: true }).waitFor();
   assert.equal(serverStatus?.automaticExpAwardsEnabled, false, "Automatic EXP awards must remain disabled when their dedicated server flag is absent.");
   assert.equal(serverStatus?.automaticExpAwardsActivationPending, false, "An absent automatic-award flag must not create or announce activation.");
@@ -409,12 +427,94 @@ try {
     await route.continue({ url: edgeUrl });
   });
   await mobilePage.goto(`${appUrl}/settings`);
+  const mobileLanguage = mobilePage.locator("#mylvl-language");
+  await mobileLanguage.waitFor({ timeout: 15000 });
+  await mobileLanguage.selectOption("de-CH");
+  await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
+  const germanSettingsLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, clippedButtons: [...document.querySelectorAll("button")].filter((button) => button.offsetParent && button.scrollWidth > button.clientWidth + 8).map((button) => (button.innerText || button.getAttribute("aria-label") || "").slice(0, 80)) }));
+  assert.ok(germanSettingsLayout.content <= germanSettingsLayout.viewport + 2, `German mobile settings overflow: ${JSON.stringify(germanSettingsLayout)}`);
+  assert.deepEqual(germanSettingsLayout.clippedButtons, [], `German mobile buttons must not clip: ${JSON.stringify(germanSettingsLayout)}`);
   const mobileCard = mobilePage.locator(".garmin-card");
   await mobileCard.waitFor({ timeout: 15000 });
-  await mobileCard.getByText("Setup required", { exact: true }).waitFor();
+  await mobileCard.getByText(/Setup required|Einrichtung erforderlich/i).waitFor();
+  await mobileCard.getByText("Deaktiviert", { exact: true }).first().waitFor();
+  await mobileCard.getByText("Nein", { exact: true }).first().waitFor();
+  await mobilePage.getByText("App installieren", { exact: true }).waitFor();
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
   await mobilePage.goto(`${appUrl}/activities`);
+  await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
+  await mobilePage.waitForFunction(() => {
+    const alert = document.querySelector('[role="alert"]');
+    const loading = document.querySelector('[role="status"]');
+    const rows = document.querySelectorAll(".activity-row");
+    return Boolean(alert) || (!loading && rows.length > 0);
+  }, { timeout: 15000 });
+  const mobileActivityDiagnostics = await mobilePage.evaluate(() => ({
+    alert: document.querySelector('[role="alert"]')?.textContent?.trim() ?? null,
+    loading: document.querySelector('[role="status"]')?.textContent?.trim() ?? null,
+    rowCount: document.querySelectorAll(".activity-row").length,
+    visibleOrigins: [...document.querySelectorAll(".activity-origin-badge")].filter((badge) => badge.getClientRects().length > 0).map((badge) => badge.textContent?.trim()).filter(Boolean),
+  }));
+  const mobileGarminBadge = mobilePage.locator(".activity-origin-badge.origin-garmin").filter({ hasText: /^Garmin$/ }).first();
+  if (!(await mobileGarminBadge.isVisible().catch(() => false))) {
+    throw new Error(`Mobile Activities diagnostic: ${JSON.stringify(mobileActivityDiagnostics)}`);
+  }
+  await mobilePage.getByText("Historie · keine EXP", { exact: true }).waitFor();
+  const germanActivityLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  assert.ok(germanActivityLayout.content <= germanActivityLayout.viewport + 2, `German mobile activity navigation overflow: ${JSON.stringify(germanActivityLayout)}`);
+  await mobilePage.goto(`${appUrl}/progress`);
+  const germanSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");
+  await germanSeasonHeading.waitFor({ state: "visible" });
+  assert.equal((await germanSeasonHeading.textContent())?.trim(), "AKTUELLE SAISON");
+  await mobilePage.goto(`${appUrl}/import`);
+  await mobilePage.getByText("Dein Einsatz wurde importiert.", { exact: true }).waitFor();
+  assert.match(await mobilePage.locator('input[type="file"]').getAttribute("accept"), /image\/png/);
+  const germanImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  assert.ok(germanImportLayout.content <= germanImportLayout.viewport + 2, `German mobile import overflow: ${JSON.stringify(germanImportLayout)}`);
+  await mobilePage.goto(`${appUrl}/peki`);
+  await mobilePage.getByText("Ein Plan für deinen Alltag.", { exact: true }).waitFor();
+  const germanPekiLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, clippedButtons: [...document.querySelectorAll("button")].filter((button) => button.offsetParent && button.scrollWidth > button.clientWidth + 8).map((button) => (button.innerText || button.getAttribute("aria-label") || "").slice(0, 80)) }));
+  assert.ok(germanPekiLayout.content <= germanPekiLayout.viewport + 2, `German mobile PEKI overflow: ${JSON.stringify(germanPekiLayout)}`);
+  assert.deepEqual(germanPekiLayout.clippedButtons, [], `German PEKI buttons must not clip: ${JSON.stringify(germanPekiLayout)}`);
+  await mobilePage.goto(`${appUrl}/settings`);
+  await mobileLanguage.selectOption("en");
+  await mobilePage.waitForFunction(() => document.documentElement.lang === "en");
+  await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
+  await mobilePage.goto(`${appUrl}/progress`);
+  const englishSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");
+  await englishSeasonHeading.waitFor({ state: "visible" });
+  assert.equal((await englishSeasonHeading.textContent())?.trim(), "CURRENT SEASON");
+  await mobilePage.goto(`${appUrl}/import`);
+  await mobilePage.getByText("Your effort, imported.", { exact: true }).waitFor();
+  const englishImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+  assert.ok(englishImportLayout.content <= englishImportLayout.viewport + 2, `English mobile import overflow: ${JSON.stringify(englishImportLayout)}`);
+  await mobilePage.goto(`${appUrl}/peki`);
+  await mobilePage.getByText("A plan that fits your real life.", { exact: true }).waitFor();
+  const englishPekiLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, clippedButtons: [...document.querySelectorAll("button")].filter((button) => button.offsetParent && button.scrollWidth > button.clientWidth + 8).map((button) => (button.innerText || button.getAttribute("aria-label") || "").slice(0, 80)) }));
+  assert.ok(englishPekiLayout.content <= englishPekiLayout.viewport + 2, `English mobile PEKI overflow: ${JSON.stringify(englishPekiLayout)}`);
+  assert.deepEqual(englishPekiLayout.clippedButtons, [], `English PEKI buttons must not clip: ${JSON.stringify(englishPekiLayout)}`);
+  await mobilePage.goto(`${appUrl}/`);
+  await mobilePage.getByRole("button", { name: "Log activity" }).first().click();
+  const englishActivityForm = mobilePage.locator("form.activity-modal");
+  await englishActivityForm.waitFor({ timeout: 10000 });
+  const englishFormLayout = await englishActivityForm.evaluate((form) => ({ width: form.getBoundingClientRect().width, viewport: document.documentElement.clientWidth, overflow: form.scrollWidth > form.clientWidth + 8 }));
+  assert.ok(englishFormLayout.width <= englishFormLayout.viewport + 2 && !englishFormLayout.overflow, `English mobile activity form must fit: ${JSON.stringify(englishFormLayout)}`);
+  await englishActivityForm.locator("button.icon-button").click();
+  await mobilePage.goto(`${appUrl}/settings`);
+  await mobileLanguage.selectOption("de-CH");
+  await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
+  await mobilePage.goto(`${appUrl}/`);
+  await mobilePage.getByRole("button", { name: "Aktivität erfassen" }).first().click();
+  const germanActivityForm = mobilePage.locator("form.activity-modal");
+  await germanActivityForm.waitFor({ timeout: 10000 });
+  const germanFormLayout = await germanActivityForm.evaluate((form) => ({ width: form.getBoundingClientRect().width, viewport: document.documentElement.clientWidth, overflow: form.scrollWidth > form.clientWidth + 8 }));
+  assert.ok(germanFormLayout.width <= germanFormLayout.viewport + 2 && !germanFormLayout.overflow, `German mobile activity form must fit: ${JSON.stringify(germanFormLayout)}`);
+  await germanActivityForm.locator("button.icon-button").click();
+  await mobilePage.goto(`${appUrl}/settings`);
+  await mobileLanguage.selectOption("en");
+  await mobilePage.waitForFunction(() => document.documentElement.lang === "en");
+  await mobilePage.goto(`${appUrl}/activities`);
   const dimensions = await mobilePage.evaluate(() => {
     const viewport = document.documentElement.clientWidth;
     const offenders = [...document.querySelectorAll("body *")].map((element) => {

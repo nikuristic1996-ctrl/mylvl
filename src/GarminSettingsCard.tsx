@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
 import { supabase } from "./supabase";
+import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber } from "./i18n";
 import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
 
 type GarminStatus = {
@@ -44,20 +45,20 @@ function rangeStart(days: number) {
 }
 function garminErrorLabel(code: string) {
   const labels: Record<string, string> = {
-    garmin_auth_failed: "Garmin rejected the Personal API key or bearer token.",
-    garmin_rate_limited: "Garmin rate limit reached; wait before retrying.",
-    garmin_response_shape: "Garmin returned a response MYLVL cannot safely parse.",
-    garmin_result_limit: "The selected period exceeds the 1,000 activity import limit.",
-    garmin_token_unavailable: "The Garmin token endpoint failed.",
-    garmin_activity_unavailable: "Garmin Activity Search failed.",
-    garmin_network_error: "A network error interrupted the Garmin request.",
-    garmin_timeout: "The Garmin request timed out.",
-    garmin_storage_error: "Supabase could not read, save, or finalize Garmin sync state.",
-    garmin_processing_error: "The Garmin response could not be processed safely.",
-    garmin_unavailable: "Garmin could not be reached.",
-    configuration_missing: "Garmin server configuration is incomplete.",
+    garmin_auth_failed: t("Garmin rejected the Personal API key or bearer token."),
+    garmin_rate_limited: t("Garmin rate limit reached; wait before retrying."),
+    garmin_response_shape: t("Garmin returned a response MYLVL cannot safely parse."),
+    garmin_result_limit: t("The selected period exceeds the 1,000 activity import limit."),
+    garmin_token_unavailable: t("The Garmin token endpoint failed."),
+    garmin_activity_unavailable: t("Garmin Activity Search failed."),
+    garmin_network_error: t("A network error interrupted the Garmin request."),
+    garmin_timeout: t("The Garmin request timed out."),
+    garmin_storage_error: t("Supabase could not read, save, or finalize Garmin sync state."),
+    garmin_processing_error: t("The Garmin response could not be processed safely."),
+    garmin_unavailable: t("Garmin could not be reached."),
+    configuration_missing: t("Garmin server configuration is incomplete."),
   };
-  return labels[code] ?? "Garmin sync failed.";
+  return labels[code] ?? t("Garmin sync failed.");
 }
 async function safeSyncError(data: any, invokeError: any): Promise<string> {
   let safeBody = data;
@@ -75,8 +76,8 @@ async function safeSyncError(data: any, invokeError: any): Promise<string> {
     return garminErrorLabel(code) + " (" + code + (stage ? " · " + stage : "") + (status ? " · HTTP " + status : "") + ").";
   }
   const status = typeof response?.status === "number" ? response.status : null;
-  if (status !== null) return "Garmin sync returned HTTP " + status + ". Check the sanitized server diagnostic code.";
-  return "The Garmin sync service is not available. Server setup or migration may still be pending.";
+  tFormat("Garmin sync returned HTTP {status}. Check the sanitized server diagnostic code.", { status })
+  return t("The Garmin sync service is not available. Server setup or migration may still be pending.");
 }
 function formatSeconds(value: number | null) {
   if (value === null || !Number.isFinite(value) || value <= 0) return "—";
@@ -87,8 +88,8 @@ function formatSeconds(value: number | null) {
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 function niceDate(value: string | null) {
-  if (!value) return "Never";
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  if (!value) return t("Never");
+  return formatLocaleDate(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function GarminSettingsCard({ session, onDataChanged }: { session: Session | null; onDataChanged?: () => void }) {
@@ -136,17 +137,17 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
       if (!stillCurrent()) return;
       if (invokeError) {
         setStatus(null); setStatusCheckedAt(null); setActivities([]);
-        setError("Garmin status is not available yet. The server setup or migration may still be pending.");
+        setError(t("Garmin status is not available yet. The server setup or migration may still be pending."));
         return;
       }
       if (!data || typeof data !== "object" || data.error) {
         setStatus(null); setStatusCheckedAt(null); setActivities([]);
-        setError(typeof data?.error === "string" ? data.error : "Garmin status response is invalid.");
+        setError(typeof data?.error === "string" ? data.error : t("Garmin status response is invalid."));
         return;
       }
       if (!isGarminExpSafetyStatus(data)) {
         setStatus(null); setStatusCheckedAt(null); setActivities([]);
-        setError("Garmin safety status is incomplete or invalid. Sync is blocked.");
+        setError(t("Garmin safety status is incomplete or invalid. Sync is blocked."));
         return;
       }
       const loadedStatus = data as GarminStatus;
@@ -158,7 +159,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         .eq("user_id", userId).order("started_at", { ascending: false }).limit(10);
       if (!stillCurrent()) return;
       if (rowError) {
-        setError("Could not load your private Garmin import history.");
+        setError(t("Could not load your private Garmin import history."));
         return;
       }
       const imported = (rows ?? []) as ImportedActivity[];
@@ -169,7 +170,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
           .select("id,activity_type,activity_date,distance_km").in("id", ids);
         if (!stillCurrent()) return;
         if (candidateError) {
-          setError("Could not load possible duplicate details.");
+          setError(t("Could not load possible duplicate details."));
           return;
         }
         setCandidateActivities(Object.fromEntries(((matches ?? []) as ActivityCandidate[]).map((item) => [item.id, item])));
@@ -180,7 +181,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         setStatus(null);
         setStatusCheckedAt(null);
         setActivities([]);
-        setError("Garmin status refresh failed.");
+        setError(t("Garmin status refresh failed."));
       }
       return;
     } finally {
@@ -200,29 +201,29 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
   });
   const syncExpMode = getGarminSyncExpMode(status);
   const syncExpMessage = syncSafetyBlock
-    ? "EXP effect unavailable until a fresh, valid server status is loaded."
+    ? t("EXP effect unavailable until a fresh, valid server status is loaded.")
     : syncExpMode === "automatic_awards_active"
-      ? "Automatic EXP is active. This manual sync can create MYLVL activities and award EXP for eligible activities at or after the activation boundary; registration time, duplicate checks and daily limits still apply."
+      ? t("Automatic EXP is active. This manual sync can create MYLVL activities and award EXP for eligible activities at or after the activation boundary; registration time, duplicate checks and daily limits still apply.")
       : syncExpMode === "automatic_activation_pending"
-        ? "Automatic EXP is awaiting its first manual sync. That sync sets the server activation boundary; only eligible activities at or after the boundary can receive EXP."
+        ? t("Automatic EXP is awaiting its first manual sync. That sync sets the server activation boundary; only eligible activities at or after the boundary can receive EXP.")
         : syncExpMode === "manual_historical_awards"
-          ? "This sync imports history without EXP. A separate preview and explicit confirmation are required for manual historical awards."
-          : "This sync imports Garmin history only and awards no EXP.";
+          ? t("This sync imports history without EXP. A separate preview and explicit confirmation are required for manual historical awards.")
+          : t("This sync imports Garmin history only and awards no EXP.");
 
   const linkMatch = async (item: ImportedActivity, activityId: string) => {
     if (!supabase) return;
     const candidate = candidateActivities[activityId];
-    const description = candidate ? candidate.activity_type + " on " + candidate.activity_date + (candidate.distance_km == null ? "" : " · " + candidate.distance_km + " km") : "the selected existing activity";
-    if (!window.confirm("Link this Garmin summary to " + description + "? This does not create an activity or award EXP.")) return;
+    const description = candidate ? tSafe(candidate.activity_type) + " " + t("on") + " " + formatLocaleDate(candidate.activity_date) + (candidate.distance_km == null ? "" : " · " + formatLocaleNumber(candidate.distance_km) + " km") : t("the selected existing activity");
+    if (!window.confirm(tFormat("Link this Garmin summary to {activity}? This does not create an activity or award EXP.", { activity: description }))) return;
     setBusy(true); setError(""); setMessage("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
         body: { action: "link", providerActivityId: item.provider_activity_id, activityId },
       });
-      if (invokeError || data?.error) throw new Error(data?.error ?? "Could not link the activity.");
-      setMessage("Linked to the existing MYLVL activity. No activity or EXP was changed.");
+      if (invokeError || data?.error) throw new Error(data?.error ?? t("Could not link the activity."));
+      setMessage(t("Linked to the existing MYLVL activity. No activity or EXP was changed."));
       await refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not link the activity."); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("Could not link the activity.")); }
     finally { setBusy(false); }
   };
 
@@ -231,44 +232,41 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
     setBusy(true); setError(""); setMessage(""); setAwardPreview(null);
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "preview_awards" } });
-      if (invokeError || data?.error) throw new Error(data?.error ?? "Could not create the award preview.");
+      if (invokeError || data?.error) throw new Error(data?.error ?? t("Could not create the award preview."));
       setAwardPreview(data as AwardPreview);
-      setMessage("Read-only preview created. No activities or EXP were changed.");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not create the award preview."); }
+      setMessage(t("Read-only preview created. No activities or EXP were changed."));
+    } catch (e) { setError(e instanceof Error ? e.message : t("Could not create the award preview.")); }
     finally { setBusy(false); }
   };
 
   const awardPreviewedActivities = async () => {
     if (!supabase || !session || !status?.expAwardsEnabled || !awardPreview) return;
-    const confirmed = window.confirm(
-      "Create MYLVL activities and award the current server-calculated EXP for " +
-      awardPreview.summary.eligibleCount + " eligible Garmin activities? The server will re-check registration time, duplicate matches and daily limits. This action cannot be undone."
-    );
+    const confirmed = window.confirm(tFormat("Create MYLVL activities and award the current server-calculated EXP for {count} eligible Garmin activities? The server will re-check registration time, duplicate matches and daily limits. This action cannot be undone.", { count: formatLocaleNumber(awardPreview.summary.eligibleCount) }));
     if (!confirmed) return;
     setBusy(true); setError(""); setMessage("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", {
         body: { action: "award_pending", confirmAward: true },
       });
-      if (invokeError || data?.error) throw new Error(data?.error ?? "The Garmin award action failed.");
-      setMessage("Processed " + data.processed + " stored Garmin summaries. New EXP awarded: " + data.expAwarded + ".");
+      if (invokeError || data?.error) throw new Error(data?.error ?? t("The Garmin award action failed."));
+      setMessage(tFormat("Processed {count} stored Garmin summaries. New EXP awarded: {xp}.", { count: formatLocaleNumber(data.processed), xp: formatLocaleNumber(data.expAwarded) }));
       setAwardPreview(null);
       onDataChanged?.();
       await refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "The Garmin award action failed."); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("The Garmin award action failed.")); }
     finally { setBusy(false); }
   };
 
   const clearImportedData = async () => {
     if (!supabase || status?.configured) return;
-    if (!window.confirm("Delete all imported Garmin summaries? This never deletes MYLVL activities or EXP. First revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets.")) return;
+    if (!window.confirm(t("Delete all imported Garmin summaries? This never deletes MYLVL activities or EXP. First revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets."))) return;
     setBusy(true); setError(""); setMessage("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("garmin-personal", { body: { action: "clear" } });
-      if (invokeError || data?.error) throw new Error(data?.error ?? "Garmin data could not be cleared.");
-      setMessage("Deleted " + data.deletedSummaries + " private Garmin summaries. MYLVL activities and EXP were unchanged.");
+      if (invokeError || data?.error) throw new Error(data?.error ?? t("Garmin data could not be cleared."));
+      setMessage(tFormat("Deleted {count} private Garmin summaries. MYLVL activities and EXP were unchanged.", { count: formatLocaleNumber(data.deletedSummaries) }));
       await refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "Garmin data could not be cleared."); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("Garmin data could not be cleared.")); }
     finally { setBusy(false); }
   };
 
@@ -278,7 +276,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
     let statusCheckInFlight = false;
     try {
       if (!session || !supabase) {
-        setError("Sign in to the MYLVL account authorized for Garmin.");
+        setError(t("Sign in to the MYLVL account authorized for Garmin."));
         return;
       }
       const cachedSafetyBlock = getGarminSyncBlockReason({
@@ -286,7 +284,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
       if (cachedSafetyBlock || !status?.configured) {
-        setError("Garmin sync is blocked: " + (cachedSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+        setError(tFormat("Garmin sync is blocked: {reason}.", { reason: tSafe(cachedSafetyBlock ?? "server Garmin configuration is unavailable") }));
         return;
       }
 
@@ -303,7 +301,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         || !isGarminExpSafetyStatus(latestData)) {
         setStatus(null);
         setStatusCheckedAt(null);
-        throw new Error("Fresh Garmin EXP status could not be verified. Sync is blocked.");
+        throw new Error(t("Fresh Garmin EXP status could not be verified. Sync is blocked."));
       }
       const latestStatus = latestData as GarminStatus;
       const checkedAt = Date.now();
@@ -317,15 +315,15 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
       if (liveSafetyBlock || !latestStatus.configured) {
-        throw new Error("Garmin sync is blocked: " + (liveSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+        throw new Error(tFormat("Garmin sync is blocked: {reason}.", { reason: tSafe(liveSafetyBlock ?? "server Garmin configuration is unavailable") }));
       }
 
       const mode = getGarminSyncExpMode(latestStatus);
-      if (!mode) throw new Error("Garmin sync is blocked: server EXP status is invalid.");
+      if (!mode) throw new Error(t("Garmin sync is blocked: server EXP status is invalid."));
       const confirmation = mode === "automatic_activation_pending"
-        ? "Automatic EXP is configured but not active yet. This sync will set the permanent activation boundary, even if the Garmin request later fails. The server may create MYLVL activities and award EXP only for eligible activities at or after that boundary; older activities remain history-only. Continue?"
+        ? t("Automatic EXP is configured but not active yet. This sync will set the permanent activation boundary, even if the Garmin request later fails. The server may create MYLVL activities and award EXP only for eligible activities at or after that boundary; older activities remain history-only. Continue?")
         : mode === "automatic_awards_active"
-          ? "Automatic EXP is active from " + niceDate(latestStatus.automaticExpAwardsActivatedAt) + ". This sync may create MYLVL activities and award EXP for eligible activities at or after that boundary. Registration time, duplicate detection and daily limits are checked again on the server. Continue?"
+          ? tFormat("Automatic EXP is active from {date}. This sync may create MYLVL activities and award EXP for eligible activities at or after that boundary. Registration time, duplicate detection and daily limits are checked again on the server. Continue?", { date: niceDate(latestStatus.automaticExpAwardsActivatedAt) })
           : null;
       if (confirmation && !window.confirm(confirmation)) return;
 
@@ -334,7 +332,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
       if (finalSafetyBlock || !latestStatus.configured) {
-        throw new Error("Garmin sync is blocked: " + (finalSafetyBlock ?? "server Garmin configuration is unavailable") + ".");
+        throw new Error(tFormat("Garmin sync is blocked: {reason}.", { reason: tSafe(finalSafetyBlock ?? "server Garmin configuration is unavailable") }));
       }
 
       const start = period === "custom" ? fromDate : rangeStart(Number(period));
@@ -344,13 +342,13 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
         body: { action: "sync", fromDate: start, untilDate: end },
       });
       if (invokeError || data?.error) throw new Error(await safeSyncError(data, invokeError));
-      setMessage("Processed " + data.processed + " Garmin activity summaries. EXP awarded: " + Number(data.expAwarded ?? 0) + "."
+      setMessage(tFormat("Processed {count} Garmin activity summaries. EXP awarded: {xp}.", { count: formatLocaleNumber(data.processed), xp: formatLocaleNumber(Number(data.expAwarded ?? 0)) })
         + (data.expStatus === "automatic_since_activation"
-          ? " The server automatically evaluated only eligible activities recorded at or after activation."
-          : " This sync awarded no EXP."));
+          ? " " + t("The server automatically evaluated only eligible activities recorded at or after the activation boundary.")
+          : " " + t("This sync awarded no EXP.")));
       onDataChanged?.();
       await refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "Garmin sync failed."); }
+    } catch (e) { setError(e instanceof Error ? e.message : t("Garmin sync failed.")); }
     finally {
       if (statusCheckInFlight) setStatusRefreshing(false);
       setBusy(false);
@@ -361,102 +359,102 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
   return (
     <section className="panel settings-card garmin-card" aria-labelledby="garmin-heading">
       <div className="settings-card-icon blue-icon"><Activity size={18} /></div>
-      <h3 id="garmin-heading">Garmin Connect · Personal API</h3>
-      <p>Private connection for the owner of this MYLVL account. The personal key stays in Supabase server secrets; it is never entered in this page.</p>
+      <h3 id="garmin-heading">{t("Garmin Connect · Personal API")}</h3>
+      <p>{t("Private connection for the owner of this MYLVL account. The personal key stays in Supabase server secrets; it is never entered in this page.")}</p>
       {!session ? (
-        <div className="setting-status"><span /> Sign in to manage your Garmin connection.</div>
+        <div className="setting-status"><span /> {t("Sign in to manage your Garmin connection.")}</div>
       ) : (
         <>
           <div className="garmin-status-grid">
-            <div><small>Connection</small><strong>{status?.configured ? "Server key configured" : "Setup required"}</strong></div>
-            <div><small>Last successful sync</small><strong>{niceDate(status?.lastSuccessfulSyncAt ?? null)}</strong></div>
-            <div><small>Imported summaries</small><strong>{status?.importedActivityCount ?? "—"}</strong></div>
-            <div><small>Personal key expiry</small><strong>{status?.keyExpiresAt ? niceDate(status.keyExpiresAt) : "Not configured"}</strong></div>
+            <div><small>{t("Connection")}</small><strong>{status?.configured ? t("Server key configured") : t("Setup required")}</strong></div>
+            <div><small>{t("Last successful sync")}</small><strong>{niceDate(status?.lastSuccessfulSyncAt ?? null)}</strong></div>
+            <div><small>{t("Imported summaries")}</small><strong>{status?.importedActivityCount ?? "—"}</strong></div>
+            <div><small>{t("Personal key expiry")}</small><strong>{status?.keyExpiresAt ? niceDate(status.keyExpiresAt) : t("Not configured")}</strong></div>
           </div>
           <div className={`garmin-exp-safety${syncSafetyBlock ? " is-blocked" : " is-clear"}`} aria-labelledby="garmin-exp-safety-heading">
             <div className="garmin-exp-safety-heading">
-              <strong id="garmin-exp-safety-heading">EXP safety status</strong>
+              <strong id="garmin-exp-safety-heading">{t("EXP safety status")}</strong>
               <button className="garmin-status-refresh" type="button" onClick={() => void refresh()} disabled={busy || statusRefreshing}>
-                {statusRefreshing ? "Checking…" : "Refresh status"}
+                {statusRefreshing ? t("Checking…") : t("Refresh status")}
               </button>
             </div>
             <div className="garmin-exp-safety-grid">
-              <div><small>Manual EXP</small><strong>{status ? (status.expAwardsEnabled ? "Enabled" : "Disabled") : "Unavailable"}</strong></div>
-              <div><small>Automatic EXP</small><strong>{status ? (status.automaticExpAwardsEnabled ? "Enabled" : "Disabled") : "Unavailable"}</strong></div>
-              <div><small>Activation pending</small><strong>{status ? (status.automaticExpAwardsActivationPending ? "Yes" : "No") : "Unavailable"}</strong></div>
-              <div><small>Activated since</small><strong>{status ? (status.automaticExpAwardsActivatedAt ? niceDate(status.automaticExpAwardsActivatedAt) : "Not activated") : "Unavailable"}</strong></div>
+              <div><small>{t("Manual EXP")}</small><strong>{status ? (status.expAwardsEnabled ? t("Enabled") : t("Disabled")) : t("Unavailable")}</strong></div>
+              <div><small>{t("Automatic EXP")}</small><strong>{status ? (status.automaticExpAwardsEnabled ? t("Enabled") : t("Disabled")) : t("Unavailable")}</strong></div>
+              <div><small>{t("Activation pending")}</small><strong>{status ? (status.automaticExpAwardsActivationPending ? t("Yes") : t("No")) : t("Unavailable")}</strong></div>
+              <div><small>{t("Activated since")}</small><strong>{status ? (status.automaticExpAwardsActivatedAt ? niceDate(status.automaticExpAwardsActivatedAt) : t("Not activated")) : t("Unavailable")}</strong></div>
             </div>
             <p className="garmin-exp-safety-check" role="status">
-              {statusRefreshing ? "Refreshing server status…" : statusCheckedAt === null
-                ? "Last successful status check: Never"
-                : "Last successful status check: " + new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(statusCheckedAt))}
+              {statusRefreshing ? t("Refreshing server status…") : statusCheckedAt === null
+                ? t("Last successful status check: Never")
+                : t("Last successful status check: {date}").replace("{date}", formatLocaleDate(statusCheckedAt, { dateStyle: "medium", timeStyle: "short" }))}
             </p>
-            {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">Sync blocked: {syncSafetyBlock}</p>}
-            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear" data-testid="garmin-sync-exp-mode">Server status is valid and fresh. Sync effect: {syncExpMode?.replaceAll("_", " ")}.</p>}
+            {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">{tFormat("Sync blocked: {reason}", { reason: tSafe(syncSafetyBlock) })}</p>}
+            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear" data-testid="garmin-sync-exp-mode">{tFormat("Server status is valid and fresh. Sync effect: {mode}.", { mode: tSafe(syncExpMode?.replaceAll("_", " ")) })}</p>}
           </div>
-          <label className="garmin-period-label" htmlFor="garmin-period">History period</label>
+          <label className="garmin-period-label" htmlFor="garmin-period">{t("History period")}</label>
           <select id="garmin-period" value={period} onChange={(event) => setPeriod(event.target.value)}>
-            <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
-            <option value="180">Last 180 days</option><option value="365">Last 365 days</option>
-            <option value="custom">Custom range</option>
+            <option value="30">{t("Last 30 days")}</option><option value="90">{t("Last 90 days")}</option>
+            <option value="180">{t("Last 180 days")}</option><option value="365">{t("Last 365 days")}</option>
+            <option value="custom">{t("Custom range")}</option>
           </select>
           {period === "custom" && <div className="garmin-date-range">
-            <label>From <input type="date" value={fromDate} max={untilDate} onChange={(e) => setFromDate(e.target.value)} /></label>
-            <label>Until <input type="date" value={untilDate} max={dateValue(new Date())} onChange={(e) => setUntilDate(e.target.value)} /></label>
+            <label>{t("From")} <input type="date" value={fromDate} max={untilDate} onChange={(e) => setFromDate(e.target.value)} /></label>
+            <label>{t("Until")} <input type="date" value={untilDate} max={dateValue(new Date())} onChange={(e) => setUntilDate(e.target.value)} /></label>
           </div>}
           <button className="secondary-button" type="button" onClick={() => void sync()} disabled={busy || statusRefreshing || Boolean(syncSafetyBlock) || !status?.configured}>
-            <RefreshCw size={15} /> {busy ? "Syncing Garmin…" : "Sync Garmin now"}
+            <RefreshCw size={15} /> {busy ? t("Syncing Garmin…") : t("Sync Garmin now")}
           </button>
-          <div className="garmin-policy-note"><Shield size={15} /><span>Scheduled sync is off. {syncExpMessage}</span></div>
+          <div className="garmin-policy-note"><Shield size={15} /><span>{t("Scheduled sync is off.")} {tSafe(syncExpMessage)}</span></div>
           <div className="garmin-award-review">
-            <h4>Garmin activity EXP</h4>
-            <p>Preview is read-only. Historical awards require this separate preview and confirmation flow. The sync effect is shown above before you start.</p>
+            <h4>{t("Garmin activity EXP")}</h4>
+            <p>{t("Preview is read-only. Historical awards require this separate preview and confirmation flow. The sync effect is shown above before you start.")}</p>
             <button className="secondary-button" type="button" onClick={() => void previewAwards()} disabled={busy}>
-              <Eye size={15} /> {busy ? "Preparing preview…" : "Preview eligible activities"}
+              <Eye size={15} /> {busy ? t("Preparing preview…") : t("Preview eligible activities")}
             </button>
             {awardPreview && <>
               <p className="garmin-award-summary">
-                Eligible: {awardPreview.summary.eligibleCount} · Estimated EXP: {awardPreview.summary.estimatedXp} · History only: {awardPreview.summary.historyOnly} · Duplicate matches: {awardPreview.summary.duplicates}
+                {tFormat("Eligible: {eligible} · Estimated EXP: {xp} · History only: {history} · Duplicate matches: {duplicates}", { eligible: formatLocaleNumber(awardPreview.summary.eligibleCount), xp: formatLocaleNumber(awardPreview.summary.estimatedXp), history: formatLocaleNumber(awardPreview.summary.historyOnly), duplicates: formatLocaleNumber(awardPreview.summary.duplicates) })}
               </p>
               <div className="garmin-award-preview-list">
                 {awardPreview.activities.map((item, index) => <div key={item.date + item.type + index}>
-                  <span>{item.date} · {item.type} · {item.distanceKm.toFixed(2)} km · {item.durationMinutes.toFixed(1)} min</span>
+                  <span>{formatLocaleDate(item.date)} · {tSafe(item.type)} · {formatLocaleNumber(item.distanceKm, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km · {formatLocaleNumber(item.durationMinutes, { maximumFractionDigits: 1 })} min</span>
                   <b>{item.estimatedXp} EXP</b>
                 </div>)}
               </div>
               {status?.expAwardsEnabled
                 ? <button className="primary-button" type="button" onClick={() => void awardPreviewedActivities()} disabled={busy || !awardPreview.summary.eligibleCount}>
-                    <Zap size={15} /> Confirm and process current preview
+                    <Zap size={15} /> {t("Confirm and process current preview")}
                   </button>
-                : <p className="garmin-policy-note"><Shield size={15} /><span>Server-side Garmin EXP awarding is currently disabled. Preview cannot create activities or grant EXP.</span></p>}
+                : <p className="garmin-policy-note"><Shield size={15} /><span>{t("Server-side Garmin EXP awarding is currently disabled. Preview cannot create activities or grant EXP.")}</span></p>}
             </>}
           </div>
-          <div className="garmin-policy-note"><Unlink size={15} /><span>To fully disconnect, revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets. Only then can you clear the private imported summaries below; existing MYLVL activities and EXP stay untouched.</span></div>
+          <div className="garmin-policy-note"><Unlink size={15} /><span>{t("To fully disconnect, revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets. Only then can you clear the private imported summaries below; existing MYLVL activities and EXP stay untouched.")}</span></div>
           <button className="secondary-button" type="button" onClick={() => void clearImportedData()} disabled={busy || status?.configured !== false}>
-            <Unlink size={15} /> {busy ? "Working…" : "Delete imported Garmin data"}
+            <Unlink size={15} /> {busy ? "Working…" : t("Delete imported Garmin data")}
           </button>
-          {message && <p className="garmin-success" role="status">{message}</p>}
-          {error && <p className="garmin-error" role="alert">{error}</p>}
-          {status?.lastErrorCode && <p className="garmin-error" role="status">Last sync error: {garminErrorLabel(status.lastErrorCode)} ({status.lastErrorCode})</p>}
+          {message && <p className="garmin-success" role="status">{tSafe(message)}</p>}
+          {error && <p className="garmin-error" role="alert">{tSafe(error)}</p>}
+          {status?.lastErrorCode && <p className="garmin-error" role="status">{tFormat("Last sync error: {message} ({code})", { message: garminErrorLabel(status.lastErrorCode), code: status.lastErrorCode })}</p>}
           <div className="garmin-imports">
-            <strong>Recent imported summaries</strong>
-            {!activities.length ? <p>No Garmin summaries imported yet.</p> : activities.map((a) => (
+            <strong>{t("Recent imported summaries")}</strong>
+            {!activities.length ? <p>{t("No Garmin summaries imported yet.")}</p> : activities.map((a) => (
               <div className="garmin-import-row" key={a.provider_activity_id}>
-                <span>{a.activity_type} · {niceDate(a.started_at)}</span>
-                <span>{a.distance_meters == null ? "Distance unavailable" : (a.distance_meters / 1000).toFixed(2) + " km"} · {a.data_quality}</span>
-                <small>Timer {formatSeconds(a.duration_seconds)} · elapsed {formatSeconds(a.elapsed_duration_seconds)} · moving {formatSeconds(a.moving_duration_seconds)}</small>
-                {a.linked_activity_id ? <small>Linked to existing MYLVL activity · no EXP added</small>
+                <span>{tSafe(a.activity_type)} · {niceDate(a.started_at)}</span>
+                <span>{a.distance_meters == null ? t("Distance unavailable") : formatLocaleNumber(a.distance_meters / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " km"} · {tSafe(a.data_quality)}</span>
+                <small>{t("Timer")} {formatSeconds(a.duration_seconds)} · {t("Elapsed")} {formatSeconds(a.elapsed_duration_seconds)} · {t("Moving")} {formatSeconds(a.moving_duration_seconds)}</small>
+                {a.linked_activity_id ? <small>{t("Linked to existing MYLVL activity · no EXP added")}</small>
                   : (a.possible_duplicate_activity_ids ?? (a.possible_duplicate_activity_id ? [a.possible_duplicate_activity_id] : [])).length > 0 ? (
-                    <div className="garmin-candidate-list"><small>{a.possible_duplicate_count > 1 ? "Review and choose the matching existing activity:" : "Possible duplicate — confirm before linking:"}</small>
+                    <div className="garmin-candidate-list"><small>{a.possible_duplicate_count > 1 ? t("Review and choose the matching existing activity:") : t("Possible duplicate — confirm before linking:")}</small>
                       {(a.possible_duplicate_activity_ids ?? (a.possible_duplicate_activity_id ? [a.possible_duplicate_activity_id] : [])).map((id) => {
                         const candidate = candidateActivities[id];
                         const label = candidate
                           ? candidate.activity_type + " · " + candidate.activity_date + (candidate.distance_km == null ? "" : " · " + candidate.distance_km + " km")
-                          : "Existing activity";
-                        return <button key={id} className="secondary-button" type="button" disabled={busy} onClick={() => void linkMatch(a, id)}>Link to {label}</button>;
+                          : t("Existing activity");
+                        return <button key={id} className="secondary-button" type="button" disabled={busy} onClick={() => void linkMatch(a, id)}>{t("Link to {label}").replace("{label}", label)}</button>;
                       })}
                     </div>
-                  ) : a.possible_duplicate_count > 0 ? <small>Possible matches are unavailable for review; left unlinked.</small> : null}
+                  ) : a.possible_duplicate_count > 0 ? <small>{t("Possible matches are unavailable for review; left unlinked.")}</small> : null}
               </div>
             ))}
           </div>
