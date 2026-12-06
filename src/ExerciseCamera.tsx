@@ -286,7 +286,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
     if (detectedAmount === undefined || confidence === undefined || frames === undefined || ratio === undefined || durationSeconds === undefined || !comparison || comparison.status !== "accepted" || !sessionId || !UUID.test(sessionId)) return;
     setBusy(true);
     try {
-      const type: ActivityType = exercise === "pushups" ? "Push-ups" : exercise === "squats" ? "Squats" : exercise === "situps" ? "Sit-ups" : t("Plank");
+      const type: ActivityType = exercise === "pushups" ? "Push-ups" : exercise === "squats" ? "Squats" : exercise === "situps" ? "Sit-ups" : "Plank";
       const metricType = exercise === "plank" ? "hold_seconds" as const : "repetitions" as const;
       const preview = calculateActivityXp({ type: exercise, source: "camera", recordedSession: true,
         metrics: exercise === "plank" ? { holdSeconds: detectedAmount } : { repetitions: detectedAmount },
