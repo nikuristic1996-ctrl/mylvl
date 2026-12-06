@@ -1055,6 +1055,17 @@ const extraAuditDeCH = {
   "Treat football as context, not an automatically converted distance or individual training load.": "Behandle Fussball als Kontext, nicht als automatisch umgerechnete Distanz oder individuelle Trainingsbelastung.",
   "PEKI may show arithmetic pace from a user-entered race result, but recent results are not converted into validated individualized training-pace prescriptions.": "PEKI kann aus einem manuell eingegebenen Wettkampfergebnis eine rechnerische Pace anzeigen. Jüngste Resultate werden jedoch noch nicht in validierte individuelle Trainingspace-Vorgaben umgerechnet.",
   "Display no inferred training zones until a separately reviewed method and validation set exist.": "Zeige keine abgeleiteten Trainingszonen, bevor eine separat geprüfte Methode und ein Validierungsdatensatz vorhanden sind.",
+
+  "PEKI AI coach preview": "PEKI KI-Coach Vorschau",
+  "AI coaching is not active yet.": "KI-Coaching ist noch nicht aktiv.",
+  "No external AI service is configured. No training or health data is sent off-device.": "Es ist kein externer KI-Dienst eingerichtet. Es werden keine Trainings- oder Gesundheitsdaten vom Gerät übertragen.",
+  "Ask PEKI a training question": "Stelle PEKI eine Trainingsfrage",
+  "Chat is unavailable until an AI provider is explicitly reviewed and configured.": "Der Chat bleibt geschlossen, bis ein KI-Anbieter ausdrücklich geprüft und eingerichtet wurde.",
+  "Scientific evidence, individual training data, and general coaching advice will be kept separate.": "Wissenschaftliche Evidenz, individuelle Trainingsdaten und allgemeine Coach-Hinweise werden getrennt behandelt.",
+  "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.": "Nur vertrauenswürdige, aktuelle Messwerte dienen als verlässlicher individueller Kontext. Geschätzte oder ältere Daten werden nur als Kontext markiert.",
+  "Missing or uncertain information is never invented.": "Fehlende oder unsichere Angaben werden nie erfunden.",
+  "Send question": "Frage senden",
+  "AI answers will not change your saved plan or award EXP.": "KI-Antworten ändern deinen gespeicherten Plan nicht und vergeben keine EXP.",
 } as const;
 const extraAuditEn: Record<keyof typeof extraAuditDeCH, string> = {
   "rank": "rank",
@@ -2009,6 +2020,17 @@ const enBase = {
   "seasonal EXP": "seasonal EXP",
   "Link to {label}": "Link to {label}",
   "Possible matches are unavailable for review; left unlinked.": "Possible matches are unavailable for review; left unlinked.",
+
+  "PEKI AI coach preview": "PEKI AI coach preview",
+  "AI coaching is not active yet.": "AI coaching is not active yet.",
+  "No external AI service is configured. No training or health data is sent off-device.": "No external AI service is configured. No training or health data is sent off-device.",
+  "Ask PEKI a training question": "Ask PEKI a training question",
+  "Chat is unavailable until an AI provider is explicitly reviewed and configured.": "Chat is unavailable until an AI provider is explicitly reviewed and configured.",
+  "Scientific evidence, individual training data, and general coaching advice will be kept separate.": "Scientific evidence, individual training data, and general coaching advice will be kept separate.",
+  "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.": "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.",
+  "Missing or uncertain information is never invented.": "Missing or uncertain information is never invented.",
+  "Send question": "Send question",
+  "AI answers will not change your saved plan or award EXP.": "AI answers will not change your saved plan or award EXP.",
 };
 export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn);
 export const catalogs = { "de-CH": deCH, en } as const;
