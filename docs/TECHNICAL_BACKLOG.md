@@ -74,4 +74,4 @@ Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweich
 ## PEKI 6.10.5 – offene Wissenslücken und Abnahme
 - Keine direkte belastbare Freizeitsport-Evidenz für exakte Easy-Run-Pace, universelle Regenerationswoche oder quantitative Umrechnung von Fußball in Laufbelastung.
 - Keine individuelle Pace-Berechnung, Wettkampfprognose, RAG/LLM oder automatische Plananpassung in PR #37.
-- Auf Head 76184bbc507c1ea813ab942c746519c5be8dec4a sind PEKI Run 47680068260, Phase-6/isolierte Supabase-Integration Run 47680068287, Garmin/Deno/authentifizierter Browser-Smoke Run 47680068248 und Vercel Preview H1cnzf3VqZY2vvt8HN1ZcNcTDSh2 erfolgreich. PR bleibt Draft; echte Android-/iOS-Geräteabnahme und unabhängige Nutzerprüfung stehen aus.
+- Auf Head e797d72e4842b5402ed2a8e8edb8e181d8262f03 sind PEKI Run 47680876597, Phase-6/isolierte Supabase-Integration Run 47680876581, Garmin/Deno/authentifizierter Browser-Smoke Run 47680876628 und Vercel Preview Dv6WaumeRVmm4X9ankJTm65AYK4c erfolgreich. PR bleibt Draft; echte Android-/iOS-Geräteabnahme und unabhängige Nutzerprüfung stehen aus.
