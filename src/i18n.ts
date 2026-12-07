@@ -601,7 +601,7 @@ export const pekiCopy = {
     saved: "Your current plan stays active until you review and confirm a replacement.", step: "Step", of: "of", race: "Your event", basics: "Your running", schedule: "Your schedule",
     raceIntro: "Start with the event. A goal time is optional and never treated as current fitness.", eventName: "Event name", eventDate: "Race date", distance: "Distance", goal: "Goal finish time (minutes, optional)",
     runningIntro: "Use recent, representative information. Unknown history stays unknown.", experience: "Experience", beginner: "Beginner", experienced: "Experienced", pro: "Pro",
-    weekly: "Current running per week (km)", longest: "Longest run in last 30 days (km)", consistency: "Recent consistent training weeks (optional)", performanceDistance: "Recent race or benchmark distance (km, optional)", performanceTime: "Its time in minutes (optional)",
+    weekly: "Current running per week (km)", longest: "Longest run in last 30 days (km)", consistency: "Recent consistent training weeks (optional)", performanceDistance: "Recent race or benchmark distance (km, optional)", performanceTime: "Its time in minutes (optional)", benchmarks: "Known best times or tests (optional)", benchmarkHint: "Enter only results you know. Each result is a self-report; a race best and an ordinary training test are kept distinct.", halfMarathon: "Half marathon", marathon: "Marathon", resultKind: "Result type", bestTime: "Race best time", trainingTest: "Training test", selfReported: "Self-reported · not verified", easyPace: "Known easy pace (min/km, optional)", easyPaceDate: "Date this pace was typical (optional)", selfReportedPace: "Self-reported easy pace", paceContextOnly: "context only; keep it conversational", selfReportLimits: "Self-reported results are not verified. Older results remain context only; goal time is never treated as current fitness.", otherSports: "Other sports (optional)", otherSportName: "Sport", timeBasedPlan: "Time-based starter plan", timeBasedSessions: "time-based sessions", timeBasedSession: "Time-based session", unknown: "Unknown",
     scheduleIntro: "Choose days you can usually train. Extra sports count as workload, not running distance.", runDays: "Available running days", longDay: "Preferred long-run day", sports: "Football / demanding other-sport days", recovery: "How has recovery felt lately?",
     fresh: "Fresh", normal: "Normal", tired: "Often tired", veryTired: "Very tired", limitation: "Training limitation (optional)", limitationHint: "Keep it brief; this is not a medical assessment.",
     back: "Back", next: "Continue", preview: "Preview my plan", currentPlan: "Current plan", previewTitle: "Plan preview", peak: "Calculated peak weekly volume", evidence: "Estimate confidence", confidenceLimited: "Limited", confidenceModerate: "Moderate", confidenceStrong: "Stronger history",
@@ -619,7 +619,7 @@ export const pekiCopy = {
     saved: "Dein aktueller Plan bleibt bestehen, bis du einen Ersatz prüfst und bestätigst.", step: "Schritt", of: "von", race: "Dein Event", basics: "Dein Lauftraining", schedule: "Deine Woche",
     raceIntro: "Zuerst das Event. Die Zielzeit ist optional und gilt nicht als aktuelle Fitness.", eventName: "Eventname", eventDate: "Renntag", distance: "Distanz", goal: "Zielzeit in Minuten (optional)",
     runningIntro: "Nutze aktuelle, typische Angaben. Unbekannte Trainingshistorie bleibt unbekannt.", experience: "Erfahrung", beginner: "Einsteiger/in", experienced: "Erfahren", pro: "Profi",
-    weekly: "Aktuelle Laufkilometer pro Woche", longest: "Längster Lauf in den letzten 30 Tagen (km)", consistency: "Regelmässige Trainingswochen (optional)", performanceDistance: "Letzter Wettkampf oder Testlauf (km, optional)", performanceTime: "Dessen Zeit in Minuten (optional)",
+    weekly: "Aktuelle Laufkilometer pro Woche", longest: "Längster Lauf in den letzten 30 Tagen (km)", consistency: "Regelmässige Trainingswochen (optional)", performanceDistance: "Letzter Wettkampf oder Testlauf (km, optional)", performanceTime: "Dessen Zeit in Minuten (optional)", benchmarks: "Bekannte Bestzeiten oder Testläufe (optional)", benchmarkHint: "Nur bekannte Resultate eintragen. Jede Angabe ist selbst gemeldet; Wettkampfbestzeit und normaler Testlauf bleiben unterscheidbar.", halfMarathon: "Halbmarathon", marathon: "Marathon", resultKind: "Art des Resultats", bestTime: "Wettkampfbestzeit", trainingTest: "Trainings-Testlauf", selfReported: "Selbst gemeldet · nicht überprüft", easyPace: "Bekannte lockere Pace (min/km, optional)", easyPaceDate: "Datum, an dem diese Pace typisch war (optional)", selfReportedPace: "Selbst gemeldete lockere Pace", paceContextOnly: "nur Kontext; Gesprächstempo beibehalten", selfReportLimits: "Selbst gemeldete Resultate sind nicht überprüft. Ältere Resultate bleiben Kontext; die Zielzeit gilt nie als aktuelle Leistungsfähigkeit.", otherSports: "Weitere Sportarten (optional)", otherSportName: "Sportart", timeBasedPlan: "Zeitbasierter Einstiegsplan", timeBasedSessions: "zeitbasierte Einheiten", timeBasedSession: "Zeitbasierte Einheit", unknown: "Unbekannt",
     scheduleIntro: "Wähle deine üblichen Lauftage. Andere Sportarten zählen als Belastung, nicht als Laufkilometer.", runDays: "Mögliche Lauftage", longDay: "Bevorzugter langer Lauf", sports: "Fussball / andere intensive Sporttage", recovery: "Wie fühlte sich deine Erholung zuletzt an?",
     fresh: "Erholt", normal: "Normal", tired: "Oft müde", veryTired: "Sehr müde", limitation: "Trainingshinweis (optional)", limitationHint: "Kurz halten; dies ist keine medizinische Beurteilung.",
     back: "Zurück", next: "Weiter", preview: "Planvorschau erstellen", currentPlan: "Aktueller Plan", previewTitle: "Planvorschau", peak: "Berechneter Wochenhöhepunkt", evidence: "Vertrauen in die Schätzung", confidenceLimited: "Begrenzt", confidenceModerate: "Mittel", confidenceStrong: "Bessere Datenlage",
@@ -648,6 +648,10 @@ export function localizePekiEngineText(text: string, locale: PekiLocale) {
       ["PEKI braucht mehrere aktuelle Läufe", "PEKI needs several recent runs before it can describe your preparation."],
       ["Die Vorbereitung geht in die Entlastung.", "Training is tapering. Do not make up missed sessions."],
       ["Die geplanten längeren und kontrollierten Einheiten", "Planned long and controlled sessions are building event-specific preparation gradually."],
+      ["Es wurde keine verlässliche aktuelle Laufbasis angegeben.", "No reliable current running base was supplied."],
+      ["Wettkampfbestzeiten und Trainings-Tests sind selbst gemeldet und wurden nicht unabhängig überprüft.", "Race best times and training tests are self-reported and have not been independently verified."],
+      ["Die selbst gemeldete lockere Pace ist undatiert oder älter und bleibt Kontext; sie wird nicht als Pace-Vorgabe verwendet.", "The self-reported easy pace is undated or old and remains context only; it is not used as a pace prescription."],
+      ["Grundlage. Regelmässiges lockeres Laufen und Erholung etablieren.", "Foundation. Establish repeatable easy running and recovery."],
     ];
     return map.find(([from]) => text.startsWith(from))?.[1] ?? text;
   }
@@ -661,6 +665,10 @@ export function localizePekiEngineText(text: string, locale: PekiLocale) {
     ["Recent week-to-week consistency is unknown.", "Die Regelmässigkeit der letzten Trainingswochen ist unbekannt. Die Schätzung nutzt deshalb einen vorsichtigen Standardwert."],
     ["No recent performance result was supplied.", "Es wurde kein aktueller Wettkampf oder Testlauf angegeben. Die Einheiten nutzen Belastungshinweise statt erfundener Tempi."],
     ["You entered a training limitation.", "Du hast einen Trainingshinweis eingetragen. Bei anhaltenden oder stärkeren Beschwerden hole fachlichen Rat ein."],
+    ["No reliable current running base was supplied.", "Es wurde keine verlässliche aktuelle Laufbasis angegeben. Die Einheiten sind kurz und zeitbasiert; es gibt keine erfundenen Pace-Zonen."],
+    ["Race best times and training tests are self-reported and have not been independently verified.", "Wettkampfbestzeiten und Trainings-Tests sind selbst gemeldet und nicht unabhängig überprüft."],
+    ["The self-reported easy pace is undated or old and remains context only; it is not used as a pace prescription.", "Die selbst gemeldete lockere Pace ist undatiert oder älter und bleibt Kontext; sie wird nicht als Vorgabe verwendet."],
+    ["Foundation. Establish repeatable easy running and recovery.", "Grundlage. Regelmässiges lockeres Laufen und Erholung etablieren."],
   ];
   return map.find(([from]) => text.startsWith(from))?.[1] ?? text;
 }
@@ -668,8 +676,11 @@ export const localizePekiPhase = (phase: string, locale: PekiLocale) => pekiCopy
 export function localizePekiWorkoutText(text: string, locale: PekiLocale) {
   if (locale === "en") return text;
   const replacements: [string, string][] = [
-    ["Long easy run", "Langer lockerer Lauf"], ["Easy run", "Lockerer Lauf"], ["Controlled quality session", "Kontrollierte Tempoeinheit"], ["Race day", "Renntag"],
+    ["Long easy run", "Langer lockerer Lauf"], ["Easy run-walk", "Lockerer Lauf-Geh-Einstieg"], ["Easy run", "Lockerer Lauf"], ["Controlled quality session", "Kontrollierte Tempoeinheit"], ["Race day", "Renntag"],
     ["Build endurance while keeping the effort relaxed; shorten it if recovery is poor.", "Ausdauer locker aufbauen; bei ungenügender Erholung verkürzen."],
+    ["Build running tolerance gradually while staying comfortable.", "Laufbelastung schrittweise und im Wohlfühlbereich aufbauen."],
+    ["Easy conversational effort; no pace target.", "Lockeres Gesprächstempo; keine Pace-Vorgabe."],
+    ["Alternate 1 minute of easy running with 2 minutes of walking. Repeat only while comfortable; walk or stop if needed.", "Abwechselnd 1 Minute locker laufen und 2 Minuten gehen. Nur wiederholen, solange es sich gut anfühlt; bei Bedarf gehen oder abbrechen."],
     ["Practice controlled sustained effort; this is not an all-out test.", "Kontrollierte Belastung üben; kein Maximaltest."], ["Build repeatable easy training and leave room to recover.", "Lockere, regelmässige Läufe aufbauen und Erholung einplanen."],
     ["Controlled, RPE 6–7; finish with control", "Kontrolliert, RPE 6–7; mit Reserven beenden"], ["Easy, conversational effort, RPE 3–4", "Locker, Gesprächstempo, RPE 3–4"],
     ["Continuous relaxed running. Use the talk test; pace targets are omitted unless current fitness data supports them.", "Durchgehend locker laufen. Gesprächstest nutzen; Tempi gibt es nur bei ausreichenden Fitnessdaten."],
@@ -1719,6 +1730,12 @@ const extraPekiAnalysisEn = {
 
 
 const extraPekiAdaptiveDeCH = {
+  "Time-based session": "Zeitbasierte Einheit",
+  "Time-based sessions": "zeitbasierte Einheiten",
+  "Height for step estimates (cm, optional)": "Körpergrösse für Schritt-Schätzungen (cm, optional)",
+  "Weight (kg, optional)": "Körpergewicht (kg, optional)",
+  "Date of birth (optional)": "Geburtsdatum (optional)",
+  "Profile body details are optional context only; they do not predict performance or injury risk.": "Körperangaben sind nur optionale Kontextinformationen. Sie sagen Leistung oder Verletzungsrisiko nicht voraus.",
   "ADAPTIVE COACH": "ADAPTIVER COACH",
   "Adaptive training review": "Adaptive Trainingsübersicht",
   "Preview only": "Nur Vorschau",
@@ -1779,6 +1796,12 @@ const extraPekiAdaptiveDeCH = {
   "Easy conversational effort; consider the recorded football session.": "Locker im Sprechtempo; Fussballtraining berücksichtigen.",
 } as const;
 const extraPekiAdaptiveEn: Record<keyof typeof extraPekiAdaptiveDeCH, string> = {
+  "Time-based session": "Time-based session",
+  "Time-based sessions": "time-based sessions",
+  "Height for step estimates (cm, optional)": "Height for step estimates (cm, optional)",
+  "Weight (kg, optional)": "Weight (kg, optional)",
+  "Date of birth (optional)": "Date of birth (optional)",
+  "Profile body details are optional context only; they do not predict performance or injury risk.": "Body details are optional context only. They do not predict performance or injury risk.",
   "ADAPTIVE COACH": "ADAPTIVE COACH",
   "Adaptive training review": "Adaptive training review",
   "Preview only": "Preview only",

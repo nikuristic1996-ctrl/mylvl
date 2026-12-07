@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Activity } from "./domain";
 import { supabase } from "./supabase";
-import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
+import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
 import { t, tSafe, pekiCopy as copy, formatLocaleDate, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
@@ -13,8 +13,47 @@ type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
-const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [2, 4, 0], footballDays: [], longRunDay: 0, recoveryBaseline: "normal" };
+const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined };
 const km = (x: number) => formatLocaleNumber(x, { maximumFractionDigits: 1 }) + " km";
+const benchmarkDistances: PekiProfile["distanceKm"][] = [5, 10, 21.0975, 42.195];
+function deriveObservedTraining(activities: Activity[], today: string): PekiProfile["observedTraining"] {
+  const cutoff = new Date(today + "T00:00:00Z").getTime() - 42 * 86_400_000;
+  const seen = new Set<string>();
+  const runs = activities.filter((activity) => {
+    if (activity.type !== "Running" || activity.demo || !["user_confirmed", "provider_verified"].includes(activity.validationStatus ?? "")) return false;
+    if (activity.providerDetails?.awardStatus === "duplicate_review" || (activity.providerDetails?.possibleDuplicateCount ?? 0) > 0) return false;
+    if (!Number.isFinite(activity.distance) || !activity.distance || activity.distance <= 0 || activity.distance > 100 || !Number.isFinite(activity.duration) || activity.duration <= 0) return false;
+    const at = Date.parse(activity.date);
+    const key = activity.sourceKey || activity.id;
+    if (!Number.isFinite(at) || at < cutoff || at > new Date(today + "T23:59:59Z").getTime() || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const weeks = new Set(runs.map((activity) => {
+    const date = new Date(activity.date);
+    date.setUTCHours(0, 0, 0, 0);
+    date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+    return date.toISOString().slice(0, 10);
+  }));
+  if (runs.length < 4 || weeks.size < 3) return undefined;
+  return { weeklyKm: Math.round(runs.reduce((sum, run) => sum + (run.distance ?? 0), 0) / 6 * 10) / 10,
+    longestKm: Math.max(...runs.map((run) => run.distance ?? 0)), runCount: runs.length, distinctWeeks: weeks.size, asOf: today, quality: "trusted" };
+}
+function resultFor(form: PekiProfile, distanceKm: PekiProfile["distanceKm"]) {
+  const existing = form.performanceResults?.find((item) => item.distanceKm === distanceKm);
+  if (existing) return existing;
+  if (form.performanceDistanceKm === distanceKm && form.performanceTimeMinutes && form.performanceDate) {
+    return { distanceKm, timeMinutes: form.performanceTimeMinutes, date: form.performanceDate, kind: "race_best" as const, source: "self_reported" as const };
+  }
+  return undefined;
+}
+function workoutLoadText(workout: PlannedWorkout) {
+  if (workout.distanceKm > 0) return km(workout.distanceKm);
+  return workout.durationMinutes ? workout.durationMinutes + " " + t("min") : t("Time-based session");
+}
+function weeklyLoadText(week: PekiPlan["weeks"][number]) {
+  return week.plannedKm > 0 ? km(week.plannedKm) : t("Time-based sessions");
+}
 const localDay = () => {
   const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/Zurich" }).formatToParts(new Date());
   const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
@@ -58,7 +97,7 @@ export function PekiPage({ session, activities }: Props) {
         if (row) {
           const oldProfile = row.plan.profile;
           setSaved(row);
-          setForm({ ...blank, ...oldProfile, experience: normalizeExperience(oldProfile.experience) });
+          setForm({ ...blank, ...oldProfile, performanceResults: oldProfile.performanceResults ?? [], experience: normalizeExperience(oldProfile.experience) });
         }
         setLoadedFor(uid); setLoading(false);
       } catch (readError) {
@@ -81,13 +120,25 @@ export function PekiPage({ session, activities }: Props) {
       throw writeError;
     } finally { setSaving(false); }
   }
-  function toggle(field: "trainingDays" | "footballDays", day: number, on: boolean) {
-    const values = form[field];
+  function toggle(field: "trainingDays" | "footballDays" | "otherSportDays", day: number, on: boolean) {
+    const values = form[field] ?? [];
     setForm({ ...form, [field]: on ? [...values, day] : values.filter((value) => value !== day) });
   }
   function create(event: FormEvent) {
     event.preventDefault(); setError("");
-    try { setPendingPlan(generatePekiPlan({ ...form, today: localDay() })); }
+    try {
+      const today = localDay();
+      const results = benchmarkDistances.map((distanceKm) => resultFor(form, distanceKm)).filter((item): item is PekiPerformanceResult => Boolean(item && item.timeMinutes > 0 && item.date));
+      const mostRecent = [...results].sort((a, b) => b.date.localeCompare(a.date))[0];
+      const observedTraining = deriveObservedTraining(activities, today);
+      setPendingPlan(generatePekiPlan({
+        ...form, performanceResults: results,
+        performanceDistanceKm: mostRecent?.distanceKm ?? form.performanceDistanceKm,
+        performanceTimeMinutes: mostRecent?.timeMinutes ?? form.performanceTimeMinutes,
+        performanceDate: mostRecent?.date ?? form.performanceDate,
+        observedTraining, today,
+      }));
+    }
     catch (generationError) { setError(generationError instanceof Error ? generationError.message : t("Could not build a plan.")); }
   }
   async function confirmPlan() {
@@ -165,18 +216,34 @@ export function PekiPage({ session, activities }: Props) {
         </div></div>}
         {step === 1 && <div className="peki-step-content"><h3>{c.basics}</h3><p>{c.runningIntro}</p><div className="peki-grid">
           <label>{c.experience}<select value={normalizeExperience(form.experience)} onChange={(event) => setForm({ ...form, experience: event.target.value as PekiProfile["experience"] })}><option value="beginner">{c.beginner}</option><option value="experienced">{c.experienced}</option><option value="pro">{c.pro}</option></select></label>
-          <label>{c.weekly}<input required type="number" min="0" max="200" step="0.5" value={form.currentWeeklyKm} onChange={(event) => setForm({ ...form, currentWeeklyKm: Number(event.target.value) })} /></label>
-          <label>{c.longest}<input required type="number" min="0" max="100" step="0.5" value={form.recentLongestKm} onChange={(event) => setForm({ ...form, recentLongestKm: Number(event.target.value) })} /></label>
+          <label>{c.weekly}<input type="number" min="0" max="200" step="0.5" value={form.currentWeeklyKm || ""} placeholder={c.unknown} onChange={(event) => setForm({ ...form, currentWeeklyKm: event.target.value ? Number(event.target.value) : 0 })} /></label>
+          <label>{c.longest}<input type="number" min="0" max="100" step="0.5" value={form.recentLongestKm || ""} placeholder={c.unknown} onChange={(event) => setForm({ ...form, recentLongestKm: event.target.value ? Number(event.target.value) : 0 })} /></label>
           <label>{c.consistency}<input type="number" min="0" max="52" step="1" value={form.recentConsistencyWeeks ?? ""} onChange={(event) => setForm({ ...form, recentConsistencyWeeks: event.target.value ? Number(event.target.value) : undefined })} /></label>
-          <label>{c.performanceDistance}<input type="number" min="1" max="100" step="0.1" value={form.performanceDistanceKm ?? ""} onChange={(event) => setForm({ ...form, performanceDistanceKm: event.target.value ? Number(event.target.value) : undefined })} /></label>
-          <label>{c.performanceTime}<input type="number" min="3" max="1000" step="0.1" value={form.performanceTimeMinutes ?? ""} onChange={(event) => setForm({ ...form, performanceTimeMinutes: event.target.value ? Number(event.target.value) : undefined })} /></label>
-          <label>{t("Performance result date")}<input type="date" value={form.performanceDate ?? ""} onChange={(event) => setForm({ ...form, performanceDate: event.target.value || undefined })} /></label>
-        </div><p className="peki-field-hint">{t("Enter both benchmark distance and time, or leave both blank.")} {t("A date is required before this result can produce estimated training paces.")}</p></div>}
+        </div>
+        <fieldset><legend>{c.benchmarks}</legend><p>{c.benchmarkHint}</p><div className="peki-grid">{benchmarkDistances.map((distanceKm) => {
+          const result = resultFor(form, distanceKm);
+          const label = distanceKm === 21.0975 ? c.halfMarathon : distanceKm === 42.195 ? c.marathon : distanceKm + " km";
+          const updateResult = (patch: Partial<NonNullable<typeof result>>) => {
+            const next = { distanceKm, timeMinutes: result?.timeMinutes ?? 0, date: result?.date ?? "", kind: result?.kind ?? "race_best", source: "self_reported" as const, ...patch };
+            const rest = (form.performanceResults ?? []).filter((item) => item.distanceKm !== distanceKm);
+            setForm({ ...form, performanceResults: [...rest, next] });
+          };
+          return <div className="peki-benchmark" key={distanceKm}>
+            <strong>{label}</strong><small>{c.selfReported}</small>
+            <label>{c.resultKind}<select value={result?.kind ?? "race_best"} onChange={(event) => updateResult({ kind: event.target.value as "race_best" | "training_test" })}><option value="race_best">{c.bestTime}</option><option value="training_test">{c.trainingTest}</option></select></label>
+            <label>{c.performanceTime}<input type="number" min="3" max="1000" step="0.1" value={result?.timeMinutes || ""} placeholder={c.unknown} onChange={(event) => updateResult({ timeMinutes: event.target.value ? Number(event.target.value) : 0 })} /></label>
+            <label>{t("Performance result date")}<input type="date" value={result?.date ?? ""} onChange={(event) => updateResult({ date: event.target.value })} /></label>
+          </div>;
+        })}</div></fieldset>
+        <div className="peki-grid"><label>{c.easyPace}<input type="number" min="3" max="20" step="0.05" value={form.easyPaceSecondsPerKm ? form.easyPaceSecondsPerKm / 60 : ""} placeholder={c.unknown} onChange={(event) => setForm({ ...form, easyPaceSecondsPerKm: event.target.value ? Math.round(Number(event.target.value) * 60) : undefined })} /></label>
+          <label>{c.easyPaceDate}<input type="date" value={form.easyPaceDate ?? ""} onChange={(event) => setForm({ ...form, easyPaceDate: event.target.value || undefined })} /></label></div>
+        <p className="peki-field-hint">{c.selfReportLimits}</p></div>}
         {step === 2 && <div className="peki-step-content"><h3>{c.schedule}</h3><p>{c.scheduleIntro}</p>
           <fieldset><legend>{c.runDays}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.trainingDays.includes(day)} onChange={(event) => toggle("trainingDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
           <label className="peki-select-field">{c.longDay}<select value={form.longRunDay ?? ""} onChange={(event) => setForm({ ...form, longRunDay: event.target.value ? Number(event.target.value) : undefined })}><option value="">{t("Choose automatically")}</option>{days.map((day) => <option key={day} value={day}>{dayLabel(day, locale)}</option>)}</select></label>
           <fieldset><legend>{c.sports}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.footballDays.includes(day)} onChange={(event) => toggle("footballDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
-          <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? "normal"} onChange={(event) => setForm({ ...form, recoveryBaseline: event.target.value as RecoveryStatus })}><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => setForm({ ...form, limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
+          <fieldset><legend>{c.otherSports}</legend><label>{c.otherSportName}<input maxLength={80} value={form.otherSportLabel ?? ""} onChange={(event) => setForm({ ...form, otherSportLabel: event.target.value || undefined })} /></label><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={(form.otherSportDays ?? []).includes(day)} onChange={(event) => toggle("otherSportDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
+          <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? ""} onChange={(event) => setForm({ ...form, recoveryBaseline: event.target.value ? event.target.value as RecoveryStatus : undefined })}><option value="">{c.unknown}</option><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => setForm({ ...form, limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
         </div>}
         <div className="peki-form-actions">
           {step > 0 && <button type="button" className="secondary-button" onClick={() => setStep(step - 1)}>{c.back}</button>}
@@ -188,29 +255,29 @@ export function PekiPage({ session, activities }: Props) {
     </section>}
 
     {pendingPlan && <section className="panel peki-preview" aria-live="polite"><div><div className="eyebrow">{c.previewTitle}</div><h2>{tSafe(pendingPlan.profile.eventName)} · {km(pendingPlan.profile.distanceKm)}</h2><p>{dateText(pendingPlan.profile.eventDate, locale)} · {pendingPlan.weeks.length} {t("plan weeks")}</p></div>
-      <div className="peki-preview-stat"><span>{c.peak}</span><strong>{km(pendingPlan.loadAssessment?.calculatedPeakKm ?? 0)}</strong><small>{c.evidence}: {pendingPlan.loadAssessment?.confidence === "strong" ? c.confidenceStrong : pendingPlan.loadAssessment?.confidence === "moderate" ? c.confidenceModerate : c.confidenceLimited}</small></div>
+      <div className="peki-preview-stat"><span>{c.peak}</span><strong>{pendingPlan.loadAssessment?.calculatedPeakKm ? km(pendingPlan.loadAssessment.calculatedPeakKm) : c.timeBasedPlan}</strong><small>{c.evidence}: {pendingPlan.loadAssessment?.confidence === "strong" ? c.confidenceStrong : pendingPlan.loadAssessment?.confidence === "moderate" ? c.confidenceModerate : c.confidenceLimited}</small></div>
       <p className="peki-estimate-note">{c.estimateNote}</p>
       {warnings.length > 0 && <div className="peki-notes"><h3>{c.warnings}</h3>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</div>}
       <div className="peki-form-actions"><button className="primary-button" disabled={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</button><button className="secondary-button" onClick={() => { setPendingPlan(null); if (saved) setEditing(false); }}>{c.cancel}</button></div>
     </section>}
 
     {saved && !editing && <>
-      <section className="panel peki-hero"><div><div className="eyebrow">{c.yourEvent}</div><h2>{tSafe(saved.plan.profile.eventName)}</h2><p>{saved.plan.profile.distanceKm} km · {dateText(saved.plan.profile.eventDate, locale)}</p><div className="peki-hero-stats"><div><span>{c.goalPace}</span><b>{formatPace(saved.plan.racePaceSecondsPerKm) ?? (t("Not set"))}</b></div><div><span>{c.currentWeek}</span><b>{current?.number ?? "—"} / {weeks.length}</b></div><div><span>{t("Peak volume")}</span><b>{km(saved.plan.loadAssessment?.calculatedPeakKm ?? 0)} / wk</b></div></div></div>
+      <section className="panel peki-hero"><div><div className="eyebrow">{c.yourEvent}</div><h2>{tSafe(saved.plan.profile.eventName)}</h2><p>{saved.plan.profile.distanceKm} km · {dateText(saved.plan.profile.eventDate, locale)}</p><div className="peki-hero-stats"><div><span>{c.goalPace}</span><b>{formatPace(saved.plan.racePaceSecondsPerKm) ?? (t("Not set"))}</b></div><div><span>{c.currentWeek}</span><b>{current?.number ?? "—"} / {weeks.length}</b></div><div><span>{t("Peak volume")}</span><b>{saved.plan.loadAssessment?.calculatedPeakKm ? km(saved.plan.loadAssessment.calculatedPeakKm) + " / wk" : c.timeBasedPlan}</b></div></div></div>
         <div className="peki-coach-note"><div className="eyebrow">{c.insight}</div><h3>{localizeEngine(readiness?.category ?? c.noData, locale)}</h3><p>{localizeEngine(readiness?.detail ?? "", locale)}</p></div>
       </section>
-      {next && <section className="panel peki-next"><div><div className="eyebrow">{t("UP NEXT")} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {km(next.distanceKm)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{t("View week")}</button></section>}
+      {next && <section className="panel peki-next"><div><div className="eyebrow">{t("UP NEXT")} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {workoutLoadText(next)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{t("View week")}</button></section>}
       {warnings.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{c.warnings} <span>{warnings.length}</span></summary>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
       {selected && selectedSummary && <section className="panel peki-week-view">
-        <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {km(selected.plannedKm)}</p></div>
+        <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {weeklyLoadText(selected)}</p></div>
           <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}>→</button></div>
         </div>
-        <p className="peki-week-objective">{selected.objective}</p>
-        <div className="peki-week-summary"><strong>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</strong><span>{c.complete} · {km(selectedSummary.completedKm)} / {km(selectedSummary.plannedKm)}</span><small>{c.noCatchup}</small></div>
+        <p className="peki-week-objective">{localizeEngine(selected.objective, locale)}</p>
+        <div className="peki-week-summary"><strong>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</strong><span>{c.complete} · {selectedSummary.plannedKm > 0 ? km(selectedSummary.completedKm) + " / " + km(selectedSummary.plannedKm) : selectedSummary.completedMinutes + " / " + selectedSummary.plannedMinutes + " " + t("min") + " · " + selectedSummary.plannedSessions + " " + t("Time-based sessions")}</span><small>{c.noCatchup}</small></div>
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dateText(day.date, locale)}</span></div>
           {day.workouts.length === 0 ? (!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div>) : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>
-            <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{km(workout.distanceKm)} · {phaseName(selected.phase, locale)}</span></div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
-            <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p><p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
+            <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span></div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
+            <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
             {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => { setActiveWorkout(workout.id); setActivityId(""); }}>{c.run}</button><button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button></div>}
           </div>)}

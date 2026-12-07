@@ -1089,6 +1089,15 @@ function AvatarPage({
             <input type="number" min="120" max="220" value={draft.heightCm ?? ""} onChange={(e) => setDraft({ ...draft, heightCm: e.target.value ? Number(e.target.value) : undefined })} />
           </label>
           <label className="field-label">
+            {t("Weight (kg, optional)")}
+            <input type="number" min="30" max="300" step="0.1" value={draft.weightKg ?? ""} onChange={(e) => setDraft({ ...draft, weightKg: e.target.value ? Number(e.target.value) : undefined })} />
+          </label>
+          <label className="field-label">
+            {t("Date of birth (optional)")}
+            <input type="date" max={new Date().toISOString().slice(0, 10)} value={draft.birthDate ?? ""} onChange={(e) => setDraft({ ...draft, birthDate: e.target.value || undefined })} />
+          </label>
+          <p className="field-hint">{t("Profile body details are optional context only; they do not predict performance or injury risk.")}</p>
+          <label className="field-label">
             {t("Hair color")}
             <div className="swatch-row">
               {[
