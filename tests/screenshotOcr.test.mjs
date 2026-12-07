@@ -492,6 +492,24 @@ test("spatial OCR pairs multi-column values with labels when units are absent bu
   assert.equal(parsed.draft.calories, "964");
 });
 
+test("spatial metric pairing rejoins split units without crossing adjacent columns", () => {
+  const grouped = groupOcrWordsIntoMetricLines([
+    { text: "Distanz", bbox: { x0: 10, y0: 10, x1: 58, y1: 20 } },
+    { text: "Herzfrequenz", bbox: { x0: 210, y0: 10, x1: 290, y1: 20 } },
+    { text: "13,21", bbox: { x0: 12, y0: 32, x1: 48, y1: 42 } },
+    { text: "km", bbox: { x0: 80, y0: 32, x1: 96, y1: 42 } },
+    { text: "158", bbox: { x0: 212, y0: 32, x1: 240, y1: 42 } },
+    { text: "bpm", bbox: { x0: 244, y0: 32, x1: 266, y1: 42 } },
+    { text: "Kalorien", bbox: { x0: 10, y0: 72, x1: 58, y1: 82 } },
+    { text: "964", bbox: { x0: 12, y0: 94, x1: 42, y1: 104 } },
+    { text: "kcal", bbox: { x0: 64, y0: 94, x1: 88, y1: 104 } },
+  ]);
+  const parsed = parseActivityScreenshotDetailed(grouped);
+  assert.equal(parsed.draft.distance, "13.21");
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.calories, "964");
+});
+
 test("pace and duration resolve conflicting spatial distance reads without fabricating a digit", () => {
   const primary = parseActivityScreenshotDetailed("Running Distance 3.21 km Total time 1:21:24 Average pace 6:10 /km");
   const spatial = parseActivityScreenshotDetailed("Distance 13.21 km");
