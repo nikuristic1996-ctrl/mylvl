@@ -30,6 +30,13 @@ export type PekiPaceRecommendations = {
 const DAY = 86_400_000;
 const MAX_PERFORMANCE_AGE_DAYS = 60;
 const RECENT_HISTORY_DAYS = 42;
+/** Product model bands; published ranges are not universal individual prescriptions. */
+const MODEL_FRACTIONS = {
+  easyLong: [0.59, 0.74],
+  marathonReference: [0.75, 0.84],
+  thresholdEstimate: [0.83, 0.88],
+  intervalEstimate: [0.95, 1.0],
+} as const;
 const dateDay = (value: string): string | null => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(value + "T00:00:00.000Z");
@@ -204,11 +211,11 @@ export function recommendPekiPaces(
 
   const zones: TrainingPaceZone[] = [
     { id: "recovery", pace: null, effortKey: "Pace effort recovery", basisKey: "Pace basis recovery fallback", quality: "context_only" },
-    { id: "easy", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Pace effort easy", basisKey: "Pace basis estimated benchmark", quality: "estimated" },
+    { id: "easy", pace: paceBand(vdot, MODEL_FRACTIONS.easyLong[0], MODEL_FRACTIONS.easyLong[1]), effortKey: "Pace effort easy", basisKey: "Pace basis estimated benchmark", quality: "estimated" },
     { id: "long", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Pace effort long", basisKey: "Pace basis long estimate", quality: "estimated" },
-    { id: "steady", pace: profile.distanceKm === 42.195 ? paceBand(vdot, 0.75, 0.84) : null, effortKey: "Pace effort steady", basisKey: profile.distanceKm === 42.195 ? "Pace basis marathon reference" : "Pace basis steady fallback", quality: profile.distanceKm === 42.195 ? "estimated" : "context_only" },
-    { id: "tempo", pace: paceBand(vdot, 0.83, 0.88), effortKey: "Pace effort tempo", basisKey: "Pace basis tempo estimate", quality: "estimated" },
-    { id: "interval", pace: paceBand(vdot, 0.97, 1.0), effortKey: "Pace effort interval", basisKey: "Pace basis interval estimate", quality: "estimated" },
+    { id: "steady", pace: profile.distanceKm === 42.195 ? paceBand(vdot, MODEL_FRACTIONS.marathonReference[0], MODEL_FRACTIONS.marathonReference[1]) : null, effortKey: "Pace effort steady", basisKey: profile.distanceKm === 42.195 ? "Pace basis marathon reference" : "Pace basis steady fallback", quality: profile.distanceKm === 42.195 ? "estimated" : "context_only" },
+    { id: "tempo", pace: paceBand(vdot, MODEL_FRACTIONS.thresholdEstimate[0], MODEL_FRACTIONS.thresholdEstimate[1]), effortKey: "Pace effort tempo", basisKey: "Pace basis tempo estimate", quality: "estimated" },
+    { id: "interval", pace: paceBand(vdot, MODEL_FRACTIONS.intervalEstimate[0], MODEL_FRACTIONS.intervalEstimate[1]), effortKey: "Pace effort interval", basisKey: "Pace basis interval estimate", quality: "estimated" },
     { id: "race", pace: null, effortKey: "Pace effort race", basisKey: "Pace basis race fallback", quality: "context_only" },
   ];
   const warnings = ["vdot-is-a-model-score-not-measured-vo2max", "pace-bands-are-estimates-use-effort-and-conditions"];
