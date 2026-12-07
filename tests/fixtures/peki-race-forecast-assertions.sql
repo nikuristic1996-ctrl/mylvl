@@ -45,8 +45,8 @@ insert into auth.users (id) values
   ('10000000-0000-4000-8000-000000000001'),
   ('20000000-0000-4000-8000-000000000002');
 
-set local role authenticated;
-select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+set session authorization authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 insert into public.peki_race_forecast_snapshots (
   user_id, forecast_key, target_distance_km, current_low_seconds, current_high_seconds,
   race_day_low_seconds, race_day_high_seconds, data_quality, model_keys
@@ -61,7 +61,7 @@ begin
   end if;
 end $$;
 
-select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000002', false);
 do $$
 begin
   if (select count(*) from public.peki_race_forecast_snapshots) <> 0 then
@@ -80,6 +80,7 @@ begin
     null;
   end;
 end $$;
-reset role;
+reset session authorization;
+reset request.jwt.claim.sub;
 
 select 'PEKI race forecast snapshot RLS and privilege allowlist passed' as result;
