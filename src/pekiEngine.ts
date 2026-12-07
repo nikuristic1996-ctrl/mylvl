@@ -223,7 +223,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const baseKm = coldStart ? 0 : effectiveWeeklyKm > 0 ? effectiveWeeklyKm : Math.max(1, effectiveLongestKm);
   const warnings: string[] = [];
   if (coldStart) {
-    warnings.push("Training history is limited. No reliable current running base was supplied. This plan uses short, time-based run-walk sessions and no numerical pace zones.");
+    warnings.push("No reliable current running base was supplied. Training history is limited. This plan uses short, time-based run-walk sessions and no numerical pace zones.");
   }
   else if (effectiveWeeklyKm < 3 || effectiveLongestKm < 3) warnings.push("Training history is limited. The opening weeks are intentionally conservative; review the plan before following it.");
   if (effectiveLongestKm > 0 && effectiveWeeklyKm > 0 && effectiveLongestKm > effectiveWeeklyKm * 0.75) warnings.push("Your longest recent run is high relative to reported weekly distance. Check both inputs; PEKI does not treat this comparison as a safety verdict.");
