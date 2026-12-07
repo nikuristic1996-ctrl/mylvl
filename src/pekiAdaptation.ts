@@ -2,12 +2,13 @@ import type { Activity } from "./domain.ts";
 import type { PekiTrainingAnalysis } from "./pekiAnalysis.ts";
 import type { PekiPaceRecommendations } from "./pekiPace.ts";
 import type { PekiPlan, PlannedWorkout, TrainingPhase } from "./pekiEngine.ts";
+import type { SavedPekiState } from "./pekiState.ts";
 
 /**
  * Phase 6.10.9 preview rules. All thresholds below are product heuristics,
  * not universal safety limits or medical advice. This module never writes a plan.
  */
-export const PEKI_ADAPTATION_RULE_VERSION = "6.10.9.1";
+export const PEKI_ADAPTATION_RULE_VERSION = "6.10.9.2";
 const DAY_MS = 86_400_000;
 const localDay = (value: string): string | null => {
   const parsed = new Date(value);
@@ -38,6 +39,8 @@ export type AdaptiveSnapshot = {
   distanceKm: number;
   effort: string;
   paceSecondsPerKm?: { min: number; max: number };
+  durationMinutes?: number;
+  runWalkIntervals?: string;
 };
 export type PekiAdaptationProposal = {
   idempotencyKey: string;
@@ -147,8 +150,17 @@ function proposal(args: {
     date: args.workout.date,
     distanceKm: round1(args.workout.distanceKm),
     effort: args.workout.effort,
+    ...(args.workout.durationMinutes !== undefined ? { durationMinutes: args.workout.durationMinutes } : {}),
+    ...(args.workout.runWalkIntervals ? { runWalkIntervals: args.workout.runWalkIntervals } : {}),
   };
-  const change = JSON.stringify({ workoutId: args.workout.id, before, after: args.after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
+  const timeOnly = args.workout.distanceKm <= 0 && Number.isFinite(args.workout.durationMinutes) && (args.workout.durationMinutes ?? 0) > 0;
+  const after = timeOnly && args.after.durationMinutes === undefined
+    ? { ...args.after, durationMinutes: args.action === "rest_for_pain" ? 0 :
+        args.action === "hold_for_pain" ? Math.max(1, Math.round((args.workout.durationMinutes ?? 0) * 0.8)) :
+        args.action === "reduce_effort" ? Math.max(1, Math.round((args.workout.durationMinutes ?? 0) * 0.85)) :
+        args.workout.durationMinutes }
+    : args.after;
+  const change = JSON.stringify({ workoutId: args.workout.id, before, after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
   return {
     idempotencyKey: key, ruleVersion: PEKI_ADAPTATION_RULE_VERSION,
     basePlanVersion: args.plan.createdAt,
@@ -186,12 +198,10 @@ export function previewPekiAdaptations(
   }).sort((a, b) => a.id.localeCompare(b.id))
     .map((activity) => ({ id: activity.id, date: localDay(activity.date), distance: activity.distance, duration: activity.duration }));
   const trustedActivityIds = new Set(trustedActivities.map((activity) => activity.id));
-  if (analysis.duplicateInputCount > 0 || analysis.unusableRunCount > 0 ||
+  const historySufficient = !(analysis.duplicateInputCount > 0 || analysis.unusableRunCount > 0 ||
       analysis.contextOnlyRunCount > 0 || analysis.trustedRunCount < 4 ||
       analysis.dataQuality.weeklyLoad !== "trusted" ||
-      trustedActivities.length !== analysis.trustedRunCount || trustedActivityIds.size !== trustedActivities.length) {
-    return empty("insufficient_data", "Reliable and consistent training history is not sufficient.", analysis.trustedRunCount ? "context_only" : "unusable");
-  }
+      trustedActivities.length !== analysis.trustedRunCount || trustedActivityIds.size !== trustedActivities.length);
   const feedback = recentFeedback(plan, today, 28);
   if (feedback.invalid) return empty("insufficient_data", "Recent workout feedback is incomplete or inconsistent.");
   const future = futurePlanned(plan, today);
@@ -303,7 +313,7 @@ export function previewPekiAdaptations(
     }
   }
 
-  if (!recoverySignal && proposals.length === 0 && !nearRace(plan, today, 28)) {
+  if (!recoverySignal && proposals.length === 0 && !nearRace(plan, today, 28) && historySufficient) {
     const completedLongs = plan.weeks.flatMap((week) => week.workouts)
       .filter((workout) => {
         const workoutDay = strictDay(workout.date);
@@ -339,7 +349,7 @@ export function previewPekiAdaptations(
     }
   }
 
-  if (!recoverySignal && proposals.length === 0 && analysis.calculatedPaceTrend.direction === "down" &&
+  if (!recoverySignal && proposals.length === 0 && historySufficient && analysis.calculatedPaceTrend.direction === "down" &&
       analysis.calculatedPaceTrend.quality === "trusted" && pace.status === "estimated") {
     const target = future.find((workout) => workout.kind === "quality");
     const zone = pace.zones.find((entry) => entry.id === (target && phaseAt(plan, target) === "specific" ? "interval" : "tempo"));
@@ -364,6 +374,9 @@ export function previewPekiAdaptations(
     ...empty("proposals", "Review the suggested changes; nothing has been applied.", "trusted"),
     proposals,
   };
+  if (!historySufficient && !recoverySignal && proposals.length === 0) {
+    return empty("insufficient_data", "Reliable and consistent training history is not sufficient.", analysis.trustedRunCount ? "context_only" : "unusable");
+  }
   const stable = analysis.weeklyVolumeTrend.direction === "stable" &&
     analysis.calculatedPaceTrend.direction === "stable" && analysis.longRunTrend.direction === "stable";
   const reason = recoverySignal
