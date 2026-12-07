@@ -162,12 +162,12 @@ export function recommendPekiPaces(
   const fallback = (reason: PekiPaceReason, runs: ReturnType<typeof recentTrustedRuns>, otherSports: number, warnings: string[] = []): PekiPaceRecommendations => ({
     status: "effort_fallback", reason, performance: null, recentRunCount: runs.length,
     recentRunWeeks: weekCount(runs),
-    recentWeeklyKm: runs.length ? Math.round(runs.reduce((sum, run) => sum + run.distanceKm, 0) / 4 * 10) / 10 : null,
+    recentWeeklyKm: runs.length ? Math.round(runs.reduce((sum, run) => sum + run.distanceKm, 0) / 6 * 10) / 10 : null,
     otherSportSessions14d: otherSports, zones: FALLBACK_ZONES(), warnings, method: methodMeta(),
   });
   const runs = recentTrustedRuns(activities, today);
   const otherSports = countedOtherSports(activities, today);
-  if (!profile?.performanceDistanceKm || !profile.performanceTimeMinutes) return fallback("missing_performance", runs, otherSports, ["race-or-test-result-missing"]);
+  if (profile?.performanceDistanceKm == null || profile.performanceTimeMinutes == null) return fallback("missing_performance", runs, otherSports, ["race-or-test-result-missing"]);
   if (!profile.performanceDate || !dateDay(profile.performanceDate)) return fallback("missing_performance_date", runs, otherSports, ["performance-date-required"]);
   const performanceDate = dateDay(profile.performanceDate)!;
   const ageDays = Math.floor((new Date(today + "T00:00:00Z").getTime() - new Date(performanceDate + "T00:00:00Z").getTime()) / DAY);
