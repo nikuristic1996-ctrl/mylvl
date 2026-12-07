@@ -473,7 +473,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const powerCandidates = afterLabelCandidates(lines, labels.power, new RegExp("^\\\\s*" + numberToken + "\\\\s*w(?:atts?)?\\\\b", "i"),
     (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 2500 ? String(Math.round(value)) : undefined; });
   const powerWatts = chooseCandidate(powerCandidates).value || "";
-  const exertionCandidates = afterLabelCandidates(lines, labels.exertion, /^\\s*[^0-9]{0,12}(\\d{1,2})(?:\\s*\\/\\s*10)?(?:\\s+([\\p{L}]+))?/iu,
+  const exertionCandidates = afterLabelCandidates(lines, labels.exertion, /^\s*[^0-9]{0,12}(\d{1,2})(?:\s*\/\s*10)?(?:\s+([\p{L}]+))?/iu,
     (match) => {
       const value = Number(match[1]);
       return value >= 1 && value <= 10 ? { score: String(value), label: match[2] || "" } : undefined;
