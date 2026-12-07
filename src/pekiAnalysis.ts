@@ -251,9 +251,9 @@ export function analyzePekiTraining(
     direction !== "insufficient" ? "trusted" : hasObservations ? "context_only" : "unusable";
   return {
     generatedAt, windowStart, windowEnd, trustedRunCount, contextOnlyRunCount, unusableRunCount, duplicateInputCount, weeks,
-    weeklyVolumeTrend: { ...weeklyVolume, quality: trendQuality(weeklyVolume.direction, trustedRunCount > 0) },
-    observedPaceTrend: { ...paceResult, quality: trendQuality(paceResult.direction, previousPaceRuns.length + recentPaceRuns.length > 0) },
-    longRunTrend: { ...longestRunTrend, quality: trendQuality(longestRunTrend.direction, trustedRunCount > 0) },
+    weeklyVolumeTrend: { ...weeklyVolume, quality: trendQuality(weeklyVolume.direction, trustedRunCount + contextOnlyRunCount > 0) },
+    observedPaceTrend: { ...paceResult, quality: trendQuality(paceResult.direction, previousPaceRuns.length + recentPaceRuns.length + contextOnlyRunCount > 0) },
+    longRunTrend: { ...longestRunTrend, quality: trendQuality(longestRunTrend.direction, trustedRunCount + contextOnlyRunCount > 0) },
     observedRunsPerActiveWeek: recentFourWeeks.length ? rounded(recentFourWeeks.length / 4, 1) : null,
     longestRecordedRun: latestLongest ? { distanceKm: rounded(latestLongest.distanceKm), date: latestLongest.date } : null,
     medianRecordedAverageHeartRateBpm: median(hrValues),
