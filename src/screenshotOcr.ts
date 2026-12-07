@@ -304,8 +304,10 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   // duration label, excluding personal-best context and pace-shaped rows.
   for (let index = 1; index < lines.length; index += 1) {
     const labelLine = lines[index];
-    if (!labels.duration.test(labelLine)) continue;
     const precedingLine = lines[index - 1];
+    const valueDebug = precedingLine.match(durationPattern);
+    warnings.push("DEBUG_DURATION_LINE:" + JSON.stringify({labelLine, matchedLabel: labels.duration.test(labelLine), precedingLine, value: valueDebug?.[1] || ""}));
+    if (!labels.duration.test(labelLine)) continue;
     const priorContext = lines.slice(Math.max(0, index - 3), index).join(" ");
     if (/\b(?:record|rekord|personal\s+(?:best|record)\s+(?:time|zeit)|bisher\s+schnellste\s+zeit|best\s+(?:time|zeit)|fastest\s+(?:time|zeit))\b/i.test(priorContext)) continue;
     const valueMatch = precedingLine.match(durationPattern);
