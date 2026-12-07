@@ -392,6 +392,30 @@ test("inconsistent displayed pace is retained with a review warning rather than 
 });
 
 
+test("duration values on the row before their Garmin labels are retained without borrowing pace or personal-best values", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Garmin Laufbandtraining",
+    "45:31 544",
+    "Gesamtzeit",
+    "Gesamtkalorien",
+  ].join("\n"));
+  assert.equal(parsed.draft.duration, "46");
+  assert.equal(parsed.draft.durationSeconds, 2731);
+  assert.equal(parsed.draft.durationKind, "total");
+  assert.equal(parsed.draft.calories, "544");
+
+  const paceOnly = parseActivityScreenshotDetailed(["6:10 /km", "Gesamtzeit"].join("\n"));
+  assert.equal(paceOnly.draft.duration, "");
+  assert.equal(paceOnly.draft.durationSeconds, undefined);
+
+  const personalBest = parseActivityScreenshotDetailed([
+    "Deine bisher schnellste Zeit: 10 km",
+    "3 min 58 s",
+    "Gesamtzeit",
+  ].join("\n"));
+  assert.equal(personalBest.draft.duration, "");
+});
+
 test("Strava duration ignores a personal-best time and keeps the activity moving duration", () => {
   const parsed = parseActivityScreenshotDetailed([
     "Strava",
@@ -400,7 +424,7 @@ test("Strava duration ignores a personal-best time and keeps the activity moving
     "Distanz 8,42 km",
     "Bewegungszeit 42:18",
     "Durchschn. Tempo 5:01 /km",
-  ].join("\\n"));
+  ].join("\n"));
   assert.equal(parsed.draft.durationSeconds, 2538);
   assert.equal(parsed.draft.duration, "42");
   assert.equal(parsed.draft.durationKind, "moving");
@@ -413,7 +437,7 @@ test("calorie fallback never reuses a nearby heart-rate number", () => {
     "158 bpm",
     "Durchschnittliche Herzfrequenz",
     "Kalorien",
-  ].join("\\n"));
+  ].join("\n"));
   assert.equal(parsed.draft.heartRate, "158");
   assert.equal(parsed.draft.calories, "");
 });
