@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PEKI_CLAIMS } from "../src/pekiKnowledge.ts";
-import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n.ts";
+import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, localizePekiWorkoutText, localizePekiEngineText, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n.ts";
 
 test("German and English catalogs have identical keys and non-empty labels", () => {
   assert.deepEqual(Object.keys(catalogs["de-CH"]).sort(), Object.keys(catalogs.en).sort());
@@ -176,4 +176,24 @@ test("visible JSX text and accessible labels use the shared catalog", async () =
     visit(ast);
   }
   assert.deepEqual(violations, [], `Visible JSX strings should use t()/tFormat(); document stable brand/unit exceptions in this allowlist.\\n${violations.join("\\n")}`);
+});
+
+
+test("cold-start PEKI onboarding labels are complete in German and English", () => {
+  for (const locale of ["de", "en"]) {
+    for (const key of ["benchmarks", "benchmarkHint", "halfMarathon", "marathon", "resultKind", "bestTime", "trainingTest", "selfReported", "easyPace", "easyPaceDate", "selfReportLimits", "otherSports", "otherSportName", "timeBasedPlan", "timeBasedSessions", "timeBasedSession", "unknown"]) {
+      assert.equal(typeof pekiCopy[locale][key], "string", `Missing ${locale} PEKI copy: ${key}`);
+      assert.ok(pekiCopy[locale][key].trim());
+    }
+  }
+  for (const key of ["Height for step estimates (cm, optional)", "Weight (kg, optional)", "Date of birth (optional)", "Profile body details are optional context only; they do not predict performance or injury risk."]) {
+    assert.ok(catalogs["de-CH"][key]);
+    assert.ok(catalogs.en[key]);
+  }
+});
+
+test("time-based PEKI workout and warning text localize without fallback labels", () => {
+  assert.equal(localizePekiWorkoutText("Easy run-walk", "de"), "Lockerer Lauf-Geh-Einstieg");
+  assert.ok(localizePekiWorkoutText("Alternate 1 minute of easy running with 2 minutes of walking. Repeat only while comfortable; walk or stop if needed.", "de").includes("gehen"));
+  assert.ok(localizePekiEngineText("No running history or pace benchmark was supplied.", "de").includes("zeitbasiert"));
 });
