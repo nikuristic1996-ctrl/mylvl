@@ -310,3 +310,14 @@ PR #39 hat die App-weite de-CH/en-Infrastruktur eingeführt. Das Evidence-Panel 
 ## App-wide i18n final QA (PR #39)
 
 PR #39 established the app-wide de-CH/en implementation. PR #37 integrates the localized scientific PEKI Evidence panel; its authenticated physical-device acceptance remains a post-deployment check.
+
+
+## Phase 6.10.8 – Individuelle Trainingspaces (Draft, nicht produktiv)
+
+Die geplante Pace-Empfehlung ist eine getrennte, deterministische und rein lesende Funktion. Sie verändert weder generierte noch gespeicherte Trainingspläne. Bei belastbarem Input verwendet sie eine datierte selbst gemeldete Wettkampf-/Testleistung (1,5–21,1 km, plausible Zeit, höchstens 60 Tage alt) und verlangt zusätzlich mindestens vier bestätigte aktuelle Läufe über mindestens drei Kalenderwochen in den letzten sechs Wochen, darunter einen Lauf in den letzten 21 Tagen. Widersprüchlicher Profilumfang, jüngste Schmerz-/starke Ermüdungsrückmeldungen oder unzureichende Daten führen zurück zu Sprechtest/RPE ohne min/km-Zahlen. Fehlende HRV-, Schlaf-, Ruhepuls- oder VO₂max-Werte sind neutral.
+
+Die Pace-Schätzung löst die Daniels/Gilbert VDOT-Leistungsformel numerisch nach Geschwindigkeit auf. VDOT ist dabei ein leistungsbasierter Modellwert und ausdrücklich keine gemessene VO₂max. Die Bereiche verwenden zunächst dokumentierte Produktannahmen (Easy/Long etwa 59–74 %, Marathon-Referenz 75–84 %, Tempo 83–88 %, Intervalle 97–100 % des Modellwerts); sie sind keine universell validierten individuellen Trainingszonen. Regeneration erhält kein numerisches Pace-Ziel. Eine Wettkampfpace wird nur als gleich lange Zielreferenz ausgewiesen, wenn das Ziel nicht schneller ist als die vorhandene Leistungsreferenz; ein ambitionierteres Ziel wird nicht als aktuelle Fähigkeit ausgegeben.
+
+Als methodische Grenze ist die kleine VDOT-Evaluation von Scudamore, Barry und Coons (2018; 11 NCAA-Division-I-Läufer und 9 Freizeitläufer) aufgenommen: Die Ergebnisse begründen Vorsicht, nicht eine Garantie individueller Pace-Genauigkeit. Die Quelle ist in PubMed bibliografisch und anhand des Abstracts geprüft; das ist keine Volltextprüfung. Die Quelle ergänzt das Register (24 Quellen, 17 Claims) und ist mit dem Claim zu methodenabhängigen Zonen verknüpft.
+
+Stand dieser Erweiterung: separater Draft-Branch ab main `702519f5fd3d0024358ee79828aa593f9b45e022`; noch keine Produktionsfunktion oder Geräteabnahme. Die spätere adaptive Plan-Engine erhält nur eine klar getrennte Empfehlungsschnittstelle; automatische Planänderungen sind nicht Teil dieser Phase.
