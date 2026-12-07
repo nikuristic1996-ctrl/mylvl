@@ -58,7 +58,7 @@ const labels = {
   time: /\b(?:start(?:ed)?(?:\s*time)?|startzeit|began|begin(?:n)?|time\s+of\s+day|uhrzeit)\b/i,
 };
 
-export function normalizeScreenshotOcrLines(text: string) {
+function normalizeScreenshotOcrLines(text: string) {
   const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
   const protectedPhrases = /(?:average|avg\.?|best|fastest)\s+(?:pace|heart\s*rate|hr)|max(?:imum)?\.?\s+(?:heart\s*rate|hr)|best(?:es|e)?\s+tempo|höchst(?:e|er)?\s+(?:herzfrequenz|puls)|durchschnittliche?\s+(?:pace|herzfrequenz|puls)|verstrichene\s+zeit|elapsed\s+time|moving\s+time|total\s+time|activity\s+date|workout\s+date|elevation\s+gain|start\s+time|time\s+of\s+day|bisher\s+schnellste\s+zeit|personal\s+(?:best|record)\s+time|best\s+time/gi;
   return text.replace(/\r/g, "\n").replace(protectedPhrases, (phrase) => phrase.replace(/\s+/g, "\u0001"))
@@ -301,27 +301,38 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
       : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(line) ? 1 : 2,
     /\b(?:start(?:ed)?(?:\s*time)?|startzeit|record|rekord|personal\s+(?:best|record)\s+(?:time|zeit)|bisher\s+schnellste\s+zeit|best\s+(?:time|zeit)|fastest\s+(?:time|zeit))\b/i);  // Garmin can put several metric values on one OCR row and move the labels
   // to the following rows. Bind a preceding duration only to its immediate
-  // duration label, excluding personal-best context and pace-shaped rows.
+  // duration label, excluding personal-best context and pace-shaped values.
+  let durationRecoveredFromPaceRow = false;
   for (let index = 1; index < lines.length; index += 1) {
     const labelLine = lines[index];
-    const precedingLine = lines[index - 1];
-    const valueDebug = precedingLine.match(durationPattern);
-    warnings.push("DEBUG_DURATION_LINE:" + JSON.stringify({labelLine, matchedLabel: labels.duration.test(labelLine), precedingLine, value: valueDebug?.[1] || ""}));
     if (!labels.duration.test(labelLine)) continue;
+    const precedingLine = lines[index - 1];
     const priorContext = lines.slice(Math.max(0, index - 3), index).join(" ");
     if (/\b(?:record|rekord|personal\s+(?:best|record)\s+(?:time|zeit)|bisher\s+schnellste\s+zeit|best\s+(?:time|zeit)|fastest\s+(?:time|zeit))\b/i.test(priorContext)) continue;
-    const valueMatch = precedingLine.match(durationPattern);
-    if (!valueMatch || /\/\s*(?:km|mi)\b/i.test(precedingLine)) continue;
-    const suffix = precedingLine.slice(valueMatch[0].length);
+    if (/\/\s*(?:km|mi)\b/i.test(precedingLine)) continue;
+
+    const directMatch = precedingLine.match(durationPattern);
+    const paceRowClock = !directMatch && labels.pace.test(precedingLine)
+      ? precedingLine.match(/\b(\d{1,3}:[0-5]\d(?::[0-5]\d)?)\b/)
+      : null;
+    const valueMatch = directMatch || paceRowClock;
+    if (!valueMatch) continue;
+    const rawValue = valueMatch[1];
+    if (paceRowClock && Number(rawValue.split(":")[0]) < 15) continue;
+    const suffix = precedingLine.slice((paceRowClock?.index || 0) + valueMatch[0].length);
     if (!/^(?:\s+(?:\d+(?:[.,]\d+)?|kcal|bpm|w(?:atts?)?|spm|steps?\s*\/\s*min|km|mi|m|ft|feet))*\s*$/i.test(suffix)) continue;
-    const value = durationMinutes(valueMatch[1], labelLine);
+    const value = durationMinutes(rawValue, labelLine);
     if (value === undefined) continue;
     const rank = /\b(?:trainingszeit|exercise\s+time|workout\s+time|elapsed\s+time|verstrichene\s+zeit|total\s+time|gesamtzeit|duration|dauer)\b/i.test(labelLine) ? 0
       : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(labelLine) ? 1 : 2;
+    durationRecoveredFromPaceRow ||= Boolean(paceRowClock);
     durationCandidates.push({ value, source: precedingLine + " → " + labelLine, rank });
   }
-  warnings.push("DEBUG_DURATION_CANDIDATES:" + JSON.stringify(durationCandidates));
   const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
+  if (durationRecoveredFromPaceRow && duration) {
+    durationPick.confidence = 55;
+    warnings.push("A duration clock was separated from a pace label by OCR; verify duration manually.");
+  }
   const durationSource = durationPick.source || "";
   const exactClock = durationSource.match(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/);
   const twoPartClock = durationSource.match(/\b(\d{1,3}):([0-5]\d)\b/);
@@ -558,7 +569,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
 
   const uncertain = [
     ...(type === "Other" ? ["type"] : []), ...(!date || datePick.ambiguous || currentYearApplied ? ["date"] : []),
-    ...(!time || timePick.ambiguous ? ["time"] : []), ...(!duration || durationPick.ambiguous ? ["duration"] : []),
+    ...(!time || timePick.ambiguous ? ["time"] : []), ...(!duration || durationPick.ambiguous || (durationPick.confidence !== null && durationPick.confidence < 60) ? ["duration"] : []),
     ...(!distance || distancePick.ambiguous || (distancePick.confidence !== null && distancePick.confidence < 60) ? ["distance"] : []), ...(paceRepair.repaired || pacePick.ambiguous || (pacePick.confidence !== null && pacePick.confidence < 60) ? ["pace"] : []),
     ...(hrPick.ambiguous || (hrPick.confidence !== null && hrPick.confidence < 60) ? ["heartRate"] : []),
     ...(caloriesPick.confidence !== null && caloriesPick.confidence < 60 ? ["calories"] : []),
