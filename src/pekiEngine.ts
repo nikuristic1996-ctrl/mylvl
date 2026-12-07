@@ -194,6 +194,19 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   if (input.performanceDistanceKm !== undefined) assertFiniteRange("Recent performance distance", input.performanceDistanceKm, 1, 100);
   if (input.performanceTimeMinutes !== undefined) assertFiniteRange("Recent performance time", input.performanceTimeMinutes, 3, 1000);
   if ((input.performanceDistanceKm === undefined) !== (input.performanceTimeMinutes === undefined)) throw new Error("Enter both recent performance distance and time, or leave both empty.");
+  for (const result of input.performanceResults ?? []) {
+    if (!DISTANCES.includes(result.distanceKm)) throw new Error("Choose a supported benchmark distance.");
+    assertFiniteRange("Self-reported benchmark time", result.timeMinutes, 3, 1000);
+    const resultDate = utcDate(result.date);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(result.date) || !Number.isFinite(resultDate.getTime()) || isoDay(resultDate) !== result.date || resultDate.getTime() > todayDate.getTime()) {
+      throw new Error("Enter a valid past date for each self-reported benchmark.");
+    }
+    if (result.kind !== "race_best" && result.kind !== "training_test") throw new Error("Choose a valid benchmark type.");
+    if (result.source !== "self_reported") throw new Error("Benchmark source must remain self-reported.");
+  }
+  if (input.easyPaceSecondsPerKm !== undefined) assertFiniteRange("Known easy pace", input.easyPaceSecondsPerKm, 180, 1200);
+  if (input.easyPaceDate && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(input.easyPaceDate) || !Number.isFinite(utcDate(input.easyPaceDate).getTime()) || input.easyPaceDate > today)) throw new Error("Enter a valid past date for the known easy pace.");
+  if (input.otherSportLabel && input.otherSportLabel.length > 80) throw new Error("Other sport label must be 80 characters or fewer.");
   const trainingDays = [...input.trainingDays].sort((a, b) => a - b);
   const footballDays = [...new Set(input.footballDays ?? [])];
   const otherSportDays = [...new Set(input.otherSportDays ?? [])];
@@ -299,7 +312,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
     observedTraining: observed, otherSportLabel: input.otherSportLabel, longRunDay: input.longRunDay, otherSportDays, recoveryBaseline: input.recoveryBaseline, limitationNote: input.limitationNote,
   };
   const performancePace = input.performanceDistanceKm && input.performanceTimeMinutes ? input.performanceTimeMinutes / input.performanceDistanceKm : undefined;
-  const consistencyLabel = input.recentConsistencyWeeks === undefined ? "unknown" : input.recentConsistencyWeeks + " weeks reported";
+  const consistencyLabel = observed ? observed.runCount + " trusted runs across " + observed.distinctWeeks + " weeks" : input.recentConsistencyWeeks === undefined ? "unknown" : input.recentConsistencyWeeks + " weeks self-reported";
   return {
     engineVersion: PEKI_ENGINE_VERSION, createdAt: new Date().toISOString(), profile,
     racePaceSecondsPerKm: goalPaceSecondsPerKm(input.distanceKm, input.goalTimeMinutes), weeks, warnings, adjustments: [],
@@ -324,7 +337,9 @@ export function weeklySummary(week: TrainingWeek, allWorkouts: PlannedWorkout[] 
   const workouts = allWorkouts.filter((item) => item.date >= week.startsOn && item.date <= week.endsOn);
   const plannedKm = round1(workouts.reduce((sum, item) => sum + item.distanceKm, 0));
   const completedKm = round1(workouts.filter((item) => item.status === "completed").reduce((sum, item) => sum + item.distanceKm, 0));
-  return { plannedSessions: workouts.length, completedSessions: workouts.filter((item) => item.status === "completed").length, plannedKm, completedKm, recoveryMessage: completedKm < plannedKm ? "Kein Nachholen nötig — Erholung ist Teil des Plans." : "Plan wie vorgesehen fortsetzen." };
+  const plannedMinutes = workouts.reduce((sum, item) => sum + (item.durationMinutes ?? 0), 0);
+  const completedMinutes = workouts.filter((item) => item.status === "completed").reduce((sum, item) => sum + (item.durationMinutes ?? 0), 0);
+  return { plannedSessions: workouts.length, completedSessions: workouts.filter((item) => item.status === "completed").length, plannedKm, completedKm, plannedMinutes, completedMinutes, recoveryMessage: completedKm < plannedKm ? "Kein Nachholen nötig — Erholung ist Teil des Plans." : "Plan wie vorgesehen fortsetzen." };
 }
 export function raceReadiness(plan: PekiPlan, recentRuns: RunRecord[], today = new Date()) {
   const since = today.getTime() - 42 * DAY_MS;
