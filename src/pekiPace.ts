@@ -203,8 +203,8 @@ export function recommendPekiPaces(
   if (!Number.isFinite(vdot) || vdot < 20 || vdot > 90) return fallback("invalid_performance", runs, otherSports, ["performance-model-outside-supported-range"]);
 
   const zones: TrainingPaceZone[] = [
-    { id: "recovery", pace: null, effortKey: "Talk test: very easy and relaxed; RPE 2–3/10.", basisKey: "Recovery runs have no pace target without a validated personal anchor.", quality: "context_only" },
-    { id: "easy", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Conversational; full sentences remain comfortable; usually RPE 3–4/10.", basisKey: "Pace basis estimated benchmark", quality: "estimated" },
+    { id: "recovery", pace: null, effortKey: "Pace effort recovery", basisKey: "Pace basis recovery fallback", quality: "context_only" },
+    { id: "easy", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Pace effort easy", basisKey: "Pace basis estimated benchmark", quality: "estimated" },
     { id: "long", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Pace effort long", basisKey: "Pace basis long estimate", quality: "estimated" },
     { id: "steady", pace: profile.distanceKm === 42.195 ? paceBand(vdot, 0.75, 0.84) : null, effortKey: "Pace effort steady", basisKey: profile.distanceKm === 42.195 ? "Pace basis marathon reference" : "Pace basis steady fallback", quality: profile.distanceKm === 42.195 ? "estimated" : "context_only" },
     { id: "tempo", pace: paceBand(vdot, 0.83, 0.88), effortKey: "Pace effort tempo", basisKey: "Pace basis tempo estimate", quality: "estimated" },
