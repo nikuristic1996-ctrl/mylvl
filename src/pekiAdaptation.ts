@@ -386,3 +386,67 @@ export function previewPekiAdaptations(
       : "No supported plan change passed the evidence, phase and recovery checks.";
   return empty("no_change", reason, "trusted");
 }
+
+
+/** Prepare one server-recomputed proposal against an exact saved snapshot. */
+export function preparePekiAppliedState(
+  state: SavedPekiState,
+  item: PekiAdaptationProposal,
+  now = new Date().toISOString(),
+): SavedPekiState | null {
+  const plan = state.plan;
+  if (plan.profile.automaticAdaptationEnabled !== true ||
+      item.ruleVersion !== PEKI_ADAPTATION_RULE_VERSION ||
+      item.basePlanFingerprint !== compactHash(JSON.stringify(plan)) ||
+      plan.adjustments.some((entry) => entry.id === item.idempotencyKey)) return null;
+  const today = localDay(now);
+  if (!today || item.after.date <= today || item.before.date <= today) return null;
+  if (plan.profile.eventDate && item.after.date >= plan.profile.eventDate) return null;
+  let matches = 0;
+  let deltaKm = 0;
+  const weeks = plan.weeks.map((week) => {
+    const workouts = week.workouts.map((workout) => {
+      if (workout.id !== item.targetWorkoutId) return workout;
+      matches += 1;
+      if (workout.status !== "planned" || workout.date !== item.before.date ||
+          workout.distanceKm !== item.before.distanceKm || workout.effort !== item.before.effort ||
+          (workout.durationMinutes ?? undefined) !== item.before.durationMinutes ||
+          (workout.runWalkIntervals ?? undefined) !== item.before.runWalkIntervals ||
+          week.phase === "taper" || week.phase === "race") return workout;
+      if (item.action === "progress_long_run" && (workout.kind !== "long" || (week.phase !== "base" && week.phase !== "build"))) return workout;
+      const distance = item.after.distanceKm;
+      const duration = item.after.durationMinutes;
+      if (!Number.isFinite(distance) || distance < 0 || distance > 100 ||
+          (duration !== undefined && (!Number.isInteger(duration) || duration < 0 || duration > 600))) return workout;
+      if (workout.distanceKm === 0 && distance !== 0) return workout;
+      if (workout.distanceKm > 0 && Math.abs(distance - workout.distanceKm) > 0.5) return workout;
+      if (item.action === "progress_long_run" &&
+          (distance <= workout.distanceKm || (workout.distanceKm > 0 && distance / workout.distanceKm > 1.03) ||
+           (workout.distanceKm === 0 && (!duration || !workout.durationMinutes || duration <= workout.durationMinutes || duration - workout.durationMinutes > 5)))) return workout;
+      if ((item.action === "hold_for_pain" || item.action === "reduce_effort") &&
+          (distance > workout.distanceKm || (workout.durationMinutes !== undefined && (duration ?? workout.durationMinutes) > workout.durationMinutes))) return workout;
+      deltaKm = distance - workout.distanceKm;
+      return {
+        ...workout,
+        date: item.after.date,
+        distanceKm: distance,
+        effort: item.after.effort,
+        ...(duration !== undefined ? { durationMinutes: duration } : {}),
+        ...(item.after.paceSecondsPerKm ? { paceSecondsPerKm: item.after.paceSecondsPerKm } : {}),
+      };
+    });
+    const plannedKm = Math.round((week.plannedKm + (workouts.some((w) => w.id === item.targetWorkoutId) ? deltaKm : 0)) * 10) / 10;
+    return { ...week, workouts, plannedKm };
+  });
+  if (matches !== 1 || !weeks.some((week) => week.workouts.some((workout) =>
+    workout.id === item.targetWorkoutId && workout.date === item.after.date &&
+    workout.distanceKm === item.after.distanceKm && workout.effort === item.after.effort))) return null;
+  const planNext: PekiPlan = {
+    ...plan, weeks,
+    adjustments: [...plan.adjustments, {
+      id: item.idempotencyKey, createdAt: now, reason: item.reasonKey,
+      change: JSON.stringify({ before: item.before, after: item.after, ruleVersion: item.ruleVersion }),
+    }],
+  };
+  return { ...state, plan: planNext, history: state.history ?? [] };
+}
