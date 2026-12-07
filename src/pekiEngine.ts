@@ -227,6 +227,8 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   if (hardSportDays.length) warnings.push("Football and other demanding sports count as additional workload, not running distance. Keep recovery around them.");
   if (input.recentConsistencyWeeks === undefined) warnings.push("Recent week-to-week consistency is unknown. The peak-load estimate uses a cautious default until you provide that history.");
   if (!input.performanceDistanceKm) warnings.push("No recent performance result was supplied. Sessions use effort cues; PEKI does not invent training paces.");
+  if (input.performanceResults?.length) warnings.push("Race best times and training tests are self-reported and have not been independently verified.");
+  if (input.easyPaceSecondsPerKm && (!input.easyPaceDate || (todayDate.getTime() - utcDate(input.easyPaceDate).getTime()) / DAY_MS > 180)) warnings.push("The self-reported easy pace is undated or old and remains context only; it is not used as a pace prescription.");
   if (input.limitationNote?.trim()) warnings.push("You entered a training limitation. Keep the plan flexible and seek qualified advice for persistent or worsening pain; PEKI does not diagnose.");
   const load = coldStart
     ? { baselineKm: 0, peakKm: 0, confidence: "limited" as const }
@@ -304,14 +306,18 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
     weeks.push({ number: index + 1, startsOn: isoDay(starts), endsOn: isoDay(ends), planStartsOn: index === 0 ? today : isoDay(starts), planEndsOn: index === count - 1 ? input.eventDate : isoDay(ends), phase, plannedKm: actualPlanKm, objective, workouts });
   }
   if (weeks.reduce((sum, week) => sum + week.workouts.length, 0) < 2) throw new Error("The selected schedule leaves too few future workouts. Choose different training days or a later event.");
+  const selectedBenchmark = [...(input.performanceResults ?? [])].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const performanceDistanceKm = selectedBenchmark?.distanceKm ?? input.performanceDistanceKm;
+  const performanceTimeMinutes = selectedBenchmark?.timeMinutes ?? input.performanceTimeMinutes;
+  const performanceDate = selectedBenchmark?.date ?? input.performanceDate;
   const profile: PekiProfile = {
     eventName: input.eventName, eventDate: input.eventDate, distanceKm: input.distanceKm, goalTimeMinutes: input.goalTimeMinutes,
     currentWeeklyKm: input.currentWeeklyKm, recentLongestKm: input.recentLongestKm, experience, trainingDays, footballDays,
-    recentConsistencyWeeks: input.recentConsistencyWeeks, performanceDistanceKm: input.performanceDistanceKm, performanceTimeMinutes: input.performanceTimeMinutes,
-    performanceDate: input.performanceDate, performanceResults: input.performanceResults, easyPaceSecondsPerKm: input.easyPaceSecondsPerKm, easyPaceDate: input.easyPaceDate,
+    recentConsistencyWeeks: input.recentConsistencyWeeks, performanceDistanceKm, performanceTimeMinutes,
+    performanceDate, performanceResults: input.performanceResults, easyPaceSecondsPerKm: input.easyPaceSecondsPerKm, easyPaceDate: input.easyPaceDate,
     observedTraining: observed, otherSportLabel: input.otherSportLabel, longRunDay: input.longRunDay, otherSportDays, recoveryBaseline: input.recoveryBaseline, limitationNote: input.limitationNote,
   };
-  const performancePace = input.performanceDistanceKm && input.performanceTimeMinutes ? input.performanceTimeMinutes / input.performanceDistanceKm : undefined;
+  const performancePace = performanceDistanceKm && performanceTimeMinutes ? performanceTimeMinutes / performanceDistanceKm : undefined;
   const consistencyLabel = observed ? observed.runCount + " trusted runs across " + observed.distinctWeeks + " weeks" : input.recentConsistencyWeeks === undefined ? "unknown" : input.recentConsistencyWeeks + " weeks self-reported";
   return {
     engineVersion: PEKI_ENGINE_VERSION, createdAt: new Date().toISOString(), profile,
