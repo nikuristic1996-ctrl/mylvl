@@ -2,12 +2,11 @@ import { useMemo } from "react";
 import type { Activity } from "./domain";
 import type { PekiPlan } from "./pekiEngine";
 import { analyzePekiTraining, type TrendDirection } from "./pekiAnalysis";
-import { formatLocaleDate, formatLocaleNumber, t, tFormat } from "./i18n";
+import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
 
 type Props = { activities: Activity[]; plan?: PekiPlan | null };
 const number = (value: number, digits = 1) => formatLocaleNumber(value, { maximumFractionDigits: digits });
 const date = (value: string) => formatLocaleDate(value + "T12:00:00.000Z", { day: "numeric", month: "short" });
-const pace = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")} min/km`;
 
 function trendLabel(direction: TrendDirection, kind: "volume" | "pace" | "long") {
   if (direction === "insufficient") return t("Not enough comparable history");
@@ -62,6 +61,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
           <div><dt>{t("Pain reports")}</dt><dd>{analysis.feedback.painReports}</dd></div>
           <div><dt>{t("Very tired reports")}</dt><dd>{analysis.feedback.veryTiredReports}</dd></div>
           <div><dt>{t("Scheduled football / other sport days")}</dt><dd>{analysis.scheduledAdditionalSportDaysPerWeek === null ? t("Unavailable") : `${analysis.scheduledAdditionalSportDaysPerWeek} / 7`}</dd></div>
+          <div><dt>{t("Recorded non-running sport sessions · last 8 weeks")}</dt><dd>{analysis.additionalSportSessionCount}</dd></div>
           <div><dt>{t("Race goal")}</dt><dd>{analysis.goal ? tFormat("{distance} km · {days} days remaining", { distance: number(analysis.goal.distanceKm), days: analysis.goal.daysRemaining }) : t("No upcoming race goal in the saved plan.")}</dd></div>
         </dl>
       </article>
@@ -70,10 +70,15 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
       <summary>{t("Method, uncertainty and linked evidence")}</summary>
       <p>{tFormat("Weekly load data quality: {quality}", { quality: quality(analysis.dataQuality.weeklyLoad) })}</p>
       <p>{t("Computed summaries use only valid, non-duplicate run records with confirmed provenance for trend calculations. Context-only and unusable entries are not used as reliable measurements.")}</p>
+      <ul>
+        <li>{tFormat("Weekly volume trend data quality: {quality}", { quality: quality(analysis.weeklyVolumeTrend.quality) })}</li>
+        <li>{tFormat("Comparable pace trend data quality: {quality}", { quality: quality(analysis.observedPaceTrend.quality) })}</li>
+        <li>{tFormat("Long-run trend data quality: {quality}", { quality: quality(analysis.longRunTrend.quality) })}</li>
+      </ul>
       <ul>{analysis.evidence.map((item) => <li key={item.claimId}>
         <strong>{t(item.topic)} · {tFormat("Evidence grade {grade}", { grade: item.grade })}</strong>
-        <span>{item.statement}</span>
-        <small>{tFormat("Boundary: {boundary}", { boundary: item.boundary })}</small>
+        <span>{tSafe(item.statement)}</span>
+        <small>{tFormat("Boundary: {boundary}", { boundary: tSafe(item.boundary) })}</small>
         <div>{item.sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ({source.year}) ↗</a>)}</div>
       </li>)}</ul>
       <ul>{analysis.limitations.map((limitation, index) => <li key={index}>{t(limitation)}</li>)}</ul>
