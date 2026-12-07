@@ -252,8 +252,9 @@ begin
      or (p_event->'after'->>'durationMinutes') is distinct from v_new_workout->>'durationMinutes'
      or (p_event->'before'->>'runWalkIntervals') is distinct from v_old_workout->>'runWalkIntervals'
      or (p_event->'after'->>'runWalkIntervals') is distinct from v_new_workout->>'runWalkIntervals'
-     or (v_action <> 'refresh_pace' and (v_old_workout->'paceSecondsPerKm') is distinct from (v_new_workout->'paceSecondsPerKm'))
-     or (v_action <> 'rest_for_pain' and (v_old_workout->>'runWalkIntervals') is distinct from (v_new_workout->>'runWalkIntervals')) then
+     or (v_old_workout->>'runWalkIntervals') is distinct from (v_new_workout->>'runWalkIntervals')
+     or (p_event->'before'->'paceSecondsPerKm') is distinct from (v_old_workout->'paceSecondsPerKm')
+     or (v_action <> 'refresh_pace' and (v_old_workout->'paceSecondsPerKm') is distinct from (v_new_workout->'paceSecondsPerKm')) then
     raise exception 'event snapshots do not match the stored workout change' using errcode = '22023';
   end if;
   v_before_km := coalesce((v_old_workout->>'distanceKm')::numeric,0);
