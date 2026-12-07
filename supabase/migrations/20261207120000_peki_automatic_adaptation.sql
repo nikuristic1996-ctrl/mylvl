@@ -181,7 +181,7 @@ begin
   end if;
   if p_next_state->>'schemaVersion' is distinct from v_current->>'schemaVersion'
      or (p_next_state - array['plan']::text[]) is distinct from (v_current - array['plan']::text[])
-     or (p_next_state->'plan' - array['weeks','adjustments']::text[]) is distinct from (v_current->'plan' - array['weeks','adjustments']::text[])
+     or ((p_next_state->'plan') - array['weeks','adjustments']::text[]) is distinct from ((v_current->'plan') - array['weeks','adjustments']::text[])
      or jsonb_typeof(v_current->'plan'->'weeks') is distinct from 'array'
      or jsonb_typeof(p_next_state->'plan'->'weeks') is distinct from 'array'
      or jsonb_array_length(v_current->'plan'->'weeks') <> jsonb_array_length(p_next_state->'plan'->'weeks') then
@@ -343,7 +343,7 @@ begin
   v_old_count := jsonb_array_length(v_current->'plan'->'adjustments');
   v_new_count := jsonb_array_length(p_next_state->'plan'->'adjustments');
   if v_new_count <> v_old_count + 1
-     or (p_next_state->'plan'->'adjustments' - (v_new_count - 1)) is distinct from (v_current->'plan'->'adjustments')
+     or ((p_next_state->'plan'->'adjustments') - (v_new_count - 1)) is distinct from (v_current->'plan'->'adjustments')
      or p_next_state->'plan'->'adjustments'->(v_new_count - 1)->>'id' is distinct from v_key then
     raise exception 'exactly one audit entry must be appended' using errcode = '22023';
   end if;
