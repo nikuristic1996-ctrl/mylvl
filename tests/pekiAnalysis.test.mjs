@@ -49,9 +49,9 @@ test("reports positive, negative and broadly stable comparable pace trends", () 
   const positive = analyzePekiTraining(activityFixture({ earlierPace: 6.5, recentPace: 5.9 }), null, AS_OF);
   const negative = analyzePekiTraining(activityFixture({ earlierPace: 5.9, recentPace: 6.5 }), null, AS_OF);
   const stable = analyzePekiTraining(activityFixture({ earlierPace: 6.5, recentPace: 6.55 }), null, AS_OF);
-  assert.equal(positive.observedPaceTrend.direction, "down");
-  assert.equal(negative.observedPaceTrend.direction, "up");
-  assert.equal(stable.observedPaceTrend.direction, "stable");
+  assert.equal(positive.calculatedPaceTrend.direction, "down");
+  assert.equal(negative.calculatedPaceTrend.direction, "up");
+  assert.equal(stable.calculatedPaceTrend.direction, "stable");
 });
 
 test("weekly volume and long-run trends use medians across multiple weeks", () => {
@@ -68,7 +68,7 @@ test("a single unusual pace does not determine the trend", () => {
   const data = activityFixture({ earlierPace: 6.3, recentPace: 6.3 });
   data[data.length - 1].duration = 8 * 5.0;
   const result = analyzePekiTraining(data, null, AS_OF);
-  assert.equal(result.observedPaceTrend.direction, "stable");
+  assert.equal(result.calculatedPaceTrend.direction, "stable");
 });
 
 test("insufficient data and invalid, conflicting, duplicate or unconfirmed entries are conservative", () => {
@@ -86,8 +86,8 @@ test("insufficient data and invalid, conflicting, duplicate or unconfirmed entri
     run("future", "2026-12-09T12:00:00Z", 5, 6),
   ];
   const result = analyzePekiTraining(data, null, AS_OF);
-  assert.equal(result.observedPaceTrend.direction, "insufficient");
-  assert.equal(result.observedPaceTrend.quality, "context_only");
+  assert.equal(result.calculatedPaceTrend.direction, "insufficient");
+  assert.equal(result.calculatedPaceTrend.quality, "context_only");
   assert.equal(result.contextOnlyRunCount, 3);
   assert.equal(result.unusableRunCount, 3);
   assert.equal(result.duplicateInputCount, 1);
