@@ -5,7 +5,7 @@ import { analyzePekiTraining, type TrendDirection } from "./pekiAnalysis";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
 import { PekiTrainingPaces } from "./PekiTrainingPaces";
 
-type Props = { activities: Activity[]; plan?: PekiPlan | null };
+type Props = { activities: Activity[]; plan?: PekiPlan | null; profile?: PekiPlan["profile"] | null };
 const number = (value: number, digits = 1) => formatLocaleNumber(value, { maximumFractionDigits: digits });
 const date = (value: string) => formatLocaleDate(value + "T12:00:00.000Z", { day: "numeric", month: "short" });
 
@@ -16,7 +16,7 @@ function trendLabel(direction: TrendDirection, kind: "volume" | "pace" | "long")
   return t(direction === "up" ? "Recorded long-run distance higher" : direction === "down" ? "Recorded long-run distance lower" : "Recorded long-run distance broadly unchanged");
 }
 
-export function PekiTrainingAnalysis({ activities, plan }: Props) {
+export function PekiTrainingAnalysis({ activities, plan, profile }: Props) {
   const analysis = useMemo(() => analyzePekiTraining(activities, plan), [activities, plan]);
   const quality = (value: string) => t(value === "trusted" ? "Trusted" : value === "context_only" ? "Context only" : "Unavailable");
   return <section className="panel peki-box peki-analysis" aria-labelledby="peki-analysis-title" data-testid="peki-training-analysis">
@@ -25,7 +25,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
       <span className="peki-step-chip">{t("Read only")}</span>
     </div>
     <p className="peki-analysis-intro">{t("This descriptive snapshot uses recorded MYLVL activities and saved workout feedback. It does not change your plan.")}</p>
-    <PekiTrainingPaces activities={activities} profile={plan?.profile} plan={plan} />
+    <PekiTrainingPaces activities={activities} profile={profile ?? plan?.profile} plan={plan} />
     <div className="peki-analysis-quality" aria-label={t("Data quality summary")}>
       <span><strong>{analysis.trustedRunCount}</strong> {t("Trusted runs")}</span>
       <span><strong>{analysis.contextOnlyRunCount}</strong> {t("Context-only runs")}</span>
