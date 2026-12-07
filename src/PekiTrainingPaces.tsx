@@ -5,8 +5,8 @@ import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n"
 
 type Props = { activities: Activity[]; profile?: PekiProfile | null; plan?: PekiPlan | null };
 const zoneLabels: Record<string, string> = {
-  recovery: "Recovery", easy: "Easy", long: "Long run", steady: "Steady",
-  tempo: "Tempo", interval: "Intervals", race: "Race-specific",
+  recovery: "Training zone recovery", easy: "Training zone easy", long: "Training zone long", steady: "Training zone steady",
+  tempo: "Training zone tempo", interval: "Training zone intervals", race: "Training zone race",
 };
 const reasonLabels: Record<string, string> = {
   missing_performance: "Race or test result missing",
