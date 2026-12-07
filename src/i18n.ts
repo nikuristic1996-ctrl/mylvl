@@ -1771,6 +1771,12 @@ const extraPekiAdaptiveDeCH = {
   "Only the existing PEKI pace model is reused. It does not infer a measured threshold or VO₂max.": "Es wird nur das bestehende PEKI-Pace-Modell verwendet. Eine gemessene Schwelle oder VO₂max wird nicht abgeleitet.",
   "The missed session is not caught up.": "Die verpasste Einheit wird nicht nachgeholt.",
   "Based on recorded data": "Basierend auf erfassten Daten",
+  "Effort": "Anstrengung",
+  "Conversational effort": "Lockeres Sprechtempo",
+  "Rest and reassess; no diagnosis.": "Pause machen und neu beurteilen; keine Diagnose.",
+  "Easy conversational effort; stop if pain worsens.": "Locker im Sprechtempo; bei stärkeren Schmerzen stoppen.",
+  "Easy conversational effort; defer quality work.": "Locker im Sprechtempo; intensive Einheit verschieben.",
+  "Easy conversational effort; consider the recorded football session.": "Locker im Sprechtempo; Fussballtraining berücksichtigen.",
 } as const;
 const extraPekiAdaptiveEn: Record<keyof typeof extraPekiAdaptiveDeCH, string> = {
   "ADAPTIVE COACH": "ADAPTIVE COACH",
@@ -1825,6 +1831,12 @@ const extraPekiAdaptiveEn: Record<keyof typeof extraPekiAdaptiveDeCH, string> = 
   "Only the existing PEKI pace model is reused. It does not infer a measured threshold or VO₂max.": "Only the existing PEKI pace model is reused. It does not infer a measured threshold or VO₂max.",
   "The missed session is not caught up.": "The missed session is not caught up.",
   "Based on recorded data": "Based on recorded data",
+  "Effort": "Effort",
+  "Conversational effort": "Conversational effort",
+  "Rest and reassess; no diagnosis.": "Rest and reassess; no diagnosis.",
+  "Easy conversational effort; stop if pain worsens.": "Easy conversational effort; stop if pain worsens.",
+  "Easy conversational effort; defer quality work.": "Easy conversational effort; defer quality work.",
+  "Easy conversational effort; consider the recorded football session.": "Easy conversational effort; consider the recorded football session.",
 };
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH } as const;
 export type TranslationKey = keyof typeof deCH;
