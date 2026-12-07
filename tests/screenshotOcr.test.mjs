@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
+import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, groupOcrWordsIntoMetricLines, mergeSpatialParse, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
 
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
@@ -389,4 +389,65 @@ test("inconsistent displayed pace is retained with a review warning rather than 
   ].join("\n"));
   assert.equal(parsed.draft.pace, "5:30 min/km");
   assert.ok(parsed.warnings.some((warning) => /pace does not closely match duration and distance/i.test(warning)));
+});
+
+
+test("Strava duration ignores a personal-best time and keeps the activity moving duration", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Strava",
+    "Deine bisher schnellste Zeit: 10 km!",
+    "3 min 58 s",
+    "Distanz 8,42 km",
+    "Bewegungszeit 42:18",
+    "Durchschn. Tempo 5:01 /km",
+  ].join("\\n"));
+  assert.equal(parsed.draft.durationSeconds, 2538);
+  assert.equal(parsed.draft.duration, "42");
+  assert.equal(parsed.draft.durationKind, "moving");
+  assert.equal(parsed.draft.movingDurationMinutes, "42");
+});
+
+test("calorie fallback never reuses a nearby heart-rate number", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Strava Running",
+    "158 bpm",
+    "Durchschnittliche Herzfrequenz",
+    "Kalorien",
+  ].join("\\n"));
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.calories, "");
+});
+
+test("spatial word-box pairing keeps metrics in their columns and finds labels above or below values", () => {
+  const grouped = groupOcrWordsIntoMetricLines([
+    { text: "Distanz", bbox: { x0: 12, y0: 10, x1: 55, y1: 20 } },
+    { text: "Durchschnittspace", bbox: { x0: 210, y0: 10, x1: 330, y1: 20 } },
+    { text: "8,42", bbox: { x0: 14, y0: 31, x1: 45, y1: 42 } },
+    { text: "km", bbox: { x0: 48, y0: 31, x1: 64, y1: 42 } },
+    { text: "5:48", bbox: { x0: 212, y0: 31, x1: 244, y1: 42 } },
+    { text: "/km", bbox: { x0: 248, y0: 31, x1: 270, y1: 42 } },
+    { text: "42:18", bbox: { x0: 15, y0: 60, x1: 52, y1: 70 } },
+    { text: "Dauer", bbox: { x0: 16, y0: 82, x1: 54, y1: 92 } },
+  ]);
+  const parsed = parseActivityScreenshotDetailed(grouped);
+  assert.equal(parsed.draft.distance, "8.42");
+  assert.equal(parsed.draft.pace, "5:48 min/km");
+  assert.equal(parsed.draft.duration, "42");
+});
+
+test("pace and duration resolve conflicting spatial distance reads without fabricating a digit", () => {
+  const primary = parseActivityScreenshotDetailed("Running Distance 3.21 km Total time 1:21:24 Average pace 6:10 /km");
+  const spatial = parseActivityScreenshotDetailed("Distance 13.21 km");
+  const resolved = mergeSpatialParse(primary, spatial);
+  assert.equal(resolved.draft.distance, "13.21");
+  assert.ok(resolved.draft.uncertain.includes("distance"));
+  assert.ok(resolved.warnings.some((warning) => /pace-duration consistency favored/i.test(warning)));
+});
+
+test("spatial distance conflict with no pace support remains blank for manual review", () => {
+  const primary = parseActivityScreenshotDetailed("Running Distance 3.21 km");
+  const spatial = parseActivityScreenshotDetailed("Distance 13.21 km");
+  const resolved = mergeSpatialParse(primary, spatial);
+  assert.equal(resolved.draft.distance, "");
+  assert.ok(resolved.draft.uncertain.includes("distance"));
 });
