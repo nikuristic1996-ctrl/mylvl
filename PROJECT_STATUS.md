@@ -73,3 +73,10 @@ No migration, production data change, EXP, Garmin, Auth, plan persistence, or ex
 A separate draft branch based on PR #43 extends the existing profile JSON with optional weight and birth date (height remains optional) and expands the current three-step PEKI builder with optional dated 5 km, 10 km, half-marathon and marathon results, current weekly load, longest recent run, easy pace, other sports and limitations. Self-reported race bests and training tests are kept distinct. No body measurement is used to predict pace, performance or injury risk.
 
 New beginners with no reliable running history receive short time-based run-walk sessions, no invented weekly kilometres or pace zones. Confirmed, current MYLVL runs replace questionnaire load only after at least four valid runs across three distinct weeks; stale, duplicate, unconfirmed or incomplete activity rows are excluded. Older JSON profiles remain readable. No database migration is expected; no plan is automatically changed. GitHub CI is pending; Vercel Preview is intentionally not triggered during development while the Hobby deployment limit applies.
+
+
+## Phase 6.10.9.1 – PEKI automatic adaptation (Draft)
+
+A separate Draft branch based on PR #44 adds a default-off adaptive apply path. It reuses the existing deterministic preview rules and recomputes decisions server-side behind JWT/owner checks. Plan preference and server flag are separate gates. Writes are atomic, scoped to one future planned workout, compare-and-swap protected, idempotent and auditable. A user can undo only if the complete state is unchanged and the workout is still planned/future.
+
+Reviews run on PEKI open, observed activity/sport or workout-feedback changes, and every six hours while the PEKI screen remains open. No background scheduler exists; closed-app reviews wait until a later foreground trigger. Time-based run-walk plans remain distance-free. Missing watch/health data is neutral. The migration and function are only in the Draft branch; production remains unchanged and the server flag stays off. PRs #42–#44 remain open and unchanged.
