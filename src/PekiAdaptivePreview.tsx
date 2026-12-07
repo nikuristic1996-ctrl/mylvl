@@ -66,11 +66,12 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   const [runtimeMessage, setRuntimeMessage] = useState("");
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [historyError, setHistoryError] = useState(false);
+  const [reviewTick, setReviewTick] = useState(0);
   const requested = useRef(new Set<string>());
   const uid = session?.user.id;
   const preference = state?.plan.profile.automaticAdaptationEnabled === true;
-  const key = eventKey(uid, state, activities, preference);
-  const prior = useRef<{ activityKey: string; missedKey: string } | null>(null);
+  const key = eventKey(uid, state, activities, preference) + ":review:" + reviewTick;
+  const prior = useRef<{ activityKey: string; missedKey: string; reviewTick: number } | null>(null);
   const activityKey = activities.map((a) => [a.id,a.date,a.type,a.sourceKey].join(":")).sort().join("|");
   const missedKey = state?.plan.weeks.flatMap((w) => w.workouts).filter((w) => w.status === "missed").map((w) => w.id).sort().join("|") ?? "";
 
@@ -94,10 +95,11 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
       }
       const previous = prior.current;
       const trigger = !previous ? "app_open" :
+        reviewTick > previous.reviewTick ? "scheduled_review" :
         activityKey !== previous.activityKey
           ? activities.some((a) => a.type.toLowerCase() !== "running") ? "sport_saved" : "activity_saved"
           : missedKey !== previous.missedKey ? "workout_missed" : "workout_feedback";
-      prior.current = { activityKey, missedKey };
+      prior.current = { activityKey, missedKey, reviewTick };
       const result = await supabase.functions.invoke("peki-adaptive", { body: { action: "evaluate", trigger } });
       if (!live) return;
       if (result.error) setRuntimeMessage(t("Status unavailable; automatic changes are paused."));
@@ -111,7 +113,12 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
       setBusy(false);
     })();
     return () => { live = false; };
-  }, [uid, key, preference, !!state?.plan, activities, onStateUpdated]);
+  }, [uid, key, preference, !!state?.plan, activities, onStateUpdated, reviewTick]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setReviewTick((tick) => tick + 1), 6 * 60 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!supabase || !uid) { setHistory([]); return; }
