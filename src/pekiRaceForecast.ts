@@ -124,24 +124,26 @@ function vdotEquivalentSeconds(distanceKm: number, vdot: number): number | null 
     previous = { minutes, score };
   }
   if (low === null || high === null) return null;
+  let lowerTime: number = low;
+  let upperTime: number = high;
   for (let i = 0; i < 48; i++) {
-    const middle = (low + high) / 2;
+    const middle: number = (lowerTime + upperTime) / 2;
     const score = oxygenCost(distanceKm, middle);
     if (score === null) return null;
-    if (score > vdot) low = middle; else high = middle;
+    if (score > vdot) lowerTime = middle; else upperTime = middle;
   }
-  const seconds = Math.round(((low + high) / 2) * 60);
+  const seconds = Math.round(((lowerTime + upperTime) / 2) * 60);
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 function riegelSeconds(source: Benchmark, targetKm: number, exponent: number): number {
   return Math.round(source.timeMinutes * 60 * (targetKm / source.distanceKm) ** exponent);
 }
 function activeWeeks(analysis: PekiTrainingAnalysis): number {
-  return analysis.weeks.filter((week) => Number.isFinite(week.distanceKm) && (week.distanceKm ?? 0) > 0).length;
+  return analysis.weeks.filter((week) => typeof week.distanceKm === "number" && Number.isFinite(week.distanceKm) && week.distanceKm > 0).length;
 }
 function weeklyVolumeMiles(analysis: PekiTrainingAnalysis): number | null {
   const weeks = analysis.weeks.map((week) => week.distanceKm).filter((value): value is number =>
-    Number.isFinite(value) && value > 0);
+    typeof value === "number" && Number.isFinite(value) && value > 0);
   const km = median(weeks);
   return km === null ? null : km / 1.609344;
 }
@@ -152,7 +154,9 @@ function marathonPreparationReady(analysis: PekiTrainingAnalysis): boolean {
 function shorterDistanceMonotonic(results: Benchmark[]): boolean {
   const sorted = [...results].filter((row) => row.distanceKm < 42.195).sort((a, b) => a.distanceKm - b.distanceKm);
   for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].timeMinutes <= sorted[i - 1].timeMinutes) return false;
+    const previous = sorted[i - 1]!;
+    const current = sorted[i]!;
+    if (current.distanceKm > previous.distanceKm && current.timeMinutes <= previous.timeMinutes) return false;
   }
   return true;
 }

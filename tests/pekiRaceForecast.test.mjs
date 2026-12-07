@@ -66,6 +66,16 @@ test("Riegel and VDOT projections can provide a range for a different short race
   assert.ok(result.currentAbility.highSeconds >= result.currentAbility.lowSeconds);
 });
 
+test("repeated benchmarks at the same distance do not trigger a false distance-order conflict", () => {
+  const results = [
+    benchmark(5, 24, "2026-10-31"),
+    benchmark(5, 25, "2026-11-15"),
+  ];
+  const result = forecastPekiRace(profile({ performanceResults: results }), analysis());
+  assert.notEqual(result.status, "conflicting");
+  assert.ok(result.currentAbility);
+});
+
 test("half-marathon performance can project shorter and equal-distance targets", () => {
   const fromHalf = forecastPekiRace(profile({ distanceKm: 10, performanceResults: [benchmark(21.0975, 110)] }), analysis());
   const direct = forecastPekiRace(profile({ distanceKm: 21.0975, performanceResults: [benchmark(21.0975, 110)] }), analysis());
