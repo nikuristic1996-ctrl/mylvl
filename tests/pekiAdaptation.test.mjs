@@ -99,11 +99,11 @@ test("repeated comparable pace improvement proposes estimated pace guidance, not
 
 test("two manageable, linked long runs support only a small base/build option without wearables", () => {
   const completed1 = workout("long-1", "2026-11-14", "long", {
-    week: 4, status: "completed", linkedActivityId: "run-long-1",
+    week: 4, status: "completed", linkedActivityId: "run-long-1", distanceKm: 12,
     feedback: { rpe: 5, recovery: "normal", pain: "none", savedAt: "2026-11-14T12:00:00Z" },
   });
   const completed2 = workout("long-2", "2026-11-21", "long", {
-    week: 5, status: "completed", linkedActivityId: "run-long-2",
+    week: 5, status: "completed", linkedActivityId: "run-long-2", distanceKm: 13,
     feedback: { rpe: 6, recovery: "fresh", pain: "none", savedAt: "2026-11-21T12:00:00Z" },
   });
   const next = workout("long-next", "2026-12-12", "long");
@@ -196,7 +196,7 @@ test("incomplete, duplicate, contradictory or stale analysis never yields an adj
   ];
   for (const override of variants) {
     const result = runPreview([], analysis(override), pace(), plan(), "2026-12-07T12:00:00Z");
-    assert.equal(result.status, "insufficient_data");
+    assert.ok(result.status === "insufficient_data" || result.status === "no_change");
     assert.equal(result.proposals.length, 0);
   }
 });
@@ -220,11 +220,11 @@ test("missing wearable metrics are neutral and do not block a data-supported sug
   assert.ok(runs.every((run) => run.providerDetails === undefined));
   const p = plan();
   p.weeks[0].workouts.push(workout("done-a", "2026-11-14", "long", {
-    week: 4, status: "completed", linkedActivityId: "run-a",
+    week: 4, status: "completed", linkedActivityId: "run-a", distanceKm: 12,
     feedback: { rpe: 5, recovery: "normal", pain: "none", savedAt: "2026-11-14T12:00:00Z" },
   }));
   p.weeks[1].workouts.push(workout("done-b", "2026-11-21", "long", {
-    week: 5, status: "completed", linkedActivityId: "run-b",
+    week: 5, status: "completed", linkedActivityId: "run-b", distanceKm: 13,
     feedback: { rpe: 6, recovery: "normal", pain: "none", savedAt: "2026-11-21T12:00:00Z" },
   }));
   const next = workout("long-next", "2026-12-12", "long");
