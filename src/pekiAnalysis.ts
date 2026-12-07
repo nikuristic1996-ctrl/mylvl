@@ -157,15 +157,18 @@ export function analyzePekiTraining(
   const seen = new Set<string>();
   let contextOnlyRunCount = 0, unusableRunCount = 0, duplicateInputCount = 0;
   const runs: PekiAnalysisRun[] = [];
-  const validOtherSportSessions = activities.filter((activity) => {
+  const otherSportIds = new Set(activities.flatMap((activity) => {
     const type = String(activity.type).toLowerCase();
     const day = localDay(activity.date);
     return type !== "running" && day !== null && day >= windowStart && day <= windowEnd &&
-      !activity.demo && activity.validationStatus !== "rejected" && activity.validationStatus !== "demo";
-  }).length;
+      !activity.demo && activity.validationStatus !== "rejected" && activity.validationStatus !== "demo" && activity.id
+      ? [activity.id] : [];
+  }));
+  const validOtherSportSessions = otherSportIds.size;
   const sourceRuns = activities.filter((activity) => {
+    if (String(activity.type).toLowerCase() !== "running") return false;
     const day = localDay(activity.date);
-    return String(activity.type).toLowerCase() === "running" && day !== null && day >= windowStart && day <= windowEnd;
+    return day === null || (day >= windowStart && day <= windowEnd);
   });
   for (const activity of sourceRuns) {
     if (!activity.id || seen.has(activity.id)) { duplicateInputCount++; continue; }
