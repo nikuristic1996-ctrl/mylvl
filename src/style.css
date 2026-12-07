@@ -3356,3 +3356,12 @@ a {
   .peki-adaptive-item-head { flex-wrap:wrap; }
   .peki-adaptive-comparison { grid-template-columns:1fr; }
 }
+
+
+/* Compact, mobile-friendly self-reported PEKI benchmark cards. */
+.peki-benchmark { min-width: 0; display: grid; gap: .6rem; padding: .85rem; border: 1px solid var(--line, #30333d); border-radius: 14px; background: rgba(255,255,255,.025); }
+.peki-benchmark > strong { font-size: .95rem; }
+.peki-benchmark > small { color: var(--muted, #a3a6b0); }
+.peki-benchmark label { display: grid; gap: .35rem; min-width: 0; }
+.peki-benchmark input, .peki-benchmark select { width: 100%; min-width: 0; }
+@media (max-width: 640px) { .peki-benchmark { padding: .7rem; } }
