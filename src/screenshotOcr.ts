@@ -1,4 +1,4 @@
-import { detectScreenshotApp } from "./screenshotOcrProfiles";
+import { detectScreenshotApp } from "./screenshotOcrProfiles.ts";
 
 export type ScreenshotDraft = {
   type: "Walking" | "Running" | "Strength" | "Bodyweight" | "Yoga" | "Pilates" | "Cycling" | "Swimming" | "Other";
