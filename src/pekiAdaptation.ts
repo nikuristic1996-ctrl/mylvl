@@ -460,12 +460,21 @@ export function preparePekiAppliedState(
       if (!Number.isFinite(distance) || distance < 0 || distance > 100 ||
           (duration !== undefined && (!Number.isInteger(duration) || duration < 0 || duration > 600))) return workout;
       if (workout.distanceKm === 0 && distance !== 0) return workout;
-      if (workout.distanceKm > 0 && Math.abs(distance - workout.distanceKm) > 0.5) return workout;
+      if (item.action === "rest_for_pain" && (distance !== 0 || (workout.durationMinutes !== undefined && duration !== 0))) return workout;
+      if (item.action === "hold_for_pain" &&
+          (distance > workout.distanceKm || (workout.distanceKm > 0 && distance < workout.distanceKm * 0.8) ||
+           (workout.durationMinutes !== undefined &&
+            ((duration ?? workout.durationMinutes) > workout.durationMinutes ||
+             (workout.distanceKm === 0 && (duration ?? workout.durationMinutes) < workout.durationMinutes * 0.8))))) return workout;
+      if (item.action === "reduce_effort" &&
+          (distance > workout.distanceKm || (workout.distanceKm > 0 && distance < workout.distanceKm * 0.85) ||
+           (workout.durationMinutes !== undefined &&
+            ((duration ?? workout.durationMinutes) > workout.durationMinutes ||
+             (workout.distanceKm === 0 && (duration ?? workout.durationMinutes) < workout.durationMinutes * 0.85))))) return workout;
+      if (["account_for_sport", "redistribute_remaining", "refresh_pace"].includes(item.action) && distance !== workout.distanceKm) return workout;
       if (item.action === "progress_long_run" &&
-          (distance <= workout.distanceKm || (workout.distanceKm > 0 && distance / workout.distanceKm > 1.03) ||
+          (distance <= workout.distanceKm || (workout.distanceKm > 0 && (distance / workout.distanceKm > 1.03 || distance - workout.distanceKm > 0.5)) ||
            (workout.distanceKm === 0 && (!duration || !workout.durationMinutes || duration <= workout.durationMinutes || duration - workout.durationMinutes > 5)))) return workout;
-      if ((item.action === "hold_for_pain" || item.action === "reduce_effort") &&
-          (distance > workout.distanceKm || (workout.durationMinutes !== undefined && (duration ?? workout.durationMinutes) > workout.durationMinutes))) return workout;
       deltaKm = distance - workout.distanceKm;
       return {
         ...workout,
