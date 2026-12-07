@@ -150,7 +150,8 @@ begin
      or coalesce(length(p_event->>'targetWorkoutId'),0) < 1
      or length(p_event->>'targetWorkoutId') > 180
      or length(p_event->>'ruleVersion') > 40 or length(p_event->>'reasonKey') > 240
-     or length(p_event->>'basePlanFingerprint') > 128 then
+     or length(p_event->>'basePlanFingerprint') > 128
+     or octet_length(p_event::text) > 12000 then
     raise exception 'unsupported adaptation event' using errcode = '22023';
   end if;
 
@@ -386,14 +387,16 @@ begin
   if v_role is distinct from 'service_role' then
     raise exception 'server role required' using errcode = '42501';
   end if;
+  -- Match the apply/save lock order: plan row first, audit row second.
+  select s.state into v_state from public.peki_coach_state s where s.user_id = p_user_id for update;
+  if not found then return jsonb_build_object('status','stale'); end if;
   select * into v_event from public.peki_adaptation_events e
    where e.id = p_event_id and e.user_id = p_user_id
    for update;
   if not found or v_event.reverted_at is not null then
     return jsonb_build_object('status','ineligible');
   end if;
-  select s.state into v_state from public.peki_coach_state s where s.user_id = p_user_id for update;
-  if not found or md5(v_state::text) is distinct from v_event.applied_state_md5 then
+  if md5(v_state::text) is distinct from v_event.applied_state_md5 then
     return jsonb_build_object('status','stale');
   end if;
   select x.value into v_target
