@@ -18,6 +18,8 @@ export type PekiProfile = {
   performanceResults?: PekiPerformanceResult[]; easyPaceSecondsPerKm?: number; easyPaceDate?: string;
   observedTraining?: PekiObservedTraining; otherSportLabel?: string;
   longRunDay?: number; otherSportDays?: number[]; recoveryBaseline?: RecoveryStatus; limitationNote?: string;
+  /** User preference only; server-side auto-apply also requires its global default-off flag. */
+  automaticAdaptationEnabled?: boolean;
 };
 export type PlannedWorkout = {
   id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number; durationMinutes?: number; runWalkIntervals?: string; selfReportedEasyPaceSecondsPerKm?: number;
