@@ -47,7 +47,7 @@ export function PekiTrainingPaces({ activities, profile, plan }: Props) {
       <span className="peki-step-chip">{t(result.status === "estimated" ? "Pace quality estimated" : "Effort-based guidance")}</span>
     </div>
     <p>{tSafe(reasonLabels[result.reason] ?? "Recent running history is insufficient")}</p>
-    {result.performance && <p>{t("Performance result is self-reported; review its accuracy.")} · {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {result.performance.timeMinutes} min · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })}</p>}
+    {result.performance && <p>{t("Performance result is self-reported; review its accuracy.")} · {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {formatLocaleNumber(result.performance.timeMinutes, { maximumFractionDigits: 1 })} min · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })}</p>}
     <dl className="peki-analysis-paces">{result.zones.map((zone) => <div key={zone.id}>
       <dt>{tSafe(zoneLabels[zone.id] ?? "Training pace zones")}</dt>
       <dd><strong>{zone.pace ? `${pace(zone.pace.minSecondsPerKm)}–${pace(zone.pace.maxSecondsPerKm)} ${t("min/km")}` : t("No pace target available.")}</strong>
