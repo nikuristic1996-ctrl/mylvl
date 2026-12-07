@@ -7,5 +7,3 @@ verify_jwt = true
 [functions.garmin-personal]
 verify_jwt = true
 
-[functions.peki-coach]
-verify_jwt = true
