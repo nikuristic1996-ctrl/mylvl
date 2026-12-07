@@ -150,12 +150,12 @@ test("PEKI 24-week deterministic scenario matrix preserves conservative and data
 
 test("partial, invalid, and duplicate imported runs retain explicit data-quality classifications", () => {
   const analysis = analyzePekiTraining([
-    makeActivity("trusted-run", "2027-01-20", 8, 48),
-    makeActivity("partial-run", "2027-01-21", 8, 48, {
+    makeActivity("trusted-run", "2027-01-20", 8, 6),
+    makeActivity("partial-run", "2027-01-21", 8, 6, {
       source: "provider", validationStatus: "provider_verified", providerDetails: { dataQuality: "partial" },
     }),
     makeActivity("invalid-run", "2027-01-22", 8, 0),
-    makeActivity("trusted-run", "2027-01-23", 8, 48),
+    makeActivity("trusted-run", "2027-01-23", 8, 6),
   ], null, "2027-02-01T12:00:00.000Z");
 
   assert.equal(analysis.trustedRunCount, 1);
