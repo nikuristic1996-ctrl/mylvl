@@ -49,10 +49,10 @@ function resultFor(form: PekiProfile, distanceKm: PekiProfile["distanceKm"]) {
 }
 function workoutLoadText(workout: PlannedWorkout) {
   if (workout.distanceKm > 0) return km(workout.distanceKm);
-  return workout.durationMinutes ? workout.durationMinutes + " " + t("min") : t("Time-based session");
+  return workout.durationMinutes ? workout.durationMinutes + " " + t("min") : c.timeBasedSession;
 }
 function weeklyLoadText(week: PekiPlan["weeks"][number]) {
-  return week.plannedKm > 0 ? km(week.plannedKm) : t("Time-based sessions");
+  return week.plannedKm > 0 ? km(week.plannedKm) : c.timeBasedSessions;
 }
 const localDay = () => {
   const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/Zurich" }).formatToParts(new Date());
@@ -216,8 +216,8 @@ export function PekiPage({ session, activities }: Props) {
         </div></div>}
         {step === 1 && <div className="peki-step-content"><h3>{c.basics}</h3><p>{c.runningIntro}</p><div className="peki-grid">
           <label>{c.experience}<select value={normalizeExperience(form.experience)} onChange={(event) => setForm({ ...form, experience: event.target.value as PekiProfile["experience"] })}><option value="beginner">{c.beginner}</option><option value="experienced">{c.experienced}</option><option value="pro">{c.pro}</option></select></label>
-          <label>{c.weekly}<input type="number" min="0" max="200" step="0.5" value={form.currentWeeklyKm || ""} placeholder={t("Unknown")} onChange={(event) => setForm({ ...form, currentWeeklyKm: event.target.value ? Number(event.target.value) : 0 })} /></label>
-          <label>{c.longest}<input type="number" min="0" max="100" step="0.5" value={form.recentLongestKm || ""} placeholder={t("Unknown")} onChange={(event) => setForm({ ...form, recentLongestKm: event.target.value ? Number(event.target.value) : 0 })} /></label>
+          <label>{c.weekly}<input type="number" min="0" max="200" step="0.5" value={form.currentWeeklyKm || ""} placeholder={c.unknown} onChange={(event) => setForm({ ...form, currentWeeklyKm: event.target.value ? Number(event.target.value) : 0 })} /></label>
+          <label>{c.longest}<input type="number" min="0" max="100" step="0.5" value={form.recentLongestKm || ""} placeholder={c.unknown} onChange={(event) => setForm({ ...form, recentLongestKm: event.target.value ? Number(event.target.value) : 0 })} /></label>
           <label>{c.consistency}<input type="number" min="0" max="52" step="1" value={form.recentConsistencyWeeks ?? ""} onChange={(event) => setForm({ ...form, recentConsistencyWeeks: event.target.value ? Number(event.target.value) : undefined })} /></label>
         </div>
         <fieldset><legend>{c.benchmarks}</legend><p>{c.benchmarkHint}</p><div className="peki-grid">{benchmarkDistances.map((distanceKm) => {
@@ -231,11 +231,11 @@ export function PekiPage({ session, activities }: Props) {
           return <div className="peki-benchmark" key={distanceKm}>
             <strong>{label}</strong><small>{c.selfReported}</small>
             <label>{c.resultKind}<select value={result?.kind ?? "race_best"} onChange={(event) => updateResult({ kind: event.target.value as "race_best" | "training_test" })}><option value="race_best">{c.bestTime}</option><option value="training_test">{c.trainingTest}</option></select></label>
-            <label>{c.performanceTime}<input type="number" min="3" max="1000" step="0.1" value={result?.timeMinutes || ""} placeholder={t("Unknown")} onChange={(event) => updateResult({ timeMinutes: event.target.value ? Number(event.target.value) : 0 })} /></label>
+            <label>{c.performanceTime}<input type="number" min="3" max="1000" step="0.1" value={result?.timeMinutes || ""} placeholder={c.unknown} onChange={(event) => updateResult({ timeMinutes: event.target.value ? Number(event.target.value) : 0 })} /></label>
             <label>{t("Performance result date")}<input type="date" value={result?.date ?? ""} onChange={(event) => updateResult({ date: event.target.value })} /></label>
           </div>;
         })}</div></fieldset>
-        <div className="peki-grid"><label>{c.easyPace}<input type="number" min="3" max="20" step="0.05" value={form.easyPaceSecondsPerKm ? form.easyPaceSecondsPerKm / 60 : ""} placeholder={t("Unknown")} onChange={(event) => setForm({ ...form, easyPaceSecondsPerKm: event.target.value ? Math.round(Number(event.target.value) * 60) : undefined })} /></label>
+        <div className="peki-grid"><label>{c.easyPace}<input type="number" min="3" max="20" step="0.05" value={form.easyPaceSecondsPerKm ? form.easyPaceSecondsPerKm / 60 : ""} placeholder={c.unknown} onChange={(event) => setForm({ ...form, easyPaceSecondsPerKm: event.target.value ? Math.round(Number(event.target.value) * 60) : undefined })} /></label>
           <label>{c.easyPaceDate}<input type="date" value={form.easyPaceDate ?? ""} onChange={(event) => setForm({ ...form, easyPaceDate: event.target.value || undefined })} /></label></div>
         <p className="peki-field-hint">{c.selfReportLimits}</p></div>}
         {step === 2 && <div className="peki-step-content"><h3>{c.schedule}</h3><p>{c.scheduleIntro}</p>
