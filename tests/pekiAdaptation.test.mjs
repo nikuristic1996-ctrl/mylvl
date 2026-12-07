@@ -142,7 +142,7 @@ test("pain feedback takes priority over pace improvement and suggests rest witho
 });
 
 test("recent football near a hard workout lowers effort without converting sport to running km", () => {
-  const football = { id: "football-1", date: "2026-12-06T18:00:00Z", type: "football", source: "manual", validationStatus: "user_confirmed" };
+  const football = { id: "football-1", date: "2026-12-07T10:00:00Z", type: "football", source: "manual", validationStatus: "user_confirmed" };
   const result = previewPekiAdaptations([football], analysis(), pace(), plan(), "2026-12-07T12:00:00Z");
   assert.equal(result.proposals[0]?.action, "account_for_sport");
   assert.equal(result.proposals[0]?.before.distanceKm, result.proposals[0]?.after.distanceKm);
