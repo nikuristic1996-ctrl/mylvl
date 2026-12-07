@@ -713,7 +713,7 @@ const metricValuePatterns: Partial<Record<keyof typeof labels, RegExp>> = {
   heartRate: /\b\d{2,3}\s*(?:bpm|beats?\s*\/\s*min)?\b/i,
   calories: /\b\d{2,5}\s*(?:kcal|calories?|kalorien)?\b/i,
   elevation: /\b\d{1,5}\s*(?:m|meters?|metres?|ft|feet)\b/i,
-  cadence: /\b\d{2,3}\s*(?:spm|steps?\s*\/\s*min|strides?\s*\/\s*min)\b/i,
+  cadence: /\b\d{2,3}\s*(?:(?:spm|steps?\s*\/\s*min|strides?\s*\/\s*min))?\b/i,
   power: /\b\d{1,4}\s*(?:w|watts)\b/i,
   exertion: /\b[1-9](?:\s*\/\s*10)?(?:\s+[\p{L}]+)?\b/iu,
 };
@@ -798,7 +798,7 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
   try{
     const context=canvas.getContext("2d");if(!context)throw new Error("Targeted OCR region processing is unavailable.");
     context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
-    context.filter="grayscale(1) contrast(1.35)";
+    context.filter="grayscale(1) contrast(1.55) brightness(1.06)";
     context.drawImage(source,left,top,width,height,0,0,canvas.width,canvas.height);
     context.filter="none";
     const results:OcrResult[]=[];
@@ -807,23 +807,44 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
   }finally{canvas.width=0;canvas.height=0;}
 }
 
-async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLCanvasElement,words:OcrWordBox[],app:string):Promise<OcrResult[]>{
+async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLCanvasElement,words:OcrWordBox[],app:string,report:ScreenshotParseReport):Promise<OcrResult[]>{
   const regions:Promise<OcrResult[]>[]=[];
-  if(app==="Garmin"){
-    const anchor=findWordAnchor(words,/^(?:distanz|distance|strecke)$/i);
-    if(anchor){
-      const h=Math.max(1,anchor.bbox.y1-anchor.bbox.y0);
-      regions.push(recognizeRelativeRegion(worker,source,{
-        x0:anchor.bbox.x0-h*4,y0:anchor.bbox.y0-h*16,
-        x1:anchor.bbox.x1+h*10,y1:anchor.bbox.y1+h*2,
-      },[6,11,13]));
-    }
+  const fields: {key:string; pattern:RegExp}[] = app==="Garmin"
+    ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}]
+    : app==="Apple Fitness / Health"
+      ? [
+          ...(!report.draft.duration ? [{key:"duration",pattern:/^(?:trainingszeit|exercise|time)$/i}] : []),
+          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|herzfrequenz|heart|rate|puls)$/i}] : []),
+          ...(!report.draft.activeCalories&&!report.draft.totalCalories ? [{key:"calories",pattern:/^(?:kalorien|kcal|calories)$/i}] : []),
+          ...(!report.draft.powerWatts ? [{key:"power",pattern:/^(?:leistung|power)$/i}] : []),
+        ]
+      : [
+          ...(!report.draft.distance ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}] : []),
+          ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:zeit|duration|dauer|bewegungszeit|moving|elapsed)$/i}] : []),
+          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|herzfrequenz|heart|rate|puls)$/i}] : []),
+          ...(!report.draft.calories || /\b(?:bpm|heart|herzfrequenz)\b/i.test(report.fieldSources.calories||"") ? [{key:"calories",pattern:/^(?:kalorien|kcal|calories)$/i}] : []),
+          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:höhengewinn|höhenzunahme|höhenmeter|elevation|ascent)$/i}] : []),
+          ...(!report.draft.cadence ? [{key:"cadence",pattern:/^(?:schrittfrequenz|kadenz|cadence|spm)$/i}] : []),
+        ];
+  const seen=new Set<string>();
+  for(const field of fields){
+    const anchor=findWordAnchor(words,field.pattern);
+    if(!anchor)continue;
+    const h=Math.max(1,anchor.bbox.y1-anchor.bbox.y0);
+    const key=field.key+":"+Math.round(anchor.bbox.x0/h)+":"+Math.round(anchor.bbox.y0/h);
+    if(seen.has(key))continue;
+    seen.add(key);
+    regions.push(recognizeRelativeRegion(worker,source,{
+      x0:anchor.bbox.x0-h*10,y0:anchor.bbox.y0-h*14,
+      x1:anchor.bbox.x1+h*24,y1:anchor.bbox.y1+h*9,
+    },[6,11,13]));
+    if(regions.length>=5)break;
   }
   if(app==="Apple Fitness / Health"){
     const anchor=findWordAnchor(words,/^(?:trainingsdetails|workout|workout details)$/i);
-    if(anchor){
-      const effort=findWordAnchor(words,/^(?:anstrengung|effort)$/i);
+    if(anchor&&fields.length>0){
       const h=Math.max(1,anchor.bbox.y1-anchor.bbox.y0);
+      const effort=findWordAnchor(words,/^(?:anstrengung|effort)$/i);
       const end=effort?effort.bbox.y0-h*0.5:source.height;
       regions.push(recognizeRelativeRegion(worker,source,{
         x0:0,y0:Math.max(0,anchor.bbox.y1-h),
@@ -951,7 +972,7 @@ function createContrastScreenshot(source: HTMLCanvasElement): HTMLCanvasElement 
   canvas.height = source.height;
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Canvas contrast processing is unavailable.");
-  context.filter = "grayscale(1) contrast(1.2)";
+  context.filter = "grayscale(1) contrast(1.45) brightness(1.04)";
   context.drawImage(source, 0, 0);
   context.filter = "none";
   return canvas;
@@ -981,7 +1002,10 @@ function resultScore(result: OcrResult) {
     draft.heartRate, draft.calories, draft.elevation, draft.cadence, draft.powerWatts].filter(Boolean).length;
   const critical = Number(Boolean(draft.date)) * 25 + Number(Boolean(draft.distance)) * 35
     + Number(Boolean(draft.duration)) * 30 + Number(Boolean(draft.heartRate)) * 10;
-  return (result.data.confidence || 0) * 0.2 + populated * 7 + critical;
+  const paceError = draft.distance && draft.durationSeconds && draft.pace
+    ? distancePaceError(draft.distance, draft.durationSeconds, draft.pace) : Number.POSITIVE_INFINITY;
+  const consistency = paceError <= 20 ? 42 : paceError > 60 ? -42 : 0;
+  return (result.data.confidence || 0) * 0.2 + populated * 7 + critical + consistency;
 }
 
 async function recognizeVerticalTiles(worker: TesseractWorker, source: HTMLCanvasElement, diagnostics: ScreenshotOcrDiagnostics) {
@@ -1096,7 +1120,7 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
       }
       report = mergeSpatialParse(report, spatialReport);
     }
-    const targeted = await recognizeLabelAnchoredMetrics(worker, prepared.canvas, anchorWords, report.draft.sourceApp);
+    const targeted = await recognizeLabelAnchoredMetrics(worker, prepared.canvas, anchorWords, report.draft.sourceApp, report);
     if (targeted.length) {
       const candidates = targeted.map((result) => {
         const text = report.draft.sourceApp === "Garmin" ? "Distanz " + result.data.text : result.data.text;

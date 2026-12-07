@@ -469,6 +469,29 @@ test("spatial word-box pairing keeps metrics in their columns and finds labels a
   assert.equal(parsed.draft.duration, "42");
 });
 
+
+test("spatial OCR pairs multi-column values with labels when units are absent but label context is explicit", () => {
+  const words = [
+    { text: "Distanz", bbox: { x0: 10, y0: 10, x1: 60, y1: 22 } },
+    { text: "Durchschn.", bbox: { x0: 210, y0: 10, x1: 280, y1: 22 } },
+    { text: "HF", bbox: { x0: 282, y0: 10, x1: 302, y1: 22 } },
+    { text: "Schrittfrequenz", bbox: { x0: 10, y0: 92, x1: 110, y1: 104 } },
+    { text: "Kalorien", bbox: { x0: 210, y0: 92, x1: 260, y1: 104 } },
+    { text: "13,21", bbox: { x0: 12, y0: 34, x1: 58, y1: 56 } },
+    { text: "km", bbox: { x0: 60, y0: 40, x1: 82, y1: 52 } },
+    { text: "157", bbox: { x0: 212, y0: 34, x1: 250, y1: 56 } },
+    { text: "164", bbox: { x0: 12, y0: 116, x1: 50, y1: 138 } },
+    { text: "964", bbox: { x0: 212, y0: 116, x1: 250, y1: 138 } },
+    { text: "kcal", bbox: { x0: 252, y0: 122, x1: 282, y1: 134 } },
+  ];
+  const metricText = groupOcrWordsIntoMetricLines(words);
+  const parsed = parseActivityScreenshotDetailed(metricText);
+  assert.equal(parsed.draft.distance, "13.21");
+  assert.equal(parsed.draft.heartRate, "157");
+  assert.equal(parsed.draft.cadence, "164");
+  assert.equal(parsed.draft.calories, "964");
+});
+
 test("pace and duration resolve conflicting spatial distance reads without fabricating a digit", () => {
   const primary = parseActivityScreenshotDetailed("Running Distance 3.21 km Total time 1:21:24 Average pace 6:10 /km");
   const spatial = parseActivityScreenshotDetailed("Distance 13.21 km");
