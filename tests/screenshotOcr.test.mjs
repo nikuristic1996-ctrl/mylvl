@@ -143,6 +143,7 @@ test("Garmin German treadmill OCR tolerates metric labels after their values", (
   assert.equal(parsed.draft.type, "Running");
   assert.equal(parsed.draft.distance, "6.34");
   assert.equal(parsed.draft.pace, "7:17 min/km");
+  console.log("NORMALIZED_FIXTURE", JSON.stringify(normalizeScreenshotOcrLines("45:31 544 Gesamtzeit Gesamtkalorien")));
   assert.equal(parsed.draft.duration, "46", JSON.stringify({source: parsed.fieldSources.duration, warnings: parsed.warnings}));
   console.log("NORMALIZED_FIXTURE", JSON.stringify(normalizeScreenshotOcrLines("45:31 544 Gesamtzeit Gesamtkalorien")));
   assert.equal(parsed.draft.time, "19:04");
