@@ -133,7 +133,7 @@ test("structured messages interpolate values and preserve missing placeholders",
 
 test("visible JSX text and accessible labels use the shared catalog", async () => {
   const ts = await import("typescript");
-  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiCoachChat.tsx"];
+  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx"];
   const approved = new Set(["MYLVL", "PEKI", "GARMIN", "Garmin", "Strava", "Runna", "OCR", "EXP", "XP", "km", "m", "min", "s", "bpm", "kcal", "UTC", "PNG", "JPG", "JPEG", "WEBP", "Google", "Supabase", "MediaPipe Pose Landmarker Lite", "G", "mylvl", "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "steps/min"]);
   const violations = [];
   for (const file of files) {
