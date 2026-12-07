@@ -318,6 +318,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
       : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(labelLine) ? 1 : 2;
     durationCandidates.push({ value, source: precedingLine + " → " + labelLine, rank });
   }
+  warnings.push("DEBUG_DURATION_CANDIDATES:" + JSON.stringify(durationCandidates));
   const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
   const durationSource = durationPick.source || "";
   const exactClock = durationSource.match(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/);
