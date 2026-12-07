@@ -1578,6 +1578,7 @@ const extraPekiAnalysisDeCH = {
   "A date is required before this result can produce estimated training paces.": "Für geschätzte Trainingspaces braucht diese Leistung ein Datum.",
   "VDOT-derived pace bands are model estimates; they are not measured VO2max, lactate thresholds, or individually validated training zones.": "VDOT-basierte Pace-Bereiche sind Modellschätzungen, keine gemessene VO₂max, Laktatschwellen oder individuell validierten Trainingsbereiche.",
   "Use only with a recent dated performance result and corroborating running history; label model bands as estimates and fall back to talk-test/RPE when the data gate is not met.": "Nur mit einer aktuellen datierten Leistung und bestätigender Laufhistorie verwenden; Modellbereiche als Schätzungen kennzeichnen und bei unzureichenden Daten auf Sprechtest/RPE zurückfallen.",
+  "The descriptive analysis does not diagnose fatigue or injury, estimate VO₂max, or predict race performance; see the separate estimated pace panel for model-based guidance.": "Die beschreibende Analyse diagnostiziert weder Müdigkeit noch Verletzungen, schätzt keine VO₂max und prognostiziert keine Wettkampfleistung. Die separate Pace-Übersicht zeigt Modellschätzungen.",
 } as const;
 
 const extraPekiAnalysisEn = {
@@ -1713,6 +1714,7 @@ const extraPekiAnalysisEn = {
   "A date is required before this result can produce estimated training paces.": "A date is required before this result can produce estimated training paces.",
   "VDOT-derived pace bands are model estimates; they are not measured VO2max, lactate thresholds, or individually validated training zones.": "VDOT-derived pace bands are model estimates; they are not measured VO2max, lactate thresholds, or individually validated training zones.",
   "Use only with a recent dated performance result and corroborating running history; label model bands as estimates and fall back to talk-test/RPE when the data gate is not met.": "Use only with a recent dated performance result and corroborating running history; label model bands as estimates and fall back to talk-test/RPE when the data gate is not met.",
+  "The descriptive analysis does not diagnose fatigue or injury, estimate VO₂max, or predict race performance; see the separate estimated pace panel for model-based guidance.": "The descriptive analysis does not diagnose fatigue or injury, estimate VO₂max, or predict race performance; see the separate estimated pace panel for model-based guidance.",
 } as const;
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH } as const;
