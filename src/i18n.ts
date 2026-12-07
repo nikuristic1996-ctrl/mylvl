@@ -1576,6 +1576,8 @@ const extraPekiAnalysisDeCH = {
   "Training zone race": "Wettkampf",
   "Pace basis long estimate": "Geschätzter Easy-/Long-Run-Modellbereich; Distanz und Erholung bleiben wichtiger als Pace.",
   "A date is required before this result can produce estimated training paces.": "Für geschätzte Trainingspaces braucht diese Leistung ein Datum.",
+  "VDOT-derived pace bands are model estimates; they are not measured VO2max, lactate thresholds, or individually validated training zones.": "VDOT-basierte Pace-Bereiche sind Modellschätzungen, keine gemessene VO₂max, Laktatschwellen oder individuell validierten Trainingsbereiche.",
+  "Use only with a recent dated performance result and corroborating running history; label model bands as estimates and fall back to talk-test/RPE when the data gate is not met.": "Nur mit einer aktuellen datierten Leistung und bestätigender Laufhistorie verwenden; Modellbereiche als Schätzungen kennzeichnen und bei unzureichenden Daten auf Sprechtest/RPE zurückfallen.",
 } as const;
 
 const extraPekiAnalysisEn = {
@@ -1709,6 +1711,8 @@ const extraPekiAnalysisEn = {
   "Training zone race": "Race",
   "Pace basis long estimate": "Estimated easy/long model band; distance and recovery still matter more than pace.",
   "A date is required before this result can produce estimated training paces.": "A date is required before this result can produce estimated training paces.",
+  "VDOT-derived pace bands are model estimates; they are not measured VO2max, lactate thresholds, or individually validated training zones.": "VDOT-derived pace bands are model estimates; they are not measured VO2max, lactate thresholds, or individually validated training zones.",
+  "Use only with a recent dated performance result and corroborating running history; label model bands as estimates and fall back to talk-test/RPE when the data gate is not met.": "Use only with a recent dated performance result and corroborating running history; label model bands as estimates and fall back to talk-test/RPE when the data gate is not met.",
 } as const;
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH } as const;
