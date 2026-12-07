@@ -46,7 +46,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
           <div><dt>{t("Long-run distance")}</dt><dd>{trendLabel(analysis.longRunTrend.direction, "long")}{analysis.longRunTrend.changePercent !== null ? ` · ${number(analysis.longRunTrend.changePercent)} %` : ""}</dd></div>
           <div><dt>{t("Runs per completed week")}</dt><dd>{analysis.observedRunsPerActiveWeek === null ? t("Not enough recent run history") : number(analysis.observedRunsPerActiveWeek)}</dd></div>
           <div><dt>{t("Longest trusted run · last 6 weeks")}</dt><dd>{analysis.longestRecordedRun ? `${number(analysis.longestRecordedRun.distanceKm)} km · ${date(analysis.longestRecordedRun.date)}` : t("Unavailable")}</dd></div>
-          <div><dt>{t("Median recorded average heart rate")}</dt><dd>{analysis.medianRecordedAverageHeartRateBpm === null ? t("Unavailable") : `${number(analysis.medianRecordedAverageHeartRateBpm, 0)} bpm · ${tFormat("{count} runs", { count: analysis.heartRateSampleCount })`}</dd></div>
+          <div><dt>{t("Median recorded average heart rate")}</dt><dd>{analysis.medianRecordedAverageHeartRateBpm === null ? t("Unavailable") : `${number(analysis.medianRecordedAverageHeartRateBpm, 0)} bpm · ${tFormat("{count} runs", { count: analysis.heartRateSampleCount })}`}</dd></div>
         </dl>
       </article>
       <article>
@@ -57,7 +57,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
           <div><dt>{t("Still planned or unresolved")}</dt><dd>{analysis.planCheckIn.stillPlanned}</dd></div>
         </dl> : <p>{t("No saved plan is available for this analysis.")}</p>}
         <dl>
-          <div><dt>{t("Median reported RPE")}</dt><dd>{analysis.feedback.medianRpe === null ? t("Unavailable") : `${number(analysis.feedback.medianRpe)} / 10 · ${tFormat("{count} feedback entries", { count: analysis.feedback.sampleCount })`}</dd></div>
+          <div><dt>{t("Median reported RPE")}</dt><dd>{analysis.feedback.medianRpe === null ? t("Unavailable") : `${number(analysis.feedback.medianRpe)} / 10 · ${tFormat("{count} feedback entries", { count: analysis.feedback.sampleCount })}`}</dd></div>
           <div><dt>{t("Pain reports")}</dt><dd>{analysis.feedback.painReports}</dd></div>
           <div><dt>{t("Very tired reports")}</dt><dd>{analysis.feedback.veryTiredReports}</dd></div>
           <div><dt>{t("Scheduled football / other sport days")}</dt><dd>{analysis.scheduledAdditionalSportDaysPerWeek === null ? t("Unavailable") : formatLocaleNumber(analysis.scheduledAdditionalSportDaysPerWeek) + " / 7"}</dd></div>
