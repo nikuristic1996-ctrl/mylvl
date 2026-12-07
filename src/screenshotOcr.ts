@@ -1,9 +1,15 @@
+import { detectScreenshotApp } from "./screenshotOcrProfiles";
+
 export type ScreenshotDraft = {
   type: "Walking" | "Running" | "Strength" | "Bodyweight" | "Yoga" | "Pilates" | "Cycling" | "Swimming" | "Other";
   date: string; time: string; duration: string; distance: string; pace: string;
   heartRate: string; calories: string; elevation: string; steps: string;
   sourceApp: string; notes: string; uncertain: string[];
   cadence?: string; cadenceUnit?: "steps/min" | "strides/min"; movingDurationMinutes?: string;
+  durationSeconds?: number; durationKind?: "training" | "moving" | "elapsed" | "total" | "unknown";
+  endTime?: string; trainingType?: string; caloriesBasis?: "active" | "total" | "unspecified";
+  activeCalories?: string; totalCalories?: string; powerWatts?: string;
+  exertionScore?: string; exertionLabel?: string;
 };
 
 export type ScreenshotParseReport = {
@@ -39,18 +45,21 @@ export const parseLocalizedNumber = (raw: string) => {
 
 const labels = {
   distance: /\b(?:total\s+distance|distance|distanz|strecke|gesamtstrecke)\b/i,
-  duration: /\b(?:verstrichene\s+zeit|elapsed\s+time|elapsed|total\s+time|moving\s+time|bewegungszeit|active\s+time|duration|dauer|gesamtzeit|zeit)\b/i,
-  pace: /\b(?:average\s+pace|avg\.?\s*pace|durchschnitts?pace|durchschnitts?tempo|pace|tempo)\b/i,
-  heartRate: /\b(?:average\s+heart\s*rate|avg\.?\s*(?:heart\s*rate|hr)|durchschnittliche?\s*(?:herzfrequenz|puls)|herzfrequenz|heart\s*rate|puls)\b/i,
-  calories: /\b(?:calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i,
-  elevation: /\b(?:elevation\s+gain|elevation|ascent|höhenmeter|anstieg|hm)\b/i,
+  duration: /\b(?:trainingszeit|exercise\s+time|workout\s+time|verstrichene\s+zeit|elapsed\s+time|elapsed|total\s+time|moving\s+time|bewegungszeit|active\s+time|duration|dauer|gesamtzeit|zeit)\b/i,
+  pace: /\b(?:average\s+pace|avg\.?\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\.?\s*tempo|pace|tempo)\b/i,
+  heartRate: /\b(?:average\s+heart\s*rate|avg\.?\s*(?:heart\s*rate|hr)|durchschnittliche?\s*(?:herzfrequenz|puls)|durchschn\.?\s*(?:hf|herzfrequenz|puls)|herzfrequenz|heart\s*rate|puls)\b/i,
+  calories: /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i,
+  elevation: /\b(?:elevation\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm)\b/i,
   steps: /\b(?:steps|schritte)\b/i,
+  cadence: /\b(?:average\s+cadence|avg\.?\s*cadence|cadence|kadenz|step\s+rate|steps?\s*\/\s*min|spm|schrittfrequenz|trittfrequenz)\b/i,
+  power: /\b(?:average\s+power|avg\.?\s*power|power|durchschnittsleistung|leistung)\b/i,
+  exertion: /\b(?:anstrengung|exertion|effort)\b/i,
   date: /\b(?:activity\s+date|workout\s+date|trainingstag|aktivitätsdatum|datum|date)\b/i,
   time: /\b(?:start(?:ed)?(?:\s*time)?|startzeit|began|begin(?:n)?|time\s+of\s+day|uhrzeit)\b/i,
 };
 
 function normalizeScreenshotOcrLines(text: string) {
-  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|schrittfrequenz|trittfrequenz)";
+  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
   const protectedPhrases = /(?:average|avg\.?|best|fastest)\s+(?:pace|heart\s*rate|hr)|max(?:imum)?\.?\s+(?:heart\s*rate|hr)|best(?:es|e)?\s+tempo|höchst(?:e|er)?\s+(?:herzfrequenz|puls)|durchschnittliche?\s+(?:pace|herzfrequenz|puls)|verstrichene\s+zeit|elapsed\s+time|moving\s+time|total\s+time|activity\s+date|workout\s+date|elevation\s+gain|start\s+time|time\s+of\s+day/gi;
   return text.replace(/\r/g, "\n").replace(protectedPhrases, (phrase) => phrase.replace(/\s+/g, "\u0001"))
     .replace(new RegExp("\\s+(?=" + metricLabels + "\\b)", "gi"), "\n").replace(/\u0001/g, " ").split(/\n|[·•|;]/)
@@ -126,6 +135,7 @@ function afterLabelCandidates<T>(
     const labelContext = line.slice(Math.max(0, labelIndex - 14), from);
     if (exclude?.test(labelContext)) continue;
     let tail = line.slice(from);
+    let valueSource = line;
     let nextLabel = tail.length;
     for (const nextPattern of Object.values(labels)) {
       const nextMatch = nextPattern.exec(tail);
@@ -133,13 +143,21 @@ function afterLabelCandidates<T>(
     }
     tail = tail.slice(0, nextLabel);
     let match = tail.match(valuePattern);
-    if (!match && lines[index + 1] && !Object.values(labels).some((nextLabel) => nextLabel.test(lines[index + 1]))) {
-      tail = lines[index + 1];
+    const nextLine = lines[index + 1] || "";
+    const numericMetricLine = nextLine && new RegExp("^\\s*(?:" + numberToken + "|\\d{1,3}:[0-5]\\d(?::[0-5]\\d)?)(?:\\s*(?:kcal|bpm|w(?:atts?)?|spm|steps?\\s*\\/\\s*min|km|mi|m|ft|feet|\\/\\s*(?:km|mi)))?\\s*$", "i").test(nextLine);
+    if (!match && nextLine && (!Object.values(labels).some((nextLabel) => nextLabel.test(nextLine)) || numericMetricLine)) {
+      tail = nextLine;
       match = tail.match(valuePattern);
+      if (match) valueSource = line + " → " + tail;
+    }
+    if (!match) {
+      const prefix = line.slice(0, labelIndex).trim();
+      const prefixPattern = new RegExp(valuePattern.source.replace(/^\^\s*/, ""), "gi");
+      match = [...prefix.matchAll(prefixPattern)].at(-1) ?? null;
     }
     if (!match) continue;
     const value = parse(match, line);
-    if (value !== undefined) found.push({ value, source: line, rank: rankFor(line) });
+    if (value !== undefined) found.push({ value, source: valueSource, rank: rankFor(line) });
   }
   return found;
 }
@@ -195,7 +213,8 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const paceRepair = repairOcrPaceColon(text);
   const lines = normalizeScreenshotOcrLines(paceRepair.text), clean = lines.join(" "), lower = clean.toLocaleLowerCase();
   const warnings: string[] = [], fieldConfidence: Record<string, number | null> = {}, fieldSources: Record<string, string> = {};
-  const typeMatch = lower.match(/\b(?:trail\s+running|running|run|laufbandtraining|laufbandlauf|lauf(?:en)?|jogging|treadmill(?:\s+running|\s+workout)?|walking|walk|gehen|spaziergang|hiking|wandern|cycling|bike|radfahren|fahrrad|swimming|swim|schwimmen|strength|krafttraining|weight\s+training|yoga|pilates|bodyweight|calisthenics|körpergewicht)\b/);
+  const typeMatch = lower.match(/\b(?:trail\s+running|running|run|laufbandtraining|laufbandlauf|lauf(?:en)?|jogging|treadmill(?:\s+running|\s+workout)?|walking|walk|gehen|spaziergang|hiking|wandern|cycling|bike|radfahren|fahrrad|swimming|swim|schwimmen|strength|krafttraining|weight\s+training|yoga|pilates|bodyweight|calisthenics|körpergewicht)\b/i)
+    || lower.match(/\b[\p{L}]+lauf\b/iu);
   const typeText = typeMatch?.[0] || "";
   const type = /running|trail|^run$|lauf|jogging|treadmill/.test(typeText) ? "Running"
     : /walking|^walk$|gehen|spaziergang|hiking|wandern/.test(typeText) ? "Walking"
@@ -206,9 +225,9 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
               : /bodyweight|calisthenics|körpergewicht/.test(typeText) ? "Bodyweight" : "Other";
   fieldConfidence.type = type === "Other" ? null : 90;
   fieldSources.type = typeMatch?.[0] || "";
-  const sourceApp = /\bgarmin\b/i.test(clean) ? "Garmin" : /\bstrava\b/i.test(clean) ? "Strava"
-    : /\brunna\b/i.test(clean) ? "Runna" : /apple\s*(?:fitness|health)|fitness/i.test(clean) ? "Apple Fitness / Health" : "Unknown";
-  fieldConfidence.sourceApp = sourceApp === "Unknown" ? null : 95;
+  const appDetection = detectScreenshotApp(clean);
+  const sourceApp = appDetection.sourceApp;
+  fieldConfidence.sourceApp = sourceApp === "Unknown" ? null : appDetection.confidence;
   fieldSources.sourceApp = sourceApp === "Unknown" ? "" : sourceApp;
 
   const distancePattern = new RegExp("^\\s*" + numberToken + "\\s*(km|kilometers?|kilometres?|kilometer|kilometre|mi|miles?|m)\\b", "i");
@@ -257,7 +276,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
 
   const durationPattern = /^\s*(\d{1,3}:[0-5]\d(?::[0-5]\d)?|\d+(?:[,.]\d+)?\s*(?:min(?:ute)?s?|m))\b/i;
   const durationCandidates = afterLabelCandidates(lines, labels.duration, durationPattern, (match, source) => durationMinutes(match[1], source),
-    (line) => /\b(?:elapsed\s+time|verstrichene\s+zeit|total\s+time|gesamtzeit|duration|dauer)\b/i.test(line) ? 0
+    (line) => /\b(?:trainingszeit|exercise\s+time|workout\s+time|elapsed\s+time|verstrichene\s+zeit|total\s+time|gesamtzeit|duration|dauer)\b/i.test(line) ? 0
       : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(line) ? 2 : 1,
     /\b(?:pace|tempo|start(?:ed)?(?:\s*time)?|startzeit|best|fastest)\b/i);
   for (let index = 0; index < lines.length; index += 1) {
@@ -274,6 +293,16 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     }
   }
   const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
+  const durationSource = durationPick.source || "";
+  const exactClock = durationSource.match(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/);
+  const minuteValue = durationSource.match(/\b(\d+(?:[,.]\d+)?)\s*(?:min(?:ute)?s?|m)\b/i);
+  const durationSeconds = exactClock ? Number(exactClock[1]) * 3600 + Number(exactClock[2]) * 60 + Number(exactClock[3])
+    : minuteValue ? Math.round((parseLocalizedNumber(minuteValue[1]) || 0) * 60) : undefined;
+  const durationKind: NonNullable<ScreenshotDraft["durationKind"]> =
+    /trainingszeit|exercise\s+time|workout\s+time/i.test(durationSource) ? "training"
+      : /moving\s+time|bewegungszeit|active\s+time/i.test(durationSource) ? "moving"
+        : /elapsed|verstrichene/i.test(durationSource) ? "elapsed"
+          : /total\s+time|gesamtzeit/i.test(durationSource) ? "total" : "unknown";
   if (durationCandidates.some((item) => /\b(?:moving\s+time|bewegungszeit)\b/i.test(item.source))
     && durationCandidates.some((item) => /\b(?:elapsed|verstrichene|total\s+time)\b/i.test(item.source))) {
     warnings.push("Moving time and elapsed time both appear; elapsed or total time is selected for review.");
@@ -295,17 +324,20 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   if (currentYearApplied) warnings.push(`The screenshot date had no year; the current year (${new Date().getFullYear()}) was applied. Verify the date.`);
 
   const timeCandidates = afterLabelCandidates(lines, labels.time, /^\s*(\d{1,2}:[0-5]\d\s*(?:am|pm)?)/i, (match) => parseTime(match[1]));
-  const dateAndStartTime = clean.match(/\b\d{1,2}\s*[./]?\s*(?:jan(?:uar|uary)?|feb(?:ruar|ruary)?|märz|mär|mar(?:ch)?|apr(?:il)?|may|mai|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dez(?:ember)?|dec(?:ember)?)\.?\s*[@,·-]?\s*(\d{1,2}:[0-5]\d)\b/i);
+  const dateAndStartTime = clean.match(/\b\d{1,2}\s*[./]?\s*(?:jan(?:uar|uary)?|feb(?:ruar|uary)?|märz|mär|mar(?:ch)?|apr(?:il)?|may|mai|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dez(?:ember)?|dec(?:ember)?)\.?\s*(?:20\d{2}\s*)?(?:[@,·]|um)?\s*(\d{1,2}:[0-5]\d)\b/i);
   if (dateAndStartTime) timeCandidates.push({ value: parseTime(dateAndStartTime[1]) || "", source: dateAndStartTime[0], rank: 0 });
   const timePick = chooseCandidate(timeCandidates), time = timePick.value || "";
   fieldConfidence.time = timePick.confidence; fieldSources.time = timePick.source;
   if (timePick.ambiguous) warnings.push("Multiple possible start times were found; start time was left blank.");
+  const dateLineForRange = datePick.source || "";
+  const timeRange = dateLineForRange.match(/\b(\d{1,2}:[0-5]\d)\s*[–—-]\s*(\d{1,2}:[0-5]\d)\b/);
+  const endTime = timeRange ? parseTime(timeRange[2]) || "" : "";
 
-  const paceCandidates = afterLabelCandidates(lines, labels.pace, /^\s*(\d{1,2}:[0-5]\d)\s*(?:min\s*)?(\/\s*(?:km|mi|mile)|per\s+(?:km|mile))?/i,
+  const paceCandidates = afterLabelCandidates(lines, labels.pace, /^\s*(\d{1,2}[:'′][0-5]\d)["″]?\s*(?:min\s*)?(\/\s*(?:km|mi|mile)|per\s+(?:km|mile))?/i,
     (match, line) => {
       if (/\b(?:best(?:es|e)?|fastest|maximum|max\.?)\s*(?:pace|tempo)\b/i.test(line)) return undefined;
       const unit = match[2] ? (match[2].toLowerCase().includes("mi") ? "min/mi" : "min/km") : "";
-      const [minute, second] = match[1].split(":").map(Number);
+      const [minute, second] = match[1].split(/[:'′]/).map(Number);
       return minute > 0 && second < 60 ? minute + ":" + String(second).padStart(2, "0") + (unit ? " " + unit : "") : undefined;
     }, (line) => /\b(?:average|avg|durchschnitt)\b/i.test(line) ? 0 : 1,
     /\b(?:best(?:es|e)?|fastest|maximum|max\.?)\s*(?:pace|tempo)\b/i);
@@ -313,7 +345,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     const line = lines[index];
     const paceContext = lines.slice(Math.max(0, index - 1), index + 1).join(" ");
     if (/\b(?:best(?:es|e)?|fastest|maximum|max\.?)\s*(?:pace|tempo)\b/i.test(paceContext)) continue;
-    for (const match of line.matchAll(/\b(\d{1,2}):([0-5]\d)\s*(?:min\s*)?(\/\s*(km|mi|mile)|per\s+(km|mi|mile))\b/gi)) {
+    for (const match of line.matchAll(/\b(\d{1,2})[:'′]([0-5]\d)["″]?\s*(?:min\s*)?(\/\s*(km|mi|mile)|per\s+(km|mi|mile))\b/gi)) {
       const unit = (match[4] || match[5]).toLowerCase().startsWith("mi") ? "min/mi" : "min/km";
       paceCandidates.push({ value: match[1] + ":" + match[2] + " " + unit, source: line, rank: -1 });
     }
@@ -322,6 +354,17 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   if (pace && !/min\/(?:km|mi)$/.test(pace)) pacePick.confidence = 55;
   fieldConfidence.pace = pacePick.confidence; fieldSources.pace = pacePick.source;
   if (pacePick.ambiguous) warnings.push("Average pace is ambiguous; pace was left blank.");
+  if (pace && distance && durationSeconds !== undefined) {
+    const paceMatch = pace.match(/^(\d{1,2}):([0-5]\d)\s+min\/(km|mi)$/);
+    if (paceMatch) {
+      const shownSeconds = Number(paceMatch[1]) * 60 + Number(paceMatch[2]);
+      const expectedSecondsPerKm = durationSeconds / Number(distance);
+      const expectedInShownUnit = paceMatch[3] === "mi" ? expectedSecondsPerKm * 1.609344 : expectedSecondsPerKm;
+      if (Math.abs(shownSeconds - expectedInShownUnit) > 15) {
+        warnings.push("Displayed pace does not closely match duration and distance; the screenshot value is preserved for review.");
+      }
+    }
+  }
   if (pace && pacePick.confidence === 55) warnings.push("Pace unit is missing; select min/km or min/mi before saving.");
   if (paceRepair.repaired) warnings.push("OCR pace punctuation was repaired from digits; verify the pace and unit manually.");
 
@@ -345,8 +388,10 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   fieldConfidence.heartRate = hrPick.confidence; fieldSources.heartRate = hrPick.source;
 
   const caloriesPick = chooseCandidate(afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
-    (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value > 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
-    () => 0, /\b(?:elevation|höhenmeter|pace|tempo|heart\s*rate|herzfrequenz)\b/i));
+    (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
+    (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
+      : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1,
+    /\b(?:elevation|höhenmeter|pace|tempo|heart\s*rate|herzfrequenz)\b/i));
   for (let index = 0; index < lines.length; index += 1) {
     if (!/\b(?:calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i.test(lines[index])) continue;
     if (caloriesPick.value) break;
@@ -365,6 +410,13 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   }
   const calories = caloriesPick.value || "";
   fieldConfidence.calories = caloriesPick.confidence; fieldSources.calories = caloriesPick.source;
+  const calorieNumberCandidates = afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
+    (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
+    (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
+      : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1);
+  const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
+  const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
+  const caloriesBasis = activeCalories ? "active" as const : totalCalories ? "total" as const : calories ? "unspecified" as const : undefined;
   const elevationPick = chooseCandidate(afterLabelCandidates(lines, labels.elevation, new RegExp("^\\s*" + numberToken + "\\s*(m|meter|ft|feet)?", "i"),
     (match) => {
       const value = parseLocalizedNumber(match[1]), unit = match[2]?.toLowerCase();
@@ -407,14 +459,48 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const stepsPick = chooseCandidate(stepCandidates);
   const steps = stepsPick.value || "";
   fieldConfidence.steps = stepsPick.confidence; fieldSources.steps = stepsPick.source;
-  const cadenceLine = lines.find((line) => /\b(?:average\s+cadence|avg\.?\s*cadence|cadence|step\s+rate|steps?\s*\/\s*min|spm|schrittfrequenz|trittfrequenz)\b/i.test(line));
-  const cadenceMatch = cadenceLine?.match(/\b(\d{2,3}(?:[,.]\d+)?)\s*(steps?\s*\/\s*min|steps?\s*per\s*min|spm|strides?\s*\/\s*min|strides?\s*per\s*min|stride\s*rate|schritte?\s*\/\s*min|schritte?\s*pro\s*min|schrittfrequenz|trittfrequenz)?\b/i);
-  const cadenceValue = cadenceMatch ? parseLocalizedNumber(cadenceMatch[1]) : undefined;
-  const cadenceUnit = cadenceMatch && cadenceValue !== undefined
-    ? /stride|trittfrequenz/i.test(cadenceMatch[2] || "") ? "strides/min" as const
-      : /steps?|spm|schrittfrequenz/i.test(cadenceMatch[2] || "") ? "steps/min" as const : undefined
-    : undefined;
-  const cadence = cadenceValue !== undefined && cadenceValue > 0 && cadenceValue <= 300 && cadenceUnit ? String(cadenceValue) : "";
+  const cadenceCandidates = afterLabelCandidates(lines, labels.cadence, /^\s*(\d{2,3}(?:[,.]\d+)?)\s*(steps?\s*\/\s*min|steps?\s*per\s*min|spm|strides?\s*\/\s*min|strides?\s*per\s*min|stride\s*rate|schritte?\s*\/\s*min|schritte?\s*pro\s*min)?\b/i,
+    (match, source) => {
+      const value = parseLocalizedNumber(match[1]), unitContext = (match[2] || "") + " " + source;
+      if (value === undefined || value <= 0 || value > 300) return undefined;
+      if (/stride|trittfrequenz/i.test(unitContext)) return { value: String(value), unit: "strides/min" as const };
+      if (/steps?|spm|schrittfrequenz|kadenz|cadence/i.test(unitContext)) return { value: String(value), unit: "steps/min" as const };
+      return undefined;
+    });
+  const cadencePick = chooseCandidate(cadenceCandidates);
+  const cadence = cadencePick.value?.value || "";
+  const cadenceUnit = cadencePick.value?.unit;
+  const powerCandidates = afterLabelCandidates(lines, labels.power, new RegExp("^\\\\s*" + numberToken + "\\\\s*w(?:atts?)?\\\\b", "i"),
+    (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 2500 ? String(Math.round(value)) : undefined; });
+  const powerWatts = chooseCandidate(powerCandidates).value || "";
+  const exertionCandidates = afterLabelCandidates(lines, labels.exertion, /^\\s*[^0-9]{0,12}(\\d{1,2})(?:\\s*\\/\\s*10)?(?:\\s+([\\p{L}]+))?/iu,
+    (match) => {
+      const value = Number(match[1]);
+      return value >= 1 && value <= 10 ? { score: String(value), label: match[2] || "" } : undefined;
+    });
+  const exertion = chooseCandidate(exertionCandidates).value;
+  const exertionScore = exertion?.score || "";
+  const exertionLabel = exertion?.label || "";
+  const trainingTypeLine = sourceApp === "Runna" ? lines.find((line) => /^\s*(?:tempo|easy|recovery|long\s+run|intervals?|steady|threshold)(?:\s*[▼▾·*]|$)/i.test(line)) : undefined;
+  const trainingType = trainingTypeLine?.trim().replace(/[▼▾·*]+/g, "").trim() || "";
+  fieldConfidence.durationSeconds = durationSeconds === undefined ? null : durationPick.confidence;
+  fieldSources.durationSeconds = durationSource;
+  fieldConfidence.durationKind = durationSource ? durationPick.confidence : null;
+  fieldSources.durationKind = durationSource;
+  fieldConfidence.endTime = endTime ? timePick.confidence : null;
+  fieldSources.endTime = endTime ? dateLineForRange : "";
+  fieldConfidence.cadence = cadence ? cadencePick.confidence : null;
+  fieldSources.cadence = cadencePick.value ? cadencePick.source : "";
+  fieldConfidence.powerWatts = powerWatts ? chooseCandidate(powerCandidates).confidence : null;
+  fieldSources.powerWatts = powerCandidates.length ? chooseCandidate(powerCandidates).source : "";
+  fieldConfidence.exertion = exertionScore ? chooseCandidate(exertionCandidates).confidence : null;
+  fieldSources.exertion = exertionCandidates.length ? chooseCandidate(exertionCandidates).source : "";
+  fieldConfidence.activeCalories = activeCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /active\\\\s+calories|activity\\\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).confidence : null;
+  fieldSources.activeCalories = activeCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /active\\\\s+calories|activity\\\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).source : "";
+  fieldConfidence.totalCalories = totalCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /total\\\\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).confidence : null;
+  fieldSources.totalCalories = totalCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /total\\\\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).source : "";
+  fieldConfidence.trainingType = trainingType ? 78 : null;
+  fieldSources.trainingType = trainingTypeLine || "";
   const movingCandidate = durationCandidates.filter((candidate) => /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(candidate.source))
     .sort((a, b) => a.rank - b.rank)[0];
   const movingDurationMinutes = movingCandidate?.value || "";
@@ -433,8 +519,20 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   if (!duration) warnings.push("Duration was not reliably recognized; enter it manually.");
   if (!distance && ["Running", "Cycling", "Swimming"].includes(type)) warnings.push("Distance was not reliably recognized; enter it manually.");
   if (!steps && type === "Running") warnings.push("No measured step total was recognized; a clearly labeled estimate is available when distance and pace are valid.");
+  const contextNotes = [
+    durationSeconds !== undefined ? `Duration ${Math.floor(durationSeconds / 3600)}:${String(Math.floor(durationSeconds / 60) % 60).padStart(2, "0")}:${String(durationSeconds % 60).padStart(2, "0")} (${durationKind})` : "",
+    endTime ? `End time ${endTime}` : "",
+    trainingType ? `Workout category ${trainingType} (not activity type)` : "",
+    elevation ? `Elevation gain ${elevation} m` : "",
+    cadence ? `Cadence ${cadence} ${cadenceUnit}; cadence is not step count` : "",
+    powerWatts ? `Average power ${powerWatts} W` : "",
+    activeCalories ? `Active calories ${activeCalories} kcal` : "",
+    totalCalories ? `Total calories ${totalCalories} kcal` : "",
+    exertionScore ? `App exertion rating ${exertionScore}${exertionLabel ? ` (${exertionLabel})` : ""}; not PEKI feedback` : "",
+  ].filter(Boolean).join(" · ");
   return {
-    draft: { type, date, time, duration, distance, pace, heartRate, calories, elevation, steps, sourceApp, notes: "", uncertain, cadence, cadenceUnit, movingDurationMinutes },
+    draft: { type, date, time, duration, distance, pace, heartRate, calories, elevation, steps, sourceApp, notes: contextNotes, uncertain, cadence, cadenceUnit, movingDurationMinutes,
+      durationSeconds, durationKind, endTime, trainingType, caloriesBasis, activeCalories, totalCalories, powerWatts, exertionScore, exertionLabel },
     fieldConfidence, fieldSources, warnings, languageEstimate: languageEstimate(clean),
   };
 }
@@ -442,6 +540,28 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
 export function parseActivityScreenshot(text: string): ScreenshotDraft {
   return parseActivityScreenshotDetailed(text).draft;
 }
+export type ScreenshotDuplicateLike = { type: string; date: string; duration: number; distance?: number };
+export function findPossibleScreenshotDuplicate<T extends ScreenshotDuplicateLike>(
+  items: T[],
+  draft: Pick<ScreenshotDraft, "type" | "distance" | "duration">,
+  dateTime: Date,
+): T | null {
+  const type = draft.type.toLowerCase();
+  const distance = parseLocalizedNumber(draft.distance);
+  const duration = parseLocalizedNumber(draft.duration);
+  if (distance === undefined || duration === undefined) return null;
+  const localDay = `${dateTime.getFullYear()}-${dateTime.getMonth()}-${dateTime.getDate()}`;
+  return items.find((item) => {
+    if (item.type.toLowerCase() !== type || item.distance === undefined) return false;
+    const existingDate = new Date(item.date);
+    const existingDay = `${existingDate.getFullYear()}-${existingDate.getMonth()}-${existingDate.getDate()}`;
+    return existingDay === localDay
+      && Math.abs(existingDate.getTime() - dateTime.getTime()) <= 3 * 60_000
+      && Math.abs(item.distance - distance) <= 0.05
+      && Math.abs(item.duration - duration) <= 2;
+  }) ?? null;
+}
+
 
 export function screenshotFileError(file: Pick<File, "type" | "size">): string | null {
   if (!new Set(["image/png", "image/jpeg", "image/webp"]).has(file.type)) return "Choose a PNG, JPG, JPEG or WEBP image.";
@@ -449,7 +569,7 @@ export function screenshotFileError(file: Pick<File, "type" | "size">): string |
   return null;
 }
 
-type OcrResult = { data: { text: string; confidence?: number } };
+type OcrResult = { data: { text: string; confidence?: number; words?: OcrWordBox[] } };
 type TesseractApi = {
   createWorker: (languages: string[], oem: number, options: Record<string, unknown>) => Promise<TesseractWorker>;
 };
@@ -476,6 +596,34 @@ export function resolveTesseractApi(imported: unknown): TesseractApi {
   }
   const exports = imported && typeof imported === "object" ? Object.keys(imported).join(", ") : typeof imported;
   throw new Error("Tesseract.js 6.0.1 loaded without a usable createWorker export. Module exports: " + exports);
+}
+
+export type OcrWordBox = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
+export function groupOcrWordsIntoLines(words: OcrWordBox[]): string {
+  const valid = words.filter((word) => word.text.trim()
+    && [word.bbox.x0, word.bbox.y0, word.bbox.x1, word.bbox.y1].every(Number.isFinite)
+    && word.bbox.x1 >= word.bbox.x0 && word.bbox.y1 >= word.bbox.y0);
+  if (!valid.length) return "";
+  const heights = valid.map((word) => Math.max(1, word.bbox.y1 - word.bbox.y0)).sort((a, b) => a - b);
+  const rowTolerance = Math.max(2, heights[Math.floor(heights.length / 2)] * 0.62);
+  type WordRow = { centerY: number; words: OcrWordBox[] };
+  const rows: WordRow[] = [];
+  for (const word of [...valid].sort((a, b) => (a.bbox.y0 + a.bbox.y1) - (b.bbox.y0 + b.bbox.y1) || a.bbox.x0 - b.bbox.x0)) {
+    const centerY = (word.bbox.y0 + word.bbox.y1) / 2;
+    let row = rows.reduce<{ item: WordRow | null; distance: number }>((best, item) => {
+      const distance = Math.abs(item.centerY - centerY);
+      return distance < best.distance ? { item, distance } : best;
+    }, { item: null, distance: Number.POSITIVE_INFINITY }).item;
+    if (!row || Math.abs(row.centerY - centerY) > rowTolerance) {
+      row = { centerY, words: [] };
+      rows.push(row);
+    }
+    row.words.push(word);
+    row.centerY = row.words.reduce((sum, item) => sum + (item.bbox.y0 + item.bbox.y1) / 2, 0) / row.words.length;
+  }
+  return rows.sort((a, b) => a.centerY - b.centerY)
+    .map((row) => row.words.sort((a, b) => a.bbox.x0 - b.bbox.x0).map((word) => word.text.trim()).join(" "))
+    .join("\n");
 }
 
 export function calculatePreprocessDimensions(width: number, height: number): ImageDimensions {
@@ -686,8 +834,11 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
         };
       }
     }
-    const report = parseActivityScreenshotDetailed(selected.data.text);
-    return { draft: report.draft, confidence: selected.data.confidence || 0, rawText: selected.data.text,
+    const spatialText = groupOcrWordsIntoLines(selected.data.words || []);
+    const spatialResult = spatialText ? { data: { ...selected.data, text: spatialText } } : null;
+    const selectedResult = spatialResult && resultScore(spatialResult) > resultScore(selected) ? spatialResult : selected;
+    const report = parseActivityScreenshotDetailed(selectedResult.data.text);
+    return { draft: report.draft, confidence: selectedResult.data.confidence || 0, rawText: selectedResult.data.text,
       languages: "English (eng) + German (deu)", report, diagnostics: finalDiagnostics };
   } finally {
     await worker.terminate();
