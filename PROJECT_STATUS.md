@@ -43,3 +43,12 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
 Das Register enthält 23 eindeutige Quellen und 17 Aussagen mit Evidenzklassen, Evidenzgraden, Grenzen und Quellenverknüpfungen. Die Retrieval-Funktion unterstützt Deutsch und Englisch; Datenpunkte werden deterministisch als trusted, context_only oder unusable bewertet. Das wissenschaftliche Panel verwendet den zentralen de-CH/en-Katalog.
 
 Die Wissensbasis ist informativ: Sie verändert keine gespeicherten Trainingspläne, EXP, Aktivitäten oder Garmin-Daten. Keine LLM-/RAG-Integration und keine individuellen Pace-Vorgaben. Die manuelle Android-/iOS-Geräteabnahme erfolgt nach dem Deployment.
+
+
+## Phase 6.10.6–6.10.7 – PEKI-Kurskorrektur (Draft)
+
+Die Produktvision wurde korrigiert: PEKI ist ein wissenschaftlich fundierter, deterministischer und adaptiver Laufcoach, kein interaktiver KI-Chatbot. Die sichtbare Chat-Vorschau und chatbot-spezifischer, nicht produktiv genutzter Funktionscode werden in einem separaten Draft-PR entfernt. Die wiederverwendbare Wissensbasis, das Quellenregister, Retrieval und die Datenqualitätsbewertung bleiben erhalten. Es werden keine externen KI-Dienste oder Trainingsdatenübertragungen eingeführt.
+
+Phase 6.10.7 ergänzt eine read-only, reproduzierbare Trainingsübersicht auf Basis der vorhandenen Aktivitäten und des gespeicherten PEKI-Plans. Sie vergleicht nur ausreichend bestätigte Läufe; bei wenigen Vergleichsdaten, unvollständigen oder unplausiblen Werten wird die Aussage eingeschränkt oder ausgelassen. Berücksichtigt werden abgeschlossene Wochen, Umfang, ähnliche Läufe, Long Runs, verfügbare Herzfrequenz, Planstatus, gespeichertes RPE-/Schmerz-/Erholungsfeedback sowie geplante und erfasste weitere Sporteinheiten. Weitere Sportarten werden nicht in Laufkilometer oder eine vermeintlich vergleichbare Belastung umgerechnet.
+
+Die Analyse verweist auf bestehende wissenschaftliche Claims und Quellen. Sie diagnostiziert nichts, schätzt keine VO₂max, Ermüdung, Verletzung oder Wettkampfleistung, gibt keine individuellen Trainingstempi vor und verändert keine gespeicherten Trainingspläne, Aktivitäten oder EXP. Die acht abgeschlossenen Analysewochen verwenden Europe/Zurich. Dieser Arbeitsstand ist noch nicht produktiv; CI, Preview und Merge-/Deploymentstatus folgen nach dem Draft-PR.
