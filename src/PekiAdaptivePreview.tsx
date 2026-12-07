@@ -3,6 +3,7 @@ import type { Activity } from "./domain";
 import type { PekiTrainingAnalysis } from "./pekiAnalysis";
 import { previewPekiAdaptations, type AdaptationAction } from "./pekiAdaptation";
 import { recommendPekiPaces } from "./pekiPace";
+import { PEKI_CLAIMS, PEKI_SOURCES } from "./pekiKnowledge";
 import type { PekiPlan, PekiProfile } from "./pekiEngine";
 import { formatLocaleDate, formatLocaleNumber, localizePekiWorkoutText, t, tFormat, tSafe } from "./i18n";
 import { useLanguage } from "./i18nProvider";
@@ -40,7 +41,8 @@ export function PekiAdaptivePreview({ activities, analysis, plan, profile }: Pro
     () => previewPekiAdaptations(activities, analysis, paces, plan, analysis.generatedAt),
     [activities, analysis, paces, plan],
   );
-  const evidence = analysis.evidence.filter((item) => preview.proposals.some((proposal) => proposal.evidenceClaimIds.includes(item.claimId)));
+  const claimIds = new Set(preview.proposals.flatMap((item) => item.evidenceClaimIds));
+  const claims = PEKI_CLAIMS.filter((claim) => claimIds.has(claim.id));
   return <section className="peki-adaptive panel" data-testid="peki-adaptive-preview" aria-labelledby="peki-adaptive-title">
     <div className="peki-builder-head">
       <div>
@@ -81,11 +83,12 @@ export function PekiAdaptivePreview({ activities, analysis, plan, profile }: Pro
           <h4>{t("Product heuristics")}</h4>
           <ul>{item.heuristicKeys.map((key) => <li key={key}>{tSafe(key)}</li>)}</ul>
           <h4>{t("Scientific context")}</h4>
-          {evidence.length ? <ul>{evidence.map((source) => <li key={source.claimId}>
-            <strong>{tSafe(source.topic)} · {t("Evidence")} {source.grade}</strong>
-            <p>{tSafe(source.statement)}</p>
-            <small>{tFormat("Limit: {text}", { text: tSafe(source.boundary) })}</small>
-            <div>{source.sources.map((entry) => <a key={entry.id} href={entry.url} target="_blank" rel="noreferrer">{entry.title} ({entry.year}) ↗</a>)}</div>
+          {claims.length ? <ul>{claims.map((claim) => <li key={claim.id}>
+            <strong>{tSafe(claim.topic)} · {t("Evidence")} {claim.grade}</strong>
+            <p>{tSafe(claim.statement)}</p>
+            <small>{tFormat("Limit: {text}", { text: tSafe(claim.boundary) })}</small>
+            <div>{claim.sourceIds.map((sourceId) => PEKI_SOURCES.find((source) => source.id === sourceId)).filter((source) => source !== undefined).map((source) =>
+              <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ({source.year}) ↗</a>)}</div>
           </li>)}</ul> : <p>{t("The recommendation reuses the separate PEKI pace model and its cited method.")}</p>}
         </details>
       </article>)}
