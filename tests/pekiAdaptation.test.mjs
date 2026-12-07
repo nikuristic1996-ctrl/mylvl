@@ -201,6 +201,17 @@ test("incomplete, duplicate, contradictory or stale analysis never yields an adj
   }
 });
 
+test("analysis counts must match the supplied trusted activities and duplicate IDs block suggestions", () => {
+  const one = activity("one-run", "2026-12-06", 8, 40);
+  const mismatch = enginePreview([one], analysis(), pace(), plan(), "2026-12-07T12:00:00Z");
+  assert.equal(mismatch.status, "insufficient_data");
+  const duplicate = enginePreview([one, { ...one }], analysis({
+    trustedRunCount: 2,
+  }), pace(), plan(), "2026-12-07T12:00:00Z");
+  assert.equal(duplicate.status, "insufficient_data");
+  assert.equal(duplicate.proposals.length, 0);
+});
+
 test("missing wearable metrics are neutral and do not block a data-supported suggestion", () => {
   const runs = [
     activity("run-a", "2026-11-14", 12, 70),
