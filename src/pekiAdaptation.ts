@@ -150,6 +150,7 @@ function proposal(args: {
     date: args.workout.date,
     distanceKm: round1(args.workout.distanceKm),
     effort: args.workout.effort,
+    ...(args.workout.paceSecondsPerKm ? { paceSecondsPerKm: args.workout.paceSecondsPerKm } : {}),
     ...(args.workout.durationMinutes !== undefined ? { durationMinutes: args.workout.durationMinutes } : {}),
     ...(args.workout.runWalkIntervals ? { runWalkIntervals: args.workout.runWalkIntervals } : {}),
   };
@@ -164,6 +165,8 @@ function proposal(args: {
       : {}),
     ...(args.after.runWalkIntervals === undefined && args.workout.runWalkIntervals
       ? { runWalkIntervals: args.workout.runWalkIntervals } : {}),
+    ...(args.after.paceSecondsPerKm === undefined && args.workout.paceSecondsPerKm
+      ? { paceSecondsPerKm: args.workout.paceSecondsPerKm } : {}),
   };
   const change = JSON.stringify({ workoutId: args.workout.id, before, after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
   return {
