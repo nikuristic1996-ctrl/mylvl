@@ -154,12 +154,17 @@ function proposal(args: {
     ...(args.workout.runWalkIntervals ? { runWalkIntervals: args.workout.runWalkIntervals } : {}),
   };
   const timeOnly = args.workout.distanceKm <= 0 && Number.isFinite(args.workout.durationMinutes) && (args.workout.durationMinutes ?? 0) > 0;
-  const after = timeOnly && args.after.durationMinutes === undefined
-    ? { ...args.after, durationMinutes: args.action === "rest_for_pain" ? 0 :
-        args.action === "hold_for_pain" ? Math.max(1, Math.round((args.workout.durationMinutes ?? 0) * 0.8)) :
-        args.action === "reduce_effort" ? Math.max(1, Math.round((args.workout.durationMinutes ?? 0) * 0.85)) :
-        args.workout.durationMinutes }
-    : args.after;
+  const after = {
+    ...args.after,
+    ...(args.after.durationMinutes === undefined && args.workout.durationMinutes !== undefined
+      ? { durationMinutes: timeOnly && args.action === "rest_for_pain" ? 0 :
+          timeOnly && args.action === "hold_for_pain" ? Math.max(1, Math.round(args.workout.durationMinutes * 0.8)) :
+          timeOnly && args.action === "reduce_effort" ? Math.max(1, Math.round(args.workout.durationMinutes * 0.85)) :
+          args.workout.durationMinutes }
+      : {}),
+    ...(args.after.runWalkIntervals === undefined && args.workout.runWalkIntervals
+      ? { runWalkIntervals: args.workout.runWalkIntervals } : {}),
+  };
   const change = JSON.stringify({ workoutId: args.workout.id, before, after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
   return {
     idempotencyKey: key, ruleVersion: PEKI_ADAPTATION_RULE_VERSION,
