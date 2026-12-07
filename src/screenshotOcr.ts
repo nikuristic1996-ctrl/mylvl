@@ -439,6 +439,23 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   for (let index = 0; index < lines.length; index += 1) {
     if (!/\b(?:calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i.test(lines[index])) continue;
     if (caloriesPick.value) break;
+    // In the Garmin summary layout, OCR may place timer duration and calories
+    // on one row, followed by their labels on separate rows. Only recover the
+    // trailing count when the intervening label is explicitly total duration
+    // and the current label is explicitly total calories.
+    const previousLabel = lines[index - 1] || "";
+    const combinedMetricRow = lines[index - 2] || "";
+    if (labels.duration.test(previousLabel)
+      && /\\b(?:total\\s+calories|gesamtkalorien|gesamtkilokalorien|gesamtenergie)\\b/i.test(lines[index])) {
+      const trailingCalories = combinedMetricRow.match(/\\b\\d{1,3}:[0-5]\\d(?::[0-5]\\d)?\\b\\s+(\\d{2,5})\\b/);
+      const value = trailingCalories ? Number(trailingCalories[1]) : NaN;
+      if (value > 0 && value <= 20000) {
+        caloriesPick.value = String(value);
+        caloriesPick.source = combinedMetricRow + " → " + previousLabel + " → " + lines[index];
+        caloriesPick.confidence = 55;
+        break;
+      }
+    }
     for (let previous = index - 1; previous >= Math.max(0, index - 2); previous -= 1) {
       if (/\b(?:bpm|heart\s*rate|herzfrequenz|puls|spm|steps?\s*\/|pace|tempo|\/km|\/mi|km|ft)\b/i.test(lines[previous])) continue;
       const numbers = [...lines[previous].matchAll(/\b(\d{2,5})\b/g)];
