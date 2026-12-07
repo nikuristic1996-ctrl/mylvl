@@ -189,7 +189,7 @@ test("new beginner receives a conservative time-based run-walk plan without inve
   assert.ok(sessions.every((workout) => workout.runWalkIntervals?.includes("1 minute")));
   assert.equal(plan.loadAssessment.calculatedPeakKm, 0);
   assert.equal(plan.loadAssessment.recentBaselineKm, 0);
-  assert.ok(plan.warnings.some((warning) => warning.includes("No running history")));
+  assert.ok(plan.warnings.some((warning) => warning.includes("No reliable current running base")));
   assert.equal(plan.racePaceSecondsPerKm, undefined);
 });
 
