@@ -1719,6 +1719,10 @@ const extraPekiAnalysisEn = {
 
 
 const extraPekiAdaptiveDeCH = {
+  "Height for step estimates (cm, optional)": "Körpergrösse für Schritt-Schätzungen (cm, optional)",
+  "Weight (kg, optional)": "Körpergewicht (kg, optional)",
+  "Date of birth (optional)": "Geburtsdatum (optional)",
+  "Profile body details are optional context only; they do not predict performance or injury risk.": "Körperangaben sind nur optionale Kontextinformationen. Sie sagen Leistung oder Verletzungsrisiko nicht voraus.",
   "ADAPTIVE COACH": "ADAPTIVER COACH",
   "Adaptive training review": "Adaptive Trainingsübersicht",
   "Preview only": "Nur Vorschau",
@@ -1779,6 +1783,10 @@ const extraPekiAdaptiveDeCH = {
   "Easy conversational effort; consider the recorded football session.": "Locker im Sprechtempo; Fussballtraining berücksichtigen.",
 } as const;
 const extraPekiAdaptiveEn: Record<keyof typeof extraPekiAdaptiveDeCH, string> = {
+  "Height for step estimates (cm, optional)": "Height for step estimates (cm, optional)",
+  "Weight (kg, optional)": "Weight (kg, optional)",
+  "Date of birth (optional)": "Date of birth (optional)",
+  "Profile body details are optional context only; they do not predict performance or injury risk.": "Body details are optional context only. They do not predict performance or injury risk.",
   "ADAPTIVE COACH": "ADAPTIVE COACH",
   "Adaptive training review": "Adaptive training review",
   "Preview only": "Preview only",
