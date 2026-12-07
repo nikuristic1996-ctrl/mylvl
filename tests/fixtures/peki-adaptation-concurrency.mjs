@@ -19,7 +19,8 @@ insert into public.peki_coach_state(user_id,state) values ('${uid}',jsonb_build_
 ));`;
 function run(sql) {
   return new Promise((resolve) => {
-    const child = spawn("psql", [databaseUrl,"-X","-qAt","-v","ON_ERROR_STOP=1","-c",sql], { stdio:["ignore","pipe","pipe"] });
+    const child = spawn("psql", [databaseUrl,"-X","-qAt","-v","ON_ERROR_STOP=1"], { stdio:["pipe","pipe","pipe"] });
+    child.stdin.end(sql);
     let stdout="", stderr="";
     child.stdout.setEncoding("utf8").on("data",(chunk)=>stdout+=chunk);
     child.stderr.setEncoding("utf8").on("data",(chunk)=>stderr+=chunk);
@@ -32,7 +33,7 @@ assert.equal(setupResult.code,0,setupResult.stderr);
 const requestSql = `begin;
 select state as saved_state, updated_at as saved_updated_at
   from public.peki_coach_state where user_id='${uid}' \\gset
-select set_config('request.jwt.claim.role','service_role',true);
+set request.jwt.claim.role='service_role';
 select pg_sleep(0.35);
 with base as (select :'saved_state'::jsonb as s),
 oldw as (select s,s #> '{plan,weeks,0,workouts,0}' as w from base),
