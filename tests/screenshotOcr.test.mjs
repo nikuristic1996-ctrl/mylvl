@@ -144,7 +144,6 @@ test("Garmin German treadmill OCR tolerates metric labels after their values", (
   assert.equal(parsed.draft.distance, "6.34");
   assert.equal(parsed.draft.pace, "7:17 min/km");
   assert.equal(parsed.draft.duration, "46");
-  console.log("NORMALIZED_FIXTURE", JSON.stringify(normalizeScreenshotOcrLines("45:31 544 Gesamtzeit Gesamtkalorien")));
   assert.equal(parsed.draft.time, "19:04");
   assert.equal(parsed.draft.heartRate, "157");
   assert.equal(parsed.draft.calories, "544");
@@ -396,7 +395,7 @@ test("inconsistent displayed pace is retained with a review warning rather than 
 test("duration values on the row before their Garmin labels are retained without borrowing pace or personal-best values", () => {
   const parsed = parseActivityScreenshotDetailed([
     "Garmin Laufbandtraining",
-    "Pace 45:31 544",
+    "45:31 544",
     "Gesamtzeit",
     "Gesamtkalorien",
   ].join("\n"));
@@ -404,6 +403,11 @@ test("duration values on the row before their Garmin labels are retained without
   assert.equal(parsed.draft.durationSeconds, 2731);
   assert.equal(parsed.draft.durationKind, "total");
   assert.equal(parsed.draft.calories, "544");
+
+  const wrappedPaceRow = parseActivityScreenshotDetailed(["Pace 45:31 544", "Gesamtzeit"].join("\n"));
+  assert.equal(wrappedPaceRow.draft.duration, "46");
+  assert.equal(wrappedPaceRow.draft.durationSeconds, 2731);
+  assert.ok(wrappedPaceRow.draft.uncertain.includes("duration"));
 
   const paceOnly = parseActivityScreenshotDetailed(["6:10 /km", "Gesamtzeit"].join("\n"));
   assert.equal(paceOnly.draft.duration, "");
