@@ -25,6 +25,7 @@ const strictDay = (value: string): string | null => {
 };
 const dayDiff = (a: string, b: string) =>
   Math.round((new Date(a + "T00:00:00.000Z").getTime() - new Date(b + "T00:00:00.000Z").getTime()) / DAY_MS);
+const mondayOf = (day: string) => addDays(day, -((new Date(day + "T00:00:00.000Z").getUTCDay() + 6) % 7));
 const round1 = (value: number) => Math.round(value * 10) / 10;
 const addDays = (day: string, days: number) =>
   new Date(new Date(day + "T00:00:00.000Z").getTime() + days * DAY_MS).toISOString().slice(0, 10);
@@ -120,7 +121,7 @@ function recentFeedback(plan: PekiPlan, today: string, days: number) {
     const feedback = workout.feedback;
     if (!feedback) continue;
     const savedAtDay = localDay(feedback.savedAt);
-    if (!savedAtDay || savedAtDay > today) continue;
+    if (!savedAtDay || savedAtDay > today) return { invalid: true, entries: [] as typeof entries };
     if (savedAtDay < from || workout.status !== "completed") continue;
     if (!Number.isFinite(feedback.rpe) || feedback.rpe < 1 || feedback.rpe > 10 ||
         !["fresh", "normal", "tired", "very_tired"].includes(feedback.recovery) ||
@@ -194,24 +195,32 @@ export function previewPekiAdaptations(
   const recentFeedbackKey = feedback.entries.map((entry) =>
     `${entry.workout.id}:${entry.savedAtDay}:${entry.rpe}:${entry.workout.feedback?.recovery}:${entry.workout.feedback?.pain}`).sort();
   const fingerprint = JSON.stringify({
-    planCreatedAt: plan.createdAt, today, runs: trustedActivities, sports: recentSports, feedback: recentFeedbackKey,
+    planCreatedAt: plan.createdAt, runs: trustedActivities, sports: recentSports, feedback: recentFeedbackKey,
+    targetSchedule: plan.weeks.flatMap((week) => week.workouts.map((workout) => ({
+      id: workout.id, date: workout.date, status: workout.status, kind: workout.kind, distanceKm: workout.distanceKm,
+      phase: week.phase,
+    }))).sort((a, b) => a.id.localeCompare(b.id)),
+    eventDate: plan.profile.eventDate, trainingDays: [...plan.profile.trainingDays].sort((a, b) => a - b),
   });
   const currentWeekMisses = plan.weeks.flatMap((week) => week.workouts)
-    .filter((workout) => workout.status === "missed" && dayDiff(today, workout.date) >= 0 && dayDiff(today, workout.date) <= 7);
+    .filter((workout) => workout.status === "missed" && strictDay(workout.date) !== null &&
+      dayDiff(today, workout.date) >= 0 && dayDiff(today, workout.date) <= 7);
   const recentPain = feedback.entries.filter((entry) => dayDiff(today, entry.savedAtDay) >= 0 && dayDiff(today, entry.savedAtDay) <= 14)
     .sort((a, b) => b.savedAtDay.localeCompare(a.savedAtDay));
   const newestPain = recentPain.find((entry) => entry.workout.feedback?.pain !== "none");
   const hardRecent = feedback.entries.filter((entry) => entry.savedAtDay >= addDays(today, -28))
     .sort((a, b) => b.savedAtDay.localeCompare(a.savedAtDay)).slice(0, 3);
   const highEffortRepeated = hardRecent.filter((entry) => entry.rpe >= 8 || entry.workout.feedback?.recovery === "very_tired").length >= 2;
-  const lastFootball = recentSports.filter((activity) => /football|soccer|futsal/i.test(activity.type))
+  const lastFootball = recentSports.filter((activity) => /football|soccer|futsal|fussball/i.test(activity.type))
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   const upcomingHard = future.find((workout) => workout.kind === "quality" || workout.kind === "long");
+  const footballCloseToHard = Boolean(lastFootball && upcomingHard &&
+    dayDiff(upcomingHard.date, String(lastFootball.date)) >= 0 &&
+    dayDiff(upcomingHard.date, String(lastFootball.date)) <= 2);
   const proposals: PekiAdaptationProposal[] = [];
-  let recoverySignal = false;
+  let recoverySignal = Boolean(newestPain || highEffortRepeated || footballCloseToHard);
 
   if (newestPain && upcomingHard) {
-    recoverySignal = true;
     const affects = newestPain.workout.feedback?.pain === "affects_workout";
     const after: AdaptiveSnapshot = {
       ...({ date: upcomingHard.date, distanceKm: affects ? 0 : round1(upcomingHard.distanceKm * 0.8), effort: affects ? "Rest and reassess; no diagnosis." : "Easy conversational effort; stop if pain worsens." }),
@@ -225,7 +234,6 @@ export function previewPekiAdaptations(
     });
     if (item) proposals.push(item);
   } else if (highEffortRepeated && upcomingHard) {
-    recoverySignal = true;
     const after: AdaptiveSnapshot = {
       date: upcomingHard.date, distanceKm: round1(upcomingHard.distanceKm * 0.85),
       effort: "Easy conversational effort; defer quality work.",
@@ -239,8 +247,7 @@ export function previewPekiAdaptations(
       inputFingerprint: fingerprint, generatedAt,
     });
     if (item) proposals.push(item);
-  } else if (lastFootball && upcomingHard && dayDiff(upcomingHard.date, String(lastFootball.date)) <= 2) {
-    recoverySignal = true;
+  } else if (lastFootball && upcomingHard && footballCloseToHard) {
     const item = proposal({
       plan, workout: upcomingHard, action: "account_for_sport",
       after: { date: upcomingHard.date, distanceKm: round1(upcomingHard.distanceKm), effort: "Easy conversational effort; consider the recorded football session." },
@@ -256,7 +263,7 @@ export function previewPekiAdaptations(
   // two remaining sessions less than 48 hours apart. Never add missed volume.
   if (!recoverySignal && currentWeekMisses.length && !nearRace(plan, today, 21)) {
     const flexible = future.filter((workout) => workout.kind === "easy" && currentWeekMisses.some((missed) =>
-      plan.weeks.some((week) => week.workouts.some((item) => item.id === missed.id && week.number === workout.week))));
+      mondayOf(missed.date) === mondayOf(workout.date)));
     const scheduledDays = new Set(future.map((workout) => workout.date));
     for (const candidate of flexible) {
       const phase = phaseAt(plan, candidate);
@@ -264,11 +271,12 @@ export function previewPekiAdaptations(
       const others = future.filter((workout) => workout.id !== candidate.id).map((workout) => workout.date);
       const crowded = others.some((date) => Math.abs(dayDiff(date, candidate.date)) < 2);
       if (!crowded) continue;
-      const week = plan.weeks.find((item) => item.number === candidate.week);
+      const week = plan.weeks.find((item) => item.workouts.some((item) => item.id === candidate.id));
       if (!week) continue;
       const allowedDays = new Set(plan.profile.trainingDays.filter((day) => Number.isInteger(day) && day >= 0 && day <= 6));
+      const weekEnd = addDays(mondayOf(candidate.date), 6);
       const replacement = Array.from({ length: 7 }, (_, index) => addDays(candidate.date, index + 1))
-        .find((date) => date <= week.endsOn && allowedDays.has(new Date(date + "T00:00:00Z").getUTCDay()) &&
+        .find((date) => date <= weekEnd && allowedDays.has(new Date(date + "T00:00:00Z").getUTCDay()) &&
           !scheduledDays.has(date) && others.every((other) => Math.abs(dayDiff(other, date)) >= 2) &&
           (!plan.profile.eventDate || date < plan.profile.eventDate));
       if (!replacement) continue;
@@ -288,15 +296,23 @@ export function previewPekiAdaptations(
 
   if (!recoverySignal && proposals.length === 0 && !nearRace(plan, today, 28)) {
     const completedLongs = plan.weeks.flatMap((week) => week.workouts)
-      .filter((workout) => workout.kind === "long" && workout.status === "completed" && workout.linkedActivityId &&
-        workout.feedback && workout.feedback.pain === "none" && workout.feedback.rpe <= 6 &&
-        (workout.feedback.recovery === "fresh" || workout.feedback.recovery === "normal"))
+      .filter((workout) => {
+        const workoutDay = strictDay(workout.date);
+        const feedbackDay = workout.feedback ? localDay(workout.feedback.savedAt) : null;
+        return workout.kind === "long" && workout.status === "completed" && workout.linkedActivityId &&
+          workoutDay !== null && workoutDay <= today && dayDiff(today, workoutDay) <= 42 &&
+          feedbackDay !== null && feedbackDay <= today && Math.abs(dayDiff(feedbackDay, workoutDay)) <= 7 &&
+          workout.feedback!.pain === "none" && workout.feedback!.rpe <= 6 &&
+          (workout.feedback!.recovery === "fresh" || workout.feedback!.recovery === "normal");
+      })
       .map((workout) => ({ workout, activity: activities.find((activity) => activity.id === workout.linkedActivityId) }))
       .filter((item): item is { workout: PlannedWorkout; activity: Activity } =>
-        Boolean(item.activity && isTrustedRun(item.activity, today) && item.activity.distance! >= item.workout.distanceKm * 0.9 &&
+        Boolean(item.activity && isTrustedRun(item.activity, today) &&
+          Math.abs(dayDiff(localDay(item.activity.date)!, item.workout.date)) <= 1 &&
+          item.activity.distance! >= item.workout.distanceKm * 0.9 &&
           item.activity.distance! <= item.workout.distanceKm * 1.25))
       .sort((a, b) => b.workout.date.localeCompare(a.workout.date));
-    const distinctWeeks = new Set(completedLongs.map((item) => item.workout.week));
+    const distinctWeeks = new Set(completedLongs.map((item) => mondayOf(item.workout.date)));
     const nextLong = future.find((workout) => workout.kind === "long");
     if (completedLongs.length >= 2 && distinctWeeks.size >= 2 && nextLong &&
         phasesAllowProgression(phaseAt(plan, nextLong)) && analysis.longRunTrend.direction !== "down") {
