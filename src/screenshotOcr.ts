@@ -60,7 +60,7 @@ const labels = {
 
 function normalizeScreenshotOcrLines(text: string) {
   const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
-  const protectedPhrases = /(?:average|avg\.?|best|fastest)\s+(?:pace|heart\s*rate|hr)|max(?:imum)?\.?\s+(?:heart\s*rate|hr)|best(?:es|e)?\s+tempo|höchst(?:e|er)?\s+(?:herzfrequenz|puls)|durchschnittliche?\s+(?:pace|herzfrequenz|puls)|verstrichene\s+zeit|elapsed\s+time|moving\s+time|total\s+time|activity\s+date|workout\s+date|elevation\s+gain|start\s+time|time\s+of\s+day/gi;
+  const protectedPhrases = /(?:average|avg\.?|best|fastest)\s+(?:pace|heart\s*rate|hr)|max(?:imum)?\.?\s+(?:heart\s*rate|hr)|best(?:es|e)?\s+tempo|höchst(?:e|er)?\s+(?:herzfrequenz|puls)|durchschnittliche?\s+(?:pace|herzfrequenz|puls)|verstrichene\s+zeit|elapsed\s+time|moving\s+time|total\s+time|activity\s+date|workout\s+date|elevation\s+gain|start\s+time|time\s+of\s+day|bisher\s+schnellste\s+zeit|personal\s+(?:best|record)\s+time|best\s+time/gi;
   return text.replace(/\r/g, "\n").replace(protectedPhrases, (phrase) => phrase.replace(/\s+/g, "\u0001"))
     .replace(new RegExp("\\s+(?=" + metricLabels + "\\b)", "gi"), "\n").replace(/\u0001/g, " ").split(/\n|[·•|;]/)
     .map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -132,7 +132,7 @@ function afterLabelCandidates<T>(
     if (!labelMatch) continue;
     const labelIndex = labelMatch.index || 0;
     const from = labelIndex + labelMatch[0].length;
-    const labelContext = line.slice(Math.max(0, labelIndex - 64), from);
+    const labelContext = line.slice(Math.max(0, labelIndex - 40), from);
     if (exclude?.test(labelContext)) continue;
     let tail = line.slice(from);
     let valueSource = line;
@@ -280,12 +280,16 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const durationCandidates = afterLabelCandidates(lines, labels.duration, durationPattern, (match, source) => durationMinutes(match[1], source),
     (line) => /\b(?:trainingszeit|exercise\s+time|workout\s+time|elapsed\s+time|verstrichene\s+zeit|total\s+time|gesamtzeit|duration|dauer)\b/i.test(line) ? 0
       : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(line) ? 1 : 2,
-    /\b(?:pace|tempo|start(?:ed)?(?:\s*time)?|startzeit|best|fastest|record|rekord|personal\s+(?:best|record)|bisher\s+schnellste)\b/i);  const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
+    /\b(?:start(?:ed)?(?:\s*time)?|startzeit|record|rekord|personal\s+(?:best|record)\s+(?:time|zeit)|bisher\s+schnellste\s+zeit|best\s+(?:time|zeit)|fastest\s+(?:time|zeit))\b/i);  const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
   const durationSource = durationPick.source || "";
   const exactClock = durationSource.match(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/);
+  const twoPartClock = durationSource.match(/\b(\d{1,3}):([0-5]\d)\b/);
   const minuteValue = durationSource.match(/\b(\d+(?:[,.]\d+)?)\s*(?:min(?:ute)?s?|m)(?:\s+(\d+(?:[,.]\d+)?)\s*(?:s|sec(?:ond)?s?))?\b/i);
+  const twoPartIsHoursMinutes = twoPartClock !== null && Number(twoPartClock[1]) <= 23
+    && /\b(?:duration|dauer|elapsed|verstrichene|total\s+time|gesamtzeit|trainingszeit|exercise\s+time|workout\s+time)\b/i.test(durationSource);
   const durationSeconds = exactClock ? Number(exactClock[1]) * 3600 + Number(exactClock[2]) * 60 + Number(exactClock[3])
-    : minuteValue ? Math.round((parseLocalizedNumber(minuteValue[1]) || 0) * 60 + (parseLocalizedNumber(minuteValue[2] || "0") || 0)) : undefined;
+    : twoPartClock ? Number(twoPartClock[1]) * (twoPartIsHoursMinutes ? 3600 : 60) + Number(twoPartClock[2]) * (twoPartIsHoursMinutes ? 60 : 1)
+      : minuteValue ? Math.round((parseLocalizedNumber(minuteValue[1]) || 0) * 60 + (parseLocalizedNumber(minuteValue[2] || "0") || 0)) : undefined;
   const durationKind: NonNullable<ScreenshotDraft["durationKind"]> =
     /trainingszeit|exercise\s+time|workout\s+time/i.test(durationSource) ? "training"
       : /moving\s+time|bewegungszeit|active\s+time/i.test(durationSource) ? "moving"
