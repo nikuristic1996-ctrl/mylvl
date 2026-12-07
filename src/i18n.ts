@@ -1967,7 +1967,6 @@ const extraPekiForecastDeCH = {
   "normal-training-runs-are-not-race-benchmarks": "Normale Trainingsläufe gelten nicht als Wettkampf-Leistungswerte.",
   "no-performance-is-inferred-from-missing-data": "Fehlende Daten werden nicht als Leistung interpretiert.",
   "Descriptive analysis does not diagnose fatigue or injury or estimate VO₂max. The race forecast uses dated results and is not a guarantee.": "Die beschreibende Analyse diagnostiziert weder Erschöpfung noch Verletzungen und schätzt keine VO₂max. Die Wettkampfprognose nutzt datierte Leistungswerte und ist keine Garantie.",
-  "Riegel and Daniels-Gilbert VDOT can estimate 5K, 10K and half-marathon equivalents. A shorter result can inform a marathon model only with recent recorded preparation; a direct marathon result remains a self-reported benchmark.": "Riegel und Daniels-Gilbert-VDOT können 5-km-, 10-km- und Halbmarathon-Äquivalente schätzen. Ein kürzeres Resultat fliesst nur mit aktuellen aufgezeichneten Trainingsdaten in ein Marathonmodell ein; ein direktes Marathonresultat bleibt eine Selbstangabe.",
   "Not enough evidence": "Noch nicht genügend Datengrundlage",
   "A future performance gain is not assumed or guaranteed.": "Ein zukünftiger Leistungszuwachs wird weder angenommen noch zugesichert.",
 } as const;
@@ -1992,7 +1991,6 @@ const extraPekiForecastEn: Record<keyof typeof extraPekiForecastDeCH, string> = 
   "Latest benchmark: {days} days ago": "Latest benchmark: {days} days ago",
   "Models, data and limitations": "Models, data and limitations",
   "The numeric range is the spread between supported model outputs, not a statistical confidence interval.": "The numeric range is the spread between supported model outputs, not a statistical confidence interval.",
-  "Riegel and Daniels-Gilbert VDOT are used only for 5K, 10K and half-marathon equivalents. Marathon forecasts use the Vickers-Vertosick mileage model and require recent recorded preparation; a short race alone is insufficient.": "Riegel and Daniels-Gilbert VDOT are used only for 5K, 10K and half-marathon equivalents. Marathon forecasts use the Vickers-Vertosick mileage model and require recent recorded preparation; a short race alone is insufficient.",
   "Only dated self-reported race bests or explicit time trials anchor a forecast. Ordinary runs, heart rate, body measurements, VO₂max, sleep and HRV do not create a performance anchor.": "Only dated self-reported race bests or explicit time trials anchor a forecast. Ordinary runs, heart rate, body measurements, VO₂max, sleep and HRV do not create a performance anchor.",
   "Training history and feedback affect readiness and uncertainty only; PEKI does not turn a faster easy run into a maximal result.": "Training history and feedback affect readiness and uncertainty only; PEKI does not turn a faster easy run into a maximal result.",
   "Riegel · Athletic records and human endurance (1981)": "Riegel · Athletic records and human endurance (1981)",
