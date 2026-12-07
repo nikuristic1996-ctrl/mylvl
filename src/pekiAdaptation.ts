@@ -2,12 +2,13 @@ import type { Activity } from "./domain.ts";
 import type { PekiTrainingAnalysis } from "./pekiAnalysis.ts";
 import type { PekiPaceRecommendations } from "./pekiPace.ts";
 import type { PekiPlan, PlannedWorkout, TrainingPhase } from "./pekiEngine.ts";
+import type { SavedPekiState } from "./pekiState.ts";
 
 /**
  * Phase 6.10.9 preview rules. All thresholds below are product heuristics,
  * not universal safety limits or medical advice. This module never writes a plan.
  */
-export const PEKI_ADAPTATION_RULE_VERSION = "6.10.9.1";
+export const PEKI_ADAPTATION_RULE_VERSION = "6.10.9.2";
 const DAY_MS = 86_400_000;
 const localDay = (value: string): string | null => {
   const parsed = new Date(value);
@@ -38,6 +39,8 @@ export type AdaptiveSnapshot = {
   distanceKm: number;
   effort: string;
   paceSecondsPerKm?: { min: number; max: number };
+  durationMinutes?: number;
+  runWalkIntervals?: string;
 };
 export type PekiAdaptationProposal = {
   idempotencyKey: string;
@@ -147,15 +150,32 @@ function proposal(args: {
     date: args.workout.date,
     distanceKm: round1(args.workout.distanceKm),
     effort: args.workout.effort,
+    ...(args.workout.paceSecondsPerKm ? { paceSecondsPerKm: args.workout.paceSecondsPerKm } : {}),
+    ...(args.workout.durationMinutes !== undefined ? { durationMinutes: args.workout.durationMinutes } : {}),
+    ...(args.workout.runWalkIntervals ? { runWalkIntervals: args.workout.runWalkIntervals } : {}),
   };
-  const change = JSON.stringify({ workoutId: args.workout.id, before, after: args.after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
+  const timeOnly = args.workout.distanceKm <= 0 && Number.isFinite(args.workout.durationMinutes) && (args.workout.durationMinutes ?? 0) > 0;
+  const after = {
+    ...args.after,
+    ...(args.after.durationMinutes === undefined && args.workout.durationMinutes !== undefined
+      ? { durationMinutes: args.action === "rest_for_pain" ? 0 :
+          timeOnly && args.action === "hold_for_pain" ? Math.max(1, Math.round(args.workout.durationMinutes * 0.8)) :
+          timeOnly && args.action === "reduce_effort" ? Math.max(1, Math.round(args.workout.durationMinutes * 0.85)) :
+          args.workout.durationMinutes }
+      : {}),
+    ...(args.after.runWalkIntervals === undefined && args.workout.runWalkIntervals
+      ? { runWalkIntervals: args.workout.runWalkIntervals } : {}),
+    ...(args.after.paceSecondsPerKm === undefined && args.workout.paceSecondsPerKm
+      ? { paceSecondsPerKm: args.workout.paceSecondsPerKm } : {}),
+  };
+  const change = JSON.stringify({ workoutId: args.workout.id, before, after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
   return {
     idempotencyKey: key, ruleVersion: PEKI_ADAPTATION_RULE_VERSION,
     basePlanVersion: args.plan.createdAt,
     basePlanFingerprint: compactHash(JSON.stringify(args.plan)),
     targetStatusAtPreview: "planned",
     targetWorkoutId: args.workout.id, workoutTitle: args.workout.title, action: args.action,
-    before, after: args.after, reasonKey: args.reasonKey, dataBasisKeys: args.dataBasisKeys,
+    before, after, reasonKey: args.reasonKey, dataBasisKeys: args.dataBasisKeys,
     heuristicKeys: args.heuristicKeys, evidenceClaimIds: args.evidenceClaimIds, confidence: args.confidence,
     historyDraft: { id: key, createdAt: args.generatedAt, reason: args.reasonKey, change },
   };
@@ -186,12 +206,10 @@ export function previewPekiAdaptations(
   }).sort((a, b) => a.id.localeCompare(b.id))
     .map((activity) => ({ id: activity.id, date: localDay(activity.date), distance: activity.distance, duration: activity.duration }));
   const trustedActivityIds = new Set(trustedActivities.map((activity) => activity.id));
-  if (analysis.duplicateInputCount > 0 || analysis.unusableRunCount > 0 ||
+  const historySufficient = !(analysis.duplicateInputCount > 0 || analysis.unusableRunCount > 0 ||
       analysis.contextOnlyRunCount > 0 || analysis.trustedRunCount < 4 ||
       analysis.dataQuality.weeklyLoad !== "trusted" ||
-      trustedActivities.length !== analysis.trustedRunCount || trustedActivityIds.size !== trustedActivities.length) {
-    return empty("insufficient_data", "Reliable and consistent training history is not sufficient.", analysis.trustedRunCount ? "context_only" : "unusable");
-  }
+      trustedActivities.length !== analysis.trustedRunCount || trustedActivityIds.size !== trustedActivities.length);
   const feedback = recentFeedback(plan, today, 28);
   if (feedback.invalid) return empty("insufficient_data", "Recent workout feedback is incomplete or inconsistent.");
   const future = futurePlanned(plan, today);
@@ -303,7 +321,7 @@ export function previewPekiAdaptations(
     }
   }
 
-  if (!recoverySignal && proposals.length === 0 && !nearRace(plan, today, 28)) {
+  if (!recoverySignal && proposals.length === 0 && !nearRace(plan, today, 28) && historySufficient) {
     const completedLongs = plan.weeks.flatMap((week) => week.workouts)
       .filter((workout) => {
         const workoutDay = strictDay(workout.date);
@@ -339,7 +357,40 @@ export function previewPekiAdaptations(
     }
   }
 
-  if (!recoverySignal && proposals.length === 0 && analysis.calculatedPaceTrend.direction === "down" &&
+
+  if (!recoverySignal && proposals.length === 0 && !historySufficient && !nearRace(plan, today, 28)) {
+    const completedTimeLongs = plan.weeks.flatMap((week) => week.workouts)
+      .filter((workout) => {
+        const workoutDay = strictDay(workout.date);
+        const feedbackDay = workout.feedback ? localDay(workout.feedback.savedAt) : null;
+        return workout.kind === "long" && workout.status === "completed" && workout.distanceKm === 0 &&
+          Number.isInteger(workout.durationMinutes) && (workout.durationMinutes ?? 0) > 0 &&
+          workoutDay !== null && workoutDay <= today && dayDiff(today, workoutDay) <= 42 &&
+          feedbackDay !== null && feedbackDay <= today && Math.abs(dayDiff(feedbackDay, workoutDay)) <= 7 &&
+          workout.feedback!.pain === "none" && workout.feedback!.rpe <= 6 &&
+          (workout.feedback!.recovery === "fresh" || workout.feedback!.recovery === "normal");
+      }).sort((a,b) => b.date.localeCompare(a.date));
+    const distinctTimeWeeks = new Set(completedTimeLongs.map((item) => mondayOf(item.date)));
+    const nextTimeLong = future.find((workout) => workout.kind === "long" && workout.distanceKm === 0 && (workout.durationMinutes ?? 0) > 0);
+    if (completedTimeLongs.length >= 2 && distinctTimeWeeks.size >= 2 && nextTimeLong &&
+        phasesAllowProgression(phaseAt(plan, nextTimeLong))) {
+      const durationMinutes = nextTimeLong.durationMinutes ?? 0;
+      const addMinutes = Math.min(5, Math.max(1, Math.round(durationMinutes * 0.1)));
+      const item = proposal({
+        plan, workout: nextTimeLong, action: "progress_long_run",
+        after: { date: nextTimeLong.date, distanceKm: 0, durationMinutes: durationMinutes + addMinutes,
+          runWalkIntervals: nextTimeLong.runWalkIntervals, effort: nextTimeLong.effort },
+        reasonKey: "Two recent time-based long runs were completed with manageable feedback.",
+        dataBasisKeys: ["Two completed time-based long runs in distinct weeks had recent feedback with RPE at most 6, normal/fresh recovery and no pain."],
+        heuristicKeys: ["At most five minutes are added to an existing run-walk session; this is a product heuristic, not a universal safe progression."],
+        evidenceClaimIds: ["long-run-context", "progressive-load-individual"], confidence: "limited",
+        inputFingerprint: fingerprint, generatedAt,
+      });
+      if (item) proposals.push(item);
+    }
+  }
+
+  if (!recoverySignal && proposals.length === 0 && historySufficient && analysis.calculatedPaceTrend.direction === "down" &&
       analysis.calculatedPaceTrend.quality === "trusted" && pace.status === "estimated") {
     const target = future.find((workout) => workout.kind === "quality");
     const zone = pace.zones.find((entry) => entry.id === (target && phaseAt(plan, target) === "specific" ? "interval" : "tempo"));
@@ -364,6 +415,9 @@ export function previewPekiAdaptations(
     ...empty("proposals", "Review the suggested changes; nothing has been applied.", "trusted"),
     proposals,
   };
+  if (!historySufficient && !recoverySignal && proposals.length === 0) {
+    return empty("insufficient_data", "Reliable and consistent training history is not sufficient.", analysis.trustedRunCount ? "context_only" : "unusable");
+  }
   const stable = analysis.weeklyVolumeTrend.direction === "stable" &&
     analysis.calculatedPaceTrend.direction === "stable" && analysis.longRunTrend.direction === "stable";
   const reason = recoverySignal
@@ -372,4 +426,77 @@ export function previewPekiAdaptations(
       ? "Recent training development is broadly stable, so the saved plan remains unchanged."
       : "No supported plan change passed the evidence, phase and recovery checks.";
   return empty("no_change", reason, "trusted");
+}
+
+
+/** Prepare one server-recomputed proposal against an exact saved snapshot. */
+export function preparePekiAppliedState(
+  state: SavedPekiState,
+  item: PekiAdaptationProposal,
+  now = new Date().toISOString(),
+): SavedPekiState | null {
+  const plan = state.plan;
+  if (plan.profile.automaticAdaptationEnabled !== true ||
+      item.ruleVersion !== PEKI_ADAPTATION_RULE_VERSION ||
+      item.basePlanFingerprint !== compactHash(JSON.stringify(plan)) ||
+      plan.adjustments.some((entry) => entry.id === item.idempotencyKey)) return null;
+  const today = localDay(now);
+  if (!today || item.after.date <= today || item.before.date <= today) return null;
+  if (plan.profile.eventDate && item.after.date >= plan.profile.eventDate) return null;
+  let matches = 0;
+  let deltaKm = 0;
+  const weeks = plan.weeks.map((week) => {
+    const workouts = week.workouts.map((workout) => {
+      if (workout.id !== item.targetWorkoutId) return workout;
+      matches += 1;
+      if (workout.status !== "planned" || workout.date !== item.before.date ||
+          workout.distanceKm !== item.before.distanceKm || workout.effort !== item.before.effort ||
+          (workout.durationMinutes ?? undefined) !== item.before.durationMinutes ||
+          (workout.runWalkIntervals ?? undefined) !== item.before.runWalkIntervals ||
+          week.phase === "taper" || week.phase === "race") return workout;
+      if (item.action === "progress_long_run" && (workout.kind !== "long" || (week.phase !== "base" && week.phase !== "build"))) return workout;
+      const distance = item.after.distanceKm;
+      const duration = item.after.durationMinutes;
+      if (!Number.isFinite(distance) || distance < 0 || distance > 100 ||
+          (duration !== undefined && (!Number.isInteger(duration) || duration < 0 || duration > 600))) return workout;
+      if (workout.distanceKm === 0 && distance !== 0) return workout;
+      if (item.action === "rest_for_pain" && (distance !== 0 || (workout.durationMinutes !== undefined && duration !== 0))) return workout;
+      if (item.action === "hold_for_pain" &&
+          (distance > workout.distanceKm || (workout.distanceKm > 0 && distance < workout.distanceKm * 0.8) ||
+           (workout.durationMinutes !== undefined &&
+            ((duration ?? workout.durationMinutes) > workout.durationMinutes ||
+             (workout.distanceKm === 0 && (duration ?? workout.durationMinutes) < workout.durationMinutes * 0.8))))) return workout;
+      if (item.action === "reduce_effort" &&
+          (distance > workout.distanceKm || (workout.distanceKm > 0 && distance < workout.distanceKm * 0.85) ||
+           (workout.durationMinutes !== undefined &&
+            ((duration ?? workout.durationMinutes) > workout.durationMinutes ||
+             (workout.distanceKm === 0 && (duration ?? workout.durationMinutes) < workout.durationMinutes * 0.85))))) return workout;
+      if (["account_for_sport", "redistribute_remaining", "refresh_pace"].includes(item.action) && distance !== workout.distanceKm) return workout;
+      if (item.action === "progress_long_run" &&
+          (distance <= workout.distanceKm || (workout.distanceKm > 0 && (distance / workout.distanceKm > 1.03 || distance - workout.distanceKm > 0.5)) ||
+           (workout.distanceKm === 0 && (!duration || !workout.durationMinutes || duration <= workout.durationMinutes || duration - workout.durationMinutes > 5)))) return workout;
+      deltaKm = distance - workout.distanceKm;
+      return {
+        ...workout,
+        date: item.after.date,
+        distanceKm: distance,
+        effort: item.after.effort,
+        ...(duration !== undefined ? { durationMinutes: duration } : {}),
+        ...(item.after.paceSecondsPerKm ? { paceSecondsPerKm: item.after.paceSecondsPerKm } : {}),
+      };
+    });
+    const plannedKm = Math.round((week.plannedKm + (workouts.some((w) => w.id === item.targetWorkoutId) ? deltaKm : 0)) * 10) / 10;
+    return { ...week, workouts, plannedKm };
+  });
+  if (matches !== 1 || !weeks.some((week) => week.workouts.some((workout) =>
+    workout.id === item.targetWorkoutId && workout.date === item.after.date &&
+    workout.distanceKm === item.after.distanceKm && workout.effort === item.after.effort))) return null;
+  const planNext: PekiPlan = {
+    ...plan, weeks,
+    adjustments: [...plan.adjustments, {
+      id: item.idempotencyKey, createdAt: now, reason: item.reasonKey,
+      change: JSON.stringify({ before: item.before, after: item.after, ruleVersion: item.ruleVersion }),
+    }],
+  };
+  return { ...state, plan: planNext, history: state.history ?? [] };
 }

@@ -288,3 +288,25 @@ test("existing analysis can drive the preview without any wearable metrics", () 
   assert.equal(result.status, "no_change");
   assert.equal(result.canApply, false);
 });
+
+test("beginner time-based run-walk plans can progress by bounded time without invented pace", () => {
+  const completedLong = (id, date) => workout(id, date, "long", {
+    week: date === "2026-11-14" ? 4 : 5, status: "completed", distanceKm: 0, durationMinutes: 30,
+    runWalkIntervals: "2 min run / 1 min walk",
+    feedback: { rpe: 5, recovery: "normal", pain: "none", savedAt: date + "T12:00:00Z" },
+  });
+  const next = workout("time-long-next", "2026-12-12", "long", {
+    distanceKm: 0, durationMinutes: 30, runWalkIntervals: "2 min run / 1 min walk",
+  });
+  const p = plan([next]);
+  p.profile.experience = "beginner";
+  p.profile.currentWeeklyKm = 0;
+  p.weeks[0].workouts.push(completedLong("time-long-1","2026-11-14"));
+  p.weeks[1].workouts.push(completedLong("time-long-2","2026-11-21"));
+  const result = runPreview([], analysis({ trustedRunCount: 0, dataQuality: { weeklyLoad: "unusable", weeklyLoadWarnings: [], latestRunDate: null } }), pace("effort_fallback"), p, "2026-12-07T12:00:00Z");
+  assert.equal(result.proposals[0]?.action, "progress_long_run");
+  assert.equal(result.proposals[0]?.after.distanceKm, 0);
+  assert.equal(result.proposals[0]?.after.durationMinutes, 33);
+  assert.equal(result.proposals[0]?.after.runWalkIntervals, "2 min run / 1 min walk");
+  assert.equal(result.proposals[0]?.after.paceSecondsPerKm, undefined);
+});

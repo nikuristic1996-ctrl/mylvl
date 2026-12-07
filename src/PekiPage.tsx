@@ -13,7 +13,7 @@ type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
-const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined };
+const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined, automaticAdaptationEnabled: false };
 const km = (x: number) => formatLocaleNumber(x, { maximumFractionDigits: 1 }) + " km";
 const benchmarkDistances: PekiProfile["distanceKm"][] = [5, 10, 21.0975, 42.195];
 function deriveObservedTraining(activities: Activity[], today: string): PekiProfile["observedTraining"] {
@@ -112,9 +112,14 @@ export function PekiPage({ session, activities }: Props) {
     if (!uid || !supabase) throw Error(c.login);
     setSaving(true); setError("");
     try {
-      const { error: writeError } = await supabase.from("peki_coach_state").upsert({ user_id: uid, state: next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      const { data, error: writeError } = await supabase.rpc("peki_save_coach_state", {
+        p_state: next,
+        p_expected_state: saved,
+      });
       if (writeError) throw writeError;
-      setSaved(next); setEditing(false); setPendingPlan(null); setNotice(c.savedNotice);
+      const returned = decodePekiState(data?.state);
+      if (!returned) throw Error(t("The server returned an invalid PEKI state document."));
+      setSaved(returned); setEditing(false); setPendingPlan(null); setNotice(c.savedNotice);
     } catch (writeError) {
       setError(writeError instanceof Error ? writeError.message : t("Could not save the plan."));
       throw writeError;
@@ -199,7 +204,7 @@ export function PekiPage({ session, activities }: Props) {
       {saved && !editing && <div className="peki-header-meta"><span>{km(saved.plan.profile.distanceKm)}</span><strong>{dateText(saved.plan.profile.eventDate, locale)}</strong></div>}
     </header>
     <PekiKnowledgePanel />
-    <PekiTrainingAnalysis activities={activities} plan={saved?.plan} profile={form} />
+    <PekiTrainingAnalysis activities={activities} plan={saved?.plan} profile={form} session={session} state={saved} onPersist={persist} onStateUpdated={setSaved} />
     {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
     {notice && <div className="peki-ok" role="status">{tSafe(notice)}</div>}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
