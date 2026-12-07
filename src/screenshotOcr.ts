@@ -414,6 +414,15 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
     (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
       : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1);
+  if (caloriesPick.value && caloriesPick.source) {
+    // OCR can place the Garmin metric value and label on adjacent rows.
+    calorieNumberCandidates.push({
+      value: caloriesPick.value,
+      source: caloriesPick.source,
+      rank: /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(caloriesPick.source) ? 0
+        : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(caloriesPick.source) ? 2 : 1,
+    });
+  }
   const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
   const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
   const caloriesBasis = activeCalories ? "active" as const : totalCalories ? "total" as const : calories ? "unspecified" as const : undefined;
@@ -472,7 +481,15 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const cadenceUnit = cadencePick.value?.unit;
   const powerCandidates = afterLabelCandidates(lines, labels.power, new RegExp("^\\\\s*" + numberToken + "\\\\s*w(?:atts?)?\\\\b", "i"),
     (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 2500 ? String(Math.round(value)) : undefined; });
-  const powerWatts = chooseCandidate(powerCandidates).value || "";
+  const directPowerMatch = clean.match(/(?:average\s+power|avg\.?\s*power|durchschnittsleistung|leistung)[^0-9]{0,12}(\d{1,4}(?:[.,]\d+)?)\s*(?:w|watts)\b/i);
+  if (directPowerMatch) {
+    const value = parseLocalizedNumber(directPowerMatch[1]);
+    if (value !== undefined && value >= 0 && value <= 2500) {
+      powerCandidates.push({ value: String(Math.round(value)), source: directPowerMatch[0], rank: 0 });
+    }
+  }
+  const powerPick = chooseCandidate(powerCandidates);
+  const powerWatts = powerPick.value || "";
   const exertionCandidates = afterLabelCandidates(lines, labels.exertion, /^\s*[^0-9]{0,12}(\d{1,2})(?:\s*\/\s*10)?(?:\s+([\p{L}]+))?/iu,
     (match) => {
       const value = Number(match[1]);
@@ -491,8 +508,8 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   fieldSources.endTime = endTime ? dateLineForRange : "";
   fieldConfidence.cadence = cadence ? cadencePick.confidence : null;
   fieldSources.cadence = cadencePick.value ? cadencePick.source : "";
-  fieldConfidence.powerWatts = powerWatts ? chooseCandidate(powerCandidates).confidence : null;
-  fieldSources.powerWatts = powerCandidates.length ? chooseCandidate(powerCandidates).source : "";
+  fieldConfidence.powerWatts = powerWatts ? powerPick.confidence : null;
+  fieldSources.powerWatts = powerPick.source;
   fieldConfidence.exertion = exertionScore ? chooseCandidate(exertionCandidates).confidence : null;
   fieldSources.exertion = exertionCandidates.length ? chooseCandidate(exertionCandidates).source : "";
   fieldConfidence.activeCalories = activeCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /active\\\\s+calories|activity\\\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).confidence : null;
