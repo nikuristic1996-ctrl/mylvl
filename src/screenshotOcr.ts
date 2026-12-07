@@ -446,8 +446,8 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     const previousLabel = lines[index - 1] || "";
     const combinedMetricRow = lines[index - 2] || "";
     if (labels.duration.test(previousLabel)
-      && /\\b(?:total\\s+calories|gesamtkalorien|gesamtkilokalorien|gesamtenergie)\\b/i.test(lines[index])) {
-      const trailingCalories = combinedMetricRow.match(/\\b\\d{1,3}:[0-5]\\d(?::[0-5]\\d)?\\b\\s+(\\d{2,5})\\b/);
+      && /\b(?:total\s+calories|gesamtkalorien|gesamtkilokalorien|gesamtenergie)\b/i.test(lines[index])) {
+      const trailingCalories = combinedMetricRow.match(/\b\d{1,3}:[0-5]\d(?::[0-5]\d)?\b\s+(\d{2,5})\b/);
       const value = trailingCalories ? Number(trailingCalories[1]) : NaN;
       if (value > 0 && value <= 20000) {
         caloriesPick.value = String(value);
