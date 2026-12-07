@@ -91,3 +91,12 @@ Reviews run on PEKI open, observed activity/sport or workout-feedback changes, a
 - Kein Merge, Preview/Produktionsdeployment, Migration, Edge-Deploy, Garmin-Aufruf, EXP-/Produktionsdatenänderung oder Phase 6.11.
 - Physische authentifizierte Geräteabnahme bleibt nach einer späteren genehmigten Bereitstellung offen.
 - Vollständige Evidenz- und Risikoübersicht: docs/PEKI_SCIENTIFIC_VALIDATION.md.
+
+
+## Phase 6.12.1 – App-spezifische Screenshot-OCR (Draft)
+
+- Separate Umsetzung auf Branch `codex/phase-6-12-1-screenshot-ocr`, basierend auf PR #48; PRs #42–#48 bleiben unverändert.
+- Verfeinerung des vorhandenen lokalen Tesseract-OCR-Parsers für Garmin Connect, Strava, Runna und Apple Fitness/Health; unbekannte Layouts bleiben manuell prüfbar.
+- Dauerart und exakte erkannte Sekunden, Aktivitätszeit, aktive/gesamte Kalorien, Höhenmeter, Leistung, Kadenz und Runna-Workouttyp werden getrennt gehalten. Fehlende Messwerte bleiben leer; sichtbare Pace wird nicht überschrieben. Ergänzende Werte werden im vorhandenen editierbaren Notizfeld mit Herkunftshinweisen bewahrt; die bestehende gespeicherte Dauer-/EXP-Logik wird nicht verändert.
+- Tests verwenden synthetische OCR-Text-/Layout-Fixtures, keine echten Bilddateien. Pixelgenaue OCR der gelieferten Screenshots sowie die Geräteabnahme stehen aus.
+- Keine Screenshots ins Repository, kein externer OCR-Dienst, keine Migration, keine Produktionseinwirkung und kein Deployment.
