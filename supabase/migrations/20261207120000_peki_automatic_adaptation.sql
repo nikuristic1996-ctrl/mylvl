@@ -16,7 +16,7 @@ create table if not exists public.peki_adaptation_events (
   heuristic_keys jsonb not null check (jsonb_typeof(heuristic_keys) = 'array'),
   evidence_claim_ids text[] not null default '{}',
   before_state jsonb not null check (jsonb_typeof(before_state) = 'object'),
-  applied_state_md5 text not null check (applied_state_md5 ~ '^[0-9a-f]{32}$'),
+  applied_state jsonb not null check (jsonb_typeof(applied_state) = 'object'),
   applied_at timestamptz not null default now(),
   reverted_at timestamptz,
   unique (user_id, idempotency_key)
@@ -361,11 +361,11 @@ begin
 
   insert into public.peki_adaptation_events(
     user_id,idempotency_key,rule_version,trigger,action,target_workout_id,reason_key,confidence,
-    before_snapshot,after_snapshot,data_basis_keys,heuristic_keys,evidence_claim_ids,before_state,applied_state_md5
+    before_snapshot,after_snapshot,data_basis_keys,heuristic_keys,evidence_claim_ids,before_state,applied_state
   ) values (
     p_user_id,v_key,p_event->>'ruleVersion',p_event->>'trigger',v_action,v_target_id,p_event->>'reasonKey',p_event->>'confidence',
     p_event->'before',p_event->'after',p_event->'dataBasisKeys',p_event->'heuristicKeys',
-    array(select jsonb_array_elements_text(p_event->'evidenceClaimIds')),v_current,md5(p_next_state::text)
+    array(select jsonb_array_elements_text(p_event->'evidenceClaimIds')),v_current,p_next_state
   ) returning id into v_event_id;
 
   update public.peki_coach_state set state = p_next_state
@@ -407,7 +407,7 @@ begin
   if not found or v_event.reverted_at is not null then
     return jsonb_build_object('status','ineligible');
   end if;
-  if md5(v_state::text) is distinct from v_event.applied_state_md5 then
+  if v_state is distinct from v_event.applied_state then
     return jsonb_build_object('status','stale');
   end if;
   select x.value into v_target
