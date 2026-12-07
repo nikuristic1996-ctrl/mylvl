@@ -246,6 +246,9 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const weeks: TrainingWeek[] = [];
   const taperWeeks = Math.min(3, Math.max(1, Math.ceil(count * 0.15)));
   const peakIndex = Math.max(0, count - taperWeeks - 1);
+  // A reported recent longest run is a context ceiling, not proof of safety.
+  // The progression cap below is a product heuristic; it is not an injury-prevention rule.
+  let previousPlannedLongKm = effectiveLongestKm > 0 ? effectiveLongestKm : undefined;
   const dayPreference = input.longRunDay;
   const order = [...activeDays].sort((a, b) => {
     if (dayPreference !== undefined && a === dayPreference) return 1;
@@ -285,7 +288,17 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
       const longDay = dayPreference ?? orderedDays[orderedDays.length - 1];
       const qualityDay = canQuality ? orderedDays.find((day) => day !== longDay && !hardSportDays.includes((day + 1) % 7)) : undefined;
       const longShare = experience === "beginner" ? 0.34 : experience === "pro" ? 0.42 : 0.38;
-      const longKm = coldStart ? 0 : round1(Math.min(targetKm * 0.52, Math.max(targetKm * longShare, Math.min(effectiveLongestKm || targetKm * longShare, targetKm * 0.52))));
+      const plannedLongTarget = round1(Math.min(targetKm * 0.52, Math.max(targetKm * longShare,
+        Math.min(effectiveLongestKm || targetKm * longShare, targetKm * 0.52))));
+      let longKm = coldStart ? 0 : plannedLongTarget;
+      if (longKm > 0) {
+        const mayProgressLongRun = phase !== "taper" && !recoveryWeek;
+        if (previousPlannedLongKm !== undefined) {
+          const progressionCeiling = mayProgressLongRun ? previousPlannedLongKm * 1.1 : previousPlannedLongKm;
+          longKm = round1(Math.min(longKm, progressionCeiling));
+        }
+        previousPlannedLongKm = longKm;
+      }
       const qualityKm = qualityDay === undefined ? 0 : round1(targetKm * 0.2);
       const easyDays = orderedDays.filter((day) => day !== longDay && day !== qualityDay);
       const easyKm = round1(Math.max(2, (targetKm - longKm - qualityKm) / Math.max(1, easyDays.length)));

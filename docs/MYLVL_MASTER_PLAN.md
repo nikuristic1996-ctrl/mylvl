@@ -1,7 +1,7 @@
 # MYLVL Master Plan – gemeinsame Source of Truth
 
 **Dokumentstatus:** Entwurf in Draft-PR, noch nicht verbindlich auf main.  
-**Stand der Erhebung:** 6. Dezember 2026  
+**Stand der Erhebung:** 7. Dezember 2026  
 **Geprüfter Produktions-Commit:** f59d5869825bf4d51b058d191f4cf741f4709d8d  
 **Verbindlichkeit:** Tatsächliche Live-Daten, gemergte Implementierung und bestätigte Nutzeranforderungen werden getrennt von Vorschlägen und ungeprüften Annahmen dokumentiert. Dieses Dokument ändert weder Produktlogik noch Produktionsdaten.
 
@@ -191,7 +191,7 @@ Nummerierung dient gemeinsamer Planung und benennt keine früheren Phasen rückw
 | 6.10.8 | Adaptive Trainingspläne | Geplant, nicht implementiert; Änderungen am gespeicherten Plan müssen kontrolliert und bestätigt werden |
 | 6.10.9 | Wettkampfprognosen | Geplant, nicht implementiert; Unsicherheit klar ausweisen, keine Erfolgsversprechen |
 | 6.10.10 | PEKI-Coach-Chat | Durch die korrigierte Produktvision nicht vorgesehen; PEKI arbeitet als Hintergrundanalyse und Coach |
-| 6.10.11 | Wissenschaftliche Validierung | Geplant, nicht implementiert |
+| 6.10.11 | Wissenschaftliche Validierung | In separatem Draft-PR auf PR #47-Basis; CI und Abnahme ausstehend |
 | 6.11 | App-weites UI/UX-Redesign | Geplant, nicht implementiert |
 | 7 | Avatar- und RPG-Ausbau | Geplant, nicht begonnen |
 
@@ -363,3 +363,14 @@ This branch includes an additive migration and JWT-protected Edge Function, but 
 PEKI erhält eine deterministische, erklärbare Prognoseanzeige auf Basis datierter, selbst gemeldeter Wettkampfbestzeiten oder ausdrücklich gemeldeter Zeitläufe. Normale Trainingsläufe und Wearable-Werte sind keine Leistungsanker. Zielzeit und modellierte aktuelle Leistungsfähigkeit bleiben getrennt. Die Anzeige nennt Modellspanne, Datenqualität, Quelle und Einschränkungen; sie verspricht keine Wettkampfleistung und verändert weder Trainingspläne noch EXP.
 
 Für 5 km, 10 km und Halbmarathon werden unterstützte Riegel-Äquivalente und die vorhandene Daniels-Gilbert-VDOT-Gleichung verglichen. Eine Marathonprognose aus kürzeren Resultaten benötigt zusätzlich eine konservative Mindestabdeckung an aktuellen Trainingsdaten; die Schwellen dafür sind Produkt-Sicherheitsheuristiken, keine universellen wissenschaftlichen Grenzwerte. Die Trainingswochen fliessen als Medianvolumen in die Marathonmodelle ein, statt eine zukünftige Leistungssteigerung aus normalen Trainingsläufen abzuleiten. Die OCR-Verbesserung bleibt separat im [Issue #46](https://github.com/nikuristic1996-ctrl/mylvl/issues/46) für Phase 6.12 vorgemerkt.
+
+
+## Phase 6.10.11 – Wissenschaftliche Gesamtvalidierung (Draft)
+
+Die Validierung prüft den Bestand aus Wissensregister, Planer, Pace-, Adaptions- und Prognose-Engine gegen Quellenbehauptungen und explizite Grenzen. Das Register enthält am PR-#47-Stand 24 eindeutige Quellen und 17 Claims; Abstract-Prüfung und bibliografische Prüfung sind von vollständiger Volltextprüfung getrennt. Es werden keine neuen Quellen erfunden und keine Claims aus einem Studientyp allein aufgewertet.
+
+Ein 24-Wochen-Test mit 12 synthetischen Nutzerprofilen umfasst 288 Wochen-Checkpoints. Er prüft Cold Start/Run-Walk, unterschiedliche Trainingshäufigkeit, Fussball, verpasste Einheiten, Schmerz, Unterbruch, mangelhafte/importierte Daten, Pace-Fallback, Prognose-Gates und unveränderte Planvorschau. Diese Softwaretests sind keine klinische, prospektive oder Outcome-Validierung.
+
+Die Prüfung fand einen P1-Planungsrandfall: bei hoher gemeldeter Wochenkilometerzahl und sehr kurzem gemeldetem jüngstem Long Run konnte die ursprüngliche Long-Run-Zielanteilsheuristik einen starken ersten Sprung erzeugen. Der Draft ergänzt einen begrenzenden, ausdrücklich produktheuristischen Long-Run-Anstiegscap; weder die 10%-Grenze noch das Modell insgesamt werden als Verletzungsschutz oder Sicherheitsgarantie dargestellt. Eine Regression deckt den Randfall ab. Alle bestehenden Produktionsregeln, gespeicherten Pläne und Daten bleiben unangetastet.
+
+Der separate Draft basiert auf PR #47 und lässt PR #42–#47 unverändert. Es gibt in Phase 6.10.11 keine Migration, Produktionseinwirkung, Garmin-Anfrage, EXP-Ausgabe, Merge oder Deployment. Siehe docs/PEKI_SCIENTIFIC_VALIDATION.md für Regel-/Quellenzuordnung, Simulationsszenarien, Risiken und die Rollout-Reihenfolge der migrationshaltigen Abhängigkeiten.
