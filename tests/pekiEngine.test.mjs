@@ -174,3 +174,69 @@ test("weekly report and race readiness avoid unsupported scores", () => {
   assert.ok(!("score" in raceReadiness(plan, [], new Date("2026-11-29T12:00:00Z"))));
   assert.equal(raceReadiness(plan, [], new Date("2026-11-29T12:00:00Z")).category, "Noch nicht genug Daten");
 });
+
+
+test("new beginner receives a conservative time-based run-walk plan without invented pace or distance", () => {
+  const plan = generatePekiPlan({
+    eventName: "First 5k", eventDate: "2027-03-14", distanceKm: 5,
+    currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner",
+    trainingDays: [1, 3, 5], footballDays: [], today: "2026-12-07",
+  });
+  const sessions = plan.weeks.flatMap((week) => week.workouts).filter((workout) => workout.kind !== "race");
+  assert.ok(sessions.length > 2);
+  assert.ok(sessions.every((workout) => workout.distanceKm === 0));
+  assert.ok(sessions.every((workout) => workout.durationMinutes >= 15 && workout.durationMinutes <= 30));
+  assert.ok(sessions.every((workout) => workout.runWalkIntervals?.includes("1 minute")));
+  assert.equal(plan.loadAssessment.calculatedPeakKm, 0);
+  assert.equal(plan.loadAssessment.recentBaselineKm, 0);
+  assert.ok(plan.warnings.some((warning) => warning.includes("No running history")));
+  assert.equal(plan.racePaceSecondsPerKm, undefined);
+});
+
+test("experienced runner without a watch can use recent self-reported base without using goal time as fitness", () => {
+  const profile = {
+    eventName: "10k", eventDate: "2027-04-18", distanceKm: 10, goalTimeMinutes: 40,
+    currentWeeklyKm: 18, recentLongestKm: 11, recentConsistencyWeeks: 10, experience: "experienced",
+    trainingDays: [1, 3, 5], footballDays: [], today: "2026-12-07",
+    performanceResults: [{ distanceKm: 5, timeMinutes: 24, date: "2026-11-20", kind: "training_test", source: "self_reported" }],
+    easyPaceSecondsPerKm: 390, easyPaceDate: "2026-11-30",
+  };
+  const plan = generatePekiPlan(profile);
+  assert.equal(plan.loadAssessment.recentBaselineKm, 18);
+  assert.equal(plan.profile.performanceDistanceKm, 5);
+  assert.equal(plan.profile.performanceTimeMinutes, 24);
+  assert.equal(plan.profile.performanceResults[0].source, "self_reported");
+  assert.equal(plan.profile.performanceResults[0].kind, "training_test");
+  assert.ok(plan.warnings.some((warning) => warning.includes("self-reported")));
+  assert.ok(!JSON.stringify(plan.weeks).includes("40 min/km"));
+});
+
+test("trusted recent activity history replaces reported load only after quality threshold", () => {
+  const profile = {
+    eventName: "10k", eventDate: "2027-04-18", distanceKm: 10,
+    currentWeeklyKm: 12, recentLongestKm: 6, experience: "experienced",
+    trainingDays: [1, 3, 5], footballDays: [], today: "2026-12-07",
+    observedTraining: { weeklyKm: 20, longestKm: 14, runCount: 6, distinctWeeks: 4, asOf: "2026-12-07", quality: "trusted" },
+  };
+  const plan = generatePekiPlan(profile);
+  assert.equal(plan.loadAssessment.recentBaselineKm, 20);
+  assert.equal(plan.profile.observedTraining.runCount, 6);
+  const stale = generatePekiPlan({ ...profile, observedTraining: { ...profile.observedTraining, asOf: "2026-10-01" } });
+  assert.equal(stale.loadAssessment.recentBaselineKm, 12);
+  assert.equal(stale.profile.observedTraining, undefined);
+});
+
+test("self-reported best times remain distinct, dated, and optional", () => {
+  const base = { ...reference, eventDate: "2027-04-18", today: "2026-12-07", performanceResults: [
+    { distanceKm: 5, timeMinutes: 24, date: "2026-11-20", kind: "race_best", source: "self_reported" },
+    { distanceKm: 10, timeMinutes: 52, date: "2026-10-10", kind: "training_test", source: "self_reported" },
+    { distanceKm: 21.0975, timeMinutes: 120, date: "2026-09-10", kind: "race_best", source: "self_reported" },
+    { distanceKm: 42.195, timeMinutes: 250, date: "2026-08-10", kind: "race_best", source: "self_reported" },
+  ] };
+  const plan = generatePekiPlan(base);
+  assert.equal(plan.profile.performanceDistanceKm, 5);
+  assert.equal(plan.profile.performanceResults.length, 4);
+  assert.equal(plan.profile.performanceResults[1].kind, "training_test");
+  assert.throws(() => generatePekiPlan({ ...base, performanceResults: [{ ...base.performanceResults[0], date: "2028-01-01" }] }), /past date/);
+  assert.throws(() => generatePekiPlan({ ...base, easyPaceSecondsPerKm: 30 }), /Known easy pace/);
+});
