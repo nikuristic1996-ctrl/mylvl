@@ -9,7 +9,7 @@ export type PekiAnalysisRun = {
   date: string;
   distanceKm: number;
   durationMinutes: number;
-  paceSecondsPerKm: number;
+  calculatedPaceSecondsPerKm: number;
   quality: "trusted" | "context_only";
   averageHeartRateBpm?: number;
 };
@@ -39,7 +39,7 @@ export type PekiTrainingAnalysis = {
   duplicateInputCount: number;
   weeks: PekiAnalysisWeek[];
   weeklyVolumeTrend: { direction: TrendDirection; changePercent: number | null; quality: AnalysisQuality };
-  observedPaceTrend: { direction: TrendDirection; changePercent: number | null; quality: AnalysisQuality };
+  calculatedPaceTrend: { direction: TrendDirection; changePercent: number | null; quality: AnalysisQuality };
   longRunTrend: { direction: TrendDirection; changePercent: number | null; quality: AnalysisQuality };
   observedRunsPerActiveWeek: number | null;
   longestRecordedRun: { distanceKm: number; date: string } | null;
@@ -183,7 +183,7 @@ export function analyzePekiTraining(
     const avgHr = activity.providerDetails?.averageHeartRateBpm;
     const run: PekiAnalysisRun = {
       id: activity.id, date: day, distanceKm, durationMinutes,
-      paceSecondsPerKm: Math.round(durationMinutes * 60 / distanceKm), quality: "trusted",
+      calculatedPaceSecondsPerKm: Math.round(durationMinutes * 60 / distanceKm), quality: "trusted",
       ...(activity.source === "provider" && activity.providerDetails?.dataQuality === "complete" &&
           Number.isFinite(avgHr) && avgHr! >= 30 && avgHr! <= 240 ? { averageHeartRateBpm: avgHr! } : {}),
     };
@@ -214,7 +214,7 @@ export function analyzePekiTraining(
   const comparableDistance = previousMedianDistance !== null && recentMedianDistance !== null &&
     Math.abs(recentMedianDistance - previousMedianDistance) / previousMedianDistance <= 0.2;
   const paceResult = comparableDistance
-    ? relativeTrend(previousPaceRuns.map((run) => run.paceSecondsPerKm), recentPaceRuns.map((run) => run.paceSecondsPerKm), 3, 3)
+    ? relativeTrend(previousPaceRuns.map((run) => run.calculatedPaceSecondsPerKm), recentPaceRuns.map((run) => run.calculatedPaceSecondsPerKm), 3, 3)
     : { direction: "insufficient" as const, changePercent: null };
   const trustedRunCount = runs.length;
   const latestRunDate = runs.map((run) => run.date).sort().at(-1) ?? null;
@@ -252,7 +252,7 @@ export function analyzePekiTraining(
   return {
     generatedAt, windowStart, windowEnd, trustedRunCount, contextOnlyRunCount, unusableRunCount, duplicateInputCount, weeks,
     weeklyVolumeTrend: { ...weeklyVolume, quality: trendQuality(weeklyVolume.direction, trustedRunCount + contextOnlyRunCount > 0) },
-    observedPaceTrend: { ...paceResult, quality: trendQuality(paceResult.direction, previousPaceRuns.length + recentPaceRuns.length + contextOnlyRunCount > 0) },
+    calculatedPaceTrend: { ...paceResult, quality: trendQuality(paceResult.direction, previousPaceRuns.length + recentPaceRuns.length + contextOnlyRunCount > 0) },
     longRunTrend: { ...longestRunTrend, quality: trendQuality(longestRunTrend.direction, trustedRunCount + contextOnlyRunCount > 0) },
     observedRunsPerActiveWeek: recentFourWeeks.length ? rounded(recentFourWeeks.length / 4, 1) : null,
     longestRecordedRun: latestLongest ? { distanceKm: rounded(latestLongest.distanceKm), date: latestLongest.date } : null,
@@ -276,7 +276,7 @@ export function analyzePekiTraining(
     evidence: evidenceCandidates,
     limitations: [
       "Only activities already present in the supplied MYLVL activity history are analyzed; absent imports are not inferred.",
-      "Pace observations compare median recorded pace in similar-distance runs; terrain, weather, route, and effort are not controlled.",
+      "Calculated pace is derived from recorded duration and distance; comparisons use medians from similar-distance runs, without controlling terrain, weather, route, or effort.",
       "Weekly history uses eight completed Europe/Zurich calendar weeks; empty weeks mean no run is present in this data view, not proof of rest.",
       "Other sport sessions are counted as sessions only; their duration and intensity are not converted into running load.",
       "This report is descriptive only. It does not diagnose fatigue or injury, predict VO2max or race performance, prescribe individual pace, or change a saved plan.",
