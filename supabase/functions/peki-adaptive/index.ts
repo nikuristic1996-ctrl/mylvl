@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { analyzePekiTraining } from "../../../src/pekiAnalysis.ts";
 import { previewPekiAdaptations, preparePekiAppliedState } from "../../../src/pekiAdaptation.ts";
@@ -49,7 +49,8 @@ function fromActivity(row: DbActivity): Activity | null {
     providerDetails: metadata.providerDetails as Activity["providerDetails"],
   };
 }
-async function loadActivities(admin: ReturnType<typeof createClient>, userId: string): Promise<Activity[]> {
+type AdminClient = SupabaseClient<any, "public", any>;
+async function loadActivities(admin: AdminClient, userId: string): Promise<Activity[]> {
   const cutoff = new Date(Date.now() - 56 * 86_400_000).toISOString();
   const [regular, imported] = await Promise.all([
     admin.from("activities").select("id,activity_type,activity_date,duration_minutes,distance_km,source,source_key,validation_status,metadata")
@@ -81,7 +82,7 @@ async function loadActivities(admin: ReturnType<typeof createClient>, userId: st
   }
   return result;
 }
-async function readSaved(admin: ReturnType<typeof createClient>, userId: string) {
+async function readSaved(admin: AdminClient, userId: string) {
   const { data, error } = await admin.from("peki_coach_state").select("state,updated_at").eq("user_id", userId).maybeSingle();
   if (error) throw new Error("plan_read_failed");
   const state = decodePekiState(data?.state);
