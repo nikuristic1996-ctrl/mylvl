@@ -409,6 +409,11 @@ test("duration values on the row before their Garmin labels are retained without
   assert.equal(wrappedPaceRow.draft.durationSeconds, 2731);
   assert.ok(wrappedPaceRow.draft.uncertain.includes("duration"));
 
+  const wrappedPaceWithCalories = parseActivityScreenshotDetailed(["Pace 45:31 544", "Gesamtzeit", "Gesamtkalorien"].join("\n"));
+  assert.equal(wrappedPaceWithCalories.draft.duration, "46");
+  assert.equal(wrappedPaceWithCalories.draft.calories, "544");
+  assert.equal(wrappedPaceWithCalories.draft.caloriesBasis, "total");
+
   const paceOnly = parseActivityScreenshotDetailed(["6:10 /km", "Gesamtzeit"].join("\n"));
   assert.equal(paceOnly.draft.duration, "");
   assert.equal(paceOnly.draft.durationSeconds, undefined);
