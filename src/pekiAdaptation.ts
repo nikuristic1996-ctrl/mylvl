@@ -205,12 +205,11 @@ export function previewPekiAdaptations(
   const recentFeedbackKey = feedback.entries.map((entry) =>
     `${entry.workout.id}:${entry.savedAtDay}:${entry.rpe}:${entry.workout.feedback?.recovery}:${entry.workout.feedback?.pain}`).sort();
   const fingerprint = JSON.stringify({
-    planCreatedAt: plan.createdAt, runs: trustedActivities, sports: recentSports, feedback: recentFeedbackKey,
-    targetSchedule: plan.weeks.flatMap((week) => week.workouts.map((workout) => ({
-      id: workout.id, date: workout.date, status: workout.status, kind: workout.kind, distanceKm: workout.distanceKm,
-      phase: week.phase, linkedActivityId: workout.linkedActivityId, feedback: workout.feedback ?? null,
-    }))).sort((a, b) => a.id.localeCompare(b.id)),
-    eventDate: plan.profile.eventDate, trainingDays: [...plan.profile.trainingDays].sort((a, b) => a - b),
+    planSnapshot: {
+      engineVersion: plan.engineVersion, createdAt: plan.createdAt, profile: plan.profile,
+      weeks: plan.weeks,
+    },
+    runs: trustedActivities, sports: recentSports, feedback: recentFeedbackKey,
   });
   const currentWeekMisses = plan.weeks.flatMap((week) => week.workouts)
     .filter((workout) => workout.status === "missed" && strictDay(workout.date) !== null &&
