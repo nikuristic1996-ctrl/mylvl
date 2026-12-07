@@ -132,7 +132,7 @@ function afterLabelCandidates<T>(
     if (!labelMatch) continue;
     const labelIndex = labelMatch.index || 0;
     const from = labelIndex + labelMatch[0].length;
-    const labelContext = line.slice(Math.max(0, labelIndex - 14), from);
+    const labelContext = line.slice(Math.max(0, labelIndex - 64), from);
     if (exclude?.test(labelContext)) continue;
     let tail = line.slice(from);
     let valueSource = line;
@@ -173,22 +173,24 @@ function chooseCandidate<T>(items: Candidate<T>[]) {
 }
 
 function durationMinutes(raw: string, source: string) {
-  const clock = raw.trim().match(/^(\d{1,3}):([0-5]\d)(?::([0-5]\d))?$/);
+  const normalized = raw.trim();
+  const clock = normalized.match(/^(\d{1,3}):([0-5]\d)(?::([0-5]\d))?$/);
   if (clock) {
     const first = Number(clock[1]), minute = Number(clock[2]), second = Number(clock[3] || 0);
-    const likelyHoursMinutes = clock[3] === undefined
-      && first <= 23
-      && /\b(?:duration|dauer|elapsed|verstrichene|total\s+time|gesamtzeit)\b/i.test(source);
+    const likelyHoursMinutes = clock[3] === undefined && first <= 23
+      && /\b(?:duration|dauer|elapsed|verstrichene|total\s+time|gesamtzeit|trainingszeit|exercise\s+time|workout\s+time)\b/i.test(source);
     const total = clock[3] !== undefined ? first * 60 + minute + second / 60
       : likelyHoursMinutes ? first * 60 + minute : first + minute / 60;
     return total > 0 && total <= 1440 ? String(Math.round(total)) : undefined;
   }
-  const minuteMatch = raw.match(/^(\d+(?:[,.]\d+)?)\s*(?:min(?:ute)?s?|m)$/i);
-  if (!minuteMatch) return undefined;
-  const total = parseLocalizedNumber(minuteMatch[1]);
-  return total !== undefined && total > 0 && total <= 1440 ? String(Math.round(total)) : undefined;
+  const parts = normalized.match(/^(\d+(?:[,.]\d+)?)\s*(?:min(?:ute)?s?|m)(?:\s+(\d+(?:[,.]\d+)?)\s*(?:s|sec(?:ond)?s?))?$/i);
+  if (!parts) return undefined;
+  const minutes = parseLocalizedNumber(parts[1]);
+  const seconds = parts[2] === undefined ? 0 : parseLocalizedNumber(parts[2]);
+  if (minutes === undefined || seconds === undefined || seconds >= 60) return undefined;
+  const total = minutes + seconds / 60;
+  return total > 0 && total <= 1440 ? String(Math.round(total)) : undefined;
 }
-
 function parseTime(raw: string) {
   const match = raw.match(/\b(\d{1,2}):([0-5]\d)\s*(am|pm)?\b/i);
   if (!match) return undefined;
@@ -274,30 +276,16 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   if (distancePick.ambiguous) warnings.push("Multiple equally labelled distances were found; distance was left blank.");
   fieldConfidence.distance = distancePick.confidence; fieldSources.distance = distancePick.source;
 
-  const durationPattern = /^\s*(\d{1,3}:[0-5]\d(?::[0-5]\d)?|\d+(?:[,.]\d+)?\s*(?:min(?:ute)?s?|m))\b/i;
+  const durationPattern = /^\s*(\d{1,3}:[0-5]\d(?::[0-5]\d)?|\d+(?:[,.]\d+)?\s*(?:min(?:ute)?s?|m)(?:\s+\d+(?:[,.]\d+)?\s*(?:s|sec(?:ond)?s?))?)\b/i;
   const durationCandidates = afterLabelCandidates(lines, labels.duration, durationPattern, (match, source) => durationMinutes(match[1], source),
     (line) => /\b(?:trainingszeit|exercise\s+time|workout\s+time|elapsed\s+time|verstrichene\s+zeit|total\s+time|gesamtzeit|duration|dauer)\b/i.test(line) ? 0
-      : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(line) ? 2 : 1,
-    /\b(?:pace|tempo|start(?:ed)?(?:\s*time)?|startzeit|best|fastest)\b/i);
-  for (let index = 0; index < lines.length; index += 1) {
-    if (!labels.duration.test(lines[index])) continue;
-    const hasFollowingValue = durationCandidates.some((candidate) => candidate.source === lines[index]);
-    if (hasFollowingValue) continue;
-    for (let previous = index - 1; previous >= Math.max(0, index - 2); previous -= 1) {
-      const clockMatches = [...lines[previous].matchAll(/\b(\d{1,3}:[0-5]\d(?::[0-5]\d)?)\b/g)];
-      const lastClock = clockMatches.at(-1);
-      if (!lastClock) continue;
-      const value = durationMinutes(lastClock[1], lines[index]);
-      if (value) durationCandidates.push({ value, source: lines[previous] + " → " + lines[index], rank: 0 });
-      break;
-    }
-  }
-  const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
+      : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(line) ? 1 : 2,
+    /\b(?:pace|tempo|start(?:ed)?(?:\s*time)?|startzeit|best|fastest|record|rekord|personal\s+(?:best|record)|bisher\s+schnellste)\b/i);  const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
   const durationSource = durationPick.source || "";
   const exactClock = durationSource.match(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/);
-  const minuteValue = durationSource.match(/\b(\d+(?:[,.]\d+)?)\s*(?:min(?:ute)?s?|m)\b/i);
+  const minuteValue = durationSource.match(/\b(\d+(?:[,.]\d+)?)\s*(?:min(?:ute)?s?|m)(?:\s+(\d+(?:[,.]\d+)?)\s*(?:s|sec(?:ond)?s?))?\b/i);
   const durationSeconds = exactClock ? Number(exactClock[1]) * 3600 + Number(exactClock[2]) * 60 + Number(exactClock[3])
-    : minuteValue ? Math.round((parseLocalizedNumber(minuteValue[1]) || 0) * 60) : undefined;
+    : minuteValue ? Math.round((parseLocalizedNumber(minuteValue[1]) || 0) * 60 + (parseLocalizedNumber(minuteValue[2] || "0") || 0)) : undefined;
   const durationKind: NonNullable<ScreenshotDraft["durationKind"]> =
     /trainingszeit|exercise\s+time|workout\s+time/i.test(durationSource) ? "training"
       : /moving\s+time|bewegungszeit|active\s+time/i.test(durationSource) ? "moving"
@@ -396,6 +384,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     if (!/\b(?:calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i.test(lines[index])) continue;
     if (caloriesPick.value) break;
     for (let previous = index - 1; previous >= Math.max(0, index - 2); previous -= 1) {
+      if (/\b(?:bpm|heart\s*rate|herzfrequenz|puls|spm|steps?\s*\/|pace|tempo|\/km|\/mi|km|ft)\b/i.test(lines[previous])) continue;
       const numbers = [...lines[previous].matchAll(/\b(\d{2,5})\b/g)];
       const lastNumber = numbers.at(-1);
       if (!lastNumber) continue;
@@ -643,6 +632,173 @@ export function groupOcrWordsIntoLines(words: OcrWordBox[]): string {
     .join("\n");
 }
 
+type MetricCell = { text: string; x0: number; x1: number; y0: number; y1: number; centerX: number; centerY: number };
+const metricValuePatterns: Partial<Record<keyof typeof labels, RegExp>> = {
+  distance: /\b\d+(?:[.,]\d+)?\s*(?:km|kilometers?|kilometres?|mi|miles?|m)\b/i,
+  duration: /\b\d{1,3}:[0-5]\d(?::[0-5]\d)?\b|\b\d+(?:[.,]\d+)?\s*(?:min|minutes?|m)(?:\s+\d+(?:[.,]\d+)?\s*(?:s|sec))?\b/i,
+  pace: /\b\d{1,2}[:'′][0-5]\d[^\n]{0,12}(?:\/\s*(?:km|mi)|per\s+(?:km|mile))/i,
+  heartRate: /\b\d{2,3}\s*(?:bpm|beats?\s*\/\s*min)?\b/i,
+  calories: /\b\d{2,5}\s*(?:kcal|calories?|kalorien)?\b/i,
+  elevation: /\b\d{1,5}\s*(?:m|meters?|metres?|ft|feet)\b/i,
+  cadence: /\b\d{2,3}\s*(?:spm|steps?\s*\/\s*min|strides?\s*\/\s*min)\b/i,
+  power: /\b\d{1,4}\s*(?:w|watts)\b/i,
+  exertion: /\b[1-9](?:\s*\/\s*10)?(?:\s+[\p{L}]+)?\b/iu,
+};
+const spatialMetricKeys: (keyof typeof labels)[] = ["distance","duration","pace","heartRate","calories","elevation","cadence","power","exertion"];
+
+/** Builds cautious label/value pairs from Tesseract word boxes for multi-column layouts. */
+export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
+  const valid = words.filter((word) => word.text.trim()
+    && [word.bbox.x0,word.bbox.y0,word.bbox.x1,word.bbox.y1].every(Number.isFinite)
+    && word.bbox.x1 >= word.bbox.x0 && word.bbox.y1 >= word.bbox.y0);
+  if (!valid.length) return "";
+  const heights=valid.map((word)=>Math.max(1,word.bbox.y1-word.bbox.y0)).sort((a,b)=>a-b);
+  const typicalHeight=heights[Math.floor(heights.length/2)];
+  const tolerance=Math.max(2,typicalHeight*0.65);
+  const rows:{ words:OcrWordBox[]; centerY:number }[]=[];
+  for(const word of [...valid].sort((a,b)=>((a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1))||a.bbox.x0-b.bbox.x0)){
+    const centerY=(word.bbox.y0+word.bbox.y1)/2;
+    let row=rows.reduce<{row:(typeof rows)[number]|null;delta:number}>((best,item)=>{
+      const delta=Math.abs(item.centerY-centerY);return delta<best.delta?{row:item,delta}:best;
+    },{row:null,delta:Number.POSITIVE_INFINITY}).row;
+    if(!row||Math.abs(row.centerY-centerY)>tolerance){row={words:[],centerY};rows.push(row);}
+    row.words.push(word);
+    row.centerY=row.words.reduce((sum,item)=>sum+(item.bbox.y0+item.bbox.y1)/2,0)/row.words.length;
+  }
+  const cells:MetricCell[]=[];
+  for(const row of rows){
+    const sorted=[...row.words].sort((a,b)=>a.bbox.x0-b.bbox.x0);
+    let current:OcrWordBox[]=[];
+    const flush=()=>{
+      if(!current.length)return;
+      const x0=Math.min(...current.map((w)=>w.bbox.x0)),x1=Math.max(...current.map((w)=>w.bbox.x1));
+      const y0=Math.min(...current.map((w)=>w.bbox.y0)),y1=Math.max(...current.map((w)=>w.bbox.y1));
+      cells.push({text:current.map((w)=>w.text.trim()).join(" "),x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
+      current=[];
+    };
+    for(const word of sorted){
+      const previous=current.at(-1);
+      const gap=previous?word.bbox.x0-previous.bbox.x1:0;
+      if(previous&&gap>Math.max(typicalHeight*1.5,(previous.bbox.y1-previous.bbox.y0)*1.25))flush();
+      current.push(word);
+    }
+    flush();
+  }
+  const pairs:{y:number;x:number;text:string}[]=[];
+  for(const labelCell of cells){
+    const field=spatialMetricKeys.find((key)=>labels[key].test(labelCell.text));
+    if(!field)continue;
+    const valuePattern=metricValuePatterns[field];
+    if(!valuePattern)continue;
+    const labelHeight=Math.max(1,labelCell.y1-labelCell.y0);
+    const choices=cells.filter((cell)=>valuePattern.test(cell.text)
+      && Math.abs(cell.centerY-labelCell.centerY)<=Math.max(labelHeight*4,typicalHeight*5)
+      && Math.abs(cell.centerX-labelCell.centerX)<=Math.max(labelHeight*2.5,(cell.x1-cell.x0+labelCell.x1-labelCell.x0)/2+labelHeight));
+    choices.sort((a,b)=>{
+      const score=(cell:MetricCell)=>Math.abs(cell.centerY-labelCell.centerY)/labelHeight*0.8+Math.abs(cell.centerX-labelCell.centerX)/labelHeight;
+      return score(a)-score(b);
+    });
+    if(!choices.length)continue;
+    const chosen=choices[0];
+    if(choices[1]){
+      const score=(cell:MetricCell)=>Math.abs(cell.centerY-labelCell.centerY)/labelHeight*0.8+Math.abs(cell.centerX-labelCell.centerX)/labelHeight;
+      if(Math.abs(score(choices[1])-score(chosen))<0.22)continue;
+    }
+    pairs.push({y:(chosen.centerY+labelCell.centerY)/2,x:labelCell.x0,text:labelCell===chosen?labelCell.text:labelCell.text+" "+chosen.text});
+  }
+  const unique=new Map(pairs.map((pair)=>[pair.text.toLocaleLowerCase(),pair]));
+  return [...unique.values()].sort((a,b)=>a.y-b.y||a.x-b.x).map((pair)=>pair.text).join("\n");
+}
+
+function findWordAnchor(words: OcrWordBox[], pattern: RegExp): OcrWordBox | undefined {
+  return words.find((word)=>pattern.test(word.text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase()));
+}
+
+async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvasElement, bounds:{x0:number;y0:number;x1:number;y1:number}, modes:number[]):Promise<OcrResult[]>{
+  const left=Math.max(0,Math.floor(bounds.x0)),top=Math.max(0,Math.floor(bounds.y0));
+  const right=Math.min(source.width,Math.ceil(bounds.x1)),bottom=Math.min(source.height,Math.ceil(bounds.y1));
+  const width=right-left,height=bottom-top;
+  if(width<20||height<20)return [];
+  const scale=Math.min(3,2400/Math.max(width,height),Math.sqrt(3_200_000/(width*height)));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+  try{
+    const context=canvas.getContext("2d");if(!context)throw new Error("Targeted OCR region processing is unavailable.");
+    context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
+    context.filter="grayscale(1) contrast(1.35)";
+    context.drawImage(source,left,top,width,height,0,0,canvas.width,canvas.height);
+    context.filter="none";
+    const results:OcrResult[]=[];
+    for(const mode of modes){await worker.setParameters({tessedit_pageseg_mode:mode});results.push(await worker.recognize(canvas));}
+    return results;
+  }finally{canvas.width=0;canvas.height=0;}
+}
+
+async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLCanvasElement,words:OcrWordBox[],app:string):Promise<OcrResult[]>{
+  const regions:Promise<OcrResult[]>[]=[];
+  if(app==="Garmin"){
+    const anchor=findWordAnchor(words,/^(?:distanz|distance|strecke)$/i);
+    if(anchor){
+      const h=Math.max(1,anchor.bbox.y1-anchor.bbox.y0);
+      regions.push(recognizeRelativeRegion(worker,source,{
+        x0:anchor.bbox.x0-h*4,y0:anchor.bbox.y0-h*16,
+        x1:anchor.bbox.x1+h*10,y1:anchor.bbox.y1+h*2,
+      },[6,11,13]));
+    }
+  }
+  if(app==="Apple Fitness / Health"){
+    const anchor=findWordAnchor(words,/^(?:trainingsdetails|workout|workout details)$/i);
+    if(anchor){
+      const effort=findWordAnchor(words,/^(?:anstrengung|effort)$/i);
+      const h=Math.max(1,anchor.bbox.y1-anchor.bbox.y0);
+      const end=effort?effort.bbox.y0-h*0.5:source.height;
+      regions.push(recognizeRelativeRegion(worker,source,{
+        x0:0,y0:Math.max(0,anchor.bbox.y1-h),
+        x1:source.width,y1:Math.max(anchor.bbox.y1+1,end),
+      },[6,11]));
+    }
+  }
+  return (await Promise.all(regions)).flat();
+}
+
+function distancePaceError(distance:string,durationSeconds:number|undefined,pace:string):number{
+  if(!distance||!durationSeconds||!pace)return Number.POSITIVE_INFINITY;
+  const d=Number(distance),m=pace.match(/^(\d{1,2}):([0-5]\d)(?:\s+min\/(km|mi))?$/i);
+  if(!Number.isFinite(d)||d<=0||!m)return Number.POSITIVE_INFINITY;
+  const observed=Number(m[1])*60+Number(m[2]),calculated=durationSeconds/d*(m[3]?.toLowerCase()==="mi"?1.609344:1);
+  return Math.abs(observed-calculated);
+}
+
+export function mergeSpatialParse(primary:ScreenshotParseReport,secondary:ScreenshotParseReport):ScreenshotParseReport{
+  const draft={...primary.draft},fieldConfidence={...primary.fieldConfidence},fieldSources={...primary.fieldSources};
+  const names=["distance","duration","pace","heartRate","calories","elevation","cadence","powerWatts","exertionScore","exertionLabel","activeCalories","totalCalories","movingDurationMinutes","durationSeconds","durationKind","cadenceUnit"] as const;
+  const warnings=[...primary.warnings],uncertain=new Set(primary.draft.uncertain);
+  for(const name of names){
+    const next=secondary.draft[name] as string|number|undefined;
+    const current=draft[name] as string|number|undefined;
+    if(next===undefined||next==="")continue;
+    const mismatch=current!==undefined&&current!==""&&String(current)!==String(next);
+    let use=!current||current==="";
+    if(mismatch&&name==="distance"){
+      const p=distancePaceError(String(current),primary.draft.durationSeconds,primary.draft.pace);
+      const s=distancePaceError(String(next),primary.draft.durationSeconds,primary.draft.pace);
+      use=s<=20&&p-s>=15;
+      if(use){warnings.push("Spatially paired distance conflicted with the full-image read; pace-duration consistency favored the spatial result. Verify before saving.");uncertain.add("distance");}
+      else if(p>20&&s>20){draft.distance="";fieldConfidence.distance=null;fieldSources.distance="";uncertain.add("distance");warnings.push("Distance readings conflicted and neither matched the recognized pace and duration; enter distance manually.");}
+    }else if(mismatch&&["duration","pace","heartRate","calories","elevation","cadence","powerWatts"].includes(name)){
+      use=(secondary.fieldConfidence[name]||0)>(primary.fieldConfidence[name]||0);
+      if(use){uncertain.add(name);warnings.push("A spatial label/value read differed from the full-image read; verify the selected value.");}
+    }
+    if(use){
+      (draft as Record<string,unknown>)[name]=next;
+      fieldConfidence[name]=Math.max(96,secondary.fieldConfidence[name]||0);
+      fieldSources[name]="spatial label/value association: "+(secondary.fieldSources[name]||"");
+    }
+  }
+  draft.uncertain=[...uncertain];
+  return {...primary,draft,fieldConfidence,fieldSources,warnings:[...new Set(warnings)]};
+}
+
 export function calculatePreprocessDimensions(width: number, height: number): ImageDimensions {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
     throw new Error("The screenshot has invalid image dimensions.");
@@ -731,8 +887,8 @@ function createContrastScreenshot(source: HTMLCanvasElement): HTMLCanvasElement 
 function needsContrastPass(result: OcrResult) {
   const text = result.data.text;
   const draft = parseActivityScreenshotDetailed(text).draft;
-  return (result.data.confidence ?? 0) < 75
-    || !draft.distance
+  const appleMetricsMissing = draft.sourceApp === "Apple Fitness / Health" && (!draft.heartRate || (!draft.activeCalories && !draft.totalCalories));
+  return (result.data.confidence ?? 0) < 75 || !draft.distance || appleMetricsMissing
     || (/(?:steps|schritte)/i.test(text) && !draft.steps)
     || (/(?:\bdate\b|\bdatum\b)/i.test(text) && !draft.date);
 }
@@ -740,17 +896,19 @@ function needsContrastPass(result: OcrResult) {
 function needsTilePass(result: OcrResult) {
   const text = result.data.text;
   const draft = parseActivityScreenshotDetailed(text).draft;
-  return (result.data.confidence ?? 0) < 70
-    || !draft.distance
+  const appleMetricsMissing = draft.sourceApp === "Apple Fitness / Health" && (!draft.heartRate || (!draft.activeCalories && !draft.totalCalories));
+  return (result.data.confidence ?? 0) < 70 || !draft.distance || appleMetricsMissing
     || (/(?:steps|schritte)/i.test(text) && !draft.steps)
     || (/(?:\bdate\b|\bdatum\b)/i.test(text) && !draft.date);
 }
 
 function resultScore(result: OcrResult) {
   const draft = parseActivityScreenshotDetailed(result.data.text).draft;
-  const populated = [draft.type !== "Other", draft.time, draft.duration, draft.pace, draft.heartRate, draft.calories].filter(Boolean).length;
-  const critical = Number(Boolean(draft.date)) * 35 + Number(Boolean(draft.distance)) * 35 + Number(Boolean(draft.steps)) * 25;
-  return (result.data.confidence || 0) * 0.25 + populated * 5 + critical;
+  const populated = [draft.type !== "Other", draft.date, draft.time, draft.duration, draft.distance, draft.pace,
+    draft.heartRate, draft.calories, draft.elevation, draft.cadence, draft.powerWatts].filter(Boolean).length;
+  const critical = Number(Boolean(draft.date)) * 25 + Number(Boolean(draft.distance)) * 35
+    + Number(Boolean(draft.duration)) * 30 + Number(Boolean(draft.heartRate)) * 10;
+  return (result.data.confidence || 0) * 0.2 + populated * 7 + critical;
 }
 
 async function recognizeVerticalTiles(worker: TesseractWorker, source: HTMLCanvasElement, diagnostics: ScreenshotOcrDiagnostics) {
@@ -773,7 +931,8 @@ async function recognizeVerticalTiles(worker: TesseractWorker, source: HTMLCanva
       const sparse = await worker.recognize(canvas);
       let selected = sparse;
       const sparseDraft = parseActivityScreenshotDetailed(sparse.data.text).draft;
-      if (!sparseDraft.distance || (/(?:steps|schritte)/i.test(sparse.data.text) && !sparseDraft.steps)) {
+      if (!sparseDraft.distance || !sparseDraft.duration || !sparseDraft.heartRate || !sparseDraft.calories
+        || (/(?:steps|schritte)/i.test(sparse.data.text) && !sparseDraft.steps)) {
         await worker.setParameters({ tessedit_pageseg_mode: 6 });
         const block = await worker.recognize(canvas);
         if (resultScore(block) > resultScore(sparse)) selected = block;
@@ -851,10 +1010,40 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
         };
       }
     }
-    const spatialText = groupOcrWordsIntoLines(selected.data.words || []);
-    const spatialResult = spatialText ? { data: { ...selected.data, text: spatialText } } : null;
-    const selectedResult = spatialResult && resultScore(spatialResult) > resultScore(selected) ? spatialResult : selected;
-    const report = parseActivityScreenshotDetailed(selectedResult.data.text);
+    const lineText = groupOcrWordsIntoLines(selected.data.words || []);
+    const lineResult = lineText ? { data: { ...selected.data, text: lineText } } : null;
+    const selectedResult = lineResult && resultScore(lineResult) > resultScore(selected) ? lineResult : selected;
+    let report = parseActivityScreenshotDetailed(selectedResult.data.text);
+    const anchorWords = selectedResult.data.words?.length ? selectedResult.data.words : first.data.words || [];
+    const metricText = groupOcrWordsIntoMetricLines(anchorWords);
+    if (metricText) {
+      const spatialReport = parseActivityScreenshotDetailed(metricText);
+      for (const key of Object.keys(spatialReport.fieldSources)) {
+        if (spatialReport.fieldSources[key]) spatialReport.fieldConfidence[key] = 98;
+      }
+      report = mergeSpatialParse(report, spatialReport);
+    }
+    const targeted = await recognizeLabelAnchoredMetrics(worker, prepared.canvas, anchorWords, report.draft.sourceApp);
+    if (targeted.length) {
+      const candidates = targeted.map((result) => {
+        const text = report.draft.sourceApp === "Garmin" ? "Distanz " + result.data.text : result.data.text;
+        const candidate = parseActivityScreenshotDetailed(text);
+        const populated = [candidate.draft.distance,candidate.draft.duration,candidate.draft.pace,candidate.draft.heartRate,
+          candidate.draft.calories,candidate.draft.elevation,candidate.draft.powerWatts].filter(Boolean).length;
+        return { result, candidate, score: populated * 10 + (result.data.confidence || 0) * 0.15 };
+      }).sort((a,b)=>b.score-a.score);
+      const targetedReport = candidates[0]?.candidate;
+      if (targetedReport) {
+        for (const key of Object.keys(targetedReport.fieldSources)) {
+          if (targetedReport.fieldSources[key]) targetedReport.fieldConfidence[key] = 99;
+        }
+        report = mergeSpatialParse(report, targetedReport);
+        finalDiagnostics = {
+          ...finalDiagnostics,
+          preprocessing: finalDiagnostics.preprocessing + "; label-anchored metric region OCR compared with full-image and spatial reads",
+        };
+      }
+    }
     return { draft: report.draft, confidence: selectedResult.data.confidence || 0, rawText: selectedResult.data.text,
       languages: "English (eng) + German (deu)", report, diagnostics: finalDiagnostics };
   } finally {
