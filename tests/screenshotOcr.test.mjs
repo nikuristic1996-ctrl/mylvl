@@ -513,17 +513,17 @@ test("spatial distance conflict with no pace support remains blank for manual re
 test("metric recovery never borrows an ununitized heart-rate value as calories or elevation", () => {
   const parsed = parseActivityScreenshotDetailed([
     "Running", "158", "Average heart rate", "Calories", "Elevation gain",
-  ].join("\\n"));
+  ].join("\n"));
   assert.equal(parsed.draft.heartRate, "158");
   assert.equal(parsed.draft.calories, "");
   assert.equal(parsed.draft.elevation, "");
-  const explicit = parseActivityScreenshotDetailed("Running\\nElevation gain 79 m\\nCalories 964 kcal");
+  const explicit = parseActivityScreenshotDetailed("Running\nElevation gain 79 m\nCalories 964 kcal");
   assert.equal(explicit.draft.elevation, "79");
   assert.equal(explicit.draft.calories, "964");
 });
 
 test("distinct spatial crops can contribute separate values without one crop winning and discarding the others", () => {
-  const primary = parseActivityScreenshotDetailed("Running\\nDistance\\nTotal time\\nAverage heart rate");
+  const primary = parseActivityScreenshotDetailed("Running\nDistance\nTotal time\nAverage heart rate");
   const distanceCrop = parseActivityScreenshotDetailed("Distance 8.47 km");
   const heartRateCrop = parseActivityScreenshotDetailed("Average heart rate 151 bpm");
   const combined = mergeSpatialParse(mergeSpatialParse(primary, distanceCrop), heartRateCrop);
@@ -532,12 +532,12 @@ test("distinct spatial crops can contribute separate values without one crop win
 });
 
 test("labeled elevation requires a visible unit and accepts zero when explicitly measured", () => {
-  assert.equal(parseActivityScreenshotDetailed("Running\\nElevation 569 kcal").draft.elevation, "");
-  assert.equal(parseActivityScreenshotDetailed("Running\\nElevation 0 m").draft.elevation, "0");
+  assert.equal(parseActivityScreenshotDetailed("Running\nElevation 569 kcal").draft.elevation, "");
+  assert.equal(parseActivityScreenshotDetailed("Running\nElevation 0 m").draft.elevation, "0");
 });
 
 test("spatial label association may correct a conflicting metric but marks it for user review", () => {
-  const primary = parseActivityScreenshotDetailed("Running\\nAverage heart rate 158 bpm");
+  const primary = parseActivityScreenshotDetailed("Running\nAverage heart rate 158 bpm");
   const spatial = parseActivityScreenshotDetailed("Average heart rate 157 bpm");
   const combined = mergeSpatialParse(primary, spatial);
   assert.equal(combined.draft.heartRate, "157");
