@@ -202,14 +202,14 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
     if (!DISTANCES.includes(result.distanceKm)) throw new Error("Choose a supported benchmark distance.");
     assertFiniteRange("Self-reported benchmark time", result.timeMinutes, 3, 1000);
     const resultDate = utcDate(result.date);
-    if (!/^\d{4}-\\d{2}-\\d{2}$/.test(result.date) || !Number.isFinite(resultDate.getTime()) || isoDay(resultDate) !== result.date || resultDate.getTime() > todayDate.getTime()) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(result.date) || !Number.isFinite(resultDate.getTime()) || isoDay(resultDate) !== result.date || resultDate.getTime() > todayDate.getTime()) {
       throw new Error("Enter a valid past date for each self-reported benchmark.");
     }
     if (result.kind !== "race_best" && result.kind !== "training_test") throw new Error("Choose a valid benchmark type.");
     if (result.source !== "self_reported") throw new Error("Benchmark source must remain self-reported.");
   }
   if (input.easyPaceSecondsPerKm !== undefined) assertFiniteRange("Known easy pace", input.easyPaceSecondsPerKm, 180, 1200);
-  if (input.easyPaceDate && (!/^\d{4}-\\d{2}-\\d{2}$/.test(input.easyPaceDate) || !Number.isFinite(utcDate(input.easyPaceDate).getTime()) || input.easyPaceDate > today)) throw new Error("Enter a valid past date for the known easy pace.");
+  if (input.easyPaceDate && (!/^\d{4}-\d{2}-\d{2}$/.test(input.easyPaceDate) || !Number.isFinite(utcDate(input.easyPaceDate).getTime()) || input.easyPaceDate > today)) throw new Error("Enter a valid past date for the known easy pace.");
   if (input.otherSportLabel && input.otherSportLabel.length > 80) throw new Error("Other sport label must be 80 characters or fewer.");
   const trainingDays = [...input.trainingDays].sort((a, b) => a - b);
   const footballDays = [...new Set(input.footballDays ?? [])];
@@ -222,7 +222,9 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const count = Math.floor((eventDate.getTime() - firstWeekStart.getTime()) / DAY_MS / 7) + 1;
   const baseKm = coldStart ? 0 : effectiveWeeklyKm > 0 ? effectiveWeeklyKm : Math.max(1, effectiveLongestKm);
   const warnings: string[] = [];
-  if (coldStart) warnings.push("No reliable current running base was supplied. This plan uses short, time-based run-walk sessions and no numerical pace zones.");
+  if (coldStart) {
+    warnings.push("Training history is limited. No reliable current running base was supplied. This plan uses short, time-based run-walk sessions and no numerical pace zones.");
+  }
   else if (effectiveWeeklyKm < 3 || effectiveLongestKm < 3) warnings.push("Training history is limited. The opening weeks are intentionally conservative; review the plan before following it.");
   if (effectiveLongestKm > 0 && effectiveWeeklyKm > 0 && effectiveLongestKm > effectiveWeeklyKm * 0.75) warnings.push("Your longest recent run is high relative to reported weekly distance. Check both inputs; PEKI does not treat this comparison as a safety verdict.");
   if (input.distanceKm >= 21 && daysToEvent < 84) warnings.push("Preparation time is short for this event distance. PEKI cannot make up for missing preparation; consider a more conservative goal or a later event.");
