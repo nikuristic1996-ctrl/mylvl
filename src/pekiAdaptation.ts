@@ -354,6 +354,39 @@ export function previewPekiAdaptations(
     }
   }
 
+
+  if (!recoverySignal && proposals.length === 0 && !historySufficient && !nearRace(plan, today, 28)) {
+    const completedTimeLongs = plan.weeks.flatMap((week) => week.workouts)
+      .filter((workout) => {
+        const workoutDay = strictDay(workout.date);
+        const feedbackDay = workout.feedback ? localDay(workout.feedback.savedAt) : null;
+        return workout.kind === "long" && workout.status === "completed" && workout.distanceKm === 0 &&
+          Number.isInteger(workout.durationMinutes) && (workout.durationMinutes ?? 0) > 0 &&
+          workoutDay !== null && workoutDay <= today && dayDiff(today, workoutDay) <= 42 &&
+          feedbackDay !== null && feedbackDay <= today && Math.abs(dayDiff(feedbackDay, workoutDay)) <= 7 &&
+          workout.feedback!.pain === "none" && workout.feedback!.rpe <= 6 &&
+          (workout.feedback!.recovery === "fresh" || workout.feedback!.recovery === "normal");
+      }).sort((a,b) => b.date.localeCompare(a.date));
+    const distinctTimeWeeks = new Set(completedTimeLongs.map((item) => mondayOf(item.date)));
+    const nextTimeLong = future.find((workout) => workout.kind === "long" && workout.distanceKm === 0 && (workout.durationMinutes ?? 0) > 0);
+    if (completedTimeLongs.length >= 2 && distinctTimeWeeks.size >= 2 && nextTimeLong &&
+        phasesAllowProgression(phaseAt(plan, nextTimeLong))) {
+      const durationMinutes = nextTimeLong.durationMinutes ?? 0;
+      const addMinutes = Math.min(5, Math.max(1, Math.round(durationMinutes * 0.1)));
+      const item = proposal({
+        plan, workout: nextTimeLong, action: "progress_long_run",
+        after: { date: nextTimeLong.date, distanceKm: 0, durationMinutes: durationMinutes + addMinutes,
+          runWalkIntervals: nextTimeLong.runWalkIntervals, effort: nextTimeLong.effort },
+        reasonKey: "Two recent time-based long runs were completed with manageable feedback.",
+        dataBasisKeys: ["Two completed time-based long runs in distinct weeks had recent feedback with RPE at most 6, normal/fresh recovery and no pain."],
+        heuristicKeys: ["At most five minutes are added to an existing run-walk session; this is a product heuristic, not a universal safe progression."],
+        evidenceClaimIds: ["long-run-context", "progressive-load-individual"], confidence: "limited",
+        inputFingerprint: fingerprint, generatedAt,
+      });
+      if (item) proposals.push(item);
+    }
+  }
+
   if (!recoverySignal && proposals.length === 0 && historySufficient && analysis.calculatedPaceTrend.direction === "down" &&
       analysis.calculatedPaceTrend.quality === "trusted" && pace.status === "estimated") {
     const target = future.find((workout) => workout.kind === "quality");
