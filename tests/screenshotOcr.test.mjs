@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOcrTileLayout, calculatePreprocessDimensions, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
+import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
 
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
@@ -246,3 +246,147 @@ test("extracts cadence and moving time with explicit step units for running esti
   assert.equal(parsed.movingDurationMinutes, "42");
 });
 
+
+
+// OCR-text fixtures encode labels and values read visually from the five
+// user-supplied screenshots; they test parsing/normalization, not bitmap OCR.
+test("Garmin screenshots with or without a visible brand use the Garmin layout and retain only shown metrics", () => {
+  const raw = [
+    "Übersicht Statistiken Runden Diagramme", "Laufen", "5. Dez. @ 15:33",
+    "Hindelbank Laufen", "13,21 km Distanz", "157 bpm Ø Herzfrequenz",
+    "6:10 /km Ø Pace", "1:21:24 Gesamtzeit", "964 Gesamtkalorien",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Garmin");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.distance, "13.21");
+  assert.equal(parsed.draft.date, String(new Date().getFullYear()) + "-12-05");
+  assert.equal(parsed.draft.time, "15:33");
+  assert.equal(parsed.draft.duration, "81");
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.durationKind, "total");
+  assert.equal(parsed.draft.pace, "6:10 min/km");
+  assert.equal(parsed.draft.heartRate, "157");
+  assert.equal(parsed.draft.calories, "964");
+  assert.equal(parsed.draft.caloriesBasis, "total");
+  assert.equal(parsed.draft.elevation, "");
+  assert.equal(parsed.draft.cadence, "");
+});
+
+test("Strava German activity labels keep moving duration distinct and ignore personal-best pace", () => {
+  const raw = [
+    "Am 5. Dezember 2026 um 15:33 · Hindelbank", "Lauf am Nachmittag",
+    "Deine bisher schnellste Zeit: 10 km! 3 min 58 s", "Distanz 13,21 km",
+    "Durchschn. Tempo 6:10 /km", "Bewegungszeit 1:21:24",
+    "Höhenzunahme 79 m", "Kalorien 964 kcal", "Durchschn. Herzfrequenz 158 bpm",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Strava");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.date, "2026-12-05");
+  assert.equal(parsed.draft.time, "15:33");
+  assert.equal(parsed.draft.distance, "13.21");
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.durationKind, "moving");
+  assert.equal(parsed.draft.pace, "6:10 min/km");
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.elevation, "79");
+  assert.equal(parsed.draft.calories, "964");
+  assert.equal(parsed.draft.caloriesBasis, "unspecified");
+});
+
+test("Runna layout treats Tempo as workout category, not activity type, and keeps cadence separate from steps", () => {
+  const raw = [
+    "Samstag Nachmittagslauf", "Tempo ▼ · 13,21 km", "5. Dez. 2026 um 15:33",
+    "STRECKE 13,21 km ZEIT 1:21:24 DURCHSCHN. TEMPO 6:09 /km",
+    "HÖHENGEWINN 79 m DURCHSCHN. HF 157 SCHRITTFREQUENZ 164",
+    "KALORIEN 964", "Auf Strava anzeigen",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Runna");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.trainingType, "Tempo");
+  assert.equal(parsed.draft.durationKind, "unknown");
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.pace, "6:09 min/km");
+  assert.equal(parsed.draft.elevation, "79");
+  assert.equal(parsed.draft.heartRate, "157");
+  assert.equal(parsed.draft.cadence, "164");
+  assert.equal(parsed.draft.cadenceUnit, "steps/min");
+  assert.equal(parsed.draft.steps, "");
+  assert.equal(parsed.draft.calories, "964");
+});
+
+test("Apple Fitness keeps exercise time, start/end time, active and total calories, power, cadence and exertion distinct", () => {
+  const raw = [
+    "Laufen outdoor", "24. November 2026, 19:27–20:07", "Trainingsdetails",
+    "Trainingszeit 0:39:45", "Strecke 6.51 KM", "Aktivitätskilokalorien 498 KCAL",
+    "Gesamtkilokalorien 569 KCAL", "Höhenmeter 59 M", "Ø-Leistung 241 W",
+    "Ø-Kadenz 165 SPM", "Ø-Pace 6'06\" / KM", "Ø-Herzfrequenz 152 BPM",
+    "Anstrengung ± 6 Mäßig",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Apple Fitness / Health");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.date, "2026-11-24");
+  assert.equal(parsed.draft.time, "19:27");
+  assert.equal(parsed.draft.endTime, "20:07");
+  assert.equal(parsed.draft.duration, "40");
+  assert.equal(parsed.draft.durationSeconds, 2385);
+  assert.equal(parsed.draft.durationKind, "training");
+  assert.equal(parsed.draft.distance, "6.51");
+  assert.equal(parsed.draft.calories, "498");
+  assert.equal(parsed.draft.caloriesBasis, "active");
+  assert.equal(parsed.draft.activeCalories, "498");
+  assert.equal(parsed.draft.totalCalories, "569");
+  assert.equal(parsed.draft.elevation, "59");
+  assert.equal(parsed.draft.powerWatts, "241");
+  assert.equal(parsed.draft.cadence, "165");
+  assert.equal(parsed.draft.steps, "");
+  assert.equal(parsed.draft.pace, "6:06 min/km");
+  assert.equal(parsed.draft.heartRate, "152");
+  assert.equal(parsed.draft.exertionScore, "6");
+  assert.match(parsed.draft.notes, /not PEKI feedback/);
+});
+
+test("app classifier uses cautious layout signatures and leaves ambiguous screenshots selectable", async () => {
+  const { detectScreenshotApp } = await import("../src/screenshotOcrProfiles.ts");
+  assert.equal(detectScreenshotApp("rest inside restaurant").sourceApp, "Unknown");
+  assert.equal(detectScreenshotApp("Run · 5 km · 30 min").sourceApp, "Unknown");
+  assert.equal(detectScreenshotApp("Auf Strava anzeigen · STRECKE · ZEIT · DURCHSCHN. TEMPO · SCHRITTFREQUENZ").sourceApp, "Runna");
+});
+
+test("OCR word boxes reconstruct rows by vertical position and preserve left-to-right metric values", () => {
+  const text = groupOcrWordsIntoLines([
+    { text: "13.21", bbox: { x0: 180, y0: 10, x1: 225, y1: 24 } },
+    { text: "Distanz", bbox: { x0: 10, y0: 11, x1: 62, y1: 25 } },
+    { text: "km", bbox: { x0: 228, y0: 10, x1: 246, y1: 24 } },
+    { text: "1:21:24", bbox: { x0: 10, y0: 40, x1: 55, y1: 54 } },
+    { text: "Gesamtzeit", bbox: { x0: 62, y0: 41, x1: 132, y1: 55 } },
+  ]);
+  assert.equal(text, "Distanz 13.21 km\n1:21:24 Gesamtzeit");
+});
+
+
+test("screenshot duplicate check retains cross-source deduplication without conflating another same-day run", () => {
+  const existing = [
+    { id: "linked-garmin-run", type: "Running", date: "2026-12-05T15:33:00", duration: 81, distance: 13.21 },
+  ];
+  const sameRun = findPossibleScreenshotDuplicate(existing,
+    { type: "Running", distance: "13.21", duration: "81" },
+    new Date("2026-12-05T15:34:00"));
+  assert.equal(sameRun?.id, "linked-garmin-run");
+
+  const distinctRun = findPossibleScreenshotDuplicate(existing,
+    { type: "Running", distance: "6.51", duration: "40" },
+    new Date("2026-12-05T19:27:00"));
+  assert.equal(distinctRun, null);
+});
+
+test("inconsistent displayed pace is retained with a review warning rather than overwritten", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running", "Distance 10 km", "Total time 1:00:00", "Average pace 5:30 min/km",
+  ].join("\n"));
+  assert.equal(parsed.draft.pace, "5:30 min/km");
+  assert.ok(parsed.warnings.some((warning) => /pace does not closely match duration and distance/i.test(warning)));
+});
