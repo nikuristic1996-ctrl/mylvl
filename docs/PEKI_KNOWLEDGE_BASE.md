@@ -40,7 +40,7 @@ Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen u
 
 ### Tatsächlich eingesehene Publikationsteile
 
-Für alle 24 Einträge wurden der PubMed-Datensatz und der Abstract eingesehen. Eine vollständige Volltextprüfung wird ausdrücklich **nicht** behauptet. Für die unten markierten Quellen existiert ein PMC-Volltextlink, der hier nicht als vollständig gelesen oder bewertet gewertet wurde. Bibliografisch-only geprüfte Einträge: keine. Abstracts ersetzen keine vollständige Prüfung von Methoden und Supplementen.
+Für 24 Einträge wurden PubMed-Datensatz und Abstract eingesehen. Beim neu ergänzten Riegel-Originaleintrag wurde der PubMed-Datensatz bibliografisch geprüft; dort ist kein Abstract verfügbar. Eine vollständige Volltextprüfung wird ausdrücklich **nicht** behauptet. Für die unten markierten Quellen existiert ein PMC-Volltextlink, der hier nicht als vollständig gelesen oder bewertet gewertet wurde. Bibliografisch geprüfter Eintrag ohne Abstract: PMID 7235349. Abstracts ersetzen keine vollständige Prüfung von Methoden und Supplementen.
 
 | PMID | eingesehener Datensatz | verifizierbarer Link | Volltextstatus |
 |---:|---|---|---|
@@ -68,6 +68,7 @@ Für alle 24 Einträge wurden der PubMed-Datensatz und der Abstract eingesehen. 
 | 19453206 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/19453206/ | kein vollständig geprüfter Volltext dokumentiert |
 | 34639599 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/34639599/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
 | 28426511 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/28426511/ | kein vollständig geprüfter Volltext dokumentiert |
+| 7235349 | PubMed-Datensatz (bibliografisch; kein Abstract vorhanden) | https://pubmed.ncbi.nlm.nih.gov/7235349/ | kein Abstract; kein vollständig geprüfter Volltext dokumentiert |
 
 ### Korrekturen, Entfernung und Ergänzungen
 - PMID 31575820 ist Keogh et al. 2019, Prediction Equations for Marathon Performance, nicht Vickers. Vickers & Vertosick ist PMID 27570626 (2016). Die zwei alten Referenzen wurden in die zwei richtigen eigenständigen Quellen aufgeteilt.

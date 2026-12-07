@@ -108,12 +108,23 @@ function oxygenCost(distanceKm: number, timeMinutes: number): number | null {
   return Number.isFinite(value) && value >= 20 && value <= 90 ? value : null;
 }
 function vdotEquivalentSeconds(distanceKm: number, vdot: number): number | null {
-  // The existing PEKI VDOT equation is only used within its supported race-duration range.
-  let low = 4, high = 180;
-  const lowScore = oxygenCost(distanceKm, low);
-  const highScore = oxygenCost(distanceKm, high);
-  if (lowScore === null || highScore === null || vdot > lowScore || vdot < highScore) return null;
-  for (let i = 0; i < 52; i++) {
+  // Bracket only within the valid score range; very fast/slow endpoints are intentionally rejected.
+  let previous: { minutes: number; score: number } | null = null;
+  let low: number | null = null;
+  let high: number | null = null;
+  for (let minutes = 4; minutes <= 180; minutes += 0.25) {
+    const score = oxygenCost(distanceKm, minutes);
+    if (score === null) continue;
+    if (score === vdot) return Math.round(minutes * 60);
+    if (score < vdot && previous) {
+      low = previous.minutes;
+      high = minutes;
+      break;
+    }
+    previous = { minutes, score };
+  }
+  if (low === null || high === null) return null;
+  for (let i = 0; i < 48; i++) {
     const middle = (low + high) / 2;
     const score = oxygenCost(distanceKm, middle);
     if (score === null) return null;
