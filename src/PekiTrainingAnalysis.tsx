@@ -10,8 +10,8 @@ const date = (value: string) => formatLocaleDate(value + "T12:00:00.000Z", { day
 
 function trendLabel(direction: TrendDirection, kind: "volume" | "pace" | "long") {
   if (direction === "insufficient") return t("Not enough comparable history");
-  if (kind === "volume") return t(direction === "up" ? "Recorded volume higher" : direction === "down" ? "Recorded volume lower" : "Recorded volume broadly unchanged");
-  if (kind === "pace") return t(direction === "up" ? "Recorded pace slower" : direction === "down" ? "Recorded pace faster" : "Recorded pace broadly unchanged");
+  if (kind === "volume") return t(direction === "up" ? "Calculated weekly distance higher" : direction === "down" ? "Calculated weekly distance lower" : "Calculated weekly distance broadly unchanged");
+  if (kind === "pace") return t(direction === "up" ? "Calculated pace slower" : direction === "down" ? "Calculated pace faster" : "Calculated pace broadly unchanged");
   return t(direction === "up" ? "Recorded long-run distance higher" : direction === "down" ? "Recorded long-run distance lower" : "Recorded long-run distance broadly unchanged");
 }
 
@@ -31,7 +31,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
     </div>
     <div className="peki-analysis-grid">
       <article>
-        <h3>{t("Weekly recorded distance")}</h3>
+        <h3>{t("Calculated weekly running distance")}</h3>
         <small>{t("Eight completed Europe/Zurich weeks · empty means no run is present in this data view.")}</small>
         <ul className="peki-analysis-weeks">{analysis.weeks.map((week) => <li key={week.startsOn}>
           <span>{date(week.startsOn)}–{date(week.endsOn)}</span>
@@ -41,12 +41,12 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
       <article>
         <h3>{t("Observed trends")}</h3>
         <dl>
-          <div><dt>{t("Weekly volume")}</dt><dd>{trendLabel(analysis.weeklyVolumeTrend.direction, "volume")}{analysis.weeklyVolumeTrend.changePercent !== null ? ` · ${number(analysis.weeklyVolumeTrend.changePercent)} %` : ""}</dd></div>
-          <div><dt>{t("Comparable-run pace")}</dt><dd>{trendLabel(analysis.observedPaceTrend.direction, "pace")}{analysis.observedPaceTrend.changePercent !== null ? ` · ${number(analysis.observedPaceTrend.changePercent)} %` : ""}</dd></div>
+          <div><dt>{t("Calculated weekly distance")}</dt><dd>{trendLabel(analysis.weeklyVolumeTrend.direction, "volume")}{analysis.weeklyVolumeTrend.changePercent !== null ? ` · ${number(analysis.weeklyVolumeTrend.changePercent)} %` : ""}</dd></div>
+          <div><dt>{t("Calculated pace from distance and duration")}</dt><dd>{trendLabel(analysis.calculatedPaceTrend.direction, "pace")}{analysis.calculatedPaceTrend.changePercent !== null ? ` · ${number(analysis.calculatedPaceTrend.changePercent)} %` : ""}</dd></div>
           <div><dt>{t("Long-run distance")}</dt><dd>{trendLabel(analysis.longRunTrend.direction, "long")}{analysis.longRunTrend.changePercent !== null ? ` · ${number(analysis.longRunTrend.changePercent)} %` : ""}</dd></div>
           <div><dt>{t("Runs per completed week")}</dt><dd>{analysis.observedRunsPerActiveWeek === null ? t("Not enough recent run history") : number(analysis.observedRunsPerActiveWeek)}</dd></div>
           <div><dt>{t("Longest trusted run · last 6 weeks")}</dt><dd>{analysis.longestRecordedRun ? `${number(analysis.longestRecordedRun.distanceKm)} km · ${date(analysis.longestRecordedRun.date)}` : t("Unavailable")}</dd></div>
-          <div><dt>{t("Median recorded average heart rate")}</dt><dd>{analysis.medianRecordedAverageHeartRateBpm === null ? t("Unavailable") : `${number(analysis.medianRecordedAverageHeartRateBpm, 0)} bpm · ${tFormat("{count} runs", { count: analysis.heartRateSampleCount })}`}</dd></div>
+          <div><dt>{t("Median measured average heart rate")}</dt><dd>{analysis.medianRecordedAverageHeartRateBpm === null ? t("Unavailable") : `${number(analysis.medianRecordedAverageHeartRateBpm, 0)} bpm · ${tFormat("{count} runs", { count: analysis.heartRateSampleCount })}`}</dd></div>
         </dl>
       </article>
       <article>
@@ -61,7 +61,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
           <div><dt>{t("Pain reports")}</dt><dd>{analysis.feedback.painReports}</dd></div>
           <div><dt>{t("Very tired reports")}</dt><dd>{analysis.feedback.veryTiredReports}</dd></div>
           <div><dt>{t("Scheduled football / other sport days")}</dt><dd>{analysis.scheduledAdditionalSportDaysPerWeek === null ? t("Unavailable") : formatLocaleNumber(analysis.scheduledAdditionalSportDaysPerWeek) + " / 7"}</dd></div>
-          <div><dt>{t("Recorded non-running sport sessions · last 8 weeks")}</dt><dd>{analysis.additionalSportSessionCount}</dd></div>
+          <div><dt>{t("Recorded non-running activities · last 8 weeks")}</dt><dd>{analysis.additionalSportSessionCount}</dd></div>
           <div><dt>{t("Race goal")}</dt><dd>{analysis.goal ? tFormat("{distance} km · {days} days remaining", { distance: number(analysis.goal.distanceKm), days: analysis.goal.daysRemaining }) : t("No upcoming race goal in the saved plan.")}</dd></div>
         </dl>
       </article>
@@ -72,7 +72,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
       <p>{t("Computed summaries use only valid, non-duplicate run records with confirmed provenance for trend calculations. Context-only and unusable entries are not used as reliable measurements.")}</p>
       <ul>
         <li>{tFormat("Weekly volume trend data quality: {quality}", { quality: quality(analysis.weeklyVolumeTrend.quality) })}</li>
-        <li>{tFormat("Comparable pace trend data quality: {quality}", { quality: quality(analysis.observedPaceTrend.quality) })}</li>
+        <li>{tFormat("Comparable pace trend data quality: {quality}", { quality: quality(analysis.calculatedPaceTrend.quality) })}</li>
         <li>{tFormat("Long-run trend data quality: {quality}", { quality: quality(analysis.longRunTrend.quality) })}</li>
       </ul>
       <ul>{analysis.evidence.map((item) => <li key={item.claimId}>
