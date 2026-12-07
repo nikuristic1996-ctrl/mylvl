@@ -4,7 +4,7 @@ import type { PekiTrainingAnalysis } from "./pekiAnalysis";
 import { previewPekiAdaptations, type AdaptationAction } from "./pekiAdaptation";
 import { recommendPekiPaces } from "./pekiPace";
 import { PEKI_CLAIMS, PEKI_SOURCES } from "./pekiKnowledge";
-import type { PekiPlan, PekiProfile } from "./pekiEngine";
+import type { PekiPlan } from "./pekiEngine";
 import { formatLocaleDate, formatLocaleNumber, localizePekiWorkoutText, t, tFormat, tSafe } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 
@@ -12,7 +12,6 @@ type Props = {
   activities: Activity[];
   analysis: PekiTrainingAnalysis;
   plan?: PekiPlan | null;
-  profile?: PekiProfile | null;
 };
 const actionLabels: Record<AdaptationAction, string> = {
   hold_for_pain: "Hold intensity due to pain",
@@ -31,10 +30,10 @@ function date(value: string) {
   return formatLocaleDate(value + "T12:00:00.000Z", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function PekiAdaptivePreview({ activities, analysis, plan, profile }: Props) {
+export function PekiAdaptivePreview({ activities, analysis, plan }: Props) {
   const { locale } = useLanguage();
   const paces = useMemo(
-    () => recommendPekiPaces(profile ?? plan?.profile, activities, plan, analysis.generatedAt),
+    () => recommendPekiPaces(plan?.profile, activities, plan, analysis.generatedAt),
     [activities, analysis.generatedAt, plan, profile],
   );
   const preview = useMemo(
