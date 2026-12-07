@@ -4,6 +4,7 @@ import type { PekiPlan } from "./pekiEngine";
 import { analyzePekiTraining, type TrendDirection } from "./pekiAnalysis";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
 import { PekiTrainingPaces } from "./PekiTrainingPaces";
+import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
 
 type Props = { activities: Activity[]; plan?: PekiPlan | null; profile?: PekiPlan["profile"] | null };
 const number = (value: number, digits = 1) => formatLocaleNumber(value, { maximumFractionDigits: digits });
@@ -26,6 +27,7 @@ export function PekiTrainingAnalysis({ activities, plan, profile }: Props) {
     </div>
     <p className="peki-analysis-intro">{t("This descriptive snapshot uses recorded MYLVL activities and saved workout feedback. It does not change your plan.")}</p>
     <PekiTrainingPaces activities={activities} profile={profile ?? plan?.profile} plan={plan} />
+    <PekiAdaptivePreview activities={activities} analysis={analysis} profile={profile} plan={plan} />
     <div className="peki-analysis-quality" aria-label={t("Data quality summary")}>
       <span><strong>{analysis.trustedRunCount}</strong> {t("Trusted runs")}</span>
       <span><strong>{analysis.contextOnlyRunCount}</strong> {t("Context-only runs")}</span>
