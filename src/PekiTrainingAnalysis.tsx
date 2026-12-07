@@ -60,7 +60,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
           <div><dt>{t("Median reported RPE")}</dt><dd>{analysis.feedback.medianRpe === null ? t("Unavailable") : `${number(analysis.feedback.medianRpe)} / 10 · ${tFormat("{count} feedback entries", { count: analysis.feedback.sampleCount })`}</dd></div>
           <div><dt>{t("Pain reports")}</dt><dd>{analysis.feedback.painReports}</dd></div>
           <div><dt>{t("Very tired reports")}</dt><dd>{analysis.feedback.veryTiredReports}</dd></div>
-          <div><dt>{t("Scheduled football / other sport days")}</dt><dd>{analysis.scheduledAdditionalSportDaysPerWeek === null ? t("Unavailable") : `${analysis.scheduledAdditionalSportDaysPerWeek} / 7`}</dd></div>
+          <div><dt>{t("Scheduled football / other sport days")}</dt><dd>{analysis.scheduledAdditionalSportDaysPerWeek === null ? t("Unavailable") : formatLocaleNumber(analysis.scheduledAdditionalSportDaysPerWeek) + " / 7"}</dd></div>
           <div><dt>{t("Recorded non-running sport sessions · last 8 weeks")}</dt><dd>{analysis.additionalSportSessionCount}</dd></div>
           <div><dt>{t("Race goal")}</dt><dd>{analysis.goal ? tFormat("{distance} km · {days} days remaining", { distance: number(analysis.goal.distanceKm), days: analysis.goal.daysRemaining }) : t("No upcoming race goal in the saved plan.")}</dd></div>
         </dl>
