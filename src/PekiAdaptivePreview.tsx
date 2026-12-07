@@ -69,10 +69,12 @@ export function PekiAdaptivePreview({ activities, analysis, plan }: Props) {
           <div>
             <small>{t("Current plan")}</small>
             <strong>{date(item.before.date)} · {formatLocaleNumber(item.before.distanceKm, { maximumFractionDigits: 1 })} km</strong>
+            <span>{t("Effort")}: {tSafe(localizePekiWorkoutText(item.before.effort, locale))}</span>
           </div>
           <div>
             <small>{t("Suggestion only")}</small>
             <strong>{date(item.after.date)} · {formatLocaleNumber(item.after.distanceKm, { maximumFractionDigits: 1 })} km</strong>
+            <span>{t("Effort")}: {tSafe(item.after.effort)}</span>
             {item.after.paceSecondsPerKm ? <strong>{pace(item.after.paceSecondsPerKm.min)}–{pace(item.after.paceSecondsPerKm.max)}</strong> : null}
           </div>
         </div>
