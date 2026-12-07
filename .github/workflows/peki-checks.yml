@@ -36,6 +36,11 @@ jobs:
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm test
+      - name: Set up Deno for the PEKI Edge Function check
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/peki-adaptive/index.ts
       - run: npm run build
       - name: Test additive PEKI migration, RLS, function security, and payload validation
         run: |
@@ -45,5 +50,9 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261129194000_peki_restrict_coach_state_grants.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-inherited-privilege-probe.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-migration-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207120000_peki_automatic_adaptation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-adaptation-assertions.sql
       - name: Test parallel completion requests
         run: node tests/fixtures/peki-concurrency.mjs
+      - name: Test parallel idempotent PEKI adaptations
+        run: node tests/fixtures/peki-adaptation-concurrency.mjs
