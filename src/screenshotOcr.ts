@@ -155,6 +155,25 @@ function afterLabelCandidates<T>(
       const prefixPattern = new RegExp(valuePattern.source.replace(/^\^\s*/, ""), "gi");
       match = [...prefix.matchAll(prefixPattern)].at(-1) ?? null;
     }
+    // Some layouts put a metric value on the preceding row and its label
+    // below it. Accept only a leading typed value in a numeric-only row;
+    // do not borrow from another labeled metric or a pace row.
+    if (!match && index > 0) {
+      const previousLine = lines[index - 1];
+      const priorContext = lines.slice(Math.max(0, index - 3), index).join(" ");
+      const hasPriorMetricLabel = Object.values(labels).some((pattern) => pattern.test(previousLine));
+      if (!hasPriorMetricLabel && !exclude?.test(priorContext)) {
+        const precedingMatch = previousLine.match(valuePattern);
+        if (precedingMatch) {
+          const suffix = previousLine.slice(precedingMatch[0].length);
+          const numericSuffix = /^(?:\s+(?:\d+(?:[.,]\d+)?|kcal|bpm|w(?:atts?)?|spm|steps?\s*\/\s*min|km|mi|m|ft|feet))*\s*$/i.test(suffix);
+          if (numericSuffix) {
+            match = precedingMatch;
+            valueSource = previousLine + " → " + line;
+          }
+        }
+      }
+    }
     if (!match) continue;
     const value = parse(match, line);
     if (value !== undefined) found.push({ value, source: valueSource, rank: rankFor(line) });
