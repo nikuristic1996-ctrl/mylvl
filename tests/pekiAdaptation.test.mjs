@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { previewPekiAdaptations } from "../src/pekiAdaptation.ts";
+import { previewPekiAdaptations as enginePreview } from "../src/pekiAdaptation.ts";
 import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
 
 const today = "2026-12-07";
@@ -37,7 +37,7 @@ function plan(workouts = [workout("quality-next", "2026-12-09", "quality")], ext
 function analysis(overrides = {}) {
   return {
     generatedAt: "2026-12-07T12:00:00.000Z", windowStart: "2026-10-12", windowEnd: "2026-12-06",
-    trustedRunCount: 12, contextOnlyRunCount: 0, unusableRunCount: 0, duplicateInputCount: 0,
+    trustedRunCount: 4, contextOnlyRunCount: 0, unusableRunCount: 0, duplicateInputCount: 0,
     weeks: [], weeklyVolumeTrend: { direction: "stable", changePercent: 1, quality: "trusted" },
     calculatedPaceTrend: { direction: "stable", changePercent: 0, quality: "trusted" },
     longRunTrend: { direction: "stable", changePercent: 0, quality: "trusted" },
@@ -51,13 +51,34 @@ function analysis(overrides = {}) {
     evidence: [], limitations: [], ...overrides,
   };
 }
+const baselineRuns = () => [
+  activity("baseline-1", "2026-10-14", 8, 42),
+  activity("baseline-2", "2026-10-28", 8, 42),
+  activity("baseline-3", "2026-11-11", 8, 42),
+  activity("baseline-4", "2026-11-25", 8, 42),
+];
+function runPreview(extraActivities, inputAnalysis, paceInput, planInput, asOf) {
+  const all = [...baselineRuns(), ...extraActivities];
+  const count = all.filter((run) => {
+    const day = String(run.date).slice(0, 10);
+    return run.type === "running" && day >= inputAnalysis.windowStart && day <= inputAnalysis.windowEnd &&
+      run.validationStatus === "user_confirmed" && run.source === "manual" &&
+      Number.isFinite(run.distance) && run.distance >= 0.2 &&
+      Number.isFinite(run.duration) && run.duration > 0;
+  }).length;
+  const consistentAnalysis = {
+    ...inputAnalysis,
+    trustedRunCount: inputAnalysis.trustedRunCount === 4 ? count : inputAnalysis.trustedRunCount,
+  };
+  return enginePreview(all, consistentAnalysis, paceInput, planInput, asOf);
+}
 const pace = (status = "estimated") => ({
   status, reason: status === "estimated" ? "ready" : "missing_performance",
   zones: [{ id: "tempo", pace: status === "estimated" ? { minSecondsPerKm: 300, maxSecondsPerKm: 315 } : null }],
 });
 
 test("stable training returns an explainable no-change result", () => {
-  const result = previewPekiAdaptations([], analysis(), pace(), plan(), "2026-12-07T12:00:00Z");
+  const result = runPreview([], analysis(), pace(), plan(), "2026-12-07T12:00:00Z");
   assert.equal(result.status, "no_change");
   assert.match(result.reasonKey, /stable/i);
   assert.equal(result.canApply, false);
@@ -66,7 +87,7 @@ test("stable training returns an explainable no-change result", () => {
 test("repeated comparable pace improvement proposes estimated pace guidance, not plan mutation", () => {
   const p = plan();
   const before = structuredClone(p);
-  const result = previewPekiAdaptations([], analysis({
+  const result = runPreview([], analysis({
     calculatedPaceTrend: { direction: "down", changePercent: -4, quality: "trusted" },
   }), pace(), p, "2026-12-07T12:00:00Z");
   assert.equal(result.status, "proposals");
@@ -91,7 +112,7 @@ test("two manageable, linked long runs support only a small base/build option wi
   p.weeks[0].workouts.push(completed1);
   p.weeks[1].workouts.push(completed2);
   const runs = [activity("run-long-1", "2026-11-14", 12, 70), activity("run-long-2", "2026-11-21", 13, 76)];
-  const result = previewPekiAdaptations(runs, analysis(), pace("effort_fallback"), p, "2026-12-07T12:00:00Z");
+  const result = runPreview(runs, analysis(), pace("effort_fallback"), p, "2026-12-07T12:00:00Z");
   assert.equal(result.proposals[0]?.action, "progress_long_run");
   assert.equal(result.proposals[0]?.after.distanceKm, 14.4);
   assert.ok(result.proposals[0].heuristicKeys[0].includes("not a universal"));
@@ -109,7 +130,7 @@ test("taper or near-race weeks block volume progression", () => {
   p.profile.eventDate = "2026-12-20";
   p.weeks[0].workouts.push(completed("long1", "2026-11-14", 4, "r1", 12));
   p.weeks[1].workouts.push(completed("long2", "2026-11-21", 5, "r2", 13));
-  const result = previewPekiAdaptations([activity("r1", "2026-11-14", 12), activity("r2", "2026-11-21", 13)], analysis(), pace(), p);
+  const result = runPreview([activity("r1", "2026-11-14", 12), activity("r2", "2026-11-21", 13)], analysis(), pace(), p);
   assert.equal(result.proposals.some((item) => item.action === "progress_long_run"), false);
 });
 
@@ -121,7 +142,7 @@ test("repeated high RPE or very-tired feedback reduces a future hard session con
   p.weeks[1].workouts.push(workout("hard2", "2026-12-02", "quality", {
     week: 6, status: "completed", feedback: { rpe: 8, recovery: "normal", pain: "none", savedAt: "2026-12-02T10:00:00Z" },
   }));
-  const result = previewPekiAdaptations([], analysis(), pace(), p, "2026-12-07T12:00:00Z");
+  const result = runPreview([], analysis(), pace(), p, "2026-12-07T12:00:00Z");
   assert.equal(result.proposals[0]?.action, "reduce_effort");
   assert.equal(result.proposals[0]?.after.distanceKm, 6.8);
   assert.equal(result.proposals[0]?.after.date, "2026-12-09");
@@ -133,7 +154,7 @@ test("pain feedback takes priority over pace improvement and suggests rest witho
     week: 6, status: "completed",
     feedback: { rpe: 5, recovery: "normal", pain: "affects_workout", savedAt: "2026-12-06T10:00:00Z" },
   }));
-  const result = previewPekiAdaptations([], analysis({
+  const result = runPreview([], analysis({
     calculatedPaceTrend: { direction: "down", changePercent: -5, quality: "trusted" },
   }), pace(), p, "2026-12-07T12:00:00Z");
   assert.equal(result.proposals[0]?.action, "rest_for_pain");
@@ -144,7 +165,7 @@ test("pain feedback takes priority over pace improvement and suggests rest witho
 
 test("recent football near a hard workout lowers effort without converting sport to running km", () => {
   const football = { id: "football-1", date: "2026-12-07T10:00:00Z", type: "football", source: "manual", validationStatus: "user_confirmed" };
-  const result = previewPekiAdaptations([football], analysis(), pace(), plan(), "2026-12-07T12:00:00Z");
+  const result = runPreview([football], analysis(), pace(), plan(), "2026-12-07T12:00:00Z");
   assert.equal(result.proposals[0]?.action, "account_for_sport");
   assert.equal(result.proposals[0]?.before.distanceKm, result.proposals[0]?.after.distanceKm);
   assert.ok(result.proposals[0].heuristicKeys[0].includes("not converted"));
@@ -157,7 +178,7 @@ test("missed workload is not caught up; crowded remaining sessions can move only
   const p = plan([easy, quality]);
   p.profile.trainingDays = [1, 3, 5, 6];
   p.weeks[2].workouts.push(miss);
-  const result = previewPekiAdaptations([], analysis(), pace(), p, "2026-12-01T12:00:00Z");
+  const result = runPreview([], analysis(), pace(), p, "2026-12-01T12:00:00Z");
   assert.equal(result.proposals[0]?.action, "redistribute_remaining");
   assert.equal(result.proposals[0]?.after.distanceKm, easy.distanceKm);
   assert.equal(result.proposals[0]?.after.date, "2026-12-05");
@@ -174,7 +195,7 @@ test("incomplete, duplicate, contradictory or stale analysis never yields an adj
     { calculatedPaceTrend: { direction: "down", changePercent: -7, quality: "context_only" } },
   ];
   for (const override of variants) {
-    const result = previewPekiAdaptations([], analysis(override), pace(), plan(), "2026-12-07T12:00:00Z");
+    const result = runPreview([], analysis(override), pace(), plan(), "2026-12-07T12:00:00Z");
     assert.equal(result.status, "insufficient_data");
     assert.equal(result.proposals.length, 0);
   }
@@ -198,16 +219,16 @@ test("missing wearable metrics are neutral and do not block a data-supported sug
   const next = workout("long-next", "2026-12-12", "long");
   next.week = 7;
   p.weeks[3].workouts.push(next);
-  const result = previewPekiAdaptations(runs, analysis(), pace("effort_fallback"), p, "2026-12-07T12:00:00Z");
+  const result = runPreview(runs, analysis(), pace("effort_fallback"), p, "2026-12-07T12:00:00Z");
   assert.equal(result.proposals[0]?.action, "progress_long_run");
 });
 
 test("reprocessing identical inputs returns the same idempotency key and a reviewed history draft", () => {
   const p = plan();
-  const first = previewPekiAdaptations([], analysis({
+  const first = runPreview([], analysis({
     calculatedPaceTrend: { direction: "down", changePercent: -4, quality: "trusted" },
   }), pace(), p, "2026-12-07T12:00:00Z");
-  const again = previewPekiAdaptations([], analysis({
+  const again = runPreview([], analysis({
     calculatedPaceTrend: { direction: "down", changePercent: -4, quality: "trusted" },
   }), pace(), p, "2026-12-07T12:00:00Z");
   assert.equal(first.proposals[0].idempotencyKey, again.proposals[0].idempotencyKey);
@@ -215,7 +236,7 @@ test("reprocessing identical inputs returns the same idempotency key and a revie
   assert.equal(first.proposals[0].basePlanVersion, p.createdAt);
   assert.equal(first.proposals[0].targetStatusAtPreview, "planned");
   p.adjustments.push(first.proposals[0].historyDraft);
-  const alreadyApplied = previewPekiAdaptations([], analysis({
+  const alreadyApplied = runPreview([], analysis({
     calculatedPaceTrend: { direction: "down", changePercent: -4, quality: "trusted" },
   }), pace(), p, "2026-12-07T12:00:00Z");
   assert.equal(alreadyApplied.proposals.length, 0);
@@ -228,7 +249,7 @@ test("completed workouts are never selected and preview does not mutate any inpu
   const beforePlan = structuredClone(p);
   const data = [activity("one", "2026-12-06", 8, 36)];
   const beforeData = structuredClone(data);
-  const result = previewPekiAdaptations(data, analysis({
+  const result = runPreview(data, analysis({
     calculatedPaceTrend: { direction: "down", changePercent: -5, quality: "trusted" },
   }), pace(), p, "2026-12-07T12:00:00Z");
   assert.ok(result.proposals.every((item) => item.targetWorkoutId !== "done-quality"));
@@ -252,7 +273,7 @@ test("existing analysis can drive the preview without any wearable metrics", () 
   assert.equal(actualAnalysis.contextOnlyRunCount, 0);
   assert.equal(actualAnalysis.dataQuality.weeklyLoad, "trusted");
   assert.ok(activities.every((run) => run.providerDetails === undefined));
-  const result = previewPekiAdaptations(activities, actualAnalysis, pace("effort_fallback"), plan(), "2026-12-07T12:00:00.000Z");
+  const result = enginePreview(activities, actualAnalysis, pace("effort_fallback"), plan(), "2026-12-07T12:00:00.000Z");
   assert.equal(result.status, "no_change");
   assert.equal(result.canApply, false);
 });
