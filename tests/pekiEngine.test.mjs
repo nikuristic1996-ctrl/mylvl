@@ -240,3 +240,12 @@ test("self-reported best times remain distinct, dated, and optional", () => {
   assert.throws(() => generatePekiPlan({ ...base, performanceResults: [{ ...base.performanceResults[0], date: "2028-01-01" }] }), /past date/);
   assert.throws(() => generatePekiPlan({ ...base, easyPaceSecondsPerKm: 30 }), /Known easy pace/);
 });
+
+
+test("recent self-reported easy pace is shown only as context on easy sessions", () => {
+  const plan = generatePekiPlan({ ...reference, today: "2026-12-07", easyPaceSecondsPerKm: 390, easyPaceDate: "2026-11-10" });
+  const easy = plan.weeks.flatMap((week) => week.workouts).filter((workout) => workout.kind === "easy" || workout.kind === "long");
+  assert.ok(easy.some((workout) => workout.selfReportedEasyPaceSecondsPerKm === 390));
+  const stale = generatePekiPlan({ ...reference, today: "2026-12-07", easyPaceSecondsPerKm: 390, easyPaceDate: "2026-06-01" });
+  assert.ok(stale.weeks.flatMap((week) => week.workouts).every((workout) => workout.selfReportedEasyPaceSecondsPerKm === undefined));
+});
