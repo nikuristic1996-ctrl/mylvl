@@ -66,7 +66,7 @@ test("weekly volume and long-run trends use medians across multiple weeks", () =
 
 test("a single unusual pace does not determine the trend", () => {
   const data = activityFixture({ earlierPace: 6.3, recentPace: 6.3 });
-  data[data.length - 1].duration = 4 * 2.5;
+  data[data.length - 1].duration = 8 * 5.0;
   const result = analyzePekiTraining(data, null, AS_OF);
   assert.equal(result.observedPaceTrend.direction, "stable");
 });
