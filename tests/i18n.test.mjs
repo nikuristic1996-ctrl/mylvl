@@ -78,7 +78,8 @@ test("OCR warnings are localized while raw OCR recognition remains separate", ()
 
 test("PEKI analysis labels are translated in both locales", () => {
   const keys = [
-    "TRAINING ANALYSIS", "Recorded training overview", "Trusted runs", "Observed trends",
+    "TRAINING ANALYSIS", "Recorded training overview", "Trusted runs", "Observed trends", "Calculated weekly running distance", "Calculated pace from distance and duration",
+    "Weekly distance totals are calculated sums. Pace trends are calculated from saved duration and distance; heart-rate summaries use only complete Garmin measurements.",
     "Plan and feedback check-in", "Method, uncertainty and linked evidence",
     "Weekly volume trend data quality: {quality}", "{count} runs",
   ];
