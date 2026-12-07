@@ -43,6 +43,7 @@ export type PekiAdaptationProposal = {
   idempotencyKey: string;
   ruleVersion: string;
   basePlanVersion: string;
+  basePlanFingerprint: string;
   targetStatusAtPreview: "planned";
   targetWorkoutId: string;
   workoutTitle: string;
@@ -150,7 +151,9 @@ function proposal(args: {
   const change = JSON.stringify({ workoutId: args.workout.id, before, after: args.after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
   return {
     idempotencyKey: key, ruleVersion: PEKI_ADAPTATION_RULE_VERSION,
-    basePlanVersion: args.plan.createdAt, targetStatusAtPreview: "planned",
+    basePlanVersion: args.plan.createdAt,
+    basePlanFingerprint: compactHash(JSON.stringify(args.plan)),
+    targetStatusAtPreview: "planned",
     targetWorkoutId: args.workout.id, workoutTitle: args.workout.title, action: args.action,
     before, after: args.after, reasonKey: args.reasonKey, dataBasisKeys: args.dataBasisKeys,
     heuristicKeys: args.heuristicKeys, evidenceClaimIds: args.evidenceClaimIds, confidence: args.confidence,
