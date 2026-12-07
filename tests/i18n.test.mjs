@@ -195,5 +195,5 @@ test("cold-start PEKI onboarding labels are complete in German and English", () 
 test("time-based PEKI workout and warning text localize without fallback labels", () => {
   assert.equal(localizePekiWorkoutText("Easy run-walk", "de"), "Lockerer Lauf-Geh-Einstieg");
   assert.ok(localizePekiWorkoutText("Alternate 1 minute of easy running with 2 minutes of walking. Repeat only while comfortable; walk or stop if needed.", "de").includes("gehen"));
-  assert.ok(localizePekiEngineText("No running history or pace benchmark was supplied.", "de").includes("zeitbasiert"));
+  assert.ok(localizePekiEngineText("No reliable current running base was supplied. This plan uses short, time-based run-walk sessions and no numerical pace zones.", "de").includes("zeitbasiert"));
 });
