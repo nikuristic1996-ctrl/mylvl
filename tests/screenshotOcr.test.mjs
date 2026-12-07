@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, groupOcrWordsIntoMetricLines, mergeSpatialParse, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
+import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, groupOcrWordsIntoMetricLines, mergeSpatialParse, parseActivityScreenshot, parseActivityScreenshotDetailed, normalizeScreenshotOcrLines, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
 
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
@@ -144,6 +144,7 @@ test("Garmin German treadmill OCR tolerates metric labels after their values", (
   assert.equal(parsed.draft.distance, "6.34");
   assert.equal(parsed.draft.pace, "7:17 min/km");
   assert.equal(parsed.draft.duration, "46", JSON.stringify({source: parsed.fieldSources.duration, warnings: parsed.warnings}));
+  console.log("NORMALIZED_FIXTURE", JSON.stringify(normalizeScreenshotOcrLines("45:31 544 Gesamtzeit Gesamtkalorien")));
   assert.equal(parsed.draft.time, "19:04");
   assert.equal(parsed.draft.heartRate, "157");
   assert.equal(parsed.draft.calories, "544");
