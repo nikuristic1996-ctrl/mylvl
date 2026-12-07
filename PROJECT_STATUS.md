@@ -87,7 +87,7 @@ Reviews run on PEKI open, observed activity/sport or workout-feedback changes, a
 
 - Separater Branch basiert auf dem unveränderten PR #47-Head d28de9dd62671e0fe59e6e0edd8372d2b697ea0b; PR #42–#47 bleiben unverändert.
 - Quellcode-Review deckt Wissensbasis, Planer, Pace-, Analyse-, Adaptions- und Race-Forecast-Engine ab. Die bestehende Wissensbasis zählt 24 Quellen und 17 Claims; Volltextprüfung wird nicht behauptet.
-- Ein nachgewiesener P1-Randfall im Long-Run-Planer wurde eingegrenzt; gezielte Regression und 12×24-Wochen-Szenariotest sind hinzugefügt. CI-Ergebnisse werden erst nach dem finalen GitHub-Run berichtet.
+- Ein nachgewiesener P1-Randfall im Long-Run-Planer wurde eingegrenzt; gezielte Regression und 12×24-Wochen-Szenariotest sind hinzugefügt. GitHub Actions Run #300 (Commit `ea754e85db80ba9292036c51a366f190d10bb1a0`) bestand: 293 Tests, 278 bestanden, 0 fehlgeschlagen, 15 übersprungen; Deno-Check, Build, isolierte Migration/RLS/Security-Assertions sowie Parallelitäts- und Idempotenztests erfolgreich.
 - Kein Merge, Preview/Produktionsdeployment, Migration, Edge-Deploy, Garmin-Aufruf, EXP-/Produktionsdatenänderung oder Phase 6.11.
 - Physische authentifizierte Geräteabnahme bleibt nach einer späteren genehmigten Bereitstellung offen.
 - Vollständige Evidenz- und Risikoübersicht: docs/PEKI_SCIENTIFIC_VALIDATION.md.
