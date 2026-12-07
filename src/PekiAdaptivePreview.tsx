@@ -71,8 +71,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   const uid = session?.user.id;
   const preference = state?.plan.profile.automaticAdaptationEnabled === true;
   const key = eventKey(uid, state, activities, preference) + ":review:" + reviewTick;
-  const prior = useRef<{ activityKey: string; missedKey: string; reviewTick: number } | null>(null);
+  const prior = useRef<{ activityKey: string; activityIds: string[]; missedKey: string; reviewTick: number } | null>(null);
   const activityKey = activities.map((a) => [a.id,a.date,a.type,a.sourceKey].join(":")).sort().join("|");
+  const activityIds = activities.map((a) => a.id);
   const missedKey = state?.plan.weeks.flatMap((w) => w.workouts).filter((w) => w.status === "missed").map((w) => w.id).sort().join("|") ?? "";
 
   useEffect(() => {
@@ -97,9 +98,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
       const trigger = !previous ? "app_open" :
         reviewTick > previous.reviewTick ? "scheduled_review" :
         activityKey !== previous.activityKey
-          ? activities.some((a) => a.type.toLowerCase() !== "running") ? "sport_saved" : "activity_saved"
+          ? activities.some((a) => !previous.activityIds.includes(a.id) && a.type.toLowerCase() !== "running") ? "sport_saved" : "activity_saved"
           : missedKey !== previous.missedKey ? "workout_missed" : "workout_feedback";
-      prior.current = { activityKey, missedKey, reviewTick };
+      prior.current = { activityKey, activityIds, missedKey, reviewTick };
       const result = await supabase.functions.invoke("peki-adaptive", { body: { action: "evaluate", trigger } });
       if (!live) return;
       if (result.error) setRuntimeMessage(t("Status unavailable; automatic changes are paused."));
@@ -191,6 +192,12 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
     {history.length ? <details className="peki-adaptive-history"><summary>{t("Recent PEKI adjustments")}</summary>
       {history.map((entry) => <article key={entry.id}><strong>{tSafe(actionLabels[entry.action])}</strong><span> · {formatLocaleDate(entry.applied_at, { dateStyle: "medium", timeStyle: "short" })}</span>
         <p>{tSafe(entry.reason_key)}</p><p>{snapshotText(entry.before_snapshot)} → {snapshotText(entry.after_snapshot)} · {entry.reverted_at ? t("Reverted") : t("Applied")}</p>
+        <details><summary>{t("Data, evidence and limits")}</summary>
+          <h4>{t("Data used")}</h4><ul>{entry.data_basis_keys.map((item) => <li key={item}>{tSafe(item)}</li>)}</ul>
+          <h4>{t("Product heuristics")}</h4><ul>{entry.heuristic_keys.map((item) => <li key={item}>{tSafe(item)}</li>)}</ul>
+          {entry.evidence_claim_ids.length ? <ul>{entry.evidence_claim_ids.map((id) => PEKI_CLAIMS.find((claim) => claim.id === id)).filter((claim) => claim !== undefined).map((claim) =>
+            <li key={claim.id}><strong>{tSafe(claim.topic)} · {t("Evidence")} {claim.grade}</strong><p>{tSafe(claim.statement)}</p><small>{tFormat("Limit: {text}", { text: tSafe(claim.boundary) })}</small></li>)}</ul> : null}
+        </details>
         {!entry.reverted_at ? <button type="button" disabled={busy} onClick={() => void undo(entry.id)}>{t("Undo adjustment")}</button> : null}</article>)}
     </details> : null}
     <p className="peki-adaptive-footnote">{t("Only future planned sessions are eligible. Completed and missed sessions are preserved.")}</p>
