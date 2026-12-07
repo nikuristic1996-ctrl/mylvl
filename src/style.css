@@ -3321,3 +3321,12 @@ a {
   .peki-pace-panel { padding:12px; }
   .peki-analysis-paces > div { grid-template-columns:1fr; gap:4px; }
 }
+
+
+/* Keep the PEKI analysis and pace card within narrow mobile viewports. */
+.peki-page, .peki-page > *, .peki-page .peki-analysis-grid > *, .peki-page .peki-builder-head > * { min-width:0; }
+.peki-page :where(p, dd, dt, li, small, strong, span, a, h2, h3) { overflow-wrap:anywhere; }
+@media (max-width:700px) {
+  .peki-page .peki-builder-head { flex-wrap:wrap; min-width:0; }
+  .peki-page .peki-step-chip { max-width:100%; white-space:normal; }
+}
