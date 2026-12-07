@@ -43,6 +43,13 @@ const localDay = (value: string, timeZone = "Europe/Zurich"): string | null => {
   return fields.year && fields.month && fields.day ? fields.year + "-" + fields.month + "-" + fields.day : null;
 };
 const addDays = (day: string, count: number) => new Date(new Date(day + "T00:00:00Z").getTime() + count * DAY).toISOString().slice(0, 10);
+function weekCount(runs: Array<{ day: string }>): number {
+  return new Set(runs.map(({ day }) => {
+    const monday = new Date(day + "T00:00:00Z");
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    return monday.toISOString().slice(0, 10);
+  })).size;
+}
 const median = (values: number[]): number | null => {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -119,13 +126,13 @@ function effortZone(id: TrainingPaceId, effortKey: string, basisKey: string): Tr
   return { id, pace: null, effortKey, basisKey, quality: "context_only" };
 }
 const FALLBACK_ZONES = (): TrainingPaceZone[] => [
-  effortZone("recovery", "Talk test: very easy and relaxed; RPE 2–3/10.", "Recovery runs have no pace target without a validated personal anchor."),
-  effortZone("easy", "Conversational effort; full sentences remain comfortable; usually RPE 3–4/10.", "Use breathing and perceived effort instead of a guessed min/km value."),
-  effortZone("long", "Comfortably conversational; shorten or slow down if the effort rises.", "Long-run pace is not faster than easy effort by default."),
-  effortZone("steady", "Controlled, sustainable effort; RPE 4–5/10.", "No generic steady-pace offset is applied."),
-  effortZone("tempo", "Controlled comfortably-hard effort; RPE 6–7/10; no all-out test.", "No lactate threshold is inferred from ordinary runs."),
-  effortZone("interval", "Hard but repeatable efforts with recovery; stop the pace target if form or effort deteriorates.", "No exact VO2max or heart-rate zone is inferred."),
-  effortZone("race", "Use current fitness and race-day conditions; the saved goal is not treated as current ability.", "Goal pace is not used to manufacture training paces."),
+  effortZone("recovery", "Pace effort recovery", "Pace basis recovery fallback"),
+  effortZone("easy", "Pace effort easy", "Pace basis effort only"),
+  effortZone("long", "Pace effort long", "Pace basis long"),
+  effortZone("steady", "Pace effort steady", "Pace basis steady fallback"),
+  effortZone("tempo", "Pace effort tempo", "Pace basis threshold fallback"),
+  effortZone("interval", "Pace effort interval", "Pace basis interval fallback"),
+  effortZone("race", "Pace effort race", "Pace basis race fallback"),
 ];
 const SOURCE_ID = "scudamore-vdot-2018";
 function methodMeta() {
@@ -154,8 +161,8 @@ export function recommendPekiPaces(
   if (!today) throw new Error("A valid pace analysis timestamp is required.");
   const fallback = (reason: PekiPaceReason, runs: ReturnType<typeof recentTrustedRuns>, otherSports: number, warnings: string[] = []): PekiPaceRecommendations => ({
     status: "effort_fallback", reason, performance: null, recentRunCount: runs.length,
-    recentRunWeeks: new Set(runs.map((run) => run.day.slice(0, 8))).size,
-    recentWeeklyKm: runs.length ? Math.round(runs.reduce((sum, run) => sum + run.distanceKm, 0) / 6 * 10) / 10 : null,
+    recentRunWeeks: weekCount(runs),
+    recentWeeklyKm: runs.length ? Math.round(runs.reduce((sum, run) => sum + run.distanceKm, 0) / 4 * 10) / 10 : null,
     otherSportSessions14d: otherSports, zones: FALLBACK_ZONES(), warnings, method: methodMeta(),
   });
   const runs = recentTrustedRuns(activities, today);
@@ -198,12 +205,12 @@ export function recommendPekiPaces(
 
   const zones: TrainingPaceZone[] = [
     { id: "recovery", pace: null, effortKey: "Talk test: very easy and relaxed; RPE 2–3/10.", basisKey: "Recovery runs have no pace target without a validated personal anchor.", quality: "context_only" },
-    { id: "easy", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Conversational; full sentences remain comfortable; usually RPE 3–4/10.", basisKey: "Estimated from a recent race/test with the Daniels/Gilbert pace model.", quality: "estimated" },
-    { id: "long", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Comfortably conversational; slow down if effort rises.", basisKey: "Uses the easy/long model band; distance and recovery matter more than pace.", quality: "estimated" },
-    { id: "steady", pace: profile.distanceKm === 42.195 ? paceBand(vdot, 0.75, 0.84) : null, effortKey: "Controlled, sustainable effort; RPE 4–5/10.", basisKey: profile.distanceKm === 42.195 ? "Marathon-model reference only; not an individualized threshold." : "No marathon-specific steady pace is inferred for another goal distance.", quality: profile.distanceKm === 42.195 ? "estimated" : "context_only" },
-    { id: "tempo", pace: paceBand(vdot, 0.83, 0.88), effortKey: "Controlled comfortably-hard; RPE 6–7/10, never all-out.", basisKey: "Estimated threshold-model band; this is not a measured lactate threshold.", quality: "estimated" },
-    { id: "interval", pace: paceBand(vdot, 0.97, 1.0), effortKey: "Hard but repeatable; stop chasing pace if effort or form deteriorates.", basisKey: "Estimated interval-model band; do not treat it as a laboratory VO2max pace.", quality: "estimated" },
-    { id: "race", pace: null, effortKey: "Goal pace is not assumed to represent current fitness.", basisKey: "No race-specific pace is inferred from a goal alone.", quality: "context_only" },
+    { id: "easy", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Conversational; full sentences remain comfortable; usually RPE 3–4/10.", basisKey: "Pace basis estimated benchmark", quality: "estimated" },
+    { id: "long", pace: paceBand(vdot, 0.59, 0.74), effortKey: "Pace effort long", basisKey: "Pace basis long estimate", quality: "estimated" },
+    { id: "steady", pace: profile.distanceKm === 42.195 ? paceBand(vdot, 0.75, 0.84) : null, effortKey: "Pace effort steady", basisKey: profile.distanceKm === 42.195 ? "Pace basis marathon reference" : "Pace basis steady fallback", quality: profile.distanceKm === 42.195 ? "estimated" : "context_only" },
+    { id: "tempo", pace: paceBand(vdot, 0.83, 0.88), effortKey: "Pace effort tempo", basisKey: "Pace basis tempo estimate", quality: "estimated" },
+    { id: "interval", pace: paceBand(vdot, 0.97, 1.0), effortKey: "Pace effort interval", basisKey: "Pace basis interval estimate", quality: "estimated" },
+    { id: "race", pace: null, effortKey: "Pace effort race", basisKey: "Pace basis race fallback", quality: "context_only" },
   ];
   const warnings = ["vdot-is-a-model-score-not-measured-vo2max", "pace-bands-are-estimates-use-effort-and-conditions"];
   if (otherSports > 0) warnings.push("other-sport-load-is-not-converted-to-running-load");
@@ -214,10 +221,10 @@ export function recommendPekiPaces(
     if (goalPace >= currentPace) {
       target.pace = { minSecondsPerKm: Math.round(goalPace), maxSecondsPerKm: Math.round(goalPace) };
       target.quality = "context_only";
-      target.basisKey = "Reference for the same-distance goal only; not a workout prescription.";
+      target.basisKey = "Pace basis race goal reference";
     } else {
       warnings.push("goal-is-faster-than-current-same-distance-performance");
-      target.basisKey = "Goal pace is faster than the current same-distance anchor; no goal pace is presented as current ability.";
+      target.basisKey = "Pace basis ambitious goal";
     }
   } else if (profile.goalTimeMinutes) {
     warnings.push("goal-distance-not-matched-to-performance-anchor");
