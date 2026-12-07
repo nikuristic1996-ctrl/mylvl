@@ -49,11 +49,11 @@ function snapshotText(value: Record<string, unknown>) {
   if (Number.isFinite(duration) && duration > 0) return formatLocaleNumber(duration, { maximumFractionDigits: 0 }) + " " + t("min");
   return t("Rest");
 }
-function eventKey(uid: string | undefined, state: SavedPekiState | null | undefined, activities: Activity[]) {
+function eventKey(uid: string | undefined, state: SavedPekiState | null | undefined, activities: Activity[], preference: boolean) {
   const workouts = state?.plan.weeks.flatMap((week) => week.workouts).map((w) =>
     [w.id,w.date,w.status,w.feedback?.savedAt,w.feedback?.rpe,w.feedback?.recovery,w.feedback?.pain].join(":")).join("|") ?? "";
   const records = activities.map((a) => [a.id,a.date,a.type,a.distance,a.duration,a.sourceKey].join(":")).sort().join("|");
-  return uid + ":" + (state?.plan.createdAt ?? "") + ":" + workouts + ":" + records;
+  return uid + ":" + (state?.plan.createdAt ?? "") + ":" + workouts + ":" + records + ":auto:" + preference;
 }
 export function PekiAdaptivePreview({ activities, analysis, plan, session, state, onPersist, onStateUpdated }: Props) {
   const { locale: appLocale } = useLanguage();
@@ -69,7 +69,10 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   const requested = useRef(new Set<string>());
   const uid = session?.user.id;
   const preference = state?.plan.profile.automaticAdaptationEnabled === true;
-  const key = eventKey(uid, state, activities);
+  const key = eventKey(uid, state, activities, preference);
+  const prior = useRef<{ activityKey: string; missedKey: string } | null>(null);
+  const activityKey = activities.map((a) => [a.id,a.date,a.type,a.sourceKey].join(":")).sort().join("|");
+  const missedKey = state?.plan.weeks.flatMap((w) => w.workouts).filter((w) => w.status === "missed").map((w) => w.id).sort().join("|") ?? "";
 
   useEffect(() => {
     if (!supabase || !uid || !state?.plan) { setServerEnabled(null); return; }
@@ -89,10 +92,12 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
         setRuntimeMessage(statusResult.data.enabled ? t("Automatic adjustments are disabled for this plan.") : t("PEKI automation is off on the server."));
         setBusy(false); return;
       }
-      const currentRecords = activities.map((a) => a.id).join("|");
-      const earlier = [...requested.current].filter((value) => value !== key).pop();
-      const trigger = !earlier ? "app_open" : earlier.includes(currentRecords) ? "workout_feedback" :
-        activities.some((a) => a.type.toLowerCase() !== "running") ? "sport_saved" : "activity_saved";
+      const previous = prior.current;
+      const trigger = !previous ? "app_open" :
+        activityKey !== previous.activityKey
+          ? activities.some((a) => a.type.toLowerCase() !== "running") ? "sport_saved" : "activity_saved"
+          : missedKey !== previous.missedKey ? "workout_missed" : "workout_feedback";
+      prior.current = { activityKey, missedKey };
       const result = await supabase.functions.invoke("peki-adaptive", { body: { action: "evaluate", trigger } });
       if (!live) return;
       if (result.error) setRuntimeMessage(t("Status unavailable; automatic changes are paused."));
@@ -150,7 +155,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
     </div>
     <p className="peki-adaptive-intro">{t("This deterministic preview reviews future sessions only. It never edits your saved plan.")}</p>
     {state && onPersist ? <div className="peki-adaptive-preference">
-      <label><input type="checkbox" checked={preference} disabled={busy || !serverEnabled} onChange={(event) => void savePreference(event.currentTarget.checked)} /> {t("Automatic plan adjustments")}</label>
+      <label><input type="checkbox" checked={preference} disabled={busy} onChange={(event) => void savePreference(event.currentTarget.checked)} /> {t("Automatic plan adjustments")}</label>
       <p>{t("PEKI may adjust future planned sessions after fresh server-side checks.")}</p>
       <small>{t("Only future planned sessions are eligible. Completed and missed sessions are preserved.")}</small>
       <p role="status">{serverEnabled === null ? t("Status unavailable; automatic changes are paused.") :
