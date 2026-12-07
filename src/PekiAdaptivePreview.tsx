@@ -161,7 +161,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
       <div><div className="eyebrow">{t("ADAPTIVE COACH")}</div><h3 id="peki-adaptive-title">{t("Adaptive training review")}</h3></div>
       <span className="peki-step-chip">{preference && serverEnabled ? t("Automatic adaptation") : t("Preview only")}</span>
     </div>
-    <p className="peki-adaptive-intro">{t("This deterministic preview reviews future sessions only. It never edits your saved plan.")}</p>
+    <p className="peki-adaptive-intro">{t("PEKI reviews future sessions and applies eligible changes only when both automation switches are on.")}</p>
     {state && onPersist ? <div className="peki-adaptive-preference">
       <label><input type="checkbox" checked={preference} disabled={busy} onChange={(event) => void savePreference(event.currentTarget.checked)} /> {t("Automatic plan adjustments")}</label>
       <p>{t("PEKI may adjust future planned sessions after fresh server-side checks.")}</p>
