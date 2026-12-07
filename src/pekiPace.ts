@@ -31,7 +31,7 @@ const DAY = 86_400_000;
 const MAX_PERFORMANCE_AGE_DAYS = 60;
 const RECENT_HISTORY_DAYS = 42;
 const dateDay = (value: string): string | null => {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value ? value : null;
 };
@@ -179,7 +179,6 @@ export function recommendPekiPaces(
       timeMinutes / distanceKm < 2.5 || timeMinutes / distanceKm > 20) {
     return fallback("invalid_performance", runs, otherSports, ["performance-distance-time-outside-supported-range"]);
   }
-  const runWeeks = new Set(runs.map((run) => run.day.slice(0, 8)));
   const weeksWithRuns = new Set(runs.map((run) => {
     const d = new Date(run.day + "T00:00:00Z");
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
