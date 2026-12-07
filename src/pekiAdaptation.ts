@@ -157,7 +157,7 @@ function proposal(args: {
   const after = {
     ...args.after,
     ...(args.after.durationMinutes === undefined && args.workout.durationMinutes !== undefined
-      ? { durationMinutes: timeOnly && args.action === "rest_for_pain" ? 0 :
+      ? { durationMinutes: args.action === "rest_for_pain" ? 0 :
           timeOnly && args.action === "hold_for_pain" ? Math.max(1, Math.round(args.workout.durationMinutes * 0.8)) :
           timeOnly && args.action === "reduce_effort" ? Math.max(1, Math.round(args.workout.durationMinutes * 0.85)) :
           args.workout.durationMinutes }
