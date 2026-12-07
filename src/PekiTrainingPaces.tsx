@@ -47,7 +47,7 @@ export function PekiTrainingPaces({ activities, profile, plan }: Props) {
       <span className="peki-step-chip">{t(result.status === "estimated" ? "Pace quality estimated" : "Effort-based guidance")}</span>
     </div>
     <p>{t(reasonLabels[result.reason] ?? "Recent running history is insufficient")}</p>
-    {result.performance && <p>{tFormat("Performance result is self-reported; review its accuracy.", {})} · {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {result.performance.timeMinutes} min · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })}</p>}
+    {result.performance && <p>{t("Performance result is self-reported; review its accuracy.")} · {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {result.performance.timeMinutes} min · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })}</p>}
     <dl className="peki-analysis-paces">{result.zones.map((zone) => <div key={zone.id}>
       <dt>{t(zoneLabels[zone.id] ?? "Training pace zones")}</dt>
       <dd><strong>{zone.pace ? `${pace(zone.pace.minSecondsPerKm)}–${pace(zone.pace.maxSecondsPerKm)} ${t("min/km")}` : t("No pace target available.")}</strong>
@@ -59,7 +59,7 @@ export function PekiTrainingPaces({ activities, profile, plan }: Props) {
     <details>
       <summary>{t("Method, uncertainty and linked evidence")}</summary>
       <p>{t("Sample-based model; use as a guide, not a guarantee.")} {t(result.status === "estimated" ? "Estimated pace guidance" : "Effort-based guidance")}.</p>
-      <p>{t(result.method.name === "Daniels/Gilbert VDOT pace model (estimated)" ? "VDOT training-pace evaluation (2018)" : "Sample-based model; use as a guide, not a guarantee.")} · {t("Evidence grade {grade}", { grade: result.method.evidenceGrade })}</p>
+      <p>{t(result.method.name === "Daniels/Gilbert VDOT pace model (estimated)" ? "VDOT training-pace evaluation (2018)" : "Sample-based model; use as a guide, not a guarantee.")} · {tFormat("Evidence grade {grade}", { grade: result.method.evidenceGrade })}</p>
       <a href={result.method.sourceUrl} target="_blank" rel="noreferrer">{result.method.sourceTitle} ↗</a>
       {result.warnings.length > 0 && <ul>{result.warnings.map((warning) => <li key={warning}>{t(warningLabels[warning] ?? "Sample-based model; use as a guide, not a guarantee.")}</li>)}</ul>}
       <p>{t("No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.")}</p>
