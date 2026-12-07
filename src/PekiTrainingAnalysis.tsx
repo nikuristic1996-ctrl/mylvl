@@ -27,7 +27,7 @@ export function PekiTrainingAnalysis({ activities, plan, profile }: Props) {
     </div>
     <p className="peki-analysis-intro">{t("This descriptive snapshot uses recorded MYLVL activities and saved workout feedback. It does not change your plan.")}</p>
     <PekiTrainingPaces activities={activities} profile={profile ?? plan?.profile} plan={plan} />
-    <PekiAdaptivePreview activities={activities} analysis={analysis} profile={profile} plan={plan} />
+    <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} />
     <div className="peki-analysis-quality" aria-label={t("Data quality summary")}>
       <span><strong>{analysis.trustedRunCount}</strong> {t("Trusted runs")}</span>
       <span><strong>{analysis.contextOnlyRunCount}</strong> {t("Context-only runs")}</span>
