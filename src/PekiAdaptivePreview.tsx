@@ -31,7 +31,8 @@ function date(value: string) {
 }
 
 export function PekiAdaptivePreview({ activities, analysis, plan }: Props) {
-  const { locale } = useLanguage();
+  const { locale: appLocale } = useLanguage();
+  const locale = appLocale === "de-CH" ? "de" : "en";
   const paces = useMemo(
     () => recommendPekiPaces(plan?.profile, activities, plan, analysis.generatedAt),
     [activities, analysis.generatedAt, plan, profile],
