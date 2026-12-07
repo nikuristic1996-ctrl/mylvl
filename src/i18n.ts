@@ -1730,6 +1730,8 @@ const extraPekiAnalysisEn = {
 
 
 const extraPekiAdaptiveDeCH = {
+  "Time-based session": "Zeitbasierte Einheit",
+  "Time-based sessions": "zeitbasierte Einheiten",
   "Height for step estimates (cm, optional)": "Körpergrösse für Schritt-Schätzungen (cm, optional)",
   "Weight (kg, optional)": "Körpergewicht (kg, optional)",
   "Date of birth (optional)": "Geburtsdatum (optional)",
@@ -1794,6 +1796,8 @@ const extraPekiAdaptiveDeCH = {
   "Easy conversational effort; consider the recorded football session.": "Locker im Sprechtempo; Fussballtraining berücksichtigen.",
 } as const;
 const extraPekiAdaptiveEn: Record<keyof typeof extraPekiAdaptiveDeCH, string> = {
+  "Time-based session": "Time-based session",
+  "Time-based sessions": "time-based sessions",
   "Height for step estimates (cm, optional)": "Height for step estimates (cm, optional)",
   "Weight (kg, optional)": "Weight (kg, optional)",
   "Date of birth (optional)": "Date of birth (optional)",
