@@ -42,6 +42,8 @@ export type AdaptiveSnapshot = {
 export type PekiAdaptationProposal = {
   idempotencyKey: string;
   ruleVersion: string;
+  basePlanVersion: string;
+  targetStatusAtPreview: "planned";
   targetWorkoutId: string;
   workoutTitle: string;
   action: AdaptationAction;
@@ -148,6 +150,7 @@ function proposal(args: {
   const change = JSON.stringify({ workoutId: args.workout.id, before, after: args.after, ruleVersion: PEKI_ADAPTATION_RULE_VERSION });
   return {
     idempotencyKey: key, ruleVersion: PEKI_ADAPTATION_RULE_VERSION,
+    basePlanVersion: args.plan.createdAt, targetStatusAtPreview: "planned",
     targetWorkoutId: args.workout.id, workoutTitle: args.workout.title, action: args.action,
     before, after: args.after, reasonKey: args.reasonKey, dataBasisKeys: args.dataBasisKeys,
     heuristicKeys: args.heuristicKeys, evidenceClaimIds: args.evidenceClaimIds, confidence: args.confidence,
@@ -198,7 +201,7 @@ export function previewPekiAdaptations(
     planCreatedAt: plan.createdAt, runs: trustedActivities, sports: recentSports, feedback: recentFeedbackKey,
     targetSchedule: plan.weeks.flatMap((week) => week.workouts.map((workout) => ({
       id: workout.id, date: workout.date, status: workout.status, kind: workout.kind, distanceKm: workout.distanceKm,
-      phase: week.phase,
+      phase: week.phase, linkedActivityId: workout.linkedActivityId, feedback: workout.feedback ?? null,
     }))).sort((a, b) => a.id.localeCompare(b.id)),
     eventDate: plan.profile.eventDate, trainingDays: [...plan.profile.trainingDays].sort((a, b) => a - b),
   });
