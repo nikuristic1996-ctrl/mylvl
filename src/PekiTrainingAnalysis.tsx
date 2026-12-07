@@ -76,12 +76,12 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
         <li>{tFormat("Long-run trend data quality: {quality}", { quality: quality(analysis.longRunTrend.quality) })}</li>
       </ul>
       <ul>{analysis.evidence.map((item) => <li key={item.claimId}>
-        <strong>{t(item.topic)} · {tFormat("Evidence grade {grade}", { grade: item.grade })}</strong>
+        <strong>{tSafe(item.topic)} · {tFormat("Evidence grade {grade}", { grade: item.grade })}</strong>
         <span>{tSafe(item.statement)}</span>
         <small>{tFormat("Boundary: {boundary}", { boundary: tSafe(item.boundary) })}</small>
         <div>{item.sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ({source.year}) ↗</a>)}</div>
       </li>)}</ul>
-      <ul>{analysis.limitations.map((limitation, index) => <li key={index}>{t(limitation)}</li>)}</ul>
+      <ul>{analysis.limitations.map((limitation, index) => <li key={index}>{tSafe(limitation)}</li>)}</ul>
       <p><strong>{t("No fatigue diagnosis, injury prediction, VO₂max estimate, race prediction, or individual pace prescription is produced.")}</strong></p>
     </details>
   </section>;
