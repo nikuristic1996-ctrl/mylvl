@@ -175,7 +175,7 @@ function proposal(args: {
     basePlanFingerprint: compactHash(JSON.stringify(args.plan)),
     targetStatusAtPreview: "planned",
     targetWorkoutId: args.workout.id, workoutTitle: args.workout.title, action: args.action,
-    before, after: args.after, reasonKey: args.reasonKey, dataBasisKeys: args.dataBasisKeys,
+    before, after, reasonKey: args.reasonKey, dataBasisKeys: args.dataBasisKeys,
     heuristicKeys: args.heuristicKeys, evidenceClaimIds: args.evidenceClaimIds, confidence: args.confidence,
     historyDraft: { id: key, createdAt: args.generatedAt, reason: args.reasonKey, change },
   };
