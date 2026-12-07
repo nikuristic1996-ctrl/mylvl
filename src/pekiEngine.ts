@@ -20,7 +20,7 @@ export type PekiProfile = {
   longRunDay?: number; otherSportDays?: number[]; recoveryBaseline?: RecoveryStatus; limitationNote?: string;
 };
 export type PlannedWorkout = {
-  id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number; durationMinutes?: number; runWalkIntervals?: string;
+  id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number; durationMinutes?: number; runWalkIntervals?: string; selfReportedEasyPaceSecondsPerKm?: number;
   structure: string; effort: string; purpose: string; status: "planned" | "completed" | "missed";
   linkedActivityId?: string;
   feedback?: { rpe: number; recovery: RecoveryStatus; pain: PainStatus; note?: string; savedAt: string };
@@ -215,6 +215,8 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const footballDays = [...new Set(input.footballDays ?? [])];
   const otherSportDays = [...new Set(input.otherSportDays ?? [])];
   const hardSportDays = [...new Set([...footballDays, ...otherSportDays])];
+  const easyPaceIsCurrent = !coldStart && Boolean(input.easyPaceSecondsPerKm && input.easyPaceDate &&
+    (todayDate.getTime() - utcDate(input.easyPaceDate).getTime()) / DAY_MS <= 90);
   const activeDays = trainingDays.filter((day) => !hardSportDays.includes(day));
   if (activeDays.length < 2) throw new Error("Keep at least two training days clear of football or other hard sport.");
   if (input.longRunDay !== undefined && !activeDays.includes(input.longRunDay)) throw new Error("Choose a long-run day that is available for running.");
@@ -298,7 +300,9 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
         const effort = kind === "quality" ? "Controlled, RPE 6–7; finish with control" : "Easy, conversational effort, RPE 3–4";
         const purpose = kind === "long" ? "Build endurance while keeping the effort relaxed; shorten it if recovery is poor." : kind === "quality" ? "Practice controlled sustained effort; this is not an all-out test." : "Build repeatable easy training and leave room to recover.";
         const structure = coldStart ? runWalkIntervals! : kind === "quality" ? "10–15 min easy warm-up · 3 × 5 min controlled effort with 3 min easy recovery · 10 min cool-down. Keep the whole session comfortable." : kind === "long" ? "Continuous relaxed running. Fuel and hydrate appropriately for your duration; slow down or shorten if effort rises unusually." : "Continuous relaxed running. Use the talk test; pace targets are omitted unless current fitness data supports them.";
-        workouts.push({ id: "w" + (index + 1) + "-" + isoDay(date) + "-" + kind, date: isoDay(date), week: index + 1, kind, title, distanceKm, durationMinutes, runWalkIntervals, structure, effort: coldStart ? "Easy conversational effort; no pace target." : effort, purpose, status: "planned" });
+        workouts.push({ id: "w" + (index + 1) + "-" + isoDay(date) + "-" + kind, date: isoDay(date), week: index + 1, kind, title, distanceKm, durationMinutes, runWalkIntervals,
+          selfReportedEasyPaceSecondsPerKm: easyPaceIsCurrent && (kind === "easy" || kind === "long") ? input.easyPaceSecondsPerKm : undefined,
+          structure, effort: coldStart ? "Easy conversational effort; no pace target." : effort, purpose, status: "planned" });
       }
     }
     const actualPlanKm = round1(workouts.reduce((sum, workout) => sum + workout.distanceKm, 0));
