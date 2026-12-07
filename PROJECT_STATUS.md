@@ -1,6 +1,6 @@
 # MYLVL – Projektstatus
 
-**Zuletzt read-only abgeglichen:** 6. Dezember 2026  
+**Projektstatus aktualisiert:** 7. Dezember 2026 (Branch-Review; Produktionsdaten nicht abgefragt)  
 **Geprüfter main-Basisstand vor Phase 6.10.5:** 8a1375d053228722ed7aec44fbb25391858739e4  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
@@ -80,3 +80,14 @@ New beginners with no reliable running history receive short time-based run-walk
 A separate Draft branch based on PR #44 adds a default-off adaptive apply path. It reuses the existing deterministic preview rules and recomputes decisions server-side behind JWT/owner checks. Plan preference and server flag are separate gates. Writes are atomic, scoped to one future planned workout, compare-and-swap protected, idempotent and auditable. A user can undo only if the complete state is unchanged and the workout is still planned/future.
 
 Reviews run on PEKI open, observed activity/sport or workout-feedback changes, and every six hours while the PEKI screen remains open. No background scheduler exists; closed-app reviews wait until a later foreground trigger. Time-based run-walk plans remain distance-free. Missing watch/health data is neutral. The migration and function are only in the Draft branch; production remains unchanged and the server flag stays off. PRs #42–#44 remain open and unchanged.
+
+
+
+## Phase 6.10.11 – Wissenschaftliche Gesamtvalidierung (Draft)
+
+- Separater Branch basiert auf dem unveränderten PR #47-Head d28de9dd62671e0fe59e6e0edd8372d2b697ea0b; PR #42–#47 bleiben unverändert.
+- Quellcode-Review deckt Wissensbasis, Planer, Pace-, Analyse-, Adaptions- und Race-Forecast-Engine ab. Die bestehende Wissensbasis zählt 24 Quellen und 17 Claims; Volltextprüfung wird nicht behauptet.
+- Ein nachgewiesener P1-Randfall im Long-Run-Planer wurde eingegrenzt; gezielte Regression und 12×24-Wochen-Szenariotest sind hinzugefügt. CI-Ergebnisse werden erst nach dem finalen GitHub-Run berichtet.
+- Kein Merge, Preview/Produktionsdeployment, Migration, Edge-Deploy, Garmin-Aufruf, EXP-/Produktionsdatenänderung oder Phase 6.11.
+- Physische authentifizierte Geräteabnahme bleibt nach einer späteren genehmigten Bereitstellung offen.
+- Vollständige Evidenz- und Risikoübersicht: docs/PEKI_SCIENTIFIC_VALIDATION.md.
