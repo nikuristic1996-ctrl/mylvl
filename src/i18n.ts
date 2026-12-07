@@ -1567,9 +1567,6 @@ const extraPekiAnalysisDeCH = {
   "Recent running history: {count} confirmed runs across {weeks} weeks": "Aktuelle Laufhistorie: {count} bestätigte Läufe über {weeks} Wochen",
   "Other sport sessions in the last 14 days: {count}": "Weitere Sporteinheiten in den letzten 14 Tagen: {count}",
   "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.": "Es wird keine individuelle Laktatschwelle oder Herzfrequenzzone abgeleitet. Fehlender Schlaf, HRV, Ruhepuls oder Wearable-VO₂max gilt nicht als negativer Befund.",
-  "Pace quality estimated": "Geschätzt",
-  "Pace quality context only": "Nur als Kontext",
-  "Evidence grade {grade}": "Evidenzgrad {grade}",
 } as const;
 
 const extraPekiAnalysisEn = {
@@ -1694,9 +1691,6 @@ const extraPekiAnalysisEn = {
   "Recent running history: {count} confirmed runs across {weeks} weeks": "Recent running history: {count} confirmed runs across {weeks} weeks",
   "Other sport sessions in the last 14 days: {count}": "Other sport sessions in the last 14 days: {count}",
   "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.": "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.",
-  "Pace quality estimated": "Estimated",
-  "Pace quality context only": "Context only",
-  "Evidence grade {grade}": "Evidence grade {grade}",
 } as const;
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH } as const;
