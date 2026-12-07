@@ -1,0 +1,115 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { recommendPekiPaces } from "../src/pekiPace.ts";
+
+const AS_OF = "2026-12-07T12:00:00+01:00";
+const profile = (overrides = {}) => ({
+  eventName: "Spring 5K", eventDate: "2027-04-01", distanceKm: 5,
+  currentWeeklyKm: 15, recentLongestKm: 8, experience: "experienced",
+  trainingDays: [1, 3, 5], footballDays: [], performanceDistanceKm: 5,
+  performanceTimeMinutes: 25, performanceDate: "2026-12-01", ...overrides,
+});
+function run(id, date, distance = 5, pace = 6, overrides = {}) {
+  return {
+    id, type: "Running", date, duration: distance * pace, distance, xp: 0,
+    source: "manual", validationStatus: "user_confirmed", ...overrides,
+  };
+}
+function recentRuns(source = "manual") {
+  const rows = [];
+  const weeks = ["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"];
+  weeks.forEach((week, index) => {
+    const d1 = new Date(week + "T12:00:00Z");
+    rows.push(run(source + "-" + index + "-a", d1.toISOString(), 5, 6,
+      source === "provider" ? { source: "provider", validationStatus: "provider_verified", providerDetails: { dataQuality: "complete", possibleDuplicateCount: 0 } } : {}));
+    if (index > 0) rows.push(run(source + "-" + index + "-b", new Date(d1.getTime() + 2 * 86_400_000).toISOString(), 4, 6));
+  });
+  return rows;
+}
+
+test("self-reported manual benchmark can provide estimated pace bands without a watch", () => {
+  const result = recommendPekiPaces(profile(), recentRuns(), null, AS_OF);
+  assert.equal(result.status, "estimated");
+  assert.equal(result.reason, "ready");
+  assert.equal(result.performance?.timeMinutes, 25);
+  assert.ok(result.zones.find((zone) => zone.id === "easy")?.pace);
+  assert.ok(result.zones.find((zone) => zone.id === "tempo")?.pace);
+  assert.equal(result.zones.find((zone) => zone.id === "recovery")?.pace, null);
+  assert.equal(result.zones.find((zone) => zone.id === "interval")?.quality, "estimated");
+});
+
+test("beginners with too little recent data receive effort guidance, not pace numbers", () => {
+  const result = recommendPekiPaces(profile({ experience: "beginner" }), recentRuns().slice(0, 1), null, AS_OF);
+  assert.equal(result.reason, "insufficient_recent_history");
+  assert.ok(result.zones.every((zone) => zone.pace === null));
+  assert.ok(result.zones.some((zone) => zone.effortKey.includes("Conversational")));
+});
+
+test("valid Garmin history uses only complete provider-confirmed activities", () => {
+  const rows = recentRuns("provider");
+  const result = recommendPekiPaces(profile(), rows, null, AS_OF);
+  assert.equal(result.status, "estimated");
+  const partial = { ...rows[0], providerDetails: { ...rows[0].providerDetails, dataQuality: "partial" } };
+  assert.equal(recommendPekiPaces(profile(), [partial, ...rows.slice(1)], null, AS_OF).reason, "insufficient_recent_history");
+});
+
+test("one unusually fast workout does not alter paces derived from an explicit benchmark", () => {
+  const rows = recentRuns();
+  const base = recommendPekiPaces(profile(), rows, null, AS_OF);
+  const outlier = run("single-fast", "2026-12-02T14:00:00Z", 5, 3.5);
+  const withOutlier = recommendPekiPaces(profile(), [...rows, outlier], null, AS_OF);
+  assert.deepEqual(withOutlier.zones.map((zone) => zone.pace), base.zones.map((zone) => zone.pace));
+});
+
+test("ambitious goal pace is not confused with current ability", () => {
+  const result = recommendPekiPaces(profile({ goalTimeMinutes: 20 }), recentRuns(), null, AS_OF);
+  assert.equal(result.zones.find((zone) => zone.id === "race")?.pace, null);
+  assert.ok(result.warnings.includes("goal-is-faster-than-current-same-distance-performance"));
+});
+
+test("performance data without a date or older than the freshness window is not used", () => {
+  assert.equal(recommendPekiPaces(profile({ performanceDate: undefined }), recentRuns(), null, AS_OF).reason, "missing_performance_date");
+  assert.equal(recommendPekiPaces(profile({ performanceDate: "2026-09-20" }), recentRuns(), null, AS_OF).reason, "old_performance");
+  assert.ok(recommendPekiPaces(profile({ performanceDate: "2026-09-20" }), recentRuns(), null, AS_OF).zones.every((zone) => zone.pace === null));
+});
+
+test("conflicting profile and recorded weekly volume triggers a conservative fallback", () => {
+  const result = recommendPekiPaces(profile({ currentWeeklyKm: 50 }), recentRuns(), null, AS_OF);
+  assert.equal(result.reason, "conflicting_load");
+  assert.ok(result.zones.every((zone) => zone.pace === null));
+});
+
+test("recent pain or very high fatigue feedback suppresses numerical pace guidance", () => {
+  const plan = { weeks: [{ workouts: [{ feedback: { rpe: 8, recovery: "normal", pain: "mild", savedAt: "2026-12-03T10:00:00Z" } }] }] };
+  const result = recommendPekiPaces(profile(), recentRuns(), plan, AS_OF);
+  assert.equal(result.reason, "recent_recovery_signal");
+  assert.ok(result.zones.every((zone) => zone.pace === null));
+});
+
+test("other sport is counted as context, never converted into running-equivalent load", () => {
+  const sport = { id: "football", type: "Other", date: "2026-12-05T10:00:00Z", duration: 60, xp: 0, source: "manual" };
+  const result = recommendPekiPaces(profile(), [...recentRuns(), sport], null, AS_OF);
+  assert.equal(result.otherSportSessions14d, 1);
+  assert.ok(result.warnings.includes("other-sport-load-is-not-converted-to-running-load"));
+});
+
+test("missing optional sleep, HRV and VO2max data is not treated as a negative signal", () => {
+  const result = recommendPekiPaces(profile(), recentRuns(), null, AS_OF);
+  assert.equal(result.status, "estimated");
+  assert.ok(result.zones.find((zone) => zone.id === "easy")?.pace);
+});
+
+test("implausible distance and duration combinations never produce pace numbers", () => {
+  const invalidTime = recommendPekiPaces(profile({ performanceTimeMinutes: 300 }), recentRuns(), null, AS_OF);
+  const invalidDistance = recommendPekiPaces(profile({ performanceDistanceKm: 0.2 }), recentRuns(), null, AS_OF);
+  assert.equal(invalidTime.reason, "invalid_performance");
+  assert.equal(invalidDistance.reason, "invalid_performance");
+  assert.ok(invalidTime.zones.every((zone) => zone.pace === null));
+  assert.ok(invalidDistance.zones.every((zone) => zone.pace === null));
+});
+
+test("a future performance date and unconfirmed activities are rejected", () => {
+  assert.equal(recommendPekiPaces(profile({ performanceDate: "2026-12-20" }), recentRuns(), null, AS_OF).reason, "invalid_performance");
+  const unconfirmed = recentRuns().map((item) => ({ ...item, validationStatus: "unverified" }));
+  assert.equal(recommendPekiPaces(profile(), unconfirmed, null, AS_OF).reason, "insufficient_recent_history");
+});
