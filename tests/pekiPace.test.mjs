@@ -49,8 +49,8 @@ test("valid Garmin history uses only complete provider-confirmed activities", ()
   const rows = recentRuns("provider");
   const result = recommendPekiPaces(profile(), rows, null, AS_OF);
   assert.equal(result.status, "estimated");
-  const partial = { ...rows[0], providerDetails: { ...rows[0].providerDetails, dataQuality: "partial" } };
-  assert.equal(recommendPekiPaces(profile(), [partial, ...rows.slice(1)], null, AS_OF).reason, "insufficient_recent_history");
+  const partialRows = rows.map((item) => ({ ...item, providerDetails: { ...item.providerDetails, dataQuality: "partial" } }));
+  assert.equal(recommendPekiPaces(profile(), partialRows, null, AS_OF).reason, "insufficient_recent_history");
 });
 
 test("one unusually fast workout does not alter paces derived from an explicit benchmark", () => {
