@@ -22,7 +22,7 @@ export type PekiProfile = {
   automaticAdaptationEnabled?: boolean;
 };
 export type PlannedWorkout = {
-  id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number; durationMinutes?: number; runWalkIntervals?: string; selfReportedEasyPaceSecondsPerKm?: number;
+  id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number; durationMinutes?: number; runWalkIntervals?: string; selfReportedEasyPaceSecondsPerKm?: number; paceSecondsPerKm?: { min: number; max: number };
   structure: string; effort: string; purpose: string; status: "planned" | "completed" | "missed";
   linkedActivityId?: string;
   feedback?: { rpe: number; recovery: RecoveryStatus; pain: PainStatus; note?: string; savedAt: string };
