@@ -180,18 +180,22 @@ export function previewPekiAdaptations(
   });
   if (!today || !generatedAt) throw new Error("A valid adaptation preview timestamp is required.");
   if (!plan) return empty("insufficient_data", "No saved training plan is available.", "unusable");
+  const trustedActivities = activities.filter((activity) => {
+    const day = localDay(activity.date);
+    return Boolean(day && day >= analysis.windowStart && day <= analysis.windowEnd && isTrustedRun(activity, today));
+  }).sort((a, b) => a.id.localeCompare(b.id))
+    .map((activity) => ({ id: activity.id, date: localDay(activity.date), distance: activity.distance, duration: activity.duration }));
+  const trustedActivityIds = new Set(trustedActivities.map((activity) => activity.id));
   if (analysis.duplicateInputCount > 0 || analysis.unusableRunCount > 0 ||
       analysis.contextOnlyRunCount > 0 || analysis.trustedRunCount < 4 ||
-      analysis.dataQuality.weeklyLoad !== "trusted") {
+      analysis.dataQuality.weeklyLoad !== "trusted" ||
+      trustedActivities.length !== analysis.trustedRunCount || trustedActivityIds.size !== trustedActivities.length) {
     return empty("insufficient_data", "Reliable and consistent training history is not sufficient.", analysis.trustedRunCount ? "context_only" : "unusable");
   }
   const feedback = recentFeedback(plan, today, 28);
   if (feedback.invalid) return empty("insufficient_data", "Recent workout feedback is incomplete or inconsistent.");
   const future = futurePlanned(plan, today);
   if (!future.length) return empty("no_change", "There are no future planned workouts to review.", "trusted");
-  const trustedActivities = activities.filter((activity) => isTrustedRun(activity, today))
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map((activity) => ({ id: activity.id, date: localDay(activity.date), distance: activity.distance, duration: activity.duration }));
   const recentSports = activities.filter((activity) => {
     const day = localDay(activity.date);
     return Boolean(day && day <= today && day >= addDays(today, -2) &&
