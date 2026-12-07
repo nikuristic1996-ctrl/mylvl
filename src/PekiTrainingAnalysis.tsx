@@ -85,7 +85,7 @@ export function PekiTrainingAnalysis({ activities, plan, profile }: Props) {
         <div>{item.sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ({source.year}) ↗</a>)}</div>
       </li>)}</ul>
       <ul>{analysis.limitations.map((limitation, index) => <li key={index}>{tSafe(limitation)}</li>)}</ul>
-      <p><strong>{t("No fatigue diagnosis, injury prediction, VO₂max estimate, race prediction, or individual pace prescription is produced.")}</strong></p>
+      <p><strong>{t("The descriptive analysis does not diagnose fatigue or injury, estimate VO₂max, or predict race performance; see the separate estimated pace panel for model-based guidance.")}</strong></p>
     </details>
   </section>;
 }
