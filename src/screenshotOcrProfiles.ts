@@ -25,7 +25,7 @@ export function detectScreenshotApp(text: string): { sourceApp: ScreenshotApp; c
   if (/\brunna\b/i.test(raw)) add("Runna", 12);
   if (/\bapple\s+(?:fitness|health)\b/i.test(raw)) add("Apple Fitness / Health", 12);
   // Strava's name also appears as an external-link action in Runna.
-  if (/^\s*strava\s*(?:run|running|activity)?\s*$/im.test(text)) add("Strava", 12);
+  if (/^\s*strava\s*(?:(?:[·•|]\s*)?(?:run|running|laufen|activity|distanz)\b)?/im.test(text) && !normalized.includes("auf strava anzeigen")) add("Strava", 12);
 
   const hasAll = (terms: string[]) => terms.every((term) => normalized.includes(term));
   if (hasAll(["ubersicht", "statistiken", "runden", "diagramme"])) add("Garmin", 5);
