@@ -135,10 +135,6 @@ test("PEKI 24-week deterministic scenario matrix preserves conservative and data
         assert.ok(adaptation.proposals.every((proposal) => proposal.action !== "progress_long_run"),
           scenario.id + ": positive progression must not outrank repeated pain");
       }
-      if (scenario.missOnePerBlock) {
-        assert.ok(currentPlan.weeks.flatMap((week) => week.workouts).some((workout) => workout.status === "missed"),
-          "missed-session fixture must remain present");
-      }
       if (scenario.partialImport && analysis.duplicateInputCount > 0) {
         assert.ok(analysis.unusableRunCount + analysis.contextOnlyRunCount > 0,
           "invalid/partial imports must not silently become trusted evidence");
@@ -146,6 +142,11 @@ test("PEKI 24-week deterministic scenario matrix preserves conservative and data
       checkpoints++;
     }
     assert.equal(checkpoints, 24, scenario.id);
+    if (scenario.missOnePerBlock) {
+      const finalSnapshot = planAt(shift(EVENT, 1), plan, scenario);
+      assert.ok(finalSnapshot.weeks.flatMap((week) => week.workouts).some((workout) => workout.status === "missed"),
+        "missed-session fixture must remain present after its scheduled date");
+    }
     summary.push({ scenario: scenario.id, weeklyCheckpoints: checkpoints, runs: activities.length });
   }
   assert.equal(summary.reduce((sum, row) => sum + row.weeklyCheckpoints, 0), 288);
