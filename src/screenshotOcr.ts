@@ -785,7 +785,6 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
     if(!valuePattern)continue;
     const labelHeight=Math.max(1,labelCell.y1-labelCell.y0);
     const choices=spatialCells.filter((cell)=>valuePattern.test(cell.text)
-      && (cell.x0!==labelCell.x0||cell.y0!==labelCell.y0||cell.x1!==labelCell.x1||cell.y1!==labelCell.y1)
       && Math.abs(cell.centerY-labelCell.centerY)<=Math.max(labelHeight*4,typicalHeight*5)
       && Math.abs(cell.centerX-labelCell.centerX)<=Math.max(labelHeight*2.5,(cell.x1-cell.x0+labelCell.x1-labelCell.x0)/2+labelHeight));
     choices.sort((a,b)=>{
