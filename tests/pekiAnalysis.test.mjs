@@ -72,22 +72,24 @@ test("a single unusual pace does not determine the trend", () => {
 });
 
 test("insufficient data and invalid, conflicting, duplicate or unconfirmed entries are conservative", () => {
-  const data = activityFixture().slice(0, 2);
-  data.push(
-    run("partial", "2026-12-01T12:00:00Z", 5, 6, { providerDetails: { ...run("x", "2026-12-01T12:00:00Z", 5, 6).providerDetails, dataQuality: "partial", averageHeartRateBpm: 260 } }),
-    run("unconfirmed", "2026-12-02T12:00:00Z", 5, 6, { source: "manual", validationStatus: "unverified" }),
+  const partialBase = run("partial", "2026-12-01T12:00:00Z", 5, 6);
+  const unconfirmed = run("unconfirmed", "2026-12-02T12:00:00Z", 5, 6, { source: "manual", validationStatus: "unverified" });
+  const duplicateBase = run("same-id", "2026-12-03T12:00:00Z", 5, 6, { source: "manual", validationStatus: "unverified" });
+  const data = [
+    { ...partialBase, providerDetails: { ...partialBase.providerDetails, dataQuality: "partial", averageHeartRateBpm: 260 } },
+    unconfirmed,
     run("invalid", "2026-12-03T12:00:00Z", 150, 6),
     run("missing", "2026-12-04T12:00:00Z", undefined, 6),
+    run("bad-date", "not-a-date", 5, 6),
+    duplicateBase,
+    { ...duplicateBase, date: "2026-12-05T12:00:00Z" },
     run("future", "2026-12-09T12:00:00Z", 5, 6),
-    run("duplicate", "2026-12-05T12:00:00Z", 5, 6),
-  );
-  const duplicate = { ...data[0], date: "2026-12-05T12:00:00Z" };
-  data.push(duplicate);
+  ];
   const result = analyzePekiTraining(data, null, AS_OF);
   assert.equal(result.observedPaceTrend.direction, "insufficient");
   assert.equal(result.observedPaceTrend.quality, "context_only");
-  assert.ok(result.contextOnlyRunCount >= 2);
-  assert.ok(result.unusableRunCount >= 3);
+  assert.equal(result.contextOnlyRunCount, 3);
+  assert.equal(result.unusableRunCount, 3);
   assert.equal(result.duplicateInputCount, 1);
   assert.equal(result.medianRecordedAverageHeartRateBpm, null);
   assert.equal(result.weeks.length, 8);
