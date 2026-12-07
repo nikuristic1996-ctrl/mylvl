@@ -80,3 +80,13 @@ New beginners with no reliable running history receive short time-based run-walk
 A separate Draft branch based on PR #44 adds a default-off adaptive apply path. It reuses the existing deterministic preview rules and recomputes decisions server-side behind JWT/owner checks. Plan preference and server flag are separate gates. Writes are atomic, scoped to one future planned workout, compare-and-swap protected, idempotent and auditable. A user can undo only if the complete state is unchanged and the workout is still planned/future.
 
 Reviews run on PEKI open, observed activity/sport or workout-feedback changes, and every six hours while the PEKI screen remains open. No background scheduler exists; closed-app reviews wait until a later foreground trigger. Time-based run-walk plans remain distance-free. Missing watch/health data is neutral. The migration and function are only in the Draft branch; production remains unchanged and the server flag stays off. PRs #42–#44 remain open and unchanged.
+
+
+## Phase 6.10.10 – Wettkampfprognosen (Draft-PR)
+
+- Separater Draft-PR auf Basis des PR #45 Heads; nicht gemergt und nicht produktiv.
+- Modellierte aktuelle Leistungsbereiche beruhen nur auf datierten selbst gemeldeten Bestzeiten oder Zeitläufen. Trainingsläufe allein erzeugen keine Wettkampfzeit.
+- Zielzeit bleibt getrennt. Marathonprognosen aus kürzeren Resultaten erfordern zusätzliche aktuelle Trainingsabdeckung. Prognose-Spannen sind Modellstreuung, keine statistischen Konfidenzintervalle.
+- Die Historie besteht aus owner-scoped, append-only Forecast-Snapshots. Keine Trainingspläne, EXP, Garmin oder Produktionsdaten werden geändert.
+- Die neue SQL-Migration ist ausschliesslich im PR vorbereitet; noch nicht angewendet. Geräteabnahme und Cloud-CI stehen nach Erstellung des Draft-PR aus.
+- App-spezifische OCR-Verbesserung ist in [Issue #46](https://github.com/nikuristic1996-ctrl/mylvl/issues/46) als Phase 6.12-Backlog dokumentiert.

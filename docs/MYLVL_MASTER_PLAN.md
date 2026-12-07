@@ -356,3 +356,10 @@ The new owner-readable/service-writable audit table stores timestamp, target, be
 Rechecks occur on PEKI open, observed activity/sport changes, workout feedback/missed status, and every six hours while the PEKI screen remains open. There is no server scheduler; a closed/suspended app performs no background review and resumes only on a later foreground trigger. This is a deterministic heuristic, not medical advice. See `docs/PEKI_ADAPTIVE_AUTO_APPLY.md`.
 
 This branch includes an additive migration and JWT-protected Edge Function, but no production migration, deploy, Vercel Preview, merge, activation or production data changes. The separate draft PR targets the PR #44 branch; PRs #42–#44 remain open and unchanged.
+
+
+## Phase 6.10.10 – Dynamische Wettkampfprognosen (Draft)
+
+PEKI erhält eine deterministische, erklärbare Prognoseanzeige auf Basis datierter, selbst gemeldeter Wettkampfbestzeiten oder ausdrücklich gemeldeter Zeitläufe. Normale Trainingsläufe und Wearable-Werte sind keine Leistungsanker. Zielzeit und modellierte aktuelle Leistungsfähigkeit bleiben getrennt. Die Anzeige nennt Modellspanne, Datenqualität, Quelle und Einschränkungen; sie verspricht keine Wettkampfleistung und verändert weder Trainingspläne noch EXP.
+
+Für 5 km, 10 km und Halbmarathon werden unterstützte Riegel-Äquivalente und die vorhandene Daniels-Gilbert-VDOT-Gleichung verglichen. Eine Marathonprognose aus kürzeren Resultaten benötigt zusätzlich eine konservative Mindestabdeckung an aktuellen Trainingsdaten; die Schwellen dafür sind Produkt-Sicherheitsheuristiken, keine universellen wissenschaftlichen Grenzwerte. Die Trainingswochen fliessen als Medianvolumen in die Marathonmodelle ein, statt eine zukünftige Leistungssteigerung aus normalen Trainingsläufen abzuleiten. Die OCR-Verbesserung bleibt separat im [Issue #46](https://github.com/nikuristic1996-ctrl/mylvl/issues/46) für Phase 6.12 vorgemerkt.

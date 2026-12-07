@@ -6,6 +6,7 @@ import type { PekiPlan } from "./pekiEngine";
 import { analyzePekiTraining, type TrendDirection } from "./pekiAnalysis";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
 import { PekiTrainingPaces } from "./PekiTrainingPaces";
+import { PekiRaceForecastPanel } from "./PekiRaceForecastPanel";
 import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
 
 type Props = {
@@ -34,6 +35,7 @@ export function PekiTrainingAnalysis({ activities, plan, profile, session, state
     </div>
     <p className="peki-analysis-intro">{t("This descriptive snapshot uses recorded MYLVL activities and saved workout feedback. It does not change your plan.")}</p>
     <PekiTrainingPaces activities={activities} profile={profile ?? plan?.profile} plan={plan} />
+    <PekiRaceForecastPanel profile={plan?.profile ?? null} analysis={analysis} session={session} />
     <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} session={session} state={state} onPersist={onPersist} onStateUpdated={onStateUpdated} />
     <div className="peki-analysis-quality" aria-label={t("Data quality summary")}>
       <span><strong>{analysis.trustedRunCount}</strong> {t("Trusted runs")}</span>
@@ -94,7 +96,7 @@ export function PekiTrainingAnalysis({ activities, plan, profile, session, state
         <div>{item.sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ({source.year}) ↗</a>)}</div>
       </li>)}</ul>
       <ul>{analysis.limitations.map((limitation, index) => <li key={index}>{tSafe(limitation)}</li>)}</ul>
-      <p><strong>{t("The descriptive analysis does not diagnose fatigue or injury, estimate VO₂max, or predict race performance; see the separate estimated pace panel for model-based guidance.")}</strong></p>
+      <p><strong>{t("Descriptive analysis does not diagnose fatigue or injury or estimate VO₂max. The race forecast uses dated results and is not a guarantee.")}</strong></p>
     </details>
   </section>;
 }

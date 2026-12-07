@@ -3365,3 +3365,31 @@ a {
 .peki-benchmark label { display: grid; gap: .35rem; min-width: 0; }
 .peki-benchmark input, .peki-benchmark select { width: 100%; min-width: 0; }
 @media (max-width: 640px) { .peki-benchmark { padding: .7rem; } }
+
+
+/* PEKI race forecast: compact on desktop and stacked on narrow mobile screens. */
+.peki-forecast { display:grid; gap:10px; margin:16px 0; padding:14px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.015); min-width:0; }
+.peki-forecast > p, .peki-forecast small { color:var(--muted); line-height:1.5; }
+.peki-forecast-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.peki-forecast-grid article { display:grid; gap:6px; min-width:0; border:1px solid var(--line); border-radius:12px; padding:12px; }
+.peki-forecast-grid article > span { color:var(--muted); font-size:.9rem; }
+.peki-forecast-grid strong { font-size:1.35rem; overflow-wrap:anywhere; }
+.peki-forecast-meta { font-size:.9rem; }
+.peki-forecast-notes { margin:0; padding-left:20px; color:var(--soft); }
+.peki-forecast-notes li { margin:5px 0; line-height:1.45; }
+.peki-forecast details > summary { cursor:pointer; font-weight:700; }
+.peki-forecast details > p { color:var(--soft); line-height:1.5; }
+.peki-forecast-sources { display:grid; gap:5px; }
+.peki-forecast-sources a { color:var(--blue); overflow-wrap:anywhere; }
+.peki-forecast-history { border-top:1px solid var(--line); padding-top:10px; }
+.peki-forecast-history h4 { margin:0; }
+.peki-forecast-history svg { display:block; width:100%; max-height:160px; color:var(--muted); }
+.peki-forecast-history text { fill:currentColor; font-size:12px; }
+.peki-forecast-range { stroke:var(--soft); stroke-width:2; }
+.peki-forecast-point { fill:var(--accent, #b7f36a); }
+.peki-forecast-line { fill:none; stroke:var(--accent, #b7f36a); stroke-width:2; }
+@media (max-width:700px) {
+  .peki-forecast { padding:12px; }
+  .peki-forecast-grid { grid-template-columns:1fr; }
+  .peki-forecast-grid strong { font-size:1.2rem; }
+}

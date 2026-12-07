@@ -52,6 +52,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-migration-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207120000_peki_automatic_adaptation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-adaptation-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207153450_peki_race_forecast_snapshots.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-race-forecast-assertions.sql
       - name: Test parallel completion requests
         run: node tests/fixtures/peki-concurrency.mjs
       - name: Test parallel idempotent PEKI adaptations
