@@ -1567,6 +1567,13 @@ const extraPekiAnalysisDeCH = {
   "Recent running history: {count} confirmed runs across {weeks} weeks": "Aktuelle Laufhistorie: {count} bestätigte Läufe über {weeks} Wochen",
   "Other sport sessions in the last 14 days: {count}": "Weitere Sporteinheiten in den letzten 14 Tagen: {count}",
   "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.": "Es wird keine individuelle Laktatschwelle oder Herzfrequenzzone abgeleitet. Fehlender Schlaf, HRV, Ruhepuls oder Wearable-VO₂max gilt nicht als negativer Befund.",
+  "Training zone recovery": "Regeneration",
+  "Training zone easy": "Locker Lauf",
+  "Training zone long": "Langer Lauf",
+  "Training zone steady": "Zügig",
+  "Training zone tempo": "Tempolauf",
+  "Training zone intervals": "Intervalle",
+  "Training zone race": "Wettkampf",
 } as const;
 
 const extraPekiAnalysisEn = {
@@ -1691,6 +1698,13 @@ const extraPekiAnalysisEn = {
   "Recent running history: {count} confirmed runs across {weeks} weeks": "Recent running history: {count} confirmed runs across {weeks} weeks",
   "Other sport sessions in the last 14 days: {count}": "Other sport sessions in the last 14 days: {count}",
   "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.": "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.",
+  "Training zone recovery": "Recovery",
+  "Training zone easy": "Easy",
+  "Training zone long": "Long run",
+  "Training zone steady": "Steady",
+  "Training zone tempo": "Tempo",
+  "Training zone intervals": "Intervals",
+  "Training zone race": "Race",
 } as const;
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH } as const;
