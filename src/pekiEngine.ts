@@ -183,7 +183,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
     ? input.observedTraining : undefined;
   const effectiveWeeklyKm = observed?.weeklyKm ?? input.currentWeeklyKm;
   const effectiveLongestKm = observed?.longestKm ?? input.recentLongestKm;
-  const coldStart = experience === "beginner" && effectiveWeeklyKm === 0 && effectiveLongestKm === 0;
+  const coldStart = effectiveWeeklyKm === 0 && effectiveLongestKm === 0;
   const validDays = (values: number[]) => Array.isArray(values) && values.every((day) => Number.isInteger(day) && day >= 0 && day <= 6);
   if (!validDays(input.trainingDays) || new Set(input.trainingDays).size !== input.trainingDays.length || input.trainingDays.length < 2 || input.trainingDays.length > 6) {
     throw new Error("Choose between two and six different training days.");
@@ -218,7 +218,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const count = Math.floor((eventDate.getTime() - firstWeekStart.getTime()) / DAY_MS / 7) + 1;
   const baseKm = coldStart ? 0 : effectiveWeeklyKm > 0 ? effectiveWeeklyKm : Math.max(1, effectiveLongestKm);
   const warnings: string[] = [];
-  if (coldStart) warnings.push("No running history or pace benchmark was supplied. This plan uses short, time-based run-walk sessions and no numerical pace zones.");
+  if (coldStart) warnings.push("No reliable current running base was supplied. This plan uses short, time-based run-walk sessions and no numerical pace zones.");
   else if (effectiveWeeklyKm < 3 || effectiveLongestKm < 3) warnings.push("Training history is limited. The opening weeks are intentionally conservative; review the plan before following it.");
   if (effectiveLongestKm > 0 && effectiveWeeklyKm > 0 && effectiveLongestKm > effectiveWeeklyKm * 0.75) warnings.push("Your longest recent run is high relative to reported weekly distance. Check both inputs; PEKI does not treat this comparison as a safety verdict.");
   if (input.distanceKm >= 21 && daysToEvent < 84) warnings.push("Preparation time is short for this event distance. PEKI cannot make up for missing preparation; consider a more conservative goal or a later event.");
