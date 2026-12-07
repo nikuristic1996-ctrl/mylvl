@@ -76,10 +76,28 @@ test("OCR warnings are localized while raw OCR recognition remains separate", ()
 });
 
 
+test("PEKI analysis labels are translated in both locales", () => {
+  const keys = [
+    "TRAINING ANALYSIS", "Recorded training overview", "Trusted runs", "Observed trends", "Calculated weekly running distance", "Calculated pace from distance and duration",
+    "Weekly distance totals are calculated sums. Pace trends are calculated from saved duration and distance; heart-rate summaries use only complete Garmin measurements.",
+    "Plan and feedback check-in", "Method, uncertainty and linked evidence",
+    "Weekly volume trend data quality: {quality}", "{count} runs",
+  ];
+  for (const key of keys) {
+    assert.ok(Object.hasOwn(deCH, key), `Missing German PEKI analysis translation: ${key}`);
+    assert.ok(Object.hasOwn(en, key), `Missing English PEKI analysis translation: ${key}`);
+  }
+  setActiveLocale("de-CH");
+  assert.equal(t("TRAINING ANALYSIS"), "TRAININGSANALYSE");
+  setActiveLocale("en");
+  assert.equal(t("TRAINING ANALYSIS"), "TRAINING ANALYSIS");
+  setActiveLocale("de-CH");
+});
+
 test("PEKI dictionaries and literal UI keys stay complete across both locales", () => {
   assert.deepEqual(Object.keys(pekiCopy.de).sort(), Object.keys(pekiCopy.en).sort());
   assert.deepEqual(Object.keys(pekiCopy.de.phase).sort(), Object.keys(pekiCopy.en.phase).sort());
-  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiCoachChat.tsx", "PekiKnowledgePanel.tsx"]) {
+  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiKnowledgePanel.tsx"]) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/\bt(?:Format)?\("([^"]+)"\)/g)) {
       assert.ok(Object.hasOwn(deCH, key), `${file} uses missing de-CH key: ${key}`);
@@ -116,7 +134,7 @@ test("structured messages interpolate values and preserve missing placeholders",
 
 test("visible JSX text and accessible labels use the shared catalog", async () => {
   const ts = await import("typescript");
-  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiCoachChat.tsx"];
+  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx"];
   const approved = new Set(["MYLVL", "PEKI", "GARMIN", "Garmin", "Strava", "Runna", "OCR", "EXP", "XP", "km", "m", "min", "s", "bpm", "kcal", "UTC", "PNG", "JPG", "JPEG", "WEBP", "Google", "Supabase", "MediaPipe Pose Landmarker Lite", "G", "mylvl", "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "steps/min"]);
   const violations = [];
   for (const file of files) {

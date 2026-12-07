@@ -169,6 +169,14 @@ Enthalten sind deterministisches Wort-/Phrasen-Retrieval auf Deutsch und Englisc
 
 Die Funktion ist beratend: keine RAG-/LLM-Integration, keine Änderung des Planers oder gespeicherter Pläne, keine EXP-, Garmin- oder Datenbankänderung. Individuelle Trainingstempi, Wettkampfprognosen und quantitative Fußball-Laufbelastung sind nicht implementiert. Die physische Android-/iOS-Abnahme bleibt nach dem Deployment offen.
 
+### Kurskorrektur und Phase 6.10.7 – deterministische Trainingsanalyse
+
+Die PEKI-Produktvision ist ein wissenschaftlich fundierter, deterministischer und adaptiver Laufcoach, kein Chatbot. Die Chat-Vorschau aus Phase 6.10.6 wird mit dem separaten Phase-6.10.7-Arbeitsstrang aus der sichtbaren Oberfläche entfernt. Die wiederverwendbare Wissensbasis, das Retrieval, Quellenregister und die Datenqualitätsbewertung bleiben bestehen. Es gibt keine externe LLM-API und keine Übertragung von Trainingsdaten an KI-Dienste.
+
+Phase 6.10.7 ergänzt eine rein lesende Analyse der vorhandenen Aktivitätsgeschichte und des gespeicherten PEKI-Plans: abgeschlossene Wochenumfänge, robuste Medianvergleiche von ähnlichen Läufen, Laufhäufigkeit, längste aktuelle Läufe, vorhandene Herzfrequenzmessungen, Planstatus, gespeichertes RPE-/Schmerz-/Erholungsfeedback, geplante weitere Sporttage und erfasste andere Sporteinheiten. Unvollständige, unbestätigte, unplausible, doppelte oder nicht aktuelle Läufe werden nicht als vertrauenswürdige Messgrundlage verwendet. Nicht genug Vergleichsdaten werden ausdrücklich als unzureichend markiert. Weitere Sportarten werden nur als Einheiten gezählt, nicht in eine vermeintlich vergleichbare Laufbelastung umgerechnet.
+
+Jede Analyse bleibt beschreibend, deterministisch und quellengebunden; Wochen werden nach Europe/Zurich berechnet. Sie ändert weder gespeicherte Trainingspläne noch Aktivitäten oder EXP. Individuelle Trainingstempi, Zonen, Ermüdungs-/Verletzungsbeurteilungen, Wettkampfprognosen und automatische Plananpassungen sind ausdrücklich nicht Teil dieser Phase.
+
 ## 9. Verbindliche PEKI-Roadmap
 
 Nummerierung dient gemeinsamer Planung und benennt keine früheren Phasen rückwirkend um. Jede Phase braucht vor Implementierung eine gesonderte Freigabe.
@@ -178,16 +186,16 @@ Nummerierung dient gemeinsamer Planung und benennt keine früheren Phasen rückw
 | 6.10.4.6 | Garmin-EXP-Integration | Technisch integriert, aber produktive Vergabe nicht live abgenommen; gewünschte Vereinfachung gegenüber Aktivierungsgrenze offen |
 | 6.10.4.7 | Garmin Sync Recovery | BLOCKED durch Token-HTTP-500; beide fehlenden Läufe noch nicht live verifiziert importiert |
 | 6.10.5 | Wissenschaftliche PEKI-Wissensdatenbank | Implementiert: 23 eindeutige Quellen/17 Claims, DE/EN-Retrieval, Datenqualität und lokalisiertes Panel; Geräteabnahme nach Deployment offen |
-| 6.10.6 | Echte KI-Integration und RAG | Geplant, nicht implementiert; Provider, Datenübermittlung, Kosten, Datenschutz und Sicherheitsprüfung offen |
-| 6.10.7 | Trainingsdatenanalyse und individuelle Trainingstempi | Geplant, nicht implementiert; nur ausreichend verifizierte Messdaten verwenden |
+| 6.10.6 | PEKI-Chat-Vorschau / KI-Integration | Chat-Vorschau in Phase 6.10.7 entfernt; keine echte KI-API oder externe Datenübertragung |
+| 6.10.7 | Deterministische Trainingsdatenanalyse | Read-only Analyse in separatem PR vorbereitet; individuelle Pace-Berechnung und adaptive Planänderungen bleiben offen |
 | 6.10.8 | Adaptive Trainingspläne | Geplant, nicht implementiert; Änderungen am gespeicherten Plan müssen kontrolliert und bestätigt werden |
 | 6.10.9 | Wettkampfprognosen | Geplant, nicht implementiert; Unsicherheit klar ausweisen, keine Erfolgsversprechen |
-| 6.10.10 | PEKI-Coach-Chat | Geplant, nicht implementiert; quellengebundene Antwort und Fallback erforderlich |
+| 6.10.10 | PEKI-Coach-Chat | Durch die korrigierte Produktvision nicht vorgesehen; PEKI arbeitet als Hintergrundanalyse und Coach |
 | 6.10.11 | Wissenschaftliche Validierung | Geplant, nicht implementiert |
 | 6.11 | App-weites UI/UX-Redesign | Geplant, nicht implementiert |
 | 7 | Avatar- und RPG-Ausbau | Geplant, nicht begonnen |
 
-Langfristiges PEKI-Ziel: wissenschaftlich begründete Empfehlungen, Analyse absolvierter Trainings, individuelle Trainingstempi/Zonen nur mit geeigneten Daten, Erholung/Belastung, Fußball und andere Sportarten, adaptive Planung, Wettkampfprognosen, persönlicher Chat, Quellenangaben und deterministischer sicherer Fallback. Keine erfundenen Gesundheitsdaten, keine Diagnosen, keine Ableitung nicht verfügbarer Messwerte.
+Langfristiges PEKI-Ziel: wissenschaftlich begründete, nachvollziehbare Empfehlungen; Analyse absolvierter Trainings; individuelle Trainingstempi/Zonen nur mit geeigneten Daten; Erholung/Belastung; Fußball und andere Sportarten; kontrollierte adaptive Planung; vorsichtige Wettkampfeinschätzung; Quellenangaben und deterministischer sicherer Fallback. Ein interaktiver Chatbot ist nicht erforderlich. Keine erfundenen Gesundheitsdaten, keine Diagnosen, keine Ableitung nicht verfügbarer Messwerte.
 
 ## 10. Vollständige Roadmap-Historie
 
