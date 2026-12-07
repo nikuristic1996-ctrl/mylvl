@@ -181,7 +181,7 @@ test("visible JSX text and accessible labels use the shared catalog", async () =
 
 test("cold-start PEKI onboarding labels are complete in German and English", () => {
   for (const locale of ["de", "en"]) {
-    for (const key of ["benchmarks", "benchmarkHint", "halfMarathon", "marathon", "resultKind", "bestTime", "trainingTest", "selfReported", "easyPace", "easyPaceDate", "selfReportLimits", "otherSports", "otherSportName", "timeBasedPlan", "timeBasedSessions", "timeBasedSession", "unknown"]) {
+    for (const key of ["benchmarks", "benchmarkHint", "halfMarathon", "marathon", "resultKind", "bestTime", "trainingTest", "selfReported", "easyPace", "easyPaceDate", "selfReportLimits", "selfReportedPace", "paceContextOnly", "otherSports", "otherSportName", "timeBasedPlan", "timeBasedSessions", "timeBasedSession", "unknown"]) {
       assert.equal(typeof pekiCopy[locale][key], "string", `Missing ${locale} PEKI copy: ${key}`);
       assert.ok(pekiCopy[locale][key].trim());
     }
