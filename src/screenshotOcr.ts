@@ -139,7 +139,7 @@ function afterLabelCandidates<T>(
     let nextLabel = tail.length;
     for (const nextPattern of Object.values(labels)) {
       const nextMatch = nextPattern.exec(tail);
-      if (nextMatch && nextMatch.index !== undefined && nextMatch.index > 0) nextLabel = Math.min(nextLabel, nextMatch.index);
+      if (nextMatch && nextMatch.index !== undefined && nextMatch.index >= 0) nextLabel = Math.min(nextLabel, nextMatch.index);
     }
     tail = tail.slice(0, nextLabel);
     let match = tail.match(valuePattern);
@@ -456,18 +456,17 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
         break;
       }
     }
-    for (let previous = index - 1; previous >= Math.max(0, index - 2); previous -= 1) {
-      if (/\b(?:bpm|heart\s*rate|herzfrequenz|puls|spm|steps?\s*\/|pace|tempo|\/km|\/mi|km|ft)\b/i.test(lines[previous])) continue;
-      const numbers = [...lines[previous].matchAll(/\b(\d{2,5})\b/g)];
-      const lastNumber = numbers.at(-1);
-      if (!lastNumber) continue;
-      const value = Number(lastNumber[1]);
-      if (value > 0 && value <= 20000) {
+    // Only use a value immediately adjacent to the calorie label when its
+    // unit is explicit. Never borrow a nearby heart-rate or other metric.
+    const previousLine = lines[index - 1] || "";
+    if (!caloriesPick.value && !Object.values(labels).some((pattern) => pattern.test(previousLine))) {
+      const explicitCalories = previousLine.match(/^\s*(\d{2,5})\s*(?:kcal|calories?)\s*$/i);
+      const value = explicitCalories ? Number(explicitCalories[1]) : NaN;
+      if (value >= 0 && value <= 20000) {
         caloriesPick.value = String(value);
-        caloriesPick.source = lines[previous] + " → " + lines[index];
-        caloriesPick.confidence = 55;
+        caloriesPick.source = previousLine + " → " + lines[index];
+        caloriesPick.confidence = 60;
       }
-      break;
     }
   }
   const calories = caloriesPick.value || "";
@@ -488,7 +487,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
   const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
   const caloriesBasis = activeCalories ? "active" as const : totalCalories ? "total" as const : calories ? "unspecified" as const : undefined;
-  const elevationPick = chooseCandidate(afterLabelCandidates(lines, labels.elevation, new RegExp("^\\s*" + numberToken + "\\s*(m|meter|ft|feet)?", "i"),
+  const elevationPick = chooseCandidate(afterLabelCandidates(lines, labels.elevation, new RegExp("^\\s*" + numberToken + "\\s*(m|meters?|ft|feet)\\b", "i"),
     (match) => {
       const value = parseLocalizedNumber(match[1]), unit = match[2]?.toLowerCase();
       const meters = unit === "ft" || unit === "feet" ? (value || 0) * 0.3048 : value;
@@ -792,19 +791,36 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
   const right=Math.min(source.width,Math.ceil(bounds.x1)),bottom=Math.min(source.height,Math.ceil(bounds.y1));
   const width=right-left,height=bottom-top;
   if(width<20||height<20)return [];
-  const scale=Math.min(3,2400/Math.max(width,height),Math.sqrt(3_200_000/(width*height)));
-  const canvas=document.createElement("canvas");
-  canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+  const scale=Math.min(4,2800/Math.max(width,height),Math.sqrt(3_200_000/(width*height)));
+  const canvas=document.createElement("canvas"),binary=document.createElement("canvas");
+  canvas.width=binary.width=Math.max(1,Math.round(width*scale));
+  canvas.height=binary.height=Math.max(1,Math.round(height*scale));
   try{
-    const context=canvas.getContext("2d");if(!context)throw new Error("Targeted OCR region processing is unavailable.");
+    const context=canvas.getContext("2d"),binaryContext=binary.getContext("2d");
+    if(!context||!binaryContext)throw new Error("Targeted OCR region processing is unavailable.");
     context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
-    context.filter="grayscale(1) contrast(1.55) brightness(1.06)";
+    context.filter="grayscale(1) contrast(1.8) brightness(1.08)";
     context.drawImage(source,left,top,width,height,0,0,canvas.width,canvas.height);
     context.filter="none";
+    const image=context.getImageData(0,0,canvas.width,canvas.height),pixels=image.data;
+    let mean=0;for(let i=0;i<pixels.length;i+=4)mean+=pixels[i];
+    const darkBackground=mean/(pixels.length/4)<127;
+    // A thresholded companion pass can recover thin glyphs on dark or tinted
+    // cards without inserting or repairing any characters in the OCR output.
+    const threshold=150;
+    for(let i=0;i<pixels.length;i+=4){
+      const ink=darkBackground?pixels[i]>threshold:pixels[i]<=threshold;
+      const value=ink?0:255;pixels[i]=pixels[i+1]=pixels[i+2]=value;pixels[i+3]=255;
+    }
+    binaryContext.putImageData(image,0,0);
     const results:OcrResult[]=[];
-    for(const mode of modes){await worker.setParameters({tessedit_pageseg_mode:mode});results.push(await worker.recognize(canvas));}
+    for(const mode of modes){
+      await worker.setParameters({tessedit_pageseg_mode:mode});
+      results.push(await worker.recognize(canvas));
+      if(mode===6||mode===11)results.push(await worker.recognize(binary));
+    }
     return results;
-  }finally{canvas.width=0;canvas.height=0;}
+  }finally{canvas.width=canvas.height=binary.width=binary.height=0;}
 }
 
 async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLCanvasElement,words:OcrWordBox[],app:string,report:ScreenshotParseReport):Promise<OcrResult[]>{
@@ -813,17 +829,22 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
     ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}]
     : app==="Apple Fitness / Health"
       ? [
-          ...(!report.draft.duration ? [{key:"duration",pattern:/^(?:trainingszeit|exercise|time)$/i}] : []),
+          ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:trainingszeit|exercise|time)$/i}] : []),
           ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|herzfrequenz|heart|rate|puls)$/i}] : []),
-          ...(!report.draft.activeCalories&&!report.draft.totalCalories ? [{key:"calories",pattern:/^(?:kalorien|kcal|calories)$/i}] : []),
+          ...(!report.draft.activeCalories||!report.draft.totalCalories ? [
+            {key:"calories",pattern:/^(?:aktivitäts?kilokalorien|aktivitäts?kalorien|active|activity|calories|kalorien|kcal)$/i},
+            {key:"calories",pattern:/^(?:gesamtkilokalorien|gesamtkalorien|total|calories|kalorien|kcal)$/i},
+          ] : []),
+          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:höhenmeter|elevation|ascent)$/i}] : []),
           ...(!report.draft.powerWatts ? [{key:"power",pattern:/^(?:leistung|power)$/i}] : []),
+          ...(!report.draft.exertionLabel ? [{key:"exertion",pattern:/^(?:anstrengung|effort)$/i}] : []),
         ]
       : [
           ...(!report.draft.distance ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}] : []),
           ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:zeit|duration|dauer|bewegungszeit|moving|elapsed)$/i}] : []),
           ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|herzfrequenz|heart|rate|puls)$/i}] : []),
           ...(!report.draft.calories || /\b(?:bpm|heart|herzfrequenz)\b/i.test(report.fieldSources.calories||"") ? [{key:"calories",pattern:/^(?:kalorien|kcal|calories)$/i}] : []),
-          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:höhengewinn|höhenzunahme|höhenmeter|elevation|ascent)$/i}] : []),
+          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:hohengewinn|hohenzunahme|hohenmeter|elevation|ascent)$/i}] : []),
           ...(!report.draft.cadence ? [{key:"cadence",pattern:/^(?:schrittfrequenz|kadenz|cadence|spm)$/i}] : []),
         ];
   const seen=new Set<string>();
@@ -879,8 +900,10 @@ export function mergeSpatialParse(primary:ScreenshotParseReport,secondary:Screen
       use=s<=20&&p-s>=15;
       if(use){warnings.push("Spatially paired distance conflicted with the full-image read; pace-duration consistency favored the spatial result. Verify before saving.");uncertain.add("distance");}
       else if(p>20&&s>20){draft.distance="";fieldConfidence.distance=null;fieldSources.distance="";uncertain.add("distance");warnings.push("Distance readings conflicted and neither matched the recognized pace and duration; enter distance manually.");}
-    }else if(mismatch&&["duration","pace","heartRate","calories","elevation","cadence","powerWatts"].includes(name)){
-      use=(secondary.fieldConfidence[name]||0)>(primary.fieldConfidence[name]||0);
+    }else if(mismatch&&["duration","pace","heartRate","calories","elevation","cadence","powerWatts","activeCalories","totalCalories"].includes(name)){
+      // An independently OCR-read value anchored to the matching label is the
+      // stronger association when columns or stacked cards were flattened.
+      use=(secondary.fieldConfidence[name]||0)>=80;
       if(use){uncertain.add(name);warnings.push("A spatial label/value read differed from the full-image read; verify the selected value.");}
     }
     if(use){
@@ -1122,19 +1145,18 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
     }
     const targeted = await recognizeLabelAnchoredMetrics(worker, prepared.canvas, anchorWords, report.draft.sourceApp, report);
     if (targeted.length) {
-      const candidates = targeted.map((result) => {
+      const targetedReports = targeted.map((result) => {
         const text = report.draft.sourceApp === "Garmin" ? "Distanz " + result.data.text : result.data.text;
         const candidate = parseActivityScreenshotDetailed(text);
-        const populated = [candidate.draft.distance,candidate.draft.duration,candidate.draft.pace,candidate.draft.heartRate,
-          candidate.draft.calories,candidate.draft.elevation,candidate.draft.powerWatts].filter(Boolean).length;
-        return { result, candidate, score: populated * 10 + (result.data.confidence || 0) * 0.15 };
-      }).sort((a,b)=>b.score-a.score);
-      const targetedReport = candidates[0]?.candidate;
-      if (targetedReport) {
-        for (const key of Object.keys(targetedReport.fieldSources)) {
-          if (targetedReport.fieldSources[key]) targetedReport.fieldConfidence[key] = 99;
+        for (const key of Object.keys(candidate.fieldSources)) {
+          if (candidate.fieldSources[key]) candidate.fieldConfidence[key] = 99;
         }
-        report = mergeSpatialParse(report, targetedReport);
+        return candidate;
+      });
+      // Each crop is tied to one detected label. Merge all successful reads,
+      // rather than choosing a single crop and silently discarding other fields.
+      for (const candidate of targetedReports) report = mergeSpatialParse(report,candidate);
+      if (targetedReports.length) {
         finalDiagnostics = {
           ...finalDiagnostics,
           preprocessing: finalDiagnostics.preprocessing + "; label-anchored metric region OCR compared with full-image and spatial reads",
