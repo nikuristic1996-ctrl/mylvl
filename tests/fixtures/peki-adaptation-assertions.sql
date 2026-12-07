@@ -101,7 +101,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc p, LATERAL pg_options_to_table(coalesce(p.proconfig, ARRAY[]::text[])) option
      WHERE p.oid='public.peki_apply_adaptation(uuid,jsonb,timestamp with time zone,text,jsonb,jsonb)'::regprocedure
-       AND option.name='search_path' AND option.setting=''
+       AND option.option_name='search_path' AND option.option_value=''
   ) THEN
     RAISE EXCEPTION 'apply RPC search_path is not empty';
   END IF;
