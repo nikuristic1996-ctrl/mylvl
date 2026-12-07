@@ -648,6 +648,10 @@ export function localizePekiEngineText(text: string, locale: PekiLocale) {
       ["PEKI braucht mehrere aktuelle Läufe", "PEKI needs several recent runs before it can describe your preparation."],
       ["Die Vorbereitung geht in die Entlastung.", "Training is tapering. Do not make up missed sessions."],
       ["Die geplanten längeren und kontrollierten Einheiten", "Planned long and controlled sessions are building event-specific preparation gradually."],
+      ["Kein Lauftraining oder Pace-Benchmark wurde angegeben.", "No running history or pace benchmark was supplied."],
+      ["Wettkampfbestzeiten und Trainings-Tests sind selbst gemeldet und wurden nicht unabhängig überprüft.", "Race best times and training tests are self-reported and have not been independently verified."],
+      ["Die selbst gemeldete lockere Pace ist undatiert oder älter und bleibt Kontext; sie wird nicht als Pace-Vorgabe verwendet.", "The self-reported easy pace is undated or old and remains context only; it is not used as a pace prescription."],
+      ["Grundlage. Regelmässiges lockeres Laufen und Erholung etablieren.", "Foundation. Establish repeatable easy running and recovery."],
     ];
     return map.find(([from]) => text.startsWith(from))?.[1] ?? text;
   }
@@ -661,6 +665,10 @@ export function localizePekiEngineText(text: string, locale: PekiLocale) {
     ["Recent week-to-week consistency is unknown.", "Die Regelmässigkeit der letzten Trainingswochen ist unbekannt. Die Schätzung nutzt deshalb einen vorsichtigen Standardwert."],
     ["No recent performance result was supplied.", "Es wurde kein aktueller Wettkampf oder Testlauf angegeben. Die Einheiten nutzen Belastungshinweise statt erfundener Tempi."],
     ["You entered a training limitation.", "Du hast einen Trainingshinweis eingetragen. Bei anhaltenden oder stärkeren Beschwerden hole fachlichen Rat ein."],
+    ["No running history or pace benchmark was supplied.", "Es wurde kein Lauftraining oder Pace-Benchmark angegeben. Die Einheiten sind kurz und zeitbasiert; es gibt keine erfundenen Pace-Zonen."],
+    ["Race best times and training tests are self-reported and have not been independently verified.", "Wettkampfbestzeiten und Trainings-Tests sind selbst gemeldet und nicht unabhängig überprüft."],
+    ["The self-reported easy pace is undated or old and remains context only; it is not used as a pace prescription.", "Die selbst gemeldete lockere Pace ist undatiert oder älter und bleibt Kontext; sie wird nicht als Vorgabe verwendet."],
+    ["Foundation. Establish repeatable easy running and recovery.", "Grundlage. Regelmässiges lockeres Laufen und Erholung etablieren."],
   ];
   return map.find(([from]) => text.startsWith(from))?.[1] ?? text;
 }
@@ -668,8 +676,11 @@ export const localizePekiPhase = (phase: string, locale: PekiLocale) => pekiCopy
 export function localizePekiWorkoutText(text: string, locale: PekiLocale) {
   if (locale === "en") return text;
   const replacements: [string, string][] = [
-    ["Long easy run", "Langer lockerer Lauf"], ["Easy run", "Lockerer Lauf"], ["Controlled quality session", "Kontrollierte Tempoeinheit"], ["Race day", "Renntag"],
+    ["Long easy run", "Langer lockerer Lauf"], ["Easy run-walk", "Lockerer Lauf-Geh-Einstieg"], ["Easy run", "Lockerer Lauf"], ["Controlled quality session", "Kontrollierte Tempoeinheit"], ["Race day", "Renntag"],
     ["Build endurance while keeping the effort relaxed; shorten it if recovery is poor.", "Ausdauer locker aufbauen; bei ungenügender Erholung verkürzen."],
+    ["Build running tolerance gradually while staying comfortable.", "Laufbelastung schrittweise und im Wohlfühlbereich aufbauen."],
+    ["Easy conversational effort; no pace target.", "Lockeres Gesprächstempo; keine Pace-Vorgabe."],
+    ["Alternate 1 minute of easy running with 2 minutes of walking. Repeat only while comfortable; walk or stop if needed.", "Abwechselnd 1 Minute locker laufen und 2 Minuten gehen. Nur wiederholen, solange es sich gut anfühlt; bei Bedarf gehen oder abbrechen."],
     ["Practice controlled sustained effort; this is not an all-out test.", "Kontrollierte Belastung üben; kein Maximaltest."], ["Build repeatable easy training and leave room to recover.", "Lockere, regelmässige Läufe aufbauen und Erholung einplanen."],
     ["Controlled, RPE 6–7; finish with control", "Kontrolliert, RPE 6–7; mit Reserven beenden"], ["Easy, conversational effort, RPE 3–4", "Locker, Gesprächstempo, RPE 3–4"],
     ["Continuous relaxed running. Use the talk test; pace targets are omitted unless current fitness data supports them.", "Durchgehend locker laufen. Gesprächstest nutzen; Tempi gibt es nur bei ausreichenden Fitnessdaten."],
