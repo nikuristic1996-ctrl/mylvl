@@ -148,7 +148,9 @@ begin
      or jsonb_array_length(p_event->'heuristicKeys') > 12
      or jsonb_array_length(p_event->'evidenceClaimIds') > 12
      or coalesce(length(p_event->>'targetWorkoutId'),0) < 1
-     or length(p_event->>'targetWorkoutId') > 180 then
+     or length(p_event->>'targetWorkoutId') > 180
+     or length(p_event->>'ruleVersion') > 40 or length(p_event->>'reasonKey') > 240
+     or length(p_event->>'basePlanFingerprint') > 128 then
     raise exception 'unsupported adaptation event' using errcode = '22023';
   end if;
 
@@ -166,6 +168,9 @@ begin
   if not found then
     return jsonb_build_object('status','stale');
   end if;
+  select e.id into v_event_id from public.peki_adaptation_events e
+   where e.user_id = p_user_id and e.idempotency_key = p_idempotency_key;
+  if found then return jsonb_build_object('status','duplicate','eventId',v_event_id); end if;
   if v_current is distinct from p_expected_state or v_updated_at is distinct from p_expected_updated_at then
     return jsonb_build_object('status','stale');
   end if;
@@ -244,7 +249,11 @@ begin
      or (p_event->'after'->>'date') is distinct from v_new_workout->>'date'
      or (p_event->'after'->>'distanceKm')::numeric is distinct from (v_new_workout->>'distanceKm')::numeric
      or p_event->'after'->>'effort' is distinct from v_new_workout->>'effort'
-     or (p_event->'after'->>'durationMinutes') is distinct from v_new_workout->>'durationMinutes' then
+     or (p_event->'after'->>'durationMinutes') is distinct from v_new_workout->>'durationMinutes'
+     or (p_event->'before'->>'runWalkIntervals') is distinct from v_old_workout->>'runWalkIntervals'
+     or (p_event->'after'->>'runWalkIntervals') is distinct from v_new_workout->>'runWalkIntervals'
+     or (v_action <> 'refresh_pace' and (v_old_workout->'paceSecondsPerKm') is distinct from (v_new_workout->'paceSecondsPerKm'))
+     or (v_action <> 'rest_for_pain' and (v_old_workout->>'runWalkIntervals') is distinct from (v_new_workout->>'runWalkIntervals')) then
     raise exception 'event snapshots do not match the stored workout change' using errcode = '22023';
   end if;
   v_before_km := coalesce((v_old_workout->>'distanceKm')::numeric,0);
@@ -254,6 +263,10 @@ begin
   v_delta_km := v_after_km - v_before_km;
   if v_after_km < 0 or v_after_km > 100 or v_after_minutes < 0 or v_after_minutes > 600 then
     raise exception 'workout load is outside supported bounds' using errcode = '22023';
+  end if;
+  if v_action in ('hold_for_pain','rest_for_pain','reduce_effort','account_for_sport','progress_long_run','refresh_pace')
+     and v_new_workout->>'date' is distinct from v_old_workout->>'date' then
+    return jsonb_build_object('status','ineligible');
   end if;
   if v_action = 'progress_long_run' then
     if v_old_workout->>'kind' is distinct from 'long'
