@@ -160,16 +160,19 @@ export function analyzePekiTraining(
   const validOtherSportSessions = activities.filter((activity) => {
     const type = String(activity.type).toLowerCase();
     const day = localDay(activity.date);
-    return type !== "running" && day !== null && day >= windowStart && day <= generatedDay &&
+    return type !== "running" && day !== null && day >= windowStart && day <= windowEnd &&
       !activity.demo && activity.validationStatus !== "rejected" && activity.validationStatus !== "demo";
   }).length;
-  const sourceRuns = activities.filter((activity) => String(activity.type).toLowerCase() === "running");
+  const sourceRuns = activities.filter((activity) => {
+    const day = localDay(activity.date);
+    return String(activity.type).toLowerCase() === "running" && day !== null && day >= windowStart && day <= windowEnd;
+  });
   for (const activity of sourceRuns) {
     if (!activity.id || seen.has(activity.id)) { duplicateInputCount++; continue; }
     seen.add(activity.id);
     const day = localDay(activity.date);
     if (!day) { unusableRunCount++; continue; }
-    const classification = classifyRun(activity, day, generatedDay);
+    const classification = classifyRun(activity, day, windowEnd);
     if (classification.quality === "unusable") { unusableRunCount++; continue; }
     if (classification.quality === "context_only") { contextOnlyRunCount++; continue; }
     const distanceKm = activity.distance!;
