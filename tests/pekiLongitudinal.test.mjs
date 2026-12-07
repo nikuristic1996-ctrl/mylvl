@@ -135,10 +135,6 @@ test("PEKI 24-week deterministic scenario matrix preserves conservative and data
         assert.ok(adaptation.proposals.every((proposal) => proposal.action !== "progress_long_run"),
           scenario.id + ": positive progression must not outrank repeated pain");
       }
-      if (scenario.partialImport && analysis.duplicateInputCount > 0) {
-        assert.ok(analysis.unusableRunCount + analysis.contextOnlyRunCount > 0,
-          "invalid/partial imports must not silently become trusted evidence");
-      }
       checkpoints++;
     }
     assert.equal(checkpoints, 24, scenario.id);
@@ -150,6 +146,22 @@ test("PEKI 24-week deterministic scenario matrix preserves conservative and data
     summary.push({ scenario: scenario.id, weeklyCheckpoints: checkpoints, runs: activities.length });
   }
   assert.equal(summary.reduce((sum, row) => sum + row.weeklyCheckpoints, 0), 288);
+});
+
+test("partial, invalid, and duplicate imported runs retain explicit data-quality classifications", () => {
+  const analysis = analyzePekiTraining([
+    makeActivity("trusted-run", "2027-01-20", 8, 48),
+    makeActivity("partial-run", "2027-01-21", 8, 48, {
+      source: "provider", validationStatus: "provider_verified", providerDetails: { dataQuality: "partial" },
+    }),
+    makeActivity("invalid-run", "2027-01-22", 8, 0),
+    makeActivity("trusted-run", "2027-01-23", 8, 48),
+  ], null, "2027-02-01T12:00:00.000Z");
+
+  assert.equal(analysis.trustedRunCount, 1);
+  assert.equal(analysis.contextOnlyRunCount, 1);
+  assert.equal(analysis.unusableRunCount, 1);
+  assert.equal(analysis.duplicateInputCount, 1);
 });
 
 function weekStart(plan, weekNumber) { return plan.weeks.find((week) => week.number === weekNumber).startsOn; }
