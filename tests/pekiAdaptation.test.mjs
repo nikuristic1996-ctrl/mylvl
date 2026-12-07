@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { previewPekiAdaptations } from "../src/pekiAdaptation.ts";
+import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
 
 const today = "2026-12-07";
 function activity(id, date, distance = 8, duration = 42) {
@@ -211,6 +212,8 @@ test("reprocessing identical inputs returns the same idempotency key and a revie
   }), pace(), p, "2026-12-07T12:00:00Z");
   assert.equal(first.proposals[0].idempotencyKey, again.proposals[0].idempotencyKey);
   assert.equal(first.proposals[0].historyDraft.id, first.proposals[0].idempotencyKey);
+  assert.equal(first.proposals[0].basePlanVersion, p.createdAt);
+  assert.equal(first.proposals[0].targetStatusAtPreview, "planned");
   p.adjustments.push(first.proposals[0].historyDraft);
   const alreadyApplied = previewPekiAdaptations([], analysis({
     calculatedPaceTrend: { direction: "down", changePercent: -4, quality: "trusted" },
@@ -231,5 +234,25 @@ test("completed workouts are never selected and preview does not mutate any inpu
   assert.ok(result.proposals.every((item) => item.targetWorkoutId !== "done-quality"));
   assert.deepEqual(p, beforePlan);
   assert.deepEqual(data, beforeData);
+  assert.equal(result.canApply, false);
+});
+
+
+test("existing analysis can drive the preview without any wearable metrics", () => {
+  const activities = [];
+  const start = new Date("2026-10-12T00:00:00.000Z");
+  for (let week = 0; week < 8; week++) {
+    for (const weekday of [1, 3, 5]) {
+      const date = new Date(start.getTime() + (week * 7 + weekday) * 86_400_000);
+      activities.push(activity(`manual-${week}-${weekday}`, date.toISOString().replace("00:00:00.000Z", "12:00:00.000Z"), 8 + (weekday === 5 ? 2 : 0), 42 + (weekday === 5 ? 10 : 0)));
+    }
+  }
+  const actualAnalysis = analyzePekiTraining(activities, plan(), "2026-12-07T12:00:00.000Z");
+  assert.equal(actualAnalysis.trustedRunCount, 24);
+  assert.equal(actualAnalysis.contextOnlyRunCount, 0);
+  assert.equal(actualAnalysis.dataQuality.weeklyLoad, "trusted");
+  assert.ok(activities.every((run) => run.providerDetails === undefined));
+  const result = previewPekiAdaptations(activities, actualAnalysis, pace("effort_fallback"), plan(), "2026-12-07T12:00:00.000Z");
+  assert.equal(result.status, "no_change");
   assert.equal(result.canApply, false);
 });
