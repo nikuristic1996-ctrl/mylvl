@@ -120,7 +120,7 @@ export function PekiPage({ session, activities }: Props) {
       throw writeError;
     } finally { setSaving(false); }
   }
-  function toggle(field: "trainingDays" | "footballDays", day: number, on: boolean) {
+  function toggle(field: "trainingDays" | "footballDays" | "otherSportDays", day: number, on: boolean) {
     const values = form[field];
     setForm({ ...form, [field]: on ? [...values, day] : values.filter((value) => value !== day) });
   }
