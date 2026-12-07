@@ -70,6 +70,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
       <summary>{t("Method, uncertainty and linked evidence")}</summary>
       <p>{tFormat("Weekly load data quality: {quality}", { quality: quality(analysis.dataQuality.weeklyLoad) })}</p>
       <p>{t("Computed summaries use only valid, non-duplicate run records with confirmed provenance for trend calculations. Context-only and unusable entries are not used as reliable measurements.")}</p>
+      <p>{t("Weekly distance totals are calculated sums. Pace trends are calculated from saved duration and distance; heart-rate summaries use only complete Garmin measurements.")}</p>
       <ul>
         <li>{tFormat("Weekly volume trend data quality: {quality}", { quality: quality(analysis.weeklyVolumeTrend.quality) })}</li>
         <li>{tFormat("Comparable pace trend data quality: {quality}", { quality: quality(analysis.calculatedPaceTrend.quality) })}</li>
