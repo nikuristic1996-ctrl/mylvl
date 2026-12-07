@@ -35,7 +35,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan }: Props) {
   const locale = appLocale === "de-CH" ? "de" : "en";
   const paces = useMemo(
     () => recommendPekiPaces(plan?.profile, activities, plan, analysis.generatedAt),
-    [activities, analysis.generatedAt, plan, profile],
+    [activities, analysis.generatedAt, plan],
   );
   const preview = useMemo(
     () => previewPekiAdaptations(activities, analysis, paces, plan, analysis.generatedAt),
