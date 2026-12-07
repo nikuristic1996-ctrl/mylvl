@@ -48,6 +48,7 @@ export type PekiTrainingAnalysis = {
   planCheckIn: { completed: number; missed: number; stillPlanned: number } | null;
   feedback: { sampleCount: number; medianRpe: number | null; painReports: number; veryTiredReports: number };
   scheduledAdditionalSportDaysPerWeek: number | null;
+  additionalSportSessionCount: number;
   goal: { distanceKm: number; daysRemaining: number; goalTimeMinutes?: number } | null;
   dataQuality: {
     weeklyLoad: "trusted" | "context_only" | "unusable";
@@ -156,6 +157,12 @@ export function analyzePekiTraining(
   const seen = new Set<string>();
   let contextOnlyRunCount = 0, unusableRunCount = 0, duplicateInputCount = 0;
   const runs: PekiAnalysisRun[] = [];
+  const validOtherSportSessions = activities.filter((activity) => {
+    const type = String(activity.type).toLowerCase();
+    const day = localDay(activity.date);
+    return type !== "running" && day !== null && day >= windowStart && day <= generatedDay &&
+      !activity.demo && activity.validationStatus !== "rejected" && activity.validationStatus !== "demo";
+  }).length;
   const sourceRuns = activities.filter((activity) => String(activity.type).toLowerCase() === "running");
   for (const activity of sourceRuns) {
     if (!activity.id || seen.has(activity.id)) { duplicateInputCount++; continue; }
@@ -234,11 +241,13 @@ export function analyzePekiTraining(
     ...(goal ? [evidenceFor("race preparation prediction limits", "race-preparation-cautious")] : []),
   ].filter((item): item is PekiAnalysisEvidence => item !== null);
   const weeklyQualityLabel: AnalysisQuality = weeklyQuality.recommendationUse;
+  const trendQuality = (direction: TrendDirection, hasObservations: boolean): AnalysisQuality =>
+    direction !== "insufficient" ? "trusted" : hasObservations ? "context_only" : "unusable";
   return {
     generatedAt, windowStart, windowEnd, trustedRunCount, contextOnlyRunCount, unusableRunCount, duplicateInputCount, weeks,
-    weeklyVolumeTrend: { ...weeklyVolume, quality: weeklyQualityLabel },
-    observedPaceTrend: { ...paceResult, quality: previousPaceRuns.length + recentPaceRuns.length ? "trusted" : "unusable" },
-    longRunTrend: { ...longestRunTrend, quality: trustedRunCount ? "trusted" : "unusable" },
+    weeklyVolumeTrend: { ...weeklyVolume, quality: trendQuality(weeklyVolume.direction, trustedRunCount > 0) },
+    observedPaceTrend: { ...paceResult, quality: trendQuality(paceResult.direction, previousPaceRuns.length + recentPaceRuns.length > 0) },
+    longRunTrend: { ...longestRunTrend, quality: trendQuality(longestRunTrend.direction, trustedRunCount > 0) },
     observedRunsPerActiveWeek: recentFourWeeks.length ? rounded(recentFourWeeks.length / 4, 1) : null,
     longestRecordedRun: latestLongest ? { distanceKm: rounded(latestLongest.distanceKm), date: latestLongest.date } : null,
     medianRecordedAverageHeartRateBpm: median(hrValues),
@@ -255,6 +264,7 @@ export function analyzePekiTraining(
       veryTiredReports: feedbackEntries.filter((entry) => entry.recovery === "very_tired").length,
     },
     scheduledAdditionalSportDaysPerWeek: plannedAdditionalSportDays,
+    additionalSportSessionCount: validOtherSportSessions,
     goal,
     dataQuality: { weeklyLoad: weeklyQualityLabel, weeklyLoadWarnings: weeklyQuality.warnings, latestRunDate },
     evidence: evidenceCandidates,
@@ -262,6 +272,7 @@ export function analyzePekiTraining(
       "Only activities already present in the supplied MYLVL activity history are analyzed; absent imports are not inferred.",
       "Pace observations compare median recorded pace in similar-distance runs; terrain, weather, route, and effort are not controlled.",
       "Weekly history uses eight completed Europe/Zurich calendar weeks; empty weeks mean no run is present in this data view, not proof of rest.",
+      "Other sport sessions are counted as sessions only; their duration and intensity are not converted into running load.",
       "This report is descriptive only. It does not diagnose fatigue or injury, predict VO2max or race performance, prescribe individual pace, or change a saved plan.",
     ],
   };
