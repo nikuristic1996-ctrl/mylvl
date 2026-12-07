@@ -69,7 +69,7 @@ const mondayStart = (date: Date) => dateAfter(date, -((date.getUTCDay() + 6) % 7
 
 /** Transparent, versioned planning heuristic. It deliberately uses reported load, consistency, availability, other sport and recovery. */
 export function estimatePeakWeeklyKm(input: PlanInput, activeRunDays?: number) {
-  const baseline = input.currentWeeklyKm > 0 ? input.currentWeeklyKm : Math.max(6, input.recentLongestKm || 6);
+  const baseline = input.currentWeeklyKm > 0 ? input.currentWeeklyKm : input.recentLongestKm > 0 ? input.recentLongestKm : 0;
   const today = input.today ?? isoDay(new Date());
   const daysToEvent = Math.max(0, Math.floor((utcDate(input.eventDate).getTime() - utcDate(today).getTime()) / DAY_MS));
   const planWeeks = Math.floor(daysToEvent / 7) + 1;
@@ -178,8 +178,12 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   if (!input.eventName.trim() || input.eventName.length > 100) throw new Error("Enter an event name (up to 100 characters).");
   const experience = normalizeExperience(input.experience);
   const observed = input.observedTraining?.quality === "trusted" && input.observedTraining.runCount >= 4 && input.observedTraining.distinctWeeks >= 3 &&
-    Number.isFinite(input.observedTraining.weeklyKm) && input.observedTraining.weeklyKm > 0 && input.observedTraining.longestKm > 0 &&
-    Number.isFinite(Date.parse(input.observedTraining.asOf)) && (todayDate.getTime() - Date.parse(input.observedTraining.asOf)) / DAY_MS <= 28
+    Number.isFinite(input.observedTraining.weeklyKm) && input.observedTraining.weeklyKm > 0 && input.observedTraining.weeklyKm <= 200 &&
+    Number.isFinite(input.observedTraining.longestKm) && input.observedTraining.longestKm > 0 && input.observedTraining.longestKm <= 100 &&
+    Number.isInteger(input.observedTraining.runCount) && input.observedTraining.runCount >= 4 && input.observedTraining.runCount <= 1000 &&
+    Number.isInteger(input.observedTraining.distinctWeeks) && input.observedTraining.distinctWeeks >= 3 && input.observedTraining.distinctWeeks <= 42 &&
+    Number.isFinite(Date.parse(input.observedTraining.asOf)) && Date.parse(input.observedTraining.asOf) <= todayDate.getTime() &&
+    (todayDate.getTime() - Date.parse(input.observedTraining.asOf)) / DAY_MS <= 28
     ? input.observedTraining : undefined;
   const effectiveWeeklyKm = observed?.weeklyKm ?? input.currentWeeklyKm;
   const effectiveLongestKm = observed?.longestKm ?? input.recentLongestKm;
