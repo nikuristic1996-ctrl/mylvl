@@ -817,7 +817,7 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
     for(const mode of modes){
       await worker.setParameters({tessedit_pageseg_mode:mode});
       results.push(await worker.recognize(canvas));
-      if(mode===6||mode===11)results.push(await worker.recognize(binary));
+      if(mode===6)results.push(await worker.recognize(binary));
     }
     return results;
   }finally{canvas.width=canvas.height=binary.width=binary.height=0;}
@@ -829,13 +829,14 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
     ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}]
     : app==="Apple Fitness / Health"
       ? [
+          ...(!report.draft.distance ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}] : []),
           ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:trainingszeit|exercise|time)$/i}] : []),
           ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|herzfrequenz|heart|rate|puls)$/i}] : []),
           ...(!report.draft.activeCalories||!report.draft.totalCalories ? [
-            {key:"calories",pattern:/^(?:aktivitäts?kilokalorien|aktivitäts?kalorien|active|activity|calories|kalorien|kcal)$/i},
+            {key:"calories",pattern:/^(?:aktivitats?(?:kilokalorien|kalorien)|active|activity|calories|kalorien|kcal)$/i},
             {key:"calories",pattern:/^(?:gesamtkilokalorien|gesamtkalorien|total|calories|kalorien|kcal)$/i},
           ] : []),
-          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:höhenmeter|elevation|ascent)$/i}] : []),
+          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:hohenmeter|elevation|ascent)$/i}] : []),
           ...(!report.draft.powerWatts ? [{key:"power",pattern:/^(?:leistung|power)$/i}] : []),
           ...(!report.draft.exertionLabel ? [{key:"exertion",pattern:/^(?:anstrengung|effort)$/i}] : []),
         ]
@@ -859,7 +860,7 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
       x0:anchor.bbox.x0-h*10,y0:anchor.bbox.y0-h*14,
       x1:anchor.bbox.x1+h*24,y1:anchor.bbox.y1+h*9,
     },[6,11,13]));
-    if(regions.length>=5)break;
+    if(regions.length>=8)break;
   }
   if(app==="Apple Fitness / Health"){
     const anchor=findWordAnchor(words,/^(?:trainingsdetails|workout|workout details)$/i);
