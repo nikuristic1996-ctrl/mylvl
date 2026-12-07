@@ -132,3 +132,15 @@ test("date parsing is strict and no pace is emitted for malformed or missing dat
     assert.ok(result.zones.every((zone) => zone.pace === null));
   }
 });
+
+test("recommendations are read-only and never mutate plans, activities or EXP", () => {
+  const rows = recentRuns();
+  const plan = { weeks: [{ workouts: [{ id: "w1", status: "planned", feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: "2026-12-01T10:00:00Z" } }] }] };
+  const beforeActivities = JSON.stringify(rows);
+  const beforePlan = JSON.stringify(plan);
+  const result = recommendPekiPaces(profile(), rows, plan, AS_OF);
+  assert.equal(result.status, "estimated");
+  assert.equal(JSON.stringify(rows), beforeActivities);
+  assert.equal(JSON.stringify(plan), beforePlan);
+  assert.ok(rows.every((item) => item.xp === 0));
+});
