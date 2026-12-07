@@ -42,14 +42,14 @@ test("beginners with too little recent data receive effort guidance, not pace nu
   const result = recommendPekiPaces(profile({ experience: "beginner" }), recentRuns().slice(0, 1), null, AS_OF);
   assert.equal(result.reason, "insufficient_recent_history");
   assert.ok(result.zones.every((zone) => zone.pace === null));
-  assert.ok(result.zones.some((zone) => zone.effortKey.includes("Conversational")));
+  assert.ok(result.zones.some((zone) => zone.effortKey === "Pace effort easy"));
 });
 
 test("valid Garmin history uses only complete provider-confirmed activities", () => {
   const rows = recentRuns("provider");
   const result = recommendPekiPaces(profile(), rows, null, AS_OF);
   assert.equal(result.status, "estimated");
-  const partialRows = rows.map((item) => ({ ...item, providerDetails: { ...item.providerDetails, dataQuality: "partial" } }));
+  const partialRows = rows.map((item) => ({ ...item, source: "provider", validationStatus: "provider_verified", providerDetails: { ...item.providerDetails, dataQuality: "partial" } }));
   assert.equal(recommendPekiPaces(profile(), partialRows, null, AS_OF).reason, "insufficient_recent_history");
 });
 
@@ -102,14 +102,33 @@ test("missing optional sleep, HRV and VO2max data is not treated as a negative s
 test("implausible distance and duration combinations never produce pace numbers", () => {
   const invalidTime = recommendPekiPaces(profile({ performanceTimeMinutes: 300 }), recentRuns(), null, AS_OF);
   const invalidDistance = recommendPekiPaces(profile({ performanceDistanceKm: 0.2 }), recentRuns(), null, AS_OF);
+  const zeroDistance = recommendPekiPaces(profile({ performanceDistanceKm: 0 }), recentRuns(), null, AS_OF);
   assert.equal(invalidTime.reason, "invalid_performance");
   assert.equal(invalidDistance.reason, "invalid_performance");
+  assert.equal(zeroDistance.reason, "invalid_performance");
   assert.ok(invalidTime.zones.every((zone) => zone.pace === null));
   assert.ok(invalidDistance.zones.every((zone) => zone.pace === null));
+  assert.ok(zeroDistance.zones.every((zone) => zone.pace === null));
 });
 
 test("a future performance date and unconfirmed activities are rejected", () => {
   assert.equal(recommendPekiPaces(profile({ performanceDate: "2026-12-20" }), recentRuns(), null, AS_OF).reason, "invalid_performance");
   const unconfirmed = recentRuns().map((item) => ({ ...item, validationStatus: "unverified" }));
   assert.equal(recommendPekiPaces(profile(), unconfirmed, null, AS_OF).reason, "insufficient_recent_history");
+});
+
+test("fresh same-distance goal can be shown only as a reference, not as current ability", () => {
+  const result = recommendPekiPaces(profile({ goalTimeMinutes: 27 }), recentRuns(), null, AS_OF);
+  const race = result.zones.find((zone) => zone.id === "race");
+  assert.deepEqual(race?.pace, { minSecondsPerKm: 324, maxSecondsPerKm: 324 });
+  assert.equal(race?.quality, "context_only");
+  assert.equal(race?.basisKey, "Pace basis race goal reference");
+});
+
+test("date parsing is strict and no pace is emitted for malformed or missing dates", () => {
+  for (const performanceDate of ["2026-2-01", "2026-02-30", "2026/12/01", ""]) {
+    const result = recommendPekiPaces(profile({ performanceDate }), recentRuns(), null, AS_OF);
+    assert.notEqual(result.reason, "ready");
+    assert.ok(result.zones.every((zone) => zone.pace === null));
+  }
 });
