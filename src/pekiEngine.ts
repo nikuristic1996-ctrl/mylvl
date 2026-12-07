@@ -292,7 +292,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
         Math.min(effectiveLongestKm || targetKm * longShare, targetKm * 0.52))));
       let longKm = coldStart ? 0 : plannedLongTarget;
       if (longKm > 0) {
-        const mayProgressLongRun = phase !== "taper" && phase !== "race" && !recoveryWeek;
+        const mayProgressLongRun = phase !== "taper" && !recoveryWeek;
         if (previousPlannedLongKm !== undefined) {
           const progressionCeiling = mayProgressLongRun ? previousPlannedLongKm * 1.1 : previousPlannedLongKm;
           longKm = round1(Math.min(longKm, progressionCeiling));
