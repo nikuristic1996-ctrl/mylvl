@@ -270,6 +270,12 @@ begin
      and v_new_workout->>'date' is distinct from v_old_workout->>'date' then
     return jsonb_build_object('status','ineligible');
   end if;
+  if v_action in ('hold_for_pain','reduce_effort') and v_new_workout->>'effort' not ilike '%easy%' and v_new_workout->>'effort' not ilike '%rest%' then
+    return jsonb_build_object('status','ineligible');
+  end if;
+  if v_action = 'progress_long_run' and v_new_workout->>'effort' is distinct from v_old_workout->>'effort' then
+    return jsonb_build_object('status','ineligible');
+  end if;
   if v_action = 'progress_long_run' then
     if v_old_workout->>'kind' is distinct from 'long'
        or v_old_week->>'phase' not in ('base','build')
@@ -287,15 +293,18 @@ begin
       return jsonb_build_object('status','ineligible');
     end if;
   elsif v_action = 'rest_for_pain' then
-    if v_after_km <> 0 or v_after_minutes <> 0 then
+    if v_after_km <> 0 or v_after_minutes <> 0 or v_new_workout->>'effort' not ilike '%rest%' then
       return jsonb_build_object('status','ineligible');
     end if;
   elsif v_action = 'account_for_sport' then
-    if v_delta_km <> 0 or v_after_minutes <> v_before_minutes or v_new_workout->>'date' is distinct from v_old_workout->>'date' then
+    if v_delta_km <> 0 or v_after_minutes <> v_before_minutes or v_new_workout->>'date' is distinct from v_old_workout->>'date'
+       or v_new_workout->>'effort' not ilike '%easy%' then
       return jsonb_build_object('status','ineligible');
     end if;
   elsif v_action = 'redistribute_remaining' then
-    if v_delta_km <> 0 or v_after_minutes <> v_before_minutes
+    if v_old_workout->>'kind' is distinct from 'easy'
+       or v_new_workout->>'effort' is distinct from v_old_workout->>'effort'
+       or v_delta_km <> 0 or v_after_minutes <> v_before_minutes
        or date_trunc('week', nullif(v_new_workout->>'date','')::date) is distinct from date_trunc('week', nullif(v_old_workout->>'date','')::date) then
       return jsonb_build_object('status','ineligible');
     end if;
@@ -310,7 +319,9 @@ begin
       return jsonb_build_object('status','ineligible');
     end if;
   elsif v_action = 'refresh_pace' then
-    if v_delta_km <> 0 or v_after_minutes <> v_before_minutes
+    if v_old_workout->>'kind' is distinct from 'quality'
+       or v_new_workout->>'effort' is distinct from v_old_workout->>'effort'
+       or v_delta_km <> 0 or v_after_minutes <> v_before_minutes
        or v_new_workout->>'date' is distinct from v_old_workout->>'date'
        or jsonb_typeof(v_new_workout->'paceSecondsPerKm') is distinct from 'object'
        or (v_new_workout->'paceSecondsPerKm'->>'min')::numeric < 120
