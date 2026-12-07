@@ -756,6 +756,27 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
     }
     flush();
   }
+
+  // Tesseract sometimes separates a metric's number and unit into distinct
+  // word-box cells. Build only short same-row combinations so the field label
+  // can still bind "13.2" to "km" or "6:10" to "/km" without crossing columns.
+  const spatialCells=[...cells];
+  const sortedCells=[...cells].sort((a,b)=>a.centerY-b.centerY||a.x0-b.x0);
+  for(let i=0;i<sortedCells.length;i++){
+    const left=sortedCells[i];
+    for(let j=i+1;j<sortedCells.length;j++){
+      const right=sortedCells[j];
+      if(Math.abs(right.centerY-left.centerY)>tolerance*1.5) {
+        if(right.centerY>left.centerY+tolerance*1.5) break;
+        continue;
+      }
+      const gap=right.x0-left.x1;
+      if(gap<0||gap>Math.max(typicalHeight*4,18))continue;
+      const x0=left.x0,x1=right.x1,y0=Math.min(left.y0,right.y0),y1=Math.max(left.y1,right.y1);
+      spatialCells.push({text:left.text+" "+right.text,x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
+    }
+  }
+
   const pairs:{y:number;x:number;text:string}[]=[];
   for(const labelCell of cells){
     const field=spatialMetricKeys.find((key)=>labels[key].test(labelCell.text));
@@ -763,7 +784,8 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
     const valuePattern=metricValuePatterns[field];
     if(!valuePattern)continue;
     const labelHeight=Math.max(1,labelCell.y1-labelCell.y0);
-    const choices=cells.filter((cell)=>valuePattern.test(cell.text)
+    const choices=spatialCells.filter((cell)=>valuePattern.test(cell.text)
+      && (cell.x0!==labelCell.x0||cell.y0!==labelCell.y0||cell.x1!==labelCell.x1||cell.y1!==labelCell.y1)
       && Math.abs(cell.centerY-labelCell.centerY)<=Math.max(labelHeight*4,typicalHeight*5)
       && Math.abs(cell.centerX-labelCell.centerX)<=Math.max(labelHeight*2.5,(cell.x1-cell.x0+labelCell.x1-labelCell.x0)/2+labelHeight));
     choices.sort((a,b)=>{
@@ -776,7 +798,7 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
       const score=(cell:MetricCell)=>Math.abs(cell.centerY-labelCell.centerY)/labelHeight*0.8+Math.abs(cell.centerX-labelCell.centerX)/labelHeight;
       if(Math.abs(score(choices[1])-score(chosen))<0.22)continue;
     }
-    pairs.push({y:(chosen.centerY+labelCell.centerY)/2,x:labelCell.x0,text:labelCell===chosen?labelCell.text:labelCell.text+" "+chosen.text});
+    pairs.push({y:(chosen.centerY+labelCell.centerY)/2,x:labelCell.x0,text:labelCell.text+" "+chosen.text});
   }
   const unique=new Map(pairs.map((pair)=>[pair.text.toLocaleLowerCase(),pair]));
   return [...unique.values()].sort((a,b)=>a.y-b.y||a.x-b.x).map((pair)=>pair.text).join("\n");
