@@ -299,7 +299,26 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const durationCandidates = afterLabelCandidates(lines, labels.duration, durationPattern, (match, source) => durationMinutes(match[1], source),
     (line) => /\b(?:trainingszeit|exercise\s+time|workout\s+time|elapsed\s+time|verstrichene\s+zeit|total\s+time|gesamtzeit|duration|dauer)\b/i.test(line) ? 0
       : /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(line) ? 1 : 2,
-    /\b(?:start(?:ed)?(?:\s*time)?|startzeit|record|rekord|personal\s+(?:best|record)\s+(?:time|zeit)|bisher\s+schnellste\s+zeit|best\s+(?:time|zeit)|fastest\s+(?:time|zeit))\b/i);  const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
+    /\b(?:start(?:ed)?(?:\s*time)?|startzeit|record|rekord|personal\s+(?:best|record)\s+(?:time|zeit)|bisher\s+schnellste\s+zeit|best\s+(?:time|zeit)|fastest\s+(?:time|zeit))\b/i);  // Garmin can put several metric values on one OCR row and move the labels
+  // to the following rows. Bind a preceding duration only to its immediate
+  // duration label, excluding PB context and pace-shaped rows.
+  for (let index = 1; index < lines.length; index += 1) {
+    const labelLine = lines[index];
+    if (!labels.duration.test(labelLine)) continue;
+    const precedingLine = lines[index - 1];
+    const priorContext = lines.slice(Math.max(0, index - 3), index).join(" ");
+    if (/\\b(?:record|rekord|personal\\s+(?:best|record)\\s+(?:time|zeit)|bisher\\s+schnellste\\s+zeit|best\\s+(?:time|zeit)|fastest\\s+(?:time|zeit))\\b/i.test(priorContext)) continue;
+    const valueMatch = precedingLine.match(durationPattern);
+    if (!valueMatch || /\\/\\s*(?:km|mi)\\b/i.test(precedingLine)) continue;
+    const suffix = precedingLine.slice(valueMatch[0].length);
+    if (!/^(?:\\s+(?:\\d+(?:[.,]\\d+)?|kcal|bpm|w(?:atts?)?|spm|steps?\\s*\\/\\s*min|km|mi|m|ft|feet))*\\s*$/i.test(suffix)) continue;
+    const value = durationMinutes(valueMatch[1], labelLine);
+    if (value === undefined) continue;
+    const rank = /\\b(?:trainingszeit|exercise\\s+time|workout\\s+time|elapsed\\s+time|verstrichene\\s+zeit|total\\s+time|gesamtzeit|duration|dauer)\\b/i.test(labelLine) ? 0
+      : /\\b(?:moving\\s+time|bewegungszeit|active\\s+time)\\b/i.test(labelLine) ? 1 : 2;
+    durationCandidates.push({ value, source: precedingLine + " → " + labelLine, rank });
+  }
+  const durationPick = chooseCandidate(durationCandidates), duration = durationPick.value || "";
   const durationSource = durationPick.source || "";
   const exactClock = durationSource.match(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/);
   const twoPartClock = durationSource.match(/\b(\d{1,3}):([0-5]\d)\b/);
