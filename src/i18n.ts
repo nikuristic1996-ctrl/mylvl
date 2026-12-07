@@ -1574,6 +1574,8 @@ const extraPekiAnalysisDeCH = {
   "Training zone tempo": "Tempolauf",
   "Training zone intervals": "Intervalle",
   "Training zone race": "Wettkampf",
+  "Pace basis long estimate": "Geschätzter Easy-/Long-Run-Modellbereich; Distanz und Erholung bleiben wichtiger als Pace.",
+  "A date is required before this result can produce estimated training paces.": "Für geschätzte Trainingspaces braucht diese Leistung ein Datum.",
 } as const;
 
 const extraPekiAnalysisEn = {
@@ -1705,6 +1707,8 @@ const extraPekiAnalysisEn = {
   "Training zone tempo": "Tempo",
   "Training zone intervals": "Intervals",
   "Training zone race": "Race",
+  "Pace basis long estimate": "Estimated easy/long model band; distance and recovery still matter more than pace.",
+  "A date is required before this result can produce estimated training paces.": "A date is required before this result can produce estimated training paces.",
 } as const;
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH } as const;
