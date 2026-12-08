@@ -791,3 +791,49 @@ test("Apple Fitness active and total calories remain distinct when values are on
   assert.equal(parsed.draft.calories, "498");
   assert.equal(parsed.draft.caloriesBasis, "active");
 });
+
+test("recovers one labeled duration token when flat OCR order separates its row from the label", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "1:21:24",
+    "Activity summary",
+    "Total time",
+  ].join("\\n"));
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.durationKind, "total");
+  assert.ok(parsed.draft.uncertain.includes("duration"));
+});
+
+test("does not choose among multiple separated duration tokens", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "1:21:24",
+    "Activity summary",
+    "1:18:00",
+    "Total time",
+  ].join("\\n"));
+  assert.equal(parsed.draft.durationSeconds, undefined);
+});
+
+test("splits phrase-level OCR boxes before geometric label/value matching", () => {
+  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
+  const paired=groupOcrWordsIntoMetricLines([
+    word("Distance Time Average Pace",0,40,320,50),
+    word("13.21 km",5,10,88,20),
+    word("1:21:24",110,10,165,20),
+    word("6:10 /km",235,10,300,20),
+  ]);
+  assert.match(paired,/Distance 13\\.21 km/i);
+  assert.match(paired,/Time 1:21:24/i);
+  assert.match(paired,/Average Pace 6:10 \/km/i);
+});
+
+test("step-rate labels never populate the total steps field", () => {
+  const parsed = parseActivityScreenshotDetailed("Running Average cadence 164 steps/min");
+  assert.equal(parsed.draft.cadence, "164");
+  assert.equal(parsed.draft.cadenceUnit, "steps/min");
+  assert.equal(parsed.draft.steps, "");
+  const rateLabel = parseActivityScreenshotDetailed("Running Step rate 164 spm");
+  assert.equal(rateLabel.draft.cadence, "164");
+  assert.equal(rateLabel.draft.steps, "");
+});
