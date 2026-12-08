@@ -798,7 +798,7 @@ test("recovers one labeled duration token when flat OCR order separates its row 
     "1:21:24",
     "Activity summary",
     "Total time",
-  ].join("\\n"));
+  ].join("\n"));
   assert.equal(parsed.draft.durationSeconds, 4884);
   assert.equal(parsed.draft.durationKind, "total");
   assert.ok(parsed.draft.uncertain.includes("duration"));
@@ -811,7 +811,7 @@ test("does not choose among multiple separated duration tokens", () => {
     "Activity summary",
     "1:18:00",
     "Total time",
-  ].join("\\n"));
+  ].join("\n"));
   assert.equal(parsed.draft.durationSeconds, undefined);
 });
 
