@@ -633,9 +633,11 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
   const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
   const hasActiveCalories = Boolean(activeCalories), hasTotalCalories = Boolean(totalCalories);
-  const caloriesBasis = hasActiveCalories !== hasTotalCalories
+  const bothCalorieLabelsVisible = /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien)\b/i.test(lines.join(" "))
+    && /\b(?:total\s+calories|gesamtkilokalorien|gesamtkalorien)\b/i.test(lines.join(" "));
+  const caloriesBasis = !bothCalorieLabelsVisible && hasActiveCalories !== hasTotalCalories
     ? hasActiveCalories ? "active" as const : "total" as const
-    : !hasActiveCalories && !hasTotalCalories && calories ? "unspecified" as const : undefined;
+    : !bothCalorieLabelsVisible && !hasActiveCalories && !hasTotalCalories && calories ? "unspecified" as const : undefined;
   const elevationPick = chooseCandidate(afterLabelCandidates(lines, labels.elevation, new RegExp("^\\s*" + numberToken + "\\s*(m|meters?|ft|feet)\\b", "i"),
     (match) => {
       const value = parseLocalizedNumber(match[1]), unit = match[2]?.toLowerCase();
