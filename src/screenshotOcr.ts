@@ -650,7 +650,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
       ? String(Math.round(value)) : undefined;
   };
   const stepValuePattern = new RegExp("^\\s*" + numberToken + "(?=\\s|$)", "i");
-  const stepRateContext = /\\b(?:steps?|schritte)\\s*(?:\\/\\s*|per\\s+|pro\\s+)(?:min(?:ute)?s?)\\b|\\b(?:step\\s*rate|schrittfrequenz|cadence|kadenz)\\b/i;
+  const stepRateContext = /\b(?:steps?|schritte)\s*(?:\/\s*|per\s+|pro\s+)(?:min(?:ute)?s?)\b|\b(?:step\s*rate|schrittfrequenz|cadence|kadenz)\b/i;
   const stepCandidates = afterLabelCandidates(lines, labels.steps, stepValuePattern,
     (match) => parseStepCount(match[1]), () => 0, stepRateContext)
     .filter((candidate) => !stepRateContext.test(candidate.source));
