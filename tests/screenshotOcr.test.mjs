@@ -756,3 +756,38 @@ test("explicit kcal token can replace a calorie candidate incorrectly sourced fr
   assert.equal(report.draft.heartRate, "158");
 });
 
+
+
+test("labeled metric fallback stays within adjacent OCR lines instead of borrowing distant values", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "Elevation gain",
+    "Unrelated summary",
+    "79 m",
+  ].join("\n"));
+  assert.equal(parsed.draft.elevation, "");
+});
+
+test("labeled metric fallback recovers a nearby explicit elevation value", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "Elevation gain",
+    "79 m",
+  ].join("\n"));
+  assert.equal(parsed.draft.elevation, "79");
+  assert.ok(parsed.draft.uncertain.includes("elevation"));
+});
+
+test("Apple Fitness active and total calories remain distinct when values are on adjacent rows", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Apple Fitness Running",
+    "Aktivitätskilokalorien",
+    "498 kcal",
+    "Gesamtkilokalorien",
+    "569 kcal",
+  ].join("\n"));
+  assert.equal(parsed.draft.activeCalories, "498");
+  assert.equal(parsed.draft.totalCalories, "569");
+  assert.equal(parsed.draft.calories, "498");
+  assert.equal(parsed.draft.caloriesBasis, "active");
+});
