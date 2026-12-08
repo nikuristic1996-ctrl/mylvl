@@ -578,6 +578,13 @@ test("does not assign heart-rate bpm to calories", () => {
   assert.equal(parsed.draft.heartRate, "158");
   assert.equal(parsed.draft.calories, "964");
 });
+
+test("keeps an explicitly unit-labeled calorie value when bpm occurs elsewhere in the same OCR row", () => {
+  const caloriesFirst = parseActivityScreenshotDetailed("Calories 964 kcal 158 bpm");
+  assert.equal(caloriesFirst.draft.calories, "964");
+  const heartRateFirst = parseActivityScreenshotDetailed("158 bpm Calories 964 kcal");
+  assert.equal(heartRateFirst.draft.calories, "964");
+});
 test("spatial label association may correct a conflicting metric but marks it for user review", () => {
   const primary = parseActivityScreenshotDetailed("Running\nAverage heart rate 158 bpm");
   const spatial = parseActivityScreenshotDetailed("Average heart rate 157 bpm");
