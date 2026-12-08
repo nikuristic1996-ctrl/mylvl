@@ -795,6 +795,12 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
       }
       const gap=right.x0-left.x1;
       if(gap<0||gap>Math.max(typicalHeight*4,18))continue;
+      // Do not merge two neighboring cells when each already forms a complete
+      // metric value (for example "13.21 km" beside "158 bpm"). Pairing is
+      // only useful when at least one side is an incomplete value/unit fragment.
+      const leftComplete=spatialMetricKeys.some((key)=>metricValuePatterns[key]?.test(left.text));
+      const rightComplete=spatialMetricKeys.some((key)=>metricValuePatterns[key]?.test(right.text));
+      if(leftComplete&&rightComplete)continue;
       const x0=left.x0,x1=right.x1,y0=Math.min(left.y0,right.y0),y1=Math.max(left.y1,right.y1);
       valueCells.push({text:left.text+" "+right.text,x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
     }
