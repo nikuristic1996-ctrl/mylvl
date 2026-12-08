@@ -1,7 +1,7 @@
 # MYLVL Master Plan – gemeinsame Source of Truth
 
 **Dokumentstatus:** Entwurf in Draft-PR, noch nicht verbindlich auf main.  
-**Stand der Erhebung:** 6. Dezember 2026  
+**Stand der Erhebung:** 7. Dezember 2026  
 **Geprüfter Produktions-Commit:** f59d5869825bf4d51b058d191f4cf741f4709d8d  
 **Verbindlichkeit:** Tatsächliche Live-Daten, gemergte Implementierung und bestätigte Nutzeranforderungen werden getrennt von Vorschlägen und ungeprüften Annahmen dokumentiert. Dieses Dokument ändert weder Produktlogik noch Produktionsdaten.
 
@@ -191,7 +191,7 @@ Nummerierung dient gemeinsamer Planung und benennt keine früheren Phasen rückw
 | 6.10.8 | Adaptive Trainingspläne | Geplant, nicht implementiert; Änderungen am gespeicherten Plan müssen kontrolliert und bestätigt werden |
 | 6.10.9 | Wettkampfprognosen | Geplant, nicht implementiert; Unsicherheit klar ausweisen, keine Erfolgsversprechen |
 | 6.10.10 | PEKI-Coach-Chat | Durch die korrigierte Produktvision nicht vorgesehen; PEKI arbeitet als Hintergrundanalyse und Coach |
-| 6.10.11 | Wissenschaftliche Validierung | Geplant, nicht implementiert |
+| 6.10.11 | Wissenschaftliche Validierung | In separatem Draft-PR auf PR #47-Basis; CI und Abnahme ausstehend |
 | 6.11 | App-weites UI/UX-Redesign | Geplant, nicht implementiert |
 | 7 | Avatar- und RPG-Ausbau | Geplant, nicht begonnen |
 
@@ -310,3 +310,74 @@ PR #39 hat die App-weite de-CH/en-Infrastruktur eingeführt. Das Evidence-Panel 
 ## App-wide i18n final QA (PR #39)
 
 PR #39 established the app-wide de-CH/en implementation. PR #37 integrates the localized scientific PEKI Evidence panel; its authenticated physical-device acceptance remains a post-deployment check.
+
+
+## Phase 6.10.8 – Individuelle Trainingspaces (Draft, nicht produktiv)
+
+Die geplante Pace-Empfehlung ist eine getrennte, deterministische und rein lesende Funktion. Sie verändert weder generierte noch gespeicherte Trainingspläne. Bei belastbarem Input verwendet sie eine datierte selbst gemeldete Wettkampf-/Testleistung (1,5–21,1 km, plausible Zeit, höchstens 60 Tage alt) und verlangt zusätzlich mindestens vier bestätigte aktuelle Läufe über mindestens drei Kalenderwochen in den letzten sechs Wochen, darunter einen Lauf in den letzten 21 Tagen. Widersprüchlicher Profilumfang, jüngste Schmerz-/starke Ermüdungsrückmeldungen oder unzureichende Daten führen zurück zu Sprechtest/RPE ohne min/km-Zahlen. Der Profilumfang-Konflikt wird vorsichtshalber bei mehr als 60 % Abweichung zwischen Profilwert und bestätigtem Vierwochen-Mittel angenommen. Diese Schwelle ist eine Produktheuristik, kein validierter Sicherheitsgrenzwert. Schmerz oder sehr müde Rückmeldung in den letzten 14 Tagen sowie mindestens zwei RPE-Rückmeldungen mit Median ≥8/10 unterdrücken ebenfalls Zahlen; auch dies ist eine konservative Produktregel. Fehlende HRV-, Schlaf-, Ruhepuls- oder VO₂max-Werte sind neutral.
+
+Die Pace-Schätzung löst die Daniels/Gilbert VDOT-Leistungsformel numerisch nach Geschwindigkeit auf. VDOT ist dabei ein leistungsbasierter Modellwert und ausdrücklich keine gemessene VO₂max. Die Bereiche verwenden zunächst dokumentierte Produktannahmen (Easy/Long etwa 59–74 %, Marathon-Referenz 75–84 %, Tempo 83–88 %, Intervalle 95–100 % des Modellwerts); sie sind keine universell validierten individuellen Trainingszonen. Regeneration erhält kein numerisches Pace-Ziel. Eine Wettkampfpace wird nur als gleich lange Zielreferenz ausgewiesen, wenn das Ziel nicht schneller ist als die vorhandene Leistungsreferenz; ein ambitionierteres Ziel wird nicht als aktuelle Fähigkeit ausgegeben.
+
+Als methodische Grenze ist die kleine VDOT-Evaluation von Scudamore, Barry und Coons (2018; 11 NCAA-Division-I-Läufer und 9 Freizeitläufer) aufgenommen: Die Ergebnisse begründen Vorsicht, nicht eine Garantie individueller Pace-Genauigkeit. Die Quelle ist in PubMed bibliografisch und anhand des Abstracts geprüft; das ist keine Volltextprüfung. Die Quelle ergänzt das Register (24 Quellen, 17 Claims) und ist mit dem Claim zu methodenabhängigen Zonen verknüpft.
+
+Stand dieser Erweiterung: separater Draft-Branch ab main `702519f5fd3d0024358ee79828aa593f9b45e022`; noch keine Produktionsfunktion oder Geräteabnahme. Die spätere adaptive Plan-Engine erhält nur eine klar getrennte Empfehlungsschnittstelle; automatische Planänderungen sind nicht Teil dieser Phase.
+
+
+## Phase 6.10.9 – Adaptive PEKI training preview (Draft)
+
+Phase 6.10.9 adds a deterministic, read-only review that consumes the existing trusted activity analysis, individualized pace model, saved PEKI plan, workout feedback, and recorded additional sport. It presents proposed changes only for future workouts still marked planned. Completed sessions and saved plans are never edited. The UI also explains why the plan remains unchanged or why data quality is insufficient.
+
+Safety priorities are pain feedback first, then repeated high effort/very-tired feedback, recent football context, safe redistribution after a missed session, long-run progression, and estimated pace guidance. A missed session is never caught up: the engine can only move an existing easy session if remaining sessions are crowded and a configured training day safely fits. Additional sport is not converted to running kilometres. A long-run increase requires two linked, trusted and well-tolerated runs in distinct weeks, a base/build phase, and distance from taper/race; its small cap is a product heuristic, not a universal safety rule. Pace guidance reuses the existing benchmark model and remains estimated. Missing HRV, sleep, VO2max and other wearables are neutral; contradictory, incomplete or untrusted data suppresses adjustments.
+
+Each proposal carries a stable versioned preview key and a draft compatible with the existing adjustment history. No application path or database write is enabled. A future automatic apply must revalidate user ownership, current plan version and workout status in a server transaction and persist unique idempotency and audit history atomically. No migration is required for this preview. Any durable apply design needs separate review and approval.
+
+**Development deployment policy:** Vercel automatic deployments are disabled for development branches with free `git.deploymentEnabled` branch matching, while `main` stays enabled. GitHub CI continues. Do not attempt branch previews during the current Vercel quota. After implementation and CI are complete and the quota is released, enable only this feature branch for one final Preview; production remains on `main` and requires the applicable separate release approval. No paid upgrade or manual Vercel setting is currently required by the repository configuration.
+
+
+## Phase 6.10.9 – Cold-start profile and PEKI onboarding (Draft)
+
+A separate follow-up branch based on PR #43 extends the existing profile and three-step PEKI configurator. Height, weight and birth date are optional profile context; they are not used to estimate performance or injury risk. Optional dated self-reported best times/tests at 5 km, 10 km, half marathon and marathon are distinct from ordinary easy pace. Current weekly distance, longest recent run, consistent weeks, training days, football/other sports and limitations can be skipped when unknown.
+
+With no recent trusted activity and no reported running base, a beginner receives two or three conservative time-based run-walk sessions per week; no weekly kilometre load, race fitness or pace zones are fabricated. A dated benchmark and goal time remain distinct: goal time is arithmetic only. Existing confirmed activities can replace self-reported load only after a minimum quality gate (four valid confirmed/provider-verified runs across at least three weeks, recent and plausible). Older saved PEKI JSON remains compatible. This feature does not rewrite an existing plan until the user reviews and confirms a replacement. Profile/plan data reuse existing JSON columns, so no migration or RLS change is expected.
+
+The separate PR remains Draft. CI must be verified on its exact head. Vercel Preview remains intentionally deferred until the Hobby deployment limit is released; PR #42 and PR #43 remain unchanged.
+
+
+## Phase 6.10.9.1 – Automatic adaptive plan application (Draft)
+
+A separate draft PR based on the PR #44 cold-start branch adds a deterministic, server-recomputed adaptation apply path. The existing read-only rules remain the source of decisions. Both the per-plan `automaticAdaptationEnabled` preference (missing/old value means off) and server environment flag `PEKI_AUTO_APPLY_ENABLED === "true"` are required. The server flag is absent/off by default and is not activated by this change.
+
+The authenticated Edge Function validates the Supabase JWT, derives the owner only from the verified user, reads recent MYLVL and Garmin-history rows for that user, runs the existing analysis/pace/preview code on the server, re-reads plan and activity inputs, and sends one current proposal to a narrowly validating RPC. PostgreSQL locks the user plan row, compares exact prior state and updated timestamp, validates one future planned workout and one appended event, and updates atomically. A durable unique per-user idempotency key serializes duplicate and concurrent attempts. Completed/missed workouts, PEKI history, other plan fields, EXP, MYLVL activities and Garmin data are outside the mutation.
+
+Distance plans update the selected workout and that week's planned distance together. Time-based run-walk plans stay distance-free; conservative duration-only progression is capped at five minutes and leaves intervals unchanged. Missing wearables or missing run history do not count against a user; performance-based progression still requires the existing trusted history. Pain feedback remains a priority, and taper/race sessions are ineligible. No medical diagnosis or goal-date change is produced.
+
+The new owner-readable/service-writable audit table stores timestamp, target, before/after snapshots, reason, basis keys, heuristic keys, evidence claims and rule version. Undo is allowed only when the exact post-apply JSONB state is still current and the target remains future/planned; an intervening edit or completion makes undo fail without mutation. Ordinary PEKI writes now use an authenticated compare-and-swap RPC to prevent overwriting an automatic change from another device.
+
+Rechecks occur on PEKI open, observed activity/sport changes, workout feedback/missed status, and every six hours while the PEKI screen remains open. There is no server scheduler; a closed/suspended app performs no background review and resumes only on a later foreground trigger. This is a deterministic heuristic, not medical advice. See `docs/PEKI_ADAPTIVE_AUTO_APPLY.md`.
+
+This branch includes an additive migration and JWT-protected Edge Function, but no production migration, deploy, Vercel Preview, merge, activation or production data changes. The separate draft PR targets the PR #44 branch; PRs #42–#44 remain open and unchanged.
+
+
+## Phase 6.10.10 – Dynamische Wettkampfprognosen (Draft)
+
+PEKI erhält eine deterministische, erklärbare Prognoseanzeige auf Basis datierter, selbst gemeldeter Wettkampfbestzeiten oder ausdrücklich gemeldeter Zeitläufe. Normale Trainingsläufe und Wearable-Werte sind keine Leistungsanker. Zielzeit und modellierte aktuelle Leistungsfähigkeit bleiben getrennt. Die Anzeige nennt Modellspanne, Datenqualität, Quelle und Einschränkungen; sie verspricht keine Wettkampfleistung und verändert weder Trainingspläne noch EXP.
+
+Für 5 km, 10 km und Halbmarathon werden unterstützte Riegel-Äquivalente und die vorhandene Daniels-Gilbert-VDOT-Gleichung verglichen. Eine Marathonprognose aus kürzeren Resultaten benötigt zusätzlich eine konservative Mindestabdeckung an aktuellen Trainingsdaten; die Schwellen dafür sind Produkt-Sicherheitsheuristiken, keine universellen wissenschaftlichen Grenzwerte. Die Trainingswochen fliessen als Medianvolumen in die Marathonmodelle ein, statt eine zukünftige Leistungssteigerung aus normalen Trainingsläufen abzuleiten. Die OCR-Verbesserung bleibt separat im [Issue #46](https://github.com/nikuristic1996-ctrl/mylvl/issues/46) für Phase 6.12 vorgemerkt.
+
+
+## Phase 6.10.11 – Wissenschaftliche Gesamtvalidierung (Draft)
+
+Die Validierung prüft den Bestand aus Wissensregister, Planer, Pace-, Adaptions- und Prognose-Engine gegen Quellenbehauptungen und explizite Grenzen. Das Register enthält am PR-#47-Stand 24 eindeutige Quellen und 17 Claims; Abstract-Prüfung und bibliografische Prüfung sind von vollständiger Volltextprüfung getrennt. Es werden keine neuen Quellen erfunden und keine Claims aus einem Studientyp allein aufgewertet.
+
+Ein 24-Wochen-Test mit 12 synthetischen Nutzerprofilen umfasst 288 Wochen-Checkpoints. Er prüft Cold Start/Run-Walk, unterschiedliche Trainingshäufigkeit, Fussball, verpasste Einheiten, Schmerz, Unterbruch, mangelhafte/importierte Daten, Pace-Fallback, Prognose-Gates und unveränderte Planvorschau. Diese Softwaretests sind keine klinische, prospektive oder Outcome-Validierung.
+
+Die Prüfung fand einen P1-Planungsrandfall: bei hoher gemeldeter Wochenkilometerzahl und sehr kurzem gemeldetem jüngstem Long Run konnte die ursprüngliche Long-Run-Zielanteilsheuristik einen starken ersten Sprung erzeugen. Der Draft ergänzt einen begrenzenden, ausdrücklich produktheuristischen Long-Run-Anstiegscap; weder die 10%-Grenze noch das Modell insgesamt werden als Verletzungsschutz oder Sicherheitsgarantie dargestellt. Eine Regression deckt den Randfall ab. Alle bestehenden Produktionsregeln, gespeicherten Pläne und Daten bleiben unangetastet.
+
+Der separate Draft basiert auf PR #47 und lässt PR #42–#47 unverändert. Es gibt in Phase 6.10.11 keine Migration, Produktionseinwirkung, Garmin-Anfrage, EXP-Ausgabe, Merge oder Deployment. Siehe docs/PEKI_SCIENTIFIC_VALIDATION.md für Regel-/Quellenzuordnung, Simulationsszenarien, Risiken und die Rollout-Reihenfolge der migrationshaltigen Abhängigkeiten.
+
+
+## Phase 6.12.1 – App-spezifische Screenshot-OCR
+
+Die separate Draft-Umsetzung auf Basis von PR #48 erweitert den bestehenden lokalen Tesseract.js-OCR-Pfad für Garmin Connect, Strava, Runna und Apple Fitness/Health. Layoutsignale ergänzen die App-Erkennung; bei unklarer Quelle bleibt eine manuelle Auswahl möglich. Unterschiedliche Zeit-, Dauer-, Pace-, Kalorien-, Kadenz-, Leistung- und Höhenfelder werden mit ihrer sichtbaren Semantik erhalten. Eine erkannte Pace bleibt der Screenshotwert und wird bei deutlicher Abweichung lediglich zur Prüfung markiert. Fehlende Werte werden nicht ergänzt. Bestehende Aktivitäts-Deduplizierung und Award-Regeln bleiben unverändert.
+
+Die synthetischen OCR-Textfixtures prüfen Parser- und Feldzuordnung, nicht die tatsächliche Erkennung der bereitgestellten Bildpixel. Screenshots werden nicht committet oder an externe OCR-Dienste übertragen. Produktions- und Geräteabnahme, Migration und Deployment sind nicht Teil dieses Drafts.

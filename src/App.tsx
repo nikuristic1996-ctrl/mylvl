@@ -49,7 +49,7 @@ import { calculateActivityXp, type ActivityType as EngineActivityType } from "./
 import { supabase } from "./supabase";
 import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
 import { useLanguage } from "./i18nProvider";
-import { fingerprintScreenshot, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
+import { fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
@@ -1089,6 +1089,15 @@ function AvatarPage({
             <input type="number" min="120" max="220" value={draft.heightCm ?? ""} onChange={(e) => setDraft({ ...draft, heightCm: e.target.value ? Number(e.target.value) : undefined })} />
           </label>
           <label className="field-label">
+            {t("Weight (kg, optional)")}
+            <input type="number" min="30" max="300" step="0.1" value={draft.weightKg ?? ""} onChange={(e) => setDraft({ ...draft, weightKg: e.target.value ? Number(e.target.value) : undefined })} />
+          </label>
+          <label className="field-label">
+            {t("Date of birth (optional)")}
+            <input type="date" max={new Date().toISOString().slice(0, 10)} value={draft.birthDate ?? ""} onChange={(e) => setDraft({ ...draft, birthDate: e.target.value || undefined })} />
+          </label>
+          <p className="field-hint">{t("Profile body details are optional context only; they do not predict performance or injury risk.")}</p>
+          <label className="field-label">
             {t("Hair color")}
             <div className="swatch-row">
               {[
@@ -1541,22 +1550,6 @@ function uuidFromHex(hex: string) {
   const raw = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
   return raw;
 }
-function findPossibleDuplicate(items: Activity[], draft: ImportDraft, dateTime: Date): Activity | null {
-  const type = draft.type.toLowerCase();
-  const distance = parseLocalizedNumber(draft.distance);
-  const duration = parseLocalizedNumber(draft.duration);
-  if (distance === undefined || duration === undefined) return null;
-  const localDay = `${dateTime.getFullYear()}-${dateTime.getMonth()}-${dateTime.getDate()}`;
-  return items.find((item) => {
-    if (item.type.toLowerCase() !== type || item.distance === undefined) return false;
-    const existingDate = new Date(item.date);
-    const existingDay = `${existingDate.getFullYear()}-${existingDate.getMonth()}-${existingDate.getDate()}`;
-    return existingDay === localDay
-      && Math.abs(existingDate.getTime() - dateTime.getTime()) <= 3 * 60_000
-      && Math.abs(item.distance - distance) <= 0.05
-      && Math.abs(item.duration - duration) <= 2;
-  }) ?? null;
-}
 function validateAndPick(file: File | undefined, pick: (file?: File) => void, setStatus: (value: string) => void) {
   if (!file) return;
   const validationError = screenshotFileError(file);
@@ -1693,7 +1686,7 @@ function ImportPage({
       setStatus(t("Enter a valid duration and, for distance activities, a valid distance."));
       return;
     }
-    const duplicate = possibleDuplicate ?? findPossibleDuplicate(activities, draft, dateTime);
+    const duplicate = possibleDuplicate ?? findPossibleScreenshotDuplicate(activities, draft, dateTime);
     if (duplicate) {
       setPossibleDuplicate(duplicate);
       setStatus(t("This looks very similar to an activity already saved. Check your Activities page before importing it again."));
@@ -1920,6 +1913,7 @@ function ImportPage({
                     ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
                   </ul>
                   {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{localizeOcrMessage(warning)}</li>)}</ul></> : null}
+                  {effectiveStepSource === "estimated" && ocrReport?.draft.uncertain.includes("distance") && <p className="ocr-warning">{t("Estimated steps use an uncertain distance; review the distance and estimate.")}</p>}
                   {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {tSafe(ocrError)}</p>}
                   <b>{t("Raw recognized text")}</b>
                   <pre>{ocrRawText || t("No text recognized yet.")}</pre>

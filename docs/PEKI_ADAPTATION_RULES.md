@@ -59,3 +59,18 @@ Recovery weeks use an explicit product rule and may not suit every runner. Evide
 ## Pace prescription limitation
 
 Recent race or benchmark results are currently retained as evidence context only. PEKI does not yet convert those results into individualized pace prescriptions for workouts; this feature is not implemented. Goal pace also remains separate from demonstrated fitness.
+
+
+## 6.10.9 adaptive preview rules
+
+- The adaptive engine is deterministic and read-only. It returns explicit proposals, explainable no-change results, or insufficient-data results.
+- Suggestions may target only future workouts whose stored status is `planned`. Completed workouts are ineligible.
+- Proposal priority is pain, repeated high effort/very tired feedback, recent football context, a safe redistribution of remaining sessions after a miss, a cautious long-run option, then estimated pace guidance. Safety signals suppress progression.
+- A pain flag may prompt holding intensity or rest, but PEKI does not diagnose.
+- Football and other sport remain context only; unknown duration/intensity is never converted to running load.
+- A missed session is not caught up. Only an existing easy workout may move to an available configured day when this reduces close spacing; no missed distance is added.
+- A long-run increase is considered only after two linked, trusted, well-tolerated long runs in distinct weeks, during base/build and away from taper/race. The cap is a versioned product heuristic, not a universal safety threshold.
+- Pace updates require a trusted faster trend across comparable-distance runs plus the existing pace engine's valid dated benchmark. The numeric bands remain estimates.
+- Missing optional wearable measurements are neutral. Untrusted, duplicate, incomplete or contradictory run histories block adaptation suggestions.
+- Repeating the same inputs returns the same versioned proposal idempotency key. The preview is not a durable exactly-once guarantee and does not write an application history.
+- Automatic application remains disabled. A later server-side implementation must revalidate the current owner-bound plan and target state, reject stale previews, serialize concurrent application, and persist a unique event key and audit history atomically.

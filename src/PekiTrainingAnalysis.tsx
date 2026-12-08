@@ -1,10 +1,20 @@
 import { useMemo } from "react";
+import type { Session } from "@supabase/supabase-js";
+import type { SavedPekiState } from "./pekiState";
 import type { Activity } from "./domain";
 import type { PekiPlan } from "./pekiEngine";
 import { analyzePekiTraining, type TrendDirection } from "./pekiAnalysis";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
+import { PekiTrainingPaces } from "./PekiTrainingPaces";
+import { PekiRaceForecastPanel } from "./PekiRaceForecastPanel";
+import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
 
-type Props = { activities: Activity[]; plan?: PekiPlan | null };
+type Props = {
+  activities: Activity[]; plan?: PekiPlan | null; profile?: PekiPlan["profile"] | null;
+  session?: Session | null; state?: SavedPekiState | null;
+  onPersist?: (next: SavedPekiState) => Promise<void>;
+  onStateUpdated?: (next: SavedPekiState) => void;
+};
 const number = (value: number, digits = 1) => formatLocaleNumber(value, { maximumFractionDigits: digits });
 const date = (value: string) => formatLocaleDate(value + "T12:00:00.000Z", { day: "numeric", month: "short" });
 
@@ -15,7 +25,7 @@ function trendLabel(direction: TrendDirection, kind: "volume" | "pace" | "long")
   return t(direction === "up" ? "Recorded long-run distance higher" : direction === "down" ? "Recorded long-run distance lower" : "Recorded long-run distance broadly unchanged");
 }
 
-export function PekiTrainingAnalysis({ activities, plan }: Props) {
+export function PekiTrainingAnalysis({ activities, plan, profile, session, state, onPersist, onStateUpdated }: Props) {
   const analysis = useMemo(() => analyzePekiTraining(activities, plan), [activities, plan]);
   const quality = (value: string) => t(value === "trusted" ? "Trusted" : value === "context_only" ? "Context only" : "Unavailable");
   return <section className="panel peki-box peki-analysis" aria-labelledby="peki-analysis-title" data-testid="peki-training-analysis">
@@ -24,6 +34,9 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
       <span className="peki-step-chip">{t("Read only")}</span>
     </div>
     <p className="peki-analysis-intro">{t("This descriptive snapshot uses recorded MYLVL activities and saved workout feedback. It does not change your plan.")}</p>
+    <PekiTrainingPaces activities={activities} profile={profile ?? plan?.profile} plan={plan} />
+    <PekiRaceForecastPanel profile={plan?.profile ?? null} analysis={analysis} session={session} />
+    <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} session={session} state={state} onPersist={onPersist} onStateUpdated={onStateUpdated} />
     <div className="peki-analysis-quality" aria-label={t("Data quality summary")}>
       <span><strong>{analysis.trustedRunCount}</strong> {t("Trusted runs")}</span>
       <span><strong>{analysis.contextOnlyRunCount}</strong> {t("Context-only runs")}</span>
@@ -83,7 +96,7 @@ export function PekiTrainingAnalysis({ activities, plan }: Props) {
         <div>{item.sources.map((source) => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.title} ({source.year}) ↗</a>)}</div>
       </li>)}</ul>
       <ul>{analysis.limitations.map((limitation, index) => <li key={index}>{tSafe(limitation)}</li>)}</ul>
-      <p><strong>{t("No fatigue diagnosis, injury prediction, VO₂max estimate, race prediction, or individual pace prescription is produced.")}</strong></p>
+      <p><strong>{t("Descriptive analysis does not diagnose fatigue or injury or estimate VO₂max. The race forecast uses dated results and is not a guarantee.")}</strong></p>
     </details>
   </section>;
 }

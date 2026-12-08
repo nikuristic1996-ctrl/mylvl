@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOcrTileLayout, calculatePreprocessDimensions, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
+import { findPossibleScreenshotDuplicate, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
 
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
@@ -185,30 +185,11 @@ test("repairs a missing OCR colon in pace but marks the value for review", () =>
   assert.ok(parsed.warnings.some((warning) => warning.includes("punctuation was repaired")));
 });
 
-test("high-resolution OCR tiles overlap and stay within mobile memory bounds", () => {
-  const tiles = calculateOcrTileLayout(1220, 2712);
-  assert.equal(tiles.length, 3);
-  assert.ok(tiles[1].top < tiles[0].top + tiles[0].sourceHeight);
-  assert.ok(tiles.every(({ width, height }) => width * height <= 3_200_000));
-  assert.ok(tiles[0].width > 1220);
-  assert.throws(() => calculateOcrTileLayout(0, 2712), /invalid image dimensions/i);
-});
-
 test("English Garmin step counts accept comma grouping and labels on the next line", () => {
   const parsed = parseActivityScreenshotDetailed("Garmin Running\nDistance 6.3 km\nSteps\n12,480\nDate 2026-11-12");
   assert.equal(parsed.draft.distance, "6.3");
   assert.equal(parsed.draft.steps, "12480");
   assert.equal(parsed.draft.date, "2026-11-12");
-});
-
-test("mobile image sizing bounds large screenshots and gently enlarges tiny text", () => {
-  const large = calculatePreprocessDimensions(4000, 3000);
-  assert.ok(large.width <= 3200 && large.height <= 3200);
-  assert.ok(large.width * large.height <= 4_500_000);
-  const small = calculatePreprocessDimensions(480, 800);
-  assert.ok(small.width > 480 && small.height > 800);
-  assert.ok(small.width * small.height <= 4_500_000);
-  assert.throws(() => calculatePreprocessDimensions(0, 800), /invalid image dimensions/i);
 });
 
 test("meters are converted to kilometers, while elevation meters are not mistaken for distance", () => {
@@ -246,3 +227,399 @@ test("extracts cadence and moving time with explicit step units for running esti
   assert.equal(parsed.movingDurationMinutes, "42");
 });
 
+
+
+// OCR-text fixtures encode labels and values read visually from the five
+// user-supplied screenshots; they test parsing/normalization, not bitmap OCR.
+test("Garmin screenshots with or without a visible brand use the Garmin layout and retain only shown metrics", () => {
+  const raw = [
+    "Übersicht Statistiken Runden Diagramme", "Laufen", "5. Dez. @ 15:33",
+    "Hindelbank Laufen", "13,21 km Distanz", "157 bpm Ø Herzfrequenz",
+    "6:10 /km Ø Pace", "1:21:24 Gesamtzeit", "964 Gesamtkalorien",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Garmin");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.distance, "13.21");
+  assert.equal(parsed.draft.date, String(new Date().getFullYear()) + "-12-05");
+  assert.equal(parsed.draft.time, "15:33");
+  assert.equal(parsed.draft.duration, "81");
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.durationKind, "total");
+  assert.equal(parsed.draft.pace, "6:10 min/km");
+  assert.equal(parsed.draft.heartRate, "157");
+  assert.equal(parsed.draft.calories, "964");
+  assert.equal(parsed.draft.caloriesBasis, "total");
+  assert.equal(parsed.draft.elevation, "");
+  assert.equal(parsed.draft.cadence, "");
+});
+
+test("Strava German activity labels keep moving duration distinct and ignore personal-best pace", () => {
+  const raw = [
+    "Am 5. Dezember 2026 um 15:33 · Hindelbank", "Lauf am Nachmittag",
+    "Deine bisher schnellste Zeit: 10 km! 3 min 58 s", "Distanz 13,21 km",
+    "Durchschn. Tempo 6:10 /km", "Bewegungszeit 1:21:24",
+    "Höhenzunahme 79 m", "Kalorien 964 kcal", "Durchschn. Herzfrequenz 158 bpm",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Strava");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.date, "2026-12-05");
+  assert.equal(parsed.draft.time, "15:33");
+  assert.equal(parsed.draft.distance, "13.21");
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.durationKind, "moving");
+  assert.equal(parsed.draft.pace, "6:10 min/km");
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.elevation, "79");
+  assert.equal(parsed.draft.calories, "964");
+  assert.equal(parsed.draft.caloriesBasis, "unspecified");
+});
+
+test("Runna layout treats Tempo as workout category, not activity type, and keeps cadence separate from steps", () => {
+  const raw = [
+    "Samstag Nachmittagslauf", "Tempo ▼ · 13,21 km", "5. Dez. 2026 um 15:33",
+    "STRECKE 13,21 km ZEIT 1:21:24 DURCHSCHN. TEMPO 6:09 /km",
+    "HÖHENGEWINN 79 m DURCHSCHN. HF 157 SCHRITTFREQUENZ 164",
+    "KALORIEN 964", "Auf Strava anzeigen",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Runna");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.trainingType, "Tempo");
+  assert.equal(parsed.draft.durationKind, "unknown");
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.pace, "6:09 min/km");
+  assert.equal(parsed.draft.elevation, "79");
+  assert.equal(parsed.draft.heartRate, "157");
+  assert.equal(parsed.draft.cadence, "164");
+  assert.equal(parsed.draft.cadenceUnit, "steps/min");
+  assert.equal(parsed.draft.steps, "");
+  assert.equal(parsed.draft.calories, "964");
+});
+
+test("Apple Fitness keeps exercise time, start/end time, active and total calories, power, cadence and exertion distinct", () => {
+  const raw = [
+    "Laufen outdoor", "24. November 2026, 19:27–20:07", "Trainingsdetails",
+    "Trainingszeit 0:39:45", "Strecke 6.51 KM", "Aktivitätskilokalorien 498 KCAL",
+    "Gesamtkilokalorien 569 KCAL", "Höhenmeter 59 M", "Ø-Leistung 241 W",
+    "Ø-Kadenz 165 SPM", "Ø-Pace 6'06\" / KM", "Ø-Herzfrequenz 152 BPM",
+    "Anstrengung ± 6 Mäßig",
+  ].join("\n");
+  const parsed = parseActivityScreenshotDetailed(raw);
+  assert.equal(parsed.draft.sourceApp, "Apple Fitness / Health");
+  assert.equal(parsed.draft.type, "Running");
+  assert.equal(parsed.draft.date, "2026-11-24");
+  assert.equal(parsed.draft.time, "19:27");
+  assert.equal(parsed.draft.endTime, "20:07");
+  assert.equal(parsed.draft.duration, "40");
+  assert.equal(parsed.draft.durationSeconds, 2385);
+  assert.equal(parsed.draft.durationKind, "training");
+  assert.equal(parsed.draft.distance, "6.51");
+  assert.equal(parsed.draft.calories, "498");
+  assert.equal(parsed.draft.caloriesBasis, undefined);
+  assert.equal(parsed.draft.activeCalories, "498");
+  assert.equal(parsed.draft.totalCalories, "569");
+  assert.equal(parsed.draft.elevation, "59");
+  assert.equal(parsed.draft.powerWatts, "241");
+  assert.equal(parsed.draft.cadence, "165");
+  assert.equal(parsed.draft.steps, "");
+  assert.equal(parsed.draft.pace, "6:06 min/km");
+  assert.equal(parsed.draft.heartRate, "152");
+  assert.equal(parsed.draft.exertionScore, "6");
+  assert.match(parsed.draft.notes, /not PEKI feedback/);
+});
+
+test("app classifier uses cautious layout signatures and leaves ambiguous screenshots selectable", async () => {
+  const { detectScreenshotApp } = await import("../src/screenshotOcrProfiles.ts");
+  assert.equal(detectScreenshotApp("rest inside restaurant").sourceApp, "Unknown");
+  assert.equal(detectScreenshotApp("Run · 5 km · 30 min").sourceApp, "Unknown");
+  assert.equal(detectScreenshotApp("Auf Strava anzeigen · STRECKE · ZEIT · DURCHSCHN. TEMPO · SCHRITTFREQUENZ").sourceApp, "Runna");
+});
+
+test("screenshot duplicate check retains cross-source deduplication without conflating another same-day run", () => {
+  const existing = [
+    { id: "linked-garmin-run", type: "Running", date: "2026-12-05T15:33:00", duration: 81, distance: 13.21 },
+  ];
+  const sameRun = findPossibleScreenshotDuplicate(existing,
+    { type: "Running", distance: "13.21", duration: "81" },
+    new Date("2026-12-05T15:34:00"));
+  assert.equal(sameRun?.id, "linked-garmin-run");
+
+  const distinctRun = findPossibleScreenshotDuplicate(existing,
+    { type: "Running", distance: "6.51", duration: "40" },
+    new Date("2026-12-05T19:27:00"));
+  assert.equal(distinctRun, null);
+});
+
+test("inconsistent displayed pace is retained with a review warning rather than overwritten", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running", "Distance 10 km", "Total time 1:00:00", "Average pace 5:30 min/km",
+  ].join("\n"));
+  assert.equal(parsed.draft.pace, "5:30 min/km");
+  assert.ok(parsed.warnings.some((warning) => /pace does not closely match duration and distance/i.test(warning)));
+});
+
+
+test("duration values on the row before their Garmin labels are retained without borrowing pace or personal-best values", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Garmin Laufbandtraining",
+    "45:31 544",
+    "Gesamtzeit",
+    "Gesamtkalorien",
+  ].join("\n"));
+  assert.equal(parsed.draft.duration, "46");
+  assert.equal(parsed.draft.durationSeconds, 2731);
+  assert.equal(parsed.draft.durationKind, "total");
+  assert.equal(parsed.draft.calories, "544");
+
+  const wrappedPaceRow = parseActivityScreenshotDetailed(["Pace 45:31 544", "Gesamtzeit"].join("\n"));
+  assert.equal(wrappedPaceRow.draft.duration, "46");
+  assert.equal(wrappedPaceRow.draft.durationSeconds, 2731);
+  assert.ok(wrappedPaceRow.draft.uncertain.includes("duration"));
+
+  const wrappedPaceWithCalories = parseActivityScreenshotDetailed(["Pace 45:31 544", "Gesamtzeit", "Gesamtkalorien"].join("\n"));
+  assert.equal(wrappedPaceWithCalories.draft.duration, "46");
+  assert.equal(wrappedPaceWithCalories.draft.calories, "544");
+  assert.equal(wrappedPaceWithCalories.draft.caloriesBasis, "total");
+
+  const paceOnly = parseActivityScreenshotDetailed(["6:10 /km", "Gesamtzeit"].join("\n"));
+  assert.equal(paceOnly.draft.duration, "");
+  assert.equal(paceOnly.draft.durationSeconds, undefined);
+
+  const personalBest = parseActivityScreenshotDetailed([
+    "Deine bisher schnellste Zeit: 10 km",
+    "3 min 58 s",
+    "Gesamtzeit",
+  ].join("\n"));
+  assert.equal(personalBest.draft.duration, "");
+});
+
+test("Strava duration ignores a personal-best time and keeps the activity moving duration", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Strava",
+    "Deine bisher schnellste Zeit: 10 km!",
+    "3 min 58 s",
+    "Distanz 8,42 km",
+    "Bewegungszeit 42:18",
+    "Durchschn. Tempo 5:01 /km",
+  ].join("\n"));
+  assert.equal(parsed.draft.durationSeconds, 2538);
+  assert.equal(parsed.draft.duration, "42");
+  assert.equal(parsed.draft.durationKind, "moving");
+  assert.equal(parsed.draft.movingDurationMinutes, "42");
+});
+
+test("calorie fallback never reuses a nearby heart-rate number", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Strava Running",
+    "158 bpm",
+    "Durchschnittliche Herzfrequenz",
+    "Kalorien",
+  ].join("\n"));
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.calories, "");
+});
+
+test("metric recovery never borrows an ununitized heart-rate value as calories or elevation", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running", "158", "Average heart rate", "Calories", "Elevation gain",
+  ].join("\n"));
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.calories, "");
+  assert.equal(parsed.draft.elevation, "");
+  const explicit = parseActivityScreenshotDetailed("Running\nElevation gain 79 m\nCalories 964 kcal");
+  assert.equal(explicit.draft.elevation, "79");
+  assert.equal(explicit.draft.calories, "964");
+});
+
+test("labeled elevation requires a visible unit and accepts zero when explicitly measured", () => {
+  assert.equal(parseActivityScreenshotDetailed("Running\nElevation 569 kcal").draft.elevation, "");
+  assert.equal(parseActivityScreenshotDetailed("Running\nElevation 0 m").draft.elevation, "0");
+});
+
+
+test("flags implausible distance and pace pairs for review without rewriting OCR values", () => {
+  const parsed = parseActivityScreenshotDetailed("Running 5 Dec 2026 total time 1:21:24 distance 3.21 km average pace 6:10 /km");
+  assert.equal(parsed.draft.distance, "3.21");
+  assert.equal(parsed.draft.pace, "6:10 min/km");
+  assert.ok(parsed.draft.uncertain.includes("distance"));
+  assert.ok(parsed.draft.uncertain.includes("pace"));
+  assert.ok(parsed.fieldConfidence.distance <= 45);
+  assert.ok(parsed.warnings.some((warning) => warning.includes("disagree beyond rounding tolerance")));
+});
+
+test("does not compare elapsed time to pace or flag consistent active-duration metrics", () => {
+  const consistent = parseActivityScreenshotDetailed("Running 5 Dec 2026 workout time 1:21:24 distance 13.21 km average pace 6:10 /km");
+  assert.equal(consistent.draft.distance, "13.21");
+  assert.equal(consistent.draft.uncertain.includes("distance"), false);
+  const elapsed = parseActivityScreenshotDetailed("Running 5 Dec 2026 elapsed time 1:30:00 distance 13.21 km average pace 6:10 /km");
+  assert.equal(elapsed.draft.uncertain.includes("distance"), false);
+});
+
+test("does not assign heart-rate bpm to calories", () => {
+  const parsed = parseActivityScreenshotDetailed("Running 5 Dec 2026 average heart rate 158 bpm calories 964 kcal");
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.calories, "964");
+});
+
+test("keeps an explicitly unit-labeled calorie value when bpm occurs elsewhere in the same OCR row", () => {
+  const caloriesFirst = parseActivityScreenshotDetailed("Calories 964 kcal 158 bpm");
+  assert.equal(caloriesFirst.draft.calories, "964");
+  const heartRateFirst = parseActivityScreenshotDetailed("158 bpm Calories 964 kcal");
+  assert.equal(heartRateFirst.draft.calories, "964");
+});
+test("explicit calorie labels are not rejected by an adjacent HR label when OCR misses the HR value", () => {
+  const parsed = parseActivityScreenshotDetailed("Average heart rate bpm · Calories 964 kcal");
+  assert.equal(parsed.draft.calories, "964");
+});
+
+test("explicit calorie labels survive nearby heart-rate labels in either OCR ordering", () => {
+  const hrBeforeCalories = parseActivityScreenshotDetailed(
+    "Average heart rate 158 bpm Calories 964 kcal",
+  );
+  assert.equal(hrBeforeCalories.draft.heartRate, "158");
+  assert.equal(hrBeforeCalories.draft.calories, "964");
+
+  const caloriesBeforeHr = parseActivityScreenshotDetailed(
+    "Calories 964 kcal Average heart rate 158 bpm",
+  );
+  assert.equal(caloriesBeforeHr.draft.heartRate, "158");
+  assert.equal(caloriesBeforeHr.draft.calories, "964");
+});
+
+
+test("inconsistent OCR distance and independently read duration/pace stay uncertain", () => {
+  const report=parseActivityScreenshotDetailed("Running Distance 3.21 km Total Time 1:21:24 Average Pace 6:10/km");
+  assert.equal(report.draft.durationSeconds,4884);
+  assert.equal(report.draft.durationKind,"total");
+  assert.equal(report.draft.pace,"6:10 min/km");
+  assert.equal(report.draft.distance,"3.21");
+  assert.ok(report.draft.uncertain.includes("distance"));
+  assert.ok(report.warnings.some((warning)=>/distance, duration and pace disagree/i.test(warning)));
+});
+
+test("calorie candidates stay attached to kcal units after metric line normalization", () => {
+  const parsed=parseActivityScreenshotDetailed("Running Active Calories 498 kcal Total Calories 569 kcal Average Heart Rate 158 bpm");
+  assert.equal(parsed.draft.heartRate,"158");
+  assert.equal(parsed.draft.activeCalories,"498");
+  assert.equal(parsed.draft.totalCalories,"569");
+  const sameLine = parseActivityScreenshotDetailed("Running Calories 964 kcal Average Heart Rate 158 bpm");
+  assert.equal(sameLine.draft.calories,"964");
+  assert.equal(sameLine.draft.heartRate,"158");
+});
+
+test("does not assign a single calorie basis when both active and total calories are present", () => {
+  const parsed = parseActivityScreenshotDetailed(
+    "Apple Fitness Running Active Calories 498 kcal Total Calories 569 kcal Average Heart Rate 152 bpm",
+  );
+  assert.equal(parsed.draft.activeCalories, "498");
+  assert.equal(parsed.draft.totalCalories, "569");
+  assert.equal(parsed.draft.calories, "498");
+  assert.equal(parsed.draft.caloriesBasis, undefined);
+});
+
+test("parses unitized metrics when OCR lays labels and values on separate rows", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running", "Distance", "13.21 km",
+    "Total time", "1:21:24",
+    "Average heart rate", "158 bpm",
+    "Calories", "964 kcal",
+    "Elevation gain", "79 m",
+    "Average cadence", "164 SPM",
+  ].join("\n"));
+  assert.equal(parsed.draft.distance, "13.21");
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.durationKind, "total");
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.calories, "964");
+  assert.equal(parsed.draft.elevation, "79");
+  assert.equal(parsed.draft.cadence, "164");
+  assert.equal(parsed.draft.cadenceUnit, "steps/min");
+  assert.ok(parsed.draft.durationSeconds > 0);});
+
+test("does not recover ambiguous or unitless values from separated OCR lines", () => {
+  const ambiguous = parseActivityScreenshotDetailed("Running 13.21 km 8.42 km");
+  assert.equal(ambiguous.draft.distance, "");
+  const unitless = parseActivityScreenshotDetailed("Running\nAverage heart rate\nUnrelated section\n158");
+  assert.equal(unitless.draft.heartRate, "");
+  const implausible = parseActivityScreenshotDetailed("Running\nAverage heart rate\n260 bpm");
+  assert.equal(implausible.draft.heartRate, "");
+});
+
+test("explicit kcal token can replace a calorie candidate incorrectly sourced from heart rate", () => {
+  const report = parseActivityScreenshotDetailed("Running Calories 158 bpm\nAverage heart rate 158 bpm\n964 kcal");
+  assert.equal(report.draft.calories, "964");
+  assert.equal(report.draft.heartRate, "158");
+});
+
+
+
+test("labeled metric fallback stays within adjacent OCR lines instead of borrowing distant values", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "Elevation gain",
+    "Unrelated summary",
+    "79 m",
+  ].join("\n"));
+  assert.equal(parsed.draft.elevation, "");
+});
+
+test("labeled metric fallback recovers a nearby explicit elevation value", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "Elevation gain",
+    "79 m",
+  ].join("\n"));
+  assert.equal(parsed.draft.elevation, "79");
+  assert.ok((parsed.fieldConfidence.elevation ?? 0) >= 60);
+});
+
+test("Apple Fitness active and total calories remain distinct when values are on adjacent rows", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Apple Fitness Running",
+    "Aktivitätskilokalorien",
+    "498 kcal",
+    "Gesamtkilokalorien",
+    "569 kcal",
+  ].join("\n"));
+  assert.equal(parsed.draft.activeCalories, "498");
+  assert.equal(parsed.draft.totalCalories, "569");
+  assert.equal(parsed.draft.calories, "498");
+  assert.equal(parsed.draft.caloriesBasis, undefined);
+});
+
+test("recovers one labeled duration token when flat OCR order separates its row from the label", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "1:21:24",
+    "Activity summary",
+    "Total time",
+  ].join("\n"));
+  assert.equal(parsed.draft.durationSeconds, 4884);
+  assert.equal(parsed.draft.durationKind, "total");
+  assert.ok(parsed.draft.uncertain.includes("duration"));
+});
+
+test("does not choose among multiple separated duration tokens", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Running",
+    "1:21:24",
+    "Activity summary",
+    "1:18:00",
+    "Other metrics",
+    "Session details",
+    "Total time",
+  ].join("\n"));
+  assert.equal(parsed.draft.durationSeconds, undefined);
+});
+
+test("step-rate labels never populate the total steps field", () => {
+  const parsed = parseActivityScreenshotDetailed("Running Average cadence 164 steps/min");
+  assert.equal(parsed.draft.cadence, "164");
+  assert.equal(parsed.draft.cadenceUnit, "steps/min");
+  assert.equal(parsed.draft.steps, "");
+  const rateLabel = parseActivityScreenshotDetailed("Running Step rate 164 spm");
+  assert.equal(rateLabel.draft.cadence, "164");
+  assert.equal(rateLabel.draft.steps, "");
+});

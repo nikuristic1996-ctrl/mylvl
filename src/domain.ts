@@ -60,6 +60,8 @@ export type Avatar = {
   skin: string;
   outfit: string;
   heightCm?: number;
+  weightKg?: number;
+  birthDate?: string;
 };
 export type AppData = { activities: Activity[]; avatar: Avatar };
 
