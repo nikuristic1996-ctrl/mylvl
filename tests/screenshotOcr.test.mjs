@@ -659,6 +659,18 @@ test("spatial pairing keeps three-column running metrics bound to their own labe
   assert.match(paired,/Schrittfrequenz 164 SPM/i);
 });
 
+test("spatial OCR separates nearby labels that share one broad row cell", () => {
+  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
+  const words=[
+    word("13.21",8,10,44,20),word("km",46,10,60,20),
+    word("158",54,10,78,20),word("bpm",80,10,103,20),
+    word("Distance",5,30,45,40),word("Heart",49,30,70,40),word("Rate",73,30,92,40),
+  ];
+  const paired=groupOcrWordsIntoMetricLines(words);
+  assert.match(paired,/Distance 13\.21 km/i);
+  assert.match(paired,/Heart Rate 158 bpm/i);
+});
+
 test("inconsistent OCR distance and independently read duration/pace stay uncertain", () => {
   const report=parseActivityScreenshotDetailed("Running Distance 3.21 km Total Time 1:21:24 Average Pace 6:10/km");
   assert.equal(report.draft.durationSeconds,4884);
