@@ -554,6 +554,30 @@ test("labeled elevation requires a visible unit and accepts zero when explicitly
   assert.equal(parseActivityScreenshotDetailed("Running\nElevation 0 m").draft.elevation, "0");
 });
 
+
+test("flags implausible distance and pace pairs for review without rewriting OCR values", () => {
+  const parsed = parseActivityScreenshotDetailed("Running 5 Dec 2026 total time 1:21:24 distance 3.21 km average pace 6:10 /km");
+  assert.equal(parsed.draft.distance, "3.21");
+  assert.equal(parsed.draft.pace, "6:10 min/km");
+  assert.ok(parsed.draft.uncertain.includes("distance"));
+  assert.ok(parsed.draft.uncertain.includes("pace"));
+  assert.ok(parsed.fieldConfidence.distance <= 45);
+  assert.ok(parsed.warnings.some((warning) => warning.includes("disagree beyond rounding tolerance")));
+});
+
+test("does not compare elapsed time to pace or flag consistent active-duration metrics", () => {
+  const consistent = parseActivityScreenshotDetailed("Running 5 Dec 2026 workout time 1:21:24 distance 13.21 km average pace 6:10 /km");
+  assert.equal(consistent.draft.distance, "13.21");
+  assert.equal(consistent.draft.uncertain.includes("distance"), false);
+  const elapsed = parseActivityScreenshotDetailed("Running 5 Dec 2026 elapsed time 1:30:00 distance 13.21 km average pace 6:10 /km");
+  assert.equal(elapsed.draft.uncertain.includes("distance"), false);
+});
+
+test("does not assign heart-rate bpm to calories", () => {
+  const parsed = parseActivityScreenshotDetailed("Running 5 Dec 2026 average heart rate 158 bpm calories 964 kcal");
+  assert.equal(parsed.draft.heartRate, "158");
+  assert.equal(parsed.draft.calories, "964");
+});
 test("spatial label association may correct a conflicting metric but marks it for user review", () => {
   const primary = parseActivityScreenshotDetailed("Running\nAverage heart rate 158 bpm");
   const spatial = parseActivityScreenshotDetailed("Average heart rate 157 bpm");
