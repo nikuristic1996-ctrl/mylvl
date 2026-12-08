@@ -592,3 +592,17 @@ test("spatial label association may correct a conflicting metric but marks it fo
   assert.equal(combined.draft.heartRate, "157");
   assert.ok(combined.draft.uncertain.includes("heartRate"));
 });
+
+test("explicit calorie labels survive nearby heart-rate labels in either OCR ordering", () => {
+  const hrBeforeCalories = parseActivityScreenshotDetailed(
+    "Average heart rate 158 bpm Calories 964 kcal",
+  );
+  assert.equal(hrBeforeCalories.draft.heartRate, "158");
+  assert.equal(hrBeforeCalories.draft.calories, "964");
+
+  const caloriesBeforeHr = parseActivityScreenshotDetailed(
+    "Calories 964 kcal Average heart rate 158 bpm",
+  );
+  assert.equal(caloriesBeforeHr.draft.heartRate, "158");
+  assert.equal(caloriesBeforeHr.draft.calories, "964");
+});
