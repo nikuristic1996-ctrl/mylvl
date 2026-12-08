@@ -732,7 +732,7 @@ const metricValuePatterns: Partial<Record<keyof typeof labels, RegExp>> = {
   distance: /\b\d+(?:[.,]\d+)?\s*(?:km|kilometers?|kilometres?|mi|miles?|m)\b/i,
   duration: /\b\d{1,3}:[0-5]\d(?::[0-5]\d)?\b|\b\d+(?:[.,]\d+)?\s*(?:min|minutes?|m)(?:\s+\d+(?:[.,]\d+)?\s*(?:s|sec))?\b/i,
   pace: /\b\d{1,2}[:'′][0-5]\d[^\n]{0,12}(?:\/\s*(?:km|mi)|per\s+(?:km|mile))/i,
-  heartRate: /\b\d{2,3}\s*(?:bpm|beats?\s*\/\s*min)?\b/i,
+  heartRate: /^\s*\d{2,3}\s*(?:bpm|beats?\s*\/\s*min)?\s*$/i,
   calories: /\b\d{2,5}\s*(?:kcal|calories?|kalorien)\b/i,
   elevation: /\b\d{1,5}\s*(?:m|meters?|metres?|ft|feet)\b/i,
   cadence: /\b\d{2,3}\s*(?:(?:spm|steps?\s*\/\s*min|strides?\s*\/\s*min))?\b/i,
