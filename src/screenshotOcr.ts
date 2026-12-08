@@ -432,7 +432,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   fieldConfidence.heartRate = hrPick.confidence; fieldSources.heartRate = hrPick.source;
 
   const caloriesPick = chooseCandidate(afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
-    (match, source) => { if (/\b(?:bpm|heart\s*rate|herzfrequenz|puls)\b/i.test(source)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
+    (match, source) => { const at = source.indexOf(match[0]); const before = at < 0 ? "" : source.slice(Math.max(0, at - 36), at); const after = at < 0 ? "" : source.slice(at + match[0].length, at + match[0].length + 18); if (/^\s*(?:bpm|beats?\s*\/\s*min)\b/i.test(after) || /\b(?:heart\s*rate|herzfrequenz|puls|hr)\b[^0-9]{0,18}$/i.test(before)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
     (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
       : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1,
     /\b(?:elevation|höhenmeter|pace|tempo|heart\s*rate|herzfrequenz)\b/i));
@@ -472,7 +472,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const calories = caloriesPick.value || "";
   fieldConfidence.calories = caloriesPick.confidence; fieldSources.calories = caloriesPick.source;
   const calorieNumberCandidates = afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
-    (match, source) => { if (/\b(?:bpm|heart\s*rate|herzfrequenz|puls)\b/i.test(source)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
+    (match, source) => { const at = source.indexOf(match[0]); const before = at < 0 ? "" : source.slice(Math.max(0, at - 36), at); const after = at < 0 ? "" : source.slice(at + match[0].length, at + match[0].length + 18); if (/^\s*(?:bpm|beats?\s*\/\s*min)\b/i.test(after) || /\b(?:heart\s*rate|herzfrequenz|puls|hr)\b[^0-9]{0,18}$/i.test(before)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
     (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
       : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1);
   if (caloriesPick.value && caloriesPick.source) {
