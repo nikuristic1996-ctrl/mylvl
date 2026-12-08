@@ -820,13 +820,13 @@ test("does not choose among multiple separated duration tokens", () => {
 test("splits phrase-level OCR boxes before geometric label/value matching", () => {
   const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
   const paired=groupOcrWordsIntoMetricLines([
-    word("Distance Time Average Pace",0,40,320,50),
+    word("Distance Duration Average Pace",0,40,320,50),
     word("13.21 km",5,10,88,20),
     word("1:21:24",110,10,165,20),
     word("6:10 /km",235,10,300,20),
   ]);
   assert.ok(paired.includes("Distance 13.21 km"));
-  assert.match(paired,/Time 1:21:24/i);
+  assert.match(paired,/Duration 1:21:24/i);
   assert.match(paired,/Average Pace 6:10 \/km/i);
 });
 
