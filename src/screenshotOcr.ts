@@ -728,7 +728,10 @@ const metricValuePatterns: Partial<Record<keyof typeof labels, RegExp>> = {
 };
 const spatialMetricKeys: (keyof typeof labels)[] = ["distance","duration","pace","heartRate","calories","elevation","cadence","power","exertion"];
 
-/** Builds cautious label/value pairs from Tesseract word boxes for multi-column layouts. */
+/** Builds conservative label/value pairs using both horizontal and vertical
+ * relationships. Metric cards commonly put the value above the label; the
+ * association therefore uses column overlap and distance, not reading order.
+ */
 export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
   const valid = words.filter((word) => word.text.trim()
     && [word.bbox.x0,word.bbox.y0,word.bbox.x1,word.bbox.y1].every(Number.isFinite)
@@ -737,11 +740,11 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
   const heights=valid.map((word)=>Math.max(1,word.bbox.y1-word.bbox.y0)).sort((a,b)=>a-b);
   const typicalHeight=heights[Math.floor(heights.length/2)];
   const tolerance=Math.max(2,typicalHeight*0.65);
-  const rows:{ words:OcrWordBox[]; centerY:number }[]=[];
+  const rows:{words:OcrWordBox[];centerY:number}[]=[];
   for(const word of [...valid].sort((a,b)=>((a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1))||a.bbox.x0-b.bbox.x0)){
     const centerY=(word.bbox.y0+word.bbox.y1)/2;
     let row=rows.reduce<{row:(typeof rows)[number]|null;delta:number}>((best,item)=>{
-      const delta=Math.abs(item.centerY-centerY);return delta<best.delta?{row:item,delta}:best;
+      const delta=Math.abs(item.centerY-centerY);return delta<best.delta?{row:item,delta}:{row:best.row,delta:best.delta};
     },{row:null,delta:Number.POSITIVE_INFINITY}).row;
     if(!row||Math.abs(row.centerY-centerY)>tolerance){row={words:[],centerY};rows.push(row);}
     row.words.push(word);
@@ -759,54 +762,59 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
       current=[];
     };
     for(const word of sorted){
-      const previous=current.at(-1);
-      const gap=previous?word.bbox.x0-previous.bbox.x1:0;
+      const previous=current.at(-1),gap=previous?word.bbox.x0-previous.bbox.x1:0;
       if(previous&&gap>Math.max(typicalHeight*1.5,(previous.bbox.y1-previous.bbox.y0)*1.25))flush();
       current.push(word);
     }
     flush();
   }
 
-  // Tesseract sometimes separates a metric's number and unit into distinct
-  // word-box cells. Build only short same-row combinations so the field label
-  // can still bind "13.2" to "km" or "6:10" to "/km" without crossing columns.
-  const spatialCells=[...cells];
+  // Join a number with a nearby unit only when they share a row and are close.
+  const valueCells=[...cells];
   const sortedCells=[...cells].sort((a,b)=>a.centerY-b.centerY||a.x0-b.x0);
   for(let i=0;i<sortedCells.length;i++){
     const left=sortedCells[i];
     for(let j=i+1;j<sortedCells.length;j++){
       const right=sortedCells[j];
-      if(Math.abs(right.centerY-left.centerY)>tolerance*1.5) {
-        if(right.centerY>left.centerY+tolerance*1.5) break;
+      if(Math.abs(right.centerY-left.centerY)>tolerance*1.5){
+        if(right.centerY>left.centerY+tolerance*1.5)break;
         continue;
       }
       const gap=right.x0-left.x1;
       if(gap<0||gap>Math.max(typicalHeight*4,18))continue;
       const x0=left.x0,x1=right.x1,y0=Math.min(left.y0,right.y0),y1=Math.max(left.y1,right.y1);
-      spatialCells.push({text:left.text+" "+right.text,x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
+      valueCells.push({text:left.text+" "+right.text,x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
     }
   }
 
+  const intervalGap=(a:MetricCell,b:MetricCell)=>Math.max(0,Math.max(a.x0-b.x1,b.x0-a.x1));
   const pairs:{y:number;x:number;text:string}[]=[];
   for(const labelCell of cells){
     const field=spatialMetricKeys.find((key)=>labels[key].test(labelCell.text));
     if(!field)continue;
-    const valuePattern=metricValuePatterns[field];
-    if(!valuePattern)continue;
+    const pattern=metricValuePatterns[field];
+    if(!pattern)continue;
     const labelHeight=Math.max(1,labelCell.y1-labelCell.y0);
-    const choices=spatialCells.filter((cell)=>valuePattern.test(cell.text)
-      && Math.abs(cell.centerY-labelCell.centerY)<=Math.max(labelHeight*4,typicalHeight*5)
-      && Math.abs(cell.centerX-labelCell.centerX)<=Math.max(labelHeight*2.5,(cell.x1-cell.x0+labelCell.x1-labelCell.x0)/2+labelHeight));
-    choices.sort((a,b)=>{
-      const score=(cell:MetricCell)=>Math.abs(cell.centerY-labelCell.centerY)/labelHeight*0.8+Math.abs(cell.centerX-labelCell.centerX)/labelHeight;
-      return score(a)-score(b);
+    const labelWidth=labelCell.x1-labelCell.x0;
+    const choices=valueCells.filter((cell)=>{
+      if(cell===labelCell||Object.entries(labels).some(([name,rule])=>name!==field&&rule.test(cell.text)))return false;
+      if(!pattern.test(cell.text))return false;
+      const vertical=Math.abs(cell.centerY-labelCell.centerY);
+      const horizontal=intervalGap(cell,labelCell);
+      const maxVertical=Math.max(typicalHeight*8,labelHeight*6);
+      const maxHorizontal=Math.max(typicalHeight*4,Math.min(labelWidth,cell.x1-cell.x0)*0.35);
+      return vertical<=maxVertical&&horizontal<=maxHorizontal;
     });
+    const score=(cell:MetricCell)=>{
+      const vertical=Math.abs(cell.centerY-labelCell.centerY)/typicalHeight;
+      const horizontal=intervalGap(cell,labelCell)/typicalHeight;
+      const center=Math.abs(cell.centerX-labelCell.centerX)/typicalHeight;
+      return vertical*0.8+horizontal*1.2+center*0.12;
+    };
+    choices.sort((a,b)=>score(a)-score(b));
     if(!choices.length)continue;
+    if(choices[1]&&score(choices[1])-score(choices[0])<0.55)continue;
     const chosen=choices[0];
-    if(choices[1]){
-      const score=(cell:MetricCell)=>Math.abs(cell.centerY-labelCell.centerY)/labelHeight*0.8+Math.abs(cell.centerX-labelCell.centerX)/labelHeight;
-      if(Math.abs(score(choices[1])-score(chosen))<0.22)continue;
-    }
     pairs.push({y:(chosen.centerY+labelCell.centerY)/2,x:labelCell.x0,text:labelCell.text+" "+chosen.text});
   }
   const unique=new Map(pairs.map((pair)=>[pair.text.toLocaleLowerCase(),pair]));
@@ -864,7 +872,7 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
     for(const mode of modes){
       await worker.setParameters({tessedit_pageseg_mode:mode});
       results.push(await worker.recognize(canvas));
-      if(mode===6)results.push(await worker.recognize(binary));
+      if(mode===6||mode===7)results.push(await worker.recognize(binary));
     }
     return results;
   }finally{canvas.width=canvas.height=binary.width=binary.height=0;}
@@ -904,9 +912,9 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
     if(seen.has(key))continue;
     seen.add(key);
     regions.push(recognizeRelativeRegion(worker,source,{
-      x0:anchor.bbox.x0-h*10,y0:anchor.bbox.y0-h*14,
-      x1:anchor.bbox.x1+h*24,y1:anchor.bbox.y1+h*9,
-    },[6,11,13]));
+      x0:anchor.bbox.x0-h*(app==="Garmin"&&field.key==="distance"?20:10),y0:anchor.bbox.y0-h*(app==="Garmin"&&field.key==="distance"?20:14),
+      x1:anchor.bbox.x1+h*(app==="Garmin"&&field.key==="distance"?30:24),y1:anchor.bbox.y1+h*(app==="Garmin"&&field.key==="distance"?12:9),
+    },app==="Garmin"&&field.key==="distance"?[6,7,11,13]:[6,11,13]));
     if(regions.length>=8)break;
   }
   if(app==="Apple Fitness / Health"){
