@@ -634,7 +634,7 @@ test("spatial metric pairing handles stacked values and adjacent columns", () =>
     word("964",310,10,337,20),word("kcal",339,10,361,20),word("Calories",305,32,360,42),
   ];
   const paired=groupOcrWordsIntoMetricLines(words);
-  assert.match(paired,/Distance 13\.21 km/i);
+  assert.ok(paired.includes("Distance 13.21 km"));
   assert.match(paired,/Zeit 1:21:24/i);
   assert.match(paired,/Heart Rate 158 bpm/i);
   assert.match(paired,/Calories 964 kcal/i);
