@@ -1,0 +1,85 @@
+name: Authenticated browser UI checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/ui-smoke.yml"
+      - "tests/ui/**"
+      - "src/**"
+      - "supabase/schema.sql"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  authenticated-ui:
+    name: Desktop and mobile UI against disposable Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.58.5
+      - name: Install app and browser-test dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          npm ci
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Start disposable Supabase, run the authenticated browser flow, and tear down
+        shell: bash
+        run: |
+          set -euo pipefail
+          stack="$RUNNER_TEMP/mylvl-ui-supabase"
+          mkdir -p "$stack/supabase"
+          cp supabase/config.toml "$stack/supabase/"
+          cleanup() {
+            if [[ -n "${vite_pid:-}" ]]; then kill "$vite_pid" 2>/dev/null || true; fi
+            supabase stop --workdir "$stack" --no-backup || true
+          }
+          trap cleanup EXIT
+
+          supabase start --workdir "$stack" -x studio,imgproxy,logflare,vector,edge-runtime
+          db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          psql "$db_url" -v ON_ERROR_STOP=1 \
+            -c 'create function public.rls_auto_enable() returns event_trigger language plpgsql as $fixture$ begin end; $fixture$'
+          psql "$db_url" -v ON_ERROR_STOP=1 \
+            -f supabase/schema.sql \
+            -f supabase/migrations/20261113011810_phase_2_secure_progression.sql \
+            -f supabase/migrations/20261129120000_peki_coach_state.sql \
+            -f supabase/migrations/20261129194000_peki_restrict_coach_state_grants.sql
+
+          eval "$(supabase status --workdir "$stack" -o env)"
+          export VITE_SUPABASE_URL="$API_URL"
+          export VITE_SUPABASE_ANON_KEY="$ANON_KEY"
+          export MYLVL_TEST_APP_URL="http://127.0.0.1:3000"
+          export MYLVL_TEST_SUPABASE_URL="$API_URL"
+          export MYLVL_TEST_ADMIN_KEY="$SERVICE_ROLE_KEY"
+                    env -u SERVICE_ROLE_KEY -u SUPABASE_SERVICE_ROLE_KEY -u MYLVL_TEST_ADMIN_KEY npm run dev -- --host 127.0.0.1 --port 3000 > "$RUNNER_TEMP/mylvl-vite.log" 2>&1 &
+          vite_pid=$!
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent "$MYLVL_TEST_APP_URL" >/dev/null; then break; fi
+            if [[ "$attempt" == 40 ]]; then cat "$RUNNER_TEMP/mylvl-vite.log"; exit 1; fi
+            sleep 1
+          done
+
+          node tests/ui/authenticated-peki-smoke.mjs
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: authenticated-ui-failure
+          path: |
+            playwright-report/
+            test-results/
+            ${{ runner.temp }}/mylvl-vite.log
+          if-no-files-found: ignore
