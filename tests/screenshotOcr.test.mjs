@@ -775,7 +775,7 @@ test("labeled metric fallback recovers a nearby explicit elevation value", () =>
     "79 m",
   ].join("\n"));
   assert.equal(parsed.draft.elevation, "79");
-  assert.ok(parsed.draft.uncertain.includes("elevation"));
+  assert.ok((parsed.fieldConfidence.elevation ?? 0) >= 60);
 });
 
 test("Apple Fitness active and total calories remain distinct when values are on adjacent rows", () => {
