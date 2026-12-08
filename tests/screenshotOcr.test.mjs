@@ -617,13 +617,13 @@ test("spatial metric pairing handles stacked values and adjacent columns", () =>
   const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
   const words=[
     word("13.21",10,10,48,20),word("km",50,10,63,20),word("Distance",8,32,56,42),
-    word("1:21:24",110,10,160,20),word("TIME",112,32,142,42),
+    word("1:21:24",110,10,160,20),word("Zeit",112,32,142,42),
     word("158",210,10,232,20),word("bpm",234,10,255,20),word("Heart",205,32,235,42),word("Rate",237,32,258,42),
     word("964",310,10,337,20),word("kcal",339,10,361,20),word("Calories",305,32,360,42),
   ];
   const paired=groupOcrWordsIntoMetricLines(words);
   assert.match(paired,/Distance 13\.21 km/i);
-  assert.match(paired,/TIME 1:21:24/i);
+  assert.match(paired,/Zeit 1:21:24/i);
   assert.match(paired,/Heart Rate 158 bpm/i);
   assert.match(paired,/Calories 964 kcal/i);
 });
@@ -648,7 +648,7 @@ test("spatial pairing keeps three-column running metrics bound to their own labe
 });
 
 test("inconsistent OCR distance and independently read duration/pace stay uncertain", () => {
-  const report=parseActivityScreenshotDetailed("Running Distance 3.21 km Duration 1:21:24 Average Pace 6:10/km");
+  const report=parseActivityScreenshotDetailed("Running Distance 3.21 km Total Time 1:21:24 Average Pace 6:10/km");
   assert.equal(report.draft.distance,"3.21");
   assert.ok(report.draft.uncertain.includes("distance"));
   assert.ok(report.warnings.some((warning)=>/distance, duration and pace disagree/i.test(warning)));
