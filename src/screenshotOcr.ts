@@ -47,7 +47,7 @@ const labels = {
   distance: /\b(?:total\s+distance|distance|distanz|strecke|gesamtstrecke)\b/i,
   duration: /\b(?:trainingszeit|exercise\s+time|workout\s+time|verstrichene\s+zeit|elapsed\s+time|elapsed|total\s+time|moving\s+time|bewegungszeit|active\s+time|duration|dauer|gesamtzeit|zeit)\b/i,
   pace: /\b(?:average\s+pace|avg\.?\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\.?\s*tempo|pace|tempo)\b/i,
-  heartRate: /\b(?:average\s+heart\s*rate|avg\.?\s*(?:heart\s*rate|hr)|durchschnittliche?\s*(?:herzfrequenz|puls)|durchschn\.?\s*(?:hf|herzfrequenz|puls)|herzfrequenz|heart\s*rate|puls)\b/i,
+  heartRate: /\b(?:average\s+heart\s*rate|avg\.?\s*(?:heart\s*rate|hr)|durchschnittliche?\s*(?:herzfrequenz|puls)|durchschn\.?\s*(?:hf|hr|herzfrequenz|puls)|herzfrequenz|heart\s*rate|puls)\b/i,
   calories: /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i,
   elevation: /\b(?:elevation\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm)\b/i,
   steps: /\b(?:steps|schritte)\b/i,
@@ -59,7 +59,7 @@ const labels = {
 };
 
 function normalizeScreenshotOcrLines(text: string) {
-  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
+  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|hr|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
   const protectedPhrases = /(?:average|avg\.?|best|fastest)\s+(?:pace|heart\s*rate|hr)|max(?:imum)?\.?\s+(?:heart\s*rate|hr)|best(?:es|e)?\s+tempo|höchst(?:e|er)?\s+(?:herzfrequenz|puls)|durchschnittliche?\s+(?:pace|herzfrequenz|puls)|verstrichene\s+zeit|elapsed\s+time|moving\s+time|total\s+time|activity\s+date|workout\s+date|elevation\s+gain|start\s+time|time\s+of\s+day|bisher\s+schnellste\s+zeit|personal\s+(?:best|record)\s+time|best\s+time/gi;
   return text.replace(/\r/g, "\n").replace(protectedPhrases, (phrase) => phrase.replace(/\s+/g, "\u0001"))
     .replace(new RegExp("\\s+(?=" + metricLabels + "\\b)", "gi"), "\n").replace(/\u0001/g, " ").split(/\n|[·•|;]/)
@@ -432,7 +432,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   fieldConfidence.heartRate = hrPick.confidence; fieldSources.heartRate = hrPick.source;
 
   const caloriesPick = chooseCandidate(afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
-    (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
+    (match, source) => { if (/\b(?:bpm|heart\s*rate|herzfrequenz|puls)\b/i.test(source)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
     (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
       : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1,
     /\b(?:elevation|höhenmeter|pace|tempo|heart\s*rate|herzfrequenz)\b/i));
@@ -472,7 +472,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const calories = caloriesPick.value || "";
   fieldConfidence.calories = caloriesPick.confidence; fieldSources.calories = caloriesPick.source;
   const calorieNumberCandidates = afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
-    (match) => { const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
+    (match, source) => { if (/\b(?:bpm|heart\s*rate|herzfrequenz|puls)\b/i.test(source)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
     (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
       : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1);
   if (caloriesPick.value && caloriesPick.source) {
@@ -597,6 +597,17 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   if (!duration) warnings.push("Duration was not reliably recognized; enter it manually.");
   if (!distance && ["Running", "Cycling", "Swimming"].includes(type)) warnings.push("Distance was not reliably recognized; enter it manually.");
   if (!steps && type === "Running") warnings.push("No measured step total was recognized; a clearly labeled estimate is available when distance and pace are valid.");
+  if (distance && durationSeconds !== undefined && pace && ["training", "moving", "total"].includes(durationKind)) {
+    const discrepancy = distancePaceError(distance, durationSeconds, pace);
+    const allowedDifference = Math.max(90, durationSeconds * 0.025);
+    if (Number.isFinite(discrepancy) && discrepancy > allowedDifference) {
+      if (!uncertain.includes("distance")) uncertain.push("distance");
+      if (!uncertain.includes("pace")) uncertain.push("pace");
+      fieldConfidence.distance = Math.min(fieldConfidence.distance ?? 45, 45);
+      fieldConfidence.pace = Math.min(fieldConfidence.pace ?? 45, 45);
+      warnings.push("Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.");
+    }
+  }
   const contextNotes = [
     durationSeconds !== undefined ? `Duration ${Math.floor(durationSeconds / 3600)}:${String(Math.floor(durationSeconds / 60) % 60).padStart(2, "0")}:${String(durationSeconds % 60).padStart(2, "0")} (${durationKind})` : "",
     endTime ? `End time ${endTime}` : "",
@@ -608,11 +619,11 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     totalCalories ? `Total calories ${totalCalories} kcal` : "",
     exertionScore ? `App exertion rating ${exertionScore}${exertionLabel ? ` (${exertionLabel})` : ""}; not PEKI feedback` : "",
   ].filter(Boolean).join(" · ");
-  return {
+  return validateMetricConsistency({
     draft: { type, date, time, duration, distance, pace, heartRate, calories, elevation, steps, sourceApp, notes: contextNotes, uncertain, cadence, cadenceUnit, movingDurationMinutes,
       durationSeconds, durationKind, endTime, trainingType, caloriesBasis, activeCalories, totalCalories, powerWatts, exertionScore, exertionLabel },
     fieldConfidence, fieldSources, warnings, languageEstimate: languageEstimate(clean),
-  };
+  });
 }
 
 export function parseActivityScreenshot(text: string): ScreenshotDraft {
@@ -710,7 +721,7 @@ const metricValuePatterns: Partial<Record<keyof typeof labels, RegExp>> = {
   duration: /\b\d{1,3}:[0-5]\d(?::[0-5]\d)?\b|\b\d+(?:[.,]\d+)?\s*(?:min|minutes?|m)(?:\s+\d+(?:[.,]\d+)?\s*(?:s|sec))?\b/i,
   pace: /\b\d{1,2}[:'′][0-5]\d[^\n]{0,12}(?:\/\s*(?:km|mi)|per\s+(?:km|mile))/i,
   heartRate: /\b\d{2,3}\s*(?:bpm|beats?\s*\/\s*min)?\b/i,
-  calories: /\b\d{2,5}\s*(?:kcal|calories?|kalorien)?\b/i,
+  calories: /\b\d{2,5}\s*(?:kcal|calories?|kalorien)\b/i,
   elevation: /\b\d{1,5}\s*(?:m|meters?|metres?|ft|feet)\b/i,
   cadence: /\b\d{2,3}\s*(?:(?:spm|steps?\s*\/\s*min|strides?\s*\/\s*min))?\b/i,
   power: /\b\d{1,4}\s*(?:w|watts)\b/i,
@@ -812,7 +823,7 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
   const right=Math.min(source.width,Math.ceil(bounds.x1)),bottom=Math.min(source.height,Math.ceil(bounds.y1));
   const width=right-left,height=bottom-top;
   if(width<20||height<20)return [];
-  const scale=Math.min(4,2800/Math.max(width,height),Math.sqrt(3_200_000/(width*height)));
+  const scale=Math.min(5,3200/Math.max(width,height),Math.sqrt(3_200_000/(width*height)));
   const canvas=document.createElement("canvas"),binary=document.createElement("canvas");
   canvas.width=binary.width=Math.max(1,Math.round(width*scale));
   canvas.height=binary.height=Math.max(1,Math.round(height*scale));
@@ -828,7 +839,23 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
     const darkBackground=mean/(pixels.length/4)<127;
     // A thresholded companion pass can recover thin glyphs on dark or tinted
     // cards without inserting or repairing any characters in the OCR output.
-    const threshold=150;
+    const histogram=new Uint32Array(256);
+    for(let i=0;i<pixels.length;i+=4)histogram[pixels[i]]++;
+    const total=pixels.length/4;
+    let sum=0;for(let value=0;value<256;value++)sum+=value*histogram[value];
+    let backgroundWeight=0,backgroundSum=0,bestVariance=-1,otsuThreshold=150;
+    for(let value=0;value<256;value++){
+      backgroundWeight+=histogram[value];
+      if(!backgroundWeight)continue;
+      const foregroundWeight=total-backgroundWeight;
+      if(!foregroundWeight)break;
+      backgroundSum+=value*histogram[value];
+      const meanBackground=backgroundSum/backgroundWeight;
+      const meanForeground=(sum-backgroundSum)/foregroundWeight;
+      const variance=backgroundWeight*foregroundWeight*(meanBackground-meanForeground)**2;
+      if(variance>bestVariance){bestVariance=variance;otsuThreshold=value;}
+    }
+    const threshold=Math.max(80,Math.min(220,otsuThreshold));
     for(let i=0;i<pixels.length;i+=4){
       const ink=darkBackground?pixels[i]>threshold:pixels[i]<=threshold;
       const value=ink?0:255;pixels[i]=pixels[i+1]=pixels[i+2]=value;pixels[i+3]=255;
@@ -852,7 +879,7 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
       ? [
           ...(!report.draft.distance ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}] : []),
           ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:trainingszeit|exercise|time)$/i}] : []),
-          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|herzfrequenz|heart|rate|puls)$/i}] : []),
+          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|hr|herzfrequenz|heart|rate|puls)$/i}] : []),
           ...(!report.draft.activeCalories||!report.draft.totalCalories ? [
             {key:"calories",pattern:/^(?:aktivitats?(?:kilokalorien|kalorien)|active|activity|calories|kalorien|kcal)$/i},
             {key:"calories",pattern:/^(?:gesamtkilokalorien|gesamtkalorien|total|calories|kalorien|kcal)$/i},
@@ -864,7 +891,7 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
       : [
           ...(!report.draft.distance ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}] : []),
           ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:zeit|duration|dauer|bewegungszeit|moving|elapsed)$/i}] : []),
-          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|herzfrequenz|heart|rate|puls)$/i}] : []),
+          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|hr|herzfrequenz|heart|rate|puls)$/i}] : []),
           ...(!report.draft.calories || /\b(?:bpm|heart|herzfrequenz)\b/i.test(report.fieldSources.calories||"") ? [{key:"calories",pattern:/^(?:kalorien|kcal|calories)$/i}] : []),
           ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:hohengewinn|hohenzunahme|hohenmeter|elevation|ascent)$/i}] : []),
           ...(!report.draft.cadence ? [{key:"cadence",pattern:/^(?:schrittfrequenz|kadenz|cadence|spm)$/i}] : []),
@@ -906,6 +933,28 @@ function distancePaceError(distance:string,durationSeconds:number|undefined,pace
   return Math.abs(observed-calculated);
 }
 
+function validateMetricConsistency(report: ScreenshotParseReport): ScreenshotParseReport {
+  const { distance, pace, durationSeconds, durationKind } = report.draft;
+  // Pace may describe moving/training time rather than elapsed time. Compare
+  // only duration types that represent active exercise or an explicitly
+  // selected total timer; elapsed time is intentionally excluded.
+  if (!distance || !pace || durationSeconds === undefined
+    || !["training", "moving", "total"].includes(durationKind || "unknown")) return report;
+  const discrepancy = distancePaceError(distance, durationSeconds, pace);
+  const tolerance = Math.max(90, durationSeconds * 0.025);
+  if (!Number.isFinite(discrepancy) || discrepancy <= tolerance) return report;
+  const uncertain = new Set(report.draft.uncertain);
+  uncertain.add("distance");
+  uncertain.add("pace");
+  report.fieldConfidence.distance = Math.min(report.fieldConfidence.distance ?? 45, 45);
+  report.fieldConfidence.pace = Math.min(report.fieldConfidence.pace ?? 45, 45);
+  return {
+    ...report,
+    draft: { ...report.draft, uncertain: [...uncertain] },
+    warnings: [...new Set([...report.warnings, "Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving."])],
+  };
+}
+
 export function mergeSpatialParse(primary:ScreenshotParseReport,secondary:ScreenshotParseReport):ScreenshotParseReport{
   const draft={...primary.draft},fieldConfidence={...primary.fieldConfidence},fieldSources={...primary.fieldSources};
   const names=["distance","duration","pace","heartRate","calories","elevation","cadence","powerWatts","exertionScore","exertionLabel","activeCalories","totalCalories","movingDurationMinutes","durationSeconds","durationKind","cadenceUnit"] as const;
@@ -935,7 +984,7 @@ export function mergeSpatialParse(primary:ScreenshotParseReport,secondary:Screen
     }
   }
   draft.uncertain=[...uncertain];
-  return {...primary,draft,fieldConfidence,fieldSources,warnings:[...new Set(warnings)]};
+  return validateMetricConsistency({...primary,draft,fieldConfidence,fieldSources,warnings:[...new Set(warnings)]});
 }
 
 export function calculatePreprocessDimensions(width: number, height: number): ImageDimensions {
