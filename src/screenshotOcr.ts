@@ -801,10 +801,44 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
   }
 
   const intervalGap=(a:MetricCell,b:MetricCell)=>Math.max(0,Math.max(a.x0-b.x1,b.x0-a.x1));
+  // Build label boxes from individual OCR words, not broad row cells. Some
+  // mobile cards place several labels close together; cell grouping can merge
+  // "Distance Heart Rate" and then bind only the first field. Matching the
+  // regex span back to its contributing words preserves each label's geometry.
+  const discoveredLabels:Array<MetricCell&{field:typeof spatialMetricKeys[number];rowIndex:number}>=[];
+  for(let rowIndex=0;rowIndex<rows.length;rowIndex++){
+    const ordered=[...rows[rowIndex].words].sort((a,b)=>a.bbox.x0-b.bbox.x0);
+    for(let start=0;start<ordered.length;start++){
+      const pieces:{word:OcrWordBox;start:number;end:number}[]=[];
+      let phrase="";
+      for(let end=start;end<Math.min(ordered.length,start+6);end++){
+        if(end>start){
+          const gap=ordered[end].bbox.x0-ordered[end-1].bbox.x1;
+          if(gap>Math.max(typicalHeight*3,20))break;
+          phrase+=" ";
+        }
+        const word=ordered[end];
+        const offset=phrase.length;
+        const text=word.text.trim();
+        phrase+=text;
+        pieces.push({word,start:offset,end:phrase.length});
+        for(const field of spatialMetricKeys){
+          const match=labels[field].exec(phrase);
+          if(!match||match.index===undefined)continue;
+          const matchStart=match.index,matchEnd=matchStart+match[0].length;
+          const contributing=pieces.filter((piece)=>piece.end>matchStart&&piece.start<matchEnd).map((piece)=>piece.word);
+          if(!contributing.length)continue;
+          const x0=Math.min(...contributing.map((item)=>item.bbox.x0)),x1=Math.max(...contributing.map((item)=>item.bbox.x1));
+          const y0=Math.min(...contributing.map((item)=>item.bbox.y0)),y1=Math.max(...contributing.map((item)=>item.bbox.y1));
+          discoveredLabels.push({field,rowIndex,text:match[0],x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
+        }
+      }
+    }
+  }
+  const labelCells=[...new Map(discoveredLabels.map((item)=>[`${item.field}:${item.rowIndex}:${item.x0}:${item.y0}:${item.x1}:${item.y1}`,item])).values()];
   const pairs:{y:number;x:number;text:string}[]=[];
-  for(const labelCell of cells){
-    const field=spatialMetricKeys.find((key)=>labels[key].test(labelCell.text));
-    if(!field)continue;
+  for(const labelCell of labelCells){
+    const field=labelCell.field;
     const pattern=metricValuePatterns[field];
     if(!pattern)continue;
     const labelHeight=Math.max(1,labelCell.y1-labelCell.y0);
@@ -841,7 +875,7 @@ function findWordAnchor(words: OcrWordBox[], pattern: RegExp): OcrWordBox | unde
   return words.find((word)=>pattern.test(word.text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase()));
 }
 
-async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvasElement, bounds:{x0:number;y0:number;x1:number;y1:number}, modes:number[]):Promise<OcrResult[]>{
+async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvasElement, bounds:{x0:number;y0:number;x1:number;y1:number}, modes:number[], characterWhitelist?:string):Promise<OcrResult[]>{
   const left=Math.max(0,Math.floor(bounds.x0)),top=Math.max(0,Math.floor(bounds.y0));
   const right=Math.min(source.width,Math.ceil(bounds.x1)),bottom=Math.min(source.height,Math.ceil(bounds.y1));
   const width=right-left,height=bottom-top;
@@ -886,9 +920,16 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
     binaryContext.putImageData(image,0,0);
     const results:OcrResult[]=[];
     for(const mode of modes){
-      await worker.setParameters({tessedit_pageseg_mode:mode});
+      await worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:""});
       results.push(await worker.recognize(canvas));
       if(mode===6||mode===7)results.push(await worker.recognize(binary));
+    }
+    if(characterWhitelist){
+      // A numeric-only companion read can recover thin glyphs (such as a
+      // dropped leading digit) without inserting or correcting characters.
+      await worker.setParameters({tessedit_pageseg_mode:8,tessedit_char_whitelist:characterWhitelist});
+      results.push(await worker.recognize(canvas));
+      await worker.setParameters({tessedit_char_whitelist:""});
     }
     return results;
   }finally{canvas.width=canvas.height=binary.width=binary.height=0;}
@@ -932,7 +973,7 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
       x0:anchor.bbox.x0-h*(app==="Garmin"&&field.key==="distance"?20:10),y0:anchor.bbox.y0-h*(app==="Garmin"&&field.key==="distance"?20:14),
       x1:anchor.bbox.x1+h*(app==="Garmin"&&field.key==="distance"?30:24),y1:anchor.bbox.y1+h*(app==="Garmin"&&field.key==="distance"?12:9),
     };
-    regions.push(recognizeRelativeRegion(worker,source,bounds,app==="Garmin"&&field.key==="distance"?[6,7,11,13]:[6,11,13])
+    regions.push(recognizeRelativeRegion(worker,source,bounds,app==="Garmin"&&field.key==="distance"?[6,7,11,13]:[6,11,13],app==="Garmin"&&field.key==="distance"?"0123456789.,kmKM":undefined)
       .then((results)=>results.map((result)=>({field:field.key,anchorText:anchor.text,result}))));
     if(regions.length>=8)break;
   }
