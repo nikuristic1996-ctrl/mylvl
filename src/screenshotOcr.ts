@@ -59,7 +59,7 @@ const labels = {
 };
 
 function normalizeScreenshotOcrLines(text: string) {
-  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|hr|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
+  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|hr|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|gesamtkilokalorien|calories|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
   const protectedPhrases = /(?:average|avg\.?|best|fastest)\s+(?:pace|heart\s*rate|hr)|max(?:imum)?\.?\s+(?:heart\s*rate|hr)|best(?:es|e)?\s+tempo|höchst(?:e|er)?\s+(?:herzfrequenz|puls)|durchschnittliche?\s+(?:pace|herzfrequenz|puls)|verstrichene\s+zeit|elapsed\s+time|moving\s+time|total\s+time|activity\s+date|workout\s+date|elevation\s+gain|start\s+time|time\s+of\s+day|bisher\s+schnellste\s+zeit|personal\s+(?:best|record)\s+time|best\s+time/gi;
   return text.replace(/\r/g, "\n").replace(protectedPhrases, (phrase) => phrase.replace(/\s+/g, "\u0001"))
     .replace(new RegExp("\\s+(?=" + metricLabels + "\\b)", "gi"), "\n").replace(/\u0001/g, " ").split(/\n|[·•|;]/)
@@ -687,6 +687,19 @@ export function resolveTesseractApi(imported: unknown): TesseractApi {
 }
 
 export type OcrWordBox = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
+
+export function labelTargetedMetricText(field:string,anchorText:string,app:string,ocrText:string):string{
+  const anchor=anchorText.toLocaleLowerCase();
+  const label=field==="distance"?"Distance"
+    :field==="duration"?(app==="Apple Fitness / Health"?"Exercise Time":"Duration")
+      :field==="heartRate"?"Average Heart Rate"
+        :field==="calories"?(/^(?:active|activity|aktivitäts?)/i.test(anchor)?"Active Calories":/^(?:total|gesamt)/i.test(anchor)?"Total Calories":"Calories")
+          :field==="elevation"?"Elevation Gain"
+            :field==="cadence"?"Cadence"
+              :field==="power"?"Average Power"
+                :field==="exertion"?"Effort":"";
+  return label?label+" "+ocrText:ocrText;
+}
 export function groupOcrWordsIntoLines(words: OcrWordBox[]): string {
   const valid = words.filter((word) => word.text.trim()
     && [word.bbox.x0, word.bbox.y0, word.bbox.x1, word.bbox.y1].every(Number.isFinite)
@@ -878,8 +891,9 @@ async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvas
   }finally{canvas.width=canvas.height=binary.width=binary.height=0;}
 }
 
-async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLCanvasElement,words:OcrWordBox[],app:string,report:ScreenshotParseReport):Promise<OcrResult[]>{
-  const regions:Promise<OcrResult[]>[]=[];
+type TargetedMetricRead={field:string;anchorText:string;result:OcrResult};
+async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLCanvasElement,words:OcrWordBox[],app:string,report:ScreenshotParseReport):Promise<TargetedMetricRead[]>{
+  const regions:Promise<TargetedMetricRead[]>[]=[];
   const fields: {key:string; pattern:RegExp}[] = app==="Garmin"
     ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}]
     : app==="Apple Fitness / Health"
@@ -911,10 +925,12 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
     const key=field.key+":"+Math.round(anchor.bbox.x0/h)+":"+Math.round(anchor.bbox.y0/h);
     if(seen.has(key))continue;
     seen.add(key);
-    regions.push(recognizeRelativeRegion(worker,source,{
+    const bounds={
       x0:anchor.bbox.x0-h*(app==="Garmin"&&field.key==="distance"?20:10),y0:anchor.bbox.y0-h*(app==="Garmin"&&field.key==="distance"?20:14),
       x1:anchor.bbox.x1+h*(app==="Garmin"&&field.key==="distance"?30:24),y1:anchor.bbox.y1+h*(app==="Garmin"&&field.key==="distance"?12:9),
-    },app==="Garmin"&&field.key==="distance"?[6,7,11,13]:[6,11,13]));
+    };
+    regions.push(recognizeRelativeRegion(worker,source,bounds,app==="Garmin"&&field.key==="distance"?[6,7,11,13]:[6,11,13])
+      .then((results)=>results.map((result)=>({field:field.key,anchorText:anchor.text,result}))));
     if(regions.length>=8)break;
   }
   if(app==="Apple Fitness / Health"){
@@ -926,10 +942,24 @@ async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLC
       regions.push(recognizeRelativeRegion(worker,source,{
         x0:0,y0:Math.max(0,anchor.bbox.y1-h),
         x1:source.width,y1:Math.max(anchor.bbox.y1+1,end),
-      },[6,11]));
+      },[6,11]).then((results)=>results.map((result)=>({field:"context",anchorText:anchor.text,result}))));
     }
   }
   return (await Promise.all(regions)).flat();
+}
+
+function mergeTargetedMetricParse(primary:ScreenshotParseReport,secondary:ScreenshotParseReport,field:string):ScreenshotParseReport{
+  const allowed:Record<string,string[]>={distance:["distance"],duration:["duration","durationSeconds","durationKind","movingDurationMinutes"],heartRate:["heartRate"],calories:["calories","caloriesBasis","activeCalories","totalCalories"],elevation:["elevation"],cadence:["cadence","cadenceUnit"],power:["powerWatts"],exertion:["exertionScore","exertionLabel"]};
+  const permitted=new Set(allowed[field]||[]);
+  const draft={...secondary.draft};
+  for(const name of ["distance","duration","durationSeconds","durationKind","movingDurationMinutes","heartRate","calories","caloriesBasis","activeCalories","totalCalories","elevation","cadence","cadenceUnit","powerWatts","exertionScore","exertionLabel"]){
+    if(permitted.has(name))continue;
+    (draft as Record<string,unknown>)[name]=typeof draft[name as keyof ScreenshotDraft]==="number"?undefined:"";
+  }
+  const fieldConfidence={...secondary.fieldConfidence},fieldSources={...secondary.fieldSources};
+  for(const name of Object.keys(fieldConfidence))if(!permitted.has(name))fieldConfidence[name]=null;
+  for(const name of Object.keys(fieldSources))if(!permitted.has(name))fieldSources[name]="";
+  return mergeSpatialParse(primary,{...secondary,draft,fieldConfidence,fieldSources});
 }
 
 function distancePaceError(distance:string,durationSeconds:number|undefined,pace:string):number{
@@ -1223,17 +1253,16 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
     }
     const targeted = await recognizeLabelAnchoredMetrics(worker, prepared.canvas, anchorWords, report.draft.sourceApp, report);
     if (targeted.length) {
-      const targetedReports = targeted.map((result) => {
-        const text = report.draft.sourceApp === "Garmin" ? "Distanz " + result.data.text : result.data.text;
-        const candidate = parseActivityScreenshotDetailed(text);
-        for (const key of Object.keys(candidate.fieldSources)) {
-          if (candidate.fieldSources[key]) candidate.fieldConfidence[key] = 99;
-        }
-        return candidate;
+      const targetedReports = targeted.map(({field,anchorText,result})=>{
+        const text=field==="context"?result.data.text:labelTargetedMetricText(field,anchorText,report.draft.sourceApp,result.data.text);
+        const candidate=parseActivityScreenshotDetailed(text);
+        for(const key of Object.keys(candidate.fieldSources))if(candidate.fieldSources[key])candidate.fieldConfidence[key]=99;
+        return {field,candidate};
       });
-      // Each crop is tied to one detected label. Merge all successful reads,
-      // rather than choosing a single crop and silently discarding other fields.
-      for (const candidate of targetedReports) report = mergeSpatialParse(report,candidate);
+      // Field-bound crops retain their recognized label context and merge only
+      // that metric family, preventing wide crops from lending neighbors.
+      for(const {field,candidate} of targetedReports)
+        report=field==="context"?mergeSpatialParse(report,candidate):mergeTargetedMetricParse(report,candidate,field);
       if (targetedReports.length) {
         finalDiagnostics = {
           ...finalDiagnostics,
