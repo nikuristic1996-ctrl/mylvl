@@ -1913,6 +1913,7 @@ function ImportPage({
                     ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
                   </ul>
                   {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{localizeOcrMessage(warning)}</li>)}</ul></> : null}
+                  {effectiveStepSource === "estimated" && ocrReport?.draft.uncertain.includes("distance") && <p className="ocr-warning">{t("Estimated steps use an uncertain distance; review the distance and estimate.")}</p>}
                   {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {tSafe(ocrError)}</p>}
                   <b>{t("Raw recognized text")}</b>
                   <pre>{ocrRawText || t("No text recognized yet.")}</pre>
