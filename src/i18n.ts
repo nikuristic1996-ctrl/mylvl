@@ -1072,6 +1072,9 @@ const extraAuditDeCH = {
   "Scientific evidence, individual training data, and general coaching advice will be kept separate.": "Wissenschaftliche Evidenz, individuelle Trainingsdaten und allgemeine Coach-Hinweise werden getrennt behandelt.",
   "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.": "Nur vertrauenswürdige, aktuelle Messwerte dienen als verlässlicher individueller Kontext. Geschätzte oder ältere Daten werden nur als Kontext markiert.",
   "Missing or uncertain information is never invented.": "Fehlende oder unsichere Angaben werden nie erfunden.",
+  "Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.": "Distanz, Dauer und Pace weichen stärker als durch Rundung erklärbar ab. Bitte vor dem Speichern prüfen.",
+  "Estimated steps use an uncertain distance; review the distance and estimate.": "Die geschätzten Schritte beruhen auf einer unsicheren Distanz. Bitte Distanz und Schätzung prüfen.",
+
 } as const;
 const extraAuditEn: Record<keyof typeof extraAuditDeCH, string> = {
   "rank": "rank",
@@ -1454,6 +1457,9 @@ const extraAuditEn: Record<keyof typeof extraAuditDeCH, string> = {
   "Scientific evidence, individual training data, and general coaching advice will be kept separate.": "Scientific evidence, individual training data, and general coaching advice will be kept separate.",
   "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.": "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.",
   "Missing or uncertain information is never invented.": "Missing or uncertain information is never invented.",
+  "Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.": "Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.",
+  "Estimated steps use an uncertain distance; review the distance and estimate.": "Estimated steps use an uncertain distance; review the distance and estimate.",
+
 } as const;
 
 const extraPekiAnalysisDeCH = {
