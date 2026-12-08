@@ -351,7 +351,7 @@ test("Apple Fitness keeps exercise time, start/end time, active and total calori
 
 test("Apple calorie basis stays unset when both explicit calorie labels are visible but only one value is associated", () => {
   const parsed = parseActivityScreenshotDetailed([
-    "Laufen outdoor", "Trainingsdetails", "Aktivitätskalorien 498 KCAL", "Gesamtkilokalorien",
+    "Laufen outdoor", "Trainingsdetails", "Aktivitätskalorien 498 KCAL", "Gesamt", "kilokalorien",
   ].join("\n"));
   assert.equal(parsed.draft.activeCalories, "498");
   assert.equal(parsed.draft.totalCalories, "");
