@@ -348,16 +348,16 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
     setField("totalCalories", String(Number(totalCaloriesMatch[1])));
   }
   const primaryCaloriesMatch = activeCaloriesMatch || totalCaloriesMatch;
-  if (primaryCaloriesMatch && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
-      || sources.calories?.includes("explicit-unit candidate"))) {
-    setField("calories", String(Number(primaryCaloriesMatch[1])));
     const compactCalorieLabelText = sourceText.replace(/[\s-]+/g, "").toLowerCase();
     const bothCalorieBasisLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien)/i.test(compactCalorieLabelText)
       && /(?:totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
     const hasAnyCalorieBasisLabelVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
+  if (primaryCaloriesMatch && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
+      || sources.calories?.includes("explicit-unit candidate"))) {
+    setField("calories", String(Number(primaryCaloriesMatch[1])));
     draft.caloriesBasis = Boolean(activeCaloriesMatch) !== Boolean(totalCaloriesMatch) && !bothCalorieBasisLabelsVisible
       ? activeCaloriesMatch ? "active" : "total" : undefined;
-  } else if (calories.length === 1
+  } else if (calories.length === 1 && !hasAnyCalorieBasisLabelVisible
       && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
           || sources.calories?.includes("explicit-unit candidate"))) {
     setField("calories", String(Number(calories[0][1])));
