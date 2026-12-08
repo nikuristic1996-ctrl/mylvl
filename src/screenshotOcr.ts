@@ -351,7 +351,7 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
   if (primaryCaloriesMatch && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
       || sources.calories?.includes("explicit-unit candidate"))) {
     setField("calories", String(Number(primaryCaloriesMatch[1])));
-    const compactCalorieLabelText = sourceText.replace(/[\\s-]+/g, "").toLowerCase();
+    const compactCalorieLabelText = sourceText.replace(/[\s-]+/g, "").toLowerCase();
     const bothCalorieBasisLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien)/i.test(compactCalorieLabelText)
       && /(?:totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
     draft.caloriesBasis = Boolean(activeCaloriesMatch) !== Boolean(totalCaloriesMatch) && !bothCalorieBasisLabelsVisible
@@ -635,8 +635,9 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
   const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
   const hasActiveCalories = Boolean(activeCalories), hasTotalCalories = Boolean(totalCalories);
-  const bothCalorieLabelsVisible = /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien)\b/i.test(lines.join(" "))
-    && /\b(?:total\s+calories|gesamtkilokalorien|gesamtkalorien)\b/i.test(lines.join(" "));
+  const compactCalorieLabelText = lines.join(" ").replace(/[\s-]+/g, "").toLowerCase();
+  const bothCalorieLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien)/i.test(compactCalorieLabelText)
+    && /(?:totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
   const caloriesBasis = !bothCalorieLabelsVisible && hasActiveCalories !== hasTotalCalories
     ? hasActiveCalories ? "active" as const : "total" as const
     : !bothCalorieLabelsVisible && !hasActiveCalories && !hasTotalCalories && calories ? "unspecified" as const : undefined;
