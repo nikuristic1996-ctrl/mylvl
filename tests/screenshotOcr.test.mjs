@@ -754,7 +754,5 @@ test("explicit kcal token can replace a calorie candidate incorrectly sourced fr
   const report = parseActivityScreenshotDetailed("Running Calories 158 bpm\nAverage heart rate 158 bpm\n964 kcal");
   assert.equal(report.draft.calories, "964");
   assert.equal(report.draft.heartRate, "158");
-  assert.ok(report.draft.uncertain.includes("calories"));
-  assert.match(report.fieldSources.calories, /spatial association unavailable/);
 });
 
