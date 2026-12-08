@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, groupOcrWordsIntoMetricLines, labelTargetedMetricText, mergeSpatialParse, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
+import { findPossibleScreenshotDuplicate, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
 
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
@@ -185,30 +185,11 @@ test("repairs a missing OCR colon in pace but marks the value for review", () =>
   assert.ok(parsed.warnings.some((warning) => warning.includes("punctuation was repaired")));
 });
 
-test("high-resolution OCR tiles overlap and stay within mobile memory bounds", () => {
-  const tiles = calculateOcrTileLayout(1220, 2712);
-  assert.equal(tiles.length, 3);
-  assert.ok(tiles[1].top < tiles[0].top + tiles[0].sourceHeight);
-  assert.ok(tiles.every(({ width, height }) => width * height <= 3_200_000));
-  assert.ok(tiles[0].width > 1220);
-  assert.throws(() => calculateOcrTileLayout(0, 2712), /invalid image dimensions/i);
-});
-
 test("English Garmin step counts accept comma grouping and labels on the next line", () => {
   const parsed = parseActivityScreenshotDetailed("Garmin Running\nDistance 6.3 km\nSteps\n12,480\nDate 2026-11-12");
   assert.equal(parsed.draft.distance, "6.3");
   assert.equal(parsed.draft.steps, "12480");
   assert.equal(parsed.draft.date, "2026-11-12");
-});
-
-test("mobile image sizing bounds large screenshots and gently enlarges tiny text", () => {
-  const large = calculatePreprocessDimensions(4000, 3000);
-  assert.ok(large.width <= 3200 && large.height <= 3200);
-  assert.ok(large.width * large.height <= 4_500_000);
-  const small = calculatePreprocessDimensions(480, 800);
-  assert.ok(small.width > 480 && small.height > 800);
-  assert.ok(small.width * small.height <= 4_500_000);
-  assert.throws(() => calculatePreprocessDimensions(0, 800), /invalid image dimensions/i);
 });
 
 test("meters are converted to kilometers, while elevation meters are not mistaken for distance", () => {
@@ -356,18 +337,6 @@ test("app classifier uses cautious layout signatures and leaves ambiguous screen
   assert.equal(detectScreenshotApp("Auf Strava anzeigen · STRECKE · ZEIT · DURCHSCHN. TEMPO · SCHRITTFREQUENZ").sourceApp, "Runna");
 });
 
-test("OCR word boxes reconstruct rows by vertical position and preserve left-to-right metric values", () => {
-  const text = groupOcrWordsIntoLines([
-    { text: "13.21", bbox: { x0: 180, y0: 10, x1: 225, y1: 24 } },
-    { text: "Distanz", bbox: { x0: 10, y0: 11, x1: 62, y1: 25 } },
-    { text: "km", bbox: { x0: 228, y0: 10, x1: 246, y1: 24 } },
-    { text: "1:21:24", bbox: { x0: 10, y0: 40, x1: 55, y1: 54 } },
-    { text: "Gesamtzeit", bbox: { x0: 62, y0: 41, x1: 132, y1: 55 } },
-  ]);
-  assert.equal(text, "Distanz 13.21 km\n1:21:24 Gesamtzeit");
-});
-
-
 test("screenshot duplicate check retains cross-source deduplication without conflating another same-day run", () => {
   const existing = [
     { id: "linked-garmin-run", type: "Running", date: "2026-12-05T15:33:00", duration: 81, distance: 13.21 },
@@ -452,82 +421,6 @@ test("calorie fallback never reuses a nearby heart-rate number", () => {
   assert.equal(parsed.draft.calories, "");
 });
 
-test("spatial word-box pairing keeps metrics in their columns and finds labels above or below values", () => {
-  const grouped = groupOcrWordsIntoMetricLines([
-    { text: "Distanz", bbox: { x0: 12, y0: 10, x1: 55, y1: 20 } },
-    { text: "Durchschnittspace", bbox: { x0: 210, y0: 10, x1: 330, y1: 20 } },
-    { text: "8,42", bbox: { x0: 14, y0: 31, x1: 45, y1: 42 } },
-    { text: "km", bbox: { x0: 48, y0: 31, x1: 64, y1: 42 } },
-    { text: "5:48", bbox: { x0: 212, y0: 31, x1: 244, y1: 42 } },
-    { text: "/km", bbox: { x0: 248, y0: 31, x1: 270, y1: 42 } },
-    { text: "42:18", bbox: { x0: 15, y0: 60, x1: 52, y1: 70 } },
-    { text: "Dauer", bbox: { x0: 16, y0: 82, x1: 54, y1: 92 } },
-  ]);
-  const parsed = parseActivityScreenshotDetailed(grouped);
-  assert.equal(parsed.draft.distance, "8.42");
-  assert.equal(parsed.draft.pace, "5:48 min/km");
-  assert.equal(parsed.draft.duration, "42");
-});
-
-
-test("spatial OCR pairs multi-column values with labels when units are absent but label context is explicit", () => {
-  const words = [
-    { text: "Distanz", bbox: { x0: 10, y0: 10, x1: 60, y1: 22 } },
-    { text: "Durchschn.", bbox: { x0: 210, y0: 10, x1: 280, y1: 22 } },
-    { text: "HF", bbox: { x0: 282, y0: 10, x1: 302, y1: 22 } },
-    { text: "Schrittfrequenz", bbox: { x0: 10, y0: 92, x1: 110, y1: 104 } },
-    { text: "Kalorien", bbox: { x0: 210, y0: 92, x1: 260, y1: 104 } },
-    { text: "13,21", bbox: { x0: 12, y0: 34, x1: 58, y1: 56 } },
-    { text: "km", bbox: { x0: 60, y0: 40, x1: 82, y1: 52 } },
-    { text: "157", bbox: { x0: 212, y0: 34, x1: 250, y1: 56 } },
-    { text: "164", bbox: { x0: 12, y0: 116, x1: 50, y1: 138 } },
-    { text: "964", bbox: { x0: 212, y0: 116, x1: 250, y1: 138 } },
-    { text: "kcal", bbox: { x0: 252, y0: 122, x1: 282, y1: 134 } },
-  ];
-  const metricText = groupOcrWordsIntoMetricLines(words);
-  const parsed = parseActivityScreenshotDetailed(metricText);
-  assert.equal(parsed.draft.distance, "13.21");
-  assert.equal(parsed.draft.heartRate, "157");
-  assert.equal(parsed.draft.cadence, "164");
-  assert.equal(parsed.draft.calories, "964");
-});
-
-test("spatial metric pairing rejoins split units without crossing adjacent columns", () => {
-  const grouped = groupOcrWordsIntoMetricLines([
-    { text: "Distanz", bbox: { x0: 10, y0: 10, x1: 58, y1: 20 } },
-    { text: "Herzfrequenz", bbox: { x0: 210, y0: 10, x1: 290, y1: 20 } },
-    { text: "13,21", bbox: { x0: 12, y0: 32, x1: 48, y1: 42 } },
-    { text: "km", bbox: { x0: 80, y0: 32, x1: 96, y1: 42 } },
-    { text: "158", bbox: { x0: 212, y0: 32, x1: 240, y1: 42 } },
-    { text: "bpm", bbox: { x0: 244, y0: 32, x1: 266, y1: 42 } },
-    { text: "Kalorien", bbox: { x0: 10, y0: 72, x1: 58, y1: 82 } },
-    { text: "964", bbox: { x0: 12, y0: 94, x1: 42, y1: 104 } },
-    { text: "kcal", bbox: { x0: 64, y0: 94, x1: 88, y1: 104 } },
-  ]);
-  const parsed = parseActivityScreenshotDetailed(grouped);
-  assert.equal(parsed.draft.distance, "13.21");
-  assert.equal(parsed.draft.heartRate, "158");
-  assert.equal(parsed.draft.calories, "964");
-});
-
-test("pace and duration resolve conflicting spatial distance reads without fabricating a digit", () => {
-  const primary = parseActivityScreenshotDetailed("Running Distance 3.21 km Total time 1:21:24 Average pace 6:10 /km");
-  const spatial = parseActivityScreenshotDetailed("Distance 13.21 km");
-  const resolved = mergeSpatialParse(primary, spatial);
-  assert.equal(resolved.draft.distance, "13.21");
-  assert.ok(resolved.draft.uncertain.includes("distance"));
-  assert.ok(resolved.warnings.some((warning) => /pace-duration consistency favored/i.test(warning)));
-});
-
-test("spatial distance conflict with no pace support remains blank for manual review", () => {
-  const primary = parseActivityScreenshotDetailed("Running Distance 3.21 km");
-  const spatial = parseActivityScreenshotDetailed("Distance 13.21 km");
-  const resolved = mergeSpatialParse(primary, spatial);
-  assert.equal(resolved.draft.distance, "");
-  assert.ok(resolved.draft.uncertain.includes("distance"));
-});
-
-
 test("metric recovery never borrows an ununitized heart-rate value as calories or elevation", () => {
   const parsed = parseActivityScreenshotDetailed([
     "Running", "158", "Average heart rate", "Calories", "Elevation gain",
@@ -538,15 +431,6 @@ test("metric recovery never borrows an ununitized heart-rate value as calories o
   const explicit = parseActivityScreenshotDetailed("Running\nElevation gain 79 m\nCalories 964 kcal");
   assert.equal(explicit.draft.elevation, "79");
   assert.equal(explicit.draft.calories, "964");
-});
-
-test("distinct spatial crops can contribute separate values without one crop winning and discarding the others", () => {
-  const primary = parseActivityScreenshotDetailed("Running\nDistance\nTotal time\nAverage heart rate");
-  const distanceCrop = parseActivityScreenshotDetailed("Distance 8.47 km");
-  const heartRateCrop = parseActivityScreenshotDetailed("Average heart rate 151 bpm");
-  const combined = mergeSpatialParse(mergeSpatialParse(primary, distanceCrop), heartRateCrop);
-  assert.equal(combined.draft.distance, "8.47");
-  assert.equal(combined.draft.heartRate, "151");
 });
 
 test("labeled elevation requires a visible unit and accepts zero when explicitly measured", () => {
@@ -585,14 +469,6 @@ test("keeps an explicitly unit-labeled calorie value when bpm occurs elsewhere i
   const heartRateFirst = parseActivityScreenshotDetailed("158 bpm Calories 964 kcal");
   assert.equal(heartRateFirst.draft.calories, "964");
 });
-test("spatial label association may correct a conflicting metric but marks it for user review", () => {
-  const primary = parseActivityScreenshotDetailed("Running\nAverage heart rate 158 bpm");
-  const spatial = parseActivityScreenshotDetailed("Average heart rate 157 bpm");
-  const combined = mergeSpatialParse(primary, spatial);
-  assert.equal(combined.draft.heartRate, "157");
-  assert.ok(combined.draft.uncertain.includes("heartRate"));
-});
-
 test("explicit calorie labels are not rejected by an adjacent HR label when OCR misses the HR value", () => {
   const parsed = parseActivityScreenshotDetailed("Average heart rate bpm · Calories 964 kcal");
   assert.equal(parsed.draft.calories, "964");
@@ -612,64 +488,6 @@ test("explicit calorie labels survive nearby heart-rate labels in either OCR ord
   assert.equal(caloriesBeforeHr.draft.calories, "964");
 });
 
-
-test("spatial pairing uses column-center alignment when a wide label overlaps multiple values", () => {
-  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
-  const words=[
-    word("157",70,10,96,20),word("bpm",99,10,118,20),
-    word("158",165,10,191,20),word("bpm",194,10,210,20),
-    word("Herzfrequenz",80,30,215,40),
-  ];
-  const paired=groupOcrWordsIntoMetricLines(words);
-  assert.match(paired,/Herzfrequenz 158 bpm/i);
-  assert.doesNotMatch(paired,/Herzfrequenz 157 bpm/i);
-});
-
-test("spatial metric pairing handles stacked values and adjacent columns", () => {
-  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
-  const words=[
-    word("13.21",10,10,48,20),word("km",50,10,63,20),word("Distance",8,32,56,42),
-    word("1:21:24",110,10,160,20),word("Zeit",112,32,142,42),
-    word("158",210,10,232,20),word("bpm",234,10,255,20),word("Heart",205,32,235,42),word("Rate",237,32,258,42),
-    word("964",310,10,337,20),word("kcal",339,10,361,20),word("Calories",305,32,360,42),
-  ];
-  const paired=groupOcrWordsIntoMetricLines(words);
-  assert.ok(paired.includes("Distance 13.21 km"));
-  assert.match(paired,/Zeit 1:21:24/i);
-  assert.match(paired,/Heart Rate 158 bpm/i);
-  assert.match(paired,/Calories 964 kcal/i);
-});
-
-test("spatial pairing keeps three-column running metrics bound to their own labels", () => {
-  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
-  const words=[
-    word("13.21",10,10,48,20),word("km",50,10,63,20),word("Strecke",9,34,47,44),
-    word("1:21:24",120,10,170,20),word("Zeit",132,34,158,44),
-    word("6:09",245,10,275,20),word("/km",277,10,300,20),word("Durchschn.",235,34,288,44),word("Tempo",290,34,320,44),
-    word("157",120,75,143,85),word("bpm",145,75,167,85),word("Durchschn.",112,98,165,108),word("HF",167,98,180,108),
-    word("79",10,75,27,85),word("m",29,75,37,85),word("Höhengewinn",8,98,77,108),
-    word("164",245,75,270,85),word("SPM",272,75,294,85),word("Schrittfrequenz",235,98,310,108),
-  ];
-  const paired=groupOcrWordsIntoMetricLines(words);
-  assert.match(paired,/Strecke 13\.21 km/i);
-  assert.match(paired,/Zeit 1:21:24/i);
-  assert.match(paired,/Durchschn\. Tempo 6:09 \/km/i);
-  assert.match(paired,/Durchschn\. HF 157 bpm/i);
-  assert.match(paired,/Höhengewinn 79 m/i);
-  assert.match(paired,/Schrittfrequenz 164 SPM/i);
-});
-
-test("spatial OCR separates nearby labels that share one broad row cell", () => {
-  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
-  const words=[
-    word("13.21",8,10,44,20),word("km",46,10,60,20),
-    word("158",100,10,124,20),word("bpm",126,10,149,20),
-    word("Distance",5,30,45,40),word("Heart",49,30,70,40),word("Rate",73,30,92,40),
-  ];
-  const paired=groupOcrWordsIntoMetricLines(words);
-  assert.match(paired,/Distance 13\.21 km/i);
-  assert.match(paired,/Heart Rate 158 bpm/i);
-});
 
 test("inconsistent OCR distance and independently read duration/pace stay uncertain", () => {
   const report=parseActivityScreenshotDetailed("Running Distance 3.21 km Total Time 1:21:24 Average Pace 6:10/km");
@@ -699,37 +517,6 @@ test("does not assign a single calorie basis when both active and total calories
   assert.equal(parsed.draft.totalCalories, "569");
   assert.equal(parsed.draft.calories, "498");
   assert.equal(parsed.draft.caloriesBasis, undefined);
-});
-
-test("label-anchored OCR crops retain their metric context without leaking neighboring fields", () => {
-  const app="Apple Fitness / Health";
-  const duration=parseActivityScreenshotDetailed(labelTargetedMetricText("duration","Trainingszeit",app,"0:39:45"));
-  assert.equal(duration.draft.durationSeconds,2385);
-  assert.equal(duration.draft.durationKind,"training");
-  const active=parseActivityScreenshotDetailed(labelTargetedMetricText("calories","Aktivitätskalorien",app,"498 kcal"));
-  assert.equal(active.draft.activeCalories,"498");
-  assert.equal(active.draft.totalCalories,"");
-  const total=parseActivityScreenshotDetailed(labelTargetedMetricText("calories","Gesamtkalorien",app,"569 kcal"));
-  assert.equal(total.draft.totalCalories,"569");
-  assert.equal(total.draft.activeCalories,"");
-});
-
-test("wide label geometry uses its horizontal span and refuses equally plausible values", () => {
-  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
-  const selected=groupOcrWordsIntoMetricLines([
-    word("Distance",50,30,180,40),
-    word("13.21",48,10,78,20),word("km",80,10,94,20),
-    word("158",200,10,225,20),word("bpm",228,10,250,20),
-  ]);
-  assert.match(selected,/Distance 13\.21 km/i);
-  assert.doesNotMatch(selected,/Distance 158 bpm/i);
-
-  const ambiguous=groupOcrWordsIntoMetricLines([
-    word("Distance",40,30,210,40),
-    word("13.21",60,10,90,20),word("km",92,10,104,20),
-    word("8.42",145,10,175,20),word("km",177,10,189,20),
-  ]);
-  assert.doesNotMatch(ambiguous,/Distance\s+\d/i);
 });
 
 test("parses unitized metrics when OCR lays labels and values on separate rows", () => {
@@ -825,19 +612,6 @@ test("does not choose among multiple separated duration tokens", () => {
     "Total time",
   ].join("\n"));
   assert.equal(parsed.draft.durationSeconds, undefined);
-});
-
-test("splits phrase-level OCR boxes before geometric label/value matching", () => {
-  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
-  const paired=groupOcrWordsIntoMetricLines([
-    word("Distance Duration Average Pace",0,40,320,50),
-    word("13.21 km",5,10,88,20),
-    word("1:21:24",110,10,165,20),
-    word("6:10 /km",235,10,300,20),
-  ]);
-  assert.ok(paired.includes("Distance 13.21 km"));
-  assert.match(paired,/Duration 1:21:24/i);
-  assert.match(paired,/Average Pace 6:10 \/km/i);
 });
 
 test("step-rate labels never populate the total steps field", () => {

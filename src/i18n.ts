@@ -1073,6 +1073,10 @@ const extraAuditDeCH = {
   "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.": "Nur vertrauenswürdige, aktuelle Messwerte dienen als verlässlicher individueller Kontext. Geschätzte oder ältere Daten werden nur als Kontext markiert.",
   "Missing or uncertain information is never invented.": "Fehlende oder unsichere Angaben werden nie erfunden.",
   "Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.": "Distanz, Dauer und Pace weichen stärker als durch Rundung erklärbar ab. Bitte vor dem Speichern prüfen.",
+  "A metric label was found but its value could not be read reliably; enter it manually.": "Eine Kennzahl wurde erkannt, ihr Wert war aber nicht zuverlässig lesbar. Bitte manuell eintragen.",
+  "OCR reads of the same label disagreed; the most confident value is shown for review.": "Mehrere OCR-Lesungen derselben Kennzahl widersprechen sich. Der sicherste Wert wird zur Prüfung angezeigt.",
+  "The distance unit was not clearly readable; kilometres were assumed. Verify the distance.": "Die Distanzeinheit war nicht klar lesbar; es wurden Kilometer angenommen. Bitte Distanz prüfen.",
+  "Different OCR reads were reconciled because only one combination of distance, duration and pace is arithmetically consistent.": "Abweichende OCR-Lesungen wurden abgeglichen, weil nur eine Kombination aus Distanz, Dauer und Pace rechnerisch zusammenpasst.",
   "Estimated steps use an uncertain distance; review the distance and estimate.": "Die geschätzten Schritte beruhen auf einer unsicheren Distanz. Bitte Distanz und Schätzung prüfen.",
 
 } as const;
@@ -1458,6 +1462,10 @@ const extraAuditEn: Record<keyof typeof extraAuditDeCH, string> = {
   "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.": "Only trusted, current measurements may be used as reliable individual context. Estimated or older data is marked as context only.",
   "Missing or uncertain information is never invented.": "Missing or uncertain information is never invented.",
   "Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.": "Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.",
+  "A metric label was found but its value could not be read reliably; enter it manually.": "A metric label was found but its value could not be read reliably; enter it manually.",
+  "OCR reads of the same label disagreed; the most confident value is shown for review.": "OCR reads of the same label disagreed; the most confident value is shown for review.",
+  "The distance unit was not clearly readable; kilometres were assumed. Verify the distance.": "The distance unit was not clearly readable; kilometres were assumed. Verify the distance.",
+  "Different OCR reads were reconciled because only one combination of distance, duration and pace is arithmetically consistent.": "Different OCR reads were reconciled because only one combination of distance, duration and pace is arithmetically consistent.",
   "Estimated steps use an uncertain distance; review the distance and estimate.": "Estimated steps use an uncertain distance; review the distance and estimate.",
 
 } as const;

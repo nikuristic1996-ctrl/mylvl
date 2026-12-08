@@ -2,6 +2,7 @@
   "git": {
     "deploymentEnabled": {
       "codex/phase-6-12-1-screenshot-ocr": false,
+      "claude/ocr-independent-review": false,
       "main": true
     }
   },
