@@ -299,7 +299,14 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
   }
 
   if (!draft.durationSeconds && labels.duration.test(sourceText)) {
-    const match = oneNearLabel(labels.duration, /\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/g);
+    // A single explicit clock-duration token can be separated from its label
+    // in flattened OCR reading order. Keep this fallback conservative: the
+    // matching label must exist and the complete OCR text must contain only
+    // one distinct HH:MM:SS candidate. Spatial pairing runs before this fallback.
+    const clockPattern = /\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/g;
+    const clockMatches = [...sourceText.matchAll(clockPattern)];
+    const uniqueClocks = new Map(clockMatches.map((match) => [match[0], match]));
+    const match = uniqueClocks.size === 1 ? [...uniqueClocks.values()][0] : undefined;
     if (match) {
       const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
       if (seconds > 0 && seconds <= 86400) {
@@ -643,13 +650,16 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
       ? String(Math.round(value)) : undefined;
   };
   const stepValuePattern = new RegExp("^\\s*" + numberToken + "(?=\\s|$)", "i");
+  const stepRateContext = /\\b(?:steps?|schritte)\\s*(?:\\/\\s*|per\\s+|pro\\s+)(?:min(?:ute)?s?)\\b|\\b(?:step\\s*rate|schrittfrequenz|cadence|kadenz)\\b/i;
   const stepCandidates = afterLabelCandidates(lines, labels.steps, stepValuePattern,
-    (match) => parseStepCount(match[1]));
+    (match) => parseStepCount(match[1]), () => 0, stepRateContext)
+    .filter((candidate) => !stepRateContext.test(candidate.source));
   // Some apps place the value before its label, or OCR puts the label on the
   // next line. Keep this context-bound so cadence and unrelated numbers do not
   // become a step total.
   for (let index = 0; index < lines.length; index += 1) {
-    if (!labels.steps.test(lines[index])) continue;
+    if (!labels.steps.test(lines[index]) || stepRateContext.test(lines[index])
+      || stepRateContext.test(lines[index - 1] || "") || stepRateContext.test(lines[index + 1] || "")) continue;
     const existing = stepCandidates.some((candidate) => candidate.source === lines[index]);
     if (existing) continue;
     for (let previous = index; previous >= Math.max(0, index - 1); previous -= 1) {
@@ -884,8 +894,34 @@ const spatialMetricKeys: (keyof typeof labels)[] = ["distance","duration","pace"
  * relationships. Metric cards commonly put the value above the label; the
  * association therefore uses column overlap and distance, not reading order.
  */
+function expandMergedOcrWordBoxes(words: OcrWordBox[]): OcrWordBox[] {
+  return words.flatMap((word) => {
+    const text = word.text.trim();
+    const parts = text.split(/\s+/);
+    if (parts.length < 2) return [word];
+    const totalCharacters = [...text].length;
+    const width = word.bbox.x1 - word.bbox.x0;
+    if (totalCharacters <= 0 || width <= 0) return [word];
+    let consumed = 0;
+    return parts.map((part, index) => {
+      const start = consumed / totalCharacters;
+      consumed += [...part].length + (index < parts.length - 1 ? 1 : 0);
+      const end = consumed / totalCharacters;
+      return {
+        text: part,
+        bbox: {
+          x0: word.bbox.x0 + width * start,
+          y0: word.bbox.y0,
+          x1: word.bbox.x0 + width * end,
+          y1: word.bbox.y1,
+        },
+      };
+    });
+  });
+}
+
 export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
-  const valid = words.filter((word) => word.text.trim()
+  const valid = expandMergedOcrWordBoxes(words).filter((word) => word.text.trim()
     && [word.bbox.x0,word.bbox.y0,word.bbox.x1,word.bbox.y1].every(Number.isFinite)
     && word.bbox.x1 >= word.bbox.x0 && word.bbox.y1 >= word.bbox.y0);
   if (!valid.length) return "";
