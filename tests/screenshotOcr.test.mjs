@@ -662,6 +662,9 @@ test("calorie candidates stay attached to kcal units after metric line normaliza
   assert.equal(parsed.draft.heartRate,"158");
   assert.equal(parsed.draft.activeCalories,"498");
   assert.equal(parsed.draft.totalCalories,"569");
+  const sameLine = parseActivityScreenshotDetailed("Running Calories 964 kcal Average Heart Rate 158 bpm");
+  assert.equal(sameLine.draft.calories,"964");
+  assert.equal(sameLine.draft.heartRate,"158");
 });
 
 test("label-anchored OCR crops retain their metric context without leaking neighboring fields", () => {
