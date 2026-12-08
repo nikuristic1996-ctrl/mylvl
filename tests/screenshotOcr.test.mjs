@@ -825,7 +825,7 @@ test("splits phrase-level OCR boxes before geometric label/value matching", () =
     word("1:21:24",110,10,165,20),
     word("6:10 /km",235,10,300,20),
   ]);
-  assert.match(paired,/Distance 13\\.21 km/i);
+  assert.ok(paired.includes("Distance 13.21 km"));
   assert.match(paired,/Time 1:21:24/i);
   assert.match(paired,/Average Pace 6:10 \/km/i);
 });
