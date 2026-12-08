@@ -1036,7 +1036,6 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
     const pattern=metricValuePatterns[field];
     if(!pattern)continue;
     const labelHeight=Math.max(1,labelCell.y1-labelCell.y0);
-    const labelWidth=labelCell.x1-labelCell.x0;
     const choices=valueCells.filter((cell)=>{
       if(cell===labelCell||Object.entries(labels).some(([name,rule])=>name!==field&&rule.test(cell.text)))return false;
       if(!pattern.test(cell.text))return false;
