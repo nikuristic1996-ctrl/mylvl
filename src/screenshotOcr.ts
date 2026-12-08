@@ -1013,8 +1013,17 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
           const matchStart=match.index,matchEnd=matchStart+match[0].length;
           const contributing=pieces.filter((piece)=>piece.end>matchStart&&piece.start<matchEnd).map((piece)=>piece.word);
           if(!contributing.length)continue;
-          const x0=Math.min(...contributing.map((item)=>item.bbox.x0)),x1=Math.max(...contributing.map((item)=>item.bbox.x1));
+          const x0=Math.min(...contributing.map((item)=>item.bbox.x0)),rawX1=Math.max(...contributing.map((item)=>item.bbox.x1));
           const y0=Math.min(...contributing.map((item)=>item.bbox.y0)),y1=Math.max(...contributing.map((item)=>item.bbox.y1));
+          const labelHeight=Math.max(1,y1-y0);
+          const labelText=match[0].trim();
+          // Some OCR engines return a phrase's metric label with a box spanning
+          // neighboring columns. Bound only clearly over-wide boxes by a
+          // text-length estimate anchored at the left edge of the recognized
+          // label. This keeps a broad label from appearing equally aligned
+          // with unrelated values in adjacent cards.
+          const estimatedTextWidth=Math.max(labelHeight*2.5,[...labelText].length*labelHeight*0.72);
+          const x1=rawX1-x0>estimatedTextWidth*1.6?Math.min(rawX1,x0+estimatedTextWidth):rawX1;
           discoveredLabels.push({field,rowIndex,text:match[0],x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
         }
       }

@@ -849,3 +849,25 @@ test("step-rate labels never populate the total steps field", () => {
   assert.equal(rateLabel.draft.cadence, "164");
   assert.equal(rateLabel.draft.steps, "");
 });
+
+
+test("spatial OCR narrows a clearly over-wide metric-label box before assigning adjacent-column values", () => {
+  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
+  const words=[
+    word("Aktivitätskilokalorien",10,30,210,40),
+    word("498",12,10,38,20),word("kcal",40,10,64,20),
+    word("Gesamtkilokalorien",10,90,210,100),
+    word("569",12,50,38,60),word("kcal",40,50,64,60),
+    word("Höhenmeter",230,90,300,100),
+    word("59",232,50,250,60),word("m",252,50,260,60),
+  ];
+  const grouped=groupOcrWordsIntoMetricLines(words);
+  assert.match(grouped,/Aktivitätskilokalorien 498 kcal/i);
+  assert.match(grouped,/Gesamtkilokalorien 569 kcal/i);
+  assert.match(grouped,/Höhenmeter 59 m/i);
+  const parsed=parseActivityScreenshotDetailed(grouped);
+  assert.equal(parsed.draft.activeCalories,"498");
+  assert.equal(parsed.draft.totalCalories,"569");
+  assert.equal(parsed.draft.elevation,"59");
+  assert.equal(parsed.draft.caloriesBasis,undefined);
+});
