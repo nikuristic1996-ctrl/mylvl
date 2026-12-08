@@ -94,4 +94,7 @@ PR #39 final QA is scoped to the existing app surfaces and remains separate from
 
 ## Phase 6.12 – App-spezifische Screenshot-OCR
 
-Vorgemerkt in [Issue #46](https://github.com/nikuristic1996-ctrl/mylvl/issues/46). Separat zur PEKI-Prognosearbeit; keine Umsetzung in Phase 6.10.10. Anforderungen und Abnahme richten sich nach anonymisierten Beispielscreenshots und klaren OCR-Genauigkeitskriterien.
+- Phase 6.12.1 wird separat auf Basis von PR #48 vorbereitet: app-spezifische Parserprofile für Garmin Connect, Strava, Runna und Apple Fitness/Health, Erhalt der Einheiten-/Dauersemantik sowie sichere Unknown-Fallbacks.
+- GitHub Actions Run #305 bestand auf Head 76a9025f6caddabf723bd3b9be1ce47056c0ffe5 (301 Tests, 286 bestanden, 0 fehlgeschlagen, 15 übersprungen; Deno, Build und isolierte DB-/Security-Checks erfolgreich).
+- Echte Pixel-OCR ist offen: die Originalbilder liegen nur als Inline-Vorschau bzw. lokale Windows-Pfade vor und sind dem Cloud-Runner nicht als Dateien zugänglich. Keine Bildtests oder Genauigkeitswerte erfinden.
+- Issue #46 bleibt bis zur Geräteabnahme offen.

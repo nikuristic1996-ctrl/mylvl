@@ -374,3 +374,10 @@ Ein 24-Wochen-Test mit 12 synthetischen Nutzerprofilen umfasst 288 Wochen-Checkp
 Die Prüfung fand einen P1-Planungsrandfall: bei hoher gemeldeter Wochenkilometerzahl und sehr kurzem gemeldetem jüngstem Long Run konnte die ursprüngliche Long-Run-Zielanteilsheuristik einen starken ersten Sprung erzeugen. Der Draft ergänzt einen begrenzenden, ausdrücklich produktheuristischen Long-Run-Anstiegscap; weder die 10%-Grenze noch das Modell insgesamt werden als Verletzungsschutz oder Sicherheitsgarantie dargestellt. Eine Regression deckt den Randfall ab. Alle bestehenden Produktionsregeln, gespeicherten Pläne und Daten bleiben unangetastet.
 
 Der separate Draft basiert auf PR #47 und lässt PR #42–#47 unverändert. Es gibt in Phase 6.10.11 keine Migration, Produktionseinwirkung, Garmin-Anfrage, EXP-Ausgabe, Merge oder Deployment. Siehe docs/PEKI_SCIENTIFIC_VALIDATION.md für Regel-/Quellenzuordnung, Simulationsszenarien, Risiken und die Rollout-Reihenfolge der migrationshaltigen Abhängigkeiten.
+
+
+## Phase 6.12.1 – App-spezifische Screenshot-OCR
+
+Die separate Draft-Umsetzung auf Basis von PR #48 erweitert den bestehenden lokalen Tesseract.js-OCR-Pfad für Garmin Connect, Strava, Runna und Apple Fitness/Health. Layoutsignale ergänzen die App-Erkennung; bei unklarer Quelle bleibt eine manuelle Auswahl möglich. Unterschiedliche Zeit-, Dauer-, Pace-, Kalorien-, Kadenz-, Leistung- und Höhenfelder werden mit ihrer sichtbaren Semantik erhalten. Eine erkannte Pace bleibt der Screenshotwert und wird bei deutlicher Abweichung lediglich zur Prüfung markiert. Fehlende Werte werden nicht ergänzt. Bestehende Aktivitäts-Deduplizierung und Award-Regeln bleiben unverändert.
+
+Die synthetischen OCR-Textfixtures prüfen Parser- und Feldzuordnung, nicht die tatsächliche Erkennung der bereitgestellten Bildpixel. Screenshots werden nicht committet oder an externe OCR-Dienste übertragen. Produktions- und Geräteabnahme, Migration und Deployment sind nicht Teil dieses Drafts.
