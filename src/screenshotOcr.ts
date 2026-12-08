@@ -867,7 +867,8 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
       // value by half the card width. Values outside that span still receive
       // a horizontal penalty, and near-ties remain rejected below.
       const centerOffset=Math.max(0,labelCell.x0-cell.centerX,cell.centerX-labelCell.x1)/typicalHeight;
-      return vertical*0.8+horizontal*1.2+centerOffset*0.65;
+      const alignment=Math.abs(cell.centerX-labelCell.centerX)/typicalHeight;
+      return vertical*0.8+horizontal*1.2+centerOffset*0.65+alignment*0.45;
     };
     choices.sort((a,b)=>score(a)-score(b));
     if(!choices.length)continue;
