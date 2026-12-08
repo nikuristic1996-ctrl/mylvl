@@ -293,7 +293,8 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
 
   if (!draft.heartRate && labels.heartRate.test(sourceText)) {
     const match = one(/\b(\d{2,3})\s*(?:bpm|beats?\s*\/\s*min)\b/gi);
-    if (match) setField("heartRate", String(Number(match[1])));
+    const value = match ? Number(match[1]) : NaN;
+    if (match && value >= 30 && value <= 240) setField("heartRate", String(value));
   }
 
   const calories = matches(/\b(\d{2,5})\s*kcal\b/gi);

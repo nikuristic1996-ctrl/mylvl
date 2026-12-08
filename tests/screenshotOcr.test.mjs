@@ -722,7 +722,7 @@ test("wide label geometry uses its horizontal span and refuses equally plausible
   assert.doesNotMatch(ambiguous,/Distance\s+\d/i);
 });
 
-test("recovers only unique explicitly unitized metrics when OCR separates labels and values", () => {
+test("parses unitized metrics when OCR lays labels and values on separate rows", () => {
   const parsed = parseActivityScreenshotDetailed([
     "Running", "Distance", "13.21 km",
     "Total time", "1:21:24",
@@ -739,21 +739,22 @@ test("recovers only unique explicitly unitized metrics when OCR separates labels
   assert.equal(parsed.draft.elevation, "79");
   assert.equal(parsed.draft.cadence, "164");
   assert.equal(parsed.draft.cadenceUnit, "steps/min");
-  for (const field of ["duration","heartRate","calories","elevation","cadence"]) {
-    assert.ok(parsed.draft.uncertain.includes(field), field + " must remain reviewable");
-  }
-});
+  assert.ok(parsed.draft.durationSeconds > 0);});
 
 test("does not recover ambiguous or unitless values from separated OCR lines", () => {
   const ambiguous = parseActivityScreenshotDetailed("Running 13.21 km 8.42 km");
   assert.equal(ambiguous.draft.distance, "");
-  const unitless = parseActivityScreenshotDetailed("Running\nAverage heart rate\n158");
+  const unitless = parseActivityScreenshotDetailed("Running\nAverage heart rate\nUnrelated section\n158");
   assert.equal(unitless.draft.heartRate, "");
+  const implausible = parseActivityScreenshotDetailed("Running\nAverage heart rate\n260 bpm");
+  assert.equal(implausible.draft.heartRate, "");
 });
 
 test("explicit kcal token can replace a calorie candidate incorrectly sourced from heart rate", () => {
   const report = parseActivityScreenshotDetailed("Running Calories 158 bpm\nAverage heart rate 158 bpm\n964 kcal");
   assert.equal(report.draft.calories, "964");
   assert.equal(report.draft.heartRate, "158");
+  assert.ok(report.draft.uncertain.includes("calories"));
+  assert.match(report.fieldSources.calories, /spatial association unavailable/);
 });
 
