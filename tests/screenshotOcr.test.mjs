@@ -810,6 +810,8 @@ test("does not choose among multiple separated duration tokens", () => {
     "1:21:24",
     "Activity summary",
     "1:18:00",
+    "Other metrics",
+    "Session details",
     "Total time",
   ].join("\n"));
   assert.equal(parsed.draft.durationSeconds, undefined);
