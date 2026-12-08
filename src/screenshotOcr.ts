@@ -353,6 +353,7 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
     setField("calories", String(Number(primaryCaloriesMatch[1])));
     const compactCalorieLabelText = sourceText.replace(/[\s-]+/g, "").toLowerCase();
     const bothCalorieBasisLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien)/i.test(compactCalorieLabelText)
+    const hasAnyCalorieBasisLabelVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
       && /(?:totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
     draft.caloriesBasis = Boolean(activeCaloriesMatch) !== Boolean(totalCaloriesMatch) && !bothCalorieBasisLabelsVisible
       ? activeCaloriesMatch ? "active" : "total" : undefined;
@@ -635,12 +636,13 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
   const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
   const hasActiveCalories = Boolean(activeCalories), hasTotalCalories = Boolean(totalCalories);
-  const compactCalorieLabelText = lines.join(" ").replace(/[\s-]+/g, "").toLowerCase();
+  const compactCalorieLabelText = text.replace(/[\s-]+/g, "").toLowerCase();
   const bothCalorieLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien)/i.test(compactCalorieLabelText)
+  const hasAnyCalorieBasisLabelVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
     && /(?:totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
   const caloriesBasis = !bothCalorieLabelsVisible && hasActiveCalories !== hasTotalCalories
     ? hasActiveCalories ? "active" as const : "total" as const
-    : !bothCalorieLabelsVisible && !hasActiveCalories && !hasTotalCalories && calories ? "unspecified" as const : undefined;
+    : !hasAnyCalorieBasisLabelVisible && !hasActiveCalories && !hasTotalCalories && calories ? "unspecified" as const : undefined;
   const elevationPick = chooseCandidate(afterLabelCandidates(lines, labels.elevation, new RegExp("^\\s*" + numberToken + "\\s*(m|meters?|ft|feet)\\b", "i"),
     (match) => {
       const value = parseLocalizedNumber(match[1]), unit = match[2]?.toLowerCase();
