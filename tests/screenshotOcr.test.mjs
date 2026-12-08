@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, groupOcrWordsIntoMetricLines, mergeSpatialParse, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
+import { calculateOcrTileLayout, calculatePreprocessDimensions, findPossibleScreenshotDuplicate, groupOcrWordsIntoLines, groupOcrWordsIntoMetricLines, labelTargetedMetricText, mergeSpatialParse, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
 
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
@@ -654,8 +654,22 @@ test("inconsistent OCR distance and independently read duration/pace stay uncert
   assert.ok(report.warnings.some((warning)=>/distance, duration and pace disagree/i.test(warning)));
 });
 
-test("calorie candidates are not rejected by bpm elsewhere in a flattened OCR row", () => {
-  const parsed=parseActivityScreenshot("Running Calories 964 kcal Average Heart Rate 158 bpm");
-  assert.equal(parsed.calories,"964");
-  assert.equal(parsed.heartRate,"158");
+test("calorie candidates stay attached to kcal units after metric line normalization", () => {
+  const parsed=parseActivityScreenshotDetailed("Running Active Calories 498 kcal Total Calories 569 kcal Average Heart Rate 158 bpm");
+  assert.equal(parsed.draft.heartRate,"158");
+  assert.equal(parsed.draft.activeCalories,"498");
+  assert.equal(parsed.draft.totalCalories,"569");
+});
+
+test("label-anchored OCR crops retain their metric context without leaking neighboring fields", () => {
+  const app="Apple Fitness / Health";
+  const duration=parseActivityScreenshotDetailed(labelTargetedMetricText("duration","Trainingszeit",app,"0:39:45"));
+  assert.equal(duration.draft.durationSeconds,2385);
+  assert.equal(duration.draft.durationKind,"training");
+  const active=parseActivityScreenshotDetailed(labelTargetedMetricText("calories","Aktivitätskalorien",app,"498 kcal"));
+  assert.equal(active.draft.activeCalories,"498");
+  assert.equal(active.draft.totalCalories,"");
+  const total=parseActivityScreenshotDetailed(labelTargetedMetricText("calories","Gesamtkalorien",app,"569 kcal"));
+  assert.equal(total.draft.totalCalories,"569");
+  assert.equal(total.draft.activeCalories,"");
 });
