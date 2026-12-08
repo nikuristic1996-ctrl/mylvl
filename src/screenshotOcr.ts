@@ -230,6 +230,96 @@ function languageEstimate(text: string): ScreenshotParseReport["languageEstimate
   return "Unclear";
 }
 
+
+/**
+ * Recover a metric only when OCR found its explicit label and exactly one
+ * explicit-unit value token. This handles layouts where OCR reading order
+ * separates a metric card's label and value. Recovered values stay uncertain
+ * so the user can review them before saving.
+ */
+function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: string): ScreenshotParseReport {
+  const draft = { ...report.draft, uncertain: [...report.draft.uncertain] };
+  const confidence = { ...report.fieldConfidence };
+  const sources = { ...report.fieldSources };
+  const addUncertain = (field: string) => {
+    if (!draft.uncertain.includes(field)) draft.uncertain.push(field);
+  };
+  const setField = (field: string, value: string | number, also?: (draft: ScreenshotDraft) => void) => {
+    (draft as Record<string, unknown>)[field] = value;
+    also?.(draft);
+    confidence[field] = 72;
+    sources[field] = "unique explicit-unit token with matching label; spatial association unavailable";
+    addUncertain(field);
+  };
+  const matches = (pattern: RegExp) => [...sourceText.matchAll(pattern)];
+  const one = (pattern: RegExp) => {
+    const found = matches(pattern);
+    return found.length === 1 ? found[0] : undefined;
+  };
+
+  if (!draft.distance && labels.distance.test(sourceText)) {
+    const match = one(/\b(\d+(?:[.,]\d+)?)\s*(km|kilometers?|kilometres?|mi|miles?)\b/gi);
+    if (match) {
+      const raw = parseLocalizedNumber(match[1]);
+      const unit = match[2].toLowerCase();
+      const km = raw === undefined ? undefined : /^(?:mi|mile)/.test(unit) ? raw * 1.609344 : raw;
+      if (km !== undefined && km > 0 && km <= 1000) setField("distance", String(Math.round(km * 1000) / 1000));
+    }
+  }
+
+  if (!draft.durationSeconds && labels.duration.test(sourceText)) {
+    const match = one(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/g);
+    if (match) {
+      const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+      if (seconds > 0 && seconds <= 172800) {
+        const kindLabels = [
+          ["training", /trainingszeit|exercise\s+time|workout\s+time/i],
+          ["moving", /moving\s+time|bewegungszeit|active\s+time/i],
+          ["elapsed", /elapsed\s+time|verstrichene\s+zeit/i],
+          ["total", /total\s+time|gesamtzeit/i],
+        ] as const;
+        const kinds = kindLabels.filter(([, pattern]) => pattern.test(sourceText));
+        const kind = kinds.length === 1 ? kinds[0][0] : "unknown";
+        draft.duration = String(Math.round(seconds / 60));
+        draft.durationSeconds = seconds;
+        draft.durationKind = kind;
+        if (kind === "moving") draft.movingDurationMinutes = String(Math.round(seconds / 60));
+        confidence.duration = 72;
+        sources.duration = "unique clock token with duration label; spatial association unavailable";
+        addUncertain("duration");
+      }
+    }
+  }
+
+  if (!draft.heartRate && labels.heartRate.test(sourceText)) {
+    const match = one(/\b(\d{2,3})\s*(?:bpm|beats?\s*\/\s*min)\b/gi);
+    if (match) setField("heartRate", String(Number(match[1])));
+  }
+
+  const calories = matches(/\b(\d{2,5})\s*kcal\b/gi);
+  const hasCalorieLabel = labels.calories.test(sourceText);
+  if (hasCalorieLabel && calories.length === 1
+      && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || ""))) {
+    setField("calories", String(Number(calories[0][1])));
+    draft.caloriesBasis = "unspecified";
+  }
+
+  if (!draft.elevation && labels.elevation.test(sourceText)) {
+    const match = one(/\b(\d{1,5})\s*(m|meters?|metres?|ft|feet)\b/gi);
+    if (match) setField("elevation", String(Number(match[1])));
+  }
+
+  if (!draft.cadence && labels.cadence.test(sourceText)) {
+    const match = one(/\b(\d{2,3})\s*(spm|steps?\s*\/\s*min|strides?\s*\/\s*min)\b/gi);
+    if (match) {
+      const unit = /strides?/i.test(match[2]) ? "strides/min" : "steps/min";
+      setField("cadence", String(Number(match[1])), (next) => { next.cadenceUnit = unit; });
+    }
+  }
+
+  return validateMetricConsistency({ ...report, draft, fieldConfidence: confidence, fieldSources: sources });
+}
+
 export function parseActivityScreenshotDetailed(text: string): ScreenshotParseReport {
   const paceRepair = repairOcrPaceColon(text);
   const lines = normalizeScreenshotOcrLines(paceRepair.text), clean = lines.join(" "), lower = clean.toLocaleLowerCase();
@@ -618,11 +708,12 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     totalCalories ? `Total calories ${totalCalories} kcal` : "",
     exertionScore ? `App exertion rating ${exertionScore}${exertionLabel ? ` (${exertionLabel})` : ""}; not PEKI feedback` : "",
   ].filter(Boolean).join(" · ");
-  return validateMetricConsistency({
+  const parsed = validateMetricConsistency({
     draft: { type, date, time, duration, distance, pace, heartRate, calories, elevation, steps, sourceApp, notes: contextNotes, uncertain, cadence, cadenceUnit, movingDurationMinutes,
       durationSeconds, durationKind, endTime, trainingType, caloriesBasis, activeCalories, totalCalories, powerWatts, exertionScore, exertionLabel },
     fieldConfidence, fieldSources, warnings, languageEstimate: languageEstimate(clean),
   });
+  return recoverUniqueLabeledMetrics(parsed, clean);
 }
 
 export function parseActivityScreenshot(text: string): ScreenshotDraft {
