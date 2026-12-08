@@ -1,4 +1,5 @@
 import { detectScreenshotApp } from "./screenshotOcrProfiles.ts";
+import { extractLayoutMetrics, normalizeLabelText, type LayoutReading, type LayoutValue, type OcrBox, type OcrLayoutWord } from "./screenshotOcrLayout.ts";
 
 export type ScreenshotDraft = {
   type: "Walking" | "Running" | "Strength" | "Bodyweight" | "Yoga" | "Pilates" | "Cycling" | "Swimming" | "Other";
@@ -74,7 +75,11 @@ function safeDate(year: number, month: number, day: number) {
 }
 
 function hasYearlessActivityDate(line: string) {
-  return /\b\d{1,2}\s*[./-]?\s*(?:jan(?:uar|uary)?|feb(?:ruar|ruary)?|märz|mär|mar(?:ch)?|apr(?:il)?|may|mai|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dez(?:ember)?|dec(?:ember)?)\.?\b/i.test(line)
+  // A date that already carries its year ("5. Dez. 2026", "Nov 24, 2026",
+  // "2026-11-24", "24.11.2026") must not trigger the current-year warning.
+  if (/\b20\d{2}[-/.]\d{1,2}[-/.]\d{1,2}\b|\b\d{1,2}[./]\d{1,2}[./]20\d{2}\b/.test(line)
+    || /\b\d{1,2}\s*[./-]?\s*[a-zä]{3,9}\.?,?\s+20\d{2}\b|\b[a-zä]{3,9}\.?\s+\d{1,2},?\s+20\d{2}\b/i.test(line)) return false;
+  return/\b\d{1,2}\s*[./-]?\s*(?:jan(?:uar|uary)?|feb(?:ruar|ruary)?|märz|mär|mar(?:ch)?|apr(?:il)?|may|mai|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dez(?:ember)?|dec(?:ember)?)\.?\b/i.test(line)
     || /\b(?:date|datum)\s*[:·-]?\s*\d{1,2}[./]\d{1,2}\b/i.test(line);
 }
 
@@ -520,6 +525,9 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const timeCandidates = afterLabelCandidates(lines, labels.time, /^\s*(\d{1,2}:[0-5]\d\s*(?:am|pm)?)/i, (match) => parseTime(match[1]));
   const dateAndStartTime = clean.match(/\b\d{1,2}\s*[./]?\s*(?:jan(?:uar|uary)?|feb(?:ruar|uary)?|märz|mär|mar(?:ch)?|apr(?:il)?|may|mai|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dez(?:ember)?|dec(?:ember)?)\.?\s*(?:20\d{2}\s*)?(?:[@,·]|um)?\s*(\d{1,2}:[0-5]\d)\b/i);
   if (dateAndStartTime) timeCandidates.push({ value: parseTime(dateAndStartTime[1]) || "", source: dateAndStartTime[0], rank: 0 });
+  // English month-first order: "Oct 3, 2026 at 2:55 PM" / "March 12 at 7:41 AM".
+  const monthFirstStartTime = clean.match(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2},?\s*(?:20\d{2}\s*)?(?:,|at|@|·)?\s*(\d{1,2}:[0-5]\d\s*(?:am|pm)?)/i);
+  if (!dateAndStartTime && monthFirstStartTime) timeCandidates.push({ value: parseTime(monthFirstStartTime[1]) || "", source: monthFirstStartTime[0], rank: 0 });
   const timePick = chooseCandidate(timeCandidates), time = timePick.value || "";
   fieldConfidence.time = timePick.confidence; fieldSources.time = timePick.source;
   if (timePick.ambiguous) warnings.push("Multiple possible start times were found; start time was left blank.");
@@ -818,12 +826,13 @@ export function screenshotFileError(file: Pick<File, "type" | "size">): string |
   return null;
 }
 
-type OcrResult = { data: { text: string; confidence?: number; words?: OcrWordBox[] } };
+type OcrBlock = { paragraphs: { lines: { words: { text: string; confidence: number; bbox: OcrBox; symbols?: { text: string; confidence: number; bbox: OcrBox }[] }[] }[] }[] };
+type OcrResult = { data: { text: string; confidence?: number; blocks?: OcrBlock[] | null } };
 type TesseractApi = {
   createWorker: (languages: string[], oem: number, options: Record<string, unknown>) => Promise<TesseractWorker>;
 };
 type TesseractWorker = {
-  recognize: (image: File | HTMLCanvasElement) => Promise<OcrResult>;
+  recognize: (image: HTMLCanvasElement, options?: Record<string, unknown>, output?: Record<string, boolean>) => Promise<OcrResult>;
   setParameters: (parameters: Record<string, string | number>) => Promise<void>;
   terminate: () => Promise<void>;
 };
@@ -845,385 +854,6 @@ export function resolveTesseractApi(imported: unknown): TesseractApi {
   }
   const exports = imported && typeof imported === "object" ? Object.keys(imported).join(", ") : typeof imported;
   throw new Error("Tesseract.js 6.0.1 loaded without a usable createWorker export. Module exports: " + exports);
-}
-
-export type OcrWordBox = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
-
-export function labelTargetedMetricText(field:string,anchorText:string,app:string,ocrText:string):string{
-  const anchor=anchorText.toLocaleLowerCase();
-  const label=field==="distance"?"Distance"
-    :field==="duration"?(app==="Apple Fitness / Health"?"Exercise Time":"Duration")
-      :field==="heartRate"?"Average Heart Rate"
-        :field==="calories"?(/^(?:active|activity|aktivitäts?)/i.test(anchor)?"Active Calories":/^(?:total|gesamt)/i.test(anchor)?"Total Calories":"Calories")
-          :field==="elevation"?"Elevation Gain"
-            :field==="cadence"?"Cadence"
-              :field==="power"?"Average Power"
-                :field==="exertion"?"Effort":"";
-  return label?label+" "+ocrText:ocrText;
-}
-export function groupOcrWordsIntoLines(words: OcrWordBox[]): string {
-  const valid = words.filter((word) => word.text.trim()
-    && [word.bbox.x0, word.bbox.y0, word.bbox.x1, word.bbox.y1].every(Number.isFinite)
-    && word.bbox.x1 >= word.bbox.x0 && word.bbox.y1 >= word.bbox.y0);
-  if (!valid.length) return "";
-  const heights = valid.map((word) => Math.max(1, word.bbox.y1 - word.bbox.y0)).sort((a, b) => a - b);
-  const rowTolerance = Math.max(2, heights[Math.floor(heights.length / 2)] * 0.62);
-  type WordRow = { centerY: number; words: OcrWordBox[] };
-  const rows: WordRow[] = [];
-  for (const word of [...valid].sort((a, b) => (a.bbox.y0 + a.bbox.y1) - (b.bbox.y0 + b.bbox.y1) || a.bbox.x0 - b.bbox.x0)) {
-    const centerY = (word.bbox.y0 + word.bbox.y1) / 2;
-    let row = rows.reduce<{ item: WordRow | null; distance: number }>((best, item) => {
-      const distance = Math.abs(item.centerY - centerY);
-      return distance < best.distance ? { item, distance } : best;
-    }, { item: null, distance: Number.POSITIVE_INFINITY }).item;
-    if (!row || Math.abs(row.centerY - centerY) > rowTolerance) {
-      row = { centerY, words: [] };
-      rows.push(row);
-    }
-    row.words.push(word);
-    row.centerY = row.words.reduce((sum, item) => sum + (item.bbox.y0 + item.bbox.y1) / 2, 0) / row.words.length;
-  }
-  return rows.sort((a, b) => a.centerY - b.centerY)
-    .map((row) => row.words.sort((a, b) => a.bbox.x0 - b.bbox.x0).map((word) => word.text.trim()).join(" "))
-    .join("\n");
-}
-
-type MetricCell = { text: string; x0: number; x1: number; rawX1?: number; y0: number; y1: number; centerX: number; centerY: number };
-const metricValuePatterns: Partial<Record<keyof typeof labels, RegExp>> = {
-  distance: /\b\d+(?:[.,]\d+)?\s*(?:km|kilometers?|kilometres?|mi|miles?|m)\b/i,
-  duration: /\b\d{1,3}:[0-5]\d(?::[0-5]\d)?\b|\b\d+(?:[.,]\d+)?\s*(?:min|minutes?|m)(?:\s+\d+(?:[.,]\d+)?\s*(?:s|sec))?\b/i,
-  pace: /\b\d{1,2}[:'′][0-5]\d[^\n]{0,12}(?:\/\s*(?:km|mi)|per\s+(?:km|mile))/i,
-  heartRate: /^\s*\d{2,3}\s*(?:bpm|beats?\s*\/\s*min)?\s*$/i,
-  calories: /\b\d{2,5}\s*(?:kcal|calories?|kalorien)\b/i,
-  elevation: /\b\d{1,5}\s*(?:m|meters?|metres?|ft|feet)\b/i,
-  cadence: /\b\d{2,3}\s*(?:(?:spm|steps?\s*\/\s*min|strides?\s*\/\s*min))?\b/i,
-  power: /\b\d{1,4}\s*(?:w|watts)\b/i,
-  exertion: /\b[1-9](?:\s*\/\s*10)?(?:\s+[\p{L}]+)?\b/iu,
-};
-const spatialMetricKeys: (keyof typeof labels)[] = ["distance","duration","pace","heartRate","calories","elevation","cadence","power","exertion"];
-
-/** Builds conservative label/value pairs using both horizontal and vertical
- * relationships. Metric cards commonly put the value above the label; the
- * association therefore uses column overlap and distance, not reading order.
- */
-function expandMergedOcrWordBoxes(words: OcrWordBox[]): OcrWordBox[] {
-  return words.flatMap((word) => {
-    const text = word.text.trim();
-    const parts = text.split(/\s+/);
-    if (parts.length < 2) return [word];
-    const totalCharacters = [...text].length;
-    const width = word.bbox.x1 - word.bbox.x0;
-    if (totalCharacters <= 0 || width <= 0) return [word];
-    let consumed = 0;
-    return parts.map((part, index) => {
-      const start = consumed / totalCharacters;
-      consumed += [...part].length + (index < parts.length - 1 ? 1 : 0);
-      const end = consumed / totalCharacters;
-      return {
-        text: part,
-        bbox: {
-          x0: word.bbox.x0 + width * start,
-          y0: word.bbox.y0,
-          x1: word.bbox.x0 + width * end,
-          y1: word.bbox.y1,
-        },
-      };
-    });
-  });
-}
-
-export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
-  const valid = expandMergedOcrWordBoxes(words).filter((word) => word.text.trim()
-    && [word.bbox.x0,word.bbox.y0,word.bbox.x1,word.bbox.y1].every(Number.isFinite)
-    && word.bbox.x1 >= word.bbox.x0 && word.bbox.y1 >= word.bbox.y0);
-  if (!valid.length) return "";
-  const heights=valid.map((word)=>Math.max(1,word.bbox.y1-word.bbox.y0)).sort((a,b)=>a-b);
-  const typicalHeight=heights[Math.floor(heights.length/2)];
-  const tolerance=Math.max(2,typicalHeight*0.65);
-  const rows:{words:OcrWordBox[];centerY:number}[]=[];
-  for(const word of [...valid].sort((a,b)=>((a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1))||a.bbox.x0-b.bbox.x0)){
-    const centerY=(word.bbox.y0+word.bbox.y1)/2;
-    let row=rows.reduce<{row:(typeof rows)[number]|null;delta:number}>((best,item)=>{
-      const delta=Math.abs(item.centerY-centerY);return delta<best.delta?{row:item,delta}:{row:best.row,delta:best.delta};
-    },{row:null,delta:Number.POSITIVE_INFINITY}).row;
-    if(!row||Math.abs(row.centerY-centerY)>tolerance){row={words:[],centerY};rows.push(row);}
-    row.words.push(word);
-    row.centerY=row.words.reduce((sum,item)=>sum+(item.bbox.y0+item.bbox.y1)/2,0)/row.words.length;
-  }
-  const cells:MetricCell[]=[];
-  for(const row of rows){
-    const sorted=[...row.words].sort((a,b)=>a.bbox.x0-b.bbox.x0);
-    let current:OcrWordBox[]=[];
-    const flush=()=>{
-      if(!current.length)return;
-      const x0=Math.min(...current.map((w)=>w.bbox.x0)),x1=Math.max(...current.map((w)=>w.bbox.x1));
-      const y0=Math.min(...current.map((w)=>w.bbox.y0)),y1=Math.max(...current.map((w)=>w.bbox.y1));
-      cells.push({text:current.map((w)=>w.text.trim()).join(" "),x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
-      current=[];
-    };
-    for(const word of sorted){
-      const previous=current.at(-1),gap=previous?word.bbox.x0-previous.bbox.x1:0;
-      if(previous&&gap>Math.max(typicalHeight*1.5,(previous.bbox.y1-previous.bbox.y0)*1.25))flush();
-      current.push(word);
-    }
-    flush();
-  }
-
-  // Join a number with a nearby unit only when they share a row and are close.
-  const valueCells=[...cells];
-  const sortedCells=[...cells].sort((a,b)=>a.centerY-b.centerY||a.x0-b.x0);
-  for(let i=0;i<sortedCells.length;i++){
-    const left=sortedCells[i];
-    for(let j=i+1;j<sortedCells.length;j++){
-      const right=sortedCells[j];
-      if(Math.abs(right.centerY-left.centerY)>tolerance*1.5){
-        if(right.centerY>left.centerY+tolerance*1.5)break;
-        continue;
-      }
-      const gap=right.x0-left.x1;
-      if(gap<0||gap>Math.max(typicalHeight*4,18))continue;
-      // Do not merge two neighboring cells when each already forms a complete
-      // metric value (for example "13.21 km" beside "158 bpm"). Pairing is
-      // only useful when at least one side is an incomplete value/unit fragment.
-      const leftComplete=spatialMetricKeys.some((key)=>metricValuePatterns[key]?.test(left.text));
-      const rightComplete=spatialMetricKeys.some((key)=>metricValuePatterns[key]?.test(right.text));
-      if(leftComplete&&rightComplete)continue;
-      const x0=left.x0,x1=right.x1,y0=Math.min(left.y0,right.y0),y1=Math.max(left.y1,right.y1);
-      valueCells.push({text:left.text+" "+right.text,x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
-    }
-  }
-
-  const intervalGap=(a:MetricCell,b:MetricCell)=>Math.max(0,Math.max(a.x0-b.x1,b.x0-a.x1));
-  // Build label boxes from individual OCR words, not broad row cells. Some
-  // mobile cards place several labels close together; cell grouping can merge
-  // "Distance Heart Rate" and then bind only the first field. Matching the
-  // regex span back to its contributing words preserves each label's geometry.
-  const discoveredLabels:Array<MetricCell&{field:typeof spatialMetricKeys[number];rowIndex:number}>=[];
-  for(let rowIndex=0;rowIndex<rows.length;rowIndex++){
-    const ordered=[...rows[rowIndex].words].sort((a,b)=>a.bbox.x0-b.bbox.x0);
-    for(let start=0;start<ordered.length;start++){
-      const pieces:{word:OcrWordBox;start:number;end:number}[]=[];
-      let phrase="";
-      for(let end=start;end<Math.min(ordered.length,start+6);end++){
-        if(end>start){
-          const gap=ordered[end].bbox.x0-ordered[end-1].bbox.x1;
-          if(gap>Math.max(typicalHeight*3,20))break;
-          phrase+=" ";
-        }
-        const word=ordered[end];
-        const offset=phrase.length;
-        const text=word.text.trim();
-        phrase+=text;
-        pieces.push({word,start:offset,end:phrase.length});
-        for(const field of spatialMetricKeys){
-          const match=labels[field].exec(phrase);
-          if(!match||match.index===undefined)continue;
-          const matchStart=match.index,matchEnd=matchStart+match[0].length;
-          const contributing=pieces.filter((piece)=>piece.end>matchStart&&piece.start<matchEnd).map((piece)=>piece.word);
-          if(!contributing.length)continue;
-          const x0=Math.min(...contributing.map((item)=>item.bbox.x0)),rawX1=Math.max(...contributing.map((item)=>item.bbox.x1));
-          const y0=Math.min(...contributing.map((item)=>item.bbox.y0)),y1=Math.max(...contributing.map((item)=>item.bbox.y1));
-          const labelHeight=Math.max(1,y1-y0);
-          const labelText=match[0].trim();
-          // Some OCR engines return a phrase's metric label with a box spanning
-          // neighboring columns. Bound only clearly over-wide boxes by a
-          // text-length estimate anchored at the left edge of the recognized
-          // label. This keeps a broad label from appearing equally aligned
-          // with unrelated values in adjacent cards.
-          const estimatedTextWidth=Math.max(labelHeight*2.5,[...labelText].length*labelHeight*0.72);
-          const x1=rawX1-x0>estimatedTextWidth*1.6?Math.min(rawX1,x0+estimatedTextWidth):rawX1;
-          discoveredLabels.push({field,rowIndex,text:match[0],x0,x1,rawX1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
-        }
-      }
-    }
-  }
-  const labelCells=[...new Map(discoveredLabels.map((item)=>[`${item.field}:${item.rowIndex}:${item.x0}:${item.y0}:${item.x1}:${item.y1}`,item])).values()];
-  const pairs:{y:number;x:number;text:string}[]=[];
-  for(const labelCell of labelCells){
-    const field=labelCell.field;
-    const pattern=metricValuePatterns[field];
-    if(!pattern)continue;
-    const labelHeight=Math.max(1,labelCell.y1-labelCell.y0);
-    const choices=valueCells.filter((cell)=>{
-      if(cell===labelCell||Object.entries(labels).some(([name,rule])=>name!==field&&rule.test(cell.text)))return false;
-      if(!pattern.test(cell.text))return false;
-      const vertical=Math.abs(cell.centerY-labelCell.centerY);
-      const rawLabelCell=labelCell.rawX1===undefined?labelCell:{...labelCell,x1:labelCell.rawX1,centerX:(labelCell.x0+labelCell.rawX1)/2};
-      const horizontal=intervalGap(cell,rawLabelCell);
-      const maxVertical=Math.max(typicalHeight*8,labelHeight*6);
-      const rawLabelWidth=rawLabelCell.x1-rawLabelCell.x0;
-      const maxHorizontal=Math.max(typicalHeight*4,Math.min(rawLabelWidth,cell.x1-cell.x0)*0.35);
-      return vertical<=maxVertical&&horizontal<=maxHorizontal;
-    });
-    const score=(cell:MetricCell)=>{
-      const vertical=Math.abs(cell.centerY-labelCell.centerY)/typicalHeight;
-      const horizontal=intervalGap(cell,labelCell)/typicalHeight;
-      // Compare the candidate center to the label's horizontal span. OCR can
-      // return a broad box for a label that visually sits below one metric; a
-      // center-to-center comparison then incorrectly penalizes the correct
-      // value by half the card width. Values outside that span still receive
-      // a horizontal penalty, and near-ties remain rejected below.
-      const centerOffset=Math.max(0,labelCell.x0-cell.centerX,cell.centerX-labelCell.x1)/typicalHeight;
-      const alignment=Math.abs(cell.centerX-labelCell.centerX)/typicalHeight;
-      return vertical*0.8+horizontal*1.2+centerOffset*0.65+alignment*0.45;
-    };
-    choices.sort((a,b)=>score(a)-score(b));
-    if(!choices.length)continue;
-    // Keep the original, unbounded OCR geometry as an ambiguity check. A
-    // text-length estimate may improve ranking for a clearly over-wide box,
-    // but it must never turn two originally near-equal candidates into a
-    // confident assignment.
-    const rawLabelCell=labelCell.rawX1===undefined?labelCell:{...labelCell,x1:labelCell.rawX1,centerX:(labelCell.x0+labelCell.rawX1)/2};
-    const rawScore=(cell:MetricCell)=>{
-      const vertical=Math.abs(cell.centerY-rawLabelCell.centerY)/typicalHeight;
-      const horizontal=intervalGap(cell,rawLabelCell)/typicalHeight;
-      const centerOffset=Math.max(0,rawLabelCell.x0-cell.centerX,cell.centerX-rawLabelCell.x1)/typicalHeight;
-      const alignment=Math.abs(cell.centerX-rawLabelCell.centerX)/typicalHeight;
-      return vertical*0.8+horizontal*1.2+centerOffset*0.65+alignment*0.45;
-    };
-    const rawChoices=[...choices].sort((a,b)=>rawScore(a)-rawScore(b));
-    if(rawChoices[1]&&rawScore(rawChoices[1])-rawScore(rawChoices[0])<0.55)continue;
-    if(choices[1]&&score(choices[1])-score(choices[0])<0.55)continue;
-    const chosen=choices[0];
-    pairs.push({y:(chosen.centerY+labelCell.centerY)/2,x:labelCell.x0,text:labelCell.text+" "+chosen.text});
-  }
-  const unique=new Map(pairs.map((pair)=>[pair.text.toLocaleLowerCase(),pair]));
-  return [...unique.values()].sort((a,b)=>a.y-b.y||a.x-b.x).map((pair)=>pair.text).join("\n");
-}
-
-function findWordAnchor(words: OcrWordBox[], pattern: RegExp): OcrWordBox | undefined {
-  return words.find((word)=>pattern.test(word.text.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase()));
-}
-
-async function recognizeRelativeRegion(worker:TesseractWorker, source:HTMLCanvasElement, bounds:{x0:number;y0:number;x1:number;y1:number}, modes:number[], characterWhitelist?:string):Promise<OcrResult[]>{
-  const left=Math.max(0,Math.floor(bounds.x0)),top=Math.max(0,Math.floor(bounds.y0));
-  const right=Math.min(source.width,Math.ceil(bounds.x1)),bottom=Math.min(source.height,Math.ceil(bounds.y1));
-  const width=right-left,height=bottom-top;
-  if(width<20||height<20)return [];
-  const scale=Math.min(5,3200/Math.max(width,height),Math.sqrt(3_200_000/(width*height)));
-  const canvas=document.createElement("canvas"),binary=document.createElement("canvas");
-  canvas.width=binary.width=Math.max(1,Math.round(width*scale));
-  canvas.height=binary.height=Math.max(1,Math.round(height*scale));
-  try{
-    const context=canvas.getContext("2d"),binaryContext=binary.getContext("2d");
-    if(!context||!binaryContext)throw new Error("Targeted OCR region processing is unavailable.");
-    context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";
-    context.filter="grayscale(1) contrast(1.8) brightness(1.08)";
-    context.drawImage(source,left,top,width,height,0,0,canvas.width,canvas.height);
-    context.filter="none";
-    const image=context.getImageData(0,0,canvas.width,canvas.height),pixels=image.data;
-    let mean=0;for(let i=0;i<pixels.length;i+=4)mean+=pixels[i];
-    const darkBackground=mean/(pixels.length/4)<127;
-    // A thresholded companion pass can recover thin glyphs on dark or tinted
-    // cards without inserting or repairing any characters in the OCR output.
-    const histogram=new Uint32Array(256);
-    for(let i=0;i<pixels.length;i+=4)histogram[pixels[i]]++;
-    const total=pixels.length/4;
-    let sum=0;for(let value=0;value<256;value++)sum+=value*histogram[value];
-    let backgroundWeight=0,backgroundSum=0,bestVariance=-1,otsuThreshold=150;
-    for(let value=0;value<256;value++){
-      backgroundWeight+=histogram[value];
-      if(!backgroundWeight)continue;
-      const foregroundWeight=total-backgroundWeight;
-      if(!foregroundWeight)break;
-      backgroundSum+=value*histogram[value];
-      const meanBackground=backgroundSum/backgroundWeight;
-      const meanForeground=(sum-backgroundSum)/foregroundWeight;
-      const variance=backgroundWeight*foregroundWeight*(meanBackground-meanForeground)**2;
-      if(variance>bestVariance){bestVariance=variance;otsuThreshold=value;}
-    }
-    const threshold=Math.max(80,Math.min(220,otsuThreshold));
-    for(let i=0;i<pixels.length;i+=4){
-      const ink=darkBackground?pixels[i]>threshold:pixels[i]<=threshold;
-      const value=ink?0:255;pixels[i]=pixels[i+1]=pixels[i+2]=value;pixels[i+3]=255;
-    }
-    binaryContext.putImageData(image,0,0);
-    const results:OcrResult[]=[];
-    for(const mode of modes){
-      await worker.setParameters({tessedit_pageseg_mode:mode,tessedit_char_whitelist:""});
-      results.push(await worker.recognize(canvas));
-      if(mode===6||mode===7)results.push(await worker.recognize(binary));
-    }
-    if(characterWhitelist){
-      // A numeric-only companion read can recover thin glyphs (such as a
-      // dropped leading digit) without inserting or correcting characters.
-      await worker.setParameters({tessedit_pageseg_mode:8,tessedit_char_whitelist:characterWhitelist});
-      results.push(await worker.recognize(canvas));
-      await worker.setParameters({tessedit_char_whitelist:""});
-    }
-    return results;
-  }finally{canvas.width=canvas.height=binary.width=binary.height=0;}
-}
-
-type TargetedMetricRead={field:string;anchorText:string;result:OcrResult};
-async function recognizeLabelAnchoredMetrics(worker:TesseractWorker,source:HTMLCanvasElement,words:OcrWordBox[],app:string,report:ScreenshotParseReport):Promise<TargetedMetricRead[]>{
-  const regions:Promise<TargetedMetricRead[]>[]=[];
-  const fields: {key:string; pattern:RegExp}[] = app==="Garmin"
-    ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}]
-    : app==="Apple Fitness / Health"
-      ? [
-          ...(!report.draft.distance ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}] : []),
-          ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:trainingszeit|exercise|time)$/i}] : []),
-          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|hr|herzfrequenz|heart|rate|puls)$/i}] : []),
-          ...(!report.draft.activeCalories||!report.draft.totalCalories ? [
-            {key:"calories",pattern:/^(?:aktivitats?(?:kilokalorien|kalorien)|active|activity|calories|kalorien|kcal)$/i},
-            {key:"calories",pattern:/^(?:gesamtkilokalorien|gesamtkalorien|total|calories|kalorien|kcal)$/i},
-          ] : []),
-          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:hohenmeter|elevation|ascent)$/i}] : []),
-          ...(!report.draft.powerWatts ? [{key:"power",pattern:/^(?:leistung|power)$/i}] : []),
-          ...(!report.draft.exertionLabel ? [{key:"exertion",pattern:/^(?:anstrengung|effort)$/i}] : []),
-        ]
-      : [
-          ...(!report.draft.distance ? [{key:"distance",pattern:/^(?:distanz|distance|strecke)$/i}] : []),
-          ...(!report.draft.durationSeconds ? [{key:"duration",pattern:/^(?:zeit|duration|dauer|bewegungszeit|moving|elapsed)$/i}] : []),
-          ...(!report.draft.heartRate ? [{key:"heartRate",pattern:/^(?:hf|hr|herzfrequenz|heart|rate|puls)$/i}] : []),
-          ...(!report.draft.calories || /\b(?:bpm|heart|herzfrequenz)\b/i.test(report.fieldSources.calories||"") ? [{key:"calories",pattern:/^(?:kalorien|kcal|calories)$/i}] : []),
-          ...(!report.draft.elevation ? [{key:"elevation",pattern:/^(?:hohengewinn|hohenzunahme|hohenmeter|elevation|ascent)$/i}] : []),
-          ...(!report.draft.cadence ? [{key:"cadence",pattern:/^(?:schrittfrequenz|kadenz|cadence|spm)$/i}] : []),
-        ];
-  const seen=new Set<string>();
-  for(const field of fields){
-    const anchor=findWordAnchor(words,field.pattern);
-    if(!anchor)continue;
-    const h=Math.max(1,anchor.bbox.y1-anchor.bbox.y0);
-    const key=field.key+":"+Math.round(anchor.bbox.x0/h)+":"+Math.round(anchor.bbox.y0/h);
-    if(seen.has(key))continue;
-    seen.add(key);
-    const bounds={
-      x0:anchor.bbox.x0-h*(app==="Garmin"&&field.key==="distance"?20:10),y0:anchor.bbox.y0-h*(app==="Garmin"&&field.key==="distance"?20:14),
-      x1:anchor.bbox.x1+h*(app==="Garmin"&&field.key==="distance"?30:24),y1:anchor.bbox.y1+h*(app==="Garmin"&&field.key==="distance"?12:9),
-    };
-    regions.push(recognizeRelativeRegion(worker,source,bounds,app==="Garmin"&&field.key==="distance"?[6,7,11,13]:[6,11,13],app==="Garmin"&&field.key==="distance"?"0123456789.,kmKM":undefined)
-      .then((results)=>results.map((result)=>({field:field.key,anchorText:anchor.text,result}))));
-    if(regions.length>=8)break;
-  }
-  if(app==="Apple Fitness / Health"){
-    const anchor=findWordAnchor(words,/^(?:trainingsdetails|workout|workout details)$/i);
-    if(anchor&&fields.length>0){
-      const h=Math.max(1,anchor.bbox.y1-anchor.bbox.y0);
-      const effort=findWordAnchor(words,/^(?:anstrengung|effort)$/i);
-      const end=effort?effort.bbox.y0-h*0.5:source.height;
-      regions.push(recognizeRelativeRegion(worker,source,{
-        x0:0,y0:Math.max(0,anchor.bbox.y1-h),
-        x1:source.width,y1:Math.max(anchor.bbox.y1+1,end),
-      },[6,11]).then((results)=>results.map((result)=>({field:"context",anchorText:anchor.text,result}))));
-    }
-  }
-  return (await Promise.all(regions)).flat();
-}
-
-function mergeTargetedMetricParse(primary:ScreenshotParseReport,secondary:ScreenshotParseReport,field:string):ScreenshotParseReport{
-  const allowed:Record<string,string[]>={distance:["distance"],duration:["duration","durationSeconds","durationKind","movingDurationMinutes"],heartRate:["heartRate"],calories:["calories","caloriesBasis","activeCalories","totalCalories"],elevation:["elevation"],cadence:["cadence","cadenceUnit"],power:["powerWatts"],exertion:["exertionScore","exertionLabel"]};
-  const permitted=new Set(allowed[field]||[]);
-  const draft={...secondary.draft};
-  for(const name of ["distance","duration","durationSeconds","durationKind","movingDurationMinutes","heartRate","calories","caloriesBasis","activeCalories","totalCalories","elevation","cadence","cadenceUnit","powerWatts","exertionScore","exertionLabel"]){
-    if(permitted.has(name))continue;
-    (draft as Record<string,unknown>)[name]=typeof draft[name as keyof ScreenshotDraft]==="number"?undefined:"";
-  }
-  const fieldConfidence={...secondary.fieldConfidence},fieldSources={...secondary.fieldSources};
-  for(const name of Object.keys(fieldConfidence))if(!permitted.has(name))fieldConfidence[name]=null;
-  for(const name of Object.keys(fieldSources))if(!permitted.has(name))fieldSources[name]="";
-  return mergeSpatialParse(primary,{...secondary,draft,fieldConfidence,fieldSources});
 }
 
 function distancePaceError(distance:string,durationSeconds:number|undefined,pace:string):number{
@@ -1256,67 +886,329 @@ function validateMetricConsistency(report: ScreenshotParseReport): ScreenshotPar
   };
 }
 
-export function mergeSpatialParse(primary:ScreenshotParseReport,secondary:ScreenshotParseReport):ScreenshotParseReport{
-  const draft={...primary.draft},fieldConfidence={...primary.fieldConfidence},fieldSources={...primary.fieldSources};
-  const names=["distance","duration","pace","heartRate","calories","elevation","cadence","powerWatts","exertionScore","exertionLabel","activeCalories","totalCalories","movingDurationMinutes","durationSeconds","durationKind","cadenceUnit"] as const;
-  const warnings=[...primary.warnings],uncertain=new Set(primary.draft.uncertain);
-  for(const name of names){
-    const next=secondary.draft[name] as string|number|undefined;
-    const current=draft[name] as string|number|undefined;
-    if(next===undefined||next==="")continue;
-    const mismatch=current!==undefined&&current!==""&&String(current)!==String(next);
-    let use=!current||current==="";
-    if(mismatch&&name==="distance"){
-      const p=distancePaceError(String(current),primary.draft.durationSeconds,primary.draft.pace);
-      const s=distancePaceError(String(next),primary.draft.durationSeconds,primary.draft.pace);
-      use=s<=20&&p-s>=15;
-      if(use){warnings.push("Spatially paired distance conflicted with the full-image read; pace-duration consistency favored the spatial result. Verify before saving.");uncertain.add("distance");}
-      else if(p>20&&s>20){draft.distance="";fieldConfidence.distance=null;fieldSources.distance="";uncertain.add("distance");warnings.push("Distance readings conflicted and neither matched the recognized pace and duration; enter distance manually.");}
-    }else if(mismatch&&["duration","pace","heartRate","calories","elevation","cadence","powerWatts","activeCalories","totalCalories"].includes(name)){
-      // An independently OCR-read value anchored to the matching label is the
-      // stronger association when columns or stacked cards were flattened.
-      use=(secondary.fieldConfidence[name]||0)>=80;
-      if(use){uncertain.add(name);warnings.push("A spatial label/value read differed from the full-image read; verify the selected value.");}
-    }
-    if(use){
-      (draft as Record<string,unknown>)[name]=next;
-      fieldConfidence[name]=Math.max(96,secondary.fieldConfidence[name]||0);
-      fieldSources[name]="spatial label/value association: "+(secondary.fieldSources[name]||"");
+/* ------------------------------------------------------------------------
+ * Multi-read fusion
+ *
+ * Each OCR read (different preprocessing) is turned into label-bound metric
+ * values by the geometry engine in screenshotOcrLayout.ts. Reads are then
+ * fused per field: agreement raises confidence, disagreement is resolved
+ * only by an independent arithmetic check (distance x pace = duration) and is
+ * otherwise flagged for manual review. Header fields (type, date, time, app,
+ * workout category) come from the text parser above, which reads them from
+ * the row-ordered OCR text.
+ * --------------------------------------------------------------------- */
+
+export type OcrRead = { words: OcrLayoutWord[]; confidence: number };
+
+type Candidate2 = { value: LayoutValue; read: number };
+const EXP_CRITICAL = new Set(["distance", "duration", "steps", "activeCalories"]);
+const HEADER_WARNING = /date|start time|activity type|year/i;
+const exertionVocabulary: { words: string[]; canonical: string; range: [number, number] }[] = [
+  { words: ["leicht", "easy"], canonical: "", range: [1, 3] },
+  { words: ["massig", "moderate"], canonical: "", range: [4, 6] },
+  { words: ["schwer", "hard"], canonical: "", range: [7, 8] },
+  { words: ["maximal", "all out"], canonical: "", range: [9, 10] },
+];
+const exertionDisplay: Record<string, string> = { leicht: "Leicht", easy: "Easy", massig: "Mäßig", moderate: "Moderate", schwer: "Schwer", hard: "Hard", maximal: "Maximal", "all out": "All Out" };
+
+function canonicalExertionWord(raw: string | undefined): { label: string; range?: [number, number] } {
+  if (!raw) return { label: "" };
+  const normalized = normalizeLabelText(raw);
+  for (const entry of exertionVocabulary) {
+    for (const word of entry.words) {
+      const limit = word.length >= 6 ? 2 : word.length >= 4 ? 1 : 0;
+      if (normalized === word || (limit && editDistance(normalized, word) <= limit)) return { label: exertionDisplay[word], range: entry.range };
     }
   }
-  draft.uncertain=[...uncertain];
-  return validateMetricConsistency({...primary,draft,fieldConfidence,fieldSources,warnings:[...new Set(warnings)]});
+  return { label: "" };
 }
 
-export function calculatePreprocessDimensions(width: number, height: number): ImageDimensions {
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    let previous = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const current = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous = current;
+    }
+  }
+  return row[b.length];
+}
+
+const formatPace = (seconds: number, unit: string) => Math.floor(seconds / 60) + ":" + String(Math.round(seconds % 60)).padStart(2, "0") + (unit ? " min/" + unit : "");
+const roundKm = (km: number) => String(Math.round(km * 1000) / 1000);
+const toKm = (value: LayoutValue) => value.unit === "mi" ? value.value * 1.609344 : value.unit === "m" ? value.value / 1000 : value.value;
+/** Two-part clocks are minutes:seconds unless pace and distance prove hours:minutes. */
+const durationInterpretations = (value: LayoutValue): number[] => value.clockParts?.length === 2
+  ? [value.value, value.clockParts[0] * 3600 + value.clockParts[1] * 60] : [value.value];
+
+/** Pace rounding/truncation tolerance in seconds per unit for a candidate triple. */
+function paceConsistent(km: number, seconds: number, pace: LayoutValue, displayedDistance: number): boolean {
+  if (!(km > 0) || !(seconds > 0)) return false;
+  const perUnit = seconds / km * (pace.unit === "mi" ? 1.609344 : 1);
+  // Displayed distance is rounded to its last decimal; pace is rounded or
+  // truncated to whole seconds by different apps.
+  const decimals = (String(displayedDistance).split(".")[1] || "").length;
+  const distanceSlack = perUnit * (0.5 * 10 ** -Math.max(decimals, 1)) / km;
+  return Math.abs(perUnit - pace.value) <= 1.05 + distanceSlack;
+}
+
+export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotParseReport; rowsText: string } {
+  const readings: LayoutReading[] = reads.map((read) => extractLayoutMetrics(read.words));
+  const rowsText = readings[0]?.rowsText || "";
+  const headerReports = readings.map((reading) => parseActivityScreenshotDetailed(reading.rowsText));
+  const header = headerReports[0] || parseActivityScreenshotDetailed("");
+  // Header fields from the first read; a later read fills only blanks.
+  const headerDraft = { ...header.draft };
+  const fieldConfidence: Record<string, number | null> = { ...header.fieldConfidence };
+  const fieldSources: Record<string, string> = { ...header.fieldSources };
+  for (const other of headerReports.slice(1)) {
+    for (const key of ["date", "time", "endTime", "trainingType"] as const) {
+      if (!headerDraft[key] && other.draft[key]) {
+        headerDraft[key] = other.draft[key] as string;
+        fieldConfidence[key] = other.fieldConfidence[key] ?? null;
+        fieldSources[key] = other.fieldSources[key] || "";
+      }
+    }
+    if (headerDraft.type === "Other" && other.draft.type !== "Other") { headerDraft.type = other.draft.type; fieldConfidence.type = other.fieldConfidence.type; }
+    if (headerDraft.sourceApp === "Unknown" && other.draft.sourceApp !== "Unknown") { headerDraft.sourceApp = other.draft.sourceApp; fieldConfidence.sourceApp = other.fieldConfidence.sourceApp; }
+  }
+  const warnings = [...new Set(headerReports.flatMap((item, index) => index === 0 ? item.warnings : []).filter((warning) => HEADER_WARNING.test(warning)))];
+  const uncertain = new Set<string>(header.draft.uncertain.filter((field) => ["type", "date", "time", "sourceApp"].includes(field)
+    && !(field === "date" && headerDraft.date && !warnings.some((warning) => /date/i.test(warning)))
+    && !(field === "time" && headerDraft.time)
+    && !(field === "type" && headerDraft.type !== "Other")
+    && !(field === "sourceApp" && headerDraft.sourceApp !== "Unknown")));
+  if (warnings.some((warning) => /no year/i.test(warning))) uncertain.add("date");
+
+  const candidates = new Map<string, Candidate2[]>();
+  readings.forEach((reading, read) => {
+    for (const value of reading.values) {
+      const key = value.field === "duration" || value.field === "calories" ? value.field + ":" + value.variant : value.field;
+      const list = candidates.get(key) || [];
+      list.push({ value, read });
+      candidates.set(key, list);
+    }
+  });
+  const labelled = new Set(readings.flatMap((reading) => reading.labelledFields));
+
+  type Fused = { value: LayoutValue; agreed: boolean; conflict: boolean; reads: number };
+  const fuse = (key: string, equal: (a: LayoutValue, b: LayoutValue) => boolean = (a, b) => a.value === b.value): Fused | undefined => {
+    const list = candidates.get(key);
+    if (!list?.length) return undefined;
+    // Several equally-labelled values inside one read are ambiguous.
+    const perRead = new Map<number, LayoutValue[]>();
+    for (const item of list) perRead.set(item.read, [...(perRead.get(item.read) || []), item.value]);
+    const usable = [...perRead.values()].filter((values) => values.every((value) => equal(value, values[0]))).map((values) => values[0]);
+    if (!usable.length) return undefined;
+    const distinct: LayoutValue[] = [];
+    for (const value of usable) if (!distinct.some((item) => equal(item, value))) distinct.push(value);
+    const best = [...usable].sort((a, b) => b.confidence - a.confidence)[0];
+    return { value: best, agreed: distinct.length === 1 && usable.length > 1, conflict: distinct.length > 1 || usable.length < perRead.size, reads: usable.length };
+  };
+  const options = (key: string) => {
+    const seen: LayoutValue[] = [];
+    for (const item of candidates.get(key) || []) if (!seen.some((value) => value.value === item.value.value && value.unit === item.value.unit)) seen.push(item.value);
+    return seen;
+  };
+
+  // Duration: prefer training/elapsed/total, then moving, then an unqualified time.
+  const durationKey = ["duration:training", "duration:elapsed", "duration:total", "duration:moving", "duration:unknown"].find((key) => candidates.has(key));
+  const resolvedNotes: string[] = [];
+  let distanceFused = fuse("distance", (a, b) => Math.abs(toKm(a) - toKm(b)) < 1e-9);
+  let durationFused = durationKey ? fuse(durationKey) : undefined;
+  let paceFused = fuse("pace");
+  let distanceResolved = false, durationResolved = false, paceResolved = false;
+  let durationSeconds = durationFused?.value.value;
+
+  // Arithmetic arbitration across all read hypotheses: choose the unique
+  // distance/duration/pace combination consistent within display rounding.
+  const distanceOptions = options("distance"), durationOptions = durationKey ? options(durationKey) : [], paceOptions = options("pace");
+  if (distanceOptions.length && durationOptions.length && paceOptions.length
+    && (durationKey !== "duration:elapsed")) {
+    const consistent: { distance: LayoutValue; duration: LayoutValue; seconds: number; pace: LayoutValue }[] = [];
+    for (const distance of distanceOptions) for (const duration of durationOptions) for (const seconds of durationInterpretations(duration)) for (const pace of paceOptions) {
+      if (paceConsistent(toKm(distance), seconds, pace, distance.value)) consistent.push({ distance, duration, seconds, pace });
+    }
+    const uniqueDistances = new Set(consistent.map((item) => toKm(item.distance)));
+    const uniqueSeconds = new Set(consistent.map((item) => item.seconds));
+    const uniquePaces = new Set(consistent.map((item) => item.pace.value));
+    if (consistent.length && uniqueDistances.size === 1 && uniqueSeconds.size === 1 && uniquePaces.size === 1) {
+      const chosen = consistent[0];
+      distanceFused = { value: chosen.distance, agreed: true, conflict: false, reads: 1 };
+      durationFused = { value: chosen.duration, agreed: true, conflict: false, reads: 1 };
+      paceFused = { value: chosen.pace, agreed: true, conflict: false, reads: 1 };
+      durationSeconds = chosen.seconds;
+      distanceResolved = durationResolved = paceResolved = true;
+      if (distanceOptions.length > 1 || durationOptions.length > 1 || paceOptions.length > 1) resolvedNotes.push("distance");
+    } else if (durationFused?.value.clockParts?.length === 2) {
+      durationSeconds = durationFused.value.value;
+    }
+  }
+
+  const draft: ScreenshotDraft = {
+    ...headerDraft,
+    duration: "", distance: "", pace: "", heartRate: "", calories: "", elevation: "", steps: "",
+    notes: "", uncertain: [], cadence: "", cadenceUnit: undefined, movingDurationMinutes: "",
+    durationSeconds: undefined, durationKind: undefined, caloriesBasis: undefined,
+    activeCalories: "", totalCalories: "", powerWatts: "", exertionScore: "", exertionLabel: "",
+  };
+  const confidenceFor = (fused: Fused, resolved: boolean) => resolved ? 94 : fused.conflict ? 50 : fused.agreed ? Math.min(97, 85 + Math.round(fused.value.confidence / 10)) : Math.min(80, 50 + Math.round(fused.value.confidence * 0.3));
+  const accept = (field: string, fused: Fused | undefined, resolved = false): boolean => {
+    if (!fused) {
+      fieldConfidence[field] = null; fieldSources[field] = "";
+      return false;
+    }
+    fieldConfidence[field] = confidenceFor(fused, resolved);
+    fieldSources[field] = "layout: " + fused.value.label + " → " + fused.value.text + " (" + fused.value.relation + ")";
+    const singleRead = !fused.agreed && !resolved && reads.length > 1;
+    if ((fused.conflict && !resolved) || (singleRead && (EXP_CRITICAL.has(field) || fused.value.confidence < 70))) uncertain.add(field);
+    if (fused.conflict && !resolved) warnings.push("OCR reads of the same label disagreed; the most confident value is shown for review.");
+    return true;
+  };
+
+  if (accept("distance", distanceFused, distanceResolved) && distanceFused) {
+    draft.distance = roundKm(toKm(distanceFused.value));
+    if (distanceFused.value.unitUnknown && !distanceResolved) {
+      uncertain.add("distance");
+      warnings.push("The distance unit was not clearly readable; kilometres were assumed. Verify the distance.");
+    }
+  }
+  if (accept("duration", durationFused, durationResolved) && durationFused && durationSeconds) {
+    draft.durationSeconds = durationSeconds;
+    draft.duration = String(Math.round(durationSeconds / 60));
+    draft.durationKind = (durationKey?.split(":")[1] || "unknown") as NonNullable<ScreenshotDraft["durationKind"]>;
+    fieldConfidence.durationSeconds = fieldConfidence.duration; fieldSources.durationSeconds = fieldSources.duration;
+    fieldConfidence.durationKind = fieldConfidence.duration; fieldSources.durationKind = fieldSources.duration;
+    if (durationFused.value.clockParts?.length === 2 && !durationResolved) uncertain.add("duration");
+  }
+  const moving = fuse("duration:moving");
+  if (moving) draft.movingDurationMinutes = String(Math.round(moving.value.value / 60));
+  if (accept("pace", paceFused, paceResolved) && paceFused) {
+    draft.pace = formatPace(paceFused.value.value, paceFused.value.unit || "");
+    if (!paceFused.value.unit && paceResolved && distanceFused && distanceFused.value.unit !== "mi") {
+      // The arithmetic check evaluated the unit-less pace per kilometre and it fits.
+      draft.pace = formatPace(paceFused.value.value, "km");
+    } else if (!paceFused.value.unit) {
+      uncertain.add("pace");
+      warnings.push("Pace unit is missing; select min/km or min/mi before saving.");
+    }
+  }
+  const heartRate = fuse("heartRate");
+  if (accept("heartRate", heartRate) && heartRate) draft.heartRate = String(heartRate.value.value);
+  const active = fuse("calories:active"), total = fuse("calories:total"), generic = fuse("calories:unspecified");
+  if (accept("activeCalories", active) && active) draft.activeCalories = String(active.value.value);
+  if (accept("totalCalories", total) && total) draft.totalCalories = String(total.value.value);
+  const primaryCalories = active || total || generic;
+  if (accept("calories", primaryCalories) && primaryCalories) {
+    draft.calories = String(primaryCalories.value.value);
+    // A basis is recorded only when exactly one kind is shown; with both
+    // active and total present, the explicit fields carry the distinction.
+    // Visible labels matter, not only readable values: with both explicit
+    // labels on screen a single read value must not imply a basis, and a
+    // generic calorie value is "unspecified" only when no explicit active or
+    // total label is visible.
+    const activeLabel = labelled.has("calories:active"), totalLabel = labelled.has("calories:total");
+    draft.caloriesBasis = (active || activeLabel) && (total || totalLabel) ? undefined
+      : active ? "active" : total ? "total" : activeLabel || totalLabel ? undefined : "unspecified";
+  }
+  const elevation = fuse("elevation");
+  if (accept("elevation", elevation) && elevation) draft.elevation = String(elevation.value.value);
+  const cadence = fuse("cadence");
+  if (accept("cadence", cadence) && cadence) {
+    draft.cadence = String(cadence.value.value);
+    draft.cadenceUnit = cadence.value.unit === "strides/min" ? "strides/min" : "steps/min";
+  }
+  const power = fuse("power");
+  if (accept("powerWatts", power) && power) draft.powerWatts = String(power.value.value);
+  const exertion = fuse("exertion");
+  if (accept("exertion", exertion) && exertion) {
+    draft.exertionScore = String(exertion.value.value);
+    const word = canonicalExertionWord(exertion.value.exertionWord
+      ?? candidates.get("exertion")?.map((item) => item.value.exertionWord).find(Boolean));
+    if (word.label && word.range && exertion.value.value >= word.range[0] && exertion.value.value <= word.range[1]) draft.exertionLabel = word.label;
+    else if (word.label) uncertain.add("exertion");
+  }
+  const steps = fuse("steps");
+  if (accept("steps", steps) && steps) draft.steps = String(steps.value.value);
+
+  // Text fallback: only for metrics whose label the layout engine never saw
+  // (e.g. inline text without card geometry). Such values stay uncertain.
+  const text = header.draft;
+  const fallback: [keyof ScreenshotDraft, string][] = [["distance", "distance"], ["heartRate", "heartRate"], ["elevation", "elevation"], ["steps", "steps"], ["pace", "pace"]];
+  for (const [field, layoutField] of fallback) {
+    if (draft[field] || labelled.has(layoutField) || !text[field] || !header.fieldSources[field as string]) continue;
+    (draft as Record<string, unknown>)[field] = text[field];
+    fieldConfidence[field as string] = Math.min(60, header.fieldConfidence[field as string] ?? 60);
+    fieldSources[field as string] = "text fallback: " + header.fieldSources[field as string];
+    uncertain.add(field as string);
+  }
+  if (!draft.durationSeconds && !labelled.has("duration") && text.durationSeconds && header.fieldSources.duration) {
+    draft.duration = text.duration; draft.durationSeconds = text.durationSeconds; draft.durationKind = text.durationKind;
+    if (text.movingDurationMinutes) draft.movingDurationMinutes = text.movingDurationMinutes;
+    fieldConfidence.duration = Math.min(60, header.fieldConfidence.duration ?? 60);
+    fieldSources.duration = "text fallback: " + header.fieldSources.duration;
+    uncertain.add("duration");
+  }
+  for (const field of ["distance", "duration", "heartRate", "calories", "elevation", "cadence", "power", "exertion", "steps", "pace"]) {
+    if (labelled.has(field) && !(field === "power" ? draft.powerWatts : field === "exertion" ? draft.exertionScore : draft[field as keyof ScreenshotDraft])) {
+      warnings.push("A metric label was found but its value could not be read reliably; enter it manually.");
+      break;
+    }
+  }
+  if (!draft.date) warnings.push("Activity date was not reliably recognized; enter it manually.");
+  if (!draft.time) warnings.push("Start time was not reliably recognized; enter it manually.");
+  if (!draft.duration) { warnings.push("Duration was not reliably recognized; enter it manually."); uncertain.add("duration"); }
+  if (!draft.distance && ["Running", "Cycling", "Swimming"].includes(draft.type)) { warnings.push("Distance was not reliably recognized; enter it manually."); uncertain.add("distance"); }
+  // Strict arithmetic check of the final values (display rounding only). The
+  // broader legacy tolerance below cannot detect a single misread digit such
+  // as 12.374 km instead of 12.34 km at a whole-second pace.
+  if (distanceFused && paceFused && draft.durationSeconds && draft.durationKind !== "elapsed"
+    && !paceConsistent(toKm(distanceFused.value), draft.durationSeconds, paceFused.value, distanceFused.value.value)) {
+    for (const field of ["distance", "duration", "pace"]) uncertain.add(field);
+    warnings.push("Distance, duration and pace disagree beyond rounding tolerance; verify these fields before saving.");
+  }
+  if (resolvedNotes.length) warnings.push("Different OCR reads were reconciled because only one combination of distance, duration and pace is arithmetically consistent.");
+
+  draft.notes = [
+    draft.durationSeconds !== undefined ? `Duration ${Math.floor(draft.durationSeconds / 3600)}:${String(Math.floor(draft.durationSeconds / 60) % 60).padStart(2, "0")}:${String(draft.durationSeconds % 60).padStart(2, "0")} (${draft.durationKind})` : "",
+    draft.endTime ? `End time ${draft.endTime}` : "",
+    draft.trainingType ? `Workout category ${draft.trainingType} (not activity type)` : "",
+    draft.elevation ? `Elevation gain ${draft.elevation} m` : "",
+    draft.cadence ? `Cadence ${draft.cadence} ${draft.cadenceUnit}; cadence is not step count` : "",
+    draft.powerWatts ? `Average power ${draft.powerWatts} W` : "",
+    draft.activeCalories ? `Active calories ${draft.activeCalories} kcal` : "",
+    draft.totalCalories ? `Total calories ${draft.totalCalories} kcal` : "",
+    draft.exertionScore ? `App exertion rating ${draft.exertionScore}${draft.exertionLabel ? ` (${draft.exertionLabel})` : ""}; not PEKI feedback` : "",
+  ].filter(Boolean).join(" · ");
+  draft.uncertain = [...uncertain];
+  const report = validateMetricConsistency({
+    draft, fieldConfidence, fieldSources, warnings: [...new Set(warnings)],
+    languageEstimate: header.languageEstimate,
+  });
+  return { report, rowsText };
+}
+
+/* ------------------------------------------------------------------------
+ * Browser OCR
+ * --------------------------------------------------------------------- */
+
+export type OcrPassDimensions = ImageDimensions & { scale: number };
+/**
+ * Scales a screenshot to a target width. Phone UIs scale text with screen
+ * width, so a fixed target width normalizes glyph size across devices and
+ * screenshot compressions. Total pixels stay bounded for mobile memory.
+ */
+export function calculateOcrPassDimensions(width: number, height: number, targetWidth: number): OcrPassDimensions {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
     throw new Error("The screenshot has invalid image dimensions.");
   }
-  const maxEdge = Math.max(width, height), pixels = width * height;
-  const maxDimension = 3000, maxPixels = 3_600_000;
-  let scale = 1;
-  if (maxEdge > maxDimension || pixels > maxPixels) {
-    scale = Math.min(maxDimension / maxEdge, Math.sqrt(maxPixels / pixels));
-  } else if (maxEdge < 1500) {
-    scale = Math.min(1.6, 1600 / maxEdge, Math.sqrt(maxPixels / pixels));
-  }
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
-}
-
-export type OcrTileLayout = { top: number; sourceHeight: number; width: number; height: number };
-export function calculateOcrTileLayout(width: number, height: number): OcrTileLayout[] {
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
-    throw new Error("The screenshot has invalid image dimensions.");
-  }
-  const tileHeight = 1080, overlap = 120, stride = tileHeight - overlap;
-  const tiles: OcrTileLayout[] = [];
-  for (let top = 0; top < height; top += stride) {
-    const sourceHeight = Math.min(tileHeight, height - top);
-    const scale = Math.min(1.5, 2000 / width, Math.sqrt(3_200_000 / (width * sourceHeight)));
-    tiles.push({ top, sourceHeight, width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(sourceHeight * scale)) });
-    if (top + sourceHeight >= height) break;
-  }
-  return tiles;
+  const maxPixels = 4_000_000;
+  let scale = Math.min(2, Math.max(0.25, targetWidth / width));
+  if (width * height * scale * scale > maxPixels) scale = Math.sqrt(maxPixels / (width * height));
+  return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)), scale };
 }
 
 async function decodeScreenshot(image: File): Promise<ImageBitmap | HTMLImageElement> {
@@ -1339,208 +1231,103 @@ async function decodeScreenshot(image: File): Promise<ImageBitmap | HTMLImageEle
   }
 }
 
-async function preprocessScreenshot(image: File): Promise<{
-  canvas: HTMLCanvasElement;
-  diagnostics: ScreenshotOcrDiagnostics;
-}> {
-  const decoded = await decodeScreenshot(image);
-  try {
-    const sourceDimensions = { width: decoded.width, height: decoded.height };
-    const processedDimensions = calculatePreprocessDimensions(decoded.width, decoded.height);
-    const canvas = document.createElement("canvas");
-    canvas.width = processedDimensions.width;
-    canvas.height = processedDimensions.height;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas image processing is unavailable.");
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = "high";
-    context.drawImage(decoded, 0, 0, canvas.width, canvas.height);
-    return { canvas, diagnostics: { sourceDimensions, processedDimensions, preprocessing: "EXIF-aware decode; bounded resize; color preserved", ocrTileDimensions: [] } };
-  } finally {
-    if ("close" in decoded && typeof decoded.close === "function") decoded.close();
-  }
-}
-
-function createContrastScreenshot(source: HTMLCanvasElement): HTMLCanvasElement {
+/**
+ * Renders one OCR pass. "ink" maps every pixel to its distance from the
+ * background: on dark backgrounds the brightest channel (coloured text stays
+ * visible) is inverted; on light backgrounds the darkest channel is used.
+ * The result is always dark text on a light background.
+ */
+function renderPass(source: ImageBitmap | HTMLImageElement, dimensions: OcrPassDimensions, mode: "color" | "ink"): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = source.width;
-  canvas.height = source.height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Canvas contrast processing is unavailable.");
-  context.filter = "grayscale(1) contrast(1.45) brightness(1.04)";
-  context.drawImage(source, 0, 0);
-  context.filter = "none";
+  canvas.width = dimensions.width;
+  canvas.height = dimensions.height;
+  const context = canvas.getContext("2d", { willReadFrequently: mode === "ink" });
+  if (!context) throw new Error("Canvas image processing is unavailable.");
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  if (mode === "ink") {
+    const image = context.getImageData(0, 0, canvas.width, canvas.height), pixels = image.data;
+    let luminance = 0;
+    for (let index = 0; index < pixels.length; index += 16) luminance += 0.299 * pixels[index] + 0.587 * pixels[index + 1] + 0.114 * pixels[index + 2];
+    const dark = luminance / (pixels.length / 16) < 128;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const value = dark ? 255 - Math.max(pixels[index], pixels[index + 1], pixels[index + 2]) : Math.min(pixels[index], pixels[index + 1], pixels[index + 2]);
+      pixels[index] = pixels[index + 1] = pixels[index + 2] = value;
+      pixels[index + 3] = 255;
+    }
+    context.putImageData(image, 0, 0);
+  }
   return canvas;
 }
 
-function needsContrastPass(result: OcrResult) {
-  const text = result.data.text;
-  const draft = parseActivityScreenshotDetailed(text).draft;
-  const appleMetricsMissing = draft.sourceApp === "Apple Fitness / Health" && (!draft.heartRate || (!draft.activeCalories && !draft.totalCalories));
-  return (result.data.confidence ?? 0) < 75 || !draft.distance || appleMetricsMissing
-    || (/(?:steps|schritte)/i.test(text) && !draft.steps)
-    || (/(?:\bdate\b|\bdatum\b)/i.test(text) && !draft.date);
-}
-
-function needsTilePass(result: OcrResult) {
-  const text = result.data.text;
-  const draft = parseActivityScreenshotDetailed(text).draft;
-  const appleMetricsMissing = draft.sourceApp === "Apple Fitness / Health" && (!draft.heartRate || (!draft.activeCalories && !draft.totalCalories));
-  return (result.data.confidence ?? 0) < 70 || !draft.distance || appleMetricsMissing
-    || (/(?:steps|schritte)/i.test(text) && !draft.steps)
-    || (/(?:\bdate\b|\bdatum\b)/i.test(text) && !draft.date);
-}
-
-function resultScore(result: OcrResult) {
-  const draft = parseActivityScreenshotDetailed(result.data.text).draft;
-  const populated = [draft.type !== "Other", draft.date, draft.time, draft.duration, draft.distance, draft.pace,
-    draft.heartRate, draft.calories, draft.elevation, draft.cadence, draft.powerWatts].filter(Boolean).length;
-  const critical = Number(Boolean(draft.date)) * 25 + Number(Boolean(draft.distance)) * 35
-    + Number(Boolean(draft.duration)) * 30 + Number(Boolean(draft.heartRate)) * 10;
-  const paceError = draft.distance && draft.durationSeconds && draft.pace
-    ? distancePaceError(draft.distance, draft.durationSeconds, draft.pace) : Number.POSITIVE_INFINITY;
-  const consistency = paceError <= 20 ? 42 : paceError > 60 ? -42 : 0;
-  return (result.data.confidence || 0) * 0.2 + populated * 7 + critical + consistency;
-}
-
-async function recognizeVerticalTiles(worker: TesseractWorker, source: HTMLCanvasElement, diagnostics: ScreenshotOcrDiagnostics) {
-  const layout = calculateOcrTileLayout(source.width, source.height);
-  const texts: string[] = [];
-  let confidence = 0;
-  for (const tile of layout) {
-    const canvas = document.createElement("canvas");
-    canvas.width = tile.width;
-    canvas.height = tile.height;
-    try {
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas region processing is unavailable.");
-      context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = "high";
-      context.drawImage(source, 0, tile.top, source.width, tile.sourceHeight, 0, 0, tile.width, tile.height);
-      // Fitness screenshots are sparse layouts: try sparse-text segmentation first,
-      // then compare the block mode when the first pass missed critical fields.
-      await worker.setParameters({ tessedit_pageseg_mode: 11 });
-      const sparse = await worker.recognize(canvas);
-      let selected = sparse;
-      const sparseDraft = parseActivityScreenshotDetailed(sparse.data.text).draft;
-      if (!sparseDraft.distance || !sparseDraft.duration || !sparseDraft.heartRate || !sparseDraft.calories
-        || (/(?:steps|schritte)/i.test(sparse.data.text) && !sparseDraft.steps)) {
-        await worker.setParameters({ tessedit_pageseg_mode: 6 });
-        const block = await worker.recognize(canvas);
-        if (resultScore(block) > resultScore(sparse)) selected = block;
-      }
-      texts.push(selected.data.text);
-      confidence += selected.data.confidence ?? 0;
-    } finally {
-      canvas.width = 0;
-      canvas.height = 0;
-    }
+function wordsFromResult(result: OcrResult, scale: number): OcrLayoutWord[] {
+  const toSource = (box: OcrBox): OcrBox => ({ x0: box.x0 / scale, y0: box.y0 / scale, x1: box.x1 / scale, y1: box.y1 / scale });
+  const words: OcrLayoutWord[] = [];
+  for (const block of result.data.blocks || []) for (const paragraph of block.paragraphs) for (const line of paragraph.lines) for (const word of line.words) {
+    words.push({
+      text: word.text, confidence: word.confidence, bbox: toSource(word.bbox),
+      symbols: word.symbols?.map((symbol) => ({ text: symbol.text, confidence: symbol.confidence, bbox: toSource(symbol.bbox) })),
+    });
   }
-  return {
-    result: { data: { text: texts.join("\n"), confidence: confidence / Math.max(1, layout.length) } } as OcrResult,
-    diagnostics: {
-      ...diagnostics,
-      preprocessing: `${diagnostics.preprocessing}; high-resolution vertical OCR tiles compared with sparse-text and block segmentation (${layout.length} regions)`,
-      ocrTileDimensions: layout.map(({ width, height }) => ({ width, height })),
-    },
-  };
+  return words;
 }
+
+const OCR_PASSES = [
+  { mode: "color" as const, targetWidth: 1000, label: "colour-preserving read" },
+  { mode: "ink" as const, targetWidth: 720, label: "background-normalized ink read" },
+];
 
 export async function recognizeScreenshot(image: File, onProgress: (status: string, progress: number, diagnostics?: ScreenshotOcrDiagnostics) => void): Promise<{
   draft: ScreenshotDraft; confidence: number; rawText: string; languages: string; report: ScreenshotParseReport; diagnostics: ScreenshotOcrDiagnostics;
 }> {
   onProgress("Preparing screenshot", 0);
-  const prepared = await preprocessScreenshot(image);
-  onProgress("Loading OCR engine", 0, prepared.diagnostics);
-  const importModule = new Function("url", "return import(url)") as (url: string) => Promise<unknown>;
-  const imported = await importModule("https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js");
-  const tesseract = resolveTesseractApi(imported);
-  onProgress("Starting OCR worker", 0, prepared.diagnostics);
-  const worker = await tesseract.createWorker(["eng", "deu"], 1, {
-    workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
-    corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@v6.0.0",
-    langPath: "https://tessdata.projectnaptha.com/4.0.0",
-    logger: (event: { status?: string; progress?: number }) => onProgress(event.status || "Reading text", event.progress || 0),
-  });
-  let contrastCanvas: HTMLCanvasElement | null = null;
-  let finalDiagnostics = prepared.diagnostics;
+  const decoded = await decodeScreenshot(image);
+  const canvases: HTMLCanvasElement[] = [];
+  let worker: TesseractWorker | null = null;
   try {
-    onProgress("Recognizing screenshot", 0, prepared.diagnostics);
-    await worker.setParameters({ tessedit_pageseg_mode: 6 });
-    const first = await worker.recognize(prepared.canvas);
-    let selected = first;
-    if (needsContrastPass(first)) {
-      finalDiagnostics = {
-        ...prepared.diagnostics,
-        preprocessing: prepared.diagnostics.preprocessing + "; grayscale/contrast comparison enabled",
-      };
-      onProgress("Checking contrast-assisted recognition", 0.5, finalDiagnostics);
-      try {
-        contrastCanvas = createContrastScreenshot(prepared.canvas);
-        await worker.setParameters({ tessedit_pageseg_mode: 11 });
-        const alternate = await worker.recognize(contrastCanvas);
-        if (resultScore(alternate) > resultScore(first)) selected = alternate;
-      } catch {
-        finalDiagnostics = { ...finalDiagnostics, preprocessing: finalDiagnostics.preprocessing + "; comparison unavailable; color-preserved result retained" };
-        onProgress("Using the color-preserved OCR result", 1, finalDiagnostics);
-      }
+    const sourceDimensions = { width: decoded.width, height: decoded.height };
+    const passes = OCR_PASSES.map((pass) => ({ ...pass, dimensions: calculateOcrPassDimensions(decoded.width, decoded.height, pass.targetWidth) }));
+    for (const pass of passes) canvases.push(renderPass(decoded, pass.dimensions, pass.mode));
+    const diagnostics: ScreenshotOcrDiagnostics = {
+      sourceDimensions,
+      processedDimensions: { width: passes[0].dimensions.width, height: passes[0].dimensions.height },
+      preprocessing: "EXIF-aware decode; " + passes.map((pass) => `${pass.label} at ${pass.dimensions.width}px width`).join(" + ")
+        + "; sparse-text segmentation with word and glyph boxes; geometric label/value pairing; cross-read arithmetic check",
+      ocrTileDimensions: passes.map((pass) => ({ width: pass.dimensions.width, height: pass.dimensions.height })),
+    };
+    onProgress("Loading OCR engine", 0, diagnostics);
+    const importModule = new Function("url", "return import(url)") as (url: string) => Promise<unknown>;
+    const imported = await importModule("https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js");
+    const tesseract = resolveTesseractApi(imported);
+    onProgress("Starting OCR worker", 0, diagnostics);
+    let passIndex = 0;
+    // LSTM-only (OEM 1) uses the compact best_int models (eng ~2.9 MB, deu
+    // ~1.3 MB, cached by the browser) served from the same CDN as the library.
+    worker = await tesseract.createWorker(["eng", "deu"], 1, {
+      workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
+      corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@v6.0.0",
+      logger: (event: { status?: string; progress?: number }) => {
+        const recognizing = /recogniz/i.test(event.status || "");
+        onProgress(recognizing ? `Recognizing screenshot (${passIndex + 1}/${passes.length})` : event.status || "Reading text",
+          recognizing ? (passIndex + (event.progress || 0)) / passes.length : event.progress || 0);
+      },
+    });
+    await worker.setParameters({ tessedit_pageseg_mode: 11 });
+    const reads: OcrRead[] = [];
+    let confidence = 0;
+    for (passIndex = 0; passIndex < passes.length; passIndex += 1) {
+      const result = await worker.recognize(canvases[passIndex], {}, { text: true, blocks: true });
+      reads.push({ words: wordsFromResult(result, passes[passIndex].dimensions.scale), confidence: result.data.confidence || 0 });
+      confidence += (result.data.confidence || 0) / passes.length;
     }
-    if (needsTilePass(selected)) {
-      const tileStartDiagnostics = {
-        ...finalDiagnostics,
-        preprocessing: finalDiagnostics.preprocessing + "; high-resolution OCR regions enabled for missing or low-confidence fields",
-      };
-      onProgress("Reading small text in high-resolution regions", 0.75, tileStartDiagnostics);
-      try {
-        const tiled = await recognizeVerticalTiles(worker, prepared.canvas, tileStartDiagnostics);
-        if (resultScore(tiled.result) > resultScore(selected)) selected = tiled.result;
-        finalDiagnostics = tiled.diagnostics;
-      } catch {
-        finalDiagnostics = {
-          ...tileStartDiagnostics,
-          preprocessing: tileStartDiagnostics.preprocessing + "; region OCR unavailable; best full-image result retained",
-        };
-      }
-    }
-    const lineText = groupOcrWordsIntoLines(selected.data.words || []);
-    const lineResult = lineText ? { data: { ...selected.data, text: lineText } } : null;
-    const selectedResult = lineResult && resultScore(lineResult) > resultScore(selected) ? lineResult : selected;
-    let report = parseActivityScreenshotDetailed(selectedResult.data.text);
-    const anchorWords = selectedResult.data.words?.length ? selectedResult.data.words : first.data.words || [];
-    const metricText = groupOcrWordsIntoMetricLines(anchorWords);
-    if (metricText) {
-      const spatialReport = parseActivityScreenshotDetailed(metricText);
-      for (const key of Object.keys(spatialReport.fieldSources)) {
-        if (spatialReport.fieldSources[key]) spatialReport.fieldConfidence[key] = 98;
-      }
-      report = mergeSpatialParse(report, spatialReport);
-    }
-    const targeted = await recognizeLabelAnchoredMetrics(worker, prepared.canvas, anchorWords, report.draft.sourceApp, report);
-    if (targeted.length) {
-      const targetedReports = targeted.map(({field,anchorText,result})=>{
-        const text=field==="context"?result.data.text:labelTargetedMetricText(field,anchorText,report.draft.sourceApp,result.data.text);
-        const candidate=parseActivityScreenshotDetailed(text);
-        for(const key of Object.keys(candidate.fieldSources))if(candidate.fieldSources[key])candidate.fieldConfidence[key]=99;
-        return {field,candidate};
-      });
-      // Field-bound crops retain their recognized label context and merge only
-      // that metric family, preventing wide crops from lending neighbors.
-      for(const {field,candidate} of targetedReports)
-        report=field==="context"?mergeSpatialParse(report,candidate):mergeTargetedMetricParse(report,candidate,field);
-      if (targetedReports.length) {
-        finalDiagnostics = {
-          ...finalDiagnostics,
-          preprocessing: finalDiagnostics.preprocessing + "; label-anchored metric region OCR compared with full-image and spatial reads",
-        };
-      }
-    }
-    return { draft: report.draft, confidence: selectedResult.data.confidence || 0, rawText: selectedResult.data.text,
-      languages: "English (eng) + German (deu)", report, diagnostics: finalDiagnostics };
+    onProgress("Matching labels and values", 1, diagnostics);
+    const { report, rowsText } = buildScreenshotReport(reads);
+    return { draft: report.draft, confidence, rawText: rowsText, languages: "English (eng) + German (deu)", report, diagnostics };
   } finally {
-    await worker.terminate();
-    prepared.canvas.width = 0;
-    prepared.canvas.height = 0;
-    if (contrastCanvas) { contrastCanvas.width = 0; contrastCanvas.height = 0; }
+    if (worker) await worker.terminate();
+    for (const canvas of canvases) { canvas.width = 0; canvas.height = 0; }
+    if ("close" in decoded && typeof decoded.close === "function") decoded.close();
   }
 }
 

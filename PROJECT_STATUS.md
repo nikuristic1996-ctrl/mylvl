@@ -100,3 +100,12 @@ Reviews run on PEKI open, observed activity/sport or workout-feedback changes, a
 - Dauerart und exakte erkannte Sekunden, Aktivitätszeit, aktive/gesamte Kalorien, Höhenmeter, Leistung, Kadenz und Runna-Workouttyp werden getrennt gehalten. Fehlende Messwerte bleiben leer; sichtbare Pace wird nicht überschrieben. Ergänzende Werte werden im vorhandenen editierbaren Notizfeld mit Herkunftshinweisen bewahrt; die bestehende gespeicherte Dauer-/EXP-Logik wird nicht verändert.
 - Tests verwenden synthetische OCR-Text-/Layout-Fixtures, keine echten Bilddateien. Pixelgenaue OCR der gelieferten Screenshots sowie die Geräteabnahme stehen aus.
 - Keine Screenshots ins Repository, kein externer OCR-Dienst, keine Migration, keine Produktionseinwirkung und kein Deployment.
+
+## Unabhängige OCR-Überarbeitung (Draft, Branch `claude/ocr-independent-review`)
+
+- Separate Alternative zu `codex/phase-6-12-1-screenshot-ocr`, basierend auf Commit `dccb5a6`; der Codex-Branch bleibt unverändert. Vercel-Deployments für diesen Branch sind in `vercel.json` deaktiviert.
+- Weiterhin lokales Tesseract.js im Browser (keine Cloud, keine Kosten), jetzt mit Wort-/Zeichenboxen (in v6 waren `data.words` ohne `blocks:true` leer, die räumliche Zuordnung lief daher nie), kleineren `4.0.0_best_int`-Sprachdaten (~4,3 statt ~18 MB) und zwei Lesedurchgängen (Farbe/Kontrastkarte).
+- Neues geometrisches Layoutmodul `src/screenshotOcrLayout.ts`: Labelvokabular DE/EN, Wertzellen aus Zeichenboxen, eindeutige Label-Wert-Zuordnung (oben/unten/rechts), Fusion mehrerer Lesungen, rechnerischer Abgleich Distanz × Pace = Dauer. Unsichere oder widersprüchliche EXP-relevante Werte werden markiert oder leer gelassen.
+- Automatisiert geprüft (Sandbox, Desktop-Chromium, echte OCR): 5 private Original-Screenshots 76/76, 0 unerwartete Felder, 0 technische Fehler; Varianten 720/1290/1440 px und Hell-Invertierung 76/76, JPEG-Qualität 35 74/76, oben beschnitten 75/76 (fehlend, nie falsch). Synthetische Suite (`tests/ocr-real/`) mit 24 Szenarien 264/264 und unbekanntem Seed (32 Szenarien) 350/352, 0 falsche Werte, alle Widersprüche markiert. `npm test` 345 Tests, 330 bestanden, 0 fehlgeschlagen, 15 übersprungen (lokale Supabase-Integration); Build erfolgreich.
+- Simuliert, keine Geräteabnahme: Laufzeit auf echten Android-/iOS-Geräten, Netzwerkdownload der Sprachdaten auf Mobilgeräten und weitere App-Layouts stehen aus.
+- Kein Merge, kein Deployment, keine Migration, keine Produktionsdaten, keine EXP-Gutschrift, kein Garmin-Aufruf; keine Screenshots oder OCR-Rohdaten im Repository.
