@@ -349,6 +349,15 @@ test("Apple Fitness keeps exercise time, start/end time, active and total calori
   assert.match(parsed.draft.notes, /not PEKI feedback/);
 });
 
+test("Apple calorie basis stays unset when both explicit calorie labels are visible but only one value is associated", () => {
+  const parsed = parseActivityScreenshotDetailed([
+    "Laufen outdoor", "Trainingsdetails", "Aktivitätskalorien 498 KCAL", "Gesamtkilokalorien",
+  ].join("\n"));
+  assert.equal(parsed.draft.activeCalories, "498");
+  assert.equal(parsed.draft.totalCalories, "");
+  assert.equal(parsed.draft.caloriesBasis, undefined);
+});
+
 test("app classifier uses cautious layout signatures and leaves ambiguous screenshots selectable", async () => {
   const { detectScreenshotApp } = await import("../src/screenshotOcrProfiles.ts");
   assert.equal(detectScreenshotApp("rest inside restaurant").sourceApp, "Unknown");

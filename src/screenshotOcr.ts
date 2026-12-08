@@ -351,7 +351,8 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
   if (primaryCaloriesMatch && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
       || sources.calories?.includes("explicit-unit candidate"))) {
     setField("calories", String(Number(primaryCaloriesMatch[1])));
-    draft.caloriesBasis = Boolean(activeCaloriesMatch) !== Boolean(totalCaloriesMatch)
+    const bothCalorieBasisLabelsVisible = activeCaloriesLabel.test(sourceText) && totalCaloriesLabel.test(sourceText);
+    draft.caloriesBasis = Boolean(activeCaloriesMatch) !== Boolean(totalCaloriesMatch) && !bothCalorieBasisLabelsVisible
       ? activeCaloriesMatch ? "active" : "total" : undefined;
   } else if (calories.length === 1
       && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
