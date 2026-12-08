@@ -880,7 +880,7 @@ export function groupOcrWordsIntoLines(words: OcrWordBox[]): string {
     .join("\n");
 }
 
-type MetricCell = { text: string; x0: number; x1: number; y0: number; y1: number; centerX: number; centerY: number };
+type MetricCell = { text: string; x0: number; x1: number; rawX1?: number; y0: number; y1: number; centerX: number; centerY: number };
 const metricValuePatterns: Partial<Record<keyof typeof labels, RegExp>> = {
   distance: /\b\d+(?:[.,]\d+)?\s*(?:km|kilometers?|kilometres?|mi|miles?|m)\b/i,
   duration: /\b\d{1,3}:[0-5]\d(?::[0-5]\d)?\b|\b\d+(?:[.,]\d+)?\s*(?:min|minutes?|m)(?:\s+\d+(?:[.,]\d+)?\s*(?:s|sec))?\b/i,
@@ -1024,7 +1024,7 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
           // with unrelated values in adjacent cards.
           const estimatedTextWidth=Math.max(labelHeight*2.5,[...labelText].length*labelHeight*0.72);
           const x1=rawX1-x0>estimatedTextWidth*1.6?Math.min(rawX1,x0+estimatedTextWidth):rawX1;
-          discoveredLabels.push({field,rowIndex,text:match[0],x0,x1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
+          discoveredLabels.push({field,rowIndex,text:match[0],x0,x1,rawX1,y0,y1,centerX:(x0+x1)/2,centerY:(y0+y1)/2});
         }
       }
     }
@@ -1041,9 +1041,11 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
       if(cell===labelCell||Object.entries(labels).some(([name,rule])=>name!==field&&rule.test(cell.text)))return false;
       if(!pattern.test(cell.text))return false;
       const vertical=Math.abs(cell.centerY-labelCell.centerY);
-      const horizontal=intervalGap(cell,labelCell);
+      const rawLabelCell=labelCell.rawX1===undefined?labelCell:{...labelCell,x1:labelCell.rawX1,centerX:(labelCell.x0+labelCell.rawX1)/2};
+      const horizontal=intervalGap(cell,rawLabelCell);
       const maxVertical=Math.max(typicalHeight*8,labelHeight*6);
-      const maxHorizontal=Math.max(typicalHeight*4,Math.min(labelWidth,cell.x1-cell.x0)*0.35);
+      const rawLabelWidth=rawLabelCell.x1-rawLabelCell.x0;
+      const maxHorizontal=Math.max(typicalHeight*4,Math.min(rawLabelWidth,cell.x1-cell.x0)*0.35);
       return vertical<=maxVertical&&horizontal<=maxHorizontal;
     });
     const score=(cell:MetricCell)=>{
@@ -1060,6 +1062,20 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
     };
     choices.sort((a,b)=>score(a)-score(b));
     if(!choices.length)continue;
+    // Keep the original, unbounded OCR geometry as an ambiguity check. A
+    // text-length estimate may improve ranking for a clearly over-wide box,
+    // but it must never turn two originally near-equal candidates into a
+    // confident assignment.
+    const rawLabelCell=labelCell.rawX1===undefined?labelCell:{...labelCell,x1:labelCell.rawX1,centerX:(labelCell.x0+labelCell.rawX1)/2};
+    const rawScore=(cell:MetricCell)=>{
+      const vertical=Math.abs(cell.centerY-rawLabelCell.centerY)/typicalHeight;
+      const horizontal=intervalGap(cell,rawLabelCell)/typicalHeight;
+      const centerOffset=Math.max(0,rawLabelCell.x0-cell.centerX,cell.centerX-rawLabelCell.x1)/typicalHeight;
+      const alignment=Math.abs(cell.centerX-rawLabelCell.centerX)/typicalHeight;
+      return vertical*0.8+horizontal*1.2+centerOffset*0.65+alignment*0.45;
+    };
+    const rawChoices=[...choices].sort((a,b)=>rawScore(a)-rawScore(b));
+    if(rawChoices[1]&&rawScore(rawChoices[1])-rawScore(rawChoices[0])<0.55)continue;
     if(choices[1]&&score(choices[1])-score(choices[0])<0.55)continue;
     const chosen=choices[0];
     pairs.push({y:(chosen.centerY+labelCell.centerY)/2,x:labelCell.x0,text:labelCell.text+" "+chosen.text});

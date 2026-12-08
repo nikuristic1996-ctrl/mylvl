@@ -854,12 +854,12 @@ test("step-rate labels never populate the total steps field", () => {
 test("spatial OCR narrows a clearly over-wide metric-label box before assigning adjacent-column values", () => {
   const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
   const words=[
-    word("Aktivitätskilokalorien",10,30,210,40),
+    word("Aktivitätskilokalorien",10,20,350,30),
     word("498",12,10,38,20),word("kcal",40,10,64,20),
-    word("Gesamtkilokalorien",10,90,210,100),
-    word("569",12,50,38,60),word("kcal",40,50,64,60),
-    word("Höhenmeter",230,90,300,100),
-    word("59",232,50,250,60),word("m",252,50,260,60),
+    word("Gesamtkilokalorien",10,100,350,110),
+    word("569",12,70,38,80),word("kcal",40,70,64,80),
+    word("Höhenmeter",230,100,300,110),
+    word("59",232,70,250,80),word("m",252,70,260,80),
   ];
   const grouped=groupOcrWordsIntoMetricLines(words);
   assert.match(grouped,/Aktivitätskilokalorien 498 kcal/i);
