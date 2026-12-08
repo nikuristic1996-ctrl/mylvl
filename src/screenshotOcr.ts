@@ -248,17 +248,48 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
     (draft as Record<string, unknown>)[field] = value;
     also?.(draft);
     confidence[field] = 72;
-    sources[field] = "unique explicit-unit token with matching label; spatial association unavailable";
+    sources[field] = "explicit-unit candidate adjacent to matching label; line-only association";
     addUncertain(field);
   };
-  const matches = (pattern: RegExp) => [...sourceText.matchAll(pattern)];
-  const one = (pattern: RegExp) => {
-    const found = matches(pattern);
-    return found.length === 1 ? found[0] : undefined;
+  const sourceLines = sourceText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const matchesNearLabel = (labelPattern: RegExp, pattern: RegExp) => {
+    const found: RegExpMatchArray[] = [];
+    const seen = new Set<string>();
+    for (let labelIndex = 0; labelIndex < sourceLines.length; labelIndex += 1) {
+      if (!labelPattern.test(sourceLines[labelIndex])) continue;
+      // Prefer a value on the label's own row, then the following row
+      // (common card layout), then the preceding row (some watch summaries).
+      // Stop at the nearest row containing field-shaped tokens so adjacent
+      // columns cannot contribute a second candidate for the same label.
+      for (const lineIndex of [labelIndex, labelIndex + 1, labelIndex - 1]) {
+        if (lineIndex < 0 || lineIndex >= sourceLines.length) continue;
+        const line = sourceLines[lineIndex];
+        const labelText = line.replace(/\b(?:kcal|calories?|kalorien|km|kilometers?|kilometres?|mi|miles?|bpm|beats?\s*\/\s*min|spm|steps?\s*\/\s*min|strides?\s*\/\s*min|meters?|metres?|ft|feet)\b/gi, " ");
+        if (lineIndex !== labelIndex
+          && Object.values(labels).some((other) => other !== labelPattern && other.test(labelText))) continue;
+        const flags = pattern.flags.includes("g") ? pattern.flags : pattern.flags + "g";
+        const localPattern = new RegExp(pattern.source, flags.replace("y", ""));
+        const rowMatches = [...line.matchAll(localPattern)];
+        if (!rowMatches.length) continue;
+        for (const match of rowMatches) {
+          const key = `${lineIndex}:${match.index}:${match[0].toLocaleLowerCase()}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          found.push(match);
+        }
+        break;
+      }
+    }
+    return found;
+  };
+  const oneNearLabel = (labelPattern: RegExp, pattern: RegExp) => {
+    const found = matchesNearLabel(labelPattern, pattern);
+    const unique = new Map(found.map((match) => [match[0].toLocaleLowerCase(), match]));
+    return unique.size === 1 ? [...unique.values()][0] : undefined;
   };
 
   if (!draft.distance && labels.distance.test(sourceText)) {
-    const match = one(/\b(\d+(?:[.,]\d+)?)\s*(km|kilometers?|kilometres?|mi|miles?)\b/gi);
+    const match = oneNearLabel(labels.distance, /\b(\d+(?:[.,]\d+)?)\s*(km|kilometers?|kilometres?|mi|miles?)\b/gi);
     if (match) {
       const raw = parseLocalizedNumber(match[1]);
       const unit = match[2].toLowerCase();
@@ -268,7 +299,7 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
   }
 
   if (!draft.durationSeconds && labels.duration.test(sourceText)) {
-    const match = one(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/g);
+    const match = oneNearLabel(labels.duration, /\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/g);
     if (match) {
       const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
       if (seconds > 0 && seconds <= 86400) {
@@ -285,33 +316,49 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
         draft.durationKind = kind;
         if (kind === "moving") draft.movingDurationMinutes = String(Math.round(seconds / 60));
         confidence.duration = 72;
-        sources.duration = "unique clock token with duration label; spatial association unavailable";
+        sources.duration = "clock-time candidate adjacent to duration label; line-only association";
         addUncertain("duration");
       }
     }
   }
 
   if (!draft.heartRate && labels.heartRate.test(sourceText)) {
-    const match = one(/\b(\d{2,3})\s*(?:bpm|beats?\s*\/\s*min)\b/gi);
+    const match = oneNearLabel(labels.heartRate, /\b(\d{2,3})\s*(?:bpm|beats?\s*\/\s*min)\b/gi);
     const value = match ? Number(match[1]) : NaN;
     if (match && value >= 30 && value <= 240) setField("heartRate", String(value));
   }
 
-  const calories = matches(/\b(\d{2,5})\s*kcal\b/gi);
-  const hasCalorieLabel = labels.calories.test(sourceText);
-  if (hasCalorieLabel && calories.length === 1
-      && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || ""))) {
+  const caloriePattern = /\b(\d{2,5})\s*kcal\b/gi;
+  const calories = matchesNearLabel(labels.calories, caloriePattern);
+  const activeCaloriesLabel = /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien)\b/i;
+  const totalCaloriesLabel = /\b(?:total\s+calories|gesamtkilokalorien|gesamtkalorien)\b/i;
+  const activeCaloriesMatch = oneNearLabel(activeCaloriesLabel, caloriePattern);
+  const totalCaloriesMatch = oneNearLabel(totalCaloriesLabel, caloriePattern);
+  if (activeCaloriesMatch && (!draft.activeCalories || sources.activeCalories?.includes("explicit-unit candidate"))) {
+    setField("activeCalories", String(Number(activeCaloriesMatch[1])));
+  }
+  if (totalCaloriesMatch && (!draft.totalCalories || sources.totalCalories?.includes("explicit-unit candidate"))) {
+    setField("totalCalories", String(Number(totalCaloriesMatch[1])));
+  }
+  const primaryCaloriesMatch = activeCaloriesMatch || totalCaloriesMatch;
+  if (primaryCaloriesMatch && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
+      || sources.calories?.includes("explicit-unit candidate"))) {
+    setField("calories", String(Number(primaryCaloriesMatch[1])));
+    draft.caloriesBasis = activeCaloriesMatch ? "active" : "total";
+  } else if (calories.length === 1
+      && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
+          || sources.calories?.includes("explicit-unit candidate"))) {
     setField("calories", String(Number(calories[0][1])));
     draft.caloriesBasis = "unspecified";
   }
 
   if (!draft.elevation && labels.elevation.test(sourceText)) {
-    const match = one(/\b(\d{1,5})\s*(m|meters?|metres?|ft|feet)\b/gi);
+    const match = oneNearLabel(labels.elevation, /\b(\d{1,5})\s*(m|meters?|metres?|ft|feet)\b/gi);
     if (match) setField("elevation", String(Number(match[1])));
   }
 
   if (!draft.cadence && labels.cadence.test(sourceText)) {
-    const match = one(/\b(\d{2,3})\s*(spm|steps?\s*\/\s*min|strides?\s*\/\s*min)\b/gi);
+    const match = oneNearLabel(labels.cadence, /\b(\d{2,3})\s*(spm|steps?\s*\/\s*min|strides?\s*\/\s*min)\b/gi);
     if (match) {
       const unit = /strides?/i.test(match[2]) ? "strides/min" : "steps/min";
       setField("cadence", String(Number(match[1])), (next) => { next.cadenceUnit = unit; });
@@ -714,7 +761,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
       durationSeconds, durationKind, endTime, trainingType, caloriesBasis, activeCalories, totalCalories, powerWatts, exertionScore, exertionLabel },
     fieldConfidence, fieldSources, warnings, languageEstimate: languageEstimate(clean),
   });
-  return recoverUniqueLabeledMetrics(parsed, clean);
+  return recoverUniqueLabeledMetrics(parsed, lines.join("\n"));
 }
 
 export function parseActivityScreenshot(text: string): ScreenshotDraft {
