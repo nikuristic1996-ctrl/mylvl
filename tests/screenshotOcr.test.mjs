@@ -691,6 +691,16 @@ test("calorie candidates stay attached to kcal units after metric line normaliza
   assert.equal(sameLine.draft.heartRate,"158");
 });
 
+test("does not assign a single calorie basis when both active and total calories are present", () => {
+  const parsed = parseActivityScreenshotDetailed(
+    "Apple Fitness Running Active Calories 498 kcal Total Calories 569 kcal Average Heart Rate 152 bpm",
+  );
+  assert.equal(parsed.draft.activeCalories, "498");
+  assert.equal(parsed.draft.totalCalories, "569");
+  assert.equal(parsed.draft.calories, "498");
+  assert.equal(parsed.draft.caloriesBasis, undefined);
+});
+
 test("label-anchored OCR crops retain their metric context without leaking neighboring fields", () => {
   const app="Apple Fitness / Health";
   const duration=parseActivityScreenshotDetailed(labelTargetedMetricText("duration","Trainingszeit",app,"0:39:45"));
