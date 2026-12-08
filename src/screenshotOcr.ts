@@ -861,11 +861,13 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
     const score=(cell:MetricCell)=>{
       const vertical=Math.abs(cell.centerY-labelCell.centerY)/typicalHeight;
       const horizontal=intervalGap(cell,labelCell)/typicalHeight;
-      const center=Math.abs(cell.centerX-labelCell.centerX)/typicalHeight;
-      // When wide metric labels overlap multiple columns, interval gap alone
-      // cannot distinguish their values. Center alignment provides the column
-      // cue while vertical/horizontal distance still limits unrelated matches.
-      return vertical*0.8+horizontal*1.2+center*0.65;
+      // Compare the candidate center to the label's horizontal span. OCR can
+      // return a broad box for a label that visually sits below one metric; a
+      // center-to-center comparison then incorrectly penalizes the correct
+      // value by half the card width. Values outside that span still receive
+      // a horizontal penalty, and near-ties remain rejected below.
+      const centerOffset=Math.max(0,labelCell.x0-cell.centerX,cell.centerX-labelCell.x1)/typicalHeight;
+      return vertical*0.8+horizontal*1.2+centerOffset*0.65;
     };
     choices.sort((a,b)=>score(a)-score(b));
     if(!choices.length)continue;

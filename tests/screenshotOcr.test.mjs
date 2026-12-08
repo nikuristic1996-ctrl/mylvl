@@ -703,3 +703,21 @@ test("label-anchored OCR crops retain their metric context without leaking neigh
   assert.equal(total.draft.totalCalories,"569");
   assert.equal(total.draft.activeCalories,"");
 });
+
+test("wide label geometry uses its horizontal span and refuses equally plausible values", () => {
+  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
+  const selected=groupOcrWordsIntoMetricLines([
+    word("Distance",50,30,180,40),
+    word("13.21",48,10,78,20),word("km",80,10,94,20),
+    word("158",200,10,225,20),word("bpm",228,10,250,20),
+  ]);
+  assert.match(selected,/Distance 13\.21 km/i);
+  assert.doesNotMatch(selected,/Distance 158 bpm/i);
+
+  const ambiguous=groupOcrWordsIntoMetricLines([
+    word("Distance",40,30,210,40),
+    word("13.21",60,10,90,20),word("km",92,10,104,20),
+    word("8.42",145,10,175,20),word("km",177,10,189,20),
+  ]);
+  assert.doesNotMatch(ambiguous,/Distance\s+\d/i);
+});
