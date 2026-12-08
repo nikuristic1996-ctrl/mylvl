@@ -649,6 +649,9 @@ test("spatial pairing keeps three-column running metrics bound to their own labe
 
 test("inconsistent OCR distance and independently read duration/pace stay uncertain", () => {
   const report=parseActivityScreenshotDetailed("Running Distance 3.21 km Total Time 1:21:24 Average Pace 6:10/km");
+  assert.equal(report.draft.durationSeconds,4884);
+  assert.equal(report.draft.durationKind,"total");
+  assert.equal(report.draft.pace,"6:10 min/km");
   assert.equal(report.draft.distance,"3.21");
   assert.ok(report.draft.uncertain.includes("distance"));
   assert.ok(report.warnings.some((warning)=>/distance, duration and pace disagree/i.test(warning)));
