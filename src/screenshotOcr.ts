@@ -822,7 +822,10 @@ export function groupOcrWordsIntoMetricLines(words: OcrWordBox[]): string {
       const vertical=Math.abs(cell.centerY-labelCell.centerY)/typicalHeight;
       const horizontal=intervalGap(cell,labelCell)/typicalHeight;
       const center=Math.abs(cell.centerX-labelCell.centerX)/typicalHeight;
-      return vertical*0.8+horizontal*1.2+center*0.12;
+      // When wide metric labels overlap multiple columns, interval gap alone
+      // cannot distinguish their values. Center alignment provides the column
+      // cue while vertical/horizontal distance still limits unrelated matches.
+      return vertical*0.8+horizontal*1.2+center*0.65;
     };
     choices.sort((a,b)=>score(a)-score(b));
     if(!choices.length)continue;
