@@ -351,7 +351,8 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
   if (primaryCaloriesMatch && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
       || sources.calories?.includes("explicit-unit candidate"))) {
     setField("calories", String(Number(primaryCaloriesMatch[1])));
-    draft.caloriesBasis = activeCaloriesMatch ? "active" : "total";
+    draft.caloriesBasis = Boolean(activeCaloriesMatch) !== Boolean(totalCaloriesMatch)
+      ? activeCaloriesMatch ? "active" : "total" : undefined;
   } else if (calories.length === 1
       && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
           || sources.calories?.includes("explicit-unit candidate"))) {
@@ -630,7 +631,10 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   }
   const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
   const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
-  const caloriesBasis = activeCalories ? "active" as const : totalCalories ? "total" as const : calories ? "unspecified" as const : undefined;
+  const hasActiveCalories = Boolean(activeCalories), hasTotalCalories = Boolean(totalCalories);
+  const caloriesBasis = hasActiveCalories !== hasTotalCalories
+    ? hasActiveCalories ? "active" as const : "total" as const
+    : !hasActiveCalories && !hasTotalCalories && calories ? "unspecified" as const : undefined;
   const elevationPick = chooseCandidate(afterLabelCandidates(lines, labels.elevation, new RegExp("^\\s*" + numberToken + "\\s*(m|meters?|ft|feet)\\b", "i"),
     (match) => {
       const value = parseLocalizedNumber(match[1]), unit = match[2]?.toLowerCase();
