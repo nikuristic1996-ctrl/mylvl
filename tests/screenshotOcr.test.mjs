@@ -336,7 +336,7 @@ test("Apple Fitness keeps exercise time, start/end time, active and total calori
   assert.equal(parsed.draft.durationKind, "training");
   assert.equal(parsed.draft.distance, "6.51");
   assert.equal(parsed.draft.calories, "498");
-  assert.equal(parsed.draft.caloriesBasis, "active");
+  assert.equal(parsed.draft.caloriesBasis, undefined);
   assert.equal(parsed.draft.activeCalories, "498");
   assert.equal(parsed.draft.totalCalories, "569");
   assert.equal(parsed.draft.elevation, "59");
@@ -799,7 +799,7 @@ test("Apple Fitness active and total calories remain distinct when values are on
   assert.equal(parsed.draft.activeCalories, "498");
   assert.equal(parsed.draft.totalCalories, "569");
   assert.equal(parsed.draft.calories, "498");
-  assert.equal(parsed.draft.caloriesBasis, "active");
+  assert.equal(parsed.draft.caloriesBasis, undefined);
 });
 
 test("recovers one labeled duration token when flat OCR order separates its row from the label", () => {
