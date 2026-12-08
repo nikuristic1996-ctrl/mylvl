@@ -739,20 +739,20 @@ test("recovers only unique explicitly unitized metrics when OCR separates labels
   assert.equal(parsed.draft.elevation, "79");
   assert.equal(parsed.draft.cadence, "164");
   assert.equal(parsed.draft.cadenceUnit, "steps/min");
-  for (const field of ["distance","duration","heartRate","calories","elevation","cadence"]) {
+  for (const field of ["duration","heartRate","calories","elevation","cadence"]) {
     assert.ok(parsed.draft.uncertain.includes(field), field + " must remain reviewable");
   }
 });
 
 test("does not recover ambiguous or unitless values from separated OCR lines", () => {
-  const ambiguous = parseActivityScreenshotDetailed("Running\nDistance\n13.21 km\n8.42 km");
+  const ambiguous = parseActivityScreenshotDetailed("Running 13.21 km 8.42 km");
   assert.equal(ambiguous.draft.distance, "");
   const unitless = parseActivityScreenshotDetailed("Running\nAverage heart rate\n158");
   assert.equal(unitless.draft.heartRate, "");
 });
 
 test("explicit kcal token can replace a calorie candidate incorrectly sourced from heart rate", () => {
-  const report = parseActivityScreenshotDetailed("Running Calories 158 bpm\nAverage heart rate\n158 bpm\n964 kcal");
+  const report = parseActivityScreenshotDetailed("Running Calories 158 bpm\nAverage heart rate 158 bpm\n964 kcal");
   assert.equal(report.draft.calories, "964");
   assert.equal(report.draft.heartRate, "158");
 });

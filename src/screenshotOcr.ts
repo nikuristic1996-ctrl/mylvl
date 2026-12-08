@@ -271,7 +271,7 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
     const match = one(/\b(\d{1,3}):([0-5]\d):([0-5]\d)\b/g);
     if (match) {
       const seconds = Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
-      if (seconds > 0 && seconds <= 172800) {
+      if (seconds > 0 && seconds <= 86400) {
         const kindLabels = [
           ["training", /trainingszeit|exercise\s+time|workout\s+time/i],
           ["moving", /moving\s+time|bewegungszeit|active\s+time/i],
