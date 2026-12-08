@@ -613,6 +613,20 @@ test("explicit calorie labels survive nearby heart-rate labels in either OCR ord
 });
 
 
+test("spatial pairing uses column-center alignment when a wide label overlaps multiple values", () => {
+  const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
+  const words=[
+    word("157",115,10,145,20),
+    word("158",165,10,195,20),
+    word("Average",95,30,140,40),
+    word("Heart",143,30,170,40),
+    word("Rate",173,30,195,40),
+  ];
+  const paired=groupOcrWordsIntoMetricLines(words);
+  assert.match(paired,/Average Heart Rate 157\b/i);
+  assert.doesNotMatch(paired,/Average Heart Rate 158\b/i);
+});
+
 test("spatial metric pairing handles stacked values and adjacent columns", () => {
   const word=(text,x0,y0,x1,y1)=>({text,bbox:{x0,y0,x1,y1}});
   const words=[
