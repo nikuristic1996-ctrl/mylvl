@@ -4,13 +4,13 @@ import type { Activity } from "./domain";
 import { supabase } from "./supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
-import { t, tSafe, pekiCopy as copy, formatLocaleDate, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
+import { t, tSafe, pekiCopy as copy, formatLocaleDate, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
 import { PekiMethodology } from "./PekiMethodology";
 import { analyzePekiTraining } from "./pekiAnalysis";
 import { recommendPekiPaces } from "./pekiPace";
-import { formatPaceSeconds, splitPlanWarnings, workoutGuide } from "./pekiDisplay";
+import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
 
 type Saved = SavedPekiState;
@@ -18,7 +18,7 @@ type Props = { session: Session | null; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
 const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined, automaticAdaptationEnabled: false };
-const km = (x: number) => formatLocaleNumber(x, { maximumFractionDigits: 1 }) + " km";
+const km = formatKm;
 const benchmarkDistances: PekiProfile["distanceKm"][] = [5, 10, 21.0975, 42.195];
 function deriveObservedTraining(activities: Activity[], today: string): PekiProfile["observedTraining"] {
   const cutoff = new Date(today + "T00:00:00Z").getTime() - 42 * 86_400_000;
@@ -52,11 +52,12 @@ function resultFor(form: PekiProfile, distanceKm: PekiProfile["distanceKm"]) {
   return undefined;
 }
 function workoutLoadText(workout: PlannedWorkout) {
-  if (workout.distanceKm > 0) return km(workout.distanceKm);
+  if (workout.distanceKm > 0) return formatPlannedKm(workout);
   return workout.durationMinutes ? workout.durationMinutes + " " + t("min") : t("Time-based session");
 }
 function weeklyLoadText(week: PekiPlan["weeks"][number]) {
-  return week.plannedKm > 0 ? km(week.plannedKm) : t("Time-based sessions");
+  const shown = shownWeekKm(week.workouts, week);
+  return shown > 0 ? km(shown) : t("Time-based sessions");
 }
 const localDay = () => {
   const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Europe/Zurich" }).formatToParts(new Date());
@@ -292,7 +293,7 @@ export function PekiPage({ session, activities }: Props) {
           <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}>→</button></div>
         </div>
         <p className="peki-week-objective">{localizeEngine(selected.objective, locale)}</p>
-        <div className="peki-week-summary"><strong>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</strong><span>{c.complete} · {selectedSummary.plannedKm > 0 ? km(selectedSummary.completedKm) + " / " + km(selectedSummary.plannedKm) : selectedSummary.completedMinutes + " / " + selectedSummary.plannedMinutes + " " + t("min") + " · " + selectedSummary.plannedSessions + " " + t("Time-based sessions")}</span><small>{c.noCatchup}</small></div>
+        <div className="peki-week-summary"><strong>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</strong><span>{c.complete} · {selectedSummary.plannedKm > 0 ? km(shownWeekKm(selected.workouts, selected, true)) + " / " + km(shownWeekKm(selected.workouts, selected)) : selectedSummary.completedMinutes + " / " + selectedSummary.plannedMinutes + " " + t("min") + " · " + selectedSummary.plannedSessions + " " + t("Time-based sessions")}</span><small>{c.noCatchup}</small></div>
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dateText(day.date, locale)}</span></div>
           {day.workouts.length === 0 ? (!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div>) : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>

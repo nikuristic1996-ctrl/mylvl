@@ -186,11 +186,7 @@ test("first planned long run respects recent context and avoids a sudden jump", 
     const week = longRuns[index].week;
     const isRecoveryWeek = week.number % 4 === 0;
     const canProgress = !isRecoveryWeek && week.phase !== "taper";
-    // Engine 1.2.0 plans in 0.5 km steps and never rounds above the unrounded 10 % chain: compared with the previous
-    // rounded long run, a progression week may therefore add 10 % plus at most one 0.5 km step; recovery and taper
-    // weeks never increase.
-    const ceiling = canProgress ? previous * 1.1 + 0.55 : previous;
-    assert.ok(current <= ceiling + 1e-9, "long-run planning heuristic must avoid abrupt week-over-week jumps");
-    assert.equal(current * 2, Math.round(current * 2), "long runs are planned in 0.5 km steps");
+    const ceiling = canProgress ? previous * 1.1 : previous;
+    assert.ok(current <= ceiling + 0.11, "long-run planning heuristic must avoid abrupt week-over-week jumps");
   }
 });

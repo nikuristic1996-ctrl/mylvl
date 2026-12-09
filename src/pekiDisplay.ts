@@ -2,6 +2,7 @@ import type { PekiTrainingAnalysis } from "./pekiAnalysis.ts";
 import type { PekiPerformanceResult, PekiProfile, PlannedWorkout, RaceDistance } from "./pekiEngine.ts";
 import type { PekiPaceRecommendations, PaceBand, TrainingPaceId } from "./pekiPace.ts";
 import { forecastPekiRace, type RaceForecast } from "./pekiRaceForecast.ts";
+import { formatLocaleNumber } from "./i18n.ts";
 
 /** Display helpers for the compact PEKI page. They reuse the existing engines and never write data. */
 export const FORECAST_DISTANCES: RaceDistance[] = [5, 10, 21.0975, 42.195];
@@ -102,4 +103,34 @@ export function formatDurationSeconds(value: number): string {
   const seconds = Math.max(0, Math.round(value));
   const hours = Math.floor(seconds / 3600), minutes = Math.floor((seconds % 3600) / 60), rest = seconds % 60;
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}` : `${minutes}:${String(rest).padStart(2, "0")}`;
+}
+
+/**
+ * Display-only rounding of planned running distances to the nearest 0.5 km, half-up ("kaufmännisch"):
+ * 12.24 → 12, 12.25 → 12.5, 12.74 → 12.5, 12.75 → 13. Stored plans, progression, adaptation, load and
+ * safety calculations keep the exact engine values; nothing here is ever persisted.
+ */
+export function displayPlannedKm(km: number): number {
+  if (!Number.isFinite(km) || km <= 0) return km;
+  return Math.max(0.5, Math.floor(km * 2 + 0.5 + 1e-9) / 2);
+}
+type DisplayWorkout = Pick<PlannedWorkout, "kind" | "distanceKm" | "date" | "status">;
+/** Race distances are shown exactly; time-based sessions (distance 0) have no distance to round. */
+export function shownPlannedKm(workout: Pick<PlannedWorkout, "kind" | "distanceKm">): number {
+  return workout.kind === "race" ? workout.distanceKm : displayPlannedKm(workout.distanceKm);
+}
+/** Week totals add up the distances exactly as each session is shown, so the overview matches the calendar. */
+export function shownWeekKm(workouts: DisplayWorkout[], range?: { startsOn: string; endsOn: string }, completedOnly = false): number {
+  const total = workouts
+    .filter((item) => !range || (item.date >= range.startsOn && item.date <= range.endsOn))
+    .filter((item) => !completedOnly || item.status === "completed")
+    .reduce((sum, item) => sum + (item.distanceKm > 0 ? shownPlannedKm(item) : 0), 0);
+  return Math.round(total * 1000) / 1000;
+}
+/** Central formatter for planned running distances: "12 km", "12,5 km" (de-CH) — never more than one decimal. */
+export function formatKm(km: number): string {
+  return formatLocaleNumber(km, { maximumFractionDigits: 1 }) + " km";
+}
+export function formatPlannedKm(workout: Pick<PlannedWorkout, "kind" | "distanceKm">): string {
+  return formatKm(shownPlannedKm(workout));
 }

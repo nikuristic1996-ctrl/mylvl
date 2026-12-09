@@ -1,4 +1,4 @@
-export const PEKI_ENGINE_VERSION = "1.2.0";
+export const PEKI_ENGINE_VERSION = "1.1.0";
 
 export type RaceDistance = 5 | 10 | 21.0975 | 42.195;
 export type TrainingPhase = "base" | "build" | "specific" | "peak" | "taper" | "race";
@@ -41,41 +41,6 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 const utcDate = (day: string) => new Date(day + "T00:00:00.000Z");
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-/** Planned run distances use 0.5 km steps (engine 1.2.0+). Race distances and time-based sessions are exempt. */
-export const PLANNED_DISTANCE_STEP_KM = 0.5;
-const EPS = 1e-9;
-export const roundToHalfKm = (km: number) => Math.round(km * 2 + EPS) / 2;
-export const floorToHalfKm = (km: number) => Math.floor(km * 2 + EPS) / 2;
-/** Nearest 0.5 km, but never above `capKm`; below 0.5 km the value is left unchanged rather than invented. */
-export function halfKmWithinCap(km: number, capKm = Number.POSITIVE_INFINITY): number {
-  const nearest = roundToHalfKm(km);
-  if (nearest <= capKm + EPS && nearest >= PLANNED_DISTANCE_STEP_KM) return nearest;
-  const floor = floorToHalfKm(Math.min(km, capKm));
-  return floor >= PLANNED_DISTANCE_STEP_KM ? floor : km;
-}
-/**
- * Rounds the flexible (easy/quality) sessions of one week to 0.5 km while keeping the weekly total consistent:
- * the rounded week total is the nearest 0.5 km of the unrounded total but never above it, so rounding cannot raise
- * the planned load. Easy runs keep the 2 km planning minimum. `fixedKm` is the already-rounded long run and
- * `unroundedTotalKm` includes its unrounded value.
- */
-export function rebalanceWeekToHalfKm(flexibleKm: number[], fixedKm: number, unroundedTotalKm: number, minimumKm = 2): number[] {
-  if (!flexibleKm.length) return [];
-  const target = halfKmWithinCap(unroundedTotalKm, unroundedTotalKm) - fixedKm;
-  const values = flexibleKm.map((km) => Math.max(Math.min(minimumKm, km), floorToHalfKm(km)));
-  let sum = values.reduce((a, b) => a + b, 0);
-  const byRemainder = flexibleKm.map((km, index) => ({ index, remainder: km - values[index] }))
-    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
-  for (const { index } of byRemainder) {
-    if (sum + PLANNED_DISTANCE_STEP_KM > target + EPS) break;
-    values[index] += PLANNED_DISTANCE_STEP_KM; sum += PLANNED_DISTANCE_STEP_KM;
-  }
-  for (const { index } of [...byRemainder].reverse()) {
-    if (sum <= target + EPS) break;
-    if (values[index] - PLANNED_DISTANCE_STEP_KM >= minimumKm - EPS) { values[index] -= PLANNED_DISTANCE_STEP_KM; sum -= PLANNED_DISTANCE_STEP_KM; }
-  }
-  return values.map((km) => Math.round(km * 10) / 10);
-}
 function assertFiniteRange(name: string, value: number, min: number, max: number) {
   if (!Number.isFinite(value) || value < min || value > max) throw new Error(name + " must be between " + min + " and " + max + ".");
 }
@@ -312,7 +277,6 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
     }
     const isRaceWeek = phase === "race";
     const workouts: PlannedWorkout[] = [];
-    let unroundedLongKmForWeek = 0;
     if (isRaceWeek) {
       workouts.push({ id: "w" + (index + 1) + "-" + input.eventDate + "-race", date: input.eventDate, week: index + 1, kind: "race",
         title: input.eventName + " · Race day", distanceKm: input.distanceKm,
@@ -333,15 +297,11 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
           const progressionCeiling = mayProgressLongRun ? previousPlannedLongKm * 1.1 : previousPlannedLongKm;
           longKm = round1(Math.min(longKm, progressionCeiling));
         }
-        // The unrounded progression chain is unchanged from engine 1.1.0 and remains the load reference.
         previousPlannedLongKm = longKm;
-        unroundedLongKmForWeek = longKm;
-        // 0.5 km steps: nearest half, but never above the unrounded value, so rounding cannot raise the long run.
-        longKm = halfKmWithinCap(longKm, longKm);
       }
       const qualityKm = qualityDay === undefined ? 0 : round1(targetKm * 0.2);
       const easyDays = orderedDays.filter((day) => day !== longDay && day !== qualityDay);
-      const easyKm = round1(Math.max(2, (targetKm - unroundedLongKmForWeek - qualityKm) / Math.max(1, easyDays.length)));
+      const easyKm = round1(Math.max(2, (targetKm - longKm - qualityKm) / Math.max(1, easyDays.length)));
       for (const day of orderedDays) {
         const offset = (day - starts.getUTCDay() + 7) % 7;
         const date = dateAfter(starts, offset);
@@ -359,13 +319,6 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
           selfReportedEasyPaceSecondsPerKm: easyPaceIsCurrent && (kind === "easy" || kind === "long") ? input.easyPaceSecondsPerKm : undefined,
           structure, effort: coldStart ? "Easy conversational effort; no pace target." : effort, purpose, status: "planned" });
       }
-    }
-    if (!coldStart && !isRaceWeek) {
-      const flexible = workouts.filter((workout) => workout.kind === "easy" || workout.kind === "quality");
-      const scheduledLong = workouts.find((workout) => workout.kind === "long");
-      const unroundedTotal = flexible.reduce((sum, workout) => sum + workout.distanceKm, 0) + (scheduledLong ? unroundedLongKmForWeek : 0);
-      const rounded = rebalanceWeekToHalfKm(flexible.map((workout) => workout.distanceKm), scheduledLong?.distanceKm ?? 0, unroundedTotal);
-      flexible.forEach((workout, position) => { workout.distanceKm = rounded[position]; });
     }
     const actualPlanKm = round1(workouts.reduce((sum, workout) => sum + workout.distanceKm, 0));
     const objective = isRaceWeek ? "Race week. Keep the remaining schedule light and follow the event's guidance."

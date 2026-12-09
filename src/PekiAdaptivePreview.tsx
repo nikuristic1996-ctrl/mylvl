@@ -11,6 +11,7 @@ import { decodePekiState } from "./pekiState";
 import { formatLocaleDate, formatLocaleNumber, localizePekiWorkoutText, t, tFormat, tSafe } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { supabase } from "./supabase";
+import { displayPlannedKm, formatKm } from "./pekiDisplay";
 
 type HistoryRow = {
   id: string; action: AdaptationAction; reason_key: string; applied_at: string;
@@ -42,10 +43,18 @@ function pace(value: number) {
 function date(value: string) {
   return formatLocaleDate(value + "T12:00:00.000Z", { day: "numeric", month: "short", year: "numeric" });
 }
-function snapshotText(value: Record<string, unknown>) {
+/**
+ * Planned distances use the shared 0.5 km display rounding. When a suggestion changes the exact distance by
+ * less than the display step, both sides show the exact value so the change stays visible.
+ */
+function snapshotText(value: Record<string, unknown>, other?: Record<string, unknown>) {
   const distance = Number(value.distanceKm);
   const duration = Number(value.durationMinutes);
-  if (Number.isFinite(distance) && distance > 0) return formatLocaleNumber(distance, { maximumFractionDigits: 1 }) + " km";
+  if (Number.isFinite(distance) && distance > 0) {
+    const otherDistance = Number(other?.distanceKm);
+    const hidden = Number.isFinite(otherDistance) && otherDistance !== distance && displayPlannedKm(otherDistance) === displayPlannedKm(distance);
+    return formatKm(hidden || value.kind === "race" ? distance : displayPlannedKm(distance));
+  }
   if (Number.isFinite(duration) && duration > 0) return formatLocaleNumber(duration, { maximumFractionDigits: 0 }) + " " + t("min");
   return t("Rest");
 }
@@ -187,8 +196,8 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
           <span className="peki-step-chip">{t(item.confidence === "moderate" ? "Moderate confidence" : "Limited confidence")}</span></div>
         <p>{tSafe(item.reasonKey)}</p>
         <div className="peki-adaptive-comparison">
-          <div><small>{t("Current plan")}</small><strong>{date(item.before.date)} · {snapshotText(item.before as unknown as Record<string, unknown>)}</strong><span>{t("Effort")}: {tSafe(localizePekiWorkoutText(item.before.effort, locale))}</span></div>
-          <div><small>{t("Suggestion only")}</small><strong>{date(item.after.date)} · {snapshotText(item.after as unknown as Record<string, unknown>)}</strong><span>{t("Effort")}: {tSafe(item.after.effort)}</span>{item.after.paceSecondsPerKm ? <strong>{pace(item.after.paceSecondsPerKm.min)}–{pace(item.after.paceSecondsPerKm.max)}</strong> : null}</div>
+          <div><small>{t("Current plan")}</small><strong>{date(item.before.date)} · {snapshotText(item.before as unknown as Record<string, unknown>, item.after as unknown as Record<string, unknown>)}</strong><span>{t("Effort")}: {tSafe(localizePekiWorkoutText(item.before.effort, locale))}</span></div>
+          <div><small>{t("Suggestion only")}</small><strong>{date(item.after.date)} · {snapshotText(item.after as unknown as Record<string, unknown>, item.before as unknown as Record<string, unknown>)}</strong><span>{t("Effort")}: {tSafe(item.after.effort)}</span>{item.after.paceSecondsPerKm ? <strong>{pace(item.after.paceSecondsPerKm.min)}–{pace(item.after.paceSecondsPerKm.max)}</strong> : null}</div>
         </div>
         <details><summary>{t("Data, evidence and limits")}</summary><h4>{t("Data used")}</h4><ul>{item.dataBasisKeys.map((entry) => <li key={entry}>{tSafe(entry)}</li>)}</ul>
           <h4>{t("Product heuristics")}</h4><ul>{item.heuristicKeys.map((entry) => <li key={entry}>{tSafe(entry)}</li>)}</ul>
@@ -199,7 +208,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
     {historyError ? <p role="status">{t("Adjustment history could not be loaded.")}</p> : null}
     {history.length ? <details className="peki-adaptive-history"><summary>{t("Recent PEKI adjustments")}</summary>
       {history.map((entry) => <article key={entry.id}><strong>{tSafe(actionLabels[entry.action])}</strong><span> · {formatLocaleDate(entry.applied_at, { dateStyle: "medium", timeStyle: "short" })}</span>
-        <p>{tSafe(entry.reason_key)}</p><p>{snapshotText(entry.before_snapshot)} → {snapshotText(entry.after_snapshot)} · {entry.reverted_at ? t("Reverted") : t("Applied")}</p>
+        <p>{tSafe(entry.reason_key)}</p><p>{snapshotText(entry.before_snapshot, entry.after_snapshot)} → {snapshotText(entry.after_snapshot, entry.before_snapshot)} · {entry.reverted_at ? t("Reverted") : t("Applied")}</p>
         <details><summary>{t("Data, evidence and limits")}</summary>
           <h4>{t("Data used")}</h4><ul>{entry.data_basis_keys.map((item) => <li key={item}>{tSafe(item)}</li>)}</ul>
           <h4>{t("Product heuristics")}</h4><ul>{entry.heuristic_keys.map((item) => <li key={item}>{tSafe(item)}</li>)}</ul>

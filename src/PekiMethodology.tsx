@@ -52,8 +52,8 @@ export function PekiMethodology({ analysis, paces }: Props) {
     <details open>
       <summary>{t("Plan calculation")}</summary>
       <p>{tFormat("PEKI is a deterministic, versioned training engine (version {version}), not generative AI.", { version: PEKI_ENGINE_VERSION })}</p>
-      <p>{t("Planned distances are rounded to 0.5 km steps inside the plan calculation. A rounded long run is never longer than the unrounded progression allows, and a rounded week never exceeds its calculated volume. Race distances, recorded activities and completed sessions are never rounded.")}</p>
-      <p>{t("Plans saved before this rule keep their stored distances. Future sessions can later be aligned to 0.5 km steps only through an explicit, confirmed plan update; completed sessions and history stay unchanged.")}</p>
+      <p>{t("Planned running distances are shown rounded to the nearest 0.5 km (12.24 → 12 km, 12.25 → 12.5 km). Weekly totals add up the distances as shown.")}</p>
+      <p>{t("The plan stores and calculates exact distances: progression, adaptive changes, load and safety checks never use the rounded display values. Race distances, recorded activities, imports, time-based sessions, analysis values and the calculated peak volume are shown unrounded.")}</p>
     </details>
 
     <details>
