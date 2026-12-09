@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -49,7 +49,7 @@ import { calculateActivityXp, type ActivityType as EngineActivityType } from "./
 import { supabase } from "./supabase";
 import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
 import { useLanguage } from "./i18nProvider";
-import { fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
+import { EXP_RELEVANT_REVIEW_FIELDS, OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
@@ -1574,6 +1574,12 @@ function ImportPage({
   const [preview, setPreview] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [draft, setDraft] = useState<ImportDraft | null>(null);
+  // OCR flagged an EXP-relevant field as uncertain: the user must confirm the review.
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  // Cancels a running OCR (new image, image removed, cancel button or page left).
+  const ocrAbort = useRef<AbortController | null>(null);
+  const cancelOcr = () => { ocrAbort.current?.abort(); ocrAbort.current = null; };
+  useEffect(() => () => ocrAbort.current?.abort(), []);
   const [ocrState, setOcrState] = useState<OcrWorkflowStatus>("idle");
   const [ocrError, setOcrError] = useState("");
   const [ocrPhase, setOcrPhase] = useState("");
@@ -1597,6 +1603,7 @@ function ImportPage({
   const effectiveStepSource = stepSource ?? (stepEstimate?.steps !== null && stepEstimate?.steps !== undefined ? "estimated" : null);
   const pickFile = (picked?: File) => {
     if (!picked) return;
+    cancelOcr();
     setFile(picked);
     setDraft(null);
     setStepSource(null);
@@ -1626,14 +1633,18 @@ function ImportPage({
     setOcrState("loading");
     setOcrPhase(t("Loading OCR engine"));
     setStatus("");
+    cancelOcr();
+    const controller = new AbortController();
+    ocrAbort.current = controller;
     try {
       const result = await recognizeScreenshot(file, (phase, progress, diagnostics) => {
+        if (controller.signal.aborted) return;
         setOcrPhase(phase);
         setOcrState(/recogniz|layout|reading/i.test(phase) ? "recognizing" : "loading");
         if (diagnostics) setOcrImageDiagnostics(diagnostics);
         setStatus(phase + " · " + Math.round(progress * 100) + "%");
         setOcrProgress(progress);
-      });
+      }, { signal: controller.signal });
       const parsedSteps = parseLocalizedNumber(result.draft.steps);
       const initialEstimate = estimateRunningSteps({
         type: result.draft.type, distanceKm: parseLocalizedNumber(result.draft.distance), pace: result.draft.pace,
@@ -1642,6 +1653,7 @@ function ImportPage({
       });
       setStepSource(parsedSteps !== undefined ? "measured" : initialEstimate.steps !== null ? "estimated" : null);
       setDraft(result.draft);
+      setReviewConfirmed(false);
       setOcrConfidence(result.confidence);
       setOcrRawText(result.rawText);
       setOcrLanguages(result.languages);
@@ -1654,6 +1666,10 @@ function ImportPage({
       setOcrState(complete ? "success" : "partial");
       setStatus("");
     } catch (error) {
+      if (error instanceof OcrCancelledError || controller.signal.aborted) {
+        if (ocrAbort.current === null || ocrAbort.current === controller) { setOcrState("idle"); setStatus(t("OCR was cancelled.")); }
+        return;
+      }
       setOcrError(localizeOcrMessage(error instanceof Error ? error.message : t("The OCR engine could not read this image.")));
       setOcrState("failed");
       setStatus("");
@@ -1661,12 +1677,20 @@ function ImportPage({
       setOcrLanguages("");
       setOcrReport(null);
     } finally {
+      if (ocrAbort.current === controller) ocrAbort.current = null;
       setAnalyzing(false);
     }
   };
+  // Manual entry is typed by the user; only OCR-filled uncertain values need the extra confirmation.
+  const expReviewFields = draft && ocrState !== "manual" ? draft.uncertain.filter((field) => EXP_RELEVANT_REVIEW_FIELDS.includes(field)) : [];
+  const needsExpReview = expReviewFields.length > 0;
   const saveImport = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft || !file) return;
+    if (needsExpReview && !reviewConfirmed) {
+      setStatus(t("Confirm that you checked the highlighted values before saving."));
+      return;
+    }
     if (!userId) {
       setStatus(t("Sign in first to save a screenshot activity to your account."));
       return;
@@ -1837,6 +1861,7 @@ function ImportPage({
                   className="icon-button"
                   aria-label={t("Remove image")}
                   onClick={() => {
+                    cancelOcr();
                     setFile(null);
                     setDraft(null);
                     setOcrState("idle");
@@ -1871,6 +1896,11 @@ function ImportPage({
                     <Sparkles size={16} /> {ocrState === "failed" ? t("Retry OCR") : t("Analyze screenshot")}
                   </>
                 )}
+              </button>
+            )}
+            {analyzing && (
+              <button className="secondary-button cancel-ocr" type="button" onClick={cancelOcr}>
+                <X size={16} /> {t("Cancel OCR")}
               </button>
             )}
             {ocrState === "failed" && (
@@ -2033,7 +2063,13 @@ function ImportPage({
                     />
                   </label>
                 </div>
-                <button className="primary-button confirm-import" type="submit" disabled={!userId}>
+                {needsExpReview && (
+                  <label className="review-confirmation">
+                    <input type="checkbox" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} />
+                    {tFormat("I checked these uncertain values against the screenshot: {fields}", { fields: expReviewFields.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}
+                  </label>
+                )}
+                <button className="primary-button confirm-import" type="submit" disabled={!userId || (needsExpReview && !reviewConfirmed)}>
                   <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
                 </button>
               </form>

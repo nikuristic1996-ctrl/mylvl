@@ -109,3 +109,26 @@ Reviews run on PEKI open, observed activity/sport or workout-feedback changes, a
 - Automatisiert geprüft (Sandbox, Desktop-Chromium, echte OCR): 5 private Original-Screenshots 76/76, 0 unerwartete Felder, 0 technische Fehler; Varianten 720/1290/1440 px und Hell-Invertierung 76/76, JPEG-Qualität 35 74/76, oben beschnitten 75/76 (fehlend, nie falsch). Synthetische Suite (`tests/ocr-real/`) mit 24 Szenarien 264/264 und unbekanntem Seed (32 Szenarien) 350/352, 0 falsche Werte, alle Widersprüche markiert. `npm test` 345 Tests, 330 bestanden, 0 fehlgeschlagen, 15 übersprungen (lokale Supabase-Integration); Build erfolgreich.
 - Simuliert, keine Geräteabnahme: Laufzeit auf echten Android-/iOS-Geräten, Netzwerkdownload der Sprachdaten auf Mobilgeräten und weitere App-Layouts stehen aus.
 - Kein Merge, kein Deployment, keine Migration, keine Produktionsdaten, keine EXP-Gutschrift, kein Garmin-Aufruf; keine Screenshots oder OCR-Rohdaten im Repository.
+
+## Phase 6.12 – OCR-Konsolidierung (Draft, Branch `claude/ocr-consolidation`)
+
+- Ein einziger OCR-Kandidat: baut auf dem aktuellen Codex-Stand `0949462` (PR #49) auf und übernimmt die Architektur aus `claude/ocr-independent-review` (PR #50). Die Codex-Branches und PR #49/#50 bleiben unverändert; Vercel-Deployments sind für alle drei OCR-Branches in `vercel.json` deaktiviert.
+- Von den 10 späteren Codex-Commits übernommen: die Regeln zur Kalorienbasis (keine Basis, wenn beide Kalorienlabels sichtbar sind; kein „unspecified“, wenn irgendein explizites Label sichtbar ist; Labels über Zeilenumbrüche). Sie gelten jetzt im Textparser und in der Layout-Fusion. Die Begrenzung zu breiter Labelboxen ist durch die geometrische Engine abgedeckt; ihr Test wurde portiert.
+- Kopfzeile: Datum, Start-/Endzeit, Aktivitätstyp, Trainingskategorie und Quell-App werden über beide OCR-Durchläufe konservativ zusammengeführt. Übereinstimmende Werte werden übernommen. Widersprüche werden als unsicher markiert und mit einer Warnung angezeigt. Ein explizites Jahr gewinnt nur bei gleichem Tag und Monat.
+- Neue Pflichtbestätigung im Import: Sind EXP-relevante Felder unsicher (Typ, Datum, Zeit, Dauer, Distanz, Schritte, Kalorien), lässt sich erst speichern, nachdem bestätigt wurde, dass sie mit dem Screenshot verglichen wurden. Manuelle Eingabe ist davon ausgenommen. Die serverseitige EXP-Logik ist unverändert.
+- Höhenmeter ohne lesbare Einheit werden nicht mehr als Meter angenommen, sondern leer gelassen und markiert. ft wird in m umgerechnet; teilweise lesbare Einheiten bleiben markiert.
+- Mobil:
+  - Die OCR-Durchläufe laufen strikt nacheinander. Es existiert jeweils nur ein Canvas; Bild, Canvas und Worker (mit WASM) werden auch bei Fehler oder Abbruch freigegeben.
+  - Bilder über 40 MP werden vor jeder Canvas-Allokation abgelehnt.
+  - Es gibt einen Knopf „Erkennung abbrechen“.
+- CDN/offline:
+  - Zeitlimits für Bibliothek, Engine und Durchlauf.
+  - Ein fehlgeschlagener Bibliotheksimport wird nicht gemerkt; der nächste Versuch nutzt eine frische URL.
+  - Klare Fehlermeldungen mit dem Hinweis auf manuelle Eingabe.
+  - Der PWA-Service-Worker cacht die versionierten jsDelivr-Dateien (CacheFirst, max. 12 Einträge).
+  - Self-Hosting wurde bewertet und vorerst nicht umgesetzt (ca. 15 MB zusätzliche Assets pro Deployment).
+- Tests:
+  - Neu sind `tests/screenshotOcrConsolidation.test.mjs` (Kopfzeilenkonflikte, Einheiten, Kalorienbasis) und `tests/screenshotOcrRuntime.test.mjs` (CDN-Ausfall, Timeout, Retry, Abbruch, Speicherfreigabe).
+  - Echte Browser-OCR auf den 5 privaten Originalen: 76/76, 0 unerwartete Felder, 0 technische Fehler.
+- Simuliert, keine Geräteabnahme: Speicherverhalten und Offline-Cache auf echten iOS-/Android-Geräten stehen aus.
+- Kein Merge, kein Deployment, keine Migration, keine Produktionsdaten, keine EXP-Gutschrift; keine Screenshots oder OCR-Rohdaten im Repository.

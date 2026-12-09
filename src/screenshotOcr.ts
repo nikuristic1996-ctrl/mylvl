@@ -955,33 +955,94 @@ function paceConsistent(km: number, seconds: number, pace: LayoutValue, displaye
   return Math.abs(perUnit - pace.value) <= 1.05 + distanceSlack;
 }
 
+const HEADER_FIELDS = ["date", "time", "endTime", "type", "trainingType", "sourceApp"] as const;
+type HeaderField = typeof HEADER_FIELDS[number];
+const headerMissing = (field: HeaderField, value: string | undefined) => !value || (field === "type" && value === "Other") || (field === "sourceApp" && value === "Unknown");
+/** Fields that change EXP, the daily limit or the duplicate check. */
+export const EXP_RELEVANT_REVIEW_FIELDS = ["type", "date", "time", "duration", "distance", "steps", "calories", "activeCalories"];
+
+/**
+ * Conservative fusion of the header fields (date, start/end time, activity
+ * type, workout category, source app) across independent OCR reads.
+ * - Values that agree are taken.
+ * - A value seen in only one read is taken, keeping that read's doubts.
+ * - Contradicting values are never resolved silently: the primary (colour)
+ *   read's value is shown, the field is flagged uncertain and a warning names
+ *   the conflict, so the user must review it before saving.
+ * - A date whose year was inferred is weaker than one with a visible year:
+ *   when the day and month agree, the explicit year wins without a conflict.
+ */
+export function fuseHeaderReports(reports: ScreenshotParseReport[]): {
+  draft: ScreenshotDraft; fieldConfidence: Record<string, number | null>; fieldSources: Record<string, string>;
+  warnings: string[]; uncertain: Set<string>;
+} {
+  const primary = reports[0];
+  const draft: ScreenshotDraft = { ...primary.draft, uncertain: [] };
+  const fieldConfidence: Record<string, number | null> = {};
+  const fieldSources: Record<string, string> = {};
+  const uncertain = new Set<string>();
+  const warnings: string[] = [];
+  const inferredYear = reports.map((report) => report.warnings.some((warning) => /no year/i.test(warning)));
+  for (const field of HEADER_FIELDS) {
+    const present = reports.map((report, read) => ({ report, read, value: report.draft[field] as string | undefined }))
+      .filter((item) => !headerMissing(field, item.value));
+    if (!present.length) {
+      fieldConfidence[field] = null; fieldSources[field] = "";
+      // Nothing readable in any read: the primary draft already holds the blank form.
+      if (field === "type" || field === "date" || field === "time" || primary.draft.uncertain.includes(field)) uncertain.add(field);
+      continue;
+    }
+    let pool = present;
+    if (field === "date" && present.some((item) => !inferredYear[item.read])) {
+      const explicit = present.filter((item) => !inferredYear[item.read]);
+      const monthDay = (value: string | undefined) => (value || "").slice(5);
+      if (present.every((item) => monthDay(item.value) === monthDay(explicit[0].value))) pool = explicit;
+    }
+    const values = [...new Set(pool.map((item) => item.value))];
+    const chosen = pool.find((item) => item.read === 0) ?? pool[0];
+    (draft as Record<string, unknown>)[field] = chosen.value;
+    fieldConfidence[field] = values.length > 1 ? Math.min(50, chosen.report.fieldConfidence[field] ?? 50) : chosen.report.fieldConfidence[field] ?? null;
+    fieldSources[field] = (pool.length > 1 && values.length === 1 ? "agreed in " + pool.length + " reads: " : "") + (chosen.report.fieldSources[field] || "");
+    if (values.length > 1) {
+      uncertain.add(field);
+      warnings.push(field === "type" ? "OCR reads disagreed on the activity type; choose it before saving."
+        : field === "date" ? "OCR reads disagreed on the activity date; verify it before saving."
+        : field === "time" || field === "endTime" ? "OCR reads disagreed on the start time; verify it before saving."
+        : field === "trainingType" ? "OCR reads disagreed on the workout category; verify it before saving."
+        : "OCR reads disagreed on the source app; verify it before saving.");
+      continue;
+    }
+    // A single source keeps that read's own doubts about the field.
+    const doubted = pool.every((item) => item.report.draft.uncertain.includes(field));
+    if (doubted && (field === "type" || field === "date" || field === "time" || field === "sourceApp")) uncertain.add(field);
+    if (field === "date" && pool.every((item) => inferredYear[item.read])) {
+      uncertain.add("date");
+      const note = pool.map((item) => item.report.warnings.find((warning) => /no year/i.test(warning))).find(Boolean);
+      if (note) warnings.push(note);
+    }
+  }
+  for (const report of reports) {
+    for (const warning of report.warnings) {
+      if (!HEADER_WARNING.test(warning) || /no year/i.test(warning)) continue;
+      // A read's header doubt stays visible unless fusion settled that field.
+      const field = /date/i.test(warning) ? "date" : /start time/i.test(warning) ? "time" : /activity type/i.test(warning) ? "type" : "";
+      if (!field || headerMissing(field as HeaderField, draft[field as HeaderField] as string) || uncertain.has(field)) warnings.push(warning);
+    }
+  }
+  return { draft, fieldConfidence, fieldSources, warnings: [...new Set(warnings)], uncertain };
+}
+
 export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotParseReport; rowsText: string } {
   const readings: LayoutReading[] = reads.map((read) => extractLayoutMetrics(read.words));
   const rowsText = readings[0]?.rowsText || "";
   const headerReports = readings.map((reading) => parseActivityScreenshotDetailed(reading.rowsText));
   const header = headerReports[0] || parseActivityScreenshotDetailed("");
-  // Header fields from the first read; a later read fills only blanks.
-  const headerDraft = { ...header.draft };
-  const fieldConfidence: Record<string, number | null> = { ...header.fieldConfidence };
-  const fieldSources: Record<string, string> = { ...header.fieldSources };
-  for (const other of headerReports.slice(1)) {
-    for (const key of ["date", "time", "endTime", "trainingType"] as const) {
-      if (!headerDraft[key] && other.draft[key]) {
-        headerDraft[key] = other.draft[key] as string;
-        fieldConfidence[key] = other.fieldConfidence[key] ?? null;
-        fieldSources[key] = other.fieldSources[key] || "";
-      }
-    }
-    if (headerDraft.type === "Other" && other.draft.type !== "Other") { headerDraft.type = other.draft.type; fieldConfidence.type = other.fieldConfidence.type; }
-    if (headerDraft.sourceApp === "Unknown" && other.draft.sourceApp !== "Unknown") { headerDraft.sourceApp = other.draft.sourceApp; fieldConfidence.sourceApp = other.fieldConfidence.sourceApp; }
-  }
-  const warnings = [...new Set(headerReports.flatMap((item, index) => index === 0 ? item.warnings : []).filter((warning) => HEADER_WARNING.test(warning)))];
-  const uncertain = new Set<string>(header.draft.uncertain.filter((field) => ["type", "date", "time", "sourceApp"].includes(field)
-    && !(field === "date" && headerDraft.date && !warnings.some((warning) => /date/i.test(warning)))
-    && !(field === "time" && headerDraft.time)
-    && !(field === "type" && headerDraft.type !== "Other")
-    && !(field === "sourceApp" && headerDraft.sourceApp !== "Unknown")));
-  if (warnings.some((warning) => /no year/i.test(warning))) uncertain.add("date");
+  const fused = fuseHeaderReports(headerReports.length ? headerReports : [header]);
+  const headerDraft = fused.draft;
+  const fieldConfidence: Record<string, number | null> = { ...header.fieldConfidence, ...fused.fieldConfidence };
+  const fieldSources: Record<string, string> = { ...header.fieldSources, ...fused.fieldSources };
+  const warnings = fused.warnings;
+  const uncertain = fused.uncertain;
 
   const candidates = new Map<string, Candidate2[]>();
   readings.forEach((reading, read) => {
@@ -1115,7 +1176,18 @@ export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotPar
       : active ? "active" : total ? "total" : activeLabel || totalLabel ? undefined : "unspecified";
   }
   const elevation = fuse("elevation");
-  if (accept("elevation", elevation) && elevation) draft.elevation = String(elevation.value.value);
+  if (elevation && !elevation.value.unit) {
+    // No readable m/ft unit: the number is not assumed to be metres.
+    fieldConfidence.elevation = null; fieldSources.elevation = "layout: elevation unit unreadable (" + elevation.value.text + ")";
+    uncertain.add("elevation");
+    warnings.push("The elevation unit was not readable; elevation was left blank. Enter it in metres if needed.");
+  } else if (accept("elevation", elevation) && elevation) {
+    draft.elevation = String(elevation.value.value);
+    if (elevation.value.unitUnknown) {
+      uncertain.add("elevation");
+      warnings.push("The elevation unit was only partly readable; verify the elevation in metres.");
+    }
+  }
   const cadence = fuse("cadence");
   if (accept("cadence", cadence) && cadence) {
     draft.cadence = String(cadence.value.value);
@@ -1278,46 +1350,129 @@ const OCR_PASSES = [
   { mode: "ink" as const, targetWidth: 720, label: "background-normalized ink read" },
 ];
 
-export async function recognizeScreenshot(image: File, onProgress: (status: string, progress: number, diagnostics?: ScreenshotOcrDiagnostics) => void): Promise<{
+/** Versioned, immutable CDN assets (cached by the browser, the PWA service worker and Tesseract's IndexedDB). */
+export const OCR_ASSETS = {
+  library: "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js",
+  worker: "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
+  core: "https://cdn.jsdelivr.net/npm/tesseract.js-core@v6.0.0",
+};
+/** Generous limits: the first download is ~4 MB language data plus ~4 MB engine on a phone connection. */
+export const OCR_TIMEOUTS = { library: 45_000, engine: 120_000, pass: 90_000 };
+/** Decoded images above this are refused before any canvas is allocated (phone screenshots are < 6 MP). */
+export const MAX_DECODED_PIXELS = 40_000_000;
+
+export const OCR_ERRORS = {
+  offline: "The OCR engine could not be downloaded. Check your connection and retry, or enter the details manually.",
+  timeout: "Loading the OCR engine took too long. Check your connection and retry, or enter the details manually.",
+  passTimeout: "Reading the screenshot took too long on this device. Retry, or enter the details manually.",
+  cancelled: "OCR was cancelled.",
+  tooLarge: "This image has too many pixels for on-device OCR. Choose a normal phone screenshot.",
+};
+
+export class OcrCancelledError extends Error {
+  constructor() { super(OCR_ERRORS.cancelled); this.name = "OcrCancelledError"; }
+}
+
+/** Rejects after `ms` or on abort; `onGiveUp` releases whatever the pending step holds. */
+export function withOcrTimeout<T>(promise: Promise<T>, ms: number, message: string, signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (signal?.aborted) { reject(new OcrCancelledError()); return; }
+    const timer = setTimeout(() => { cleanup(); reject(new Error(message)); }, ms);
+    const onAbort = () => { cleanup(); reject(new OcrCancelledError()); };
+    const cleanup = () => { clearTimeout(timer); signal?.removeEventListener("abort", onAbort); };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    promise.then((value) => { cleanup(); resolve(value); }, (error) => { cleanup(); reject(error); });
+  });
+}
+
+type ModuleImporter = (url: string) => Promise<unknown>;
+let tesseractModule: Promise<TesseractApi> | null = null;
+let libraryAttempt = 0;
+/**
+ * Loads the OCR library once per page. A failed or timed-out load is not
+ * remembered: the next attempt retries with a fresh URL, because some
+ * browsers cache a failed module import for the original URL.
+ */
+export function loadTesseractApi(importer: ModuleImporter, signal?: AbortSignal, timeoutMs = OCR_TIMEOUTS.library): Promise<TesseractApi> {
+  if (!tesseractModule) {
+    const url = libraryAttempt === 0 ? OCR_ASSETS.library : OCR_ASSETS.library + "?retry=" + libraryAttempt;
+    libraryAttempt += 1;
+    tesseractModule = importer(url).then(resolveTesseractApi);
+    tesseractModule.catch(() => { tesseractModule = null; });
+  }
+  const pending = tesseractModule;
+  return withOcrTimeout(pending, timeoutMs, OCR_ERRORS.timeout, signal).catch((error: unknown) => {
+    if (!(error instanceof OcrCancelledError) && tesseractModule === pending) tesseractModule = null;
+    if (error instanceof OcrCancelledError || (error instanceof Error && error.message === OCR_ERRORS.timeout)) throw error;
+    throw new Error(OCR_ERRORS.offline);
+  });
+}
+/** Test hook: forget the cached library promise. */
+export function resetTesseractApiForTests(): void { tesseractModule = null; libraryAttempt = 0; }
+
+const defaultImporter: ModuleImporter = new Function("url", "return import(url)") as ModuleImporter;
+
+export async function recognizeScreenshot(image: File, onProgress: (status: string, progress: number, diagnostics?: ScreenshotOcrDiagnostics) => void, options: { signal?: AbortSignal; importer?: ModuleImporter } = {}): Promise<{
   draft: ScreenshotDraft; confidence: number; rawText: string; languages: string; report: ScreenshotParseReport; diagnostics: ScreenshotOcrDiagnostics;
 }> {
+  const { signal } = options;
+  const checkCancelled = () => { if (signal?.aborted) throw new OcrCancelledError(); };
   onProgress("Preparing screenshot", 0);
-  const decoded = await decodeScreenshot(image);
-  const canvases: HTMLCanvasElement[] = [];
+  let decoded: ImageBitmap | HTMLImageElement | null = await decodeScreenshot(image);
+  const releaseDecoded = () => {
+    if (decoded && "close" in decoded && typeof decoded.close === "function") decoded.close();
+    decoded = null;
+  };
+  let canvas: HTMLCanvasElement | null = null;
+  const releaseCanvas = () => { if (canvas) { canvas.width = 0; canvas.height = 0; canvas = null; } };
   let worker: TesseractWorker | null = null;
+  let workerAbandoned = false;
   try {
+    checkCancelled();
     const sourceDimensions = { width: decoded.width, height: decoded.height };
-    const passes = OCR_PASSES.map((pass) => ({ ...pass, dimensions: calculateOcrPassDimensions(decoded.width, decoded.height, pass.targetWidth) }));
-    for (const pass of passes) canvases.push(renderPass(decoded, pass.dimensions, pass.mode));
+    if (sourceDimensions.width * sourceDimensions.height > MAX_DECODED_PIXELS) throw new Error(OCR_ERRORS.tooLarge);
+    const passes = OCR_PASSES.map((pass) => ({ ...pass, dimensions: calculateOcrPassDimensions(sourceDimensions.width, sourceDimensions.height, pass.targetWidth) }));
     const diagnostics: ScreenshotOcrDiagnostics = {
       sourceDimensions,
       processedDimensions: { width: passes[0].dimensions.width, height: passes[0].dimensions.height },
       preprocessing: "EXIF-aware decode; " + passes.map((pass) => `${pass.label} at ${pass.dimensions.width}px width`).join(" + ")
-        + "; sparse-text segmentation with word and glyph boxes; geometric label/value pairing; cross-read arithmetic check",
+        + " (rendered one at a time); sparse-text segmentation with word and glyph boxes; geometric label/value pairing; cross-read arithmetic check",
       ocrTileDimensions: passes.map((pass) => ({ width: pass.dimensions.width, height: pass.dimensions.height })),
     };
     onProgress("Loading OCR engine", 0, diagnostics);
-    const importModule = new Function("url", "return import(url)") as (url: string) => Promise<unknown>;
-    const imported = await importModule("https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.esm.min.js");
-    const tesseract = resolveTesseractApi(imported);
+    const tesseract = await loadTesseractApi(options.importer ?? defaultImporter, signal);
+    checkCancelled();
     onProgress("Starting OCR worker", 0, diagnostics);
     let passIndex = 0;
     // LSTM-only (OEM 1) uses the compact best_int models (eng ~2.9 MB, deu
     // ~1.3 MB, cached by the browser) served from the same CDN as the library.
-    worker = await tesseract.createWorker(["eng", "deu"], 1, {
-      workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
-      corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@v6.0.0",
+    const workerPromise = tesseract.createWorker(["eng", "deu"], 1, {
+      workerPath: OCR_ASSETS.worker,
+      corePath: OCR_ASSETS.core,
       logger: (event: { status?: string; progress?: number }) => {
         const recognizing = /recogniz/i.test(event.status || "");
         onProgress(recognizing ? `Recognizing screenshot (${passIndex + 1}/${passes.length})` : event.status || "Reading text",
           recognizing ? (passIndex + (event.progress || 0)) / passes.length : event.progress || 0);
       },
     });
+    // A worker that finishes loading after a timeout or cancel is terminated.
+    workerPromise.then((late) => { if (workerAbandoned) void late.terminate().catch(() => undefined); }, () => undefined);
+    worker = await withOcrTimeout(workerPromise, OCR_TIMEOUTS.engine, OCR_ERRORS.timeout, signal).catch((error: unknown) => {
+      workerAbandoned = true;
+      if (error instanceof OcrCancelledError || (error instanceof Error && error.message === OCR_ERRORS.timeout)) throw error;
+      throw new Error(OCR_ERRORS.offline);
+    });
     await worker.setParameters({ tessedit_pageseg_mode: 11 });
     const reads: OcrRead[] = [];
     let confidence = 0;
+    // Passes run strictly one after another and only one canvas exists at a
+    // time: peak memory is the decoded image plus a single pass buffer.
     for (passIndex = 0; passIndex < passes.length; passIndex += 1) {
-      const result = await worker.recognize(canvases[passIndex], {}, { text: true, blocks: true });
+      checkCancelled();
+      canvas = renderPass(decoded, passes[passIndex].dimensions, passes[passIndex].mode);
+      if (passIndex === passes.length - 1) releaseDecoded();
+      const result = await withOcrTimeout(worker.recognize(canvas, {}, { text: true, blocks: true }), OCR_TIMEOUTS.pass, OCR_ERRORS.passTimeout, signal);
+      releaseCanvas();
       reads.push({ words: wordsFromResult(result, passes[passIndex].dimensions.scale), confidence: result.data.confidence || 0 });
       confidence += (result.data.confidence || 0) / passes.length;
     }
@@ -1325,9 +1480,10 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
     const { report, rowsText } = buildScreenshotReport(reads);
     return { draft: report.draft, confidence, rawText: rowsText, languages: "English (eng) + German (deu)", report, diagnostics };
   } finally {
-    if (worker) await worker.terminate();
-    for (const canvas of canvases) { canvas.width = 0; canvas.height = 0; }
-    if ("close" in decoded && typeof decoded.close === "function") decoded.close();
+    workerAbandoned = true;
+    if (worker) await worker.terminate().catch(() => undefined);
+    releaseCanvas();
+    releaseDecoded();
   }
 }
 

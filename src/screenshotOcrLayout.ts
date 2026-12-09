@@ -200,7 +200,7 @@ function buildRows(words: OcrLayoutWord[]): Row[] {
   return rows;
 }
 
-const UNIT_WORD = /^(?:\/?\s*(?:km|mi|m|ft|kcal|cal|bpm|spm|w|watts?|min\/km|min\/mi)|\/(?:km|mi)|km|mi)$/i;
+const UNIT_WORD = /^(?:\/?\s*(?:km|mi|m|ft|feet|meters?|metres?|kcal|cal|bpm|spm|w|watts?|min\/km|min\/mi)|\/(?:km|mi)|km|mi)$/i;
 function normalizeUnit(raw: string): { unit: string; unknown: boolean } {
   const trimmed = raw.trim().replace(/[.,;:!]+$/, "");
   const text = trimmed.toLocaleLowerCase().replace(/[^a-z/]/g, "");
@@ -213,8 +213,8 @@ function normalizeUnit(raw: string): { unit: string; unknown: boolean } {
   }
   if (/^\/?k+m$|^\/km$|^km$/.test(text) || /\/k.?m$/.test(text)) return { unit: text.includes("/") ? "/km" : "km", unknown: false };
   if (/^\/?mi(?:les?)?$/.test(text)) return { unit: text.includes("/") ? "/mi" : "mi", unknown: false };
-  if (/^m+$/.test(text)) return { unit: "m", unknown: false };
-  if (/^(?:ft|feet)$/.test(text)) return { unit: "ft", unknown: false };
+  if (/^m+$|^(?:meters?|metres?|hm)$/.test(text)) return { unit: "m", unknown: false };
+  if (/^(?:ft|feet|foot)$/.test(text)) return { unit: "ft", unknown: false };
   if (/^k?cal$/.test(text)) return { unit: "kcal", unknown: false };
   if (/^bpm$/.test(text)) return { unit: "bpm", unknown: false };
   if (/^spm$/.test(text)) return { unit: "spm", unknown: false };
@@ -395,8 +395,12 @@ function compatible(label: Label, cell: ValueCell): LayoutValue | undefined {
       if (n === undefined || cell.clock || !Number.isInteger(n) || n < 1 || n > 20000 || (cell.unit && cell.unit !== "kcal")) return undefined;
       return { ...base, value: n, unit: "kcal", relation: "below" };
     case "elevation":
-      if (n === undefined || cell.clock || n < 0 || n > 10000 || (cell.unit && !["m", "ft"].includes(cell.unit) && !cell.unitUnknown)) return undefined;
-      return { ...base, value: cell.unit === "ft" ? Math.round(n * 0.3048) : Math.round(n), unit: "m", relation: "below" };
+      // Metres are never assumed: a value without a readable m/ft unit is kept
+      // only as an unconfirmed reading (unitUnknown) and fusion leaves it blank;
+      // a unit with stray glyphs keeps its m/ft guess but stays uncertain.
+      if (n === undefined || cell.clock || n < 0 || n > 30000 || (cell.unit && !["m", "ft"].includes(cell.unit) && !cell.unitUnknown)) return undefined;
+      if (!["m", "ft"].includes(cell.unit)) return { ...base, value: Math.round(n), unit: "", unitUnknown: true, relation: "below" };
+      return { ...base, value: cell.unit === "ft" ? Math.round(n * 0.3048) : Math.round(n), unit: "m", unitUnknown: cell.unitUnknown, relation: "below" };
     case "cadence":
       if (n === undefined || cell.clock || n < 30 || n > 260 || (cell.unit && cell.unit !== "spm")) return undefined;
       return { ...base, value: Math.round(n), unit: label.variant, relation: "below" };
