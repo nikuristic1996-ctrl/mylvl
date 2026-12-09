@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { PekiTrainingAnalysis } from "./pekiAnalysis";
 import type { PekiProfile } from "./pekiEngine";
@@ -7,8 +7,9 @@ import {
   forecastPekiRace,
   type RaceForecast,
 } from "./pekiRaceForecast";
-import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
+import { formatLocaleDate, t, tFormat, tSafe } from "./i18n";
 import { supabase } from "./supabase";
+import { forecastStandardDistances } from "./pekiDisplay";
 
 type SnapshotRow = {
   id: string;
@@ -25,6 +26,7 @@ type Props = {
   profile?: PekiProfile | null;
   analysis: PekiTrainingAnalysis;
   session?: Session | null;
+  children?: ReactNode;
 };
 function timeText(value: number): string {
   const seconds = Math.max(0, Math.round(value));
@@ -50,6 +52,17 @@ function reasonText(forecast: RaceForecast): string {
   };
   return keys[forecast.reason];
 }
+const shortReason: Record<RaceForecast["reason"], string> = {
+  ready: "Model reference",
+  no_dated_benchmark: "Result needed",
+  benchmark_stale: "Result too old",
+  benchmark_invalid: "Check result",
+  conflicting_benchmarks: "Results disagree",
+  marathon_preparation_insufficient: "Marathon preparation needed",
+  training_history_limited: "Training history too limited",
+  goal_date_missing: "Unavailable",
+};
+const distanceLabel = (distanceKm: number) => distanceKm === 21.0975 ? t("Half marathon") : distanceKm === 42.195 ? t("Marathon") : distanceKm === 10 ? t("10 km") : t("5 km");
 function modelLabel(model: string): string {
   const labels: Record<string, string> = {
     "direct-self-reported-benchmark": "Direct self-reported benchmark",
@@ -74,8 +87,10 @@ function historyChart(rows: SnapshotRow[]) {
   const xFor = (index: number) => points.length < 2 ? 240 : 24 + (index / (points.length - 1)) * 432;
   return { points, values, yFor, xFor };
 }
-export function PekiRaceForecastPanel({ profile, analysis, session }: Props) {
+export function PekiRaceForecastPanel({ profile, analysis, session, children }: Props) {
   const forecast = useMemo(() => forecastPekiRace(profile, analysis), [profile, analysis]);
+  const rows = useMemo(() => forecastStandardDistances(profile, analysis), [profile, analysis]);
+  const anyNumeric = rows.some((row) => row.forecast.currentAbility);
   const [history, setHistory] = useState<SnapshotRow[]>([]);
   const [historyStatus, setHistoryStatus] = useState<"loading" | "ready" | "error" | "unavailable">("unavailable");
   const [historyWarning, setHistoryWarning] = useState(false);
@@ -124,42 +139,23 @@ export function PekiRaceForecastPanel({ profile, analysis, session }: Props) {
       <div><div className="eyebrow">{t("RACE FORECAST")}</div><h3 id="peki-race-forecast-title">{t("PEKI race forecast")}</h3></div>
       <span className="peki-step-chip">{t(forecast.quality === "moderate" ? "Forecast quality: moderate" : forecast.status === "ready" ? "Forecast quality: limited" : "Forecast unavailable")}</span>
     </div>
-    <p>{tSafe(reasonText(forecast))}</p>
-    <div className="peki-forecast-grid">
-      <article><span>{t("Current ability estimate")}</span>
-        <strong>{forecast.currentAbility ? rangeText(forecast.currentAbility.lowSeconds, forecast.currentAbility.highSeconds) : t("No numeric estimate")}</strong>
-        <small>{forecast.currentAbility ? t("Self-reported benchmark and model comparison") : t("Normal training runs are not treated as maximal efforts.")}</small>
-      </article>
-      <article><span>{t("Race-day reference")}</span>
-        <strong>{forecast.raceDayReference ? rangeText(forecast.raceDayReference.lowSeconds, forecast.raceDayReference.highSeconds) : t("Not enough evidence")}</strong>
-        <small>{forecast.raceDayReference ? t("Current form carried forward; no improvement is assumed.") : t("A future performance gain is not assumed or guaranteed.")}</small>
-      </article>
-      <article><span>{t("Your goal time")}</span>
-        <strong>{forecast.goalTimeMinutes ? timeText(forecast.goalTimeMinutes * 60) : t("No goal time set")}</strong>
-        <small>{t(forecast.goalComparison === "faster_than_range" ? "Goal is faster than the current model range" :
-          forecast.goalComparison === "within_range" ? "Goal falls within the current model range" :
-          forecast.goalComparison === "slower_than_range" ? "Goal is slower than the current model range" : "Goal time is separate from the estimate")}</small>
-      </article>
-    </div>
-    {forecast.currentAbility && <p className="peki-forecast-meta">
-      {tFormat("Target distance: {distance} km", { distance: formatLocaleNumber(forecast.targetDistanceKm, { maximumFractionDigits: 2 }) })} ·
-      {tFormat("Benchmarks: {count}", { count: forecast.benchmarkCount })} ·
-      {forecast.freshestBenchmarkAgeDays !== null && tFormat("Latest benchmark: {days} days ago", { days: forecast.freshestBenchmarkAgeDays })}
+    {!anyNumeric && <p>{tSafe(reasonText(forecast))}</p>}
+    <table className="peki-compact-table peki-forecast-table">
+      <thead><tr><th scope="col">{t("Distance")}</th><th scope="col">{t("Current estimate")}</th><th scope="col">{t("Race-day reference")}</th></tr></thead>
+      <tbody>{rows.map((row) => <tr key={row.distanceKm} className={row.isTarget ? "is-target" : undefined}>
+        <th scope="row">{distanceLabel(row.distanceKm)}{row.isTarget ? <small> · {t("Your race")}</small> : null}</th>
+        <td>{row.forecast.currentAbility ? <strong>{rangeText(row.forecast.currentAbility.lowSeconds, row.forecast.currentAbility.highSeconds)}</strong> : <span className="peki-muted">{tSafe(shortReason[row.forecast.reason])}</span>}</td>
+        <td>{row.isTarget && row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> : <span className="peki-muted">—</span>}</td>
+      </tr>)}</tbody>
+    </table>
+    {forecast.goalTimeMinutes ? <p className="peki-forecast-meta">{t("Your goal time")}: <strong>{timeText(forecast.goalTimeMinutes * 60)}</strong> · {t(forecast.goalComparison === "faster_than_range" ? "Goal is faster than the current model range" :
+      forecast.goalComparison === "within_range" ? "Goal falls within the current model range" :
+      forecast.goalComparison === "slower_than_range" ? "Goal is slower than the current model range" : "Goal time is separate from the estimate")}</p> : null}
+    {anyNumeric && <p className="peki-forecast-meta">
+      {t("Model ranges from your dated results, not a promise. Race-day reference assumes no further improvement.")}
+      {forecast.modelNames.length > 0 ? " " + tFormat("Models used: {models}", { models: forecast.modelNames.map(modelLabel).join(", ") }) : ""}
     </p>}
-    <ul className="peki-forecast-notes">{forecast.warningKeys.map((key) => <li key={key}>{tSafe(key)}</li>)}</ul>
-    <details>
-      <summary>{t("Models, data and limitations")}</summary>
-      <p>{t("The numeric range is the spread between supported model outputs, not a statistical confidence interval.")}</p>
-      <p>{t("Riegel and Daniels-Gilbert VDOT can estimate 5K, 10K and half-marathon equivalents. A shorter result can inform a marathon model only with recent recorded preparation; a direct marathon result remains a self-reported benchmark.")}</p>
-      <p>{t("Only dated self-reported race bests or explicit time trials anchor a forecast. Ordinary runs, heart rate, body measurements, VO₂max, sleep and HRV do not create a performance anchor.")}</p>
-      <p>{t("Training history and feedback affect readiness and uncertainty only; PEKI does not turn a faster easy run into a maximal result.")}</p>
-      <div className="peki-forecast-sources">
-        <a href="https://pubmed.ncbi.nlm.nih.gov/7235349/" target="_blank" rel="noreferrer">{t("Riegel · Athletic records and human endurance (1981)")}</a>
-        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509/" target="_blank" rel="noreferrer">{t("Vickers & Vertosick · recreational race times (2016)")}</a>
-        <a href="https://pubmed.ncbi.nlm.nih.gov/31575820/" target="_blank" rel="noreferrer">{t("Keogh et al. · marathon equations systematic review (2019)")}</a>
-      </div>
-      {forecast.modelNames.length > 0 && <p>{tFormat("Models used: {models}", { models: forecast.modelNames.map(modelLabel).join(", ") })}</p>}
-    </details>
+    {children}
     {historyStatus === "loading" && <p role="status">{t("Loading forecast history…")}</p>}
     {historyStatus === "error" && <p role="status">{t("Forecast history is currently unavailable; the current estimate remains visible.")}</p>}
     {historyWarning && <p role="status">{t("This forecast could not be saved to history; it will not be backfilled later.")}</p>}

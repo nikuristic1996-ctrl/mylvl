@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
 import { supabase } from "./supabase";
-import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber } from "./i18n";
+import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure, formatDurationClock } from "./i18n";
 import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
 
 type GarminStatus = {
@@ -213,7 +213,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
   const linkMatch = async (item: ImportedActivity, activityId: string) => {
     if (!supabase) return;
     const candidate = candidateActivities[activityId];
-    const description = candidate ? tSafe(candidate.activity_type) + " " + t("on") + " " + formatLocaleDate(candidate.activity_date) + (candidate.distance_km == null ? "" : " · " + formatLocaleNumber(candidate.distance_km) + " km") : t("the selected existing activity");
+    const description = candidate ? tSafe(candidate.activity_type) + " " + t("on") + " " + formatLocaleDate(candidate.activity_date) + (candidate.distance_km == null ? "" : " · " + formatMeasure(candidate.distance_km) + " km") : t("the selected existing activity");
     if (!window.confirm(tFormat("Link this Garmin summary to {activity}? This does not create an activity or award EXP.", { activity: description }))) return;
     setBusy(true); setError(""); setMessage("");
     try {
@@ -418,7 +418,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
               </p>
               <div className="garmin-award-preview-list">
                 {awardPreview.activities.map((item, index) => <div key={item.date + item.type + index}>
-                  <span>{formatLocaleDate(item.date)} · {tSafe(item.type)} · {formatLocaleNumber(item.distanceKm, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km · {formatLocaleNumber(item.durationMinutes, { maximumFractionDigits: 1 })} min</span>
+                  <span>{formatLocaleDate(item.date)} · {tSafe(item.type)} · {formatMeasure(item.distanceKm)} km · {formatDurationClock(item.durationMinutes)}</span>
                   <b>{item.estimatedXp} EXP</b>
                 </div>)}
               </div>
@@ -441,7 +441,7 @@ export function GarminSettingsCard({ session, onDataChanged }: { session: Sessio
             {!activities.length ? <p>{t("No Garmin summaries imported yet.")}</p> : activities.map((a) => (
               <div className="garmin-import-row" key={a.provider_activity_id}>
                 <span>{tSafe(a.activity_type)} · {niceDate(a.started_at)}</span>
-                <span>{a.distance_meters == null ? t("Distance unavailable") : formatLocaleNumber(a.distance_meters / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " km"} · {tSafe(a.data_quality)}</span>
+                <span>{a.distance_meters == null ? t("Distance unavailable") : formatMeasure(a.distance_meters / 1000) + " km"} · {tSafe(a.data_quality)}</span>
                 <small>{t("Timer")} {formatSeconds(a.duration_seconds)} · {t("Elapsed")} {formatSeconds(a.elapsed_duration_seconds)} · {t("Moving")} {formatSeconds(a.moving_duration_seconds)}</small>
                 {a.linked_activity_id ? <small>{t("Linked to existing MYLVL activity · no EXP added")}</small>
                   : (a.possible_duplicate_activity_ids ?? (a.possible_duplicate_activity_id ? [a.possible_duplicate_activity_id] : [])).length > 0 ? (

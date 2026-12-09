@@ -1605,6 +1605,45 @@ a {
     transform: rotate(360deg);
   }
 }
+.ocr-progress {
+  position: relative;
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.ocr-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--lime);
+  transition: width 0.3s ease;
+}
+.ocr-progress.indeterminate > span {
+  position: absolute;
+  width: 35%;
+  animation: ocr-progress-slide 1.2s ease-in-out infinite;
+}
+@keyframes ocr-progress-slide {
+  from {
+    left: -35%;
+  }
+  to {
+    left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ocr-progress > span {
+    transition: none;
+  }
+  .ocr-progress.indeterminate > span {
+    left: 0;
+    width: 100%;
+    opacity: 0.45;
+    animation: none;
+  }
+}
 .inline-status {
   font-size: 13px;
   color: #edb1a7;
@@ -3408,4 +3447,58 @@ a {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
+}
+/* Phase 6.13 — compact PEKI daily view */
+.peki-safety-notes{background:rgba(255,120,90,.07);border-color:rgba(255,140,100,.35)}
+.peki-workout-guide{color:var(--lime)!important;font-size:.85rem!important;font-variant-numeric:tabular-nums}
+.peki-muted{display:block;color:var(--muted);font-size:.85rem;margin-top:6px}
+.peki-compact-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92rem;font-variant-numeric:tabular-nums}
+.peki-compact-table th,.peki-compact-table td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.peki-compact-table thead th{color:var(--muted);font-weight:600;font-size:.8rem}
+.peki-compact-table tbody th{font-weight:600}
+.peki-compact-table tr.is-target th,.peki-compact-table tr.is-target td{background:rgba(183,245,106,.06)}
+.peki-compact-table small{color:var(--muted);font-weight:400}
+.peki-checklist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.peki-checklist li{display:grid;grid-template-columns:20px 1fr;gap:2px 8px;align-items:start}
+.peki-checklist li>small{grid-column:2;color:var(--muted)}
+.peki-checklist li.is-met>span:first-child{color:var(--lime)}
+.peki-checklist li.is-missing>span:first-child{color:#ff9b85}
+.peki-benchmark-form{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.peki-benchmark-form summary{cursor:pointer;font-weight:700}
+.peki-benchmark-form form{display:grid;gap:10px;margin-top:10px}
+.peki-benchmark-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.peki-benchmark-fields input,.peki-benchmark-fields select{width:100%;min-width:0;box-sizing:border-box}
+.peki-adaptive-preference small{display:block;margin-top:4px}
+.peki-benchmark-fields label{display:grid;gap:4px;font-size:.88rem;color:var(--muted)}
+.peki-benchmark-list{margin:8px 0;padding-left:18px;font-size:.9rem}
+.peki-switch-status{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 10px}
+.peki-switch-status div{display:flex;gap:6px}
+.peki-switch-status dt{color:var(--muted)}
+.peki-switch-status dd{margin:0;font-weight:700}
+.peki-analysis-compact{margin-top:16px;display:grid;gap:10px}
+.peki-analysis-compact h3{margin:0}
+.peki-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.peki-kpis>div{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:2px;min-width:0}
+.peki-kpis strong{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.peki-kpis span{color:var(--muted);font-size:.78rem;overflow-wrap:anywhere}
+.peki-kpis>div.is-alert{border-color:rgba(255,140,100,.55)}
+.peki-week-bars{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.peki-week-bars li{display:grid;grid-template-columns:62px 1fr 64px;gap:8px;align-items:center;font-size:.85rem}
+.peki-week-bars li>span{color:var(--muted)}
+.peki-week-bars li>strong{text-align:right;font-variant-numeric:tabular-nums}
+.peki-week-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
+.peki-week-bar>span{display:block;height:100%;border-radius:inherit;background:var(--lime)}
+.peki-trend-row{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;font-size:.85rem;color:var(--muted)}
+.peki-trend-row b{color:var(--text)}
+.peki-footer{display:flex;justify-content:center;padding:8px 0 4px}
+.peki-methodology details{border-top:1px solid var(--line);padding:10px 0}
+.peki-methodology summary{cursor:pointer;font-weight:700}
+.peki-methodology-claims,.peki-methodology-sources{display:grid;gap:12px;padding-left:18px}
+.peki-methodology-claims li{display:grid;gap:3px}
+.peki-methodology-sources li{display:grid;gap:3px;font-size:.88rem}
+.peki-methodology-sources small,.peki-methodology-claims small{color:var(--muted)}
+@media (max-width:520px){
+  .peki-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .peki-compact-table{font-size:.84rem}
+  .peki-compact-table th,.peki-compact-table td{padding:6px 4px}
 }
