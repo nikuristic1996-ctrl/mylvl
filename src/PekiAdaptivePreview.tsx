@@ -63,6 +63,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   const [serverEnabled, setServerEnabled] = useState<boolean | null>(null);
   const [statusAt, setStatusAt] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [runtimeMessage, setRuntimeMessage] = useState("");
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [historyError, setHistoryError] = useState(false);
@@ -80,7 +81,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
     if (!supabase || !uid || !state?.plan) { setServerEnabled(null); return; }
     let live = true;
     void (async () => {
-      setBusy(true); setRuntimeMessage(t("Automatic review is running…"));
+      setBusy(true); setRuntimeMessage(t("Checking automation status…"));
       const statusResult = await supabase.functions.invoke("peki-adaptive", { body: { action: "status" } });
       if (!live) return;
       if (statusResult.error || statusResult.data?.enabled !== true && statusResult.data?.enabled !== false) {
@@ -101,7 +102,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
           ? activities.some((a) => !previous.activityIds.includes(a.id) && a.type.toLowerCase() !== "running") ? "sport_saved" : "activity_saved"
           : missedKey !== previous.missedKey ? "workout_missed" : "workout_feedback";
       prior.current = { activityKey, activityIds, missedKey, reviewTick };
+      setReviewing(true); setRuntimeMessage(t("Automatic review is running…"));
       const result = await supabase.functions.invoke("peki-adaptive", { body: { action: "evaluate", trigger } });
+      setReviewing(false);
       if (!live) return;
       if (result.error) setRuntimeMessage(t("Status unavailable; automatic changes are paused."));
       else if (result.data?.status === "applied") {
@@ -135,6 +138,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
     return () => { live = false; };
   }, [uid, state?.plan.adjustments.length]);
 
+  const preferenceStatus = !(state && onPersist) ? "" : serverEnabled === null ? busy ? t("Checking automation status…") : t("Status unavailable; automatic changes are paused.") :
+    serverEnabled ? preference ? t("Automatic adjustments are enabled for this plan.") : t("Automatic adjustments are disabled for this plan.") :
+      t("PEKI automation is off on the server.");
   const claimIds = new Set(preview.proposals.flatMap((item) => item.evidenceClaimIds));
   const claims = PEKI_CLAIMS.filter((claim) => claimIds.has(claim.id));
   async function savePreference(value: boolean) {
@@ -163,16 +169,18 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
     </div>
     <p className="peki-adaptive-intro">{t("PEKI reviews future sessions and applies eligible changes only when both automation switches are on.")}</p>
     {state && onPersist ? <div className="peki-adaptive-preference">
-      <label><input type="checkbox" checked={preference} disabled={busy} onChange={(event) => void savePreference(event.currentTarget.checked)} /> {t("Automatic plan adjustments")}</label>
-      <p>{t("PEKI may adjust future planned sessions after fresh server-side checks.")}</p>
-      <small>{t("Only future planned sessions are eligible. Completed and missed sessions are preserved.")}</small>
-      <p role="status">{serverEnabled === null ? t("Status unavailable; automatic changes are paused.") :
-        serverEnabled ? preference ? t("Automatic adjustments are enabled for this plan.") : t("Automatic adjustments are disabled for this plan.") :
-          t("PEKI automation is off on the server.")}</p>
+      <dl className="peki-switch-status">
+        <div><dt>{t("Server release")}</dt><dd>{serverEnabled === null ? busy ? t("Checking…") : t("Unknown") : serverEnabled ? t("On") : t("Off")}</dd></div>
+        <div><dt>{t("Your setting")}</dt><dd>{preference ? t("On") : t("Off")}</dd></div>
+      </dl>
+      <label><input type="checkbox" checked={preference} disabled={busy || (!preference && serverEnabled !== true)} onChange={(event) => void savePreference(event.currentTarget.checked)} /> {t("Automatic plan adjustments")}</label>
+      {!preference && serverEnabled !== true && !busy ? <small>{t("You can switch this on once the server release is on. Until then PEKI only shows suggestions.")}</small> :
+        <small>{t("PEKI may adjust future planned sessions after fresh server-side checks.")}</small>}
+      <p role="status">{preferenceStatus}</p>
       {statusAt ? <small>{t("Last successful status check")}: {formatLocaleDate(statusAt, { dateStyle: "medium", timeStyle: "short" })}</small> : null}
     </div> : null}
-    <p className="peki-adaptive-status" role="status">{runtimeMessage || tSafe(preview.reasonKey)}</p>
-    {busy ? <p role="status">{t("Automatic review is running…")}</p> : null}
+    {(runtimeMessage || tSafe(preview.reasonKey)) !== preferenceStatus ? <p className="peki-adaptive-status" role="status">{runtimeMessage || tSafe(preview.reasonKey)}</p> : null}
+    {reviewing ? <p role="status">{t("Automatic review is running…")}</p> : null}
     {preview.proposals.length > 0 ? <div className="peki-adaptive-list">
       {preview.proposals.map((item) => <article className="peki-adaptive-item" key={item.idempotencyKey} data-testid="peki-adaptive-proposal">
         <div className="peki-adaptive-item-head"><div><strong>{tSafe(actionLabels[item.action])}</strong><div>{localizePekiWorkoutText(item.workoutTitle, locale)}</div></div>

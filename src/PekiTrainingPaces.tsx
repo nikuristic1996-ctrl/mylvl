@@ -1,10 +1,9 @@
-import type { Activity } from "./domain";
-import type { PekiPlan, PekiProfile } from "./pekiEngine";
-import { recommendPekiPaces } from "./pekiPace";
+import type { PekiPaceRecommendations } from "./pekiPace";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
+import { formatPaceSeconds, paceRequirements, type PaceRequirement } from "./pekiDisplay";
 
-type Props = { activities: Activity[]; profile?: PekiProfile | null; plan?: PekiPlan | null };
-const zoneLabels: Record<string, string> = {
+type Props = { result: PekiPaceRecommendations };
+export const zoneLabels: Record<string, string> = {
   recovery: "Training zone recovery", easy: "Training zone easy", long: "Training zone long", steady: "Training zone steady",
   tempo: "Training zone tempo", interval: "Training zone intervals", race: "Training zone race",
 };
@@ -18,7 +17,7 @@ const reasonLabels: Record<string, string> = {
   recent_recovery_signal: "Recent pain or high fatigue was reported",
   ready: "Estimated pace guidance",
 };
-const warningLabels: Record<string, string> = {
+export const paceWarningLabels: Record<string, string> = {
   "vdot-is-a-model-score-not-measured-vo2max": "Estimated VDOT model score; not measured VO₂max.",
   "pace-bands-are-estimates-use-effort-and-conditions": "Pace bands are estimates; effort and conditions still matter.",
   "other-sport-load-is-not-converted-to-running-load": "Other sport load is not converted to running load.",
@@ -34,35 +33,45 @@ const warningLabels: Record<string, string> = {
   "recent-pain-or-high-fatigue-feedback": "Recent pain or high fatigue was reported",
   "performance-model-outside-supported-range": "Performance result is invalid or implausible",
 };
-function pace(value: number) {
-  const whole = Math.round(value);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-}
+const requirementLabels: Record<PaceRequirement["key"], string> = {
+  benchmark: "Most recent dated race or test result: 1.5 km to half marathon, at most 60 days old",
+  history: "At least 4 confirmed runs across 3 weeks, one of them in the last 21 days",
+  load: "Recorded and reported weekly running volume broadly match",
+  recovery: "No recent pain or very high fatigue in workout feedback",
+};
+/** Only warnings that change how a runner uses the numbers stay visible; model caveats live in the methodology. */
+const visibleWarnings = new Set(["goal-is-faster-than-current-same-distance-performance", "goal-distance-not-matched-to-performance-anchor", "other-sport-load-is-not-converted-to-running-load"]);
 
-export function PekiTrainingPaces({ activities, profile, plan }: Props) {
-  const result = recommendPekiPaces(profile, activities, plan);
+export function PekiTrainingPaces({ result }: Props) {
+  const estimated = result.status === "estimated";
+  const zones = result.zones.filter((zone) => zone.pace);
   return <section className="peki-pace-panel" data-testid="peki-training-paces" aria-labelledby="peki-paces-title">
     <div className="peki-builder-head">
       <div><div className="eyebrow">{t("TRAINING PACE ZONES")}</div><h3 id="peki-paces-title">{t("Individual training paces")}</h3></div>
-      <span className="peki-step-chip">{t(result.status === "estimated" ? "Pace quality estimated" : "Effort-based guidance")}</span>
+      <span className="peki-step-chip">{t(estimated ? "Pace quality estimated" : "Effort-based guidance")}</span>
     </div>
-    <p>{tSafe(reasonLabels[result.reason] ?? "Recent running history is insufficient")}</p>
-    {result.performance && <p>{t("Performance result is self-reported; review its accuracy.")} · {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {formatLocaleNumber(result.performance.timeMinutes, { maximumFractionDigits: 1 })} {tSafe("min")} · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })}</p>}
-    <dl className="peki-analysis-paces">{result.zones.map((zone) => <div key={zone.id}>
-      <dt>{tSafe(zoneLabels[zone.id] ?? "Training pace zones")}</dt>
-      <dd><strong>{zone.pace ? `${pace(zone.pace.minSecondsPerKm)}–${pace(zone.pace.maxSecondsPerKm)} ${t("min/km")}` : t("No pace target available.")}</strong>
-        <span>{tSafe(zone.effortKey)}</span>
-        <small>{tSafe(zone.basisKey)} · {t(zone.quality === "estimated" ? "Pace quality estimated" : "Pace quality context only")}</small>
-      </dd>
-    </div>)}</dl>
-    {(result.recentRunCount > 0 || result.otherSportSessions14d > 0) && <p>{tFormat("Recent running history: {count} confirmed runs across {weeks} weeks", { count: result.recentRunCount, weeks: result.recentRunWeeks })}{result.recentWeeklyKm !== null ? ` · ${t("Recent weekly running distance")}: ${formatLocaleNumber(result.recentWeeklyKm, { maximumFractionDigits: 1 })} km` : ""}{result.otherSportSessions14d ? ` · ${tFormat("Other sport sessions in the last 14 days: {count}", { count: result.otherSportSessions14d })}` : ""}</p>}
-    <details>
-      <summary>{t("Method, uncertainty and linked evidence")}</summary>
-      <p>{t("Sample-based model; use as a guide, not a guarantee.")} {t(result.status === "estimated" ? "Estimated pace guidance" : "Effort-based guidance")}.</p>
-      <p>{t(result.method.name === "Daniels/Gilbert VDOT pace model (estimated)" ? "VDOT training-pace evaluation (2018)" : "Sample-based model; use as a guide, not a guarantee.")} · {tFormat("Evidence grade {grade}", { grade: result.method.evidenceGrade })}</p>
-      <a href={result.method.sourceUrl} target="_blank" rel="noreferrer">{result.method.sourceTitle} ↗</a>
-      {result.warnings.length > 0 && <ul>{result.warnings.map((warning) => <li key={warning}>{tSafe(warningLabels[warning] ?? "Sample-based model; use as a guide, not a guarantee.")}</li>)}</ul>}
-      <p>{t("No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.")}</p>
-    </details>
+    {estimated ? <>
+      <table className="peki-compact-table">
+        <thead><tr><th scope="col">{t("Zone")}</th><th scope="col">{t("min/km")}</th><th scope="col">{t("Effort")}</th></tr></thead>
+        <tbody>{zones.map((zone) => <tr key={zone.id}>
+          <th scope="row">{tSafe(zoneLabels[zone.id] ?? "Training pace zones")}</th>
+          <td><strong>{formatPaceSeconds(zone.pace!.minSecondsPerKm)}–{formatPaceSeconds(zone.pace!.maxSecondsPerKm)}</strong></td>
+          <td>{tSafe(zone.effortKey)}</td>
+        </tr>)}</tbody>
+      </table>
+      {result.performance && <small className="peki-muted">{t("Based on")}: {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {formatLocaleNumber(result.performance.timeMinutes, { maximumFractionDigits: 1 })} {tSafe("min")} · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })} · {t("Self-reported")}</small>}
+      <small className="peki-muted">{t("Pace bands are estimates; effort and conditions still matter.")}</small>
+    </> : <>
+      <p>{tSafe(reasonLabels[result.reason] ?? "Recent running history is insufficient")} · {t("Until then, every run uses RPE and the talk test.")}</p>
+      <ul className="peki-checklist" aria-label={t("What PEKI needs for pace ranges")}>
+        {paceRequirements(result).map((item) => <li key={item.key} className={item.met === true ? "is-met" : item.met === false ? "is-missing" : "is-pending"}>
+          <span aria-hidden="true">{item.met === true ? "✓" : item.met === false ? "✗" : "…"}</span>
+          <span>{tSafe(requirementLabels[item.key])}</span>
+          <small>{t(item.met === true ? "Met" : item.met === false ? "Missing" : "Checked once a result is saved")}</small>
+        </li>)}
+      </ul>
+      {result.recentRunCount > 0 && <small className="peki-muted">{tFormat("Recent running history: {count} confirmed runs across {weeks} weeks", { count: result.recentRunCount, weeks: result.recentRunWeeks })}</small>}
+    </>}
+    {result.warnings.filter((warning) => visibleWarnings.has(warning)).map((warning) => <small className="peki-muted" key={warning}>{tSafe(paceWarningLabels[warning])}</small>)}
   </section>;
 }

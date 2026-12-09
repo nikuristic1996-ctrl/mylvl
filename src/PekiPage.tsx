@@ -6,8 +6,12 @@ import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, r
 import { decodePekiState, type SavedPekiState } from "./pekiState";
 import { t, tSafe, pekiCopy as copy, formatLocaleDate, formatLocaleNumber, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
-import { PekiKnowledgePanel } from "./PekiKnowledgePanel";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
+import { PekiMethodology } from "./PekiMethodology";
+import { analyzePekiTraining } from "./pekiAnalysis";
+import { recommendPekiPaces } from "./pekiPace";
+import { formatPaceSeconds, splitPlanWarnings, workoutGuide } from "./pekiDisplay";
+import { zoneLabels } from "./PekiTrainingPaces";
 
 type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
@@ -84,6 +88,7 @@ export function PekiPage({ session, activities }: Props) {
   const [rpe, setRpe] = useState(5);
   const [recovery, setRecovery] = useState<RecoveryStatus>("normal");
   const [pain, setPain] = useState<PainStatus>("none");
+  const [showMethodology, setShowMethodology] = useState(false);
   useEffect(() => {
     if (!uid || !supabase) { setLoading(false); setLoadedFor(null); setSaved(null); return; }
     let live = true;
@@ -152,6 +157,9 @@ export function PekiPage({ session, activities }: Props) {
     try { await persist(next); } catch { /* error displayed */ }
   }
   const runs = useMemo(() => activities.filter((activity) => activity.type.toLowerCase() === "running" && !activity.demo && activity.validationStatus !== "rejected" && activity.providerDetails?.awardStatus !== "duplicate_review" && !(activity.providerDetails?.possibleDuplicateCount ?? 0)), [activities]);
+  const analysisProfile = editing ? form : saved?.plan.profile ?? form;
+  const analysis = useMemo(() => analyzePekiTraining(activities, saved?.plan), [activities, saved?.plan]);
+  const paces = useMemo(() => recommendPekiPaces(analysisProfile, activities, saved?.plan, analysis.generatedAt), [analysisProfile, activities, saved?.plan, analysis.generatedAt]);
   const storedWeeks = saved?.plan.weeks ?? [];
   const linkableRuns = runs.filter((activity) => !activity.id.startsWith("garmin-import:"));
   const weeks = useMemo(() => normalizePlanCalendar(storedWeeks), [storedWeeks]);
@@ -197,14 +205,19 @@ export function PekiPage({ session, activities }: Props) {
   const readiness = saved ? raceReadiness(saved.plan, runs.map((activity) => ({ id: activity.id, date: activity.date, distanceKm: activity.distance, durationMinutes: activity.duration, type: activity.type }))) : null;
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
   const selectedSummary = selected ? weeklySummary(selected) : null;
+  const planWarnings = splitPlanWarnings(warnings);
+  const guideText = (workout: PlannedWorkout) => {
+    const guide = workoutGuide(workout, paces);
+    const parts = [guide.rpe, guide.pace && guide.zone ? `${tSafe(zoneLabels[guide.zone])} ${formatPaceSeconds(guide.pace.minSecondsPerKm)}–${formatPaceSeconds(guide.pace.maxSecondsPerKm)} ${t("min/km")}` : null];
+    return parts.filter(Boolean).join(" · ");
+  };
+  const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} today={today} session={session} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
   return <div className="peki-page">
     <header className="peki-header">
       <div><div className="eyebrow">{c.eyebrow}</div><h1>{c.title}</h1><p>{c.intro}</p></div>
       {saved && !editing && <div className="peki-header-meta"><span>{km(saved.plan.profile.distanceKm)}</span><strong>{dateText(saved.plan.profile.eventDate, locale)}</strong></div>}
     </header>
-    <PekiKnowledgePanel />
-    <PekiTrainingAnalysis activities={activities} plan={saved?.plan} profile={form} session={session} state={saved} onPersist={persist} onStateUpdated={setSaved} />
     {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
     {notice && <div className="peki-ok" role="status">{tSafe(notice)}</div>}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
@@ -266,12 +279,14 @@ export function PekiPage({ session, activities }: Props) {
       <div className="peki-form-actions"><button className="primary-button" disabled={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</button><button className="secondary-button" onClick={() => { setPendingPlan(null); if (saved) setEditing(false); }}>{c.cancel}</button></div>
     </section>}
 
+    {!saved && trainingAnalysis}
     {saved && !editing && <>
       <section className="panel peki-hero"><div><div className="eyebrow">{c.yourEvent}</div><h2>{tSafe(saved.plan.profile.eventName)}</h2><p>{saved.plan.profile.distanceKm} km · {dateText(saved.plan.profile.eventDate, locale)}</p><div className="peki-hero-stats"><div><span>{c.goalPace}</span><b>{formatPace(saved.plan.racePaceSecondsPerKm) ?? (t("Not set"))}</b></div><div><span>{c.currentWeek}</span><b>{current?.number ?? "—"} / {weeks.length}</b></div><div><span>{t("Peak volume")}</span><b>{saved.plan.loadAssessment?.calculatedPeakKm ? km(saved.plan.loadAssessment.calculatedPeakKm) + " / wk" : c.timeBasedPlan}</b></div></div></div>
         <div className="peki-coach-note"><div className="eyebrow">{c.insight}</div><h3>{localizeEngine(readiness?.category ?? c.noData, locale)}</h3><p>{localizeEngine(readiness?.detail ?? "", locale)}</p></div>
       </section>
       {next && <section className="panel peki-next"><div><div className="eyebrow">{t("UP NEXT")} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {workoutLoadText(next)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{t("View week")}</button></section>}
-      {warnings.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{c.warnings} <span>{warnings.length}</span></summary>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
+      {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
+      {planWarnings.other.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
       {selected && selectedSummary && <section className="panel peki-week-view">
         <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {weeklyLoadText(selected)}</p></div>
           <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}>→</button></div>
@@ -281,7 +296,7 @@ export function PekiPage({ session, activities }: Props) {
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dateText(day.date, locale)}</span></div>
           {day.workouts.length === 0 ? (!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div>) : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>
-            <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span></div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
+            <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span>{guideText(workout) ? <span className="peki-workout-guide">{guideText(workout)}</span> : null}</div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
             <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
             {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => { setActiveWorkout(workout.id); setActivityId(""); }}>{c.run}</button><button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button></div>}
@@ -300,9 +315,14 @@ export function PekiPage({ session, activities }: Props) {
           <div className="peki-form-actions"><button className="primary-button" disabled={saving}>{c.saveFeedback}</button><button type="button" className="secondary-button" onClick={() => setActiveWorkout("")}>{c.close}</button></div>
         </form></div>;
       })()}
+      {trainingAnalysis}
       <section className="panel peki-race-day"><div className="eyebrow">{c.raceDay}</div><p>{c.raceReminder}</p></section>
       <button className="secondary-button" onClick={() => { setEditing(true); setStep(0); setPendingPlan(null); }}>{c.edit}</button>
       <p className="peki-disclaimer">{saved.history?.length ?? 0} {c.history}</p>
     </>}
+    <footer className="peki-footer">
+      <button type="button" className="text-link" aria-expanded={showMethodology} aria-controls="peki-methodology" onClick={() => setShowMethodology((value) => !value)}>{t("Scientific foundations & methodology")} {showMethodology ? "↑" : "→"}</button>
+    </footer>
+    {showMethodology && <PekiMethodology analysis={analysis} paces={paces} />}
   </div>;
 }

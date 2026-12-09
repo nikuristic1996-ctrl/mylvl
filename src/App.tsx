@@ -55,6 +55,7 @@ import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, i
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
 import { PekiPage } from "./PekiPage";
+import { monotonicPercent, ocrProgressDisplay } from "./ocrProgress";
 import { GarminSettingsCard } from "./GarminSettingsCard";
 import { EMPTY_PROGRESSION_STATS, highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress, type ProgressionStats } from "./progressionStats";
 import {
@@ -1587,7 +1588,7 @@ export function ImportPage({
   const [ocrError, setOcrError] = useState("");
   const [ocrPhase, setOcrPhase] = useState("");
   const [status, setStatus] = useState("");
-  const [ocrProgress, setOcrProgress] = useState(0);
+  const [ocrPercent, setOcrPercent] = useState<number | null>(null);
   const [ocrConfidence, setOcrConfidence] = useState<number | null>(null);
   const [ocrRawText, setOcrRawText] = useState("");
   const [ocrLanguages, setOcrLanguages] = useState("");
@@ -1636,6 +1637,7 @@ export function ImportPage({
     setOcrError("");
     setOcrState("loading");
     setOcrPhase(t("Loading OCR engine"));
+    setOcrPercent(null);
     setStatus("");
     cancelOcr();
     dispatchReview({ type: "new-session" });
@@ -1648,7 +1650,7 @@ export function ImportPage({
         setOcrState(/recogniz|layout|reading/i.test(phase) ? "recognizing" : "loading");
         if (diagnostics) setOcrImageDiagnostics(diagnostics);
         setStatus(phase + " · " + Math.round(progress * 100) + "%");
-        setOcrProgress(progress);
+        setOcrPercent((previous) => monotonicPercent(previous, ocrProgressDisplay(phase, progress)));
       }, { signal: controller.signal });
       const parsedSteps = parseLocalizedNumber(result.draft.steps);
       const initialEstimate = estimateRunningSteps({
@@ -1900,7 +1902,7 @@ export function ImportPage({
               >
                 {analyzing ? (
                   <>
-                    <span className="spinner" /> {ocrPhase || t("Loading OCR engine")}… {Math.round(ocrProgress * 100)}%
+                    <span className="spinner" /> {ocrPhase || t("Loading OCR engine")}…{ocrPercent !== null ? ` ${ocrPercent}%` : ""}
                   </>
                 ) : (
                   <>
@@ -1908,6 +1910,19 @@ export function ImportPage({
                   </>
                 )}
               </button>
+            )}
+            {analyzing && (
+              <div
+                className={ocrPercent === null ? "ocr-progress indeterminate" : "ocr-progress"}
+                role="progressbar"
+                aria-label={t("OCR progress")}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={ocrPercent ?? undefined}
+                aria-valuetext={ocrPercent === null ? tSafe(ocrPhase || t("Loading OCR engine")) : `${ocrPercent}%`}
+              >
+                <span style={ocrPercent === null ? undefined : { width: `${ocrPercent}%` }} />
+              </div>
             )}
             {analyzing && (
               <button className="secondary-button cancel-ocr" type="button" onClick={cancelOcr}>
