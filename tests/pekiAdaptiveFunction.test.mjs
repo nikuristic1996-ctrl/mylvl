@@ -2,12 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const functionSource = await readFile(new URL("../supabase/functions/peki-adaptive/index.ts", import.meta.url), "utf8");
+const entrySource = await readFile(new URL("../supabase/functions/peki-adaptive/index.ts", import.meta.url), "utf8");
+const handlerSource = await readFile(new URL("../supabase/functions/peki-adaptive/handler.ts", import.meta.url), "utf8");
+const functionSource = entrySource + "\n" + handlerSource;
 const configSource = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
 
 test("PEKI auto-apply requires verified JWT, owner identity, and a server flag that defaults off", () => {
   assert.match(configSource, /\[functions\.peki-adaptive\]\s*verify_jwt\s*=\s*true/);
-  assert.match(functionSource, /Deno\.env\.get\("PEKI_AUTO_APPLY_ENABLED"\) === "true"/);
+  assert.match(functionSource, /env\("PEKI_AUTO_APPLY_ENABLED"\) === "true"/);
+  assert.match(entrySource, /env: \(key\) => Deno\.env\.get\(key\)/);
   assert.match(functionSource, /auth\.getUser\(token\)/);
   assert.match(functionSource, /const userId = auth\.user\.id/);
   assert.match(functionSource, /p_user_id: userId/);
@@ -18,4 +21,11 @@ test("unknown request keys are rejected and no handler exposes a direct Garmin o
   assert.match(functionSource, /Object\.keys\(body\)\.some/);
   assert.match(functionSource, /\["action","trigger","eventId"\]/);
   assert.doesNotMatch(functionSource, /garmin-personal|award-activity|award_activity|EXP/);
+});
+
+test("table reads use the caller's JWT client; the service role only calls the two adaptation RPCs", () => {
+  assert.doesNotMatch(handlerSource, /admin\.from\(/);
+  const adminCalls = [...handlerSource.matchAll(/admin\.rpc\("([a-z_]+)"/g)].map((match) => match[1]).sort();
+  assert.deepEqual(adminCalls, ["peki_apply_adaptation", "peki_revert_adaptation"]);
+  assert.match(handlerSource, /Authorization: `Bearer \$\{token\}`/);
 });

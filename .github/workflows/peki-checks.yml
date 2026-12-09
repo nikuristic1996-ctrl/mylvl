@@ -58,3 +58,5 @@ jobs:
         run: node tests/fixtures/peki-concurrency.mjs
       - name: Test parallel idempotent PEKI adaptations
         run: node tests/fixtures/peki-adaptation-concurrency.mjs
+      - name: Test peki-adaptive data access with production-like grants
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-adaptive-read-path-assertions.sql

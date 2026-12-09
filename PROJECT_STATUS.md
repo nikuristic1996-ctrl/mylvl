@@ -83,6 +83,9 @@ Reviews run on PEKI open, observed activity/sport or workout-feedback changes, a
 
 
 
+- Blocker B1 (Dezember 2026) behoben: `peki-adaptive` las `activities` und `peki_coach_state` mit der Service-Rolle, die dort produktiv kein SELECT hat; Lesefehler wurden als „kein Plan“/„nicht aktiviert“ verschluckt. Jetzt liest die Funktion ausschliesslich mit dem verifizierten JWT des Aufrufers (bestehende Owner-RLS und `authenticated`-Grants); die Service-Rolle ruft nur noch `peki_apply_adaptation`/`peki_revert_adaptation` auf. Keine neue Migration, keine neuen Rechte. Lesefehler liefern 503. Logik in `supabase/functions/peki-adaptive/handler.ts`; Tests: `tests/pekiAdaptiveHandler.test.mjs`, `tests/fixtures/peki-adaptive-read-path-assertions.sql` (produktionsgleiche Rechte, eigener CI-Schritt).
+- Garmin, lesend eingeordnet am 9.12.2026: letzter erfolgreicher Sync 8.12.2026 18:58 UTC, kein gespeicherter Fehlercode, 22 Importe. Der frühere Eintrag `garmin_token_unavailable` ist damit überholt.
+
 ## Phase 6.10.11 – Wissenschaftliche Gesamtvalidierung (Draft)
 
 - Separater Branch basiert auf dem unveränderten PR #47-Head d28de9dd62671e0fe59e6e0edd8372d2b697ea0b; PR #42–#47 bleiben unverändert.
