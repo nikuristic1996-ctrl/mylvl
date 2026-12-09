@@ -10,14 +10,14 @@ const build = (...reads) => buildScreenshotReport(reads.map((words) => ({ words,
 
 test("an over-wide calorie label box never captures the neighbouring elevation column (Codex 64dc808/7731994)", () => {
   const words = [
-    w("Aktivitätskilokalorien", 10, 20, 350, 30), w("498", 12, 10, 38, 20), w("kcal", 40, 10, 64, 20),
-    w("Gesamtkilokalorien", 10, 100, 350, 110), w("569", 12, 70, 38, 80), w("kcal", 40, 70, 64, 80),
-    w("Höhenmeter", 230, 100, 300, 110), w("59", 232, 70, 250, 80), w("m", 252, 70, 260, 80),
+    w("Aktivitätskilokalorien", 10, 20, 350, 30), w("512", 12, 10, 38, 20), w("kcal", 40, 10, 64, 20),
+    w("Gesamtkilokalorien", 10, 100, 350, 110), w("603", 12, 70, 38, 80), w("kcal", 40, 70, 64, 80),
+    w("Höhenmeter", 230, 100, 300, 110), w("47", 232, 70, 250, 80), w("m", 252, 70, 260, 80),
   ];
   const report = build(words, words);
-  assert.equal(report.draft.activeCalories, "498");
-  assert.equal(report.draft.totalCalories, "569");
-  assert.equal(report.draft.elevation, "59");
+  assert.equal(report.draft.activeCalories, "512");
+  assert.equal(report.draft.totalCalories, "603");
+  assert.equal(report.draft.elevation, "47");
   assert.equal(report.draft.caloriesBasis, undefined);
 });
 
