@@ -959,7 +959,7 @@ const HEADER_FIELDS = ["date", "time", "endTime", "type", "trainingType", "sourc
 type HeaderField = typeof HEADER_FIELDS[number];
 const headerMissing = (field: HeaderField, value: string | undefined) => !value || (field === "type" && value === "Other") || (field === "sourceApp" && value === "Unknown");
 /** Fields that change EXP, the daily limit or the duplicate check. */
-export const EXP_RELEVANT_REVIEW_FIELDS = ["type", "date", "time", "duration", "distance", "steps", "calories", "activeCalories"];
+export { EXP_RELEVANT_REVIEW_FIELDS } from "./importReview.ts";
 
 /**
  * Conservative fusion of the header fields (date, start/end time, activity
@@ -1357,7 +1357,7 @@ export const OCR_ASSETS = {
   core: "https://cdn.jsdelivr.net/npm/tesseract.js-core@v6.0.0",
 };
 /** Generous limits: the first download is ~4 MB language data plus ~4 MB engine on a phone connection. */
-export const OCR_TIMEOUTS = { library: 45_000, engine: 120_000, pass: 90_000 };
+export const OCR_TIMEOUTS = { library: 45_000, engine: 120_000, parameters: 30_000, pass: 90_000, terminate: 5_000 };
 /** Decoded images above this are refused before any canvas is allocated (phone screenshots are < 6 MP). */
 export const MAX_DECODED_PIXELS = 40_000_000;
 
@@ -1383,6 +1383,59 @@ export function withOcrTimeout<T>(promise: Promise<T>, ms: number, message: stri
     signal?.addEventListener("abort", onAbort, { once: true });
     promise.then((value) => { cleanup(); resolve(value); }, (error) => { cleanup(); reject(error); });
   });
+}
+
+/**
+ * Reads the pixel size from the file header (PNG IHDR, JPEG SOFn, WebP VP8/VP8L/VP8X)
+ * without decoding the image. Returns null when the header is not recognised;
+ * the decoded size is then still checked before any canvas is allocated.
+ */
+export function readImageHeaderDimensions(bytes: Uint8Array): ImageDimensions | null {
+  const u16be = (i: number) => (bytes[i] << 8) | bytes[i + 1];
+  const u32be = (i: number) => ((bytes[i] << 24) >>> 0) + (bytes[i + 1] << 16) + (bytes[i + 2] << 8) + bytes[i + 3];
+  const u24le = (i: number) => bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16);
+  const ascii = (i: number, n: number) => String.fromCharCode(...bytes.subarray(i, i + n));
+  if (bytes.length >= 24 && bytes[0] === 0x89 && ascii(1, 3) === "PNG" && ascii(12, 4) === "IHDR") {
+    return { width: u32be(16), height: u32be(20) };
+  }
+  if (bytes.length >= 4 && bytes[0] === 0xff && bytes[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < bytes.length) {
+      if (bytes[i] !== 0xff) { i += 1; continue; }
+      const marker = bytes[i + 1];
+      if (marker === 0xff) { i += 1; continue; }
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
+      const length = u16be(i + 2);
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return { width: u16be(i + 7), height: u16be(i + 5) };
+      }
+      if (marker === 0xda || length < 2) return null;
+      i += 2 + length;
+    }
+    return null;
+  }
+  if (bytes.length >= 30 && ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") {
+    const chunk = ascii(12, 4);
+    if (chunk === "VP8X") return { width: u24le(24) + 1, height: u24le(27) + 1 };
+    if (chunk === "VP8L") {
+      const b = (k: number) => bytes[21 + k];
+      return { width: 1 + (((b(1) & 0x3f) << 8) | b(0)), height: 1 + (((b(3) & 0x0f) << 10) | (b(2) << 2) | ((b(1) & 0xc0) >> 6)) };
+    }
+    if (chunk === "VP8 " && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+      return { width: (bytes[26] | (bytes[27] << 8)) & 0x3fff, height: (bytes[28] | (bytes[29] << 8)) & 0x3fff };
+    }
+  }
+  return null;
+}
+
+async function headerDimensions(image: Blob): Promise<ImageDimensions | null> {
+  try {
+    const head = image.slice(0, 256 * 1024);
+    const buffer = typeof head.arrayBuffer === "function" ? await head.arrayBuffer() : await new Response(head).arrayBuffer();
+    return readImageHeaderDimensions(new Uint8Array(buffer));
+  } catch {
+    return null;
+  }
 }
 
 type ModuleImporter = (url: string) => Promise<unknown>;
@@ -1418,6 +1471,10 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
   const { signal } = options;
   const checkCancelled = () => { if (signal?.aborted) throw new OcrCancelledError(); };
   onProgress("Preparing screenshot", 0);
+  // Refuse oversized images from the file header, before the browser decodes them.
+  const declared = await headerDimensions(image);
+  if (declared && declared.width * declared.height > MAX_DECODED_PIXELS) throw new Error(OCR_ERRORS.tooLarge);
+  checkCancelled();
   let decoded: ImageBitmap | HTMLImageElement | null = await decodeScreenshot(image);
   const releaseDecoded = () => {
     if (decoded && "close" in decoded && typeof decoded.close === "function") decoded.close();
@@ -1462,7 +1519,7 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
       if (error instanceof OcrCancelledError || (error instanceof Error && error.message === OCR_ERRORS.timeout)) throw error;
       throw new Error(OCR_ERRORS.offline);
     });
-    await worker.setParameters({ tessedit_pageseg_mode: 11 });
+    await withOcrTimeout(worker.setParameters({ tessedit_pageseg_mode: 11 }), OCR_TIMEOUTS.parameters, OCR_ERRORS.passTimeout, signal);
     const reads: OcrRead[] = [];
     let confidence = 0;
     // Passes run strictly one after another and only one canvas exists at a
@@ -1481,7 +1538,9 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
     return { draft: report.draft, confidence, rawText: rowsText, languages: "English (eng) + German (deu)", report, diagnostics };
   } finally {
     workerAbandoned = true;
-    if (worker) await worker.terminate().catch(() => undefined);
+    // tesseract.js terminates the Web Worker directly; the limit only guards a
+    // misbehaving engine so the UI is never held by cleanup.
+    if (worker) await withOcrTimeout(worker.terminate(), OCR_TIMEOUTS.terminate, "terminate timeout").catch(() => undefined);
     releaseCanvas();
     releaseDecoded();
   }

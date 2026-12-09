@@ -147,3 +147,59 @@ test("pass buffers stay within the mobile pixel budget for tall screenshots", ()
     }
   }
 });
+
+// P2 follow-up: oversized images are refused from the file header, before decoding.
+import { readImageHeaderDimensions } from "../src/screenshotOcr.ts";
+
+function pngHeader(width, height) {
+  const bytes = new Uint8Array(33);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  new DataView(bytes.buffer).setUint32(16, width); new DataView(bytes.buffer).setUint32(20, height);
+  return bytes;
+}
+function jpegHeader(width, height) {
+  // SOI, APP1 (EXIF-sized padding) then SOF0 with height/width.
+  const app1 = new Uint8Array(2002); app1.set([0xff, 0xe1, 0x07, 0xd0]);
+  const sof = new Uint8Array([0xff, 0xc0, 0x00, 0x11, 0x08, height >> 8, height & 255, width >> 8, width & 255, 3]);
+  return new Uint8Array([0xff, 0xd8, ...app1, ...sof]);
+}
+function webpHeader(kind, width, height) {
+  const bytes = new Uint8Array(40); const ascii = (i, text) => [...text].forEach((c, k) => { bytes[i + k] = c.charCodeAt(0); });
+  ascii(0, "RIFF"); ascii(8, "WEBP"); ascii(12, kind);
+  if (kind === "VP8X") { const w = width - 1, h = height - 1; bytes.set([w & 255, (w >> 8) & 255, (w >> 16) & 255, h & 255, (h >> 8) & 255, (h >> 16) & 255], 24); }
+  if (kind === "VP8 ") bytes.set([0x9d, 0x01, 0x2a, width & 255, width >> 8, height & 255, height >> 8], 23);
+  if (kind === "VP8L") { const w = width - 1, h = height - 1; bytes[20] = 0x2f; bytes.set([w & 255, ((w >> 8) & 0x3f) | ((h & 3) << 6), (h >> 2) & 255, (h >> 10) & 0x0f], 21); }
+  return bytes;
+}
+
+test("image dimensions are read from PNG, JPEG and WebP headers without decoding", () => {
+  assert.deepEqual(readImageHeaderDimensions(pngHeader(1290, 2796)), { width: 1290, height: 2796 });
+  assert.deepEqual(readImageHeaderDimensions(jpegHeader(1179, 2556)), { width: 1179, height: 2556 });
+  assert.deepEqual(readImageHeaderDimensions(webpHeader("VP8X", 1080, 2400)), { width: 1080, height: 2400 });
+  assert.deepEqual(readImageHeaderDimensions(webpHeader("VP8 ", 1080, 2400)), { width: 1080, height: 2400 });
+  assert.deepEqual(readImageHeaderDimensions(webpHeader("VP8L", 1080, 2400)), { width: 1080, height: 2400 });
+  assert.equal(readImageHeaderDimensions(new Uint8Array([1, 2, 3])), null);
+});
+
+test("an oversized image is refused from its header before it is decoded", async () => {
+  resetTesseractApiForTests();
+  let decodes = 0;
+  globalThis.createImageBitmap = async () => { decodes += 1; return { width: 10, height: 10, close() {} }; };
+  const huge = new Blob([pngHeader(9000, 9000)], { type: "image/png" });
+  const { importer } = fakeTesseract();
+  await assert.rejects(recognizeScreenshot(huge, () => {}, { importer }), (error) => error.message === OCR_ERRORS.tooLarge);
+  assert.equal(decodes, 0);
+});
+
+test("a hanging setParameters call is bounded and the worker is still released", async (t) => {
+  resetTesseractApiForTests();
+  const browser = installFakeBrowser();
+  let terminated = 0;
+  const api = { createWorker: async () => ({ setParameters: () => new Promise(() => {}), recognize: async () => ({ data: { blocks: [] } }), terminate: async () => { terminated += 1; } }) };
+  const controller = new AbortController();
+  const pending = recognizeScreenshot(file, (phase) => { if (/Starting OCR worker/.test(phase)) setTimeout(() => controller.abort(), 20); }, { importer: async () => api, signal: controller.signal });
+  await assert.rejects(pending, OcrCancelledError);
+  assert.equal(terminated, 1);
+  assert.equal(browser.liveCanvases, 0);
+  assert.equal(browser.bitmapOpen, 0);
+});

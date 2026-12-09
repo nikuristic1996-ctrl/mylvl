@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useReducer, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -49,8 +49,9 @@ import { calculateActivityXp, type ActivityType as EngineActivityType } from "./
 import { supabase } from "./supabase";
 import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
 import { useLanguage } from "./i18nProvider";
-import { EXP_RELEVANT_REVIEW_FIELDS, OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
+import { OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
+import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, reviewFieldsNeedingConfirmation, type ReviewedValues } from "./importReview";
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
 import { PekiPage } from "./PekiPage";
@@ -1559,7 +1560,7 @@ function validateAndPick(file: File | undefined, pick: (file?: File) => void, se
   }
   pick(file);
 }
-function ImportPage({
+export function ImportPage({
   addActivity,
   userId,
   activities,
@@ -1574,8 +1575,10 @@ function ImportPage({
   const [preview, setPreview] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [draft, setDraft] = useState<ImportDraft | null>(null);
-  // OCR flagged an EXP-relevant field as uncertain: the user must confirm the review.
-  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  // OCR flagged an EXP-relevant field as uncertain: the user must confirm the
+  // reviewed values. The confirmation is bound to those exact values and to the
+  // OCR session (see importReview.ts), so any later edit or new image/run voids it.
+  const [review, dispatchReview] = useReducer(importReviewReducer, initialImportReviewState);
   // Cancels a running OCR (new image, image removed, cancel button or page left).
   const ocrAbort = useRef<AbortController | null>(null);
   const cancelOcr = () => { ocrAbort.current?.abort(); ocrAbort.current = null; };
@@ -1604,6 +1607,7 @@ function ImportPage({
   const pickFile = (picked?: File) => {
     if (!picked) return;
     cancelOcr();
+    dispatchReview({ type: "new-session" });
     setFile(picked);
     setDraft(null);
     setStepSource(null);
@@ -1634,6 +1638,7 @@ function ImportPage({
     setOcrPhase(t("Loading OCR engine"));
     setStatus("");
     cancelOcr();
+    dispatchReview({ type: "new-session" });
     const controller = new AbortController();
     ocrAbort.current = controller;
     try {
@@ -1653,7 +1658,7 @@ function ImportPage({
       });
       setStepSource(parsedSteps !== undefined ? "measured" : initialEstimate.steps !== null ? "estimated" : null);
       setDraft(result.draft);
-      setReviewConfirmed(false);
+      dispatchReview({ type: "new-session" });
       setOcrConfidence(result.confidence);
       setOcrRawText(result.rawText);
       setOcrLanguages(result.languages);
@@ -1682,12 +1687,18 @@ function ImportPage({
     }
   };
   // Manual entry is typed by the user; only OCR-filled uncertain values need the extra confirmation.
-  const expReviewFields = draft && ocrState !== "manual" ? draft.uncertain.filter((field) => EXP_RELEVANT_REVIEW_FIELDS.includes(field)) : [];
+  const expReviewFields = draft ? reviewFieldsNeedingConfirmation(draft.uncertain, ocrState === "manual") : [];
   const needsExpReview = expReviewFields.length > 0;
+  const reviewedValues: ReviewedValues | null = draft ? {
+    type: draft.type, date: draft.date, time: draft.time, duration: draft.duration, distance: draft.distance,
+    calories: draft.calories, steps: displayedSteps, stepSource: effectiveStepSource ?? "",
+  } : null;
+  const reviewConfirmed = reviewedValues !== null && isReviewConfirmed(review, reviewedValues);
+  const reviewSatisfied = reviewedValues !== null && canSaveReviewedImport(review, reviewedValues, expReviewFields);
   const saveImport = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft || !file) return;
-    if (needsExpReview && !reviewConfirmed) {
+    if (!reviewSatisfied) {
       setStatus(t("Confirm that you checked the highlighted values before saving."));
       return;
     }
@@ -1910,6 +1921,7 @@ function ImportPage({
                   <button className="secondary-button" type="button" onClick={() => {
                     setDraft({ type: "Other", date: "", time: "", duration: "", distance: "", pace: "", heartRate: "", calories: "", elevation: "", steps: "", sourceApp: "Unknown", notes: "", uncertain: ["type", "date", "time", "duration", "distance", "sourceApp"] });
                     setStepSource(null);
+                    dispatchReview({ type: "new-session" });
                     setOcrState("manual");
                     setOcrError("");
                   }}>
@@ -2065,11 +2077,12 @@ function ImportPage({
                 </div>
                 {needsExpReview && (
                   <label className="review-confirmation">
-                    <input type="checkbox" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} />
+                    <input type="checkbox" name="review-confirmation" checked={reviewConfirmed}
+                      onChange={(e) => dispatchReview(e.target.checked && reviewedValues ? { type: "confirm", values: reviewedValues } : { type: "revoke" })} />
                     {tFormat("I checked these uncertain values against the screenshot: {fields}", { fields: expReviewFields.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}
                   </label>
                 )}
-                <button className="primary-button confirm-import" type="submit" disabled={!userId || (needsExpReview && !reviewConfirmed)}>
+                <button className="primary-button confirm-import" type="submit" disabled={!userId || !reviewSatisfied}>
                   <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
                 </button>
               </form>
