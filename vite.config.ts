@@ -56,6 +56,20 @@ export default defineConfig({
         navigateFallback: "index.html",
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // OCR engine and language data come from versioned (immutable) jsDelivr
+        // URLs. Caching them lets screenshot OCR work offline after the first
+        // successful use; manual entry never depends on them.
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:tesseract\.js@6\.0\.1|tesseract\.js-core@v6\.0\.0|@tesseract\.js-data\/(?:eng|deu)\/4\.0\.0_best_int)\//,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "mylvl-ocr-engine-v6",
+              expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 180 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
       },
     }),
   ],

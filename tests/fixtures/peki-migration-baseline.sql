@@ -1,5 +1,6 @@
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin bypassrls;
 create schema auth;
 grant usage on schema auth to authenticated;
 create table auth.users(id uuid primary key);

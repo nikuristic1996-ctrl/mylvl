@@ -81,3 +81,20 @@ Keine Historie umschreiben und keine Migration wiederholen, um Timestamp-Abweich
 ## App-wide i18n follow-up
 
 PR #39 final QA is scoped to the existing app surfaces and remains separate from PR #37. The scientific PEKI Evidence component in PR #37 must be localized after that component is integrated; do not treat it as covered by PR #39. No production data, migrations, Garmin settings, EXP or training plans are changed by this work.
+
+
+## Phase 6.10.8 – Individuelle Trainingspaces (Draft-Abnahme offen)
+
+- Getrennte deterministische Pace-Engine und zweisprachige read-only Anzeige auf Basis datierter Test-/Wettkampfleistung sowie bestätigter aktueller Laufhistorie.
+- Bei unzureichenden oder widersprüchlichen Daten ausschließlich Sprechtest/RPE; keine erfundenen Pace-Zahlen.
+- Modellbänder sind Produktheuristiken aus VDOT-Modellannahmen; keine Laborschwellen, gemessene VO₂max oder individuelle Genauigkeitsgarantie. HR/HRV/Schlaf sind nicht erforderlich.
+- Keine Änderungen gespeicherter Pläne, Datenbank, EXP oder Garmin.
+- Offen bis CI/Preview und spätere Nutzerabnahme bestätigt sind: Ergebnisqualität bei realistischen Daten prüfen; VDOT-Formeln und Prozentbereiche nicht als medizinisch oder universell wissenschaftlich validiert darstellen.
+
+
+## Phase 6.12 – App-spezifische Screenshot-OCR
+
+- Phase 6.12.1 wird separat auf Basis von PR #48 vorbereitet: app-spezifische Parserprofile für Garmin Connect, Strava, Runna und Apple Fitness/Health, Erhalt der Einheiten-/Dauersemantik sowie sichere Unknown-Fallbacks.
+- GitHub Actions Run #305 bestand auf Head 76a9025f6caddabf723bd3b9be1ce47056c0ffe5 (301 Tests, 286 bestanden, 0 fehlgeschlagen, 15 übersprungen; Deno, Build und isolierte DB-/Security-Checks erfolgreich).
+- Echte Pixel-OCR ist offen: die Originalbilder liegen nur als Inline-Vorschau bzw. lokale Windows-Pfade vor und sind dem Cloud-Runner nicht als Dateien zugänglich. Keine Bildtests oder Genauigkeitswerte erfinden.
+- Issue #46 bleibt bis zur Geräteabnahme offen.

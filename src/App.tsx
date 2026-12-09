@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useReducer, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -49,8 +49,9 @@ import { calculateActivityXp, type ActivityType as EngineActivityType } from "./
 import { supabase } from "./supabase";
 import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
 import { useLanguage } from "./i18nProvider";
-import { fingerprintScreenshot, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
+import { OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
+import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, reviewFieldsNeedingConfirmation, type ReviewedValues } from "./importReview";
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
 import { PekiPage } from "./PekiPage";
@@ -1089,6 +1090,15 @@ function AvatarPage({
             <input type="number" min="120" max="220" value={draft.heightCm ?? ""} onChange={(e) => setDraft({ ...draft, heightCm: e.target.value ? Number(e.target.value) : undefined })} />
           </label>
           <label className="field-label">
+            {t("Weight (kg, optional)")}
+            <input type="number" min="30" max="300" step="0.1" value={draft.weightKg ?? ""} onChange={(e) => setDraft({ ...draft, weightKg: e.target.value ? Number(e.target.value) : undefined })} />
+          </label>
+          <label className="field-label">
+            {t("Date of birth (optional)")}
+            <input type="date" max={new Date().toISOString().slice(0, 10)} value={draft.birthDate ?? ""} onChange={(e) => setDraft({ ...draft, birthDate: e.target.value || undefined })} />
+          </label>
+          <p className="field-hint">{t("Profile body details are optional context only; they do not predict performance or injury risk.")}</p>
+          <label className="field-label">
             {t("Hair color")}
             <div className="swatch-row">
               {[
@@ -1541,22 +1551,6 @@ function uuidFromHex(hex: string) {
   const raw = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
   return raw;
 }
-function findPossibleDuplicate(items: Activity[], draft: ImportDraft, dateTime: Date): Activity | null {
-  const type = draft.type.toLowerCase();
-  const distance = parseLocalizedNumber(draft.distance);
-  const duration = parseLocalizedNumber(draft.duration);
-  if (distance === undefined || duration === undefined) return null;
-  const localDay = `${dateTime.getFullYear()}-${dateTime.getMonth()}-${dateTime.getDate()}`;
-  return items.find((item) => {
-    if (item.type.toLowerCase() !== type || item.distance === undefined) return false;
-    const existingDate = new Date(item.date);
-    const existingDay = `${existingDate.getFullYear()}-${existingDate.getMonth()}-${existingDate.getDate()}`;
-    return existingDay === localDay
-      && Math.abs(existingDate.getTime() - dateTime.getTime()) <= 3 * 60_000
-      && Math.abs(item.distance - distance) <= 0.05
-      && Math.abs(item.duration - duration) <= 2;
-  }) ?? null;
-}
 function validateAndPick(file: File | undefined, pick: (file?: File) => void, setStatus: (value: string) => void) {
   if (!file) return;
   const validationError = screenshotFileError(file);
@@ -1566,7 +1560,7 @@ function validateAndPick(file: File | undefined, pick: (file?: File) => void, se
   }
   pick(file);
 }
-function ImportPage({
+export function ImportPage({
   addActivity,
   userId,
   activities,
@@ -1581,6 +1575,14 @@ function ImportPage({
   const [preview, setPreview] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [draft, setDraft] = useState<ImportDraft | null>(null);
+  // OCR flagged an EXP-relevant field as uncertain: the user must confirm the
+  // reviewed values. The confirmation is bound to those exact values and to the
+  // OCR session (see importReview.ts), so any later edit or new image/run voids it.
+  const [review, dispatchReview] = useReducer(importReviewReducer, initialImportReviewState);
+  // Cancels a running OCR (new image, image removed, cancel button or page left).
+  const ocrAbort = useRef<AbortController | null>(null);
+  const cancelOcr = () => { ocrAbort.current?.abort(); ocrAbort.current = null; };
+  useEffect(() => () => ocrAbort.current?.abort(), []);
   const [ocrState, setOcrState] = useState<OcrWorkflowStatus>("idle");
   const [ocrError, setOcrError] = useState("");
   const [ocrPhase, setOcrPhase] = useState("");
@@ -1604,6 +1606,8 @@ function ImportPage({
   const effectiveStepSource = stepSource ?? (stepEstimate?.steps !== null && stepEstimate?.steps !== undefined ? "estimated" : null);
   const pickFile = (picked?: File) => {
     if (!picked) return;
+    cancelOcr();
+    dispatchReview({ type: "new-session" });
     setFile(picked);
     setDraft(null);
     setStepSource(null);
@@ -1633,14 +1637,19 @@ function ImportPage({
     setOcrState("loading");
     setOcrPhase(t("Loading OCR engine"));
     setStatus("");
+    cancelOcr();
+    dispatchReview({ type: "new-session" });
+    const controller = new AbortController();
+    ocrAbort.current = controller;
     try {
       const result = await recognizeScreenshot(file, (phase, progress, diagnostics) => {
+        if (controller.signal.aborted) return;
         setOcrPhase(phase);
         setOcrState(/recogniz|layout|reading/i.test(phase) ? "recognizing" : "loading");
         if (diagnostics) setOcrImageDiagnostics(diagnostics);
         setStatus(phase + " · " + Math.round(progress * 100) + "%");
         setOcrProgress(progress);
-      });
+      }, { signal: controller.signal });
       const parsedSteps = parseLocalizedNumber(result.draft.steps);
       const initialEstimate = estimateRunningSteps({
         type: result.draft.type, distanceKm: parseLocalizedNumber(result.draft.distance), pace: result.draft.pace,
@@ -1649,6 +1658,7 @@ function ImportPage({
       });
       setStepSource(parsedSteps !== undefined ? "measured" : initialEstimate.steps !== null ? "estimated" : null);
       setDraft(result.draft);
+      dispatchReview({ type: "new-session" });
       setOcrConfidence(result.confidence);
       setOcrRawText(result.rawText);
       setOcrLanguages(result.languages);
@@ -1661,6 +1671,10 @@ function ImportPage({
       setOcrState(complete ? "success" : "partial");
       setStatus("");
     } catch (error) {
+      if (error instanceof OcrCancelledError || controller.signal.aborted) {
+        if (ocrAbort.current === null || ocrAbort.current === controller) { setOcrState("idle"); setStatus(t("OCR was cancelled.")); }
+        return;
+      }
       setOcrError(localizeOcrMessage(error instanceof Error ? error.message : t("The OCR engine could not read this image.")));
       setOcrState("failed");
       setStatus("");
@@ -1668,12 +1682,26 @@ function ImportPage({
       setOcrLanguages("");
       setOcrReport(null);
     } finally {
+      if (ocrAbort.current === controller) ocrAbort.current = null;
       setAnalyzing(false);
     }
   };
+  // Manual entry is typed by the user; only OCR-filled uncertain values need the extra confirmation.
+  const expReviewFields = draft ? reviewFieldsNeedingConfirmation(draft.uncertain, ocrState === "manual") : [];
+  const needsExpReview = expReviewFields.length > 0;
+  const reviewedValues: ReviewedValues | null = draft ? {
+    type: draft.type, date: draft.date, time: draft.time, duration: draft.duration, distance: draft.distance,
+    calories: draft.calories, steps: displayedSteps, stepSource: effectiveStepSource ?? "",
+  } : null;
+  const reviewConfirmed = reviewedValues !== null && isReviewConfirmed(review, reviewedValues);
+  const reviewSatisfied = reviewedValues !== null && canSaveReviewedImport(review, reviewedValues, expReviewFields);
   const saveImport = async (event: FormEvent) => {
     event.preventDefault();
     if (!draft || !file) return;
+    if (!reviewSatisfied) {
+      setStatus(t("Confirm that you checked the highlighted values before saving."));
+      return;
+    }
     if (!userId) {
       setStatus(t("Sign in first to save a screenshot activity to your account."));
       return;
@@ -1693,7 +1721,7 @@ function ImportPage({
       setStatus(t("Enter a valid duration and, for distance activities, a valid distance."));
       return;
     }
-    const duplicate = possibleDuplicate ?? findPossibleDuplicate(activities, draft, dateTime);
+    const duplicate = possibleDuplicate ?? findPossibleScreenshotDuplicate(activities, draft, dateTime);
     if (duplicate) {
       setPossibleDuplicate(duplicate);
       setStatus(t("This looks very similar to an activity already saved. Check your Activities page before importing it again."));
@@ -1844,6 +1872,7 @@ function ImportPage({
                   className="icon-button"
                   aria-label={t("Remove image")}
                   onClick={() => {
+                    cancelOcr();
                     setFile(null);
                     setDraft(null);
                     setOcrState("idle");
@@ -1880,6 +1909,11 @@ function ImportPage({
                 )}
               </button>
             )}
+            {analyzing && (
+              <button className="secondary-button cancel-ocr" type="button" onClick={cancelOcr}>
+                <X size={16} /> {t("Cancel OCR")}
+              </button>
+            )}
             {ocrState === "failed" && (
               <div className="ocr-failure" role="alert">
                 <b>{t("OCR failed.")}</b> {tSafe(ocrError || t("The screenshot could not be analyzed."))}
@@ -1887,6 +1921,7 @@ function ImportPage({
                   <button className="secondary-button" type="button" onClick={() => {
                     setDraft({ type: "Other", date: "", time: "", duration: "", distance: "", pace: "", heartRate: "", calories: "", elevation: "", steps: "", sourceApp: "Unknown", notes: "", uncertain: ["type", "date", "time", "duration", "distance", "sourceApp"] });
                     setStepSource(null);
+                    dispatchReview({ type: "new-session" });
                     setOcrState("manual");
                     setOcrError("");
                   }}>
@@ -1920,6 +1955,7 @@ function ImportPage({
                     ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
                   </ul>
                   {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{localizeOcrMessage(warning)}</li>)}</ul></> : null}
+                  {effectiveStepSource === "estimated" && ocrReport?.draft.uncertain.includes("distance") && <p className="ocr-warning">{t("Estimated steps use an uncertain distance; review the distance and estimate.")}</p>}
                   {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {tSafe(ocrError)}</p>}
                   <b>{t("Raw recognized text")}</b>
                   <pre>{ocrRawText || t("No text recognized yet.")}</pre>
@@ -2039,7 +2075,14 @@ function ImportPage({
                     />
                   </label>
                 </div>
-                <button className="primary-button confirm-import" type="submit" disabled={!userId}>
+                {needsExpReview && (
+                  <label className="review-confirmation">
+                    <input type="checkbox" name="review-confirmation" checked={reviewConfirmed}
+                      onChange={(e) => dispatchReview(e.target.checked && reviewedValues ? { type: "confirm", values: reviewedValues } : { type: "revoke" })} />
+                    {tFormat("I checked these uncertain values against the screenshot: {fields}", { fields: expReviewFields.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}
+                  </label>
+                )}
+                <button className="primary-button confirm-import" type="submit" disabled={!userId || !reviewSatisfied}>
                   <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
                 </button>
               </form>

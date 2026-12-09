@@ -8,7 +8,7 @@ Dies ist ein versioniertes, quellengebundenes Register mit deterministischer Suc
 Evidenzklasse unterscheidet Forschung, Expertenkonsens/Positionspapier, praktische Einordnung und Produktheuristik. Die Buchstaben A/B sind grobe Designklassen, keine Sicherheit für eine Person. Beobachtungszusammenhänge werden nicht kausal dargestellt; Elite-Ergebnisse nicht ungeprüft auf Freizeitsport übertragen.
 
 ## Ergebnis der Quellenprüfung
-Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen und 17 Claims. Die zwei redundanten 80/20-Aussagen wurden in einem Claim zusammengeführt; ein gesonderter Laktatschwellen-Claim ergänzt. Alle Quellenobjekte enthalten Titel, Autoren-Kurzform, Jahr, Journal, DOI/PMID, Population, Design, Ergebnis, Grenzen, Relevanz, URL und Prüfdatum. Vollständige Metadaten stehen im TypeScript-Register.
+Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen und 17 Claims. Phase 6.10.8 ergänzt eine gezielte Pace-Evaluationsquelle: 24 Quellen und weiterhin 17 Claims. Die zwei redundanten 80/20-Aussagen wurden in einem Claim zusammengeführt; ein gesonderter Laktatschwellen-Claim ergänzt. Alle Quellenobjekte enthalten Titel, Autoren-Kurzform, Jahr, Journal, DOI/PMID, Population, Design, Ergebnis, Grenzen, Relevanz, URL und Prüfdatum. Vollständige Metadaten stehen im TypeScript-Register.
 
 | Record | DOI | PMID | Type, population, contribution and limit |
 |---|---|---:|---|
@@ -35,11 +35,12 @@ Vorher: 26 Einträge und 17 Claims. Nach Konsolidierung: 23 eindeutige Quellen u
 | Malamud & Smukas 2025, concurrent training in team sports/soccer | 10.23736/S0022-4707.24.16357-8 | 39652049 | Review of team-sport/soccer programming; scheduling, volume and recovery matter; no personalized run-distance conversion. |
 | Faude et al. 2009, lactate threshold concepts | 10.2165/00007256-200939060-00003 | 19453206 | Review of threshold concepts and endurance assessment; protocol definitions differ. |
 | Manresa-Rocamora et al. 2021, HRV-guided training | 10.3390/ijerph181910299 | 34639599 | Methodological systematic review/meta-analysis across sedentary, active and trained populations; methods vary, not a single-reading rule. |
+| Scudamore, Barry & Coons 2018, VDOT pace evaluation | 10.1519/JSC.0000000000001942 | 28426511 | Small study (11 NCAA Division I athletes, 9 recreational runners) evaluated time-trial VDOT estimates and interval/threshold paces; group results differed, so this cautions against claiming individual accuracy. |
 
 
 ### Tatsächlich eingesehene Publikationsteile
 
-Für alle 23 Einträge wurden der PubMed-Datensatz und der Abstract eingesehen. Eine vollständige Volltextprüfung wird ausdrücklich **nicht** behauptet. Für die unten markierten Quellen existiert ein PMC-Volltextlink, der hier nicht als vollständig gelesen oder bewertet gewertet wurde. Bibliografisch-only geprüfte Einträge: keine. Abstracts ersetzen keine vollständige Prüfung von Methoden und Supplementen.
+Für 24 Einträge wurden PubMed-Datensatz und Abstract eingesehen. Beim neu ergänzten Riegel-Originaleintrag wurde der PubMed-Datensatz bibliografisch geprüft; dort ist kein Abstract verfügbar. Eine vollständige Volltextprüfung wird ausdrücklich **nicht** behauptet. Für die unten markierten Quellen existiert ein PMC-Volltextlink, der hier nicht als vollständig gelesen oder bewertet gewertet wurde. Bibliografisch geprüfter Eintrag ohne Abstract: PMID 7235349. Abstracts ersetzen keine vollständige Prüfung von Methoden und Supplementen.
 
 | PMID | eingesehener Datensatz | verifizierbarer Link | Volltextstatus |
 |---:|---|---|---|
@@ -66,6 +67,8 @@ Für alle 23 Einträge wurden der PubMed-Datensatz und der Abstract eingesehen. 
 | 39652049 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/39652049/ | kein vollständig geprüfter Volltext dokumentiert |
 | 19453206 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/19453206/ | kein vollständig geprüfter Volltext dokumentiert |
 | 34639599 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/34639599/ | PMC-Volltextlink vorhanden; nicht als vollständig geprüft gewertet |
+| 28426511 | PubMed-Datensatz + Abstract | https://pubmed.ncbi.nlm.nih.gov/28426511/ | kein vollständig geprüfter Volltext dokumentiert |
+| 7235349 | PubMed-Datensatz (bibliografisch; kein Abstract vorhanden) | https://pubmed.ncbi.nlm.nih.gov/7235349/ | kein Abstract; kein vollständig geprüfter Volltext dokumentiert |
 
 ### Korrekturen, Entfernung und Ergänzungen
 - PMID 31575820 ist Keogh et al. 2019, Prediction Equations for Marathon Performance, nicht Vickers. Vickers & Vertosick ist PMID 27570626 (2016). Die zwei alten Referenzen wurden in die zwei richtigen eigenständigen Quellen aufgeteilt.
@@ -122,12 +125,12 @@ Die Grade bewerten die **konkrete, begrenzte Claim-Aussage**, nicht pauschal die
 | nutrition-individual | A | Positionspapier und klinische Leitlinie stützen allgemeine Sicherheitsgrundsätze, nicht individuelle Verordnungen. |
 | adaptive-signal-quality | B | HRV- und Schlafliteratur ist methodisch heterogen; sie stützt ein Unsicherheits-/Mehrsignal-Prinzip, keine konkrete Anpassungsformel. |
 | football-load | B | Die Fussballreviews sind sportartspezifisch und heterogen; sie stützen nur die Einordnung als zusätzlicher Kontext. |
-| pace-no-prescription | H | Produktgrenze/Heuristik, ausdrücklich kein wissenschaftlicher Evidenzgrad und keine validierte Pace-Empfehlung. |
+| pace-no-prescription | H | Produktgrenze/Heuristik: VDOT-Bereiche sind modellbasierte Schätzungen, keine individuell validierten Zonen oder gemessene Schwellen. Die kleine VDOT-Evaluation (Scudamore et al., n=20) begründet Vorsicht, keine Genauigkeitsgarantie. |
 
 ## Themenabdeckung und offene Lücken
 Abgedeckt sind Periodisierung, progressive Last, aerobe Belastung und Zonen, Herzfrequenz, VO2max, Laktatschwelle, POL/PYR und beschreibendes 80/20, Easy-/Long-Run-Kontext, Tempo/Intervalle, Halb-/Marathon, Erholung und Schlaf, Taper, Verletzungsgrenzen, Kohlenhydrat-/Sporternährung und Hydratation, Fußball sowie adaptive Signale.
 
-Offen bleiben direkte belastbare Freizeitläufer-Experimente zu idealer Easy-Run-Pace, eine allgemein gültige Methode persönlicher Schwellenmessung, quantitatives Fußball-zu-Laufbelastungs-Mapping und eine universelle Regenerationswoche. Das Register füllt diese Lücken nicht mit Produktheuristiken oder erfundenen Daten.
+Offen bleiben direkte belastbare Freizeitläufer-Experimente zu idealer Easy-Run-Pace, eine allgemein gültige Methode persönlicher Schwellenmessung, quantitatives Fußball-zu-Laufbelastungs-Mapping und eine universelle Regenerationswoche. Die Phase-6.10.8-Pace-Engine verwendet deshalb klar gekennzeichnete Produkt-Modellannahmen mit konservativem Daten-Gate und Sprechtest/RPE-Fallback; sie behauptet keine individuelle Validierung und füllt fehlende Messwerte nicht auf.
 
 ## Suche und Datenqualität
 Die Suche ist lokal und deterministisch. Sie normalisiert Wörter, prüft ganze Wortfolgen und begrenzte Flexions-/Kompositaregeln; beliebige Teilstrings erzeugen keine Treffer. Ein gepflegtes Aliaslexikon ordnet deutsche und englische Begriffe konkreten Themen und Claim-IDs zu. Mehrere erkannte Themen bleiben getrennt auffindbar; Unbekanntes liefert keine Treffer. Es gibt keine externe KI-API.

@@ -1,6 +1,6 @@
 # MYLVL – Projektstatus
 
-**Zuletzt read-only abgeglichen:** 6. Dezember 2026  
+**Projektstatus aktualisiert:** 7. Dezember 2026 (Branch-Review; Produktionsdaten nicht abgefragt)  
 **Geprüfter main-Basisstand vor Phase 6.10.5:** 8a1375d053228722ed7aec44fbb25391858739e4  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
@@ -52,3 +52,88 @@ Die Produktvision wurde korrigiert: PEKI ist ein wissenschaftlich fundierter, de
 Phase 6.10.7 ergänzt eine read-only, reproduzierbare Trainingsübersicht auf Basis der vorhandenen Aktivitäten und des gespeicherten PEKI-Plans. Sie vergleicht nur ausreichend bestätigte Läufe; bei wenigen Vergleichsdaten, unvollständigen oder unplausiblen Werten wird die Aussage eingeschränkt oder ausgelassen. Berücksichtigt werden abgeschlossene Wochen, Umfang, ähnliche Läufe, Long Runs, verfügbare Herzfrequenz, Planstatus, gespeichertes RPE-/Schmerz-/Erholungsfeedback sowie geplante und erfasste weitere Sporteinheiten. Weitere Sportarten werden nicht in Laufkilometer oder eine vermeintlich vergleichbare Belastung umgerechnet.
 
 Die Analyse verweist auf bestehende wissenschaftliche Claims und Quellen. Sie diagnostiziert nichts, schätzt keine VO₂max, Ermüdung, Verletzung oder Wettkampfleistung, gibt keine individuellen Trainingstempi vor und verändert keine gespeicherten Trainingspläne, Aktivitäten oder EXP. Die acht abgeschlossenen Analysewochen verwenden Europe/Zurich. Dieser Arbeitsstand ist noch nicht produktiv; CI, Preview und Merge-/Deploymentstatus folgen nach dem Draft-PR.
+
+
+## Phase 6.10.8 – Individuelle Trainingspaces (Draft)
+
+Auf separatem Branch ab main `702519f5fd3d0024358ee79828aa593f9b45e022` wird eine deterministische, read-only Pace-Empfehlung vorbereitet. Der Benchmark muss selbst eingetragen, datiert, plausibel und höchstens 60 Tage alt sein; zusätzlich braucht es mindestens vier bestätigte Läufe über drei Wochen im Sechswochenfenster und einen Lauf innerhalb der letzten 21 Tage. Widersprüche beim aktuellen Wochenumfang oder jüngste Schmerz-/starke Ermüdungsrückmeldungen schalten auf Sprechtest/RPE ohne Pace-Zahlen zurück.
+
+Die angezeigten Bereiche sind Modellschätzungen, keine gemessenen Schwellen oder VO₂max-Zonen. Fehlende Wearable-Daten sind neutral. Zielpace ersetzt keine aktuelle Leistungsfähigkeit. Es gibt keine automatische Anpassung gespeicherter Pläne. Der neue Evidenzeintrag ergänzt den Katalog auf 24 Quellen bei weiterhin 17 Claims. CI, Preview und Produktionsstatus sind vor Abschluss noch zu verifizieren; dies ist nicht produktiv.
+
+
+## Phase 6.10.9 – Adaptive training preview (Draft, not production)
+
+A separate branch based on PR #42 head `38f5921cd0fd102ba4abfd9da043a4323db0ada0` adds a deterministic, bilingual preview using the existing trusted run analysis, pace model, saved plan, feedback and sport context. It can suggest future-session changes or explain no change / insufficient data; it never writes a saved plan and never targets completed sessions. Pain and repeated high effort take priority. Missed load is not caught up. Missing optional wearables remain neutral. Versioned preview keys and an adjustment-history draft prepare a future reviewed apply flow, but do not provide durable exactly-once application.
+
+No migration, production data change, EXP, Garmin, Auth, plan persistence, or external service is introduced. The Vercel config disables automatic deployments on development branches and keeps main enabled; do not try previews while the Hobby deployment limit remains active. After implementation and GitHub CI complete, the exact branch can be enabled for one final Preview after the limit releases. A merge and production deployment are not included in this draft work.
+
+
+## Phase 6.10.9 – PEKI cold start / profile onboarding (Draft)
+
+A separate draft branch based on PR #43 extends the existing profile JSON with optional weight and birth date (height remains optional) and expands the current three-step PEKI builder with optional dated 5 km, 10 km, half-marathon and marathon results, current weekly load, longest recent run, easy pace, other sports and limitations. Self-reported race bests and training tests are kept distinct. No body measurement is used to predict pace, performance or injury risk.
+
+New beginners with no reliable running history receive short time-based run-walk sessions, no invented weekly kilometres or pace zones. Confirmed, current MYLVL runs replace questionnaire load only after at least four valid runs across three distinct weeks; stale, duplicate, unconfirmed or incomplete activity rows are excluded. Older JSON profiles remain readable. No database migration is expected; no plan is automatically changed. GitHub CI is pending; Vercel Preview is intentionally not triggered during development while the Hobby deployment limit applies.
+
+
+## Phase 6.10.9.1 – PEKI automatic adaptation (Draft)
+
+A separate Draft branch based on PR #44 adds a default-off adaptive apply path. It reuses the existing deterministic preview rules and recomputes decisions server-side behind JWT/owner checks. Plan preference and server flag are separate gates. Writes are atomic, scoped to one future planned workout, compare-and-swap protected, idempotent and auditable. A user can undo only if the complete state is unchanged and the workout is still planned/future.
+
+Reviews run on PEKI open, observed activity/sport or workout-feedback changes, and every six hours while the PEKI screen remains open. No background scheduler exists; closed-app reviews wait until a later foreground trigger. Time-based run-walk plans remain distance-free. Missing watch/health data is neutral. The migration and function are only in the Draft branch; production remains unchanged and the server flag stays off. PRs #42–#44 remain open and unchanged.
+
+
+
+- Blocker B1 (Dezember 2026) behoben: `peki-adaptive` las `activities` und `peki_coach_state` mit der Service-Rolle, die dort produktiv kein SELECT hat; Lesefehler wurden als „kein Plan“/„nicht aktiviert“ verschluckt. Jetzt liest die Funktion ausschliesslich mit dem verifizierten JWT des Aufrufers (bestehende Owner-RLS und `authenticated`-Grants); die Service-Rolle ruft nur noch `peki_apply_adaptation`/`peki_revert_adaptation` auf. Keine neue Migration, keine neuen Rechte. Lesefehler liefern 503. Logik in `supabase/functions/peki-adaptive/handler.ts`; Tests: `tests/pekiAdaptiveHandler.test.mjs`, `tests/fixtures/peki-adaptive-read-path-assertions.sql` (produktionsgleiche Rechte, eigener CI-Schritt).
+- Garmin, lesend eingeordnet am 9.12.2026: letzter erfolgreicher Sync 8.12.2026 18:58 UTC, kein gespeicherter Fehlercode, 22 Importe. Der frühere Eintrag `garmin_token_unavailable` ist damit überholt.
+
+## Phase 6.10.11 – Wissenschaftliche Gesamtvalidierung (Draft)
+
+- Separater Branch basiert auf dem unveränderten PR #47-Head d28de9dd62671e0fe59e6e0edd8372d2b697ea0b; PR #42–#47 bleiben unverändert.
+- Quellcode-Review deckt Wissensbasis, Planer, Pace-, Analyse-, Adaptions- und Race-Forecast-Engine ab. Die bestehende Wissensbasis zählt 24 Quellen und 17 Claims; Volltextprüfung wird nicht behauptet.
+- Ein nachgewiesener P1-Randfall im Long-Run-Planer wurde eingegrenzt; gezielte Regression und 12×24-Wochen-Szenariotest sind hinzugefügt. GitHub Actions Run #300 (Commit `ea754e85db80ba9292036c51a366f190d10bb1a0`) bestand: 293 Tests, 278 bestanden, 0 fehlgeschlagen, 15 übersprungen; Deno-Check, Build, isolierte Migration/RLS/Security-Assertions sowie Parallelitäts- und Idempotenztests erfolgreich.
+- Kein Merge, Preview/Produktionsdeployment, Migration, Edge-Deploy, Garmin-Aufruf, EXP-/Produktionsdatenänderung oder Phase 6.11.
+- Physische authentifizierte Geräteabnahme bleibt nach einer späteren genehmigten Bereitstellung offen.
+- Vollständige Evidenz- und Risikoübersicht: docs/PEKI_SCIENTIFIC_VALIDATION.md.
+
+
+## Phase 6.12.1 – App-spezifische Screenshot-OCR (Draft)
+
+- Separate Umsetzung auf Branch `codex/phase-6-12-1-screenshot-ocr`, basierend auf PR #48; PRs #42–#48 bleiben unverändert.
+- Verfeinerung des vorhandenen lokalen Tesseract-OCR-Parsers für Garmin Connect, Strava, Runna und Apple Fitness/Health; unbekannte Layouts bleiben manuell prüfbar.
+- Dauerart und exakte erkannte Sekunden, Aktivitätszeit, aktive/gesamte Kalorien, Höhenmeter, Leistung, Kadenz und Runna-Workouttyp werden getrennt gehalten. Fehlende Messwerte bleiben leer; sichtbare Pace wird nicht überschrieben. Ergänzende Werte werden im vorhandenen editierbaren Notizfeld mit Herkunftshinweisen bewahrt; die bestehende gespeicherte Dauer-/EXP-Logik wird nicht verändert.
+- Tests verwenden synthetische OCR-Text-/Layout-Fixtures, keine echten Bilddateien. Pixelgenaue OCR der gelieferten Screenshots sowie die Geräteabnahme stehen aus.
+- Keine Screenshots ins Repository, kein externer OCR-Dienst, keine Migration, keine Produktionseinwirkung und kein Deployment.
+
+## Unabhängige OCR-Überarbeitung (Draft, Branch `claude/ocr-independent-review`)
+
+- Separate Alternative zu `codex/phase-6-12-1-screenshot-ocr`, basierend auf Commit `dccb5a6`; der Codex-Branch bleibt unverändert. Vercel-Deployments für diesen Branch sind in `vercel.json` deaktiviert.
+- Weiterhin lokales Tesseract.js im Browser (keine Cloud, keine Kosten), jetzt mit Wort-/Zeichenboxen (in v6 waren `data.words` ohne `blocks:true` leer, die räumliche Zuordnung lief daher nie), kleineren `4.0.0_best_int`-Sprachdaten (~4,3 statt ~18 MB) und zwei Lesedurchgängen (Farbe/Kontrastkarte).
+- Neues geometrisches Layoutmodul `src/screenshotOcrLayout.ts`: Labelvokabular DE/EN, Wertzellen aus Zeichenboxen, eindeutige Label-Wert-Zuordnung (oben/unten/rechts), Fusion mehrerer Lesungen, rechnerischer Abgleich Distanz × Pace = Dauer. Unsichere oder widersprüchliche EXP-relevante Werte werden markiert oder leer gelassen.
+- Automatisiert geprüft (Sandbox, Desktop-Chromium, echte OCR): 5 private Original-Screenshots 76/76, 0 unerwartete Felder, 0 technische Fehler; Varianten 720/1290/1440 px und Hell-Invertierung 76/76, JPEG-Qualität 35 74/76, oben beschnitten 75/76 (fehlend, nie falsch). Synthetische Suite (`tests/ocr-real/`) mit 24 Szenarien 264/264 und unbekanntem Seed (32 Szenarien) 350/352, 0 falsche Werte, alle Widersprüche markiert. `npm test` 345 Tests, 330 bestanden, 0 fehlgeschlagen, 15 übersprungen (lokale Supabase-Integration); Build erfolgreich.
+- Simuliert, keine Geräteabnahme: Laufzeit auf echten Android-/iOS-Geräten, Netzwerkdownload der Sprachdaten auf Mobilgeräten und weitere App-Layouts stehen aus.
+- Kein Merge, kein Deployment, keine Migration, keine Produktionsdaten, keine EXP-Gutschrift, kein Garmin-Aufruf; keine Screenshots oder OCR-Rohdaten im Repository.
+
+## Phase 6.12 – OCR-Konsolidierung (Draft, Branch `claude/ocr-consolidation`)
+
+- Ein einziger OCR-Kandidat: baut auf dem aktuellen Codex-Stand `0949462` (PR #49) auf und übernimmt die Architektur aus `claude/ocr-independent-review` (PR #50). Die Codex-Branches und PR #49/#50 bleiben unverändert; Vercel-Deployments sind für alle drei OCR-Branches in `vercel.json` deaktiviert.
+- Von den 10 späteren Codex-Commits übernommen: die Regeln zur Kalorienbasis (keine Basis, wenn beide Kalorienlabels sichtbar sind; kein „unspecified“, wenn irgendein explizites Label sichtbar ist; Labels über Zeilenumbrüche). Sie gelten jetzt im Textparser und in der Layout-Fusion. Die Begrenzung zu breiter Labelboxen ist durch die geometrische Engine abgedeckt; ihr Test wurde portiert.
+- Kopfzeile: Datum, Start-/Endzeit, Aktivitätstyp, Trainingskategorie und Quell-App werden über beide OCR-Durchläufe konservativ zusammengeführt. Übereinstimmende Werte werden übernommen. Widersprüche werden als unsicher markiert und mit einer Warnung angezeigt. Ein explizites Jahr gewinnt nur bei gleichem Tag und Monat.
+- Neue Pflichtbestätigung im Import: Sind EXP-relevante Felder unsicher (Typ, Datum, Zeit, Dauer, Distanz, Schritte, Kalorien), lässt sich erst speichern, nachdem bestätigt wurde, dass sie mit dem Screenshot verglichen wurden. Manuelle Eingabe ist davon ausgenommen. Die serverseitige EXP-Logik ist unverändert.
+- Höhenmeter ohne lesbare Einheit werden nicht mehr als Meter angenommen, sondern leer gelassen und markiert. ft wird in m umgerechnet; teilweise lesbare Einheiten bleiben markiert.
+- Mobil:
+  - Die OCR-Durchläufe laufen strikt nacheinander. Es existiert jeweils nur ein Canvas; Bild, Canvas und Worker (mit WASM) werden auch bei Fehler oder Abbruch freigegeben.
+  - Bilder über 40 MP werden vor jeder Canvas-Allokation abgelehnt.
+  - Es gibt einen Knopf „Erkennung abbrechen“.
+- CDN/offline:
+  - Zeitlimits für Bibliothek, Engine und Durchlauf.
+  - Ein fehlgeschlagener Bibliotheksimport wird nicht gemerkt; der nächste Versuch nutzt eine frische URL.
+  - Klare Fehlermeldungen mit dem Hinweis auf manuelle Eingabe.
+  - Der PWA-Service-Worker cacht die versionierten jsDelivr-Dateien (CacheFirst, max. 12 Einträge).
+  - Self-Hosting wurde bewertet und vorerst nicht umgesetzt (ca. 15 MB zusätzliche Assets pro Deployment).
+- Tests:
+  - Neu sind `tests/screenshotOcrConsolidation.test.mjs` (Kopfzeilenkonflikte, Einheiten, Kalorienbasis) und `tests/screenshotOcrRuntime.test.mjs` (CDN-Ausfall, Timeout, Retry, Abbruch, Speicherfreigabe).
+  - Echte Browser-OCR auf den 5 privaten Originalen: 76/76, 0 unerwartete Felder, 0 technische Fehler.
+- Simuliert, keine Geräteabnahme: Speicherverhalten und Offline-Cache auf echten iOS-/Android-Geräten stehen aus.
+- Korrekturen nach Codex-Review (P1/P2): Die Pflichtbestätigung ist an einen Fingerabdruck der geprüften Werte und an den OCR-Lauf gebunden (`src/importReview.ts`). Jede Änderung an Typ, Datum, Zeit, Dauer, Distanz, Kalorien, Schritten oder Schrittquelle hebt sie auf; neues Bild oder neuer OCR-Lauf ebenso. Der Browser-Test `tests/importReviewUi.test.mjs` bedient die echte Importmaske (übersprungen ohne Playwright). `setParameters` hat ein Zeitlimit, `terminate` blockiert die Oberfläche nicht. Übergrosse Bilder werden schon anhand des Dateikopfs (PNG/JPEG/WebP) abgelehnt, bevor sie dekodiert werden.
+- Korrektur nach Smartphone-Abnahme: Bei langen deutschen Apple-Fitness-Titeln verdeckt der Zurück-Button den ersten Buchstaben („Laufen outdoor“ wird als „…aufen outdoor“ gelesen). Ein fehlender oder falsch gelesener erster Buchstabe wird jetzt nur direkt vor „outdoor/indoor/im Freien/drinnen“ akzeptiert (Laufen, Gehen, Radfahren). Der so erkannte Typ gilt nur als sicher, wenn Pace und Kadenz dazu passen; sonst bleibt die Pflichtbestätigung aktiv. Distanz oder Pace allein ergeben nie „Laufen“. Tests: `tests/screenshotOcrActivityType.test.mjs`.
+- Kein Merge, kein Deployment, keine Migration, keine Produktionsdaten, keine EXP-Gutschrift; keine Screenshots oder OCR-Rohdaten im Repository.

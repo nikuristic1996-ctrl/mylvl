@@ -1,7 +1,11 @@
 {
   "git": {
     "deploymentEnabled": {
-      "codex/phase-6-7-camera-idempotency": false
+      "**": false,
+      "codex/phase-6-12-1-screenshot-ocr": false,
+      "claude/ocr-independent-review": false,
+      "claude/ocr-consolidation": false,
+      "main": true
     }
   },
   "rewrites": [
