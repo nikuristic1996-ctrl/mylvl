@@ -392,7 +392,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   const typeMatch = lower.match(/\b(?:trail\s+running|running|run|laufbandtraining|laufbandlauf|lauf(?:en)?|jogging|treadmill(?:\s+running|\s+workout)?|walking|walk|gehen|spaziergang|hiking|wandern|cycling|bike|radfahren|fahrrad|swimming|swim|schwimmen|strength|krafttraining|weight\s+training|yoga|pilates|bodyweight|calisthenics|körpergewicht)\b/i)
     || lower.match(/\b[\p{L}]+lauf\b/iu);
   const typeText = typeMatch?.[0] || "";
-  const type = /running|trail|^run$|lauf|jogging|treadmill/.test(typeText) ? "Running"
+  let type: ScreenshotDraft["type"] = /running|trail|^run$|lauf|jogging|treadmill/.test(typeText) ? "Running"
     : /walking|^walk$|gehen|spaziergang|hiking|wandern/.test(typeText) ? "Walking"
       : /cycling|bike|radfahren|fahrrad/.test(typeText) ? "Cycling"
         : /swimming|^swim$|schwimmen/.test(typeText) ? "Swimming"
@@ -401,6 +401,18 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
               : /bodyweight|calisthenics|körpergewicht/.test(typeText) ? "Bodyweight" : "Other";
   fieldConfidence.type = type === "Other" ? null : 90;
   fieldSources.type = typeMatch?.[0] || "";
+  // Apple Fitness lays its back button over the first letter of long German
+  // titles ("Laufen outdoor" is read as "<)aufen outdoor"). A missing or
+  // misread first letter is accepted only right before the indoor/outdoor
+  // qualifier of the title; pace and cadence decide below whether the
+  // recovered type still needs the user's confirmation.
+  const truncatedTitle = type === "Other"
+    ? lower.match(/(?:^|[^\p{L}])(\p{L}?(aufen|ehen|adfahren))\s+(?:outdoor|indoor|im\s+freien|drinnen)\b/u) : null;
+  if (truncatedTitle) {
+    type = truncatedTitle[2] === "aufen" ? "Running" : truncatedTitle[2] === "ehen" ? "Walking" : "Cycling";
+    fieldConfidence.type = 60;
+    fieldSources.type = "partly hidden title: " + truncatedTitle[0].trim();
+  }
   const appDetection = detectScreenshotApp(clean);
   const sourceApp = appDetection.sourceApp;
   fieldConfidence.sourceApp = sourceApp === "Unknown" ? null : appDetection.confidence;
@@ -750,8 +762,22 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
     .sort((a, b) => a.rank - b.rank)[0];
   const movingDurationMinutes = movingCandidate?.value || "";
 
+  if (truncatedTitle) {
+    // Only metrics typical of the recovered type confirm it; anything else
+    // (no pace, contradicting pace or cadence, cycling) keeps it under review.
+    const paceMatch = pace.match(/^(\d{1,2}):([0-5]\d)(?:\s+min\/(km|mi))?$/i);
+    const paceSeconds = paceMatch ? (Number(paceMatch[1]) * 60 + Number(paceMatch[2])) / (paceMatch[3]?.toLowerCase() === "mi" ? 1.609344 : 1) : undefined;
+    const stepsPerMinute = cadence && cadenceUnit === "steps/min" ? Number(cadence) : undefined;
+    const backed = type === "Running"
+      ? paceSeconds !== undefined && paceSeconds >= 150 && paceSeconds <= 540 && (stepsPerMinute === undefined || stepsPerMinute >= 140)
+      : type === "Walking"
+        ? paceSeconds !== undefined && paceSeconds >= 540 && paceSeconds <= 1500 && (stepsPerMinute === undefined || stepsPerMinute < 140)
+        : false;
+    fieldConfidence.type = backed ? 75 : 45;
+    if (!backed) warnings.push("Activity type was read from a partly hidden title; check it before saving.");
+  }
   const uncertain = [
-    ...(type === "Other" ? ["type"] : []), ...(!date || datePick.ambiguous || currentYearApplied ? ["date"] : []),
+    ...(type === "Other" || (truncatedTitle && (fieldConfidence.type ?? 0) < 70) ? ["type"] : []), ...(!date || datePick.ambiguous || currentYearApplied ? ["date"] : []),
     ...(!time || timePick.ambiguous ? ["time"] : []), ...(!duration || durationPick.ambiguous || (durationPick.confidence !== null && durationPick.confidence < 60) ? ["duration"] : []),
     ...(!distance || distancePick.ambiguous || (distancePick.confidence !== null && distancePick.confidence < 60) ? ["distance"] : []), ...(paceRepair.repaired || pacePick.ambiguous || (pacePick.confidence !== null && pacePick.confidence < 60) ? ["pace"] : []),
     ...(hrPick.ambiguous || (hrPick.confidence !== null && hrPick.confidence < 60) ? ["heartRate"] : []),
