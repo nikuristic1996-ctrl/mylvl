@@ -2866,6 +2866,18 @@ export function tFormat<K extends TranslationKey>(key: K, values: Record<string,
 export function formatLocaleNumber(value: number, options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(activeLocale === "de-CH" ? "de-CH" : "en-GB", options).format(value);
 }
+/** Displayed measurements: at most two decimals, no trailing zeros (160.3125 → 160.31, 456.00 → 456). Display only. */
+export function formatMeasure(value: number | null | undefined, fallback = "—"): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return fallback;
+  return formatLocaleNumber(value, { maximumFractionDigits: 2 });
+}
+/** Activity duration stored in minutes, shown as HH:MM:SS (43.633333 → 00:43:38). Display only. */
+export function formatDurationClock(minutes: number | null | undefined, fallback = "—"): string {
+  if (minutes === null || minutes === undefined || !Number.isFinite(minutes) || minutes <= 0) return fallback;
+  const total = Math.round(minutes * 60);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+}
 
 export function formatLocaleDate(value: string | number | Date, options: Intl.DateTimeFormatOptions = {}): string {
   return new Intl.DateTimeFormat(activeLocale === "de-CH" ? "de-CH" : "en-GB", {

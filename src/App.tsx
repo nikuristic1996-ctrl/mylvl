@@ -47,7 +47,7 @@ import {
 } from "./domain";
 import { calculateActivityXp, type ActivityType as EngineActivityType } from "./gameEngine";
 import { supabase } from "./supabase";
-import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
+import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure, formatDurationClock, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
 import { estimateRunningSteps } from "./stepEstimation";
@@ -819,8 +819,8 @@ function Dashboard({
             <StatCard
               icon={<Footprints size={16} />}
               label={t("Active minutes")}
-              value={todayItems.reduce((s, a) => s + a.duration, 0)}
-              suffix={t("min")}
+              value={formatDurationClock(todayItems.reduce((s, a) => s + a.duration, 0), "00:00:00")}
+              suffix=""
               note={t("{count} activities logged").replace("{count}", String(todayItems.length))}
               accent="purple"
             />
@@ -954,11 +954,11 @@ function ActivityList({ activities }: { activities: Activity[] }) {
                 <span>{t("Elapsed")} <b>{formatActivitySeconds(item.providerDetails.elapsedDurationSeconds)}</b></span>
                 <span>{t("Moving")} <b>{formatActivitySeconds(item.providerDetails.movingDurationSeconds)}</b></span>
                 <span>{t("Average pace")} <b>{formatActivityPace(item.providerDetails.paceSecondsPerKm)}</b></span>
-                <span>{t("Average HR")} <b>{item.providerDetails.averageHeartRateBpm ?? "—"} bpm</b></span>
-                <span>{t("Maximum HR")} <b>{item.providerDetails.maximumHeartRateBpm ?? "—"} bpm</b></span>
-                <span>{t("Calories")} <b>{item.providerDetails.caloriesKcal ?? "—"} kcal</b></span>
-                <span>{t("Elevation")} <b>{item.providerDetails.elevationGainMeters ?? "—"} m</b></span>
-                <span>{t("Cadence")} <b>{item.providerDetails.averageCadenceStepsPerMinute ?? "—"} steps/min</b></span>
+                <span>{t("Average HR")} <b>{formatMeasure(item.providerDetails.averageHeartRateBpm)} bpm</b></span>
+                <span>{t("Maximum HR")} <b>{formatMeasure(item.providerDetails.maximumHeartRateBpm)} bpm</b></span>
+                <span>{t("Calories")} <b>{formatMeasure(item.providerDetails.caloriesKcal)} kcal</b></span>
+                <span>{t("Elevation")} <b>{formatMeasure(item.providerDetails.elevationGainMeters)} m</b></span>
+                <span>{t("Cadence")} <b>{formatMeasure(item.providerDetails.averageCadenceStepsPerMinute)} steps/min</b></span>
                 <span>{t("Data")} <b>{tSafe(item.providerDetails.dataQuality)}</b></span>
                 <span>{t("EXP")} <b>{tSafe(item.providerDetails.awardStatus)}</b></span>
                 {item.providerDetails.awardReason && <span>{tSafe(item.providerDetails.awardReason)}</span>}{item.providerDetails.possibleDuplicateCount > 0 && <span>{t("Possible duplicate match · held for review")}</span>}
@@ -967,12 +967,12 @@ function ActivityList({ activities }: { activities: Activity[] }) {
           </div>
           <div className="activity-metric">
             <b>
-              {item.duration > 0 ? <>{formatLocaleNumber(item.duration)} <small>{t("min")}</small></> : "—"}
+              {formatDurationClock(item.duration)}
             </b>
             <span>
               {item.distance
-                ? `${formatLocaleNumber(item.distance)} km`
-                : `${item.calories == null ? "—" : formatLocaleNumber(item.calories)} kcal`}
+                ? `${formatMeasure(item.distance)} km`
+                : `${formatMeasure(item.calories)} kcal`}
             </span>
           </div>
           <div className="activity-xp">
@@ -1358,8 +1358,8 @@ function ProgressPage({
                 <h3>{t("Recent activities")}</h3>
                 {activities.slice(0, 5).map((activity) => (
                   <div className="activity-exp-row" key={activity.id}>
-                    <span><b>{tSafe(activity.type)}</b><small>{formatLocaleDate(activity.date)}{activity.distance !== undefined ? ` · ${formatLocaleNumber(activity.distance)} km` : ""}</small></span>
-                    <b>{formatLocaleNumber(activity.duration)} min</b>
+                    <span><b>{tSafe(activity.type)}</b><small>{formatLocaleDate(activity.date)}{activity.distance !== undefined ? ` · ${formatMeasure(activity.distance)} km` : ""}</small></span>
+                    <b>{formatDurationClock(activity.duration)}</b>
                   </div>
                 ))}
               </section>
@@ -1965,7 +1965,7 @@ export function ImportPage({
                   <ul className="ocr-confidence-list">
                     {([
                       [t("Date"), draft?.date || t("Missing; manual review required")],
-                      [t("Distance"), draft?.distance ? `${formatLocaleNumber(Number(draft.distance))} km` : t("Missing; manual review required")],
+                      [t("Distance"), draft?.distance ? `${formatMeasure(Number(draft.distance), draft.distance)} km` : t("Missing; manual review required")],
                       [effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : t("Steps"), displayedSteps || t("Unavailable")],
                     ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
                   </ul>
@@ -1997,7 +1997,7 @@ export function ImportPage({
                 </div>
                 {draft.uncertain.length > 0 && <p className="ocr-warning">{tFormat("Review warnings: {warnings}", { warnings: draft.uncertain.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}</p>}
                 {ocrConfidence !== null && <p className="ocr-confidence">{tFormat("Local OCR confidence: {percent}% · Screenshot stays on this device.", { percent: Math.round(ocrConfidence) })}</p>}
-                {possibleDuplicate && <p className="ocr-warning">{tFormat("Similar saved activity: {type}, {distance} km, {date}. Duplicate import is blocked.", { type: tSafe(possibleDuplicate.type), distance: possibleDuplicate.distance === undefined ? "?" : formatLocaleNumber(possibleDuplicate.distance), date: formatLocaleDate(possibleDuplicate.date) })}</p>}
+                {possibleDuplicate && <p className="ocr-warning">{tFormat("Similar saved activity: {type}, {distance} km, {date}. Duplicate import is blocked.", { type: tSafe(possibleDuplicate.type), distance: possibleDuplicate.distance === undefined ? "?" : formatMeasure(possibleDuplicate.distance), date: formatLocaleDate(possibleDuplicate.date) })}</p>}
                 <div className="form-grid">
                   <label className="field-label">
                     {t("Activity")}
