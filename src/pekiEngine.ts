@@ -12,7 +12,7 @@ export type PekiProfile = {
   eventName: string; eventDate: string; distanceKm: RaceDistance; goalTimeMinutes?: number;
   currentWeeklyKm: number; recentLongestKm: number; experience: LegacyExperienceLevel;
   trainingDays: number[]; footballDays: number[];
-  recentConsistencyWeeks?: number; performanceDistanceKm?: number; performanceTimeMinutes?: number;
+  recentConsistencyWeeks?: number; performanceDistanceKm?: number; performanceTimeMinutes?: number; performanceDate?: string;
   longRunDay?: number; otherSportDays?: number[]; recoveryBaseline?: RecoveryStatus; limitationNote?: string;
 };
 export type PlannedWorkout = {

@@ -3305,3 +3305,28 @@ a {
   .peki-analysis-grid dl > div { grid-template-columns:1fr; gap:3px; }
   .peki-analysis-grid dd { text-align:left; }
 }
+
+/* PEKI pace guidance: compact and readable at narrow phone widths. */
+.peki-pace-panel { margin:16px 0; padding:14px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.015); }
+.peki-pace-panel > p { color:var(--soft); line-height:1.5; }
+.peki-analysis-paces { display:grid; gap:8px; margin:12px 0; }
+.peki-analysis-paces > div { display:grid; grid-template-columns:minmax(100px,.7fr) minmax(0,2fr); gap:12px; border-top:1px solid var(--line); padding-top:9px; }
+.peki-analysis-paces dt { font-weight:700; }
+.peki-analysis-paces dd { display:grid; gap:4px; margin:0; min-width:0; }
+.peki-analysis-paces dd > span, .peki-analysis-paces dd > small { color:var(--muted); line-height:1.45; }
+.peki-pace-panel details > summary { cursor:pointer; font-weight:700; }
+.peki-pace-panel details > p, .peki-pace-panel details > ul { color:var(--soft); line-height:1.5; }
+.peki-pace-panel a { color:var(--blue); overflow-wrap:anywhere; }
+@media (max-width:700px) {
+  .peki-pace-panel { padding:12px; }
+  .peki-analysis-paces > div { grid-template-columns:1fr; gap:4px; }
+}
+
+
+/* Keep the PEKI analysis and pace card within narrow mobile viewports. */
+.peki-page, .peki-page > *, .peki-page .peki-analysis-grid > *, .peki-page .peki-builder-head > * { min-width:0; }
+.peki-page :where(p, dd, dt, li, small, strong, span, a, h2, h3) { overflow-wrap:anywhere; }
+@media (max-width:700px) {
+  .peki-page .peki-builder-head { flex-wrap:wrap; min-width:0; }
+  .peki-page .peki-step-chip { max-width:100%; white-space:normal; }
+}

@@ -148,7 +148,7 @@ export function PekiPage({ session, activities }: Props) {
       {saved && !editing && <div className="peki-header-meta"><span>{km(saved.plan.profile.distanceKm)}</span><strong>{dateText(saved.plan.profile.eventDate, locale)}</strong></div>}
     </header>
     <PekiKnowledgePanel />
-    <PekiTrainingAnalysis activities={activities} plan={saved?.plan} />
+    <PekiTrainingAnalysis activities={activities} plan={saved?.plan} profile={form} />
     {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
     {notice && <div className="peki-ok" role="status">{tSafe(notice)}</div>}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
@@ -170,7 +170,8 @@ export function PekiPage({ session, activities }: Props) {
           <label>{c.consistency}<input type="number" min="0" max="52" step="1" value={form.recentConsistencyWeeks ?? ""} onChange={(event) => setForm({ ...form, recentConsistencyWeeks: event.target.value ? Number(event.target.value) : undefined })} /></label>
           <label>{c.performanceDistance}<input type="number" min="1" max="100" step="0.1" value={form.performanceDistanceKm ?? ""} onChange={(event) => setForm({ ...form, performanceDistanceKm: event.target.value ? Number(event.target.value) : undefined })} /></label>
           <label>{c.performanceTime}<input type="number" min="3" max="1000" step="0.1" value={form.performanceTimeMinutes ?? ""} onChange={(event) => setForm({ ...form, performanceTimeMinutes: event.target.value ? Number(event.target.value) : undefined })} /></label>
-        </div><p className="peki-field-hint">{t("Enter both benchmark distance and time, or leave both blank.")}</p></div>}
+          <label>{t("Performance result date")}<input type="date" value={form.performanceDate ?? ""} onChange={(event) => setForm({ ...form, performanceDate: event.target.value || undefined })} /></label>
+        </div><p className="peki-field-hint">{t("Enter both benchmark distance and time, or leave both blank.")} {t("A date is required before this result can produce estimated training paces.")}</p></div>}
         {step === 2 && <div className="peki-step-content"><h3>{c.schedule}</h3><p>{c.scheduleIntro}</p>
           <fieldset><legend>{c.runDays}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.trainingDays.includes(day)} onChange={(event) => toggle("trainingDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
           <label className="peki-select-field">{c.longDay}<select value={form.longRunDay ?? ""} onChange={(event) => setForm({ ...form, longRunDay: event.target.value ? Number(event.target.value) : undefined })}><option value="">{t("Choose automatically")}</option>{days.map((day) => <option key={day} value={day}>{dayLabel(day, locale)}</option>)}</select></label>
