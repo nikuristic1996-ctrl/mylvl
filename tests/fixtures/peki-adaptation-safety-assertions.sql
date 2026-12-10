@@ -41,7 +41,7 @@ BEGIN
     'dataBasisKeys',jsonb_build_array('synthetic'),'heuristicKeys',jsonb_build_array('synthetic'),
     'evidenceClaimIds','[]'::jsonb,'basePlanFingerprint','synthetic',
     'activityBasis',coalesce(p_basis, jsonb_build_object('since',(now() - interval '58 days')::text,
-      'fingerprint',public.peki_activity_basis_fingerprint(p_uid, now() - interval '58 days'))));
+      'fingerprint',(public.peki_read_activity_basis(p_uid, now() - interval '58 days')->>'fingerprint'))));
 END $$;
 CREATE FUNCTION pg_temp.apply(p_uid uuid, r record) RETURNS jsonb LANGUAGE plpgsql AS $$
 BEGIN
@@ -57,45 +57,109 @@ CREATE FUNCTION pg_temp.events(p_uid uuid) RETURNS bigint LANGUAGE sql AS $$
   SELECT count(*) FROM public.peki_adaptation_events WHERE user_id = p_uid
 $$;
 
--- 0. Function security: SECURITY DEFINER, fixed search_path, service_role only.
+-- 0. Function security: trusted owner, SECURITY settings, fixed search_path and grants.
 DO $$
-DECLARE v_fn regprocedure := 'public.peki_activity_basis_fingerprint(uuid,timestamp with time zone)'::regprocedure;
+DECLARE
+  v_read regprocedure := 'public.peki_read_activity_basis(uuid,timestamp with time zone)'::regprocedure;
+  v_apply regprocedure := 'public.peki_apply_adaptation(uuid,jsonb,timestamp with time zone,text,jsonb,jsonb)'::regprocedure;
+  v_owner name := (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'public.peki_coach_state'::regclass);
 BEGIN
-  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_fn)
-     OR NOT (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid = v_fn) THEN
-    RAISE EXCEPTION 'fingerprint function must be SECURITY DEFINER with an empty search_path';
+  -- Both functions belong to the role that owns the PEKI and activity tables (postgres),
+  -- never to an API role.
+  IF (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = v_read) IS DISTINCT FROM 'postgres'
+     OR (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = v_apply) IS DISTINCT FROM 'postgres'
+     OR v_owner IS DISTINCT FROM 'postgres'
+     OR (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'public.activities'::regclass) IS DISTINCT FROM 'postgres'
+     OR (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'public.garmin_activity_imports'::regclass) IS DISTINCT FROM 'postgres' THEN
+    RAISE EXCEPTION 'functions and tables must be owned by postgres';
   END IF;
-  IF has_function_privilege('anon', v_fn, 'EXECUTE') OR has_function_privilege('authenticated', v_fn, 'EXECUTE')
-     OR has_function_privilege('public', v_fn, 'EXECUTE') OR NOT has_function_privilege('service_role', v_fn, 'EXECUTE') THEN
-    RAISE EXCEPTION 'fingerprint function EXECUTE must be service_role only';
+  -- The apply step stays SECURITY DEFINER; the read is SECURITY INVOKER (RLS decides),
+  -- both with an empty search_path; the read also pins its time zone for a stable hash.
+  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_apply)
+     OR NOT (SELECT proconfig @> ARRAY['search_path=""'] FROM pg_proc WHERE oid = v_apply) THEN
+    RAISE EXCEPTION 'apply must stay SECURITY DEFINER with an empty search_path';
   END IF;
-  IF has_function_privilege('anon', 'public.peki_apply_adaptation(uuid,jsonb,timestamp with time zone,text,jsonb,jsonb)', 'EXECUTE')
-     OR has_function_privilege('authenticated', 'public.peki_apply_adaptation(uuid,jsonb,timestamp with time zone,text,jsonb,jsonb)', 'EXECUTE')
-     OR NOT has_function_privilege('service_role', 'public.peki_apply_adaptation(uuid,jsonb,timestamp with time zone,text,jsonb,jsonb)', 'EXECUTE') THEN
+  IF (SELECT prosecdef FROM pg_proc WHERE oid = v_read)
+     OR NOT (SELECT proconfig @> ARRAY['search_path=""','TimeZone=UTC'] FROM pg_proc WHERE oid = v_read)
+     OR (SELECT provolatile FROM pg_proc WHERE oid = v_read) <> 's' THEN
+    RAISE EXCEPTION 'read must be STABLE SECURITY INVOKER with empty search_path and UTC: %', (SELECT proconfig FROM pg_proc WHERE oid = v_read);
+  END IF;
+  IF has_function_privilege('anon', v_read, 'EXECUTE') OR has_function_privilege('public', v_read, 'EXECUTE')
+     OR has_function_privilege('service_role', v_read, 'EXECUTE') OR NOT has_function_privilege('authenticated', v_read, 'EXECUTE') THEN
+    RAISE EXCEPTION 'read EXECUTE must be authenticated only';
+  END IF;
+  IF has_function_privilege('anon', v_apply, 'EXECUTE') OR has_function_privilege('authenticated', v_apply, 'EXECUTE')
+     OR NOT has_function_privilege('service_role', v_apply, 'EXECUTE') THEN
     RAISE EXCEPTION 'apply grants changed';
   END IF;
   IF (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-       WHERE n.nspname = 'public' AND p.proname = 'peki_apply_adaptation') <> 1 THEN
-    RAISE EXCEPTION 'exactly one peki_apply_adaptation overload must exist (no bypass path)';
+       WHERE n.nspname = 'public' AND p.proname IN ('peki_apply_adaptation','peki_read_activity_basis')) <> 2
+     OR EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'peki_activity_basis_fingerprint') THEN
+    RAISE EXCEPTION 'exactly one overload each; no separate fingerprint function (no bypass path)';
   END IF;
-  -- Even with EXECUTE (superuser here), a caller without the server role claim is refused.
-  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
-  BEGIN
-    PERFORM public.peki_activity_basis_fingerprint(gen_random_uuid(), now() - interval '1 day');
-    RAISE EXCEPTION 'fingerprint without server role was not refused' USING errcode = 'P0001';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
+  -- The production-like grants of the read-path fixture are unchanged: the service role
+  -- still cannot read activities, the API roles cannot write them.
+  IF has_table_privilege('service_role', 'public.activities', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.activities', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.garmin_activity_imports', 'UPDATE') THEN
+    RAISE EXCEPTION 'table grants changed';
+  END IF;
 END $$;
-SELECT set_config('request.jwt.claim.sub', 'aabbccdd-0000-4000-8000-0000000000d1', false);
+
+-- 0b. User isolation of the read: own rows only, foreign ids refused, anon and service role denied.
+INSERT INTO auth.users(id) VALUES ('aabbccdd-0000-4000-8000-0000000000d4'), ('aabbccdd-0000-4000-8000-0000000000d5');
+INSERT INTO public.activities(id,user_id,activity_type,validation_status,activity_date,duration_minutes,distance_km)
+VALUES ('d4d4d4d4-0000-4000-8000-000000000001','aabbccdd-0000-4000-8000-0000000000d4','running','verified',now()-interval '2 days',40,7),
+       ('d5d5d5d5-0000-4000-8000-000000000001','aabbccdd-0000-4000-8000-0000000000d5','running','verified',now()-interval '2 days',40,7);
+INSERT INTO public.garmin_activity_imports(user_id,provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,data_quality)
+VALUES ('aabbccdd-0000-4000-8000-0000000000d4','iso-g1','running',now()-interval '3 days',2400,6000,'complete'),
+       ('aabbccdd-0000-4000-8000-0000000000d5','iso-g2','running',now()-interval '3 days',2400,6000,'complete');
+CREATE TEMP TABLE read_as_user(result jsonb);
+GRANT ALL ON read_as_user TO authenticated;
+SELECT set_config('request.jwt.claim.sub', 'aabbccdd-0000-4000-8000-0000000000d4', false);
 SET ROLE authenticated;
+INSERT INTO read_as_user SELECT public.peki_read_activity_basis('aabbccdd-0000-4000-8000-0000000000d4', now() - interval '58 days');
 DO $$
 BEGIN
-  PERFORM public.peki_activity_basis_fingerprint('aabbccdd-0000-4000-8000-0000000000d1', now() - interval '1 day');
-  RAISE EXCEPTION 'authenticated could call the fingerprint function' USING errcode = 'P0001';
+  PERFORM public.peki_read_activity_basis('aabbccdd-0000-4000-8000-0000000000d5', now() - interval '58 days');
+  RAISE EXCEPTION 'a foreign user id was accepted' USING errcode = 'P0001';
 EXCEPTION WHEN insufficient_privilege THEN NULL;
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', false);
+DO $$
+DECLARE r jsonb := (SELECT result FROM read_as_user);
+BEGIN
+  IF jsonb_array_length(r->'activities') <> 1 OR r #>> '{activities,0,id}' <> 'd4d4d4d4-0000-4000-8000-000000000001'
+     OR jsonb_array_length(r->'imports') <> 1 OR r #>> '{imports,0,provider_activity_id}' <> 'iso-g1' THEN
+    RAISE EXCEPTION 'read did not return exactly the caller''s own rows: %', r;
+  END IF;
+  -- The fingerprint describes exactly the rows delivered with it (same statement).
+  IF r->>'fingerprint' IS DISTINCT FROM 'v2:' || encode(sha256(convert_to((r->'activities')::text || '#' || (r->'imports')::text, 'UTF8')), 'hex') THEN
+    RAISE EXCEPTION 'fingerprint is not the hash of the delivered rows';
+  END IF;
+  -- RLS run as the user and the owner run inside apply see the same rows: same fingerprint.
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  IF r->>'fingerprint' IS DISTINCT FROM public.peki_read_activity_basis('aabbccdd-0000-4000-8000-0000000000d4', (r->>'since')::timestamptz)->>'fingerprint' THEN
+    RAISE EXCEPTION 'user read and server recomputation differ';
+  END IF;
+END $$;
+SET ROLE anon;
+DO $$
+BEGIN
+  PERFORM public.peki_read_activity_basis('aabbccdd-0000-4000-8000-0000000000d4', now() - interval '1 day');
+  RAISE EXCEPTION 'anon could read the activity basis' USING errcode = 'P0001';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END $$;
+RESET ROLE;
+SET ROLE service_role;
+DO $$
+BEGIN
+  PERFORM public.peki_read_activity_basis('aabbccdd-0000-4000-8000-0000000000d4', now() - interval '1 day');
+  RAISE EXCEPTION 'service_role could read activities through the basis function' USING errcode = 'P0001';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END $$;
+RESET ROLE;
 
 -- 1. Revert protection.
 DO $$
@@ -167,8 +231,8 @@ BEGIN
   PERFORM set_config('request.jwt.claim.role','service_role',true);
 
   -- deterministic, versioned hash
-  v_fp := public.peki_activity_basis_fingerprint(v_uid, now() - interval '58 days');
-  IF v_fp NOT LIKE 'v1:%' OR length(v_fp) <> 67 OR v_fp IS DISTINCT FROM public.peki_activity_basis_fingerprint(v_uid, now() - interval '58 days') THEN
+  v_fp := public.peki_read_activity_basis(v_uid, now() - interval '58 days')->>'fingerprint';
+  IF v_fp NOT LIKE 'v2:%' OR length(v_fp) <> 67 OR v_fp IS DISTINCT FROM public.peki_read_activity_basis(v_uid, now() - interval '58 days')->>'fingerprint' THEN
     RAISE EXCEPTION 'fingerprint is not a stable v1 hash: %', v_fp;
   END IF;
 
@@ -239,6 +303,105 @@ BEGIN
   VALUES ('d3d3d3d3-0000-4000-8000-000000000002', v_other, 'running', 'verified', now() - interval '1 hour', 30, 5);
   PERFORM pg_temp.expect('irrelevant changes', pg_temp.apply(v_uid, r), 'applied');
   IF pg_temp.events(v_uid) <> 1 THEN RAISE EXCEPTION 'expected one audit row after the irrelevant changes'; END IF;
+END $$;
+
+-- 4. ABA (Codex P1): A → B → analysis of B → back to A → apply. The analysis receives B
+--    together with B's fingerprint from one read; the database holds A again → stale.
+--    B → C → B: the analysed data equals the current data again → applied (decision on current data).
+DO $$
+DECLARE
+  v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000d6';
+  v_read jsonb;
+  r record;
+BEGIN
+  INSERT INTO auth.users(id) VALUES (v_uid);
+  INSERT INTO public.peki_coach_state(user_id,state)
+  VALUES (v_uid, pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3), pg_temp.workout('b', 5))));
+  INSERT INTO public.activities(id,user_id,activity_type,validation_status,activity_date,duration_minutes,distance_km)
+  VALUES ('d6d6d6d6-0000-4000-8000-000000000001', v_uid, 'running', 'verified', now() - interval '2 days', 40, 7);   -- state A
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+
+  UPDATE public.activities SET distance_km = 14 WHERE id = 'd6d6d6d6-0000-4000-8000-000000000001';                 -- A → B
+  v_read := public.peki_read_activity_basis(v_uid, now() - interval '58 days');                                     -- analysis reads B
+  IF (v_read #>> '{activities,0,distance_km}')::numeric <> 14 THEN RAISE EXCEPTION 'analysis did not see B'; END IF;
+  UPDATE public.activities SET distance_km = 7 WHERE id = 'd6d6d6d6-0000-4000-8000-000000000001';                  -- B → A
+  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:aba:000000000000000001', 'reduce_effort',
+    jsonb_build_object('since', v_read->>'since', 'fingerprint', v_read->>'fingerprint'));
+  PERFORM pg_temp.expect('ABA A→B→A', pg_temp.apply(v_uid, r), 'stale');
+  IF pg_temp.events(v_uid) <> 0 THEN RAISE EXCEPTION 'ABA wrote an audit row'; END IF;
+  -- repeated: the same request again is still refused
+  PERFORM pg_temp.expect('ABA repeated', pg_temp.apply(v_uid, r), 'stale');
+
+  UPDATE public.activities SET distance_km = 14 WHERE id = 'd6d6d6d6-0000-4000-8000-000000000001';                 -- A → B
+  v_read := public.peki_read_activity_basis(v_uid, now() - interval '58 days');
+  UPDATE public.activities SET distance_km = 21 WHERE id = 'd6d6d6d6-0000-4000-8000-000000000001';                 -- B → C
+  UPDATE public.activities SET distance_km = 14 WHERE id = 'd6d6d6d6-0000-4000-8000-000000000001';                 -- C → B
+  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:aba:000000000000000002', 'reduce_effort',
+    jsonb_build_object('since', v_read->>'since', 'fingerprint', v_read->>'fingerprint'));
+  PERFORM pg_temp.expect('B→C→B (content equal to the analysed data)', pg_temp.apply(v_uid, r), 'applied');
+END $$;
+
+-- 5. The fingerprint does not depend on the caller's session time zone.
+DO $$
+DECLARE v_utc text; v_ny text; v_since timestamptz := now() - interval '58 days';
+BEGIN
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  PERFORM set_config('TimeZone','UTC',true);
+  v_utc := public.peki_read_activity_basis('aabbccdd-0000-4000-8000-0000000000d6', v_since)->>'fingerprint';
+  PERFORM set_config('TimeZone','America/New_York',true);
+  v_ny := public.peki_read_activity_basis('aabbccdd-0000-4000-8000-0000000000d6', v_since)->>'fingerprint';
+  IF v_utc IS DISTINCT FROM v_ny THEN RAISE EXCEPTION 'fingerprint depends on the session time zone'; END IF;
+END $$;
+
+-- 6. More rows than the limit: an explicit error for read and apply, never a silently cut history.
+DO $$
+DECLARE
+  v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000d7';
+  v_failed boolean;
+  r record;
+BEGIN
+  INSERT INTO auth.users(id) VALUES (v_uid);
+  INSERT INTO public.peki_coach_state(user_id,state) VALUES (v_uid, pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3))));
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:limit:00000000000000001');
+  INSERT INTO public.activities(id,user_id,activity_type,validation_status,activity_date,duration_minutes,distance_km)
+  SELECT gen_random_uuid(), v_uid, 'walking', 'verified', now() - (n || ' minutes')::interval, 10, 1 FROM generate_series(1, 1001) n;
+  v_failed := false;
+  BEGIN PERFORM public.peki_read_activity_basis(v_uid, now() - interval '58 days');
+  EXCEPTION WHEN SQLSTATE '54000' THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'read above the limit did not fail'; END IF;
+  v_failed := false;
+  BEGIN PERFORM pg_temp.apply(v_uid, r);
+  EXCEPTION WHEN SQLSTATE '54000' THEN v_failed := true; END;
+  IF NOT v_failed OR pg_temp.events(v_uid) <> 0 THEN RAISE EXCEPTION 'apply above the limit did not fail'; END IF;
+END $$;
+
+-- 7. Plan identity (Codex P2): planId wins over createdAt; plans without planId keep createdAt.
+DO $$
+DECLARE
+  v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000d8';
+  v_plan jsonb := pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3)), '2026-12-10T08:00:00Z');
+  v_result jsonb;
+  r record;
+BEGIN
+  INSERT INTO auth.users(id) VALUES (v_uid);
+  INSERT INTO public.peki_coach_state(user_id,state) VALUES (v_uid, jsonb_set(v_plan, '{plan,planId}', '"11111111-1111-4111-8111-111111111111"'));
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:plan:0000000000000001');
+  v_result := pg_temp.apply(v_uid, r);
+  PERFORM pg_temp.expect('apply with planId', v_result, 'applied');
+  IF (SELECT state #>> '{plan,planId}' FROM public.peki_coach_state WHERE user_id = v_uid) <> '11111111-1111-4111-8111-111111111111' THEN
+    RAISE EXCEPTION 'adaptation changed planId';
+  END IF;
+  PERFORM pg_temp.expect('undo', public.peki_revert_adaptation(v_uid, (v_result->>'eventId')::uuid), 'reverted');
+  -- same planId, other createdAt (e.g. an edited timestamp): still the same plan → blocked
+  UPDATE public.peki_coach_state SET state = jsonb_set(state, '{plan,createdAt}', '"2026-12-10T09:00:00Z"') WHERE user_id = v_uid;
+  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:plan:0000000000000002');
+  PERFORM pg_temp.expect('same planId, other createdAt', pg_temp.apply(v_uid, r), 'reverted_by_user');
+  -- a different plan with an identical createdAt and the same workout id is not confused with it
+  UPDATE public.peki_coach_state SET state = jsonb_set(v_plan, '{plan,planId}', '"22222222-2222-4222-8222-222222222222"') WHERE user_id = v_uid;
+  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:plan:0000000000000003');
+  PERFORM pg_temp.expect('other planId, identical createdAt', pg_temp.apply(v_uid, r), 'applied');
 END $$;
 
 -- 3. Existing rows from before the migration (written by earlier fixtures with the old

@@ -38,16 +38,17 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
-## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR offen, nicht gemergt)
+## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR #57 offen, nicht gemergt)
 
-- Migration `20261210120000_peki_adaptation_safety.sql` (noch nicht in Produktion): `peki_apply_adaptation` verweigert
-  die erneute Anwendung einer rückgängig gemachten Anpassung (gleiche Einheit, gleiche Aktion, gleicher Plan) mit
-  `reverted_by_user`, auch unter neuem Schlüssel.
-- Aktivitätsbasis: Die Edge Function holt vor dem zweiten Lesen einen Fingerabdruck
-  (`peki_activity_basis_fingerprint`, nur service_role, liefert nur einen Hash) und sendet ihn mit. Die Datenbank
-  berechnet ihn nach der Plan-Zeilensperre neu und antwortet bei Abweichung mit `stale`.
-- Tests: `tests/fixtures/peki-adaptation-safety-assertions.sql`, `tests/fixtures/peki-adaptation-safety-concurrency.mjs`,
-  angepasste Abnahme. Rollout-Reihenfolge: Migration → Edge Function; `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
+- Migration `20261210120000_peki_adaptation_safety.sql` (noch nicht in Produktion):
+  - `peki_apply_adaptation` verweigert eine rückgängig gemachte Anpassung (gleiche Einheit, Aktion, Plan) unter jedem
+    Schlüssel (`reverted_by_user`). Planidentität: neue, unveränderliche `plan.planId`; ältere Pläne behalten `createdAt`.
+  - `peki_read_activity_basis` (SECURITY INVOKER, nur `authenticated`, RLS): liefert Aktivitäten, Garmin-Importe und
+    den Fingerabdruck genau dieser Zeilen in einer Abfrage. Die Edge Function analysiert diese Zeilen; das Apply
+    berechnet den Fingerabdruck nach der Plansperre neu (`stale` bei Abweichung, auch bei A→B→A).
+  - Identische Datenbasis für Analyse und Prüfung; mehr als 1000 Zeilen je Tabelle ist ein Fehler, kein Abschneiden.
+- Codex-Review von PR #57 (P1 ABA, P2 Planidentität, P3 Owner, P4 Datenbasis) adressiert; Nachreview ausstehend.
+- Rollout-Reihenfolge: Migration → Edge Function; `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
 
 ## Phase 6.17 – Funktionale Finalisierung von PEKI
 

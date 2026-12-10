@@ -16,10 +16,13 @@ import { simulatePekiAdaptation } from "../../../src/pekiSimulation.ts";
  *   owner-only RLS policies and `authenticated` grants decide what is visible.
  *   The service role has no SELECT on `activities` or `peki_coach_state` in
  *   production and is not given any.
- * - The service role is used only for the narrowly scoped SECURITY DEFINER
- *   RPCs `peki_apply_adaptation` / `peki_revert_adaptation` and the hash-only
- *   `peki_activity_basis_fingerprint`, whose EXECUTE is granted to service_role
- *   alone. Their user id comes from `auth.getUser`.
+ * - Activities and Garmin imports are read with one call of the SECURITY INVOKER
+ *   RPC `peki_read_activity_basis` through that same JWT client (RLS applies). It
+ *   returns the rows and the fingerprint of exactly those rows from one snapshot;
+ *   the fingerprint travels with the adaptation and the database checks it again.
+ * - The service role is used only for the two narrowly scoped SECURITY DEFINER
+ *   RPCs `peki_apply_adaptation` / `peki_revert_adaptation`, whose EXECUTE is
+ *   granted to service_role alone. Their user id comes from `auth.getUser`.
  *   The service-role client is created only for `revert` and `evaluate`; `status`
  *   and the read-only `preview` simulation never create it.
  * - Activities and Garmin imports are mapped with the browser's own functions
@@ -65,17 +68,30 @@ export function activityReadCutoff(now: Date): string {
   return pekiAddDays(windowStart, -2) + "T00:00:00.000Z";
 }
 
+export type PekiActivityBasis = { activities: Activity[]; basis: { since: string; fingerprint: string } };
+
+/**
+ * Reads the training data the analysis uses and its fingerprint in ONE database call
+ * (one snapshot). Filter, order, columns and the row limit are defined only in the
+ * database function, so the analysed rows and the rows the apply step checks are the
+ * same set. More rows than the database limit is an error, never a silent cut.
+ */
+export async function loadActivityBasis(user: PekiDbClient, userId: string, now: Date): Promise<PekiActivityBasis> {
+  const since = activityReadCutoff(now);
+  const { data, error } = await user.rpc("peki_read_activity_basis", { p_user_id: userId, p_since: since });
+  const result = data as { fingerprint?: unknown; activities?: unknown; imports?: unknown } | null;
+  if (error || !result || typeof result.fingerprint !== "string" || !Array.isArray(result.activities) || !Array.isArray(result.imports)) {
+    throw new PekiReadError("activity_read_failed");
+  }
+  const activities = (result.activities as DatabaseActivityRow[]).map((row) => activityFromDatabaseRow(row));
+  return {
+    activities: buildActivityTimeline(activities, result.imports as GarminTimelineImport[]),
+    basis: { since, fingerprint: result.fingerprint },
+  };
+}
+
 export async function loadActivities(user: PekiDbClient, userId: string, now: Date): Promise<Activity[]> {
-  const cutoff = activityReadCutoff(now);
-  const [regular, imported] = await Promise.all([
-    user.from("activities").select(ACTIVITY_COLUMNS)
-      .eq("user_id", userId).gte("activity_date", cutoff).order("activity_date", { ascending: false }).limit(500),
-    user.from("garmin_activity_imports").select(GARMIN_IMPORT_COLUMNS)
-      .eq("user_id", userId).gte("started_at", cutoff).order("started_at", { ascending: false }).limit(500),
-  ]);
-  if (regular.error || imported.error) throw new PekiReadError("activity_read_failed");
-  const activities = ((regular.data ?? []) as DatabaseActivityRow[]).map((row) => activityFromDatabaseRow(row));
-  return buildActivityTimeline(activities, (imported.data ?? []) as GarminTimelineImport[]);
+  return (await loadActivityBasis(user, userId, now)).activities;
 }
 
 /** Returns null only when the caller genuinely has no saved plan; read errors throw. */
@@ -185,15 +201,9 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
         fresh.updatedAt !== current.updatedAt || JSON.stringify(fresh.state) !== JSON.stringify(current.state)) {
       return response({ status: "stale" }, 409);
     }
-    // The fingerprint is taken BEFORE the activities are read again: a change after
-    // this point makes the database's own recomputation under the plan lock differ,
-    // so apply answers `stale`. (Taken after the read, a change in between would go
-    // unnoticed.)
-    const admin = adminClient();
-    const basisSince = activityReadCutoff(clock);
-    const basis = await admin.rpc("peki_activity_basis_fingerprint", { p_user_id: userId, p_since: basisSince });
-    if (basis.error || typeof basis.data !== "string") return response({ error: "activity_basis_failed" }, 503);
-    const freshActivities = await loadActivities(user, userId, clock);
+    // The fingerprint belongs to exactly the rows analysed below (same database call);
+    // the apply step recomputes it under the plan lock and answers `stale` on any change.
+    const { activities: freshActivities, basis } = await loadActivityBasis(user, userId, clock);
     const freshAnalysis = analyzePekiTraining(freshActivities, fresh.state.plan, now);
     const freshPaces = recommendPekiPaces(fresh.state.plan.profile, freshActivities, fresh.state.plan, now);
     const freshPreview = previewPekiAdaptations(freshActivities, freshAnalysis, freshPaces, fresh.state.plan, now);
@@ -207,9 +217,9 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
       confidence: freshProposal.confidence, before: freshProposal.before, after: freshProposal.after,
       dataBasisKeys: freshProposal.dataBasisKeys.slice(0,12), heuristicKeys: freshProposal.heuristicKeys.slice(0,12),
       evidenceClaimIds: freshProposal.evidenceClaimIds.slice(0,12), basePlanFingerprint: freshProposal.basePlanFingerprint,
-      activityBasis: { since: basisSince, fingerprint: basis.data },
+      activityBasis: basis,
     };
-    const { data, error } = await admin.rpc("peki_apply_adaptation", {
+    const { data, error } = await adminClient().rpc("peki_apply_adaptation", {
       p_user_id: userId, p_expected_state: fresh.state, p_expected_updated_at: fresh.updatedAt,
       p_idempotency_key: freshProposal.idempotencyKey, p_next_state: nextState, p_event: event,
     });

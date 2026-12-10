@@ -1,72 +1,108 @@
 -- Phase 6.18: database safety of the automatic PEKI adaptation.
 --
--- 1. An adaptation the user undid (reverted_at set) is not applied again to the
---    same workout with the same action in the same plan (plan.createdAt), even
---    under a new idempotency key. Status: 'reverted_by_user'.
--- 2. The caller passes the fingerprint of the training data it analysed
---    (p_event.activityBasis). peki_apply_adaptation recomputes it after locking
---    the plan row and returns 'stale' (reason activity_basis_changed) on any
---    difference.
+-- 1. Undo protection. An adaptation the user undid (reverted_at set) is not applied
+--    again to the same workout with the same action in the same plan, under any
+--    idempotency key. Status: 'reverted_by_user'. Plan identity is the immutable
+--    plan.planId of new plans; plans saved before planId existed keep their
+--    createdAt as identity (prefixed, so it never equals a planId). No stored plan
+--    is changed or re-created.
 --
--- Consistency argument for 2: the fingerprint is computed by a statement that
--- runs after the plan row lock is held; under READ COMMITTED that statement sees
--- every activity/Garmin change committed before it. A change committed after it
--- does not read or write peki_coach_state, so the history is equivalent to the
--- adaptation happening first and the change right after it (no read/write cycle,
--- the same outcome SERIALIZABLE would accept); that change then triggers a new
--- evaluation. Writers that do touch the plan (completion, feedback, plan saves)
--- conflict on the plan row lock and the exact-version check. No new locks, so no
--- new waits or deadlocks: the function still waits only for the plan row.
+-- 2. Activity basis bound to the analysed data. The peki-adaptive Edge Function
+--    reads activities and Garmin imports only through peki_read_activity_basis.
+--    That function returns the rows AND the SHA-256 fingerprint of exactly those
+--    rows, computed in one statement, i.e. from one database snapshot. The Edge
+--    Function analyses these rows and sends the fingerprint with the adaptation.
+--    peki_apply_adaptation recomputes the fingerprint with the same function after
+--    it has locked the plan row, and answers 'stale' on any difference.
 --
--- No table, data, RLS or grant to authenticated/anon changes. The only new
--- privilege is EXECUTE on the hash-only fingerprint function for service_role,
--- the role that already alone may call peki_apply_adaptation.
+--    What this guarantees: an adaptation is written only if the training data
+--    visible to the apply statement is identical, value by value in every column
+--    that is read, to the data the decision was computed from. The fingerprint
+--    identifies content, not time, so A -> B -> A cannot pass with an analysis of
+--    B: the analysed rows are B, their fingerprint is B's, the database holds A.
+--    If the data really is B again when apply runs (B -> C -> B), the analysed
+--    data equals the current data, so the decision is still made on current data.
+--
+--    What it does not do: it takes no lock on activities or Garmin imports. A
+--    change committed after the apply statement took its snapshot (or still
+--    uncommitted then) is not seen. Such a change neither reads nor writes
+--    peki_coach_state, so the result equals running the adaptation first and the
+--    change immediately after it; the app evaluates again after an activity is
+--    saved. Writers that touch the plan conflict on the plan row lock and the
+--    exact-version check. Because no new lock is taken, Garmin sync, EXP awards and
+--    activity saves never wait for PEKI, and no new deadlock is possible.
+--
+-- 3. Same data set for analysis and check: filter (user, date >= since), order and
+--    columns are defined once, in peki_read_activity_basis. Instead of silently
+--    cutting rows, more than 1000 rows per table in the window is an explicit error.
+--
+-- Privileges: peki_read_activity_basis is SECURITY INVOKER (row level security
+-- decides what a caller sees, as for the Edge Function's previous direct SELECTs)
+-- and EXECUTE is granted to authenticated only; it additionally refuses a
+-- p_user_id other than the caller's own. No table, RLS policy, data or other grant
+-- changes. Both functions are owned by postgres.
 
--- Hash of exactly the rows and columns the peki-adaptive Edge Function reads
--- (supabase/functions/peki-adaptive/handler.ts: ACTIVITY_COLUMNS and
--- GARMIN_TIMELINE_COLUMNS, from p_since). Changes outside the window or to other
--- columns do not affect it. Returns only a hash, never training data.
-create or replace function public.peki_activity_basis_fingerprint(p_user_id uuid, p_since timestamptz)
-returns text
+create or replace function public.peki_read_activity_basis(p_user_id uuid, p_since timestamptz)
+returns jsonb
 language plpgsql
 stable
-security definer
+security invoker
 set search_path = ''
+set timezone = 'UTC'
 as $$
 declare
-  v_role text;
-  v_activities text;
-  v_imports text;
+  v_activity_count bigint;
+  v_import_count bigint;
+  v_activities jsonb;
+  v_imports jsonb;
 begin
-  v_role := coalesce(
-    nullif(current_setting('request.jwt.claim.role', true), ''),
-    nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'role'
-  );
-  if v_role is distinct from 'service_role' then
-    raise exception 'server role required' using errcode = '42501';
-  end if;
   if p_user_id is null or p_since is null then
-    raise exception 'invalid fingerprint request' using errcode = '22023';
+    raise exception 'invalid activity basis request' using errcode = '22023';
   end if;
-  select coalesce(string_agg(jsonb_build_array(a.id, a.activity_type, a.activity_date, a.duration_minutes, a.distance_km,
-                                               a.source, a.source_key, a.validation_status, a.metadata)::text, '|' order by a.id), '')
-    into v_activities
-    from public.activities a
-   where a.user_id = p_user_id and a.activity_date >= p_since;
-  select coalesce(string_agg(jsonb_build_array(g.provider_activity_id, g.activity_type, g.started_at, g.duration_seconds,
-                                               g.elapsed_duration_seconds, g.moving_duration_seconds, g.distance_meters,
-                                               g.average_heart_rate_bpm, g.maximum_heart_rate_bpm, g.calories_kcal,
-                                               g.elevation_gain_meters, g.average_cadence_steps_per_minute, g.data_quality,
-                                               g.linked_activity_id, g.exp_award_status, g.exp_award_reason,
-                                               g.possible_duplicate_count)::text, '|' order by g.provider_activity_id), '')
-    into v_imports
-    from public.garmin_activity_imports g
-   where g.user_id = p_user_id and g.started_at >= p_since;
-  return 'v1:' || encode(sha256(convert_to(v_activities || '#' || v_imports, 'UTF8')), 'hex');
+  if current_user in ('anon', 'authenticated') and auth.uid() is distinct from p_user_id then
+    raise exception 'activity basis is only available for the signed-in user' using errcode = '42501';
+  end if;
+  if p_since < now() - interval '120 days' or p_since > now() then
+    raise exception 'invalid activity basis window' using errcode = '22023';
+  end if;
+  -- One statement, one snapshot: both tables and the fingerprint describe the same state.
+  -- Columns: ACTIVITY_COLUMNS and GARMIN_TIMELINE_COLUMNS of the Edge Function.
+  select a.n, a.rows, g.n, g.rows
+    into v_activity_count, v_activities, v_import_count, v_imports
+    from (select count(*) as n,
+                 coalesce(jsonb_agg(jsonb_build_object(
+                   'id', x.id, 'activity_type', x.activity_type, 'activity_date', x.activity_date,
+                   'duration_minutes', x.duration_minutes, 'distance_km', x.distance_km, 'source', x.source,
+                   'source_key', x.source_key, 'validation_status', x.validation_status, 'metadata', x.metadata)
+                   order by x.activity_date desc, x.id), '[]'::jsonb) as rows
+            from public.activities x
+           where x.user_id = p_user_id and x.activity_date >= p_since) a,
+         (select count(*) as n,
+                 coalesce(jsonb_agg(jsonb_build_object(
+                   'provider_activity_id', y.provider_activity_id, 'activity_type', y.activity_type, 'started_at', y.started_at,
+                   'duration_seconds', y.duration_seconds, 'elapsed_duration_seconds', y.elapsed_duration_seconds,
+                   'moving_duration_seconds', y.moving_duration_seconds, 'distance_meters', y.distance_meters,
+                   'average_heart_rate_bpm', y.average_heart_rate_bpm, 'maximum_heart_rate_bpm', y.maximum_heart_rate_bpm,
+                   'calories_kcal', y.calories_kcal, 'elevation_gain_meters', y.elevation_gain_meters,
+                   'average_cadence_steps_per_minute', y.average_cadence_steps_per_minute, 'data_quality', y.data_quality,
+                   'linked_activity_id', y.linked_activity_id, 'exp_award_status', y.exp_award_status,
+                   'exp_award_reason', y.exp_award_reason, 'possible_duplicate_count', y.possible_duplicate_count)
+                   order by y.started_at desc, y.provider_activity_id), '[]'::jsonb) as rows
+            from public.garmin_activity_imports y
+           where y.user_id = p_user_id and y.started_at >= p_since) g;
+  if v_activity_count > 1000 or v_import_count > 1000 then
+    raise exception 'activity basis exceeds 1000 rows per table' using errcode = '54000';
+  end if;
+  return jsonb_build_object(
+    'since', p_since,
+    'fingerprint', 'v2:' || encode(sha256(convert_to(v_activities::text || '#' || v_imports::text, 'UTF8')), 'hex'),
+    'activities', v_activities,
+    'imports', v_imports);
 end;
 $$;
-revoke all on function public.peki_activity_basis_fingerprint(uuid,timestamptz) from public, anon, authenticated;
-grant execute on function public.peki_activity_basis_fingerprint(uuid,timestamptz) to service_role;
+alter function public.peki_read_activity_basis(uuid,timestamptz) owner to postgres;
+revoke all on function public.peki_read_activity_basis(uuid,timestamptz) from public, anon, authenticated, service_role;
+grant execute on function public.peki_read_activity_basis(uuid,timestamptz) to authenticated;
 
 create or replace function public.peki_apply_adaptation(
   p_user_id uuid,
@@ -114,6 +150,7 @@ declare
   v_result jsonb;
   v_basis_since timestamptz;
   v_basis_fingerprint text;
+  v_plan_identity text;
 begin
   v_role := coalesce(
     nullif(current_setting('request.jwt.claim.role', true), ''),
@@ -148,8 +185,9 @@ begin
      or octet_length(p_event::text) > 12000 then
     raise exception 'unsupported adaptation event' using errcode = '22023';
   end if;
-  -- Phase 6.18: the caller states which training data it analysed. Fingerprint and
-  -- window start are mandatory, so an older caller without them is refused outright.
+  -- Phase 6.18: the caller states which training data it analysed: the window start and
+  -- the fingerprint that peki_read_activity_basis returned together with those rows.
+  -- Both are mandatory, so an older caller without them is refused outright.
   if jsonb_typeof(p_event->'activityBasis') is distinct from 'object'
      or ((p_event->'activityBasis') - array['since','fingerprint']::text[]) <> '{}'::jsonb
      or jsonb_typeof(p_event->'activityBasis'->'since') is distinct from 'string'
@@ -187,11 +225,10 @@ begin
   if v_current is distinct from p_expected_state or v_updated_at is distinct from p_expected_updated_at then
     return jsonb_build_object('status','stale');
   end if;
-  -- Phase 6.18: verify the training data basis inside this transaction, after the
-  -- plan row lock. Every change committed before this statement is visible here
-  -- (READ COMMITTED takes a new snapshot per statement); a change committed later
-  -- did not read this plan and is ordered after the adaptation (see migration header).
-  v_basis_fingerprint := public.peki_activity_basis_fingerprint(p_user_id, v_basis_since);
+  -- Phase 6.18: the training data must still be exactly the data that was analysed.
+  -- The fingerprint is recomputed by the same function that delivered the analysed rows,
+  -- after the plan row lock (see the migration header for what this guarantees).
+  v_basis_fingerprint := public.peki_read_activity_basis(p_user_id, v_basis_since)->>'fingerprint';
   if v_basis_fingerprint is distinct from p_event->'activityBasis'->>'fingerprint' then
     return jsonb_build_object('status','stale','reason','activity_basis_changed');
   end if;
@@ -220,14 +257,18 @@ begin
   ) then
     return jsonb_build_object('status','cooldown');
   end if;
-  -- Phase 6.18: an adaptation the user explicitly undid is never re-applied to the
-  -- same workout with the same action within the same plan, whatever its key.
-  -- Other actions, other workouts and a newly confirmed plan stay possible.
+  -- Phase 6.18: an adaptation the user explicitly undid is never re-applied to the same
+  -- workout with the same action within the same plan, whatever its key. Plan identity:
+  -- the immutable plan.planId; plans created before it existed fall back to createdAt
+  -- (prefixed, so the two kinds can never be equal). Other actions, other workouts and a
+  -- newly confirmed plan stay possible.
+  v_plan_identity := coalesce('id:' || nullif(v_current #>> '{plan,planId}',''), 'createdAt:' || (v_current #>> '{plan,createdAt}'));
   if exists (
     select 1 from public.peki_adaptation_events e
      where e.user_id = p_user_id and e.target_workout_id = v_target_id
        and e.action = v_action and e.reverted_at is not null
-       and (e.before_state #>> '{plan,createdAt}') is not distinct from (v_current #>> '{plan,createdAt}')
+       and coalesce('id:' || nullif(e.before_state #>> '{plan,planId}',''), 'createdAt:' || (e.before_state #>> '{plan,createdAt}'))
+           is not distinct from v_plan_identity
   ) then
     return jsonb_build_object('status','reverted_by_user');
   end if;
@@ -406,3 +447,4 @@ end;
 $$;
 revoke all on function public.peki_apply_adaptation(uuid,jsonb,timestamptz,text,jsonb,jsonb) from public, anon, authenticated;
 grant execute on function public.peki_apply_adaptation(uuid,jsonb,timestamptz,text,jsonb,jsonb) to service_role;
+alter function public.peki_apply_adaptation(uuid,jsonb,timestamptz,text,jsonb,jsonb) owner to postgres;

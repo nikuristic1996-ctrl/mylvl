@@ -1,4 +1,5 @@
 import test from "node:test";
+import { fakeReadActivityBasis } from "./fixtures/pekiBasisFake.mjs";
 import assert from "node:assert/strict";
 import { simulatePekiAdaptation } from "../src/pekiSimulation.ts";
 import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
@@ -161,7 +162,7 @@ function recorder(tables, log, role) {
       builder.then = (resolve, reject) => Promise.resolve(tables[table] ?? { data: [], error: null }).then(resolve, reject);
       return builder;
     },
-    rpc(name) { log.push({ role, op: "rpc", name }); return Promise.resolve({ data: { status: "applied" }, error: null }); },
+    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: { status: "applied" }, error: null }); },
     auth: { getUser: (token) => Promise.resolve(token === "token-a" ? { data: { user: { id: USER } }, error: null }
       : token === "token-b" ? { data: { user: { id: OTHER } }, error: null } : { data: { user: null }, error: { message: "invalid" } }) },
   };
@@ -181,7 +182,9 @@ const savedTables = (s = state()) => ({
   peki_coach_state: { data: { state: s, updated_at: "2026-12-09T10:00:00.000Z" }, error: null },
   activities: { data: [], error: null }, garmin_activity_imports: { data: [], error: null },
 });
-const writes = (log) => log.filter((entry) => ["insert", "update", "upsert", "delete", "rpc"].includes(entry.op));
+// The read-only basis RPC (SECURITY INVOKER, STABLE) is a read, not a write.
+const writes = (log) => log.filter((entry) => ["insert", "update", "upsert", "delete"].includes(entry.op) ||
+  (entry.op === "rpc" && entry.name !== "peki_read_activity_basis"));
 
 test("preview requires authentication and creates no client without a valid session", async () => {
   const missing = await preview({ action: "preview" }, { token: "" });
@@ -203,16 +206,19 @@ test("preview works while automation is off, reads only the caller's rows and ne
     assert.deepEqual(result.roles, ["user"], "no service-role client is created for preview");
     assert.deepEqual(writes(result.log), [], "no RPC, insert, update, upsert or delete");
     const eqs = result.log.filter((entry) => entry.op === "eq");
-    assert.ok(eqs.length >= 3);
+    assert.ok(eqs.length >= 1);
     for (const entry of eqs) assert.deepEqual([entry.column, entry.value], ["user_id", USER]);
-    assert.deepEqual([...new Set(result.log.filter((entry) => entry.op === "from").map((entry) => entry.table))].sort(),
-      ["activities", "garmin_activity_imports", "peki_coach_state"]);
+    assert.deepEqual([...new Set(result.log.filter((entry) => entry.op === "from").map((entry) => entry.table))].sort(), ["peki_coach_state"]);
+    const reads = result.log.filter((entry) => entry.op === "rpc");
+    assert.equal(reads.length, 1);
+    assert.deepEqual([reads[0].role, reads[0].name, reads[0].args.p_user_id], ["user", "peki_read_activity_basis", USER]);
   }
 });
 
 test("preview identity comes only from the JWT; body ids and extra keys are rejected", async () => {
   const other = await preview({ action: "preview" }, { token: "token-b", tables: savedTables() });
   assert.ok(other.log.filter((entry) => entry.op === "eq").every((entry) => entry.value === OTHER));
+  assert.ok(other.log.filter((entry) => entry.op === "rpc").every((entry) => entry.args.p_user_id === OTHER));
   for (const body of [{ action: "preview", userId: USER }, { action: "preview", trigger: "app_open" }, { action: "preview", eventId: "11111111-2222-4333-8444-555555555555" }]) {
     const result = await preview(body, { tables: savedTables() });
     assert.equal(result.status, 400, JSON.stringify(body));

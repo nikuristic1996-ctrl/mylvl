@@ -52,7 +52,7 @@ begin
   'dataBasisKeys','["s"]'::jsonb,'heuristicKeys','["s"]'::jsonb,'evidenceClaimIds','[]'::jsonb,'basePlanFingerprint','s','activityBasis',p_basis);
 end $$;
 create function pg_temp.basis(p_uid uuid) returns jsonb language sql as $$
- select jsonb_build_object('since',(now()-interval '58 days')::text,'fingerprint',public.peki_activity_basis_fingerprint(p_uid, now()-interval '58 days'))
+ select jsonb_build_object('since',(now()-interval '58 days')::text,'fingerprint',(public.peki_read_activity_basis(p_uid, now()-interval '58 days')->>'fingerprint'))
 $$;
 set request.jwt.claim.role='service_role';
 `;
@@ -173,4 +173,37 @@ commit;`;
   assert.deepEqual(results.map(status).sort(), ["applied", "duplicate"]);
 }
 
-console.log("PEKI adaptation safety concurrency: undo race, repeated keys, activity race and no-wait checks passed");
+// 6. ABA across real sessions (Codex P1), three rounds: a writer session changes the run A → B and
+//    commits, later B → A and commits. The analysing session reads (rows + fingerprint, one
+//    statement) while B is committed and applies after A is back → stale every time.
+for (let round = 1; round <= 3; round += 1) {
+  const uid = `aabbccdd-0000-4000-8000-0000000a${String(round).padStart(4, "0")}`;
+  const runId = `abababab-0000-4000-8000-00000000000${round}`;
+  await ok(`insert into auth.users(id) values ('${uid}');
+insert into public.activities(id,user_id,activity_type,validation_status,activity_date,duration_minutes,distance_km)
+values ('${runId}','${uid}','running','verified',now()-interval '2 days',40,7);` + helpers + `
+insert into public.peki_coach_state(user_id,state) values ('${uid}', pg_temp.plan(array['aba']));`);
+  const writer = `select pg_sleep(0.05);
+update public.activities set distance_km = 14 where id = '${runId}';
+select pg_sleep(0.6);
+update public.activities set distance_km = 7 where id = '${runId}';`;
+  const analyse = helpers + `
+select pg_sleep(0.35);
+create temp table basis as select public.peki_read_activity_basis('${uid}', now()-interval '58 days') as b;
+select (b #>> '{activities,0,distance_km}') from basis;
+select pg_sleep(0.7);
+select public.peki_apply_adaptation('${uid}', s.state, s.updated_at, 'peki-adapt:conc:aba:${round}:00000000000000001', r.next_state, r.event)
+  from public.peki_coach_state s, basis,
+       pg_temp.req(s.state, 0, 'peki-adapt:conc:aba:${round}:00000000000000001',
+                   jsonb_build_object('since', basis.b->>'since', 'fingerprint', basis.b->>'fingerprint')) r
+ where s.user_id='${uid}';`;
+  const [w, a] = await Promise.all([run(writer), run(analyse)]);
+  assert.equal(w.code, 0, w.stderr);
+  assert.equal(a.code, 0, a.stderr);
+  const lines = a.stdout.split("\n").filter((line) => line.trim() !== "");
+  assert.equal(lines.at(-2), "14", `round ${round}: the analysis must have read B`);
+  assert.equal(JSON.parse(lines.at(-1)).status, "stale", `round ${round}: A→B→A must not apply`);
+  assert.equal(await ok(`select count(*) from public.peki_adaptation_events where user_id='${uid}';`), "0");
+}
+
+console.log("PEKI adaptation safety concurrency: undo race, repeated keys, activity race, no-wait and ABA checks passed");

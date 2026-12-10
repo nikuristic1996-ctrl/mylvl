@@ -1,4 +1,5 @@
 import test from "node:test";
+import { fakeReadActivityBasis } from "./fixtures/pekiBasisFake.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS } from "../src/activityTimeline.ts";
@@ -65,7 +66,7 @@ function fakeUserClient(tables, log) {
       };
       return builder;
     },
-    rpc(name) { log.push({ op: "rpc", name }); return Promise.resolve({ data: null, error: null }); },
+    rpc(name, args) { log.push({ op: "rpc", name }); return Promise.resolve(name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: null, error: null }); },
     auth: { getUser: () => Promise.resolve({ data: { user: { id: USER } }, error: null }) },
   };
 }
@@ -175,8 +176,10 @@ test("frontend and Edge Function build identical PEKI inputs and identical analy
   assert.equal(GARMIN_IMPORT_COLUMNS, GARMIN_TIMELINE_COLUMNS);
   assert.match(GARMIN_IMPORT_COLUMNS, /possible_duplicate_count/);
   assert.match(GARMIN_IMPORT_COLUMNS, /exp_award_status/);
-  assert.ok(log.some((entry) => entry.op === "select" && entry.table === "garmin_activity_imports" && entry.columns === GARMIN_TIMELINE_COLUMNS));
-  assert.ok(!log.some((entry) => ["insert", "update", "upsert", "delete", "rpc"].includes(entry.op)));
+  // Phase 6.18: one read-only RPC returns both tables; the database function returns exactly
+  // these columns (checked against the migration in pekiAdaptationSafety.test.mjs).
+  assert.deepEqual(log.filter((entry) => entry.op === "rpc").map((entry) => entry.name), ["peki_read_activity_basis"]);
+  assert.ok(!log.some((entry) => ["insert", "update", "upsert", "delete"].includes(entry.op)));
 });
 
 test("the browser loader and the database fixture use the shared Garmin column list", async () => {

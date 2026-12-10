@@ -75,7 +75,7 @@ export function undoWorkoutMissed(state: SavedPekiState, workoutId: string, now:
  */
 export function checkStatusTransitions(previous: SavedPekiState | null, next: SavedPekiState, now: string): PlanActionError | null {
   // A confirmed replacement plan (new createdAt) starts fresh; its history keeps the old plan.
-  if (!previous || previous.plan.createdAt !== next.plan.createdAt) return null;
+  if (!previous || pekiPlanIdentity(previous.plan) !== pekiPlanIdentity(next.plan)) return null;
   const today = todayOf(now);
   const before = new Map(allWorkouts(previous.plan).map((workout) => [workout.id, workout]));
   for (const workout of allWorkouts(next.plan)) {
@@ -86,4 +86,9 @@ export function checkStatusTransitions(previous: SavedPekiState | null, next: Sa
         JSON.stringify(workout.feedback) !== JSON.stringify(old.feedback))) return "linked_or_reviewed";
   }
   return null;
+}
+
+/** Plan identity as the database uses it: the immutable planId, or createdAt for plans saved before planId existed. */
+export function pekiPlanIdentity(plan: PekiPlan): string {
+  return plan.planId ? "id:" + plan.planId : "createdAt:" + plan.createdAt;
 }

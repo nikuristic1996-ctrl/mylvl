@@ -41,7 +41,7 @@ BEGIN
     'dataBasisKeys',jsonb_build_array('synthetic'),'heuristicKeys',jsonb_build_array('synthetic'),
     'evidenceClaimIds','[]'::jsonb,'basePlanFingerprint','synthetic',
     'activityBasis',jsonb_build_object('since',(now() - interval '58 days')::text,
-      'fingerprint',public.peki_activity_basis_fingerprint(p_uid, now() - interval '58 days')));
+      'fingerprint',(public.peki_read_activity_basis(p_uid, now() - interval '58 days')->>'fingerprint')));
 END $$;
 CREATE FUNCTION pg_temp.expect(p_label text, p_actual jsonb, p_status text) RETURNS void
 LANGUAGE plpgsql AS $$
