@@ -12,7 +12,7 @@ import { analyzePekiTraining } from "./pekiAnalysis";
 import { recommendPekiPaces } from "./pekiPace";
 import { observePekiPaces } from "./pekiObservedPace";
 import { classifyPekiRun, pekiAddDays, pekiMondayOf, selectPekiRuns } from "./pekiRunEligibility";
-import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide } from "./pekiDisplay";
+import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
 
 type Saved = SavedPekiState;
@@ -195,10 +195,15 @@ export function PekiPage({ session, activities }: Props) {
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
   const selectedSummary = selected ? weeklySummary(selected) : null;
   const planWarnings = splitPlanWarnings(warnings);
-  const guideText = (workout: PlannedWorkout) => {
+  const guideView = (workout: PlannedWorkout) => {
     const guide = workoutGuide(workout, paces, observed);
-    const parts = [guide.rpe, guide.pace && guide.zone ? `${tSafe(zoneLabels[guide.zone])} ${formatPaceSeconds(guide.pace.minSecondsPerKm)}–${formatPaceSeconds(guide.pace.maxSecondsPerKm)} ${t("min/km")}${guide.paceSource === "observed" ? " (" + t("observed, not a target") + ")" : ""}` : null];
-    return parts.filter(Boolean).join(" · ");
+    const source = workoutPaceSourceKey(guide);
+    if (!guide.rpe && !(guide.pace && guide.zone)) return null;
+    return <>
+      {guide.rpe ? <span className="peki-workout-guide">{guide.rpe}</span> : null}
+      {guide.pace && guide.zone ? <span className="peki-workout-guide peki-workout-pace" data-testid="peki-workout-pace" data-source={guide.paceSource ?? ""}>{tSafe(zoneLabels[guide.zone])} {formatPaceSeconds(guide.pace.minSecondsPerKm)}–{formatPaceSeconds(guide.pace.maxSecondsPerKm)} {t("min/km")}</span> : null}
+      {source ? <small className="peki-workout-pace-source">{tSafe(source)}</small> : null}
+    </>;
   };
   const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} observed={observed} today={today} session={session} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
@@ -285,7 +290,7 @@ export function PekiPage({ session, activities }: Props) {
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dateText(day.date, locale)}</span></div>
           {day.workouts.length === 0 ? (!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div>) : day.workouts.map((workout) => <div className="peki-day-workout" key={workout.id}>
-            <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span>{guideText(workout) ? <span className="peki-workout-guide">{guideText(workout)}</span> : null}</div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
+            <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span>{guideView(workout)}</div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
             <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
             {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => { setActiveWorkout(workout.id); setActivityId(""); }}>{c.run}</button><button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button></div>}

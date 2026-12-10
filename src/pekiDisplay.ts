@@ -40,6 +40,19 @@ export function workoutGuide(workout: PlannedWorkout, paces: PekiPaceRecommendat
   return seen ? { rpe, zone, pace: seen.band, paceSource: "observed" } : { rpe, zone, pace: null, paceSource: null };
 }
 
+/**
+ * Source label for a workout's pace line (Phase 6.15). Keeps the three kinds apart:
+ * an individually calculated model band, a PEKI adjustment, and an observed easy or long
+ * range (orientation only). The neutral general running pace never reaches a workout.
+ */
+export function workoutPaceSourceKey(guide: WorkoutGuide): string | null {
+  if (!guide.pace) return null;
+  if (guide.paceSource === "model") return "Calculated for you from your race or test result · estimate, effort comes first";
+  if (guide.paceSource === "adaptive") return "Adjusted by PEKI · effort comes first";
+  if (guide.paceSource === "observed") return guide.zone === "long" ? "Observed in your long runs · not a target" : "Observed in your linked easy runs · not a target";
+  return null;
+}
+
 export type PaceRequirement = { key: "benchmark" | "history" | "load" | "recovery"; met: boolean | null };
 /** Transparent checklist of the pace model's data gate, derived from its own result (no new thresholds). */
 export function paceRequirements(result: PekiPaceRecommendations): PaceRequirement[] {
