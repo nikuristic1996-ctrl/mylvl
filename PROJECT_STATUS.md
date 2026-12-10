@@ -38,6 +38,13 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
+## Phase 6.15 – PEKI-Pace bei Trainingseinheiten (Darstellung)
+
+- Tempo steht bei der Einheit in einer eigenen Zeile unter RPE, mit Herkunft: individuell aus Wettkampf-/Testergebnis
+  berechnet (Schätzung), von PEKI angepasst, oder beobachtet in verknüpften lockeren bzw. langen Läufen (keine Vorgabe).
+- Das neutrale allgemeine Lauftempo erscheint weiterhin nur in der Tempo-Übersicht, nie bei einer Einheit.
+- Keine Änderung an Modellen, Schwellen, Plan, Garmin, EXP, OCR, Migrationen oder Secrets.
+
 ## Phase 6.14 – PEKI-Datenintegration und adaptive Validierung (Draft, Branch `claude/phase-6-14-peki-data`)
 
 - Basis: main 8e1ca81 (Phase 6.13, produktiv). Kein Merge, kein Vercel- und kein Edge-Function-Deployment, keine Migration.

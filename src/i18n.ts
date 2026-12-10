@@ -2290,7 +2290,10 @@ const extraPekiDataDeCH = {
   "The plan is re-checked right before any change": "Der Plan wird direkt vor jeder Änderung erneut geprüft",
   "Each change can only be applied once": "Jede Änderung kann nur einmal angewendet werden",
   "Every automatic change can be undone": "Jede automatische Änderung kann rückgängig gemacht werden",
-  "observed, not a target": "beobachtet, keine Vorgabe",
+  "Calculated for you from your race or test result · estimate, effort comes first": "Individuell aus deinem Wettkampf- oder Testergebnis berechnet · Schätzung, das Gefühl hat Vorrang",
+  "Adjusted by PEKI · effort comes first": "Von PEKI angepasst · das Gefühl hat Vorrang",
+  "Observed in your long runs · not a target": "Beobachtet in deinen langen Läufen · keine Vorgabe",
+  "Observed in your linked easy runs · not a target": "Beobachtet in deinen verknüpften lockeren Läufen · keine Vorgabe",
 } as const;
 const extraPekiDataEn: Record<keyof typeof extraPekiDataDeCH, string> = {
   "Three tiers: with little data PEKI guides by effort (RPE, talk test). With enough confirmed runs it shows observed pace ranges (middle half of your own easy and long runs over six weeks) as an orientation, not a target. Calculated target paces need a recent race or test result.": "Three tiers: with little data PEKI guides by effort (RPE, talk test). With enough confirmed runs it shows observed pace ranges (middle half of your own easy and long runs over six weeks) as an orientation, not a target. Calculated target paces need a recent race or test result.",
@@ -2382,7 +2385,10 @@ const extraPekiDataEn: Record<keyof typeof extraPekiDataDeCH, string> = {
   "The plan is re-checked right before any change": "The plan is re-checked right before any change",
   "Each change can only be applied once": "Each change can only be applied once",
   "Every automatic change can be undone": "Every automatic change can be undone",
-  "observed, not a target": "observed, not a target",
+  "Calculated for you from your race or test result · estimate, effort comes first": "Calculated for you from your race or test result · estimate, effort comes first",
+  "Adjusted by PEKI · effort comes first": "Adjusted by PEKI · effort comes first",
+  "Observed in your long runs · not a target": "Observed in your long runs · not a target",
+  "Observed in your linked easy runs · not a target": "Observed in your linked easy runs · not a target",
 };
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH } as const;
 export type TranslationKey = keyof typeof deCH;

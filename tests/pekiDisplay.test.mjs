@@ -4,7 +4,7 @@ import { generatePekiPlan } from "../src/pekiEngine.ts";
 import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
 import { recommendPekiPaces } from "../src/pekiPace.ts";
 import {
-  forecastStandardDistances, paceRequirements, parseRaceTime, profileWithBenchmark, splitPlanWarnings, workoutGuide,
+  forecastStandardDistances, paceRequirements, parseRaceTime, profileWithBenchmark, splitPlanWarnings, workoutGuide, workoutPaceSourceKey,
   formatDurationSeconds, formatPaceSeconds,
 } from "../src/pekiDisplay.ts";
 
@@ -114,4 +114,27 @@ test("load and safety warnings are separated from informational plan notes", () 
   }
   assert.ok(split.other.some((w) => w.startsWith("Goal pace is arithmetic only")));
   assert.ok(!split.safety.some((w) => w.startsWith("Goal pace")));
+});
+
+test("workout pace lines name their source and keep model, adjustment and observation apart (6.15)", () => {
+  const band = { minSecondsPerKm: 400, maxSecondsPerKm: 450 };
+  assert.equal(workoutPaceSourceKey({ rpe: "RPE 3", zone: "easy", pace: null, paceSource: null }), null, "no pace, no source line");
+  assert.match(workoutPaceSourceKey({ rpe: null, zone: "easy", pace: band, paceSource: "model" }), /^Calculated for you from your race or test result/);
+  assert.match(workoutPaceSourceKey({ rpe: null, zone: "easy", pace: band, paceSource: "adaptive" }), /^Adjusted by PEKI/);
+  assert.match(workoutPaceSourceKey({ rpe: null, zone: "easy", pace: band, paceSource: "observed" }), /linked easy runs · not a target$/);
+  assert.match(workoutPaceSourceKey({ rpe: null, zone: "long", pace: band, paceSource: "observed" }), /long runs · not a target$/);
+});
+
+test("workout cards show the pace on its own line below RPE with a source label (6.15)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const page = await readFile(new URL("../src/PekiPage.tsx", import.meta.url), "utf8");
+  const view = page.slice(page.indexOf("const guideView"), page.indexOf("const trainingAnalysis"));
+  assert.ok(view.indexOf("guide.rpe") < view.indexOf('data-testid="peki-workout-pace"'), "RPE first, pace below");
+  assert.ok(view.includes("workoutPaceSourceKey(guide)"), "every pace carries its source label");
+  assert.ok(!/general/.test(view), "the neutral general running pace never reaches a workout card");
+  const { deCH, en } = await import("../src/i18n.ts");
+  for (const key of ["Calculated for you from your race or test result · estimate, effort comes first", "Adjusted by PEKI · effort comes first",
+    "Observed in your long runs · not a target", "Observed in your linked easy runs · not a target"]) {
+    assert.ok(deCH[key] && en[key], key);
+  }
 });
