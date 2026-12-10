@@ -1,0 +1,164 @@
+import type { Activity } from "./domain.ts";
+
+/**
+ * Shared PEKI run eligibility (Phase 6.14).
+ *
+ * One classification for the browser (PekiPage, analysis, paces, adaptation preview)
+ * and the peki-adaptive Edge Function, which bundles this file. Sporting usability is
+ * independent of EXP: a complete Garmin record counts even when it never earned EXP.
+ * Stored validation states and EXP rules are not changed here; this is read-only.
+ */
+export type PekiRunQuality = "trusted" | "context_only" | "unusable";
+export type PekiRunExclusion =
+  | "rejected_or_demo"
+  | "invalid_data"
+  | "implausible_pace"
+  | "unresolved_duplicate"
+  | "possible_same_run"
+  | "repeated_entry"
+  | "partial_record"
+  | "unconfirmed";
+export type PekiRunDecision = {
+  activity: Activity;
+  day: string | null;
+  quality: PekiRunQuality;
+  reason: PekiRunExclusion | null;
+  /** For `possible_same_run`: the id of the counted record it resembles (traceability). */
+  matchedWithId?: string;
+};
+
+export const PEKI_TIME_ZONE = "Europe/Zurich";
+const DAY_MS = 86_400_000;
+
+export function pekiLocalDay(value: string | Date): string | null {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: PEKI_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return fields.year && fields.month && fields.day ? `${fields.year}-${fields.month}-${fields.day}` : null;
+}
+export const pekiAddDays = (day: string, days: number) =>
+  new Date(new Date(day + "T00:00:00.000Z").getTime() + days * DAY_MS).toISOString().slice(0, 10);
+export const pekiMondayOf = (day: string) =>
+  pekiAddDays(day, -((new Date(day + "T00:00:00.000Z").getUTCDay() + 6) % 7));
+
+/**
+ * The analysis window: eight completed Monday–Sunday weeks in Europe/Zurich before
+ * the current week, plus the running current week (Monday to today) shown separately.
+ */
+export function pekiAnalysisWindow(asOf: string | Date) {
+  const today = pekiLocalDay(asOf);
+  if (!today) throw new Error("A valid analysis timestamp is required.");
+  const currentMonday = pekiMondayOf(today);
+  return { today, currentMonday, windowStart: pekiAddDays(currentMonday, -56), windowEnd: pekiAddDays(currentMonday, -1) };
+}
+
+/**
+ * A confirmed screenshot/manual ↔ Garmin link is a resolved duplicate: the timeline
+ * merges the Garmin record into the MYLVL activity and marks it `linkConfirmed`.
+ * Any other duplicate signal stays unresolved and is excluded.
+ */
+function hasUnresolvedDuplicate(activity: Activity): boolean {
+  const details = activity.providerDetails;
+  if (!details || details.linkConfirmed === true) return false;
+  return details.awardStatus === "duplicate_review" || details.awardStatus === "duplicate_suppressed" ||
+    (details.possibleDuplicateCount ?? 0) > 0;
+}
+
+/** Per-record classification without date range or cross-record deduplication. */
+export function classifyPekiRun(activity: Activity): { quality: PekiRunQuality; reason: PekiRunExclusion | null } {
+  if (activity.demo || activity.validationStatus === "rejected" || activity.validationStatus === "demo") {
+    return { quality: "unusable", reason: "rejected_or_demo" };
+  }
+  if (hasUnresolvedDuplicate(activity)) return { quality: "unusable", reason: "unresolved_duplicate" };
+  const distance = activity.distance, duration = activity.duration;
+  if (!Number.isFinite(Date.parse(activity.date)) || !Number.isFinite(distance) || distance! < 0.2 || distance! > 100 ||
+      !Number.isFinite(duration) || duration <= 0 || duration > 600) {
+    return { quality: "unusable", reason: "invalid_data" };
+  }
+  const pace = duration / distance!;
+  if (!Number.isFinite(pace) || pace < 2.5 || pace > 20) return { quality: "unusable", reason: "implausible_pace" };
+  if (activity.providerDetails?.dataQuality === "partial") return { quality: "context_only", reason: "partial_record" };
+  if (activity.source === "provider") {
+    // A complete Garmin summary from the authenticated server sync is a verified
+    // record, whether or not EXP was awarded (history_only, pre_registration, …).
+    return activity.providerDetails?.dataQuality === "complete"
+      ? { quality: "trusted", reason: null }
+      : { quality: "context_only", reason: "unconfirmed" };
+  }
+  if ((activity.source === "screenshot" || activity.source === "manual") && activity.validationStatus === "user_confirmed") {
+    return { quality: "trusted", reason: null };
+  }
+  return { quality: "context_only", reason: "unconfirmed" };
+}
+
+const isRunning = (activity: Activity) => String(activity.type).toLowerCase() === "running";
+
+/**
+ * Same local day, distance within 3 % (min. 0.15 km) and duration within 5 % (min. 2 min).
+ * Used only between a MYLVL record and a Garmin record that the database has neither linked
+ * nor flagged (Codex review 6.14):
+ *  - two records of the same source family are never merged (two Garmin activities have
+ *    distinct provider ids; two MYLVL records distinct source keys), so two real runs on
+ *    the same day both count;
+ *  - a record that already has a confirmed link has its counterpart and cannot be the copy
+ *    of a further run, so both count;
+ *  - otherwise the pair is a possible duplicate: it is counted once so the same run is not
+ *    counted twice, and the other record is marked `possible_same_run` with the id of the
+ *    counted one, visible in the run log, until the user links or confirms it in import review.
+ * Start times are not used: MYLVL records may carry an entered rather than recorded time.
+ */
+function probableSameRun(a: { activity: Activity; day: string }, b: { activity: Activity; day: string }): boolean {
+  if (a.day !== b.day) return false;
+  const da = a.activity.distance!, db = b.activity.distance!;
+  const ta = a.activity.duration, tb = b.activity.duration;
+  return Math.abs(da - db) <= Math.max(0.15, 0.03 * Math.max(da, db)) &&
+    Math.abs(ta - tb) <= Math.max(2, 0.05 * Math.max(ta, tb));
+}
+const isLinked = (activity: Activity) => activity.providerDetails?.linkConfirmed === true;
+const sourceFamily = (activity: Activity) => activity.source === "provider" ? "garmin" : "mylvl";
+const priority = (activity: Activity) => (activity.id.startsWith("garmin-import:") ? 1 : 0);
+
+/**
+ * Classifies all running activities whose Europe/Zurich day lies in [from, to].
+ * Returns every decision so the UI can show used and excluded runs; `used` holds
+ * the unique trusted runs in date order.
+ */
+export function selectPekiRuns(activities: Activity[], range: { from: string; to: string }) {
+  const decisions: PekiRunDecision[] = [];
+  const seenIds = new Set<string>(), seenSourceKeys = new Set<string>();
+  const ordered = activities.filter(isRunning).map((activity) => ({ activity, day: pekiLocalDay(activity.date) }))
+    .filter(({ day }) => day === null || (day >= range.from && day <= range.to))
+    .sort((a, b) => priority(a.activity) - priority(b.activity) || String(a.activity.id).localeCompare(String(b.activity.id)));
+  const trusted: Array<{ activity: Activity; day: string; decision: PekiRunDecision }> = [];
+  for (const { activity, day } of ordered) {
+    const sourceKey = activity.sourceKey?.trim();
+    if (!activity.id || seenIds.has(activity.id) || (sourceKey && seenSourceKeys.has(sourceKey))) {
+      decisions.push({ activity, day, quality: "unusable", reason: "repeated_entry" });
+      continue;
+    }
+    seenIds.add(activity.id);
+    if (sourceKey) seenSourceKeys.add(sourceKey);
+    if (!day) { decisions.push({ activity, day, quality: "unusable", reason: "invalid_data" }); continue; }
+    const { quality, reason } = classifyPekiRun(activity);
+    const decision: PekiRunDecision = { activity, day, quality, reason };
+    if (quality === "trusted") {
+      const twin = isLinked(activity) ? undefined : trusted.find((item) => !isLinked(item.activity) &&
+        sourceFamily(item.activity) !== sourceFamily(activity) && probableSameRun(item, { activity, day }));
+      if (twin) { decision.quality = "unusable"; decision.reason = "possible_same_run"; decision.matchedWithId = twin.activity.id; }
+      else trusted.push({ activity, day, decision });
+    }
+    decisions.push(decision);
+  }
+  const used = trusted.map(({ activity, day }) => ({ activity, day }))
+    .sort((a, b) => a.day.localeCompare(b.day) || a.activity.id.localeCompare(b.activity.id));
+  return { decisions, used };
+}
+
+export function countExclusions(decisions: PekiRunDecision[]): Partial<Record<PekiRunExclusion, number>> {
+  const counts: Partial<Record<PekiRunExclusion, number>> = {};
+  for (const decision of decisions) if (decision.reason) counts[decision.reason] = (counts[decision.reason] ?? 0) + 1;
+  return counts;
+}

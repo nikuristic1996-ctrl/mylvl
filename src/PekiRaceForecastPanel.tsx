@@ -5,9 +5,12 @@ import type { PekiProfile } from "./pekiEngine";
 import {
   buildPekiRaceForecastSnapshot,
   forecastPekiRace,
+  forecastRequirements,
+  provisionalMarathonEstimate,
+  type ForecastRequirement,
   type RaceForecast,
 } from "./pekiRaceForecast";
-import { formatLocaleDate, t, tFormat, tSafe } from "./i18n";
+import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
 import { supabase } from "./supabase";
 import { forecastStandardDistances } from "./pekiDisplay";
 
@@ -62,6 +65,18 @@ const shortReason: Record<RaceForecast["reason"], string> = {
   training_history_limited: "Training history too limited",
   goal_date_missing: "Unavailable",
 };
+const requirementLabels: Record<ForecastRequirement["key"], string> = {
+  fresh_benchmark: "Race or test result (max. 180 days)",
+  consistent_training: "4 runs in 3 active weeks",
+  marathon_runs: "8 usable runs",
+  marathon_weeks: "6 active weeks",
+  marathon_long_run: "Long run of at least 25 km",
+  recovery_ok: "No recent pain or very high fatigue",
+};
+function missingText(items: ForecastRequirement[]): string {
+  return items.filter((item) => !item.met).map((item) => tSafe(requirementLabels[item.key]) +
+    (item.current !== null && item.needed !== null && item.key !== "fresh_benchmark" ? ` (${formatLocaleNumber(item.current, { maximumFractionDigits: 1 })}/${formatLocaleNumber(item.needed, { maximumFractionDigits: 1 })})` : "")).join(" · ");
+}
 const distanceLabel = (distanceKm: number) => distanceKm === 21.0975 ? t("Half marathon") : distanceKm === 42.195 ? t("Marathon") : distanceKm === 10 ? t("10 km") : t("5 km");
 function modelLabel(model: string): string {
   const labels: Record<string, string> = {
@@ -91,6 +106,7 @@ export function PekiRaceForecastPanel({ profile, analysis, session, children }: 
   const forecast = useMemo(() => forecastPekiRace(profile, analysis), [profile, analysis]);
   const rows = useMemo(() => forecastStandardDistances(profile, analysis), [profile, analysis]);
   const anyNumeric = rows.some((row) => row.forecast.currentAbility);
+  const provisional = useMemo(() => provisionalMarathonEstimate(profile, analysis), [profile, analysis]);
   const [history, setHistory] = useState<SnapshotRow[]>([]);
   const [historyStatus, setHistoryStatus] = useState<"loading" | "ready" | "error" | "unavailable">("unavailable");
   const [historyWarning, setHistoryWarning] = useState(false);
@@ -144,7 +160,15 @@ export function PekiRaceForecastPanel({ profile, analysis, session, children }: 
       <thead><tr><th scope="col">{t("Distance")}</th><th scope="col">{t("Current estimate")}</th><th scope="col">{t("Race-day reference")}</th></tr></thead>
       <tbody>{rows.map((row) => <tr key={row.distanceKm} className={row.isTarget ? "is-target" : undefined}>
         <th scope="row">{distanceLabel(row.distanceKm)}{row.isTarget ? <small> · {t("Your race")}</small> : null}</th>
-        <td>{row.forecast.currentAbility ? <strong>{rangeText(row.forecast.currentAbility.lowSeconds, row.forecast.currentAbility.highSeconds)}</strong> : <span className="peki-muted">{tSafe(shortReason[row.forecast.reason])}</span>}</td>
+        <td>{(() => {
+          if (row.forecast.currentAbility) return <strong>{rangeText(row.forecast.currentAbility.lowSeconds, row.forecast.currentAbility.highSeconds)}</strong>;
+          const missing = missingText(forecastRequirements(profile, row.distanceKm, analysis));
+          return <>
+            {row.distanceKm === 42.195 && provisional.status === "available" ? <span data-testid="peki-provisional-marathon"><strong>≈ {rangeText(provisional.lowSeconds!, provisional.highSeconds!)}</strong> <small>{t("provisional")}</small></span> : null}
+            {missing ? <small className="peki-forecast-missing" data-testid="peki-forecast-missing">{t("Missing")}: {missing}</small> :
+              <span className="peki-muted">{tSafe(shortReason[row.forecast.reason])}</span>}
+          </>;
+        })()}</td>
         <td>{row.isTarget && row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> : <span className="peki-muted">—</span>}</td>
       </tr>)}</tbody>
     </table>
@@ -155,6 +179,25 @@ export function PekiRaceForecastPanel({ profile, analysis, session, children }: 
       {t("Model ranges from your dated results, not a promise. Race-day reference assumes no further improvement.")}
       {forecast.modelNames.length > 0 ? " " + tFormat("Models used: {models}", { models: forecast.modelNames.map(modelLabel).join(", ") }) : ""}
     </p>}
+    {provisional.status === "available" ? <p className="peki-forecast-meta" data-testid="peki-provisional-basis">{t("Provisional marathon extrapolation from your 10 km or half-marathon result and weekly volume. It stays unreliable while the regular forecast's prerequisites above are missing; it is not saved and not compared with your goal.")}
+      {provisional.volumeBasis ? <>{" "}{tFormat("Volume basis: ⌀ {km} km per week over the {weeks} completed calendar weeks {from}–{to} ({active} with runs, {zero} without; weeks without runs count as 0 km).", {
+        km: formatLocaleNumber(provisional.volumeBasis.meanWeeklyKm, { maximumFractionDigits: 1 }), weeks: provisional.volumeBasis.weekCount,
+        from: formatLocaleDate(provisional.volumeBasis.windowStart + "T12:00:00Z", { day: "numeric", month: "short" }),
+        to: formatLocaleDate(provisional.volumeBasis.windowEnd + "T12:00:00Z", { day: "numeric", month: "short" }),
+        active: provisional.volumeBasis.activeWeekCount, zero: provisional.volumeBasis.zeroWeekCount })}
+        {provisional.volumeBasis.trailingZeroWeekCount > 0 ? " " + tFormat("The last {count} completed weeks had no runs; fitness lost during a break is not modelled.", { count: provisional.volumeBasis.trailingZeroWeekCount }) : ""}
+        {" "}{t("Uncertainty: population-based models, volume from only eight weeks, recorded marathon preparation still incomplete.")}</> : null}</p> : null}
+    <p className="peki-forecast-meta">{t("Race or test result: a dated official race time, or a solo all-out time trial over 5 km, 10 km, half or full marathon. Ordinary training runs do not count.")}</p>
+    <details className="peki-test-protocol" data-testid="peki-5k-test">
+      <summary>{t("Optional: 5 km time trial")}</summary>
+      <ol>
+        <li>{t("Only when you feel healthy and rested; replace an easy day, not a long run, and keep 48 hours to the next hard session.")}</li>
+        <li>{t("Warm up 10–15 minutes easy, including a few short pickups.")}</li>
+        <li>{t("Run 5 km on a flat, measured route or track at the best even effort you can hold.")}</li>
+        <li>{t("Cool down 10 minutes easy, then save the time and date as a test result below.")}</li>
+      </ol>
+      <small>{t("PEKI never adds this test to your plan automatically.")}</small>
+    </details>
     {children}
     {historyStatus === "loading" && <p role="status">{t("Loading forecast history…")}</p>}
     {historyStatus === "error" && <p role="status">{t("Forecast history is currently unavailable; the current estimate remains visible.")}</p>}

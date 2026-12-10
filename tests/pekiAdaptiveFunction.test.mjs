@@ -24,8 +24,11 @@ test("unknown request keys are rejected and no handler exposes a direct Garmin o
 });
 
 test("table reads use the caller's JWT client; the service role only calls the two adaptation RPCs", () => {
-  assert.doesNotMatch(handlerSource, /admin\.from\(/);
-  const adminCalls = [...handlerSource.matchAll(/admin\.rpc\("([a-z_]+)"/g)].map((match) => match[1]).sort();
+  // Phase 6.14: the service-role client is created lazily (adminClient()) and only
+  // where one of the two adaptation RPCs is called.
+  assert.doesNotMatch(handlerSource, /admin(Client\(\))?\.from\(/);
+  const adminCalls = [...handlerSource.matchAll(/adminClient\(\)\.rpc\("([a-z_]+)"/g)].map((match) => match[1]).sort();
   assert.deepEqual(adminCalls, ["peki_apply_adaptation", "peki_revert_adaptation"]);
+  assert.equal([...handlerSource.matchAll(/adminClient\(\)/g)].length, 2, "adminClient() is called only at the two RPCs");
   assert.match(handlerSource, /Authorization: `Bearer \$\{token\}`/);
 });

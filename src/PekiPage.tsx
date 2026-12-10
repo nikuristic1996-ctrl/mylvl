@@ -10,6 +10,8 @@ import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
 import { PekiMethodology } from "./PekiMethodology";
 import { analyzePekiTraining } from "./pekiAnalysis";
 import { recommendPekiPaces } from "./pekiPace";
+import { observePekiPaces } from "./pekiObservedPace";
+import { classifyPekiRun, pekiAddDays, pekiMondayOf, selectPekiRuns } from "./pekiRunEligibility";
 import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
 
@@ -21,27 +23,12 @@ const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, curre
 const km = formatKm;
 const benchmarkDistances: PekiProfile["distanceKm"][] = [5, 10, 21.0975, 42.195];
 function deriveObservedTraining(activities: Activity[], today: string): PekiProfile["observedTraining"] {
-  const cutoff = new Date(today + "T00:00:00Z").getTime() - 42 * 86_400_000;
-  const seen = new Set<string>();
-  const runs = activities.filter((activity) => {
-    if (activity.type !== "Running" || activity.demo || !["user_confirmed", "provider_verified"].includes(activity.validationStatus ?? "")) return false;
-    if (activity.providerDetails?.awardStatus === "duplicate_review" || (activity.providerDetails?.possibleDuplicateCount ?? 0) > 0) return false;
-    if (!Number.isFinite(activity.distance) || !activity.distance || activity.distance <= 0 || activity.distance > 100 || !Number.isFinite(activity.duration) || activity.duration <= 0) return false;
-    const at = Date.parse(activity.date);
-    const key = activity.sourceKey || activity.id;
-    if (!Number.isFinite(at) || at < cutoff || at > new Date(today + "T23:59:59Z").getTime() || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const weeks = new Set(runs.map((activity) => {
-    const date = new Date(activity.date);
-    date.setUTCHours(0, 0, 0, 0);
-    date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
-    return date.toISOString().slice(0, 10);
-  }));
+  // Same eligibility and deduplication as the analysis and the Edge Function.
+  const runs = selectPekiRuns(activities, { from: pekiAddDays(today, -42), to: today }).used;
+  const weeks = new Set(runs.map(({ day }) => pekiMondayOf(day)));
   if (runs.length < 4 || weeks.size < 3) return undefined;
-  return { weeklyKm: Math.round(runs.reduce((sum, run) => sum + (run.distance ?? 0), 0) / 6 * 10) / 10,
-    longestKm: Math.max(...runs.map((run) => run.distance ?? 0)), runCount: runs.length, distinctWeeks: weeks.size, asOf: today, quality: "trusted" };
+  return { weeklyKm: Math.round(runs.reduce((sum, run) => sum + (run.activity.distance ?? 0), 0) / 6 * 10) / 10,
+    longestKm: Math.max(...runs.map((run) => run.activity.distance ?? 0)), runCount: runs.length, distinctWeeks: weeks.size, asOf: today, quality: "trusted" };
 }
 function resultFor(form: PekiProfile, distanceKm: PekiProfile["distanceKm"]) {
   const existing = form.performanceResults?.find((item) => item.distanceKm === distanceKm);
@@ -157,10 +144,11 @@ export function PekiPage({ session, activities }: Props) {
     const next: Saved = { schemaVersion: 1, plan: pendingPlan, history: saved ? [...(saved.history ?? []), saved.plan] : [] };
     try { await persist(next); } catch { /* error displayed */ }
   }
-  const runs = useMemo(() => activities.filter((activity) => activity.type.toLowerCase() === "running" && !activity.demo && activity.validationStatus !== "rejected" && activity.providerDetails?.awardStatus !== "duplicate_review" && !(activity.providerDetails?.possibleDuplicateCount ?? 0)), [activities]);
+  const runs = useMemo(() => activities.filter((activity) => activity.type.toLowerCase() === "running" && !["rejected_or_demo", "unresolved_duplicate"].includes(classifyPekiRun(activity).reason ?? "")), [activities]);
   const analysisProfile = editing ? form : saved?.plan.profile ?? form;
   const analysis = useMemo(() => analyzePekiTraining(activities, saved?.plan), [activities, saved?.plan]);
   const paces = useMemo(() => recommendPekiPaces(analysisProfile, activities, saved?.plan, analysis.generatedAt), [analysisProfile, activities, saved?.plan, analysis.generatedAt]);
+  const observed = useMemo(() => observePekiPaces(activities, saved?.plan, analysis.generatedAt), [activities, saved?.plan, analysis.generatedAt]);
   const storedWeeks = saved?.plan.weeks ?? [];
   const linkableRuns = runs.filter((activity) => !activity.id.startsWith("garmin-import:"));
   const weeks = useMemo(() => normalizePlanCalendar(storedWeeks), [storedWeeks]);
@@ -208,11 +196,11 @@ export function PekiPage({ session, activities }: Props) {
   const selectedSummary = selected ? weeklySummary(selected) : null;
   const planWarnings = splitPlanWarnings(warnings);
   const guideText = (workout: PlannedWorkout) => {
-    const guide = workoutGuide(workout, paces);
-    const parts = [guide.rpe, guide.pace && guide.zone ? `${tSafe(zoneLabels[guide.zone])} ${formatPaceSeconds(guide.pace.minSecondsPerKm)}–${formatPaceSeconds(guide.pace.maxSecondsPerKm)} ${t("min/km")}` : null];
+    const guide = workoutGuide(workout, paces, observed);
+    const parts = [guide.rpe, guide.pace && guide.zone ? `${tSafe(zoneLabels[guide.zone])} ${formatPaceSeconds(guide.pace.minSecondsPerKm)}–${formatPaceSeconds(guide.pace.maxSecondsPerKm)} ${t("min/km")}${guide.paceSource === "observed" ? " (" + t("observed, not a target") + ")" : ""}` : null];
     return parts.filter(Boolean).join(" · ");
   };
-  const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} today={today} session={session} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
+  const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} observed={observed} today={today} session={session} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
   return <div className="peki-page">
     <header className="peki-header">

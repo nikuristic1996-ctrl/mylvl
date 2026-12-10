@@ -1,6 +1,7 @@
 import type { Activity } from "./domain.ts";
 import type { PekiPlan } from "./pekiEngine.ts";
 import { assessPekiDatum, retrievePekiKnowledge } from "./pekiKnowledge.ts";
+import { countExclusions, pekiAnalysisWindow, pekiLocalDay, selectPekiRuns, type PekiRunDecision, type PekiRunExclusion } from "./pekiRunEligibility.ts";
 
 export type TrendDirection = "up" | "down" | "stable" | "insufficient";
 export type AnalysisQuality = "trusted" | "context_only" | "unusable";
@@ -20,6 +21,17 @@ export type PekiAnalysisWeek = {
   distanceKm: number | null;
   longestRunKm: number | null;
 };
+export type PekiRunLogEntry = {
+  id: string;
+  date: string | null;
+  distanceKm: number | null;
+  durationMinutes: number | null;
+  origin: "garmin" | "screenshot" | "manual" | "other";
+  used: boolean;
+  reason: PekiRunExclusion | null;
+  /** For `possible_same_run`: the counted record it resembles. */
+  matchedWith?: { id: string; distanceKm: number | null; origin: PekiRunLogEntry["origin"] };
+};
 export type PekiAnalysisEvidence = {
   claimId: string;
   topic: string;
@@ -38,6 +50,13 @@ export type PekiTrainingAnalysis = {
   unusableRunCount: number;
   duplicateInputCount: number;
   weeks: PekiAnalysisWeek[];
+  /** Completed weeks (of the eight) with at least one usable run. */
+  activeWeekCount: number;
+  /** The running week (Monday to today); never mixed into the eight-week figures. */
+  currentWeek: PekiAnalysisWeek;
+  exclusionCounts: Partial<Record<PekiRunExclusion, number>>;
+  /** Every running record of the window and the current week, used or excluded. */
+  runLog: PekiRunLogEntry[];
   weeklyVolumeTrend: { direction: TrendDirection; changePercent: number | null; quality: AnalysisQuality };
   calculatedPaceTrend: { direction: TrendDirection; changePercent: number | null; quality: AnalysisQuality };
   longRunTrend: { direction: TrendDirection; changePercent: number | null; quality: AnalysisQuality };
@@ -60,16 +79,7 @@ export type PekiTrainingAnalysis = {
 };
 
 const DAY_MS = 86_400_000;
-const OBSERVATION_DAYS = 56;
-const localDay = (value: string | Date): string | null => {
-  const date = value instanceof Date ? value : new Date(value);
-  if (!Number.isFinite(date.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return values.year && values.month && values.day ? `${values.year}-${values.month}-${values.day}` : null;
-};
+const localDay = pekiLocalDay;
 const utcDay = (day: string) => new Date(day + "T00:00:00.000Z");
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 const addDays = (day: string, days: number) => isoDay(new Date(utcDay(day).getTime() + days * DAY_MS));
@@ -87,40 +97,6 @@ function relativeTrend(previous: number[], recent: number[], thresholdPercent: n
   if (before === null || after === null || before <= 0) return { direction: "insufficient", changePercent: null };
   const changePercent = rounded(((after - before) / before) * 100, 1);
   return { direction: changePercent > thresholdPercent ? "up" : changePercent < -thresholdPercent ? "down" : "stable", changePercent };
-}
-
-function classifyRun(activity: Activity, day: string, asOfDay: string): { quality: AnalysisQuality; warnings: string[] } {
-  const warnings: string[] = [];
-  if (activity.demo || activity.validationStatus === "rejected" || activity.validationStatus === "demo" ||
-      activity.providerDetails?.awardStatus === "duplicate_review" || (activity.providerDetails?.possibleDuplicateCount ?? 0) > 0) {
-    return { quality: "unusable", warnings: ["demo-rejected-or-duplicate"] };
-  }
-  const dateValue = Date.parse(activity.date);
-  const distance = activity.distance;
-  const duration = activity.duration;
-  if (!Number.isFinite(dateValue) || day > asOfDay || !Number.isFinite(distance) || distance! < 0.2 || distance! > 100 ||
-      !Number.isFinite(duration) || duration <= 0 || duration > 600) {
-    return { quality: "unusable", warnings: ["invalid-or-implausible-run-data"] };
-  }
-  const pace = duration / distance!;
-  if (!Number.isFinite(pace) || pace < 2.5 || pace > 20) return { quality: "unusable", warnings: ["pace-outside-supported-range"] };
-  if (activity.providerDetails?.dataQuality === "partial") {
-    warnings.push("provider-record-partial");
-    return { quality: "context_only", warnings };
-  }
-  const confirmed = activity.source === "provider"
-    ? activity.validationStatus === "provider_verified" && activity.providerDetails?.dataQuality === "complete"
-    : (activity.source === "screenshot" || activity.source === "manual") && activity.validationStatus === "user_confirmed";
-  if (!confirmed) {
-    warnings.push("provenance-not-confirmed");
-    return { quality: "context_only", warnings };
-  }
-  const ageDays = Math.floor((utcDay(asOfDay).getTime() - utcDay(day).getTime()) / DAY_MS);
-  if (ageDays > OBSERVATION_DAYS) {
-    warnings.push("outside-eight-week-window");
-    return { quality: "context_only", warnings };
-  }
-  return { quality: "trusted", warnings };
 }
 
 function evidenceFor(query: string, claimId: string): PekiAnalysisEvidence | null {
@@ -146,17 +122,11 @@ export function analyzePekiTraining(
   plan?: PekiPlan | null,
   asOf = new Date().toISOString(),
 ): PekiTrainingAnalysis {
-  const generatedDay = localDay(asOf);
   const generatedAt = Number.isFinite(Date.parse(asOf)) ? new Date(asOf).toISOString() : "";
-  if (!generatedDay || !generatedAt) throw new Error("A valid analysis timestamp is required.");
-  const currentMonday = mondayOf(generatedDay);
-  const windowStart = addDays(currentMonday, -56);
-  const windowEnd = addDays(currentMonday, -1);
+  if (!generatedAt) throw new Error("A valid analysis timestamp is required.");
+  const { today: generatedDay, currentMonday, windowStart, windowEnd } = pekiAnalysisWindow(asOf);
   const weekStarts = Array.from({ length: 8 }, (_, index) => addDays(windowStart, index * 7));
   const weekMap = new Map(weekStarts.map((start) => [start, { startsOn: start, endsOn: addDays(start, 6), runs: [] as PekiAnalysisRun[] }]));
-  const seen = new Set<string>();
-  let contextOnlyRunCount = 0, unusableRunCount = 0, duplicateInputCount = 0;
-  const runs: PekiAnalysisRun[] = [];
   const otherSportIds = new Set(activities.flatMap((activity) => {
     const type = String(activity.type).toLowerCase();
     const day = localDay(activity.date);
@@ -165,32 +135,23 @@ export function analyzePekiTraining(
       ? [activity.id] : [];
   }));
   const validOtherSportSessions = otherSportIds.size;
-  const sourceRuns = activities.filter((activity) => {
-    if (String(activity.type).toLowerCase() !== "running") return false;
-    const day = localDay(activity.date);
-    return day === null || (day >= windowStart && day <= windowEnd);
-  });
-  for (const activity of sourceRuns) {
-    if (!activity.id || seen.has(activity.id)) { duplicateInputCount++; continue; }
-    seen.add(activity.id);
-    const day = localDay(activity.date);
-    if (!day) { unusableRunCount++; continue; }
-    const classification = classifyRun(activity, day, windowEnd);
-    if (classification.quality === "unusable") { unusableRunCount++; continue; }
-    if (classification.quality === "context_only") { contextOnlyRunCount++; continue; }
-    const distanceKm = activity.distance!;
-    const durationMinutes = activity.duration;
+  const selection = selectPekiRuns(activities, { from: windowStart, to: windowEnd });
+  const currentSelection = selectPekiRuns(activities, { from: currentMonday, to: generatedDay });
+  const duplicateInputCount = selection.decisions.filter((item) => item.reason === "repeated_entry").length;
+  const unusableRunCount = selection.decisions.filter((item) => item.quality === "unusable" && item.reason !== "repeated_entry").length;
+  const contextOnlyRunCount = selection.decisions.filter((item) => item.quality === "context_only").length;
+  const toRun = ({ activity, day }: { activity: Activity; day: string }): PekiAnalysisRun => {
     const avgHr = activity.providerDetails?.averageHeartRateBpm;
-    const run: PekiAnalysisRun = {
-      id: activity.id, date: day, distanceKm, durationMinutes,
-      calculatedPaceSecondsPerKm: Math.round(durationMinutes * 60 / distanceKm), quality: "trusted",
-      ...(activity.source === "provider" && activity.providerDetails?.dataQuality === "complete" &&
+    return {
+      id: activity.id, date: day, distanceKm: activity.distance!, durationMinutes: activity.duration,
+      calculatedPaceSecondsPerKm: Math.round(activity.duration * 60 / activity.distance!), quality: "trusted",
+      ...(activity.providerDetails?.dataQuality === "complete" &&
           Number.isFinite(avgHr) && avgHr! >= 30 && avgHr! <= 240 ? { averageHeartRateBpm: avgHr! } : {}),
     };
-    runs.push(run);
-    const weekStart = mondayOf(day);
-    weekMap.get(weekStart)?.runs.push(run);
-  }
+  };
+  const runs: PekiAnalysisRun[] = selection.used.map(toRun);
+  for (const run of runs) weekMap.get(mondayOf(run.date))?.runs.push(run);
+  const currentRuns = currentSelection.used.map(toRun);
   const weeks = [...weekMap.values()].map((week) => ({
     startsOn: week.startsOn,
     endsOn: week.endsOn,
@@ -249,8 +210,37 @@ export function analyzePekiTraining(
   const weeklyQualityLabel: AnalysisQuality = weeklyQuality.recommendationUse;
   const trendQuality = (direction: TrendDirection, hasObservations: boolean): AnalysisQuality =>
     direction !== "insufficient" ? "trusted" : hasObservations ? "context_only" : "unusable";
+  const summarize = (startsOn: string, endsOn: string, items: PekiAnalysisRun[]): PekiAnalysisWeek => ({
+    startsOn, endsOn, runCount: items.length,
+    distanceKm: items.length ? rounded(items.reduce((sum, run) => sum + run.distanceKm, 0)) : null,
+    longestRunKm: items.length ? rounded(Math.max(...items.map((run) => run.distanceKm))) : null,
+  });
+  const usedIds = new Set([...runs, ...currentRuns].map((run) => run.id));
+  const allDecisions = [...selection.decisions, ...currentSelection.decisions];
+  const originOf = (activity: PekiRunDecision["activity"]): PekiRunLogEntry["origin"] => activity.source === "provider" ? "garmin"
+    : activity.source === "screenshot" ? "screenshot" : activity.source === "manual" ? "manual" : "other";
+  const matchOf = (id: string | undefined): PekiRunLogEntry["matchedWith"] => {
+    const other = id ? allDecisions.find((item) => item.activity.id === id)?.activity : undefined;
+    return other ? { id: other.id, distanceKm: Number.isFinite(other.distance) ? other.distance! : null, origin: originOf(other) } : undefined;
+  };
+  const logEntry = (decision: PekiRunDecision): PekiRunLogEntry => ({
+    ...(decision.matchedWithId ? { matchedWith: matchOf(decision.matchedWithId) } : {}),
+    id: decision.activity.id,
+    date: decision.day,
+    distanceKm: Number.isFinite(decision.activity.distance) ? decision.activity.distance! : null,
+    durationMinutes: Number.isFinite(decision.activity.duration) ? decision.activity.duration : null,
+    origin: originOf(decision.activity),
+    used: decision.quality === "trusted" && usedIds.has(decision.activity.id) && !decision.reason,
+    reason: decision.reason,
+  });
+  const runLog = allDecisions.map(logEntry)
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || a.id.localeCompare(b.id));
   return {
     generatedAt, windowStart, windowEnd, trustedRunCount, contextOnlyRunCount, unusableRunCount, duplicateInputCount, weeks,
+    activeWeekCount: weeks.filter((week) => week.runCount > 0).length,
+    currentWeek: summarize(currentMonday, generatedDay, currentRuns),
+    exclusionCounts: countExclusions(selection.decisions),
+    runLog,
     weeklyVolumeTrend: { ...weeklyVolume, quality: trendQuality(weeklyVolume.direction, trustedRunCount + contextOnlyRunCount > 0) },
     calculatedPaceTrend: { ...paceResult, quality: trendQuality(paceResult.direction, previousPaceRuns.length + recentPaceRuns.length + contextOnlyRunCount > 0) },
     longRunTrend: { ...longestRunTrend, quality: trendQuality(longestRunTrend.direction, trustedRunCount + contextOnlyRunCount > 0) },

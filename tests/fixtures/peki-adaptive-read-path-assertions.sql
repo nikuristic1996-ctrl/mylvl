@@ -41,6 +41,19 @@ CREATE TABLE IF NOT EXISTS public.garmin_activity_imports (
   linked_activity_id uuid,
   PRIMARY KEY (user_id, provider_activity_id)
 );
+-- Production columns the shared timeline reads (Phase 6.14: also possible_duplicate_count
+-- and exp_award_status, so the server excludes unresolved duplicates like the browser).
+ALTER TABLE public.garmin_activity_imports
+  ADD COLUMN IF NOT EXISTS elapsed_duration_seconds integer,
+  ADD COLUMN IF NOT EXISTS moving_duration_seconds integer,
+  ADD COLUMN IF NOT EXISTS average_heart_rate_bpm integer,
+  ADD COLUMN IF NOT EXISTS maximum_heart_rate_bpm integer,
+  ADD COLUMN IF NOT EXISTS calories_kcal numeric,
+  ADD COLUMN IF NOT EXISTS elevation_gain_meters numeric,
+  ADD COLUMN IF NOT EXISTS average_cadence_steps_per_minute numeric,
+  ADD COLUMN IF NOT EXISTS exp_award_status text NOT NULL DEFAULT 'history_only',
+  ADD COLUMN IF NOT EXISTS exp_award_reason text,
+  ADD COLUMN IF NOT EXISTS possible_duplicate_count integer NOT NULL DEFAULT 0;
 ALTER TABLE public.garmin_activity_imports ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.garmin_activity_imports FROM public, anon, authenticated, service_role;
 GRANT SELECT ON public.garmin_activity_imports TO authenticated, service_role;
@@ -111,10 +124,10 @@ GRANT SELECT ON read_path_before TO PUBLIC;
 -- 1. The exact reads of the Edge Function succeed with the caller's JWT and only see the caller's rows.
 SELECT pg_temp.expect_count('A activities', pg_temp.count_as('authenticated', 'aabbccdd-0000-4000-8000-0000000000a1',
   $q$SELECT id,activity_type,activity_date,duration_minutes,distance_km,source,source_key,validation_status,metadata FROM public.activities
-     WHERE user_id='aabbccdd-0000-4000-8000-0000000000a1' AND activity_date >= now() - interval '56 days'$q$), 2);
+     WHERE user_id='aabbccdd-0000-4000-8000-0000000000a1' AND activity_date >= now() - interval '66 days'$q$), 2);
 SELECT pg_temp.expect_count('A garmin imports', pg_temp.count_as('authenticated', 'aabbccdd-0000-4000-8000-0000000000a1',
-  $q$SELECT provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,data_quality,linked_activity_id FROM public.garmin_activity_imports
-     WHERE user_id='aabbccdd-0000-4000-8000-0000000000a1'$q$), 1);
+  $q$SELECT provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,maximum_heart_rate_bpm,calories_kcal,elevation_gain_meters,average_cadence_steps_per_minute,data_quality,linked_activity_id,exp_award_status,exp_award_reason,possible_duplicate_count FROM public.garmin_activity_imports
+     WHERE user_id='aabbccdd-0000-4000-8000-0000000000a1' AND started_at >= now() - interval '66 days'$q$), 1);
 SELECT pg_temp.expect_count('A plan', pg_temp.count_as('authenticated', 'aabbccdd-0000-4000-8000-0000000000a1',
   $q$SELECT state,updated_at FROM public.peki_coach_state WHERE user_id='aabbccdd-0000-4000-8000-0000000000a1'$q$), 1);
 

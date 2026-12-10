@@ -4,6 +4,10 @@ import { previewPekiAdaptations, preparePekiAppliedState } from "../../../src/pe
 import { recommendPekiPaces } from "../../../src/pekiPace.ts";
 import { decodePekiState } from "../../../src/pekiState.ts";
 import type { Activity } from "../../../src/domain.ts";
+import { activityFromDatabaseRow, type DatabaseActivityRow } from "../../../src/activityRow.ts";
+import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../../src/activityTimeline.ts";
+import { pekiAddDays, pekiAnalysisWindow } from "../../../src/pekiRunEligibility.ts";
+import { simulatePekiAdaptation } from "../../../src/pekiSimulation.ts";
 
 /**
  * Access model (least privilege):
@@ -15,6 +19,11 @@ import type { Activity } from "../../../src/domain.ts";
  * - The service role is used only for the two narrowly scoped SECURITY DEFINER
  *   RPCs `peki_apply_adaptation` / `peki_revert_adaptation`, whose EXECUTE is
  *   granted to service_role alone. Their user id comes from `auth.getUser`.
+ *   The service-role client is created only for `revert` and `evaluate`; `status`
+ *   and the read-only `preview` simulation never create it.
+ * - Activities and Garmin imports are mapped with the browser's own functions
+ *   (activityFromDatabaseRow, buildActivityTimeline) and classified by the shared
+ *   pekiRunEligibility module, so browser and server see the same runs.
  * - A failed read is reported as an error (503), never as "no plan" or
  *   "disabled", so a permission problem cannot look like a normal state.
  */
@@ -40,43 +49,23 @@ export class PekiReadError extends Error {
   constructor(code: "plan_read_failed" | "activity_read_failed") { super(code); this.code = code; }
 }
 
-type DbActivity = {
-  id: string; activity_type: string; activity_date: string; duration_minutes: number | null;
-  distance_km: number | null; source: string | null; source_key: string | null;
-  validation_status: string | null; metadata: Record<string, unknown> | null;
-};
-type GarminActivity = {
-  provider_activity_id: string; activity_type: string; started_at: string; duration_seconds: number | null;
-  distance_meters: number | null; data_quality: string; linked_activity_id: string | null;
-};
-function fromActivity(row: DbActivity): Activity | null {
-  const typeMap: Record<string, Activity["type"]> = {
-    running:"Running", walking:"Walking", strength:"Strength", bodyweight:"Bodyweight",
-    yoga:"Yoga", pilates:"Pilates", cycling:"Cycling", swimming:"Swimming", other:"Other",
-    pushups:"Push-ups", squats:"Squats", situps:"Sit-ups", plank:"Plank", pullups:"Pull-ups",
-  };
-  const type = typeMap[String(row.activity_type).toLowerCase()];
-  if (!type || !row.activity_date || !Number.isFinite(Number(row.duration_minutes))) return null;
-  const metadata = row.metadata ?? {};
-  const source = ["manual","screenshot","provider","camera","nose_counter"].includes(String(row.source))
-    ? row.source as Activity["source"] : "manual";
-  return {
-    id: row.id, type, date: row.activity_date, duration: Number(row.duration_minutes),
-    ...(row.distance_km == null ? {} : { distance: Number(row.distance_km) }),
-    xp: 0, source, sourceKey: row.source_key ?? undefined,
-    validationStatus: row.validation_status as Activity["validationStatus"],
-    demo: metadata.demo === true,
-    providerDetails: metadata.providerDetails as Activity["providerDetails"],
-  };
-}
-
 /** Columns read per table; the database tests use exactly these lists. */
 export const ACTIVITY_COLUMNS = "id,activity_type,activity_date,duration_minutes,distance_km,source,source_key,validation_status,metadata";
-export const GARMIN_IMPORT_COLUMNS = "provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,data_quality,linked_activity_id";
+export const GARMIN_IMPORT_COLUMNS = GARMIN_TIMELINE_COLUMNS;
 export const PLAN_COLUMNS = "state,updated_at";
 
-async function loadActivities(user: PekiDbClient, userId: string, now: Date): Promise<Activity[]> {
-  const cutoff = new Date(now.getTime() - 56 * 86_400_000).toISOString();
+/**
+ * Earliest record read: the start of the eight completed Europe/Zurich calendar weeks,
+ * with a two-day margin for time-zone offsets. Exact day filtering happens in the
+ * shared eligibility module, so a run on the first window day is never cut off.
+ */
+export function activityReadCutoff(now: Date): string {
+  const { windowStart } = pekiAnalysisWindow(now);
+  return pekiAddDays(windowStart, -2) + "T00:00:00.000Z";
+}
+
+export async function loadActivities(user: PekiDbClient, userId: string, now: Date): Promise<Activity[]> {
+  const cutoff = activityReadCutoff(now);
   const [regular, imported] = await Promise.all([
     user.from("activities").select(ACTIVITY_COLUMNS)
       .eq("user_id", userId).gte("activity_date", cutoff).order("activity_date", { ascending: false }).limit(500),
@@ -84,27 +73,8 @@ async function loadActivities(user: PekiDbClient, userId: string, now: Date): Pr
       .eq("user_id", userId).gte("started_at", cutoff).order("started_at", { ascending: false }).limit(500),
   ]);
   if (regular.error || imported.error) throw new PekiReadError("activity_read_failed");
-  const result = (regular.data ?? []).map((row: DbActivity) => fromActivity(row)).filter((row: Activity | null): row is Activity => row !== null);
-  const represented = new Set((regular.data ?? []).map((row: DbActivity) => String(row.id)));
-  for (const row of (imported.data ?? []) as GarminActivity[]) {
-    if (row.linked_activity_id && represented.has(row.linked_activity_id)) continue;
-    if (String(row.activity_type).toLowerCase() !== "running" || !row.started_at ||
-        !Number.isFinite(Number(row.duration_seconds)) || !Number.isFinite(Number(row.distance_meters))) continue;
-    result.push({
-      id: "garmin-import:" + row.provider_activity_id, type: "Running", date: row.started_at,
-      duration: Number(row.duration_seconds) / 60, distance: Number(row.distance_meters) / 1000,
-      xp: 0, source: "provider", sourceKey: row.provider_activity_id,
-      validationStatus: row.data_quality === "complete" ? "provider_verified" : "legacy_unreviewed",
-      providerDetails: {
-        timerDurationSeconds: Number(row.duration_seconds), elapsedDurationSeconds: null, movingDurationSeconds: null,
-        paceSecondsPerKm: null, averageHeartRateBpm: null, maximumHeartRateBpm: null, caloriesKcal: null,
-        elevationGainMeters: null, averageCadenceStepsPerMinute: null,
-        dataQuality: row.data_quality === "complete" ? "complete" : "partial",
-        awardStatus: "history_only", awardReason: null, possibleDuplicateCount: 0,
-      },
-    });
-  }
-  return result;
+  const activities = ((regular.data ?? []) as DatabaseActivityRow[]).map((row) => activityFromDatabaseRow(row));
+  return buildActivityTimeline(activities, (imported.data ?? []) as GarminTimelineImport[]);
 }
 
 /** Returns null only when the caller genuinely has no saved plan; read errors throw. */
@@ -148,8 +118,9 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
   const { data: auth, error: authError } = await user.auth.getUser(token);
   if (authError || !auth.user) return response({ error: "invalid_session" }, 401);
   const userId = auth.user.id;
-  // The service role is used only for the two SECURITY DEFINER RPCs below.
-  const admin = deps.createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  // The service role is used only for the two SECURITY DEFINER RPCs below and is
+  // created lazily, so `status` and `preview` never hold a service-role client.
+  const adminClient = () => deps.createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 
   let body: Record<string, unknown>;
   try {
@@ -167,9 +138,23 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
       return response({ error: error instanceof PekiReadError ? error.code : "status_failed" }, 503);
     }
   }
+  if (body.action === "preview") {
+    // Read-only simulation: same data basis and decision logic as `evaluate`, usable
+    // while the automatic adaptation is off. Only JWT-scoped SELECTs; no RPC, no write.
+    if (body.trigger !== undefined || body.eventId !== undefined) return response({ error: "invalid_request" }, 400);
+    try {
+      const clock = deps.now?.() ?? new Date();
+      const saved = await readSaved(user, userId);
+      const activities = saved ? await loadActivities(user, userId, clock) : [];
+      return response(simulatePekiAdaptation(saved?.state ?? null, activities, clock.toISOString(), { enabled }), 200);
+    } catch (error) {
+      if (error instanceof PekiReadError) return response({ error: error.code }, 503);
+      return response({ error: "simulation_failed" }, 500);
+    }
+  }
   if (body.action === "revert") {
     if (typeof body.eventId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.eventId)) return response({ error: "invalid_event" }, 400);
-    const { data, error } = await admin.rpc("peki_revert_adaptation", { p_user_id: userId, p_event_id: body.eventId });
+    const { data, error } = await adminClient().rpc("peki_revert_adaptation", { p_user_id: userId, p_event_id: body.eventId });
     if (error) return response({ error: "revert_failed" }, 409);
     return response(data, 200);
   }
@@ -186,7 +171,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
     if (!current) return response({ status: "no_plan" }, 200);
     if (current.state.plan.profile.automaticAdaptationEnabled !== true) return response({ status: "user_disabled" }, 200);
     const activities = await loadActivities(user, userId, clock);
-    const analysis = analyzePekiTraining(activities, current.state.plan);
+    const analysis = analyzePekiTraining(activities, current.state.plan, now);
     const paces = recommendPekiPaces(current.state.plan.profile, activities, current.state.plan, now);
     const preview = previewPekiAdaptations(activities, analysis, paces, current.state.plan, now);
     const proposal = preview.proposals[0];
@@ -200,7 +185,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
       return response({ status: "stale" }, 409);
     }
     const freshActivities = await loadActivities(user, userId, clock);
-    const freshAnalysis = analyzePekiTraining(freshActivities, fresh.state.plan);
+    const freshAnalysis = analyzePekiTraining(freshActivities, fresh.state.plan, now);
     const freshPaces = recommendPekiPaces(fresh.state.plan.profile, freshActivities, fresh.state.plan, now);
     const freshPreview = previewPekiAdaptations(freshActivities, freshAnalysis, freshPaces, fresh.state.plan, now);
     const freshProposal = freshPreview.proposals.find((item) => item.idempotencyKey === proposal.idempotencyKey);
@@ -214,7 +199,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
       dataBasisKeys: freshProposal.dataBasisKeys.slice(0,12), heuristicKeys: freshProposal.heuristicKeys.slice(0,12),
       evidenceClaimIds: freshProposal.evidenceClaimIds.slice(0,12), basePlanFingerprint: freshProposal.basePlanFingerprint,
     };
-    const { data, error } = await admin.rpc("peki_apply_adaptation", {
+    const { data, error } = await adminClient().rpc("peki_apply_adaptation", {
       p_user_id: userId, p_expected_state: fresh.state, p_expected_updated_at: fresh.updatedAt,
       p_idempotency_key: freshProposal.idempotencyKey, p_next_state: nextState, p_event: event,
     });
