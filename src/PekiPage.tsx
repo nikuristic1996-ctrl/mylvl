@@ -14,6 +14,7 @@ import { observePekiPaces } from "./pekiObservedPace";
 import { classifyPekiRun, pekiAddDays, pekiMondayOf, selectPekiRuns } from "./pekiRunEligibility";
 import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
+import { canLinkRun, linkedActivityIds, suggestWorkoutMatches } from "./pekiWorkoutMatching";
 
 type Saved = SavedPekiState;
 type Props = { session: Session | null; activities: Activity[] };
@@ -73,9 +74,10 @@ export function PekiPage({ session, activities }: Props) {
   const [notice, setNotice] = useState("");
   const [activeWorkout, setActiveWorkout] = useState("");
   const [activityId, setActivityId] = useState("");
-  const [rpe, setRpe] = useState(5);
-  const [recovery, setRecovery] = useState<RecoveryStatus>("normal");
-  const [pain, setPain] = useState<PainStatus>("none");
+  // Feedback starts empty: nothing is saved until the user chose each value (Phase 6.16).
+  const [rpe, setRpe] = useState<number | null>(null);
+  const [recovery, setRecovery] = useState<RecoveryStatus | null>(null);
+  const [pain, setPain] = useState<PainStatus | null>(null);
   const [showMethodology, setShowMethodology] = useState(false);
   useEffect(() => {
     if (!uid || !supabase) { setLoading(false); setLoadedFor(null); setSaved(null); return; }
@@ -150,23 +152,36 @@ export function PekiPage({ session, activities }: Props) {
   const paces = useMemo(() => recommendPekiPaces(analysisProfile, activities, saved?.plan, analysis.generatedAt), [analysisProfile, activities, saved?.plan, analysis.generatedAt]);
   const observed = useMemo(() => observePekiPaces(activities, saved?.plan, analysis.generatedAt), [activities, saved?.plan, analysis.generatedAt]);
   const storedWeeks = saved?.plan.weeks ?? [];
-  const linkableRuns = runs.filter((activity) => !activity.id.startsWith("garmin-import:"));
   const weeks = useMemo(() => normalizePlanCalendar(storedWeeks), [storedWeeks]);
   const today = localDay();
   const current = selectCalendarWeek(weeks, today);
   const selected = selectCalendarWeek(weeks, today, selectedWeekNumber);
   useEffect(() => { if (current && (selectedWeekNumber === null || !weeks.some((week) => week.number === selectedWeekNumber))) setSelectedWeekNumber(current.number); }, [current?.number, selectedWeekNumber, weeks.length]);
-  const linked = new Set(storedWeeks.flatMap((week) => week.workouts.map((workout) => workout.linkedActivityId).filter((id): id is string => Boolean(id))));
+  const linked = linkedActivityIds(saved?.plan);
+  // Linkable runs come from the shared eligibility selection: unresolved or possible
+  // duplicates are never offered, and Garmin history imports without EXP are included.
+  const linkableRuns = useMemo(() => selectPekiRuns(activities, { from: pekiAddDays(today, -42), to: today }).used
+    .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id))
+    .sort((a, b) => b.date.localeCompare(a.date)), [activities, today, saved?.plan]);
+  const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today), [saved?.plan, activities, today]);
+  const workoutById = new Map(storedWeeks.flatMap((week) => week.workouts).map((workout) => [workout.id, workout]));
+  function openReflection(workoutId: string, runId = "") {
+    setActiveWorkout(workoutId); setActivityId(runId); setRpe(null); setRecovery(null); setPain(null);
+  }
   const next = storedWeeks.flatMap((week) => week.workouts).find((workout) => workout.status === "planned" && workout.date >= today && workout.kind !== "race");
   async function finish(workout: PlannedWorkout) {
-    if (!saved) return;
-    const candidateRun = runs.find((activity) => activity.id === activityId);
-    const run = candidateRun && !candidateRun.id.startsWith("garmin-import:") ? candidateRun : undefined;
+    if (!saved || rpe === null || recovery === null || pain === null) return;
+    const run = activityId ? linkableRuns.find((activity) => activity.id === activityId) : undefined;
+    if (activityId && (!run || !canLinkRun(saved.plan, activities, activityId, workout.id, today))) {
+      setError(t("Could not securely link the run.")); return;
+    }
+    const isGarminHistory = Boolean(run?.id.startsWith("garmin-import:"));
     const stamp = new Date().toISOString();
     const advice = coachAfterWorkout({ planned: workout, activity: run ? { id: run.id, date: run.date, distanceKm: run.distance, durationMinutes: run.duration, type: run.type } : undefined, rpe, recovery, pain });
     const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "completed" as const, linkedActivityId: run?.id, feedback: { rpe, recovery, pain, savedAt: stamp } } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: advice.action, change: advice.message }] };
     const nextState: Saved = { schemaVersion: 1, plan: nextPlan, history: saved.history ?? [] };
-    if (run && supabase) {
+    if (run && !isGarminHistory && supabase) {
+      // A MYLVL activity: the locked server RPC records the link (unique per activity and workout).
       setSaving(true);
       try {
         const { data, error: rpcError } = await supabase.rpc("peki_complete_linked_workout", { p_activity_id: run.id, p_workout_id: workout.id, p_feedback: { rpe, recovery, pain } });
@@ -178,7 +193,9 @@ export function PekiPage({ session, activities }: Props) {
       } catch (rpcError) { setError(rpcError instanceof Error ? rpcError.message : t("Could not securely link the run.")); }
       finally { setSaving(false); }
     } else {
-      try { await persist(nextState); } catch { /* error displayed */ }
+      // Self-reported, or a Garmin history import (no MYLVL activity row, never EXP): saved in the
+      // user's own plan document with the existing version check against concurrent changes.
+      try { await persist(nextState); if (isGarminHistory) setNotice(t("Run linked · no additional EXP.")); } catch { /* error displayed */ }
     }
     setActiveWorkout(""); setActivityId("");
   }
@@ -281,6 +298,16 @@ export function PekiPage({ session, activities }: Props) {
       {next && <section className="panel peki-next"><div><div className="eyebrow">{t("UP NEXT")} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {workoutLoadText(next)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{t("View week")}</button></section>}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {planWarnings.other.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
+      {(matches.suggestions.length > 0 || matches.heldBackDuplicates > 0) && <section className="panel peki-match" data-testid="peki-match-suggestions">
+        <div className="eyebrow">{t("Link completed runs")}</div>
+        <p className="peki-muted">{t("PEKI found runs that may belong to planned workouts. Nothing is completed until you confirm and give feedback.")}</p>
+        {matches.suggestions.map((item) => <div className="peki-match-row" key={item.activityId}>
+          <strong>{dateText(item.day, locale)} · {formatMeasure(item.distanceKm)} km · {formatDurationClock(item.durationMinutes)}{item.origin === "garmin_history" ? " · " + t("Garmin history, no EXP") : ""}</strong>
+          {item.status === "choose" ? <small className="peki-muted">{t("Several workouts fit; choose the right one.")}</small> : null}
+          <div className="peki-actions">{item.candidates.map((candidate) => { const workout = workoutById.get(candidate.workoutId); return workout ? <button type="button" className="secondary-button" key={candidate.workoutId} onClick={() => openReflection(candidate.workoutId, item.activityId)}>{localizeWorkoutText(workout.title, locale)} · {dateText(candidate.workoutDate, locale)} · {workoutLoadText(workout)}</button> : null; })}</div>
+        </div>)}
+        {matches.heldBackDuplicates > 0 ? <small className="peki-muted">{t("{count} run(s) are held back until a possible duplicate is resolved.").replace("{count}", String(matches.heldBackDuplicates))}</small> : null}
+      </section>}
       {selected && selectedSummary && <section className="panel peki-week-view">
         <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {weeklyLoadText(selected)}</p></div>
           <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}>→</button></div>
@@ -293,7 +320,7 @@ export function PekiPage({ session, activities }: Props) {
             <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span>{guideView(workout)}</div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
             <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
-            {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => { setActiveWorkout(workout.id); setActivityId(""); }}>{c.run}</button><button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button></div>}
+            {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => openReflection(workout.id)}>{c.run}</button><button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button></div>}
           </div>)}
         </article>)}</div>
       </section>}
@@ -302,11 +329,12 @@ export function PekiPage({ session, activities }: Props) {
         if (!workout) return null;
         return <div className="modal-scrim"><form className="activity-modal peki-box" onSubmit={(event) => { event.preventDefault(); void finish(workout); }}>
           <h2>{c.reflect}</h2><p>{c.reflectIntro}</p>
-          <label className="field-label">{c.existingRun}<select value={activityId} onChange={(event) => setActivityId(event.target.value)}><option value="">{c.self}</option>{linkableRuns.filter((activity) => !linked.has(activity.id)).map((activity) => <option key={activity.id} value={activity.id}>{formatLocaleDate(activity.date, { day: "numeric", month: "short", year: "numeric" })} · {formatMeasure(activity.distance)} km · {formatDurationClock(activity.duration)}</option>)}</select></label>
-          <label className="field-label">{c.rpe} {rpe}/10<input type="range" min="1" max="10" value={rpe} onChange={(event) => setRpe(Number(event.target.value))} /></label>
-          <label className="field-label">{c.recoveryLabel}<select value={recovery} onChange={(event) => setRecovery(event.target.value as RecoveryStatus)}><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label>
-          <label className="field-label">{c.painLabel}<select value={pain} onChange={(event) => setPain(event.target.value as PainStatus)}><option value="none">{c.none}</option><option value="mild">{c.mild}</option><option value="affects_workout">{c.affects}</option></select></label>
-          <div className="peki-form-actions"><button className="primary-button" disabled={saving}>{c.saveFeedback}</button><button type="button" className="secondary-button" onClick={() => setActiveWorkout("")}>{c.close}</button></div>
+          <label className="field-label">{c.existingRun}<select value={activityId} onChange={(event) => setActivityId(event.target.value)}><option value="">{c.self}</option>{linkableRuns.map((activity) => <option key={activity.id} value={activity.id}>{formatLocaleDate(activity.date, { day: "numeric", month: "short", year: "numeric" })} · {formatMeasure(activity.distance)} km · {formatDurationClock(activity.duration)}{activity.id.startsWith("garmin-import:") ? " · " + t("Garmin history, no EXP") : ""}</option>)}</select></label>
+          <fieldset className="peki-chips" data-testid="peki-feedback-rpe"><legend>{c.rpe}{rpe !== null ? ` ${rpe}/10` : ""}</legend>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <button type="button" key={value} aria-pressed={rpe === value} className={rpe === value ? "is-on" : ""} onClick={() => setRpe(value)}>{value}</button>)}</fieldset>
+          <fieldset className="peki-chips" data-testid="peki-feedback-pain"><legend>{c.painLabel}</legend>{([["none", c.none], ["mild", c.mild], ["affects_workout", c.affects]] as Array<[PainStatus, string]>).map(([value, label]) => <button type="button" key={value} aria-pressed={pain === value} className={pain === value ? "is-on" : ""} onClick={() => setPain(value)}>{label}</button>)}</fieldset>
+          <fieldset className="peki-chips" data-testid="peki-feedback-recovery"><legend>{c.recoveryLabel}</legend>{([["fresh", c.fresh], ["normal", c.normal], ["tired", c.tired], ["very_tired", c.veryTired]] as Array<[RecoveryStatus, string]>).map(([value, label]) => <button type="button" key={value} aria-pressed={recovery === value} className={recovery === value ? "is-on" : ""} onClick={() => setRecovery(value)}>{label}</button>)}</fieldset>
+          {(rpe === null || pain === null || recovery === null) ? <small className="peki-muted">{t("Choose effort, pain and recovery; nothing is filled in for you.")}</small> : null}
+          <div className="peki-form-actions"><button className="primary-button" disabled={saving || rpe === null || pain === null || recovery === null}>{c.saveFeedback}</button><button type="button" className="secondary-button" onClick={() => setActiveWorkout("")}>{c.close}</button></div>
         </form></div>;
       })()}
       {trainingAnalysis}

@@ -3519,3 +3519,8 @@ a {
   .peki-compact-table{font-size:.84rem}
   .peki-compact-table th,.peki-compact-table td{padding:6px 4px}
 }
+.peki-chips{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:10px 0}
+.peki-chips legend{width:100%;margin-bottom:6px;color:var(--muted);font-size:.9rem}
+.peki-chips button{min-width:40px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+.peki-chips button.is-on{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 18%,transparent);font-weight:600}
+.peki-match-row{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
