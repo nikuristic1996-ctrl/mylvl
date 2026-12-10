@@ -1,4 +1,6 @@
 export const PEKI_ENGINE_VERSION = "1.1.0";
+/** Existing product heuristic: a run more than 25 % longer than planned counts as "clearly longer". Not a scientific limit. */
+export const PEKI_CLEARLY_LONGER_FACTOR = 1.25;
 
 export type RaceDistance = 5 | 10 | 21.0975 | 42.195;
 export type TrainingPhase = "base" | "build" | "specific" | "peak" | "taper" | "race";
@@ -360,7 +362,7 @@ export function coachAfterWorkout(args: { planned: PlannedWorkout; activity?: Ru
   if (args.pain === "affects_workout") return { message: "Du hast Schmerzen angegeben, die das Training beeinflussen. Pausiere die automatische Steigerung und lasse anhaltende oder zunehmende Beschwerden fachlich beurteilen. PEKI stellt keine Diagnose.", action: "stop_and_review" };
   if (args.recovery === "very_tired" || (args.rpe !== undefined && args.rpe >= 9)) return { message: "Die Einheit war außergewöhnlich belastend. Nimm dir Erholung; die nächste intensive Einheit sollte vorerst durch einen lockeren Lauf oder Ruhetag ersetzt werden.", action: "reduce_upcoming", reductionPercent: 20 };
   if (args.missed) return { message: "Ein verpasster Lauf wird nicht nachgeholt oder auf den nächsten Tag gestapelt. Der übrige Plan bleibt vorerst unverändert.", action: "keep_plan" };
-  if (args.activity && args.planned.distanceKm > 0 && args.activity.distanceKm && args.activity.distanceKm > args.planned.distanceKm * 1.25) return { message: "Der Lauf war deutlich länger als geplant. Halte den nächsten Lauf locker und erhöhe den Umfang nicht auf Basis dieser einzelnen Einheit.", action: "reduce_upcoming", reductionPercent: 15 };
+  if (args.activity && args.planned.distanceKm > 0 && args.activity.distanceKm && args.activity.distanceKm > args.planned.distanceKm * PEKI_CLEARLY_LONGER_FACTOR) return { message: "Der Lauf war deutlich länger als geplant. Halte den nächsten Lauf locker und erhöhe den Umfang nicht auf Basis dieser einzelnen Einheit.", action: "reduce_upcoming", reductionPercent: 15 };
   if (args.planned.kind === "easy" && args.activity && args.rpe !== undefined && args.rpe <= 5) return { message: "Gut erledigt. Auch wenn der Lauf schneller war, bleibt der lockere Zweck wichtig; PEKI ändert Trainingsbereiche nicht nach einer einzelnen Einheit.", action: "keep_plan" };
   return { message: "Einheit erfasst. PEKI hält den Plan stabil, bis mehrere aussagekräftige Einheiten und Erholungsrückmeldungen eine Anpassung rechtfertigen.", action: "keep_plan" };
 }

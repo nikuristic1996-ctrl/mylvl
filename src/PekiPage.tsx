@@ -4,7 +4,7 @@ import type { Activity } from "./domain";
 import { supabase } from "./supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
 import { decodePekiState, type SavedPekiState } from "./pekiState";
-import { t, tSafe, pekiCopy as copy, formatLocaleDate, formatMeasure, formatDurationClock, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
+import { t, tSafe, tFormat, pekiCopy as copy, formatLocaleDate, formatMeasure, formatDurationClock, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
 import { PekiMethodology } from "./PekiMethodology";
@@ -15,8 +15,18 @@ import { classifyPekiRun, pekiAddDays, pekiMondayOf, selectPekiRuns } from "./pe
 import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
 import { canLinkRun, linkedActivityIds, suggestWorkoutMatches } from "./pekiWorkoutMatching";
+import { checkWeeklyVolume } from "./pekiVolumeCheck";
+import { canMarkMissed, canUndoMissed, checkStatusTransitions, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "./pekiPlanActions";
 
 type Saved = SavedPekiState;
+const planActionMessages: Record<string, string> = {
+  not_found: "This workout is no longer in the plan.",
+  not_planned: "Only a planned workout can be marked as missed.",
+  not_missed: "This workout is not marked as missed.",
+  future_workout: "A future workout cannot be marked as missed.",
+  linked_or_reviewed: "Completed or linked workouts cannot be changed this way.",
+  invalid_time: "The date could not be determined.",
+};
 type Props = { session: Session | null; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
@@ -105,6 +115,9 @@ export function PekiPage({ session, activities }: Props) {
   }, [uid]);
   async function persist(next: Saved) {
     if (!uid || !supabase) throw Error(c.login);
+    // Save-path guard (Phase 6.17): no new future "missed", no damage to completed workouts.
+    const blocked = checkStatusTransitions(saved, next, new Date().toISOString());
+    if (blocked) { const message = tSafe(planActionMessages[blocked]); setError(message); throw Error(message); }
     setSaving(true); setError("");
     try {
       const { data, error: writeError } = await supabase.rpc("peki_save_coach_state", {
@@ -164,6 +177,7 @@ export function PekiPage({ session, activities }: Props) {
     .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id))
     .sort((a, b) => b.date.localeCompare(a.date)), [activities, today, saved?.plan]);
   const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today), [saved?.plan, activities, today]);
+  const volumeChecks = useMemo(() => checkWeeklyVolume(saved?.plan, activities, today).filter((item) => item.clearlyOver), [saved?.plan, activities, today]);
   const workoutById = new Map(storedWeeks.flatMap((week) => week.workouts).map((workout) => [workout.id, workout]));
   function openReflection(workoutId: string, runId = "") {
     setActiveWorkout(workoutId); setActivityId(runId); setRpe(null); setRecovery(null); setPain(null);
@@ -203,8 +217,13 @@ export function PekiPage({ session, activities }: Props) {
     if (!saved) return;
     const stamp = new Date().toISOString();
     const advice = coachAfterWorkout({ planned: workout, missed: true });
-    const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "missed" as const } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: "missed", change: advice.message }] };
-    try { await persist({ schemaVersion: 1, plan: nextPlan, history: saved.history ?? [] }); } catch { /* error displayed */ }
+    try { await persist(markWorkoutMissed(saved, workout.id, stamp, advice.message, crypto.randomUUID())); }
+    catch (actionError) { if (actionError instanceof PekiPlanActionError) setError(tSafe(planActionMessages[actionError.code])); }
+  }
+  async function undoMissed(workout: PlannedWorkout) {
+    if (!saved) return;
+    try { await persist(undoWorkoutMissed(saved, workout.id, new Date().toISOString(), crypto.randomUUID())); setNotice(t("The workout is planned again.")); }
+    catch (actionError) { if (actionError instanceof PekiPlanActionError) setError(tSafe(planActionMessages[actionError.code])); }
   }
   if (!session) return <section className="panel peki-box"><h1>{t("PEKI")}</h1><p>{c.login}</p></section>;
   if (loading || loadedFor !== uid) return <section className="panel peki-box" role="status">{c.loading}</section>;
@@ -298,6 +317,15 @@ export function PekiPage({ session, activities }: Props) {
       {next && <section className="panel peki-next"><div><div className="eyebrow">{t("UP NEXT")} · {dateText(next.date, locale)}</div><h2>{localizeWorkoutText(next.title, locale)} · {workoutLoadText(next)}</h2><p>{localizeWorkoutText(next.purpose, locale)}</p></div><button className="primary-button" onClick={() => { const target = selectCalendarWeek(weeks, next.date); if (target) setSelectedWeekNumber(target.number); }}>{t("View week")}</button></section>}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {planWarnings.other.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
+      {volumeChecks.length > 0 && <section className="panel peki-volume-note" data-testid="peki-volume-check">
+        <div className="eyebrow">{t("More running than planned")}</div>
+        {volumeChecks.map((item) => <div className="peki-match-row" key={item.weekNumber + item.state}>
+          <strong>{tFormat(item.state === "current" ? "This week so far: {actual} km run · {planned} km planned for the whole week" : "Last week: {actual} km run · {planned} km planned", { actual: formatMeasure(item.actualKm), planned: formatMeasure(item.plannedKm) })}</strong>
+          <small className="peki-muted">{t("PEKI does not change your plan because of this. If you feel unusually tired or notice pain, tell PEKI; otherwise keep the next runs easy as planned.")}</small>
+          {!item.hasFeedback && item.askWorkoutId ? <div className="peki-actions"><button type="button" className="secondary-button" onClick={() => openReflection(item.askWorkoutId!)}>{t("Report fatigue or pain")}</button></div> : null}
+        </div>)}
+        <small className="peki-muted">{t("Shown above 25 % over plan, the same product heuristic PEKI uses for single runs; not a scientific limit.")}</small>
+      </section>}
       {(matches.suggestions.length > 0 || matches.heldBackDuplicates > 0) && <section className="panel peki-match" data-testid="peki-match-suggestions">
         <div className="eyebrow">{t("Link completed runs")}</div>
         <p className="peki-muted">{t("PEKI found runs that may belong to planned workouts. Nothing is completed until you confirm and give feedback.")}</p>
@@ -320,7 +348,8 @@ export function PekiPage({ session, activities }: Props) {
             <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span>{guideView(workout)}</div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
             <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p></details>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
-            {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => openReflection(workout.id)}>{c.run}</button><button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button></div>}
+            {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => openReflection(workout.id)}>{c.run}</button>{canMarkMissed(workout, today) ? <button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button> : null}</div>}
+            {workout.status === "missed" && canUndoMissed(workout) && <div className="peki-actions"><small className="peki-muted">{t("Marked as missed")}</small><button className="text-link" data-testid="peki-undo-missed" disabled={saving} onClick={() => void undoMissed(workout)}>{t("Undo missed")}</button></div>}
           </div>)}
         </article>)}</div>
       </section>}
