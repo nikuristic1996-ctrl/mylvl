@@ -38,6 +38,16 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
+## Phase 6.16 – Intelligente Trainingszuordnung
+
+- Neuer, rein lesender Vorschlag `src/pekiWorkoutMatching.ts`: bestätigte Läufe der letzten 14 Tage (gemeinsame
+  Laufauswahl, also ohne ungeklärte oder mögliche Duplikate, inkl. Garmin-Historie ohne EXP) werden geplanten,
+  offenen Einheiten im Abstand von ±1 Tag zugeordnet; Distanz/Dauer nur zur Reihenfolge. Mehrere Kandidaten → Auswahl.
+- Bestätigung im bestehenden Reflexionsdialog. MYLVL-Aktivitäten weiter über `peki_complete_linked_workout`;
+  Garmin-Historie (keine Aktivitätszeile) über den versionsgeprüften Plan-Speicherpfad, nie EXP.
+- Rückmeldung: RPE 1–10, Beschwerden, Erholung als Auswahlknöpfe ohne Vorbelegung; Speichern erst nach Wahl aller drei.
+- Bestehende adaptive Logik unverändert; verknüpfte Garmin-Läufe mit Rückmeldung werden von ihr berücksichtigt.
+
 ## Phase 6.15 – PEKI-Pace bei Trainingseinheiten (Darstellung)
 
 - Tempo steht bei der Einheit in einer eigenen Zeile unter RPE, mit Herkunft: individuell aus Wettkampf-/Testergebnis
