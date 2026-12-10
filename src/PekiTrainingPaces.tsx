@@ -75,15 +75,20 @@ export function PekiTrainingPaces({ result, observed }: Props) {
         <table className="peki-compact-table">
           <thead><tr><th scope="col">{t("Zone")}</th><th scope="col">{t("min/km")}</th><th scope="col">{t("Basis")}</th></tr></thead>
           <tbody>
-            {([["easy", observed.easy], ["long", observed.long]] as const).map(([id, range]) => <tr key={id}>
+            {([["easy", observed.easy, "Needs runs linked to planned easy workouts"], ["long", observed.long, "Too few long runs"]] as const).map(([id, range, missing]) => <tr key={id}>
               <th scope="row">{tSafe(zoneLabels[id])}</th>
               <td>{range ? <strong>{formatPaceSeconds(range.band.minSecondsPerKm)}–{formatPaceSeconds(range.band.maxSecondsPerKm)}</strong> : <span className="peki-muted">{t("RPE")}</span>}</td>
-              <td>{range ? tFormat("{count} runs observed", { count: range.runCount }) : t("Too few long runs")}</td>
+              <td>{range ? tFormat("{count} runs observed", { count: range.runCount }) : t(missing)}</td>
             </tr>)}
+            {observed.general ? <tr data-testid="peki-observed-general">
+              <th scope="row">{t("General running pace")}</th>
+              <td><span>{formatPaceSeconds(observed.general.band.minSecondsPerKm)}–{formatPaceSeconds(observed.general.band.maxSecondsPerKm)}</span></td>
+              <td>{tFormat("{count} runs observed", { count: observed.general.runCount })} · {t("Intensity unknown, not a target")}</td>
+            </tr> : null}
             <tr><th scope="row">{t("Tempo and intervals")}</th><td><span className="peki-muted">{t("RPE")}</span></td><td>{t("Needs a race or test result")}</td></tr>
           </tbody>
         </table>
-        <small className="peki-muted">{t("Observed in your recent easy and long runs, not a target. Effort and the talk test stay in charge.")}</small>
+        <small className="peki-muted">{t("Easy range only from runs linked to planned easy workouts; other runs are shown as general running pace without an intensity. Observed, not a target. Effort and the talk test stay in charge.")}</small>
       </div> : <p>{tSafe(reasonLabels[result.reason] ?? "Recent running history is insufficient")} · {t("Until then, every run uses RPE and the talk test.")}</p>}
       {tier === 1 && observed && observed.reason !== "ready" && observed.suitableRunCount > 0 ? <small className="peki-muted">{tSafe(observedReasonLabels[observed.reason])}</small> : null}
       <details className="peki-pace-requirements" open={tier === 1}><summary>{t("What PEKI needs for calculated target paces")}</summary>

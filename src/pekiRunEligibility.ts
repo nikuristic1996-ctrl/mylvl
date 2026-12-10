@@ -14,6 +14,7 @@ export type PekiRunExclusion =
   | "invalid_data"
   | "implausible_pace"
   | "unresolved_duplicate"
+  | "possible_same_run"
   | "repeated_entry"
   | "partial_record"
   | "unconfirmed";
@@ -22,6 +23,8 @@ export type PekiRunDecision = {
   day: string | null;
   quality: PekiRunQuality;
   reason: PekiRunExclusion | null;
+  /** For `possible_same_run`: the id of the counted record it resembles (traceability). */
+  matchedWithId?: string;
 };
 
 export const PEKI_TIME_ZONE = "Europe/Zurich";
@@ -94,9 +97,18 @@ export function classifyPekiRun(activity: Activity): { quality: PekiRunQuality; 
 const isRunning = (activity: Activity) => String(activity.type).toLowerCase() === "running";
 
 /**
- * Same local day, distance within 3 % (min. 0.15 km) and duration within 5 % (min. 2 min):
- * two such runs from different sources describe one run. The first (MYLVL record before
- * an unlinked Garmin copy, then by id) counts; the other is an unresolved duplicate.
+ * Same local day, distance within 3 % (min. 0.15 km) and duration within 5 % (min. 2 min).
+ * Used only between a MYLVL record and a Garmin record that the database has neither linked
+ * nor flagged (Codex review 6.14):
+ *  - two records of the same source family are never merged (two Garmin activities have
+ *    distinct provider ids; two MYLVL records distinct source keys), so two real runs on
+ *    the same day both count;
+ *  - a record that already has a confirmed link has its counterpart and cannot be the copy
+ *    of a further run, so both count;
+ *  - otherwise the pair is a possible duplicate: it is counted once so the same run is not
+ *    counted twice, and the other record is marked `possible_same_run` with the id of the
+ *    counted one, visible in the run log, until the user links or confirms it in import review.
+ * Start times are not used: MYLVL records may carry an entered rather than recorded time.
  */
 function probableSameRun(a: { activity: Activity; day: string }, b: { activity: Activity; day: string }): boolean {
   if (a.day !== b.day) return false;
@@ -105,6 +117,7 @@ function probableSameRun(a: { activity: Activity; day: string }, b: { activity: 
   return Math.abs(da - db) <= Math.max(0.15, 0.03 * Math.max(da, db)) &&
     Math.abs(ta - tb) <= Math.max(2, 0.05 * Math.max(ta, tb));
 }
+const isLinked = (activity: Activity) => activity.providerDetails?.linkConfirmed === true;
 const sourceFamily = (activity: Activity) => activity.source === "provider" ? "garmin" : "mylvl";
 const priority = (activity: Activity) => (activity.id.startsWith("garmin-import:") ? 1 : 0);
 
@@ -132,8 +145,9 @@ export function selectPekiRuns(activities: Activity[], range: { from: string; to
     const { quality, reason } = classifyPekiRun(activity);
     const decision: PekiRunDecision = { activity, day, quality, reason };
     if (quality === "trusted") {
-      const twin = trusted.find((item) => sourceFamily(item.activity) !== sourceFamily(activity) && probableSameRun(item, { activity, day }));
-      if (twin) { decision.quality = "unusable"; decision.reason = "unresolved_duplicate"; }
+      const twin = isLinked(activity) ? undefined : trusted.find((item) => !isLinked(item.activity) &&
+        sourceFamily(item.activity) !== sourceFamily(activity) && probableSameRun(item, { activity, day }));
+      if (twin) { decision.quality = "unusable"; decision.reason = "possible_same_run"; decision.matchedWithId = twin.activity.id; }
       else trusted.push({ activity, day, decision });
     }
     decisions.push(decision);

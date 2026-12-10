@@ -34,7 +34,8 @@ export function workoutGuide(workout: PlannedWorkout, paces: PekiPaceRecommendat
   if (workout.paceSecondsPerKm) return { rpe, zone, pace: { minSecondsPerKm: workout.paceSecondsPerKm.min, maxSecondsPerKm: workout.paceSecondsPerKm.max }, paceSource: "adaptive" };
   const band = paces?.status === "estimated" ? paces.zones.find((item) => item.id === zone)?.pace ?? null : null;
   if (band) return { rpe, zone, pace: band, paceSource: "model" };
-  // Tier 2: observed easy/long ranges are an orientation only; never for quality sessions.
+  // Tier 2: observed easy (plan-linked only) and long ranges are an orientation; the neutral
+  // general running pace of unlinked runs is never used as a workout target.
   const seen = observed?.status === "observed" ? (zone === "easy" ? observed.easy : zone === "long" ? observed.long : null) : null;
   return seen ? { rpe, zone, pace: seen.band, paceSource: "observed" } : { rpe, zone, pace: null, paceSource: null };
 }

@@ -29,6 +29,8 @@ export type PekiRunLogEntry = {
   origin: "garmin" | "screenshot" | "manual" | "other";
   used: boolean;
   reason: PekiRunExclusion | null;
+  /** For `possible_same_run`: the counted record it resembles. */
+  matchedWith?: { id: string; distanceKm: number | null; origin: PekiRunLogEntry["origin"] };
 };
 export type PekiAnalysisEvidence = {
   claimId: string;
@@ -214,17 +216,24 @@ export function analyzePekiTraining(
     longestRunKm: items.length ? rounded(Math.max(...items.map((run) => run.distanceKm))) : null,
   });
   const usedIds = new Set([...runs, ...currentRuns].map((run) => run.id));
+  const allDecisions = [...selection.decisions, ...currentSelection.decisions];
+  const originOf = (activity: PekiRunDecision["activity"]): PekiRunLogEntry["origin"] => activity.source === "provider" ? "garmin"
+    : activity.source === "screenshot" ? "screenshot" : activity.source === "manual" ? "manual" : "other";
+  const matchOf = (id: string | undefined): PekiRunLogEntry["matchedWith"] => {
+    const other = id ? allDecisions.find((item) => item.activity.id === id)?.activity : undefined;
+    return other ? { id: other.id, distanceKm: Number.isFinite(other.distance) ? other.distance! : null, origin: originOf(other) } : undefined;
+  };
   const logEntry = (decision: PekiRunDecision): PekiRunLogEntry => ({
+    ...(decision.matchedWithId ? { matchedWith: matchOf(decision.matchedWithId) } : {}),
     id: decision.activity.id,
     date: decision.day,
     distanceKm: Number.isFinite(decision.activity.distance) ? decision.activity.distance! : null,
     durationMinutes: Number.isFinite(decision.activity.duration) ? decision.activity.duration : null,
-    origin: decision.activity.source === "provider" ? "garmin" : decision.activity.source === "screenshot" ? "screenshot"
-      : decision.activity.source === "manual" ? "manual" : "other",
+    origin: originOf(decision.activity),
     used: decision.quality === "trusted" && usedIds.has(decision.activity.id) && !decision.reason,
     reason: decision.reason,
   });
-  const runLog = [...selection.decisions, ...currentSelection.decisions].map(logEntry)
+  const runLog = allDecisions.map(logEntry)
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || a.id.localeCompare(b.id));
   return {
     generatedAt, windowStart, windowEnd, trustedRunCount, contextOnlyRunCount, unusableRunCount, duplicateInputCount, weeks,

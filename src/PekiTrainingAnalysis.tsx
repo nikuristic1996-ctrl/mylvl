@@ -24,6 +24,7 @@ export const exclusionLabels: Record<PekiRunExclusion, string> = {
   invalid_data: "Incomplete or implausible data",
   implausible_pace: "Pace outside the supported range",
   unresolved_duplicate: "Possible duplicate, not yet confirmed",
+  possible_same_run: "Resembles another run on the same day (counted once, not confirmed)",
   repeated_entry: "Same record listed twice",
   partial_record: "Garmin record incomplete",
   unconfirmed: "Origin not confirmed",
@@ -80,7 +81,7 @@ export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observ
           <span>{entry.date ? date(entry.date) : "–"}</span>
           <span>{entry.distanceKm === null ? "–" : `${number(entry.distanceKm, 2)} km`}</span>
           <span>{tSafe(originLabels[entry.origin])}</span>
-          <span>{entry.used ? t("Used") : tSafe(exclusionLabels[entry.reason ?? "unconfirmed"])}</span>
+          <span>{entry.used ? t("Used") : tSafe(exclusionLabels[entry.reason ?? "unconfirmed"])}{entry.matchedWith ? ` · ${t("counted as")} ${tSafe(originLabels[entry.matchedWith.origin])}${entry.matchedWith.distanceKm === null ? "" : ` ${number(entry.matchedWith.distanceKm, 2)} km`}` : ""}</span>
         </li>)}</ul>
       </details> : null}
       <p className="peki-trend-row">

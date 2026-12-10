@@ -11,8 +11,11 @@ import type { PekiRunExclusion } from "./pekiRunEligibility.ts";
  * Runs the same analysis → paces → previewPekiAdaptations → preparePekiAppliedState
  * chain as the real `evaluate` path, entirely in memory. It works while the server
  * release or the personal setting is off: the switch is turned on only in a local
- * copy, so proposals and server checks match what an enabled evaluation would compute.
- * It returns plain data and never persists, creates events or calls RPCs.
+ * copy, so proposals match what an enabled evaluation would compute.
+ * It returns plain data and never persists, creates events or calls RPCs. The guard check
+ * below is only the local, in-memory `preparePekiAppliedState`; the real evaluate path
+ * additionally needs the live flag, the personal setting, a fresh re-read and the database
+ * transaction (plan snapshot CAS), none of which runs here.
  */
 export type PekiSimulationBlocker =
   | "server_release_off" | "personal_setting_off" | "no_plan"
@@ -42,14 +45,16 @@ export type PekiSimulationProposal = {
   confidence: "limited" | "moderate";
   dataBasisKeys: string[];
   heuristicKeys: string[];
-  /** Whether the server-side apply guard (preparePekiAppliedState) would accept it. */
-  serverCheck: "would_pass" | "would_be_rejected";
-  /** The real evaluate path applies only the first proposal per evaluation. */
-  wouldBeAppliedFirst: boolean;
+  /** Local in-memory apply guard (preparePekiAppliedState) only; not the live flag, re-read or DB transaction. */
+  localGuardCheck: "passed" | "rejected";
+  /** The real evaluate path considers only the first proposal per evaluation. */
+  firstInOrder: boolean;
 };
 export type PekiSimulationResult = {
   status: "simulated";
   readOnly: true;
+  /** Always false: the simulation never writes to the database. */
+  applied: false;
   ruleVersion: string;
   generatedAt: string;
   enabled: boolean;
@@ -86,7 +91,7 @@ export function simulatePekiAdaptation(
   if (!options.enabled) blockers.push("server_release_off");
   if (state && !userEnabled) blockers.push("personal_setting_off");
   const base = {
-    status: "simulated" as const, readOnly: true as const, ruleVersion: PEKI_ADAPTATION_RULE_VERSION, generatedAt,
+    status: "simulated" as const, readOnly: true as const, applied: false as const, ruleVersion: PEKI_ADAPTATION_RULE_VERSION, generatedAt,
     enabled: options.enabled, userEnabled, safetyLimits: PEKI_SIMULATION_SAFETY_LIMITS,
   };
   if (!state) {
@@ -99,7 +104,7 @@ export function simulatePekiAdaptation(
   const paces = recommendPekiPaces(copy.plan.profile, activities, copy.plan, generatedAt);
   const preview = previewPekiAdaptations(activities, analysis, paces, copy.plan, generatedAt);
   const counts = analysis.exclusionCounts;
-  if (counts.unresolved_duplicate) blockers.push("unresolved_duplicates");
+  if (counts.unresolved_duplicate || counts.possible_same_run) blockers.push("unresolved_duplicates");
   if (analysis.contextOnlyRunCount > 0) blockers.push("unconfirmed_or_partial_runs");
   if ((counts.invalid_data ?? 0) + (counts.implausible_pace ?? 0) + (counts.rejected_or_demo ?? 0) > 0) blockers.push("invalid_runs");
   if (analysis.duplicateInputCount > 0) blockers.push("repeated_entries");
@@ -109,8 +114,8 @@ export function simulatePekiAdaptation(
     action: item.action, targetWorkoutId: item.targetWorkoutId, workoutTitle: item.workoutTitle,
     before: item.before, after: item.after, reasonKey: item.reasonKey, confidence: item.confidence,
     dataBasisKeys: item.dataBasisKeys, heuristicKeys: item.heuristicKeys,
-    serverCheck: preparePekiAppliedState(copy, item, generatedAt) ? "would_pass" : "would_be_rejected",
-    wouldBeAppliedFirst: index === 0,
+    localGuardCheck: preparePekiAppliedState(copy, item, generatedAt) ? "passed" : "rejected",
+    firstInOrder: index === 0,
   }));
   return {
     ...base,

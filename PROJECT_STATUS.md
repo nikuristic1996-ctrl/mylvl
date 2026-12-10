@@ -43,10 +43,17 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
 - Basis: main 8e1ca81 (Phase 6.13, produktiv). Kein Merge, kein Vercel- und kein Edge-Function-Deployment, keine Migration.
 - A: Gemeinsame Laufklassifizierung `src/pekiRunEligibility.ts` für Analyse, Paces, Adaptionsvorschau, PekiPage und die Edge Function `peki-adaptive`. Vollständige Garmin-Läufe zählen unabhängig von EXP; bestätigte Screenshot↔Garmin-Links gelten als aufgelöste Duplikate (`linkConfirmed`); unaufgelöste Duplikate bleiben ausgeschlossen. Die Edge Function nutzt dieselbe Zeilenabbildung (`activityRow.ts`, `buildActivityTimeline`) und Spaltenliste (inkl. `possible_duplicate_count`, `exp_award_status`) und liest ab Fensterbeginn (Montag − 56 Tage, Europe/Zurich, 2 Tage Puffer). EXP-Validierung und gespeicherte Validierungsstatus unverändert.
 - B: Kompakte Trainingshistorie (nutzbar/ausgeschlossen, aktive Wochen, Wochen-km und Laufanzahl, laufende Woche separat, aufklappbare Ausschlussgründe).
-- C: Drei Pace-Stufen: RPE → beobachtete Bereiche (IQR geeigneter lockerer/langer Läufe, 42 Tage, „keine Vorgabe“) → bestehendes VDOT-Modell.
+- C: Drei Pace-Stufen: RPE → beobachtete Bereiche (IQR, 42 Tage, „keine Vorgabe“; siehe Korrekturen) → bestehendes VDOT-Modell.
 - D: Fehlende Prognose-Voraussetzungen je Distanz, Definition Wettkampf-/Testresultat, optionales 5-km-Testprotokoll (nie automatisch im Plan), vorläufige Marathon-Hochrechnung getrennt von der regulären Prognose (nicht gespeichert).
 - E: Read-only Aktion `preview` in `peki-adaptive` (`src/pekiSimulation.ts`): gleiche Datenbasis und Entscheidungslogik wie `evaluate`, ohne Service-Role-Client, RPC oder Schreibzugriff; funktioniert bei ausgeschalteter Automatik.
 - Automatisierte Checks: npm test, Build, OCR-Browser-Test lokal; synthetische Daten. Physische Geräteabnahme offen.
+
+Korrekturen nach Codex-Review (PR #53):
+- CLAUDE.md: keine pauschale Dauerfreigabe mehr; jeder Auftrag legt Berechtigungen fest, Sperren und Review-Befunde gehen vor.
+- Beobachtete Pace: Locker-Bereich nur aus mit lockeren Plan-Einheiten verknüpften Läufen ohne harte Rückmeldung; übrige Läufe neutral als „allgemeine Laufpace“ (nie Vorgabe).
+- Simulation: Im-Speicher-Simulation, lokale Apply-Guard-Prüfung, Serverfreigabe/Einstellung und Datenbank (`applied: false`) getrennt beschriftet.
+- Duplikate: gleiche Quelle oder bereits bestätigte Verknüpfung wird nie zusammengeführt; ungeklärtes ähnliches Screenshot↔Garmin-Paar einmal gezählt und als `possible_same_run` mit Gegenstück im Laufprotokoll ausgewiesen.
+- Vorläufige Marathon-Hochrechnung: Umfang = Mittel über alle 8 abgeschlossenen Kalenderwochen, Pausenwochen als 0 km; Datenbasis und Unsicherheit sichtbar. Reguläre Prognose unverändert.
 
 ## Phase 6.10.5 – PEKI-Wissensbasis
 

@@ -43,23 +43,28 @@ export function PekiServerSimulation() {
     if (!supabase || state === "loading") return;
     setState("loading");
     const response = await supabase.functions.invoke("peki-adaptive", { body: { action: "preview" } });
-    if (response.error || response.data?.status !== "simulated" || response.data?.readOnly !== true) { setState("error"); return; }
+    if (response.error || response.data?.status !== "simulated" || response.data?.readOnly !== true || response.data?.applied !== false) { setState("error"); return; }
     setResult(response.data as PekiSimulationResult);
     setState("idle");
   }
   return <details className="peki-server-simulation" data-testid="peki-server-simulation">
-    <summary>{t("Server simulation")}</summary>
-    <p className="peki-muted">{t("Runs the server's automatic review on your current data without changing anything.")}</p>
+    <summary>{t("Simulation of the automatic review")}</summary>
+    <p className="peki-muted">{t("Calculates in memory what the automatic review would propose with your current data. Nothing is saved or changed.")}</p>
     <button type="button" className="secondary-button" onClick={() => void run()} disabled={state === "loading"}>{t(state === "loading" ? "Simulating…" : "Run simulation")}</button>
     {state === "error" ? <p role="status">{t("The simulation is unavailable right now.")}</p> : null}
     {result ? <div className="peki-simulation-result" role="status">
       <p><b>{tSafe(result.reasonKey)}</b></p>
+      <ul className="peki-simulation-status" data-testid="peki-simulation-status">
+        <li>{t("In-memory simulation: nothing was saved")}</li>
+        <li>{t("Server release (live switch)")}: {t(result.enabled ? "On" : "Off")} · {t("Your setting")}: {t(result.userEnabled ? "On" : "Off")}</li>
+        <li>{t("Database: no change applied")}</li>
+      </ul>
       {result.dataBasis ? <small className="peki-muted">{tFormat("Data basis: {runs} usable runs · {weeks}/8 active weeks", { runs: result.dataBasis.trustedRunCount, weeks: result.dataBasis.activeWeekCount })}
         {Object.entries(result.dataBasis.exclusionCounts).map(([reason, count]) => ` · ${tSafe(exclusionLabels[reason as PekiRunExclusion])}: ${count}`).join("")}</small> : null}
       {result.proposals.length ? <ul className="peki-simulation-proposals">{result.proposals.map((item) => <li key={item.targetWorkoutId + item.action}>
         <strong>{snapshot(item.before)} → {snapshot(item.after)}</strong>
         <span>{tSafe(item.reasonKey)}</span>
-        <small>{t(item.serverCheck === "would_pass" ? "Passes the server checks" : "Would be rejected by the server checks")}{item.wouldBeAppliedFirst ? "" : " · " + t("Only the first change would be applied")}</small>
+        <small>{t(item.localGuardCheck === "passed" ? "Local safety check passed" : "Local safety check rejected")} ({t("live switch, re-check and database step not run")}){item.firstInOrder ? "" : " · " + t("Only the first proposal is considered per review")}</small>
       </li>)}</ul> : null}
       {result.blockers.length ? <p><small>{t("Prerequisites")}: {result.blockers.map((key) => tSafe(blockerLabels[key])).join(" · ")}</small></p> : null}
       <details><summary>{t("Safety limits")}</summary><ul>{result.safetyLimits.map((key) => <li key={key}>{tSafe(limitLabels[key])}</li>)}</ul></details>

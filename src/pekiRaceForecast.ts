@@ -381,12 +381,49 @@ export type ProvisionalMarathon = {
   highSeconds: number | null;
   anchorDistanceKm: number | null;
   modelNames: string[];
+  /** Weekly-volume basis of the extrapolation, shown to the runner. */
+  volumeBasis: ProvisionalVolumeBasis | null;
 };
+export type ProvisionalVolumeBasis = {
+  /** The eight completed Monday–Sunday calendar weeks (Europe/Zurich) of the training analysis. */
+  windowStart: string;
+  windowEnd: string;
+  weekCount: number;
+  activeWeekCount: number;
+  /** Weeks without a usable run, counted as 0 km. */
+  zeroWeekCount: number;
+  /** Most recent completed weeks without a usable run (an ongoing break). */
+  trailingZeroWeekCount: number;
+  /** Mean weekly distance over all weeks, zero weeks included. */
+  meanWeeklyKm: number;
+};
+
+/**
+ * Weekly volume for the provisional marathon (Codex review 6.14). The regular forecast's
+ * `weeklyVolumeMiles` uses the median of non-zero weeks, which ignores breaks; that engine
+ * path stays unchanged. Here every one of the eight completed calendar weeks counts, a week
+ * without usable runs as 0 km, and the mean is used, so a break or a restart lowers the
+ * volume (a slower, more conservative estimate) instead of being skipped. No new threshold.
+ */
+export function provisionalVolumeBasis(analysis: PekiTrainingAnalysis): ProvisionalVolumeBasis | null {
+  const weeks = analysis.weeks;
+  if (!weeks.length) return null;
+  const km = weeks.map((week) => typeof week.distanceKm === "number" && Number.isFinite(week.distanceKm) && week.distanceKm > 0 ? week.distanceKm : 0);
+  let trailing = 0;
+  for (let i = km.length - 1; i >= 0 && km[i] === 0; i--) trailing++;
+  const activeWeekCount = km.filter((value) => value > 0).length;
+  return {
+    windowStart: analysis.windowStart, windowEnd: analysis.windowEnd, weekCount: km.length, activeWeekCount,
+    zeroWeekCount: km.length - activeWeekCount, trailingZeroWeekCount: trailing,
+    meanWeeklyKm: Math.round(km.reduce((sum, value) => sum + value, 0) / km.length * 10) / 10,
+  };
+}
 
 /**
  * Provisional marathon extrapolation (Phase 6.14), shown only while the regular marathon forecast is
  * blocked by missing recorded preparation (≥ 8 runs, ≥ 6 active weeks, a ≥ 25 km run). It uses the
- * same Vickers & Vertosick (2016) models as the engine — a shorter race plus weekly running volume —
+ * same Vickers & Vertosick (2016) models as the engine — a shorter race plus weekly running volume
+ * (here the mean over all eight completed calendar weeks, zero weeks included; see provisionalVolumeBasis) —
  * but requires a fresh 10 km or half-marathon result and ≥ 3 active weeks with ≥ 4 usable runs.
  * It is labelled provisional, never compared with the goal and never saved to forecast history.
  */
@@ -396,7 +433,7 @@ export function provisionalMarathonEstimate(
   asOf = analysis.generatedAt,
 ): ProvisionalMarathon {
   const none = (reason: ProvisionalMarathon["reason"]): ProvisionalMarathon =>
-    ({ status: "unavailable", reason, lowSeconds: null, highSeconds: null, anchorDistanceKm: null, modelNames: [] });
+    ({ status: "unavailable", reason, lowSeconds: null, highSeconds: null, anchorDistanceKm: null, modelNames: [], volumeBasis: null });
   if (!profile || profile.distanceKm !== 42.195) return none("not_marathon");
   const regular = forecastPekiRace(profile, analysis, asOf);
   if (regular.status !== "marathon_unready") return none("marathon_forecast_available");
@@ -407,8 +444,9 @@ export function provisionalMarathonEstimate(
   if (!shorter.length) return none("needs_10k_or_half_result");
   if (analysis.trustedRunCount < 4 || activeWeeks(analysis) < 3) return none("needs_training_weeks");
   if (analysis.feedback.painReports > 0 || analysis.feedback.veryTiredReports > 0) return none("recovery_signal");
-  const miles = weeklyVolumeMiles(analysis);
-  if (miles === null) return none("needs_training_weeks");
+  const volumeBasis = provisionalVolumeBasis(analysis);
+  if (!volumeBasis || volumeBasis.meanWeeklyKm <= 0) return none("needs_training_weeks");
+  const miles = volumeBasis.meanWeeklyKm / 1.609344;
   const anchor = shorter[shorter.length - 1];
   const values: Array<{ seconds: number; model: string }> = [];
   const riegelVelocity = 42195 / riegelSeconds(anchor, 42.195, 1.07);
@@ -429,5 +467,5 @@ export function provisionalMarathonEstimate(
   const seconds = valid.map((item) => item.seconds);
   const low = Math.min(...seconds), high = Math.max(...seconds);
   if ((high - low) / ((high + low) / 2) > MAX_MODEL_SPREAD) return none("needs_10k_or_half_result");
-  return { status: "available", reason: "ready", lowSeconds: low, highSeconds: high, anchorDistanceKm: anchor.distanceKm, modelNames: valid.map((item) => item.model) };
+  return { status: "available", reason: "ready", lowSeconds: low, highSeconds: high, anchorDistanceKm: anchor.distanceKm, modelNames: valid.map((item) => item.model), volumeBasis };
 }

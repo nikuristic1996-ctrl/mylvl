@@ -1,51 +1,36 @@
 # MYLVL – Arbeitsanweisung für Claude
 
 Ergänzt [AGENTS.md](AGENTS.md); dessen Daten-, Sicherheits-, PEKI- und Garmin-Regeln gelten unverändert.
-Ausdrückliche Einschränkungen einer einzelnen Aufgabe haben Vorrang vor dieser Datei.
 
-## Dauerhafte Merge- und Deployment-Freigabe (seit 10. Dezember 2026)
+## Abschluss beauftragter Änderungen (Merge und Deployment)
 
-Für das MYLVL-Projekt besteht eine dauerhafte Freigabe für selbstständige Merges nach `main` und
-Produktionsdeployments. Eine separate Merge- oder Deployment-Freigabe ist nicht mehr nötig.
-Diese Anweisung ersetzt frühere generelle Merge- und Deployment-Sperren.
+Ziel: Der normale Entwicklungsworkflow soll ohne wiederholte Rückfragen ablaufen. Diese Datei erteilt
+aber **keine pauschale Freigabe** für beliebige zukünftige Aufgaben.
 
-### Standardablauf
-
-1. Anforderungen analysieren.
-2. Änderungen implementieren.
-3. Relevante Tests ausführen.
-4. PR erstellen und CI abwarten.
-5. Änderungen selbstständig überprüfen.
-6. Bei grüner CI und ohne relevante offene Fehler per Squash-Merge nach `main` mergen.
-7. Das automatische Vercel-Produktionsdeployment von `main` abwarten und überprüfen.
-8. Einen kompakten Abschlussbericht liefern.
-
-Notwendige Updates bestehender Edge Functions sind genehmigt, sofern sie Bestandteil der beauftragten
-Änderungen sind, keine zusätzlichen Kosten verursachen und keine Berechtigungen erweitern.
-
-### Voraussetzungen für Merge und Deployment
-
-- Alle relevanten CI-Checks sind grün.
-- Keine offenen kritischen oder schwerwiegenden Fehler, keine Merge-Konflikte.
-- Bestehende Nutzerdaten bleiben geschützt; keine unbeabsichtigten Regressionen.
-- Pro Aufgabenpaket möglichst nur ein gebündeltes Produktionsdeployment.
-- Wird ausdrücklich ein unabhängiges Codex-Review verlangt: dessen Ergebnis abwarten und notwendige
-  Befunde vor dem Merge beheben.
-
-### Weiterhin separate Freigabe erforderlich
-
-- Destruktive Datenbankänderungen oder Datenlöschungen.
-- Neue oder erweiterte Berechtigungen und sicherheitskritische Konfigurationsänderungen.
-- Änderungen an Secrets.
-- Kostenpflichtige Aktionen.
-- Aktivierung der automatischen PEKI-Trainingsanpassung (`PEKI_AUTO_APPLY_ENABLED`).
-- Force-Pushes und produktive Rollbacks.
-- Kritische Probleme, die nicht sicher selbstständig gelöst werden können.
-
-### Kommunikation
-
-Unnötige Rückfragen, wiederholte Freigabeprozesse und redundante Prüfungen vermeiden. Ziel ist eine
-möglichst autonome, sichere und effiziente Weiterentwicklung von MYLVL.
+1. **Jeder Auftrag legt seine eigenen Berechtigungen und Grenzen fest.** Massgebend ist, was der
+   jeweilige Auftrag ausdrücklich erlaubt oder verbietet. Ausdrückliche Merge- oder Deployment-Sperren
+   eines Auftrags gelten immer.
+2. Erlaubt ein Auftrag den Abschluss, schliesst Claude **ausdrücklich beauftragte, risikoarme
+   Änderungen** selbstständig ab, ohne erneut nachzufragen:
+   Anforderungen analysieren → implementieren → relevante Tests → PR → CI abwarten → selbst prüfen →
+   Squash-Merge nach `main` → automatisches Vercel-Produktionsdeployment abwarten und prüfen →
+   kompakter Abschlussbericht. Ein im Auftrag enthaltenes Update einer bestehenden Edge Function gehört
+   dazu, wenn es keine Kosten verursacht und keine Berechtigungen erweitert.
+3. Voraussetzungen: alle relevanten CI-Checks grün, keine offenen kritischen oder schwerwiegenden
+   Fehler, keine Merge-Konflikte, Nutzerdaten geschützt, keine unbeabsichtigten Regressionen, pro
+   Aufgabenpaket möglichst ein gebündeltes Produktionsdeployment.
+4. Ist ein **unabhängiges Review** (z. B. Codex) angeordnet, werden zuerst dessen relevante Befunde
+   behoben; erst danach wird gemergt.
+5. **Immer separate Freigabe** nötig, unabhängig vom Auftrag:
+   - Secrets ändern;
+   - neue oder erweiterte Berechtigungen, sicherheitskritische Konfiguration;
+   - produktive Datenänderungen, destruktive Datenbankänderungen oder Datenlöschungen, Migrationen
+     ohne ausdrückliche Freigabe;
+   - kostenpflichtige Aktionen;
+   - produktive Rollbacks und Force-Pushes;
+   - Aktivierung der automatischen PEKI-Trainingsanpassung (`PEKI_AUTO_APPLY_ENABLED`).
+6. Bei sicherheitskritischen Problemen, unerwarteten produktiven Datenänderungen oder Problemen, die
+   nicht sicher selbstständig lösbar sind: stoppen und berichten.
 
 ## Technische Hinweise
 

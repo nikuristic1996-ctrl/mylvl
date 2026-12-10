@@ -106,6 +106,9 @@ test("a confirmed screenshot↔Garmin link is a resolved duplicate; unresolved d
   const twin = buildActivityTimeline(rows.map((row) => activityFromDatabaseRow(row)), [garmin("g-c", "2026-11-03", 8.05, 2900)]);
   const twinSelection = selectPekiRuns(twin, { from: "2026-11-01", to: "2026-11-07" });
   assert.deepEqual(twinSelection.used.map((item) => item.activity.id), ["shot-a"]);
+  const twinDecision = twinSelection.decisions.find((item) => item.activity.id === "garmin-import:g-c");
+  assert.equal(twinDecision.reason, "possible_same_run", "labelled traceably, not silently merged");
+  assert.equal(twinDecision.matchedWithId, "shot-a");
   // Two different runs on the same day both count.
   const double = buildActivityTimeline(rows.map((row) => activityFromDatabaseRow(row)), [garmin("g-d", "2026-11-03", 4, 1500)]);
   assert.equal(selectPekiRuns(double, { from: "2026-11-01", to: "2026-11-07" }).used.length, 2);
@@ -113,6 +116,32 @@ test("a confirmed screenshot↔Garmin link is a resolved duplicate; unresolved d
   const repeated = selectPekiRuns([...linked, ...linked], { from: "2026-11-01", to: "2026-11-07" });
   assert.equal(repeated.used.length, 1);
   assert.equal(repeated.decisions.filter((item) => item.reason === "repeated_entry").length, 1);
+});
+
+test("same-day dedupe never merges two real runs without reason (Codex 6.14)", () => {
+  const range = { from: "2026-11-01", to: "2026-11-07" };
+  const ids = (list) => selectPekiRuns(list, range).used.map((item) => item.activity.id).sort();
+  // Two Garmin activities with similar distance and duration on one day: two real runs.
+  const twoGarmin = buildActivityTimeline([], [garmin("g-1", "2026-11-03", 6, 2160), { ...garmin("g-2", "2026-11-03", 6.05, 2200), started_at: "2026-11-03T16:30:00.000Z" }]);
+  assert.deepEqual(ids(twoGarmin), ["garmin-import:g-1", "garmin-import:g-2"]);
+  // Two confirmed screenshot runs with similar values on one day: both count.
+  const twoShots = [dbRun("s-1", "2026-11-03", 6, 36), dbRun("s-2", "2026-11-03", 6.1, 37)].map((row) => activityFromDatabaseRow(row));
+  assert.deepEqual(ids(twoShots), ["s-1", "s-2"]);
+  // A screenshot already confirmed-linked to Garmin run g-3 and a second similar Garmin run g-4: two runs.
+  const linkedPlusOther = buildActivityTimeline([activityFromDatabaseRow(dbRun("s-3", "2026-11-03", 6, 36))],
+    [garmin("g-3", "2026-11-03", 6, 2160, { linked_activity_id: "s-3" }), { ...garmin("g-4", "2026-11-03", 6.02, 2170), started_at: "2026-11-03T17:00:00.000Z" }]);
+  assert.deepEqual(ids(linkedPlusOther), ["garmin-import:g-4", "s-3"]);
+  // Unlinked, unflagged screenshot + Garmin copy of the same run: counted once, the other one labelled.
+  const copy = buildActivityTimeline([activityFromDatabaseRow(dbRun("s-5", "2026-11-03", 6, 36))], [garmin("g-5", "2026-11-03", 6.03, 2170)]);
+  const selection = selectPekiRuns(copy, range);
+  assert.deepEqual(selection.used.map((item) => item.activity.id), ["s-5"]);
+  assert.equal(selection.decisions.find((item) => item.activity.id === "garmin-import:g-5").reason, "possible_same_run");
+  const analysis = analyzePekiTraining(copy, null, "2026-11-10T12:00:00.000Z");
+  const logged = analysis.runLog.find((entry) => entry.id === "garmin-import:g-5");
+  assert.equal(logged.used, false);
+  assert.deepEqual(logged.matchedWith, { id: "s-5", distanceKm: 6, origin: "screenshot" });
+  // Frontend and Edge use the same module, so the decision is identical by construction.
+  assert.deepEqual(selectPekiRuns(copy, range), selectPekiRuns(structuredClone(copy), range));
 });
 
 test("reference structure: 20 unique usable runs in the eight completed weeks, current week separate", () => {

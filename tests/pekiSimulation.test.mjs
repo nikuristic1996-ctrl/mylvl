@@ -45,11 +45,12 @@ test("normal progression: two manageable linked long runs give one small, server
   const result = simulatePekiAdaptation(input, activities, NOW, { enabled: false });
   assert.deepEqual(input, before, "the saved state is not mutated");
   assert.equal(result.readOnly, true);
+  assert.equal(result.applied, false);
   assert.equal(result.outcome, "proposals");
   assert.equal(result.proposals[0].action, "progress_long_run");
   assert.equal(result.proposals[0].before.distanceKm, 14);
   assert.equal(result.proposals[0].after.distanceKm, 14.4);
-  assert.equal(result.proposals[0].serverCheck, "would_pass");
+  assert.equal(result.proposals[0].localGuardCheck, "passed");
   assert.deepEqual(result.blockers, ["server_release_off", "personal_setting_off"]);
   assert.ok(result.safetyLimits.includes("completed_sessions_unchanged"));
 });
@@ -76,7 +77,7 @@ test("overload and strong fatigue reduce the next hard session by at most 15 %",
     const result = simulatePekiAdaptation(input, history(), NOW, { enabled: true });
     assert.equal(result.proposals[0]?.action, "reduce_effort", JSON.stringify(result.reasonKey));
     assert.equal(result.proposals[0].after.distanceKm, 6.8);
-    assert.equal(result.proposals[0].serverCheck, "would_pass");
+    assert.equal(result.proposals[0].localGuardCheck, "passed");
   }
 });
 
@@ -87,7 +88,7 @@ test("pain takes priority and leads to rest without diagnosis", () => {
   const result = simulatePekiAdaptation(input, history(), NOW, { enabled: true });
   assert.equal(result.proposals[0].action, "rest_for_pain");
   assert.equal(result.proposals[0].after.distanceKm, 0);
-  assert.equal(result.proposals[0].serverCheck, "would_pass");
+  assert.equal(result.proposals[0].localGuardCheck, "passed");
 });
 
 test("insufficient or contradictory data blocks progression and names the prerequisites", () => {
@@ -257,4 +258,13 @@ test("evaluate still refuses a plan changed between its two reads (stale)", asyn
   assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), { status: "stale" });
   assert.deepEqual(writes(log), []);
+});
+
+test("simulation UI separates in-memory simulation, local guard, live switch and database (Codex 6.14)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const ui = await readFile(new URL("../src/PekiServerSimulation.tsx", import.meta.url), "utf8");
+  for (const text of ["In-memory simulation: nothing was saved", "Server release (live switch)", "Your setting", "Database: no change applied",
+    "Local safety check passed", "live switch, re-check and database step not run"]) assert.ok(ui.includes(text), text);
+  assert.doesNotMatch(ui, /Passes the server checks|would be applied/i, "no wording that suggests an application");
+  assert.match(ui, /applied !== false/, "a response claiming an application is treated as an error");
 });
