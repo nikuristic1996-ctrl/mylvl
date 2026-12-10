@@ -44,7 +44,7 @@ function fakeClient(role, tables, log) {
       };
       return builder;
     },
-    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? { data: { status: "ok" }, error: null }); },
+    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? (name === "peki_activity_basis_fingerprint" ? { data: "v1:synthetic-basis", error: null } : { data: { status: "ok" }, error: null })); },
     auth: { getUser: (token) => Promise.resolve(tables.auth ?? (token === "valid-token" ? { data: { user: { id: USER } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } })) },
   };
 }
@@ -140,7 +140,7 @@ test("a controlled adaptation reads via the JWT client and applies via the servi
   assert.equal(result.status, 200);
   assert.deepEqual(result.json, { status: "applied" });
   assert.deepEqual(serviceReads(result.log), [], "the service role must not read tables");
-  const rpcs = result.log.filter((entry) => entry.op === "rpc");
+  const rpcs = result.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_activity_basis_fingerprint");
   assert.equal(rpcs.length, 1);
   assert.equal(rpcs[0].role, "service_role");
   assert.equal(rpcs[0].name, "peki_apply_adaptation");

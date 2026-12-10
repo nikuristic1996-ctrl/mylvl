@@ -16,9 +16,10 @@ import { simulatePekiAdaptation } from "../../../src/pekiSimulation.ts";
  *   owner-only RLS policies and `authenticated` grants decide what is visible.
  *   The service role has no SELECT on `activities` or `peki_coach_state` in
  *   production and is not given any.
- * - The service role is used only for the two narrowly scoped SECURITY DEFINER
- *   RPCs `peki_apply_adaptation` / `peki_revert_adaptation`, whose EXECUTE is
- *   granted to service_role alone. Their user id comes from `auth.getUser`.
+ * - The service role is used only for the narrowly scoped SECURITY DEFINER
+ *   RPCs `peki_apply_adaptation` / `peki_revert_adaptation` and the hash-only
+ *   `peki_activity_basis_fingerprint`, whose EXECUTE is granted to service_role
+ *   alone. Their user id comes from `auth.getUser`.
  *   The service-role client is created only for `revert` and `evaluate`; `status`
  *   and the read-only `preview` simulation never create it.
  * - Activities and Garmin imports are mapped with the browser's own functions
@@ -184,6 +185,14 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
         fresh.updatedAt !== current.updatedAt || JSON.stringify(fresh.state) !== JSON.stringify(current.state)) {
       return response({ status: "stale" }, 409);
     }
+    // The fingerprint is taken BEFORE the activities are read again: a change after
+    // this point makes the database's own recomputation under the plan lock differ,
+    // so apply answers `stale`. (Taken after the read, a change in between would go
+    // unnoticed.)
+    const admin = adminClient();
+    const basisSince = activityReadCutoff(clock);
+    const basis = await admin.rpc("peki_activity_basis_fingerprint", { p_user_id: userId, p_since: basisSince });
+    if (basis.error || typeof basis.data !== "string") return response({ error: "activity_basis_failed" }, 503);
     const freshActivities = await loadActivities(user, userId, clock);
     const freshAnalysis = analyzePekiTraining(freshActivities, fresh.state.plan, now);
     const freshPaces = recommendPekiPaces(fresh.state.plan.profile, freshActivities, fresh.state.plan, now);
@@ -198,8 +207,9 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
       confidence: freshProposal.confidence, before: freshProposal.before, after: freshProposal.after,
       dataBasisKeys: freshProposal.dataBasisKeys.slice(0,12), heuristicKeys: freshProposal.heuristicKeys.slice(0,12),
       evidenceClaimIds: freshProposal.evidenceClaimIds.slice(0,12), basePlanFingerprint: freshProposal.basePlanFingerprint,
+      activityBasis: { since: basisSince, fingerprint: basis.data },
     };
-    const { data, error } = await adminClient().rpc("peki_apply_adaptation", {
+    const { data, error } = await admin.rpc("peki_apply_adaptation", {
       p_user_id: userId, p_expected_state: fresh.state, p_expected_updated_at: fresh.updatedAt,
       p_idempotency_key: freshProposal.idempotencyKey, p_next_state: nextState, p_event: event,
     });

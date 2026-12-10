@@ -45,7 +45,7 @@ function fakeClient(role, tables, log) {
       };
       return builder;
     },
-    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? { data: { status: "ok" }, error: null }); },
+    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? (name === "peki_activity_basis_fingerprint" ? { data: "v1:synthetic-basis", error: null } : { data: { status: "ok" }, error: null })); },
     auth: { getUser: (token) => Promise.resolve(tables.auth ?? (token === "valid-token" ? { data: { user: { id: USER } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } })) },
   };
 }
@@ -79,7 +79,7 @@ const tablesFor = (row, extra = {}) => ({
   "rpc:peki_apply_adaptation": { data: { status: "applied" }, error: null },
   ...extra,
 });
-const rpcCalls = (log) => log.filter((entry) => entry.op === "rpc");
+const rpcCalls = (log) => log.filter((entry) => entry.op === "rpc" && entry.name === "peki_apply_adaptation");
 
 test("both automation switches: only server ON and personal setting ON reach the apply step", async () => {
   const cases = [
@@ -146,15 +146,29 @@ test("activity data that changes between the two activity reads stops the reques
   assert.equal(rpcCalls(result.log).length, 0);
 });
 
-test("known residual window: activity data is not re-checked by the database step itself", async () => {
-  // The handler reads activities twice; the apply RPC verifies only the plan version. A change
-  // after the second read is therefore not detected. Documented for review (Phase 6.17 report).
+test("activity basis: the fingerprint is taken by the service role before the second activity read and sent with the event", async () => {
+  // Phase 6.18: the database recomputes this fingerprint under the plan lock and answers
+  // 'stale' on any difference (tests/fixtures/peki-adaptation-safety-assertions.sql).
   const result = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" }, tables: tablesFor(savedRow()) });
-  const activityReads = result.log.filter((entry) => entry.op === "from" && entry.table === "activities").length;
-  assert.equal(activityReads, 2);
+  const order = result.log.filter((entry) => (entry.op === "from" && entry.table === "activities") || entry.op === "rpc")
+    .map((entry) => entry.op === "rpc" ? entry.name : "read:activities");
+  assert.deepEqual(order, ["read:activities", "peki_activity_basis_fingerprint", "read:activities", "peki_apply_adaptation"]);
+  const basis = result.log.find((entry) => entry.op === "rpc" && entry.name === "peki_activity_basis_fingerprint");
+  assert.equal(basis.role, "service_role");
+  assert.deepEqual(Object.keys(basis.args).sort(), ["p_since", "p_user_id"]);
   const [apply] = rpcCalls(result.log);
-  assert.deepEqual(Object.keys(apply.args).sort(), ["p_event", "p_expected_state", "p_expected_updated_at", "p_idempotency_key", "p_next_state", "p_user_id"],
-    "no activity fingerprint is passed to the database step yet");
+  assert.deepEqual(apply.args.p_event.activityBasis, { since: basis.args.p_since, fingerprint: "v1:synthetic-basis" });
+});
+
+test("activity basis: a changed basis reported by the database is passed on as stale; a failed fingerprint stops before apply", async () => {
+  const stale = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" },
+    tables: tablesFor(savedRow(), { "rpc:peki_apply_adaptation": { data: { status: "stale", reason: "activity_basis_changed" }, error: null } }) });
+  assert.deepEqual(stale.json, { status: "stale", reason: "activity_basis_changed" });
+  const failed = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" },
+    tables: tablesFor(savedRow(), { "rpc:peki_activity_basis_fingerprint": { data: null, error: { code: "42501" } } }) });
+  assert.equal(failed.status, 503);
+  assert.deepEqual(failed.json, { error: "activity_basis_failed" });
+  assert.equal(rpcCalls(failed.log).length, 0);
 });
 
 test("the same trigger twice sends the same idempotency key, so the database can answer 'duplicate'", async () => {

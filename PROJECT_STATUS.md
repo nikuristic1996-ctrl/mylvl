@@ -38,6 +38,17 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
+## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR offen, nicht gemergt)
+
+- Migration `20261210120000_peki_adaptation_safety.sql` (noch nicht in Produktion): `peki_apply_adaptation` verweigert
+  die erneute Anwendung einer rückgängig gemachten Anpassung (gleiche Einheit, gleiche Aktion, gleicher Plan) mit
+  `reverted_by_user`, auch unter neuem Schlüssel.
+- Aktivitätsbasis: Die Edge Function holt vor dem zweiten Lesen einen Fingerabdruck
+  (`peki_activity_basis_fingerprint`, nur service_role, liefert nur einen Hash) und sendet ihn mit. Die Datenbank
+  berechnet ihn nach der Plan-Zeilensperre neu und antwortet bei Abweichung mit `stale`.
+- Tests: `tests/fixtures/peki-adaptation-safety-assertions.sql`, `tests/fixtures/peki-adaptation-safety-concurrency.mjs`,
+  angepasste Abnahme. Rollout-Reihenfolge: Migration → Edge Function; `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
+
 ## Phase 6.17 – Funktionale Finalisierung von PEKI
 
 - `src/pekiPlanActions.ts`: «Verpasst» nur bis zum heutigen Tag (Europe/Zurich), mit Rückgängig-Funktion;
