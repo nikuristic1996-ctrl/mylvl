@@ -1,8 +1,9 @@
-import type { Activity, ActivityType, AppData, Avatar, ActivityValidationStatus } from "./domain";
+import type { Activity, AppData, Avatar, ActivityValidationStatus } from "./domain";
 import { seasonProgressForXp, type SeasonProgress } from "./gameEngine";
 import { normalizeProgressionStats, type ProgressionStats } from "./progressionStats";
 import { supabase } from "./supabase";
-import { buildActivityTimeline, type GarminTimelineImport } from "./activityTimeline";
+import { activityFromDatabaseRow } from "./activityRow";
+import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "./activityTimeline";
 
 type DatabaseActivity = {
   id: string;
@@ -67,15 +68,6 @@ function requireSupabase() {
   return supabase;
 }
 
-function displayActivityType(type: string): ActivityType {
-  const map: Record<string, ActivityType> = {
-    walking: "Walking", running: "Running", cycling: "Cycling", swimming: "Swimming",
-    strength: "Strength", yoga: "Yoga", pilates: "Pilates", pushups: "Push-ups",
-    squats: "Squats", situps: "Sit-ups", plank: "Plank", pullups: "Pull-ups",
-  };
-  return map[type] ?? type as ActivityType;
-}
-
 export async function loadCloudData(userId: string): Promise<{
   data: AppData;
   totalXp: number;
@@ -108,7 +100,7 @@ export async function loadCloudData(userId: string): Promise<{
       .eq("active", true).order("milestone_exp", { ascending: true }),
     client.from("user_cosmetic_rewards").select("reward_key, unlocked_at").eq("user_id", userId),
     client.rpc("get_my_progression_stats"),
-    client.from("garmin_activity_imports").select("provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,maximum_heart_rate_bpm,calories_kcal,elevation_gain_meters,average_cadence_steps_per_minute,data_quality,linked_activity_id,exp_award_status,exp_award_reason,possible_duplicate_count").eq("user_id", userId).order("started_at", { ascending: false }).limit(1000),
+    client.from("garmin_activity_imports").select(GARMIN_TIMELINE_COLUMNS).eq("user_id", userId).order("started_at", { ascending: false }).limit(1000),
   ]);
   const error = profile.error ?? activities.error ?? transactions.error ?? progress.error ?? seasonRow.error
     ?? seasonHistoryRows.error ?? nextSeasonRow.error ?? rewardCatalog.error ?? ownedRewards.error ?? statsQuery.error ?? garminImports.error;
@@ -139,23 +131,7 @@ export async function loadCloudData(userId: string): Promise<{
   };
   const data: AppData = {
     avatar,
-    activities: activityRows.map((item) => ({
-      id: item.id,
-      type: displayActivityType(item.activity_type),
-      date: item.activity_date,
-      duration: Number(item.duration_minutes ?? item.duration),
-      distance: item.distance_km == null ? item.distance ?? undefined : Number(item.distance_km),
-      steps: item.steps ?? undefined,
-      calories: item.active_calories == null ? item.calories ?? undefined : Number(item.active_calories),
-      reps: item.repetitions ?? undefined,
-      holdSeconds: item.hold_seconds == null ? undefined : Number(item.hold_seconds),
-      notes: item.notes ?? undefined,
-      xp: xpByActivity.get(item.id) ?? 0,
-      source: item.source === "camera" ? "camera" : item.source === "nose_counter" ? "nose_counter" : item.source === "screenshot" ? "screenshot" : item.source === "manual" ? "manual" : "provider",
-      sourceKey: item.source_key ?? undefined,
-      validationStatus: item.validation_status,
-      demo: Boolean(item.metadata?.demo),
-    })),
+    activities: activityRows.map((item) => activityFromDatabaseRow(item, xpByActivity.get(item.id) ?? 0)),
   };
   const timelineActivities = buildActivityTimeline(data.activities, (garminImports.data ?? []) as GarminTimelineImport[]);
   const season: SeasonSnapshot | null = currentSeason

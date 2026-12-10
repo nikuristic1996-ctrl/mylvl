@@ -3,6 +3,7 @@ import type { PekiTrainingAnalysis } from "./pekiAnalysis.ts";
 import type { PekiPaceRecommendations } from "./pekiPace.ts";
 import type { PekiPlan, PlannedWorkout, TrainingPhase } from "./pekiEngine.ts";
 import type { SavedPekiState } from "./pekiState.ts";
+import { classifyPekiRun, pekiLocalDay, selectPekiRuns } from "./pekiRunEligibility.ts";
 
 /**
  * Phase 6.10.9 preview rules. All thresholds below are product heuristics,
@@ -88,22 +89,10 @@ function compactHash(input: string): string {
   };
   return hash(14695981039346656037n) + hash(7809847782465536322n);
 }
+/** Shared PEKI eligibility (see pekiRunEligibility.ts); no future runs. */
 function isTrustedRun(activity: Activity, today: string): boolean {
-  const day = localDay(activity.date);
-  const distance = activity.distance, duration = activity.duration;
-  if (activity.type.toLowerCase() !== "running" || !day || day > today ||
-      !Number.isFinite(distance) || distance! < 0.2 || distance! > 100 ||
-      !Number.isFinite(duration) || duration <= 0 || duration > 600) return false;
-  const pace = duration / distance!;
-  if (pace < 2.5 || pace > 20 || activity.demo ||
-      activity.validationStatus === "rejected" || activity.validationStatus === "demo" ||
-      activity.providerDetails?.awardStatus === "duplicate_review" ||
-      (activity.providerDetails?.possibleDuplicateCount ?? 0) > 0) return false;
-  if (activity.source === "provider") {
-    return activity.validationStatus === "provider_verified" && activity.providerDetails?.dataQuality === "complete";
-  }
-  return (activity.source === "screenshot" || activity.source === "manual") &&
-    activity.validationStatus === "user_confirmed";
+  const day = pekiLocalDay(activity.date);
+  return activity.type.toLowerCase() === "running" && day !== null && day <= today && classifyPekiRun(activity).quality === "trusted";
 }
 function phaseAt(plan: PekiPlan, workout: PlannedWorkout): TrainingPhase | null {
   return plan.weeks.find((week) => week.workouts.some((item) => item.id === workout.id))?.phase ?? null;
@@ -200,11 +189,9 @@ export function previewPekiAdaptations(
   });
   if (!today || !generatedAt) throw new Error("A valid adaptation preview timestamp is required.");
   if (!plan) return empty("insufficient_data", "No saved training plan is available.", "unusable");
-  const trustedActivities = activities.filter((activity) => {
-    const day = localDay(activity.date);
-    return Boolean(day && day >= analysis.windowStart && day <= analysis.windowEnd && isTrustedRun(activity, today));
-  }).sort((a, b) => a.id.localeCompare(b.id))
-    .map((activity) => ({ id: activity.id, date: localDay(activity.date), distance: activity.distance, duration: activity.duration }));
+  const trustedActivities = selectPekiRuns(activities, { from: analysis.windowStart, to: analysis.windowEnd < today ? analysis.windowEnd : today })
+    .used.map(({ activity, day }) => ({ id: activity.id, date: day, distance: activity.distance, duration: activity.duration }))
+    .sort((a, b) => a.id.localeCompare(b.id));
   const trustedActivityIds = new Set(trustedActivities.map((activity) => activity.id));
   const historySufficient = !(analysis.duplicateInputCount > 0 || analysis.unusableRunCount > 0 ||
       analysis.contextOnlyRunCount > 0 || analysis.trustedRunCount < 4 ||

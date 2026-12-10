@@ -3,6 +3,7 @@ import type { PekiPerformanceResult, PekiProfile, PlannedWorkout, RaceDistance }
 import type { PekiPaceRecommendations, PaceBand, TrainingPaceId } from "./pekiPace.ts";
 import { forecastPekiRace, type RaceForecast } from "./pekiRaceForecast.ts";
 import { formatLocaleNumber } from "./i18n.ts";
+import type { ObservedPaceResult } from "./pekiObservedPace.ts";
 
 /** Display helpers for the compact PEKI page. They reuse the existing engines and never write data. */
 export const FORECAST_DISTANCES: RaceDistance[] = [5, 10, 21.0975, 42.195];
@@ -21,18 +22,21 @@ export function forecastStandardDistances(profile: PekiProfile | null | undefine
   });
 }
 
-export type WorkoutGuide = { rpe: string | null; zone: TrainingPaceId | null; pace: PaceBand | null; paceSource: "adaptive" | "model" | null };
+export type WorkoutGuide = { rpe: string | null; zone: TrainingPaceId | null; pace: PaceBand | null; paceSource: "adaptive" | "model" | "observed" | null };
 const ZONE_BY_KIND: Partial<Record<PlannedWorkout["kind"], TrainingPaceId>> = { easy: "easy", long: "long", quality: "tempo" };
 
 /** RPE comes from the planned workout; a pace band is shown only when the pace model produced an estimate. */
-export function workoutGuide(workout: PlannedWorkout, paces: PekiPaceRecommendations | null): WorkoutGuide {
+export function workoutGuide(workout: PlannedWorkout, paces: PekiPaceRecommendations | null, observed: ObservedPaceResult | null = null): WorkoutGuide {
   const rpe = /RPE\s*\d+(?:\s*[–-]\s*\d+)?/.exec(workout.effort)?.[0].replace(/\s+/g, " ") ?? null;
   const zone = ZONE_BY_KIND[workout.kind] ?? null;
   const timeBased = workout.distanceKm <= 0 || Boolean(workout.runWalkIntervals);
   if (!zone || timeBased) return { rpe, zone, pace: null, paceSource: null };
   if (workout.paceSecondsPerKm) return { rpe, zone, pace: { minSecondsPerKm: workout.paceSecondsPerKm.min, maxSecondsPerKm: workout.paceSecondsPerKm.max }, paceSource: "adaptive" };
   const band = paces?.status === "estimated" ? paces.zones.find((item) => item.id === zone)?.pace ?? null : null;
-  return { rpe, zone, pace: band, paceSource: band ? "model" : null };
+  if (band) return { rpe, zone, pace: band, paceSource: "model" };
+  // Tier 2: observed easy/long ranges are an orientation only; never for quality sessions.
+  const seen = observed?.status === "observed" ? (zone === "easy" ? observed.easy : zone === "long" ? observed.long : null) : null;
+  return seen ? { rpe, zone, pace: seen.band, paceSource: "observed" } : { rpe, zone, pace: null, paceSource: null };
 }
 
 export type PaceRequirement = { key: "benchmark" | "history" | "load" | "recovery"; met: boolean | null };

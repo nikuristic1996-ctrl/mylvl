@@ -12,6 +12,7 @@ import { formatLocaleDate, formatLocaleNumber, localizePekiWorkoutText, t, tForm
 import { useLanguage } from "./i18nProvider";
 import { supabase } from "./supabase";
 import { displayPlannedKm, formatKm } from "./pekiDisplay";
+import { PekiServerSimulation } from "./PekiServerSimulation";
 
 type HistoryRow = {
   id: string; action: AdaptationAction; reason_key: string; applied_at: string;
@@ -217,6 +218,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
         </details>
         {!entry.reverted_at ? <button type="button" disabled={busy} onClick={() => void undo(entry.id)}>{t("Undo adjustment")}</button> : null}</article>)}
     </details> : null}
+    {session ? <PekiServerSimulation /> : null}
     <p className="peki-adaptive-footnote">{t("Only future planned sessions are eligible. Completed and missed sessions are preserved.")}</p>
   </section>;
 }

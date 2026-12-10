@@ -115,7 +115,7 @@ test("PEKI analysis labels are translated in both locales", () => {
 test("PEKI dictionaries and literal UI keys stay complete across both locales", () => {
   assert.deepEqual(Object.keys(pekiCopy.de).sort(), Object.keys(pekiCopy.en).sort());
   assert.deepEqual(Object.keys(pekiCopy.de.phase).sort(), Object.keys(pekiCopy.en.phase).sort());
-  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiTrainingPaces.tsx", "PekiMethodology.tsx", "PekiBenchmarkForm.tsx", "PekiRaceForecastPanel.tsx", "PekiAdaptivePreview.tsx"]) {
+  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiTrainingPaces.tsx", "PekiMethodology.tsx", "PekiBenchmarkForm.tsx", "PekiRaceForecastPanel.tsx", "PekiAdaptivePreview.tsx", "PekiServerSimulation.tsx"]) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/\bt(?:Format)?\("([^"]+)"\)/g)) {
       assert.ok(Object.hasOwn(deCH, key), `${file} uses missing de-CH key: ${key}`);
@@ -152,7 +152,7 @@ test("structured messages interpolate values and preserve missing placeholders",
 
 test("visible JSX text and accessible labels use the shared catalog", async () => {
   const ts = await import("typescript");
-  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiTrainingPaces.tsx", "PekiMethodology.tsx", "PekiBenchmarkForm.tsx", "PekiRaceForecastPanel.tsx", "PekiAdaptivePreview.tsx"];
+  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiTrainingPaces.tsx", "PekiMethodology.tsx", "PekiBenchmarkForm.tsx", "PekiRaceForecastPanel.tsx", "PekiAdaptivePreview.tsx", "PekiServerSimulation.tsx"];
   const approved = new Set(["MYLVL", "PEKI", "GARMIN", "Garmin", "Strava", "Runna", "OCR", "EXP", "XP", "km", "m", "min", "s", "bpm", "kcal", "UTC", "PNG", "JPG", "JPEG", "WEBP", "Google", "Supabase", "MediaPipe Pose Landmarker Lite", "G", "mylvl", "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "steps/min"]);
   const violations = [];
   for (const file of files) {

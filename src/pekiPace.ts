@@ -1,6 +1,7 @@
 import type { Activity } from "./domain.ts";
 import type { PekiPlan, PekiProfile } from "./pekiEngine.ts";
 import { PEKI_SOURCES } from "./pekiKnowledge.ts";
+import { selectPekiRuns } from "./pekiRunEligibility.ts";
 
 export type PaceSourceQuality = "estimated" | "context_only" | "unavailable";
 export type PaceBand = { minSecondsPerKm: number; maxSecondsPerKm: number };
@@ -63,34 +64,10 @@ const median = (values: number[]): number | null => {
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
-function trustedRun(activity: Activity): boolean {
-  if (String(activity.type).toLowerCase() !== "running" || activity.demo ||
-      activity.validationStatus === "rejected" || activity.validationStatus === "demo" ||
-      activity.providerDetails?.awardStatus === "duplicate_review" ||
-      (activity.providerDetails?.possibleDuplicateCount ?? 0) > 0) return false;
-  const distance = activity.distance, duration = activity.duration;
-  if (!Number.isFinite(distance) || distance! < 0.2 || distance! > 100 ||
-      !Number.isFinite(duration) || duration <= 0 || duration > 600) return false;
-  const pace = duration / distance!;
-  if (!Number.isFinite(pace) || pace < 2.5 || pace > 20) return false;
-  if (activity.source === "provider") return activity.validationStatus === "provider_verified" && activity.providerDetails?.dataQuality === "complete";
-  return (activity.source === "manual" || activity.source === "screenshot") && activity.validationStatus === "user_confirmed";
-}
 function recentTrustedRuns(activities: Activity[], today: string) {
-  const start = addDays(today, -RECENT_HISTORY_DAYS);
-  const seenIds = new Set<string>(), seenSources = new Set<string>();
-  const runs: Array<{ day: string; distanceKm: number; paceMinutes: number }> = [];
-  for (const activity of activities) {
-    if (!trustedRun(activity) || !activity.id || seenIds.has(activity.id)) continue;
-    const sourceKey = activity.sourceKey?.trim();
-    if (sourceKey && seenSources.has(sourceKey)) continue;
-    const day = localDay(activity.date);
-    if (!day || day < start || day > today) continue;
-    seenIds.add(activity.id);
-    if (sourceKey) seenSources.add(sourceKey);
-    runs.push({ day, distanceKm: activity.distance!, paceMinutes: activity.duration / activity.distance! });
-  }
-  return runs;
+  // Shared eligibility and deduplication (frontend and Edge Function alike).
+  return selectPekiRuns(activities, { from: addDays(today, -RECENT_HISTORY_DAYS), to: today }).used
+    .map(({ activity, day }) => ({ day, distanceKm: activity.distance!, paceMinutes: activity.duration / activity.distance! }));
 }
 function hasRecentPainOrFatigue(plan: PekiPlan | null | undefined, today: string): boolean {
   if (!plan) return false;

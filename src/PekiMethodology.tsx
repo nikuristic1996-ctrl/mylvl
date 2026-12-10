@@ -32,6 +32,7 @@ const evidenceLabel: Record<EvidenceClass, TranslationKey> = {
   product_heuristic: "Product heuristic",
 };
 const forecastSources = [
+  { href: "https://pubmed.ncbi.nlm.nih.gov/31704026/", key: "Doherty et al. · training determinants of marathon performance (2020)" as const },
   { href: "https://pubmed.ncbi.nlm.nih.gov/7235349/", key: "Riegel · Athletic records and human endurance (1981)" as const },
   { href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509/", key: "Vickers & Vertosick · recreational race times (2016)" as const },
   { href: "https://pubmed.ncbi.nlm.nih.gov/31575820/", key: "Keogh et al. · marathon equations systematic review (2019)" as const },
@@ -63,6 +64,8 @@ export function PekiMethodology({ analysis, paces }: Props) {
       <a href={paces.method.sourceUrl} target="_blank" rel="noreferrer">{paces.method.sourceTitle} ↗</a>
       {paces.warnings.length > 0 && <ul>{paces.warnings.map((warning) => <li key={warning}>{tSafe(paceWarningLabels[warning] ?? "Sample-based model; use as a guide, not a guarantee.")}</li>)}</ul>}
       <p>{t("No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.")}</p>
+      <p>{t("Three tiers: with little data PEKI guides by effort (RPE, talk test). With enough confirmed runs it shows observed pace ranges (middle half of your own easy and long runs over six weeks) as an orientation, not a target. Calculated target paces need a recent race or test result.")}</p>
+      <p>{t("Observed ranges describe past runs only. Zone boundaries depend on the measurement method, so no tempo, threshold or interval pace is derived from them.")}</p>
     </details>
 
     <details>
@@ -72,6 +75,7 @@ export function PekiMethodology({ analysis, paces }: Props) {
       <p>{t("Only dated self-reported race bests or explicit time trials anchor a forecast. Ordinary runs, heart rate, body measurements, VO₂max, sleep and HRV do not create a performance anchor.")}</p>
       <p>{t("Training history and feedback affect readiness and uncertainty only; PEKI does not turn a faster easy run into a maximal result.")}</p>
       <p>{t("Forecast history is saved for your race distance only.")}</p>
+      <p>{t("Marathon: the 25 km long-run requirement is a PEKI rule, not a published threshold. Studies link marathon times to training volume and long runs, and the Riegel formula tended to underestimate marathon times of recreational runners. PEKI therefore separates a provisional extrapolation (10 km or half-marathon result plus weekly volume) from the regular forecast, which needs recorded marathon preparation.")}</p>
       <div className="peki-forecast-sources">{forecastSources.map((source) => <a key={source.href} href={source.href} target="_blank" rel="noreferrer">{t(source.key)}</a>)}</div>
     </details>
 

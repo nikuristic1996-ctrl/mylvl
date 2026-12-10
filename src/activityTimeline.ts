@@ -1,4 +1,4 @@
-import type { Activity, ActivityType } from "./domain";
+import type { Activity, ActivityType } from "./domain.ts";
 
 export type GarminTimelineImport = {
   provider_activity_id: string;
@@ -20,6 +20,9 @@ export type GarminTimelineImport = {
   possible_duplicate_count?: number | null;
 };
 
+/** Garmin import columns read for the timeline (browser and peki-adaptive Edge Function). */
+export const GARMIN_TIMELINE_COLUMNS = "provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,maximum_heart_rate_bpm,calories_kcal,elevation_gain_meters,average_cadence_steps_per_minute,data_quality,linked_activity_id,exp_award_status,exp_award_reason,possible_duplicate_count";
+
 export type GarminActivityDetails = {
   timerDurationSeconds: number | null;
   elapsedDurationSeconds: number | null;
@@ -34,6 +37,7 @@ export type GarminActivityDetails = {
   awardStatus: string;
   awardReason: string | null;
   possibleDuplicateCount: number;
+  linkConfirmed?: boolean;
 };
 
 const displayTypes: Record<string, ActivityType> = {
@@ -61,7 +65,9 @@ export function buildActivityTimeline(
       const current = output.get(item.linked_activity_id);
       if (current) {
         current.sourceOrigins = [...new Set([...(current.sourceOrigins ?? []), "Garmin"])];
-        current.providerDetails = toDetails(item);
+        // A stored link is the user's explicit confirmation: the duplicate is resolved
+        // (PEKI counts the run once). The raw duplicate count stays visible.
+        current.providerDetails = { ...toDetails(item), linkConfirmed: true };
         current.source = current.source === "provider" ? "provider" : current.source;
       }
       // Never materialize a second row for a known link, even if the MYLVL

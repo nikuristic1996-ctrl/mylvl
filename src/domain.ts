@@ -52,6 +52,8 @@ export type Activity = {
     paceSecondsPerKm: number | null; averageHeartRateBpm: number | null; maximumHeartRateBpm: number | null;
     caloriesKcal: number | null; elevationGainMeters: number | null; averageCadenceStepsPerMinute: number | null;
     dataQuality: "complete" | "partial"; awardStatus: string; awardReason: string | null; possibleDuplicateCount: number;
+    /** Set by the timeline when the user confirmed the MYLVL ↔ Garmin link (resolved duplicate). */
+    linkConfirmed?: boolean;
   };
 };
 export type Avatar = {
