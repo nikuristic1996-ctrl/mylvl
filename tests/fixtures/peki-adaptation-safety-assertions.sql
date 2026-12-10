@@ -53,6 +53,13 @@ BEGIN
     RAISE EXCEPTION '%: expected status %, got %', p_label, p_status, p_actual;
   END IF;
 END $$;
+-- An explicit plan replacement as the app performs it: the current plan is archived at the
+-- end of the history and the fresh plan becomes current.
+CREATE FUNCTION pg_temp.replace_plan(p_uid uuid, p_new jsonb) RETURNS void LANGUAGE sql AS $$
+  UPDATE public.peki_coach_state
+     SET state = jsonb_set(p_new, '{history}', coalesce(state->'history','[]'::jsonb) || jsonb_build_array(state->'plan'))
+   WHERE user_id = p_uid
+$$;
 CREATE FUNCTION pg_temp.events(p_uid uuid) RETURNS bigint LANGUAGE sql AS $$
   SELECT count(*) FROM public.peki_adaptation_events WHERE user_id = p_uid
 $$;
@@ -201,10 +208,8 @@ BEGIN
   SELECT * INTO r FROM pg_temp.request(v_uid, 1, 'peki-adapt:safety:revert:0000000000000006');
   PERFORM pg_temp.expect('cooldown unchanged', pg_temp.apply(v_uid, r), 'cooldown');
 
-  -- a newly confirmed plan (new createdAt) is a new plan: the same workout id may be adapted again
-  UPDATE public.peki_coach_state
-     SET state = pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3)), '2026-12-10T08:00:00Z')
-   WHERE user_id = v_uid;
+  -- an explicitly replaced plan (legacy identity: new createdAt) is a new plan: the same workout id may be adapted again
+  PERFORM pg_temp.replace_plan(v_uid, pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3)), '2026-12-10T08:00:00Z'));
   SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:revert:0000000000000007');
   PERFORM pg_temp.expect('new plan, same workout id', pg_temp.apply(v_uid, r), 'applied');
 END $$;
@@ -353,27 +358,51 @@ BEGIN
   IF v_utc IS DISTINCT FROM v_ny THEN RAISE EXCEPTION 'fingerprint depends on the session time zone'; END IF;
 END $$;
 
--- 6. More rows than the limit: an explicit error for read and apply, never a silently cut history.
+-- 6. Row limit (review 2, P3): 999 and 1000 rows are returned completely; 1001 and far larger
+--    data sets are an explicit error for read and apply, never a silently cut history.
+CREATE FUNCTION pg_temp.limit_case(p_uid uuid, p_table text, p_rows integer) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v jsonb;
+BEGIN
+  DELETE FROM public.activities WHERE user_id = p_uid;
+  DELETE FROM public.garmin_activity_imports WHERE user_id = p_uid;
+  IF p_table = 'activities' THEN
+    INSERT INTO public.activities(id,user_id,activity_type,validation_status,activity_date,duration_minutes,distance_km)
+    SELECT gen_random_uuid(), p_uid, 'walking', 'verified', now() - (n || ' minutes')::interval, 10, 1 FROM generate_series(1, p_rows) n;
+  ELSE
+    INSERT INTO public.garmin_activity_imports(user_id,provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,data_quality)
+    SELECT p_uid, 'limit-' || n, 'walking', now() - (n || ' minutes')::interval, 600, 1000, 'complete' FROM generate_series(1, p_rows) n;
+  END IF;
+  BEGIN
+    v := public.peki_read_activity_basis(p_uid, now() - interval '58 days');
+  EXCEPTION WHEN SQLSTATE '54000' THEN RETURN 'limit_error';
+  END;
+  IF p_table = 'activities' THEN RETURN jsonb_array_length(v->'activities')::text; END IF;
+  RETURN jsonb_array_length(v->'imports')::text;
+END $$;
 DO $$
 DECLARE
   v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000d7';
+  v_table text;
   v_failed boolean;
   r record;
 BEGIN
   INSERT INTO auth.users(id) VALUES (v_uid);
   INSERT INTO public.peki_coach_state(user_id,state) VALUES (v_uid, pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3))));
   PERFORM set_config('request.jwt.claim.role','service_role',true);
-  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:limit:00000000000000001');
-  INSERT INTO public.activities(id,user_id,activity_type,validation_status,activity_date,duration_minutes,distance_km)
-  SELECT gen_random_uuid(), v_uid, 'walking', 'verified', now() - (n || ' minutes')::interval, 10, 1 FROM generate_series(1, 1001) n;
-  v_failed := false;
-  BEGIN PERFORM public.peki_read_activity_basis(v_uid, now() - interval '58 days');
-  EXCEPTION WHEN SQLSTATE '54000' THEN v_failed := true; END;
-  IF NOT v_failed THEN RAISE EXCEPTION 'read above the limit did not fail'; END IF;
+  FOREACH v_table IN ARRAY ARRAY['activities','garmin_activity_imports'] LOOP
+    IF pg_temp.limit_case(v_uid, v_table, 999) <> '999' THEN RAISE EXCEPTION '% 999 rows not complete', v_table; END IF;
+    IF pg_temp.limit_case(v_uid, v_table, 1000) <> '1000' THEN RAISE EXCEPTION '% 1000 rows not complete', v_table; END IF;
+    IF pg_temp.limit_case(v_uid, v_table, 1001) <> 'limit_error' THEN RAISE EXCEPTION '% 1001 rows not refused', v_table; END IF;
+    IF pg_temp.limit_case(v_uid, v_table, 25000) <> 'limit_error' THEN RAISE EXCEPTION '% 25000 rows not refused', v_table; END IF;
+  END LOOP;
+  -- the apply step refuses as well (it recomputes with the same function), nothing is written
+  SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:limit:00000000000000001',
+    'reduce_effort', jsonb_build_object('since', (now() - interval '58 days')::text, 'fingerprint', 'v2:unknown-basis'));
   v_failed := false;
   BEGIN PERFORM pg_temp.apply(v_uid, r);
   EXCEPTION WHEN SQLSTATE '54000' THEN v_failed := true; END;
   IF NOT v_failed OR pg_temp.events(v_uid) <> 0 THEN RAISE EXCEPTION 'apply above the limit did not fail'; END IF;
+  DELETE FROM public.garmin_activity_imports WHERE user_id = v_uid;
 END $$;
 
 -- 7. Plan identity (Codex P2): planId wins over createdAt; plans without planId keep createdAt.
@@ -382,6 +411,7 @@ DECLARE
   v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000d8';
   v_plan jsonb := pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3)), '2026-12-10T08:00:00Z');
   v_result jsonb;
+  v_failed boolean;
   r record;
 BEGIN
   INSERT INTO auth.users(id) VALUES (v_uid);
@@ -394,14 +424,171 @@ BEGIN
     RAISE EXCEPTION 'adaptation changed planId';
   END IF;
   PERFORM pg_temp.expect('undo', public.peki_revert_adaptation(v_uid, (v_result->>'eventId')::uuid), 'reverted');
-  -- same planId, other createdAt (e.g. an edited timestamp): still the same plan → blocked
-  UPDATE public.peki_coach_state SET state = jsonb_set(state, '{plan,createdAt}', '"2026-12-10T09:00:00Z"') WHERE user_id = v_uid;
+  -- editing an identity field is refused at the table, so the undo protection cannot be escaped
+  v_failed := false;
+  BEGIN
+    UPDATE public.peki_coach_state SET state = jsonb_set(state, '{plan,createdAt}', '"2026-12-10T09:00:00Z"') WHERE user_id = v_uid;
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'createdAt edit was accepted'; END IF;
+  v_failed := false;
+  BEGIN
+    UPDATE public.peki_coach_state SET state = jsonb_set(state, '{plan,planId}', '"33333333-3333-4333-8333-333333333333"') WHERE user_id = v_uid;
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_failed := true; END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'planId edit was accepted'; END IF;
   SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:plan:0000000000000002');
-  PERFORM pg_temp.expect('same planId, other createdAt', pg_temp.apply(v_uid, r), 'reverted_by_user');
-  -- a different plan with an identical createdAt and the same workout id is not confused with it
-  UPDATE public.peki_coach_state SET state = jsonb_set(v_plan, '{plan,planId}', '"22222222-2222-4222-8222-222222222222"') WHERE user_id = v_uid;
+  PERFORM pg_temp.expect('undo protection still holds', pg_temp.apply(v_uid, r), 'reverted_by_user');
+  -- a different plan with an identical createdAt and the same workout id, created explicitly, is not confused with it
+  PERFORM pg_temp.replace_plan(v_uid, jsonb_set(v_plan, '{plan,planId}', '"22222222-2222-4222-8222-222222222222"'));
   SELECT * INTO r FROM pg_temp.request(v_uid, 0, 'peki-adapt:safety:plan:0000000000000003');
   PERFORM pg_temp.expect('other planId, identical createdAt', pg_temp.apply(v_uid, r), 'applied');
+END $$;
+
+-- 8. Plan identity at the table (review 2, P2): planId and createdAt cannot change in a normal
+--    save on ANY write path (save RPC, direct UPDATE and upsert under RLS, completion RPC,
+--    server apply); they change only in an explicit plan replacement.
+INSERT INTO auth.users(id) VALUES ('aabbccdd-0000-4000-8000-0000000000d9'), ('aabbccdd-0000-4000-8000-0000000000da');
+INSERT INTO public.activities(id,user_id,activity_type,validation_status,activity_date,duration_minutes,distance_km)
+VALUES ('d9d9d9d9-0000-4000-8000-000000000001','aabbccdd-0000-4000-8000-0000000000d9','running','verified',now()-interval '1 day',40,8);
+INSERT INTO public.peki_coach_state(user_id,state) VALUES
+  ('aabbccdd-0000-4000-8000-0000000000d9', jsonb_set(pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3), pg_temp.workout('b', 5)), '2026-12-10T07:00:00Z'),
+     '{plan,planId}', '"44444444-4444-4444-8444-444444444444"')),
+  ('aabbccdd-0000-4000-8000-0000000000da', pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3)), '2026-11-01T07:00:00Z'));
+-- Runs one statement and returns 'ok' or its SQLSTATE.
+CREATE FUNCTION pg_temp.try(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE p_sql;
+  RETURN 'ok';
+EXCEPTION WHEN OTHERS THEN RETURN SQLSTATE;
+END $$;
+CREATE FUNCTION pg_temp.save(p_new jsonb, p_expected jsonb) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.try(format('SELECT public.peki_save_coach_state(%L::jsonb, %L::jsonb)', p_new, p_expected))
+$$;
+CREATE FUNCTION pg_temp.check(p_label text, p_actual text, p_expected text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_actual IS DISTINCT FROM p_expected THEN RAISE EXCEPTION '%: expected %, got %', p_label, p_expected, p_actual; END IF;
+END $$;
+-- A fresh plan for a replacement: old plan archived at the end of the history.
+CREATE FUNCTION pg_temp.replacement(p_current jsonb, p_plan jsonb) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT jsonb_build_object('schemaVersion',1,
+    'history', coalesce(p_current->'history','[]'::jsonb) || jsonb_build_array(p_current->'plan'), 'plan', p_plan)
+$$;
+CREATE FUNCTION pg_temp.fresh_plan(p_id text, p_created text) RETURNS jsonb LANGUAGE sql AS $$
+  SELECT CASE WHEN p_id IS NULL THEN p ELSE jsonb_set(p, '{planId}', to_jsonb(p_id)) END
+    FROM (SELECT pg_temp.plan_state(jsonb_build_array(pg_temp.workout('a', 3), pg_temp.workout('b', 6)), p_created)->'plan' AS p) s
+$$;
+
+SELECT set_config('request.jwt.claim.sub', 'aabbccdd-0000-4000-8000-0000000000d9', false);
+SET ROLE authenticated;
+DO $$
+DECLARE
+  v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000d9';
+  s jsonb := (SELECT state FROM public.peki_coach_state WHERE user_id = v_uid);
+  v_new jsonb;
+BEGIN
+  -- a normal save keeps the identity and works
+  v_new := jsonb_set(s, '{plan,profile,eventName}', '"Edited"');
+  PERFORM pg_temp.check('normal save', pg_temp.save(v_new, s), 'ok');
+  s := v_new;
+  -- manipulated identity through the save RPC
+  PERFORM pg_temp.check('save: planId changed', pg_temp.save(jsonb_set(s, '{plan,planId}', '"55555555-5555-4555-8555-555555555555"'), s), '22023');
+  PERFORM pg_temp.check('save: createdAt changed', pg_temp.save(jsonb_set(s, '{plan,createdAt}', '"2026-12-10T07:00:01Z"'), s), '22023');
+  PERFORM pg_temp.check('save: planId removed', pg_temp.save(s #- '{plan,planId}', s), '22023');
+  PERFORM pg_temp.check('save: planId emptied', pg_temp.save(jsonb_set(s, '{plan,planId}', '""'), s), '22023');
+  PERFORM pg_temp.check('save: plan removed', pg_temp.save(s - 'plan', s), '22023');
+  -- manipulated identity bypassing the RPC
+  PERFORM pg_temp.check('direct update', pg_temp.try(format(
+    'UPDATE public.peki_coach_state SET state = jsonb_set(state, ''{plan,planId}'', ''"55555555-5555-4555-8555-555555555555"'') WHERE user_id = %L', v_uid)), '22023');
+  PERFORM pg_temp.check('upsert', pg_temp.try(format(
+    'INSERT INTO public.peki_coach_state(user_id, state) VALUES (%L, %L::jsonb) ON CONFLICT (user_id) DO UPDATE SET state = excluded.state',
+    v_uid, jsonb_set(s, '{plan,createdAt}', '"2027-01-01T00:00:00Z"'))), '22023');
+  -- not a valid replacement
+  PERFORM pg_temp.check('replacement: old plan not archived',
+    pg_temp.save(jsonb_set(s, '{plan}', pg_temp.fresh_plan('55555555-5555-4555-8555-555555555555', '2026-12-10T10:00:00Z')), s), '22023');
+  PERFORM pg_temp.check('replacement: archived plan altered',
+    pg_temp.save(jsonb_set(pg_temp.replacement(s, pg_temp.fresh_plan('55555555-5555-4555-8555-555555555555', '2026-12-10T10:00:00Z')),
+      '{history,0,profile,eventName}', '"Other"'), s), '22023');
+  PERFORM pg_temp.check('replacement: carries adjustments',
+    pg_temp.save(pg_temp.replacement(s, jsonb_set(pg_temp.fresh_plan('55555555-5555-4555-8555-555555555555', '2026-12-10T10:00:00Z'),
+      '{adjustments}', '[{"id":"x"}]')), s), '22023');
+  PERFORM pg_temp.check('replacement: completed workout',
+    pg_temp.save(pg_temp.replacement(s, jsonb_set(pg_temp.fresh_plan('55555555-5555-4555-8555-555555555555', '2026-12-10T10:00:00Z'),
+      '{weeks,0,workouts,0,status}', '"completed"')), s), '22023');
+  PERFORM pg_temp.check('replacement: linked workout',
+    pg_temp.save(pg_temp.replacement(s, jsonb_set(pg_temp.fresh_plan('55555555-5555-4555-8555-555555555555', '2026-12-10T10:00:00Z'),
+      '{weeks,0,workouts,0,linkedActivityId}', '"d9d9d9d9-0000-4000-8000-000000000001"')), s), '22023');
+  PERFORM pg_temp.check('replacement: reused planId',
+    pg_temp.save(pg_temp.replacement(s, pg_temp.fresh_plan('44444444-4444-4444-8444-444444444444', '2026-12-10T10:00:00Z')), s), '22023');
+  PERFORM pg_temp.check('replacement: planId not a uuid',
+    pg_temp.save(pg_temp.replacement(s, pg_temp.fresh_plan('not-a-uuid', '2026-12-10T10:00:00Z')), s), '22023');
+  -- the completion RPC (security definer) changes only the workout and keeps working
+  PERFORM pg_temp.check('complete linked workout', pg_temp.try(
+    'SELECT public.peki_complete_linked_workout(''d9d9d9d9-0000-4000-8000-000000000001'', ''a'', ''{"rpe":5,"recovery":"normal","pain":"none"}''::jsonb)'), 'ok');
+  s := (SELECT state FROM public.peki_coach_state WHERE user_id = v_uid);
+  PERFORM pg_temp.check('completion keeps planId', s #>> '{plan,planId}', '44444444-4444-4444-8444-444444444444');
+  PERFORM pg_temp.check('completion done', s #>> '{plan,weeks,0,workouts,0,status}', 'completed');
+  -- an explicit replacement works and archives the previous plan
+  PERFORM pg_temp.check('explicit replacement',
+    pg_temp.save(pg_temp.replacement(s, pg_temp.fresh_plan('55555555-5555-4555-8555-555555555555', '2026-12-10T10:00:00Z')), s), 'ok');
+  IF (SELECT state #> '{history,-1}' FROM public.peki_coach_state WHERE user_id = v_uid) IS DISTINCT FROM s->'plan'
+     OR (SELECT state #>> '{plan,planId}' FROM public.peki_coach_state WHERE user_id = v_uid) <> '55555555-5555-4555-8555-555555555555' THEN
+    RAISE EXCEPTION 'replacement did not archive the previous plan';
+  END IF;
+  -- a stale expected state is still rejected (identity untouched)
+  PERFORM pg_temp.check('stale save', pg_temp.save(jsonb_set(s, '{plan,profile,eventName}', '"Late"'), s), '40001');
+END $$;
+SELECT set_config('request.jwt.claim.sub', 'aabbccdd-0000-4000-8000-0000000000da', false);
+DO $$
+DECLARE
+  v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000da';
+  s jsonb := (SELECT state FROM public.peki_coach_state WHERE user_id = v_uid);
+  v_new jsonb;
+BEGIN
+  -- plans saved before planId existed: normal saves keep working, identity stays createdAt
+  v_new := jsonb_set(s, '{plan,profile,eventName}', '"Legacy edited"');
+  PERFORM pg_temp.check('legacy normal save', pg_temp.save(v_new, s), 'ok');
+  s := v_new;
+  PERFORM pg_temp.check('legacy: planId added', pg_temp.save(jsonb_set(s, '{plan,planId}', '"66666666-6666-4666-8666-666666666666"'), s), '22023');
+  PERFORM pg_temp.check('legacy: createdAt changed', pg_temp.save(jsonb_set(s, '{plan,createdAt}', '"2026-11-02T07:00:00Z"'), s), '22023');
+  -- a replacement by the currently deployed app (no planId yet, new createdAt) stays possible
+  PERFORM pg_temp.check('legacy replacement',
+    pg_temp.save(pg_temp.replacement(s, pg_temp.fresh_plan(NULL, '2026-12-10T11:00:00Z')), s), 'ok');
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub', '', false);
+DO $$
+DECLARE
+  v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000d9';
+  r record;
+  v_count bigint;
+BEGIN
+  -- the server apply cannot change planId either (validation and trigger), nothing is written
+  PERFORM set_config('request.jwt.claim.role','service_role',true);
+  SELECT * INTO r FROM pg_temp.request(v_uid, 1, 'peki-adapt:safety:ident:00000000000000001');
+  r.next_state := jsonb_set(r.next_state, '{plan,planId}', '"77777777-7777-4777-8777-777777777777"');
+  v_count := pg_temp.events(v_uid);
+  IF pg_temp.try(format('SELECT public.peki_apply_adaptation(%L, %L::jsonb, %L::timestamptz, %L, %L::jsonb, %L::jsonb)',
+       v_uid, r.state, r.updated, r.event->>'idempotencyKey', r.next_state, r.event)) = 'ok'
+     AND (SELECT state #>> '{plan,planId}' FROM public.peki_coach_state WHERE user_id = v_uid) <> '55555555-5555-4555-8555-555555555555' THEN
+    RAISE EXCEPTION 'apply changed planId';
+  END IF;
+  IF (SELECT state #>> '{plan,planId}' FROM public.peki_coach_state WHERE user_id = v_uid) <> '55555555-5555-4555-8555-555555555555'
+     OR pg_temp.events(v_uid) <> v_count THEN
+    RAISE EXCEPTION 'apply with a changed planId wrote something';
+  END IF;
+  -- the trigger also binds the table owner and the server: a direct identity edit fails
+  PERFORM pg_temp.check('owner direct update', pg_temp.try(format(
+    'UPDATE public.peki_coach_state SET state = jsonb_set(state, ''{plan,createdAt}'', ''"2030-01-01T00:00:00Z"'') WHERE user_id = %L', v_uid)), '22023');
+  -- trigger and trigger function: trusted owner, enabled, nobody may call the function
+  IF NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = 'public.peki_coach_state'::regclass
+                   AND t.tgname = 'peki_coach_state_guard_plan_identity' AND t.tgenabled = 'O' AND NOT t.tgisinternal) THEN
+    RAISE EXCEPTION 'identity trigger missing or disabled';
+  END IF;
+  IF (SELECT pg_get_userbyid(p.proowner) FROM pg_proc p WHERE p.oid = 'public.peki_guard_plan_identity()'::regprocedure) <> 'postgres'
+     OR has_function_privilege('anon', 'public.peki_guard_plan_identity()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.peki_guard_plan_identity()', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.peki_guard_plan_identity()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'identity trigger function owner or grants wrong';
+  END IF;
 END $$;
 
 -- 3. Existing rows from before the migration (written by earlier fixtures with the old

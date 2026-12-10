@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { generatePekiPlan } from "../src/pekiEngine.ts";
-import { checkStatusTransitions, pekiPlanIdentity } from "../src/pekiPlanActions.ts";
+import { checkStatusTransitions, isPekiPlanReplacement, pekiPlanIdentity } from "../src/pekiPlanActions.ts";
 import { ACTIVITY_COLUMNS, GARMIN_IMPORT_COLUMNS } from "../supabase/functions/peki-adaptive/handler.ts";
 
 // Phase 6.18 (Codex review of PR #57): plan identity and identical data basis. Synthetic data only.
@@ -29,29 +29,55 @@ test("P2: the database derives the same identity, and an adaptation cannot chang
   assert.ok(migration.includes("((p_next_state->'plan') - array['weeks','adjustments']::text[]) is distinct from ((v_current->'plan') - array['weeks','adjustments']::text[])"));
 });
 
-test("P2: the save-path guard treats a different planId as a confirmed new plan, an unchanged one as the same plan", () => {
+test("P2 (review 2): the browser guard accepts an identity change only as an explicit plan replacement", () => {
   const plan = generatePekiPlan(input);
   const future = plan.weeks.flatMap((week) => week.workouts).find((workout) => workout.date > "2026-12-20");
   const prev = { schemaVersion: 1, plan, history: [] };
-  const next = structuredClone(prev);
-  for (const week of next.plan.weeks) for (const workout of week.workouts) if (workout.id === future.id) workout.status = "missed";
-  assert.equal(checkStatusTransitions(prev, next, "2026-12-10T08:00:00Z"), "future_workout");
-  const replaced = structuredClone(next); replaced.plan.planId = crypto.randomUUID();
-  assert.equal(checkStatusTransitions(prev, replaced, "2026-12-10T08:00:00Z"), null);
+  const now = "2026-12-10T08:00:00Z";
+  // normal edit: same identity, regular checks run
+  const missed = structuredClone(prev);
+  for (const week of missed.plan.weeks) for (const workout of week.workouts) if (workout.id === future.id) workout.status = "missed";
+  assert.equal(checkStatusTransitions(prev, missed, now), "future_workout");
+  // manipulated identity fields can no longer skip the checks
+  for (const change of [(p) => { p.planId = crypto.randomUUID(); }, (p) => { p.createdAt = "2026-12-10T09:00:00.000Z"; }, (p) => { delete p.planId; }]) {
+    const manipulated = structuredClone(missed); change(manipulated.plan);
+    assert.equal(checkStatusTransitions(prev, manipulated, now), "plan_identity_changed");
+    const quiet = structuredClone(prev); change(quiet.plan);
+    assert.equal(checkStatusTransitions(prev, quiet, now), "plan_identity_changed", "also without any other change");
+  }
+  // explicit replacement: old plan archived, fresh plan with its own planId
+  const fresh = generatePekiPlan({ ...input, eventName: "Synthetic 2" });
+  const replacement = { schemaVersion: 1, plan: fresh, history: [plan] };
+  assert.equal(isPekiPlanReplacement(prev, replacement), true);
+  assert.equal(checkStatusTransitions(prev, replacement, now), null);
+  // not a replacement: history not archived, or plan not fresh, or identity reused
+  assert.equal(checkStatusTransitions(prev, { ...replacement, history: [] }, now), "plan_identity_changed");
+  const used = structuredClone(replacement); used.plan.adjustments.push({ id: "x", createdAt: now, reason: "r", change: "c" });
+  assert.equal(checkStatusTransitions(prev, used, now), "plan_identity_changed");
+  const done = structuredClone(replacement); done.plan.weeks[0].workouts[0].status = "completed";
+  assert.equal(checkStatusTransitions(prev, done, now), "plan_identity_changed");
+  const reused = structuredClone(replacement); reused.plan.planId = plan.planId; reused.plan.createdAt = "2026-12-10T09:00:00.000Z";
+  assert.equal(checkStatusTransitions(prev, reused, now), "plan_identity_changed", "reusing the old planId is no replacement");
 });
 
-test("P4: the database function returns exactly the columns the Edge Function maps, in one fixed order and filter", () => {
+test("P4: the database function returns exactly the columns the Edge Function maps, limited before aggregation", () => {
   const keys = (block) => [...block.matchAll(/'([a-z_]+)', [xy]\.[a-z_]+/g)].map((match) => match[1]);
-  const activityBlock = migration.slice(migration.indexOf("from (select count(*) as n"), migration.indexOf("from public.activities x"));
-  const importBlock = migration.slice(migration.indexOf("from public.activities x"), migration.indexOf("from public.garmin_activity_imports y"));
-  assert.deepEqual(keys(activityBlock), ACTIVITY_COLUMNS.split(","));
-  assert.deepEqual(keys(importBlock), GARMIN_IMPORT_COLUMNS.split(","));
-  assert.ok(migration.includes("where x.user_id = p_user_id and x.activity_date >= p_since"));
-  assert.ok(migration.includes("where y.user_id = p_user_id and y.started_at >= p_since"));
-  assert.ok(migration.includes("order by x.activity_date desc, x.id"));
-  assert.ok(migration.includes("order by y.started_at desc, y.provider_activity_id"));
-  assert.match(migration, /exceeds 1000 rows per table' using errcode = '54000'/, "too many rows is an error, not a silent cut");
-  assert.doesNotMatch(migration, /\blimit\s+\d/i, "no silent row limit");
+  const inner = (block, alias) => [...block.matchAll(new RegExp("\\b" + alias + "\\.([a-z_]+)", "g"))].map((match) => match[1]);
+  const fn = migration.slice(migration.indexOf("create or replace function public.peki_read_activity_basis"), migration.indexOf("alter function public.peki_read_activity_basis"));
+  const activityBuild = fn.slice(fn.indexOf("from (select count(*) as n"), fn.indexOf("from (select b.id"));
+  const activityInner = fn.slice(fn.indexOf("from (select b.id") + 6, fn.indexOf("from public.activities b"));
+  const importBuild = fn.slice(fn.indexOf("from (select b.id"), fn.indexOf("from (select c.provider_activity_id"));
+  const importInner = fn.slice(fn.indexOf("from (select c.provider_activity_id") + 6, fn.indexOf("from public.garmin_activity_imports c"));
+  assert.deepEqual(keys(activityBuild), ACTIVITY_COLUMNS.split(","));
+  assert.deepEqual(inner(activityInner, "b"), ACTIVITY_COLUMNS.split(","));
+  assert.deepEqual(keys(importBuild.slice(importBuild.indexOf("(select count(*) as n"))), GARMIN_IMPORT_COLUMNS.split(","));
+  assert.deepEqual(inner(importInner, "c"), GARMIN_IMPORT_COLUMNS.split(","));
+  assert.ok(fn.includes("where b.user_id = p_user_id and b.activity_date >= p_since\n                   order by b.activity_date desc, b.id\n                   limit 1001) x"));
+  assert.ok(fn.includes("where c.user_id = p_user_id and c.started_at >= p_since\n                   order by c.started_at desc, c.provider_activity_id\n                   limit 1001) y"));
+  assert.ok(fn.includes("order by x.activity_date desc, x.id), '[]'::jsonb)"), "aggregation keeps the same deterministic order");
+  assert.ok(fn.includes("order by y.started_at desc, y.provider_activity_id), '[]'::jsonb)"));
+  assert.match(fn, /if v_activity_count > 1000 or v_import_count > 1000 then\s+raise exception 'activity basis exceeds 1000 rows per table' using errcode = '54000'/);
+  assert.equal([...fn.matchAll(/\blimit\s+\d+/gi)].length, 2, "only the two 1001-row bounds");
 });
 
 test("P3: owner, SECURITY settings and grants are explicit in the migration", () => {
@@ -59,5 +85,8 @@ test("P3: owner, SECURITY settings and grants are explicit in the migration", ()
   assert.match(migration, /alter function public\.peki_apply_adaptation\(uuid,jsonb,timestamptz,text,jsonb,jsonb\) owner to postgres;/);
   assert.match(migration, /revoke all on function public\.peki_read_activity_basis\(uuid,timestamptz\) from public, anon, authenticated, service_role;\ngrant execute on function public\.peki_read_activity_basis\(uuid,timestamptz\) to authenticated;/);
   assert.doesNotMatch(migration, /peki_activity_basis_fingerprint/, "the separate pre-read fingerprint is gone");
-  assert.doesNotMatch(migration, /create (table|trigger|policy)|alter table|grant (select|insert|update|delete)/i, "no schema, trigger, policy or table grant change");
+  assert.doesNotMatch(migration, /create (table|policy)|alter table|grant (select|insert|update|delete)/i, "no schema, policy or table grant change");
+  // The only trigger: the plan identity guard, without EXECUTE for any API role.
+  assert.deepEqual([...migration.matchAll(/create trigger (\w+)/g)].map((match) => match[1]), ["peki_coach_state_guard_plan_identity"]);
+  assert.match(migration, /alter function public\.peki_guard_plan_identity\(\) owner to postgres;\nrevoke all on function public\.peki_guard_plan_identity\(\) from public, anon, authenticated, service_role;/);
 });

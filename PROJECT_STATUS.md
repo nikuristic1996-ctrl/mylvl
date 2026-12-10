@@ -46,8 +46,17 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
   - `peki_read_activity_basis` (SECURITY INVOKER, nur `authenticated`, RLS): liefert Aktivitäten, Garmin-Importe und
     den Fingerabdruck genau dieser Zeilen in einer Abfrage. Die Edge Function analysiert diese Zeilen; das Apply
     berechnet den Fingerabdruck nach der Plansperre neu (`stale` bei Abweichung, auch bei A→B→A).
-  - Identische Datenbasis für Analyse und Prüfung; mehr als 1000 Zeilen je Tabelle ist ein Fehler, kein Abschneiden.
-- Codex-Review von PR #57 (P1 ABA, P2 Planidentität, P3 Owner, P4 Datenbasis) adressiert; Nachreview ausstehend.
+  - Identische Datenbasis für Analyse und Prüfung; höchstens 1001 Zeilen je Tabelle erreichen die JSON-Aggregation
+    (Limit vor der Aggregation, deterministische Reihenfolge); mehr als 1000 Zeilen ist ein Fehler, kein Abschneiden.
+  - Trigger `peki_coach_state_guard_plan_identity` (Funktion ohne EXECUTE-Rechte): `planId`/`createdAt` sind auf jedem
+    Schreibpfad unveränderlich (Speicher-RPC, direktes UPDATE/Upsert, Abschluss-RPC, Apply/Revert). Änderung nur bei
+    ausdrücklicher Neuerstellung: alter Plan unverändert ans Ende der Historie, neue Identität, frischer Plan
+    (keine Anpassungen, alle Einheiten geplant ohne Rückmeldung/Verknüpfung). Ältere Pläne ohne `planId` bleiben
+    kompatibel; die heute ausgelieferte App (Neuerstellung ohne `planId`) ebenfalls.
+- Codex-Review von PR #57 (P1 ABA, P2 Planidentität, P3 Owner, P4 Datenbasis) und Nachreview (P2 Identität
+  serverseitig, P3 Limit vor Aggregation) adressiert. Tests: `peki-adaptation-safety-assertions.sql`,
+  `peki-adaptation-safety-concurrency.mjs` (parallele Speicherungen/Neuerstellungen), `peki-activity-basis-limit.mjs`
+  (auto_explain: Aggregationseingang ≤ 1001 Zeilen bei 5000 Zeilen).
 - Rollout-Reihenfolge: Migration → Edge Function; `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
 
 ## Phase 6.17 – Funktionale Finalisierung von PEKI

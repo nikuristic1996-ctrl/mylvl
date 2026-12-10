@@ -6,6 +6,15 @@
 --    plan.planId of new plans; plans saved before planId existed keep their
 --    createdAt as identity (prefixed, so it never equals a planId). No stored plan
 --    is changed or re-created.
+--    The trigger peki_guard_plan_identity makes the identity fields (planId,
+--    createdAt) immutable at the table itself, so every write path is covered: the
+--    save RPC, direct UPDATE/upsert under RLS, the completion RPC and the server's
+--    apply/revert. They change only in an explicit plan replacement: the previous
+--    plan is archived unchanged at the end of the history, the rest of the history
+--    is unchanged, the new plan has a different identity and starts fresh (no
+--    adjustments, every workout planned without feedback or link). A normal edit
+--    can never pass as a new plan, and the undo protection cannot be escaped by
+--    editing planId or createdAt.
 --
 -- 2. Activity basis bound to the analysed data. The peki-adaptive Edge Function
 --    reads activities and Garmin imports only through peki_read_activity_basis.
@@ -33,14 +42,16 @@
 --    activity saves never wait for PEKI, and no new deadlock is possible.
 --
 -- 3. Same data set for analysis and check: filter (user, date >= since), order and
---    columns are defined once, in peki_read_activity_basis. Instead of silently
---    cutting rows, more than 1000 rows per table in the window is an explicit error.
+--    columns are defined once, in peki_read_activity_basis. At most 1001 rows per
+--    table (in the deterministic order) reach the JSON aggregation; more than 1000
+--    rows in the window is an explicit error, never a silently cut history.
 --
 -- Privileges: peki_read_activity_basis is SECURITY INVOKER (row level security
 -- decides what a caller sees, as for the Edge Function's previous direct SELECTs)
 -- and EXECUTE is granted to authenticated only; it additionally refuses a
--- p_user_id other than the caller's own. No table, RLS policy, data or other grant
--- changes. Both functions are owned by postgres.
+-- p_user_id other than the caller's own. The identity guard is a trigger function
+-- without EXECUTE grants. No table, RLS policy, data or other grant changes. All
+-- functions are owned by postgres.
 
 create or replace function public.peki_read_activity_basis(p_user_id uuid, p_since timestamptz)
 returns jsonb
@@ -66,6 +77,8 @@ begin
     raise exception 'invalid activity basis window' using errcode = '22023';
   end if;
   -- One statement, one snapshot: both tables and the fingerprint describe the same state.
+  -- At most 1001 rows per table reach the aggregation (deterministic order: the keys are
+  -- unique per user); the 1001st only proves that the limit is exceeded.
   -- Columns: ACTIVITY_COLUMNS and GARMIN_TIMELINE_COLUMNS of the Edge Function.
   select a.n, a.rows, g.n, g.rows
     into v_activity_count, v_activities, v_import_count, v_imports
@@ -75,8 +88,12 @@ begin
                    'duration_minutes', x.duration_minutes, 'distance_km', x.distance_km, 'source', x.source,
                    'source_key', x.source_key, 'validation_status', x.validation_status, 'metadata', x.metadata)
                    order by x.activity_date desc, x.id), '[]'::jsonb) as rows
-            from public.activities x
-           where x.user_id = p_user_id and x.activity_date >= p_since) a,
+            from (select b.id, b.activity_type, b.activity_date, b.duration_minutes, b.distance_km, b.source,
+                         b.source_key, b.validation_status, b.metadata
+                    from public.activities b
+                   where b.user_id = p_user_id and b.activity_date >= p_since
+                   order by b.activity_date desc, b.id
+                   limit 1001) x) a,
          (select count(*) as n,
                  coalesce(jsonb_agg(jsonb_build_object(
                    'provider_activity_id', y.provider_activity_id, 'activity_type', y.activity_type, 'started_at', y.started_at,
@@ -88,8 +105,15 @@ begin
                    'linked_activity_id', y.linked_activity_id, 'exp_award_status', y.exp_award_status,
                    'exp_award_reason', y.exp_award_reason, 'possible_duplicate_count', y.possible_duplicate_count)
                    order by y.started_at desc, y.provider_activity_id), '[]'::jsonb) as rows
-            from public.garmin_activity_imports y
-           where y.user_id = p_user_id and y.started_at >= p_since) g;
+            from (select c.provider_activity_id, c.activity_type, c.started_at, c.duration_seconds,
+                         c.elapsed_duration_seconds, c.moving_duration_seconds, c.distance_meters,
+                         c.average_heart_rate_bpm, c.maximum_heart_rate_bpm, c.calories_kcal, c.elevation_gain_meters,
+                         c.average_cadence_steps_per_minute, c.data_quality, c.linked_activity_id, c.exp_award_status,
+                         c.exp_award_reason, c.possible_duplicate_count
+                    from public.garmin_activity_imports c
+                   where c.user_id = p_user_id and c.started_at >= p_since
+                   order by c.started_at desc, c.provider_activity_id
+                   limit 1001) y) g;
   if v_activity_count > 1000 or v_import_count > 1000 then
     raise exception 'activity basis exceeds 1000 rows per table' using errcode = '54000';
   end if;
@@ -103,6 +127,56 @@ $$;
 alter function public.peki_read_activity_basis(uuid,timestamptz) owner to postgres;
 revoke all on function public.peki_read_activity_basis(uuid,timestamptz) from public, anon, authenticated, service_role;
 grant execute on function public.peki_read_activity_basis(uuid,timestamptz) to authenticated;
+
+-- Plan identity guard at the table: covers every write path (see header, point 1).
+create or replace function public.peki_guard_plan_identity()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_old_plan jsonb := old.state->'plan';
+  v_new_plan jsonb := new.state->'plan';
+  v_old_identity text;
+  v_new_identity text;
+begin
+  if jsonb_typeof(v_old_plan) is distinct from 'object' then
+    return new;  -- no plan yet: nothing to protect
+  end if;
+  if jsonb_typeof(v_new_plan) is distinct from 'object' then
+    raise exception 'a PEKI plan cannot be removed' using errcode = '22023';
+  end if;
+  if (v_new_plan->'planId') is not distinct from (v_old_plan->'planId')
+     and (v_new_plan->'createdAt') is not distinct from (v_old_plan->'createdAt') then
+    return new;  -- same plan: the normal case
+  end if;
+  v_old_identity := coalesce('id:' || nullif(v_old_plan->>'planId',''), 'createdAt:' || (v_old_plan->>'createdAt'));
+  v_new_identity := coalesce('id:' || nullif(v_new_plan->>'planId',''), 'createdAt:' || (v_new_plan->>'createdAt'));
+  if (new.state->'history') is distinct from (coalesce(old.state->'history', '[]'::jsonb) || jsonb_build_array(v_old_plan))
+     or v_new_identity is not distinct from v_old_identity
+     or v_new_identity is null
+     or (v_new_plan ? 'planId' and (jsonb_typeof(v_new_plan->'planId') is distinct from 'string'
+         or v_new_plan->>'planId' !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))
+     or jsonb_typeof(v_new_plan->'adjustments') is distinct from 'array'
+     or jsonb_array_length(v_new_plan->'adjustments') <> 0
+     or jsonb_typeof(v_new_plan->'weeks') is distinct from 'array'
+     or exists (
+       select 1 from jsonb_array_elements(v_new_plan->'weeks') w(value)
+        where jsonb_typeof(w.value->'workouts') is distinct from 'array'
+           or exists (select 1 from jsonb_array_elements(w.value->'workouts') x(value)
+                       where x.value->>'status' is distinct from 'planned'
+                          or x.value ? 'feedback' or x.value ? 'linkedActivityId')) then
+    raise exception 'PEKI plan identity (planId, createdAt) changes only in an explicit plan replacement' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+alter function public.peki_guard_plan_identity() owner to postgres;
+revoke all on function public.peki_guard_plan_identity() from public, anon, authenticated, service_role;
+drop trigger if exists peki_coach_state_guard_plan_identity on public.peki_coach_state;
+create trigger peki_coach_state_guard_plan_identity
+before update on public.peki_coach_state
+for each row execute function public.peki_guard_plan_identity();
 
 create or replace function public.peki_apply_adaptation(
   p_user_id uuid,

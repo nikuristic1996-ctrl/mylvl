@@ -2201,6 +2201,7 @@ const extraPekiDailyEn: Record<keyof typeof extraPekiDailyDeCH, string> = {
   "You can switch this on once the server release is on. Until then PEKI only shows suggestions.": "You can switch this on once the server release is on. Until then PEKI only shows suggestions.",
 };
 const extraPekiDataDeCH = {
+  "This change would turn the plan into a different plan. Create a new plan instead.": "Diese Änderung würde den Plan zu einem anderen Plan machen. Erstelle stattdessen einen neuen Plan.",
   "This workout is no longer in the plan.": "Diese Einheit ist nicht mehr im Plan.",
   "Only a planned workout can be marked as missed.": "Nur eine geplante Einheit kann als ausgefallen markiert werden.",
   "This workout is not marked as missed.": "Diese Einheit ist nicht als ausgefallen markiert.",
@@ -2321,6 +2322,7 @@ const extraPekiDataDeCH = {
   "Observed in your linked easy runs · not a target": "Beobachtet in deinen verknüpften lockeren Läufen · keine Vorgabe",
 } as const;
 const extraPekiDataEn: Record<keyof typeof extraPekiDataDeCH, string> = {
+  "This change would turn the plan into a different plan. Create a new plan instead.": "This change would turn the plan into a different plan. Create a new plan instead.",
   "This workout is no longer in the plan.": "This workout is no longer in the plan.",
   "Only a planned workout can be marked as missed.": "Only a planned workout can be marked as missed.",
   "This workout is not marked as missed.": "This workout is not marked as missed.",

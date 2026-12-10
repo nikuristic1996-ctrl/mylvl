@@ -206,4 +206,82 @@ select public.peki_apply_adaptation('${uid}', s.state, s.updated_at, 'peki-adapt
   assert.equal(await ok(`select count(*) from public.peki_adaptation_events where user_id='${uid}';`), "0");
 }
 
-console.log("PEKI adaptation safety concurrency: undo race, repeated keys, activity race, no-wait and ABA checks passed");
+// Review 2 (P2): parallel saves through the owner's save RPC, as the authenticated user.
+const ownerHelpers = (uid) => `
+create function pg_temp.save_try(p_new jsonb, p_expected jsonb) returns text language plpgsql as $$
+begin perform public.peki_save_coach_state(p_new, p_expected); return 'ok';
+exception when others then return sqlstate; end $$;
+create function pg_temp.replacement(p_current jsonb, p_plan_id text) returns jsonb language sql as $$
+ select jsonb_build_object('schemaVersion',1,'history',coalesce(p_current->'history','[]'::jsonb) || jsonb_build_array(p_current->'plan'),
+  'plan',jsonb_set(jsonb_set(jsonb_set(p_current->'plan','{planId}',to_jsonb(p_plan_id)),'{createdAt}',to_jsonb(now()::text)),'{adjustments}','[]'::jsonb))
+$$;
+select set_config('request.jwt.claim.sub','${uid}',false);
+set role authenticated;
+select state::text as s from public.peki_coach_state where user_id='${uid}' \\gset
+select pg_sleep(0.3);
+`;
+const lastLine = (result) => { assert.equal(result.code, 0, result.stderr); return result.stdout.split("\n").filter(Boolean).at(-1); };
+
+// 7. A normal edit and an identity manipulation from the same expected state, in parallel. The
+//    first session saves and keeps its transaction open; the second one starts while it is open
+//    and waits for the row lock. Odd rounds: manipulation first (refused by the identity guard,
+//    so the edit is saved); even rounds: edit first (the manipulation is then stale). The
+//    identity never changes.
+const held = (statement) => `begin;\n${statement}\nselect pg_sleep(0.6);\ncommit;`;
+for (let round = 1; round <= 4; round += 1) {
+  const uid = `aabbccdd-0000-4000-8000-0000000b${String(round).padStart(4, "0")}`;
+  await ok(`insert into auth.users(id) values ('${uid}');` + helpers + `
+insert into public.peki_coach_state(user_id,state) values ('${uid}', jsonb_set(pg_temp.plan(array['a','b']), '{plan,planId}', '"8888888${round}-8888-4888-8888-888888888888"'));`);
+  const editSave = `select pg_temp.save_try(jsonb_set(:'s'::jsonb, '{plan,profile,eventName}', '"Edited"'), :'s'::jsonb);`;
+  const forgeSave = `select pg_temp.save_try(jsonb_set(jsonb_set(:'s'::jsonb, '{plan,planId}', '"99999999-9999-4999-8999-999999999999"'), '{plan,createdAt}', '"2030-01-01T00:00:00Z"'), :'s'::jsonb);`;
+  const forgeFirst = round % 2 === 1;
+  const first = ownerHelpers(uid) + held(forgeFirst ? forgeSave : editSave);
+  const second = ownerHelpers(uid) + `select pg_sleep(0.2);\n` + (forgeFirst ? editSave : forgeSave);
+  const [a, b] = (await Promise.all([run(first), run(second)])).map((result) => {
+    assert.equal(result.code, 0, result.stderr);
+    return result.stdout.split("\n").filter((line) => line === "ok" || /^[0-9A-Z]{5}$/.test(line)).at(-1);
+  });
+  const [forged, edited] = forgeFirst ? [a, b] : [b, a];
+  assert.equal(edited, "ok", `round ${round}: the normal edit must be saved`);
+  assert.equal(forged, forgeFirst ? "22023" : "40001", `round ${round}: identity manipulation must be refused`);
+  assert.equal(await ok(`select state #>> '{plan,planId}' || '|' || (state #>> '{plan,profile,eventName}') from public.peki_coach_state where user_id='${uid}';`),
+    `8888888${round}-8888-4888-8888-888888888888|Edited`);
+}
+
+// 8. Two explicit plan replacements from the same expected state, in parallel: exactly one wins,
+//    the other is stale (40001); the history holds the previous plan exactly once.
+for (let round = 1; round <= 4; round += 1) {
+  const uid = `aabbccdd-0000-4000-8000-0000000c${String(round).padStart(4, "0")}`;
+  await ok(`insert into auth.users(id) values ('${uid}');` + helpers + `
+insert into public.peki_coach_state(user_id,state) values ('${uid}', jsonb_set(pg_temp.plan(array['a']), '{plan,planId}', '"aaaaaaa${round}-aaaa-4aaa-8aaa-aaaaaaaaaaaa"'));`);
+  const replace = (id) => ownerHelpers(uid) + `select pg_temp.save_try(pg_temp.replacement(:'s'::jsonb, '${id}'), :'s'::jsonb);`;
+  const results = (await Promise.all([run(replace("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")), run(replace("cccccccc-cccc-4ccc-8ccc-cccccccccccc"))])).map(lastLine);
+  assert.deepEqual([...results].sort(), ["40001", "ok"], `round ${round}: ${results}`);
+  const winner = results[0] === "ok" ? "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" : "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  assert.equal(await ok(`select (state #>> '{plan,planId}') || '|' || jsonb_array_length(state->'history') || '|' || (state #>> '{history,0,planId}') from public.peki_coach_state where user_id='${uid}';`),
+    `${winner}|1|aaaaaaa${round}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`);
+}
+
+// 9. An explicit replacement racing a server adaptation of the old plan: either the adaptation
+//    lands first (the replacement is then stale) or the replacement does (the adaptation is then
+//    stale). Never both, never an adaptation inside the new plan.
+for (let round = 1; round <= 4; round += 1) {
+  const uid = `aabbccdd-0000-4000-8000-0000000d${String(round).padStart(4, "0")}`;
+  await ok(`insert into auth.users(id) values ('${uid}');` + helpers + `
+insert into public.peki_coach_state(user_id,state) values ('${uid}', jsonb_set(pg_temp.plan(array['a']), '{plan,planId}', '"ddddddd${round}-dddd-4ddd-8ddd-dddddddddddd"'));`);
+  const apply = helpers + `
+begin;
+create temp table snap as select s.state, s.updated_at, pg_temp.basis('${uid}') as b from public.peki_coach_state s where s.user_id='${uid}';
+select pg_sleep(0.3);
+select public.peki_apply_adaptation('${uid}', snap.state, snap.updated_at, 'peki-adapt:conc:repl:0000000000000000000${round}', r.next_state, r.event)
+  from snap, pg_temp.req(snap.state, 0, 'peki-adapt:conc:repl:0000000000000000000${round}', snap.b) r;
+commit;`;
+  const replace = ownerHelpers(uid) + `select pg_temp.save_try(pg_temp.replacement(:'s'::jsonb, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'), :'s'::jsonb);`;
+  const [applied, replaced] = await Promise.all([run(apply), run(replace)]);
+  const outcome = `${status(applied)}/${lastLine(replaced)}`;
+  assert.ok(["applied/40001", "stale/ok"].includes(outcome), `round ${round}: ${outcome}`);
+  const state = await ok(`select (state #>> '{plan,planId}') || '|' || jsonb_array_length(state #> '{plan,adjustments}') from public.peki_coach_state where user_id='${uid}';`);
+  assert.equal(state, outcome === "stale/ok" ? "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee|0" : `ddddddd${round}-dddd-4ddd-8ddd-dddddddddddd|1`);
+}
+
+console.log("PEKI adaptation safety concurrency: undo race, repeated keys, activity race, no-wait, ABA and plan identity checks passed");
