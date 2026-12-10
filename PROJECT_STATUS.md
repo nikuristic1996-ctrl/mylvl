@@ -38,6 +38,20 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
+## Phase 6.17 – Funktionale Finalisierung von PEKI
+
+- `src/pekiPlanActions.ts`: «Verpasst» nur bis zum heutigen Tag (Europe/Zurich), mit Rückgängig-Funktion;
+  verknüpfte oder bewertete Einheiten bleiben unverändert. Jede Planspeicherung prüft die Statusübergänge
+  (keine neue zukünftige «Verpasst»-Markierung, keine Beschädigung abgeschlossener Einheiten).
+- `src/pekiVolumeCheck.ts`: Hinweis bei deutlich mehr Laufumfang als geplant (bestehende 25-%-Produktheuristik),
+  laufende und abgeschlossene Woche getrennt, Rückfrage nach Ermüdung/Beschwerden, keine automatische Planänderung.
+- Prognose-Panel: Status unterscheidet «Schätzungen vorhanden» von «keine Prognose»; Legende trennt aktuelle
+  Schätzung, Wettkampfprognose und Zielzeit. Modelle unverändert.
+- Technische Abnahme der Automatik mit synthetischen Daten: `tests/fixtures/peki-automation-acceptance.sql` (CI)
+  und `tests/pekiAutomationAcceptance.test.mjs`. Offene, freigabepflichtige DB-Punkte: erneute Anwendung einer
+  rückgängig gemachten Anpassung unter neuem Schlüssel, Aktivitäts-Fingerprint im Apply-RPC, DB-Eindeutigkeit
+  für Garmin-Verknüpfungen. `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
+
 ## Phase 6.16 – Intelligente Trainingszuordnung
 
 - Neuer, rein lesender Vorschlag `src/pekiWorkoutMatching.ts`: bestätigte Läufe der letzten 14 Tage (gemeinsame

@@ -153,7 +153,8 @@ export function PekiRaceForecastPanel({ profile, analysis, session, children }: 
   return <section className="peki-forecast" data-testid="peki-race-forecast" aria-labelledby="peki-race-forecast-title">
     <div className="peki-builder-head">
       <div><div className="eyebrow">{t("RACE FORECAST")}</div><h3 id="peki-race-forecast-title">{t("PEKI race forecast")}</h3></div>
-      <span className="peki-step-chip">{t(forecast.quality === "moderate" ? "Forecast quality: moderate" : forecast.status === "ready" ? "Forecast quality: limited" : "Forecast unavailable")}</span>
+      <span className="peki-step-chip" data-testid="peki-forecast-status">{forecast.status === "ready" ? t(forecast.quality === "moderate" ? "Forecast quality: moderate" : "Forecast quality: limited") :
+        anyNumeric ? tFormat("Estimates available · {distance}: no race forecast yet", { distance: distanceLabel(target) }) : t("Forecast unavailable")}</span>
     </div>
     {!anyNumeric && <p>{tSafe(reasonText(forecast))}</p>}
     <table className="peki-compact-table peki-forecast-table">
@@ -169,9 +170,11 @@ export function PekiRaceForecastPanel({ profile, analysis, session, children }: 
               <span className="peki-muted">{tSafe(shortReason[row.forecast.reason])}</span>}
           </>;
         })()}</td>
-        <td>{row.isTarget && row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> : <span className="peki-muted">—</span>}</td>
+        <td>{row.isTarget && row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> :
+          <span className="peki-muted">{row.isTarget ? t("Not yet; see missing prerequisites") : t("Only for your race")}</span>}</td>
       </tr>)}</tbody>
     </table>
+    <p className="peki-forecast-meta" data-testid="peki-forecast-legend">{t("Current estimate: what the models suggest you could run today. Race-day reference: only for your race distance, once its prerequisites are met. Goal time: your personal target, not a forecast.")}</p>
     {forecast.goalTimeMinutes ? <p className="peki-forecast-meta">{t("Your goal time")}: <strong>{timeText(forecast.goalTimeMinutes * 60)}</strong> · {t(forecast.goalComparison === "faster_than_range" ? "Goal is faster than the current model range" :
       forecast.goalComparison === "within_range" ? "Goal falls within the current model range" :
       forecast.goalComparison === "slower_than_range" ? "Goal is slower than the current model range" : "Goal time is separate from the estimate")}</p> : null}
