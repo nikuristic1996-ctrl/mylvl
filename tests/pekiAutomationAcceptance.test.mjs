@@ -1,4 +1,5 @@
 import test from "node:test";
+import { fakeBasisFingerprint, fakeReadActivityBasis } from "./fixtures/pekiBasisFake.mjs";
 import assert from "node:assert/strict";
 import { handlePekiAdaptiveRequest } from "../supabase/functions/peki-adaptive/handler.ts";
 
@@ -45,7 +46,7 @@ function fakeClient(role, tables, log) {
       };
       return builder;
     },
-    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? { data: { status: "ok" }, error: null }); },
+    rpc(name, args) { log.push({ role, op: "rpc", name, args }); const entry = tables["rpc:" + name]; return Promise.resolve((typeof entry === "function" ? entry(args) : entry) ?? (name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: { status: "ok" }, error: null })); },
     auth: { getUser: (token) => Promise.resolve(tables.auth ?? (token === "valid-token" ? { data: { user: { id: USER } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } })) },
   };
 }
@@ -79,7 +80,7 @@ const tablesFor = (row, extra = {}) => ({
   "rpc:peki_apply_adaptation": { data: { status: "applied" }, error: null },
   ...extra,
 });
-const rpcCalls = (log) => log.filter((entry) => entry.op === "rpc");
+const rpcCalls = (log) => log.filter((entry) => entry.op === "rpc" && entry.name === "peki_apply_adaptation");
 
 test("both automation switches: only server ON and personal setting ON reach the apply step", async () => {
   const cases = [
@@ -146,15 +147,50 @@ test("activity data that changes between the two activity reads stops the reques
   assert.equal(rpcCalls(result.log).length, 0);
 });
 
-test("known residual window: activity data is not re-checked by the database step itself", async () => {
-  // The handler reads activities twice; the apply RPC verifies only the plan version. A change
-  // after the second read is therefore not detected. Documented for review (Phase 6.17 report).
+test("activity basis: the analysed rows and their fingerprint come from one read through the caller's JWT and travel with the event", async () => {
   const result = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" }, tables: tablesFor(savedRow()) });
-  const activityReads = result.log.filter((entry) => entry.op === "from" && entry.table === "activities").length;
-  assert.equal(activityReads, 2);
+  const order = result.log.filter((entry) => entry.op === "rpc").map((entry) => entry.role + ":" + entry.name);
+  assert.deepEqual(order, ["user:peki_read_activity_basis", "user:peki_read_activity_basis", "service_role:peki_apply_adaptation"]);
+  const reread = result.log.filter((entry) => entry.op === "rpc")[1];
+  assert.deepEqual(Object.keys(reread.args).sort(), ["p_since", "p_user_id"]);
+  assert.equal(reread.args.p_user_id, USER);
   const [apply] = rpcCalls(result.log);
-  assert.deepEqual(Object.keys(apply.args).sort(), ["p_event", "p_expected_state", "p_expected_updated_at", "p_idempotency_key", "p_next_state", "p_user_id"],
-    "no activity fingerprint is passed to the database step yet");
+  assert.deepEqual(apply.args.p_event.activityBasis, { since: reread.args.p_since, fingerprint: fakeBasisFingerprint([], []) });
+});
+
+test("activity basis: a changed basis reported by the database is passed on as stale; a failed read stops before apply", async () => {
+  const stale = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" },
+    tables: tablesFor(savedRow(), { "rpc:peki_apply_adaptation": { data: { status: "stale", reason: "activity_basis_changed" }, error: null } }) });
+  assert.deepEqual(stale.json, { status: "stale", reason: "activity_basis_changed" });
+  const failed = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" },
+    tables: tablesFor(savedRow(), { "rpc:peki_read_activity_basis": { data: null, error: { code: "54000", message: "activity basis exceeds 1000 rows per table" } } }) });
+  assert.equal(failed.status, 503);
+  assert.deepEqual(failed.json, { error: "activity_read_failed" }, "too many rows is an explicit error, never a silently cut history");
+  assert.equal(rpcCalls(failed.log).length, 0);
+});
+
+test("ABA regression: fingerprint A, data becomes B, B is analysed, data returns to A, apply → stale", async () => {
+  // A model of the database over time. Everything the analysis reads (direct table reads of the
+  // previous protocol, or the one-call basis read) sees B. Everything else (the previous protocol's
+  // separate fingerprint call before the read, and the apply step) sees A. The apply step accepts
+  // only if the fingerprint sent with the event equals the fingerprint of the data it sees.
+  // With the previous protocol (fingerprint taken separately before the read) this applied an
+  // adaptation computed from B although the database held A; it must be refused.
+  const run = (id, day, km) => ({ id, activity_type: "running", activity_date: day + "T07:00:00.000Z", duration_minutes: km * 6, distance_km: km,
+    source: "screenshot", source_key: "s:" + id, validation_status: "user_confirmed", metadata: {} });
+  const A = { activities: [run("aaaaaaaa-0000-4000-8000-0000000000a1", "2026-12-03", 6)], imports: [] };
+  const B = { activities: [...A.activities, run("aaaaaaaa-0000-4000-8000-0000000000b1", "2026-12-06", 9)], imports: [] };
+  const fingerprintOf = (data) => fakeBasisFingerprint(data.activities, data.imports);
+  const tables = tablesFor(savedRow(), {
+    activities: { data: B.activities, error: null }, garmin_activity_imports: { data: B.imports, error: null },
+    "rpc:peki_read_activity_basis": (args) => ({ data: { since: args.p_since, fingerprint: fingerprintOf(B), ...B }, error: null }),
+    "rpc:peki_activity_basis_fingerprint": () => ({ data: fingerprintOf(A), error: null }),
+    "rpc:peki_apply_adaptation": (args) => ({ data: { status: args.p_event.activityBasis?.fingerprint === fingerprintOf(A) ? "applied" : "stale" }, error: null }),
+  });
+  const result = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" }, tables });
+  assert.equal(rpcCalls(result.log).length, 1, "the request reaches the database step");
+  assert.equal(result.json.status, "stale");
+  assert.equal(rpcCalls(result.log)[0].args.p_event.activityBasis.fingerprint, fingerprintOf(B), "the fingerprint is the analysed data's");
 });
 
 test("the same trigger twice sends the same idempotency key, so the database can answer 'duplicate'", async () => {

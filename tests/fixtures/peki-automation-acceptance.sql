@@ -1,7 +1,8 @@
 \set ON_ERROR_STOP on
 -- Phase 6.17: technical acceptance of the PEKI automation database layer.
 -- Synthetic users and plans only; runs against the disposable CI database after
--- the PEKI migrations. Each scenario uses its own synthetic user.
+-- the PEKI migrations, including Phase 6.18 (activity basis, revert protection).
+-- Each scenario uses its own synthetic user.
 
 CREATE FUNCTION pg_temp.plan_state(p_auto boolean, p_workouts jsonb, p_event_offset integer DEFAULT 60) RETURNS jsonb
 LANGUAGE sql AS $$
@@ -20,7 +21,8 @@ LANGUAGE sql AS $$
     'distanceKm',8,'durationMinutes',40,'structure','Intervals','effort','Hard','purpose','Training','status',p_status)
 $$;
 -- A reduce_effort request for workout index p_index of week 0 (8 km/40 min → 6.8 km/34 min, easy).
-CREATE FUNCTION pg_temp.reduce_request(p_state jsonb, p_index integer, p_key text, OUT next_state jsonb, OUT event jsonb)
+-- The event carries the current activity basis of p_uid (Phase 6.18), as the Edge Function sends it.
+CREATE FUNCTION pg_temp.reduce_request(p_state jsonb, p_index integer, p_key text, p_uid uuid, OUT next_state jsonb, OUT event jsonb)
 LANGUAGE plpgsql AS $$
 DECLARE
   v_old jsonb := p_state #> ARRAY['plan','weeks','0','workouts',p_index::text];
@@ -37,7 +39,9 @@ BEGIN
     'before',jsonb_build_object('date',v_old->>'date','distanceKm',8,'durationMinutes',40,'effort','Hard'),
     'after',jsonb_build_object('date',v_new->>'date','distanceKm',6.8,'durationMinutes',34,'effort','Easy'),
     'dataBasisKeys',jsonb_build_array('synthetic'),'heuristicKeys',jsonb_build_array('synthetic'),
-    'evidenceClaimIds','[]'::jsonb,'basePlanFingerprint','synthetic');
+    'evidenceClaimIds','[]'::jsonb,'basePlanFingerprint','synthetic',
+    'activityBasis',jsonb_build_object('since',(now() - interval '58 days')::text,
+      'fingerprint',(public.peki_read_activity_basis(p_uid, now() - interval '58 days')->>'fingerprint')));
 END $$;
 CREATE FUNCTION pg_temp.expect(p_label text, p_actual jsonb, p_status text) RETURNS void
 LANGUAGE plpgsql AS $$
@@ -95,27 +99,27 @@ BEGIN
   SELECT updated_at INTO v_updated FROM public.peki_coach_state WHERE user_id = v_uid;
 
   -- personal setting off → disabled, nothing written
-  SELECT * INTO r FROM pg_temp.reduce_request(jsonb_set(v_state,'{plan,profile,automaticAdaptationEnabled}','false'), 0, 'peki-adapt:acceptance:off:0000000000000001');
+  SELECT * INTO r FROM pg_temp.reduce_request(jsonb_set(v_state,'{plan,profile,automaticAdaptationEnabled}','false'), 0, 'peki-adapt:acceptance:off:0000000000000001', v_off);
   PERFORM pg_temp.expect('personal setting off', public.peki_apply_adaptation(v_off,
     jsonb_set(v_state,'{plan,profile,automaticAdaptationEnabled}','false'),
     (SELECT updated_at FROM public.peki_coach_state WHERE user_id = v_off), 'peki-adapt:acceptance:off:0000000000000001', r.next_state, r.event), 'disabled');
 
   -- stale plan version (timestamp or content) → stale
-  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:stale:000000000000001');
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:stale:000000000000001', v_uid);
   PERFORM pg_temp.expect('stale timestamp', public.peki_apply_adaptation(v_uid, v_state, v_updated - interval '1 second', 'peki-adapt:acceptance:stale:000000000000001', r.next_state, r.event), 'stale');
   PERFORM pg_temp.expect('stale content', public.peki_apply_adaptation(v_uid, jsonb_set(v_state,'{plan,profile,eventName}','"other"'), v_updated, 'peki-adapt:acceptance:stale:000000000000001', r.next_state, r.event), 'stale');
 
   -- past and completed workouts are protected
-  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 1, 'peki-adapt:acceptance:past:0000000000000001');
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 1, 'peki-adapt:acceptance:past:0000000000000001', v_uid);
   PERFORM pg_temp.expect('past workout', public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:past:0000000000000001', r.next_state, r.event), 'ineligible');
-  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 2, 'peki-adapt:acceptance:done:0000000000000001');
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 2, 'peki-adapt:acceptance:done:0000000000000001', v_uid);
   PERFORM pg_temp.expect('completed workout', public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:done:0000000000000001', r.next_state, r.event), 'ineligible');
   IF (SELECT count(*) FROM public.peki_adaptation_events WHERE user_id IN (v_uid, v_off)) <> 0 THEN
     RAISE EXCEPTION 'a rejected request wrote an audit row';
   END IF;
 
   -- success, then the same trigger again → duplicate, one row, one change
-  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:ok:00000000000000001');
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:ok:00000000000000001', v_uid);
   PERFORM pg_temp.expect('apply', public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:ok:00000000000000001', r.next_state, r.event), 'applied');
   PERFORM pg_temp.expect('repeat', public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:ok:00000000000000001', r.next_state, r.event), 'duplicate');
   IF (SELECT count(*) FROM public.peki_adaptation_events WHERE user_id = v_uid) <> 1 THEN RAISE EXCEPTION 'expected one audit row'; END IF;
@@ -129,7 +133,7 @@ END $$;
 DO $$
 DECLARE
   v_uid uuid := 'aabbccdd-0000-4000-8000-0000000000c4';
-  v_state jsonb := pg_temp.plan_state(true, jsonb_build_array(pg_temp.workout('future', 3)));
+  v_state jsonb := pg_temp.plan_state(true, jsonb_build_array(pg_temp.workout('future', 3), pg_temp.workout('other', 5)));
   v_updated timestamptz;
   v_event uuid;
   v_result jsonb;
@@ -139,7 +143,7 @@ BEGIN
   INSERT INTO public.peki_coach_state(user_id,state) VALUES (v_uid, v_state);
   PERFORM set_config('request.jwt.claim.role','service_role',true);
   SELECT updated_at INTO v_updated FROM public.peki_coach_state WHERE user_id = v_uid;
-  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:undo:000000000000001');
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:undo:000000000000001', v_uid);
   v_result := public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:undo:000000000000001', r.next_state, r.event);
   PERFORM pg_temp.expect('apply before undo', v_result, 'applied');
   v_event := (v_result->>'eventId')::uuid;
@@ -157,19 +161,21 @@ BEGIN
     RAISE EXCEPTION 'undone adaptation was re-applied';
   END IF;
 
-  -- Current behaviour, documented for review (Phase 6.17 report): after an undo, the cooldown
-  -- ignores reverted events, so the same change for the same workout under a NEW key (changed
-  -- inputs) is accepted. The proposed migration makes this return 'cooldown'.
-  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:undo:000000000000002');
-  v_result := public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:undo:000000000000002', r.next_state, r.event);
-  IF v_result->>'status' NOT IN ('applied','cooldown') THEN RAISE EXCEPTION 'unexpected re-application result %', v_result; END IF;
-  RAISE NOTICE 'PEKI acceptance: re-application of an undone change under a new key returns %', v_result->>'status';
-
-  -- Undo is refused once the user changed the plan afterwards.
-  IF v_result->>'status' = 'applied' THEN
-    UPDATE public.peki_coach_state SET state = jsonb_set(state,'{plan,profile,eventName}','"edited"') WHERE user_id = v_uid;
-    PERFORM pg_temp.expect('undo after user edit', public.peki_revert_adaptation(v_uid, (v_result->>'eventId')::uuid), 'stale');
+  -- Phase 6.18: the same change for the same workout under a NEW key (changed inputs) is
+  -- refused after an explicit undo; nothing is written.
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:undo:000000000000002', v_uid);
+  PERFORM pg_temp.expect('new key after undo', public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:undo:000000000000002', r.next_state, r.event), 'reverted_by_user');
+  IF (SELECT state FROM public.peki_coach_state WHERE user_id = v_uid) IS DISTINCT FROM v_state
+     OR (SELECT count(*) FROM public.peki_adaptation_events WHERE user_id = v_uid) <> 1 THEN
+    RAISE EXCEPTION 'undone adaptation was re-applied under a new key';
   END IF;
+
+  -- Undo is refused once the user changed the plan afterwards (other workout).
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 1, 'peki-adapt:acceptance:undo:000000000000003', v_uid);
+  v_result := public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:undo:000000000000003', r.next_state, r.event);
+  PERFORM pg_temp.expect('apply on other workout', v_result, 'applied');
+  UPDATE public.peki_coach_state SET state = jsonb_set(state,'{plan,profile,eventName}','"edited"') WHERE user_id = v_uid;
+  PERFORM pg_temp.expect('undo after user edit', public.peki_revert_adaptation(v_uid, (v_result->>'eventId')::uuid), 'stale');
 END $$;
 
 -- 4. A second, different adaptation of the same workout within 14 days is held back (cooldown).
@@ -185,10 +191,10 @@ BEGIN
   INSERT INTO public.peki_coach_state(user_id,state) VALUES (v_uid, v_state);
   PERFORM set_config('request.jwt.claim.role','service_role',true);
   SELECT updated_at INTO v_updated FROM public.peki_coach_state WHERE user_id = v_uid;
-  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:cool:000000000000001');
+  SELECT * INTO r FROM pg_temp.reduce_request(v_state, 0, 'peki-adapt:acceptance:cool:000000000000001', v_uid);
   PERFORM pg_temp.expect('first', public.peki_apply_adaptation(v_uid, v_state, v_updated, 'peki-adapt:acceptance:cool:000000000000001', r.next_state, r.event), 'applied');
   SELECT state, updated_at INTO v_applied, v_updated FROM public.peki_coach_state WHERE user_id = v_uid;
-  SELECT * INTO r FROM pg_temp.reduce_request(v_applied, 0, 'peki-adapt:acceptance:cool:000000000000002');
+  SELECT * INTO r FROM pg_temp.reduce_request(v_applied, 0, 'peki-adapt:acceptance:cool:000000000000002', v_uid);
   PERFORM pg_temp.expect('cooldown', public.peki_apply_adaptation(v_uid, v_applied, v_updated, 'peki-adapt:acceptance:cool:000000000000002', r.next_state, r.event), 'cooldown');
 END $$;
 

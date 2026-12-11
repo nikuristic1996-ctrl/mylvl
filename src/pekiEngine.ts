@@ -31,6 +31,8 @@ export type PlannedWorkout = {
 };
 export type TrainingWeek = { number: number; startsOn: string; endsOn: string; planStartsOn?: string; planEndsOn?: string; phase: TrainingPhase; plannedKm: number; objective: string; workouts: PlannedWorkout[] };
 export type PekiPlan = {
+  /** Immutable identity of this plan (new plans only; older plans are identified by createdAt). Never changed by edits or adaptations. */
+  planId?: string;
   engineVersion: string; createdAt: string; profile: PekiProfile; racePaceSecondsPerKm?: number;
   weeks: TrainingWeek[]; warnings: string[];
   adjustments: Array<{ id: string; createdAt: string; reason: string; change: string }>;
@@ -347,7 +349,7 @@ export function generatePekiPlan(input: PlanInput): PekiPlan {
   const performancePace = performanceDistanceKm && performanceTimeMinutes ? performanceTimeMinutes / performanceDistanceKm : undefined;
   const consistencyLabel = observed ? observed.runCount + " trusted runs across " + observed.distinctWeeks + " weeks" : input.recentConsistencyWeeks === undefined ? "unknown" : input.recentConsistencyWeeks + " weeks self-reported";
   return {
-    engineVersion: PEKI_ENGINE_VERSION, createdAt: new Date().toISOString(), profile,
+    planId: crypto.randomUUID(), engineVersion: PEKI_ENGINE_VERSION, createdAt: new Date().toISOString(), profile,
     racePaceSecondsPerKm: goalPaceSecondsPerKm(input.distanceKm, input.goalTimeMinutes), weeks, warnings, adjustments: [],
     loadAssessment: {
       recentBaselineKm: load.baselineKm, calculatedPeakKm: load.peakKm, confidence: load.confidence,

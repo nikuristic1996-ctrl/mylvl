@@ -54,10 +54,16 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-adaptation-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261207153450_peki_race_forecast_snapshots.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-race-forecast-assertions.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-automation-acceptance.sql
       - name: Test parallel completion requests
         run: node tests/fixtures/peki-concurrency.mjs
       - name: Test parallel idempotent PEKI adaptations
         run: node tests/fixtures/peki-adaptation-concurrency.mjs
       - name: Test peki-adaptive data access with production-like grants
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-adaptive-read-path-assertions.sql
+      - name: Test PEKI adaptation safety migration (revert protection, plan identity, activity basis and limit)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210120000_peki_adaptation_safety.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-adaptation-safety-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-automation-acceptance.sql
+          node tests/fixtures/peki-adaptation-safety-concurrency.mjs
+          node tests/fixtures/peki-activity-basis-limit.mjs

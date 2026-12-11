@@ -23,12 +23,15 @@ test("unknown request keys are rejected and no handler exposes a direct Garmin o
   assert.doesNotMatch(functionSource, /garmin-personal|award-activity|award_activity|EXP/);
 });
 
-test("table reads use the caller's JWT client; the service role only calls the two adaptation RPCs", () => {
+test("table reads use the caller's JWT client; the service role only calls the adaptation RPCs", () => {
   // Phase 6.14: the service-role client is created lazily (adminClient()) and only
-  // where one of the two adaptation RPCs is called.
+  // where one of the two adaptation RPCs is called. Phase 6.18: activities and Garmin
+  // imports are read through the caller's JWT client with the read-only basis RPC.
   assert.doesNotMatch(handlerSource, /admin(Client\(\))?\.from\(/);
   const adminCalls = [...handlerSource.matchAll(/adminClient\(\)\.rpc\("([a-z_]+)"/g)].map((match) => match[1]).sort();
   assert.deepEqual(adminCalls, ["peki_apply_adaptation", "peki_revert_adaptation"]);
   assert.equal([...handlerSource.matchAll(/adminClient\(\)/g)].length, 2, "adminClient() is called only at the two RPCs");
+  assert.match(handlerSource, /user\.rpc\("peki_read_activity_basis"/);
+  assert.doesNotMatch(handlerSource, /\.from\("activities"\)|\.from\("garmin_activity_imports"\)/, "no second, differently filtered read path");
   assert.match(handlerSource, /Authorization: `Bearer \$\{token\}`/);
 });

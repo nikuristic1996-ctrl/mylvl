@@ -26,6 +26,7 @@ const planActionMessages: Record<string, string> = {
   future_workout: "A future workout cannot be marked as missed.",
   linked_or_reviewed: "Completed or linked workouts cannot be changed this way.",
   invalid_time: "The date could not be determined.",
+  plan_identity_changed: "This change would turn the plan into a different plan. Create a new plan instead.",
 };
 type Props = { session: Session | null; activities: Activity[] };
 type Locale = "de" | "en";

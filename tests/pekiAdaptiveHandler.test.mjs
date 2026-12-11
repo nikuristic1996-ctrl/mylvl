@@ -1,4 +1,5 @@
 import test from "node:test";
+import { fakeReadActivityBasis } from "./fixtures/pekiBasisFake.mjs";
 import assert from "node:assert/strict";
 import { handlePekiAdaptiveRequest } from "../supabase/functions/peki-adaptive/handler.ts";
 
@@ -44,7 +45,7 @@ function fakeClient(role, tables, log) {
       };
       return builder;
     },
-    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? { data: { status: "ok" }, error: null }); },
+    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? (name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: { status: "ok" }, error: null })); },
     auth: { getUser: (token) => Promise.resolve(tables.auth ?? (token === "valid-token" ? { data: { user: { id: USER } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } })) },
   };
 }
@@ -111,7 +112,7 @@ test("a permission error on activities or Garmin imports is reported as an error
     });
     assert.equal(result.status, 503, table);
     assert.deepEqual(result.json, { error: "activity_read_failed" }, table);
-    assert.equal(result.log.filter((entry) => entry.op === "rpc").length, 0, table);
+    assert.equal(result.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_read_activity_basis").length, 0, table);
   }
 });
 
@@ -140,14 +141,17 @@ test("a controlled adaptation reads via the JWT client and applies via the servi
   assert.equal(result.status, 200);
   assert.deepEqual(result.json, { status: "applied" });
   assert.deepEqual(serviceReads(result.log), [], "the service role must not read tables");
-  const rpcs = result.log.filter((entry) => entry.op === "rpc");
+  const reads = result.log.filter((entry) => entry.op === "rpc" && entry.name === "peki_read_activity_basis");
+  assert.equal(reads.length, 2, "first read and re-read before apply");
+  for (const read of reads) { assert.equal(read.role, "user"); assert.equal(read.args.p_user_id, USER); }
+  const rpcs = result.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_read_activity_basis");
   assert.equal(rpcs.length, 1);
   assert.equal(rpcs[0].role, "service_role");
   assert.equal(rpcs[0].name, "peki_apply_adaptation");
   assert.equal(rpcs[0].args.p_user_id, USER);
   assert.equal(rpcs[0].args.p_event.targetWorkoutId, "future-quality");
   const userTables = new Set(result.log.filter((entry) => entry.role === "user" && entry.op === "from").map((entry) => entry.table));
-  assert.deepEqual([...userTables].sort(), ["activities", "garmin_activity_imports", "peki_coach_state"]);
+  assert.deepEqual([...userTables].sort(), ["peki_coach_state"]);
   for (const entry of result.log.filter((item) => item.role === "user" && item.op === "eq")) assert.equal(entry.value, USER);
 });
 

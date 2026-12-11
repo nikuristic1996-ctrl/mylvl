@@ -55,7 +55,12 @@ test("save-path guard: no new future 'missed', no damage to completed workouts, 
   assert.equal(checkStatusTransitions(prev, unlinked, now), "linked_or_reviewed");
   const otherEdit = structuredClone(prev); otherEdit.plan.profile.goalTimeMinutes = 250;
   assert.equal(checkStatusTransitions(prev, otherEdit, now), null, "an existing wrong future 'missed' does not block other saves");
-  const replacement = structuredClone(futureMissed); replacement.plan.createdAt = "2026-12-23T08:00:00Z";
+  // Phase 6.18: changing createdAt is no longer a way around the checks; only an explicit replacement
+  // (old plan archived, fresh plan with its own planId) is a new plan.
+  const relabelled = structuredClone(futureMissed); relabelled.plan.createdAt = "2026-12-23T08:00:00Z";
+  assert.equal(checkStatusTransitions(prev, relabelled, now), "plan_identity_changed");
+  const replacement = { schemaVersion: 1, history: [prev.plan], plan: { ...structuredClone(prev.plan), planId: "33333333-3333-4333-8333-333333333333",
+    createdAt: "2026-12-23T08:00:00Z", adjustments: [], weeks: [{ ...prev.plan.weeks[0], workouts: [workout("n1", "2026-12-24")] }] } };
   assert.equal(checkStatusTransitions(prev, replacement, now), null, "a confirmed replacement plan is a new plan");
 });
 

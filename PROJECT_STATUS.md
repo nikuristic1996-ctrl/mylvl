@@ -38,6 +38,32 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
+## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR #57, produktiv ausgerollt 2026-12-11)
+
+- Migration `20261210120000_peki_adaptation_safety.sql` (in Produktion angewendet, Version 20261211165035):
+  - `peki_apply_adaptation` verweigert eine rückgängig gemachte Anpassung (gleiche Einheit, Aktion, Plan) unter jedem
+    Schlüssel (`reverted_by_user`). Planidentität: neue, unveränderliche `plan.planId`; ältere Pläne behalten `createdAt`.
+  - `peki_read_activity_basis` (SECURITY INVOKER, nur `authenticated`, RLS): liefert Aktivitäten, Garmin-Importe und
+    den Fingerabdruck genau dieser Zeilen in einer Abfrage. Die Edge Function analysiert diese Zeilen; das Apply
+    berechnet den Fingerabdruck nach der Plansperre neu (`stale` bei Abweichung, auch bei A→B→A).
+  - Identische Datenbasis für Analyse und Prüfung; höchstens 1001 Zeilen je Tabelle erreichen die JSON-Aggregation
+    (Limit vor der Aggregation, deterministische Reihenfolge); mehr als 1000 Zeilen ist ein Fehler, kein Abschneiden.
+  - Trigger `peki_coach_state_guard_plan_identity` (Funktion ohne EXECUTE-Rechte): `planId`/`createdAt` sind auf jedem
+    Schreibpfad unveränderlich (Speicher-RPC, direktes UPDATE/Upsert, Abschluss-RPC, Apply/Revert). Änderung nur bei
+    ausdrücklicher Neuerstellung: alter Plan unverändert ans Ende der Historie, neue Identität, frischer Plan
+    (keine Anpassungen, alle Einheiten geplant ohne Rückmeldung/Verknüpfung). Ältere Pläne ohne `planId` bleiben
+    kompatibel; die heute ausgelieferte App (Neuerstellung ohne `planId`) ebenfalls.
+- Codex-Review von PR #57 (P1 ABA, P2 Planidentität, P3 Owner, P4 Datenbasis) und Nachreview (P2 Identität
+  serverseitig, P3 Limit vor Aggregation) adressiert. Tests: `peki-adaptation-safety-assertions.sql`,
+  `peki-adaptation-safety-concurrency.mjs` (parallele Speicherungen/Neuerstellungen), `peki-activity-basis-limit.mjs`
+  (auto_explain: Aggregationseingang ≤ 1001 Zeilen bei 5000 Zeilen).
+- Rollout-Reihenfolge: Migration → Edge Function (`peki-adaptive` v4, JWT-Prüfung aktiv) → Merge/Vercel;
+  `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt, persönliche Automatik aus.
+- Fachliche Entscheidung (Produktverantwortung, Freigabe des Rollouts): Eine strukturell gültige Plan-Neuerstellung
+  mit unverändert archiviertem Vorgänger beginnt eine neue Planidentität und übernimmt die Undo-Sperren des alten
+  Plans bewusst nicht. Innerhalb desselben Plans bleiben die Undo-Sperren verbindlich; Identitätsänderungen ausserhalb
+  einer solchen Neuerstellung lehnt die Datenbank ab.
+
 ## Phase 6.17 – Funktionale Finalisierung von PEKI
 
 - `src/pekiPlanActions.ts`: «Verpasst» nur bis zum heutigen Tag (Europe/Zurich), mit Rückgängig-Funktion;
