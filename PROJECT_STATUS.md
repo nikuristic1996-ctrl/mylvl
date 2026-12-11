@@ -38,12 +38,18 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
-## Phase 6.22a – Kameraerkennung mylvl-pose-v2 (Draft, Branch `claude/phase-6-22a-camera-v2`)
+## Phase 6.22b – Adaptive Kameraerkennung mylvl-pose-v3 (Draft, Branch `claude/phase-6-22b-camera-v3`)
 
-- P0/P1-Korrekturen aus dem Audit 6.21: Kniebeugen nur in Seitenansicht mit Hüftabsenkung und Rumpfgrenze; Sit-ups mit angewinkelten Beinen ab liegender Startposition; Liegestütze mit Körperorientierung, Schulterweg sowie frontal mit Schulter- und Armbewegung; Plank mit geräteadaptivem Intervall (200–400 ms) und Halbintervall-Gutschrift bei kurzen Ausfällen; fehlende und eingefrorene Frames zählen als nicht nutzbar; messbare Tracking-Qualität.
-- Modell, Bibliothek, EXP-Regeln und die 10-%-Grenze sind unverändert. Details, Herleitung, Vorher/Nachher und Garantien stehen in [docs/camera-pose-v2.md](docs/camera-pose-v2.md).
-- Migration `20261212120000_camera_pose_v2_validation.sql` ist **nur vorbereitet** (lokal mit PG16 und in der CI mit PG17 getestet) und nicht produktiv angewendet. **Merge erst nach ausdrücklicher Migrationsfreigabe**, weil die produktive RPC nur v1 akzeptiert und Vercel nach dem Merge automatisch ausliefert.
-- Offen: Praxisaufnahmen auf realen Geräten; synthetische Tests belegen keine reale Genauigkeit.
+- Automatische Perspektive (frontal/diagonal/seitlich, 2D + MediaPipe-3D, Hysterese) für alle vier Übungen, ein gemeinsamer Zähler; teilweise sichtbare Körper; tolerantere Bewegungsumfänge; Sit-ups/Crunches und Plank (Unterarm/Streckstütz) neu aufgebaut; One-Euro-Glättung; GPU mit CPU-Fallback; privater Diagnose- und Replay-Modus ohne EXP mit lokalem Export nur nach Einwilligung.
+- EXP-Regeln, Tageslimits, Idempotenz, 10-%-Grenze und Modell unverändert. Details: [docs/camera-pose-v3.md](docs/camera-pose-v3.md).
+- Migration `20261213120000_camera_pose_v3_validation.sql` ist **nur vorbereitet** (v3 neu, v2 erhält 14 Tage Übergang, v1 unverändert bis 25.12.2026). Reihenfolge nach Freigabe: Migration → Edge Function `award-activity` → Merge.
+- Offen: Praxisvergleich mit Diagnoseaufnahmen; synthetische Tests belegen keine reale Genauigkeit.
+
+## Phase 6.22a – Kameraerkennung mylvl-pose-v2 (produktiv ausgerollt)
+
+- P0/P1-Korrekturen aus dem Audit 6.21 (Details: [docs/camera-pose-v2.md](docs/camera-pose-v2.md)).
+- Ausgerollt: Migration `20261212120000_camera_pose_v2_validation.sql` angewendet, Edge Function aktualisiert, Squash-Merge `bd7bf9f` auf main. Serverseitig gilt v1 bis 25.12.2026 20:33 UTC, v2 unbefristet (bis zur v3-Migration).
+- Praxis-Rückmeldung: Liegestütze frontal und Kniebeugen seitlich sehr gut; Sit-ups unzuverlässig, Plank nicht erkannt → Phase 6.22b.
 
 ## Phase 6.19 – Kontrollierte Serverfreigabe der PEKI-Automatik (2026-12-11)
 

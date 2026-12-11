@@ -1,5 +1,8 @@
 # MYLVL Phase 6.22a – Kameraerkennung `mylvl-pose-v2`
 
+> Abgelöst durch `mylvl-pose-v3` (Phase 6.22b, [camera-pose-v3.md](camera-pose-v3.md)). v2 ist produktiv
+> ausgerollt und bleibt bis zum Ablauf seines Übergangsfensters serverseitig gültig.
+
 Status: implementiert auf Branch `claude/phase-6-22a-camera-v2`. Die Migration ist nur vorbereitet
 und nicht produktiv angewendet. Es gab keinen Merge und kein Deployment. Pose-Modell und
 Bibliothek sind unverändert: MediaPipe Tasks Vision 1.2.3, Pose Landmarker Lite float16, CPU,

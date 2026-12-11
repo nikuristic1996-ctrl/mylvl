@@ -47,6 +47,7 @@ jobs:
           supabase/functions/_shared/awardService.ts
           supabase/functions/garmin-personal/index.ts supabase/functions/_shared/garmin.ts
           src/poseRecognition.ts src/plankRecognition.ts src/poseTracking.ts src/poseRuntime.ts src/ExerciseCamera.tsx
+          src/poseFilter.ts src/poseGeometry.ts src/repSignal.ts src/poseTrace.ts
       - name: Apply Phase 6 migration to disposable PostgreSQL and verify it
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/phase6-baseline.sql
@@ -116,6 +117,10 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261212120000_camera_pose_v2_validation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/camera-pose-v2-migration-assertions.sql
+      - name: Apply prepared camera pose v3 migration and verify version transition
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261213120000_camera_pose_v3_validation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/camera-pose-v3-migration-assertions.sql
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -165,7 +170,8 @@ jobs:
             -f supabase/migrations/20261120012504_camera_rep_tolerance.sql \
             -f supabase/migrations/20261123190000_nose_counter_pushup_self_report.sql \
             -f supabase/migrations/20261123210000_phase_6_5_camera_workouts.sql \
-            -f supabase/migrations/20261212120000_camera_pose_v2_validation.sql
+            -f supabase/migrations/20261212120000_camera_pose_v2_validation.sql \
+            -f supabase/migrations/20261213120000_camera_pose_v3_validation.sql
 
           eval "$(supabase status --workdir "$stack" -o env)"
           export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"

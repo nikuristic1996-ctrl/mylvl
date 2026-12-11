@@ -1,6 +1,6 @@
 # MYLVL Phase 6: Camera exercise recognition
 
-> **Superseded counting rules:** the current recognizer is `mylvl-pose-v2` (Phase 6.22a). See [camera-pose-v2.md](camera-pose-v2.md) for the current rules, plank timing, server guarantees and rollout. The sections below describe the original Phase 6 design; thresholds such as the 0.75 confidence and 5.5 fps sampling are historical (current: confidence ≥ 0.60, inference on every new video frame, deviation relative to the larger of both values).
+> **Superseded counting rules:** the current recognizer is `mylvl-pose-v3` (Phase 6.22b, adaptive perspective, partial bodies, 3D landmarks). See [camera-pose-v3.md](camera-pose-v3.md) for the current rules and rollout; [camera-pose-v2.md](camera-pose-v2.md) documents the previous version. The sections below describe the original Phase 6 design; thresholds such as the 0.75 confidence and 5.5 fps sampling are historical (current: confidence ≥ 0.60, inference on every new video frame, deviation relative to the larger of both values).
 
 ## Runtime and privacy
 

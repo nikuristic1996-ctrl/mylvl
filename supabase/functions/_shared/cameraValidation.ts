@@ -25,7 +25,14 @@ export type CameraExerciseSubmission = {
   frozenFrames?: number;
   medianFrameIntervalMs?: number;
   p95InferenceMs?: number;
+  /** mylvl-pose-v3 only (optional, diagnostic): automatically detected dominant camera view and pose engine delegate. */
+  detectedPerspective?: CameraDetectedPerspective;
+  poseDelegate?: CameraPoseDelegate;
 };
+export type CameraDetectedPerspective = "front" | "diagonal" | "side" | "mixed" | "unknown";
+export type CameraPoseDelegate = "GPU" | "CPU";
+export const CAMERA_DETECTED_PERSPECTIVES: readonly CameraDetectedPerspective[] = ["front", "diagonal", "side", "mixed", "unknown"];
+export const CAMERA_POSE_DELEGATES: readonly CameraPoseDelegate[] = ["GPU", "CPU"];
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const CAMERA_MAX_RECORDING_SECONDS = 90;
 export const CAMERA_MIN_CONFIDENCE = 0.60;
@@ -35,8 +42,13 @@ export const CAMERA_MIN_RECORDING_SECONDS = 2;
 export const CAMERA_MAX_REPETITIONS = 500;
 export const CAMERA_MAX_DEVIATION_PERCENT = 10;
 export const CAMERA_MODEL_VERSION = "pose_landmarker_lite_float16_v1";
-/** Current recognizer version produced by the app. */
-export const CAMERA_VALIDATION_VERSION = "mylvl-pose-v2";
+/** Current recognizer version produced by the app (adaptive perspective, partial bodies, 3D landmarks). */
+export const CAMERA_VALIDATION_VERSION = "mylvl-pose-v3";
+/**
+ * Previous recognizer version. Uses the same tracking-quality payload and consistency checks as v3.
+ * Accepted while public.camera_validation_versions allows it (time-limited once v3 is rolled out).
+ */
+export const CAMERA_V2_VALIDATION_VERSION = "mylvl-pose-v2";
 /**
  * Previous recognizer version. Still parsed so that clients with a cached v1 bundle keep working
  * during the rollout window and already reserved v1 sessions can be finalised. Whether a v1
@@ -44,7 +56,9 @@ export const CAMERA_VALIDATION_VERSION = "mylvl-pose-v2";
  * time-limited), so v1 cannot be used as a permanent bypass.
  */
 export const CAMERA_LEGACY_VALIDATION_VERSION = "mylvl-pose-v1";
-export const CAMERA_PARSED_VALIDATION_VERSIONS = [CAMERA_VALIDATION_VERSION, CAMERA_LEGACY_VALIDATION_VERSION] as const;
+export const CAMERA_PARSED_VALIDATION_VERSIONS = [CAMERA_VALIDATION_VERSION, CAMERA_V2_VALIDATION_VERSION, CAMERA_LEGACY_VALIDATION_VERSION] as const;
+/** Versions that report tracking quality and are checked by {@link cameraV2ConsistencyError}. */
+export const CAMERA_TRACKED_VALIDATION_VERSIONS: readonly string[] = [CAMERA_VALIDATION_VERSION, CAMERA_V2_VALIDATION_VERSION];
 /** v2 plausibility: no counted repetition can be shorter than the fastest accepted cycle (front push-up, 300 ms). */
 export const CAMERA_V2_MIN_SECONDS_PER_REPETITION = 0.3;
 export const CAMERA_V2_MAX_FRAME_INTERVAL_MS = 2000;
@@ -104,7 +118,7 @@ export function parseCameraExerciseSubmission(input: unknown, expectedType?: Cam
     usableRatio: numeric("usableRatio"),
     deviationPercent: typeof item.deviationPercent === "number" ? item.deviationPercent : null,
   };
-  const isV2 = value.validationVersion === CAMERA_VALIDATION_VERSION;
+  const isV2 = CAMERA_TRACKED_VALIDATION_VERSIONS.includes(value.validationVersion);
   if (isV2) {
     value.totalFrames = numeric("totalFrames");
     value.missingPoseFrames = numeric("missingPoseFrames");
@@ -126,6 +140,16 @@ export function parseCameraExerciseSubmission(input: unknown, expectedType?: Cam
     || !(CAMERA_PARSED_VALIDATION_VERSIONS as readonly string[]).includes(value.validationVersion)) {
     return { ok: false, error: "Camera model and validation versions are required." };
   }
+  if (value.validationVersion === CAMERA_VALIDATION_VERSION) {
+    if (item.detectedPerspective !== undefined) {
+      if (!(CAMERA_DETECTED_PERSPECTIVES as readonly unknown[]).includes(item.detectedPerspective)) return { ok: false, error: "The detected camera view is invalid." };
+      value.detectedPerspective = item.detectedPerspective as CameraDetectedPerspective;
+    }
+    if (item.poseDelegate !== undefined) {
+      if (!(CAMERA_POSE_DELEGATES as readonly unknown[]).includes(item.poseDelegate)) return { ok: false, error: "The pose engine delegate is invalid." };
+      value.poseDelegate = item.poseDelegate as CameraPoseDelegate;
+    }
+  }
   if (isV2) {
     const v2Error = cameraV2ConsistencyError(value);
     if (v2Error) return { ok: false, error: v2Error };
@@ -140,7 +164,7 @@ export function parseCameraExerciseSubmission(input: unknown, expectedType?: Cam
 }
 
 /**
- * Server-checkable consistency of a mylvl-pose-v2 submission. These checks cannot prove that a
+ * Server-checkable consistency of a mylvl-pose-v2 or mylvl-pose-v3 submission. These checks cannot prove that a
  * movement happened (the pose analysis runs on the device); they reject internally inconsistent
  * or physically implausible reports.
  */
