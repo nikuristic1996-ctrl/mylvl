@@ -1,7 +1,10 @@
+// Pins the frozen v1 recognizers (tests/legacy). Their synthetic generators are not
+// kinematically realistic enough for v2 (ankle moves instead of hip, no shoulder travel),
+// so v2 behaviour is covered in tests/cameraPoseV2.test.mjs with tests/fixtures/syntheticPose.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ExerciseRepRecognizer, jointAngle } from "../src/poseRecognition.ts";
-import { PlankHoldRecognizer } from "../src/plankRecognition.ts";
+import { ExerciseRepRecognizer, jointAngle } from "./legacy/poseRecognitionV1.ts";
+import { PlankHoldRecognizer } from "./legacy/plankRecognitionV1.ts";
 
 function frameFor(kind, angle, timestampMs, visibility = 0.98) {
   const points = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility }));

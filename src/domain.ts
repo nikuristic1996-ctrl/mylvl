@@ -42,6 +42,8 @@ export type Activity = {
     reportedReps?: number; detectedReps?: number; reportedHoldSeconds?: number; detectedHoldSeconds?: number;
     confidence: number; validationMethod: string; recordingDurationSeconds: number; modelVersion: string;
     validationVersion: string; cameraPerspective?: "side" | "front" | "diagonal-front"; usableFrames: number; usableRatio: number; deviationPercent: number | null;
+    /** mylvl-pose-v2 tracking quality (frame counts, sample spacing, inference time). */
+    totalFrames?: number; missingPoseFrames?: number; frozenFrames?: number; medianFrameIntervalMs?: number; p95InferenceMs?: number;
   };
   sourceKey?: string;
   validationStatus?: ActivityValidationStatus;
