@@ -203,6 +203,55 @@ test("camera-distance changes never count as squats, genuine squats with drift a
   }
 });
 
+// Codex counter-check (P2): straight arms with a vertical shoulder–hand change. Elbows hidden (or
+// straight), shoulder and hand visible, horizontal offsets constant, no elbow bend.
+const STRAIGHT_ARM_FALSE = {
+  "hands lifted towards the shoulders": { liftHands: true },
+  "body rocking towards the camera": { rock: -0.8 },
+  "body rocking away from the camera": { rock: 0.8 },
+  "shoulder shrug (10 % of the arm)": { verticalShift: 0.1 },
+  "straight-arm pivot (locked elbows)": { locked: true },
+};
+for (const yaw of [0, 30, 45, 60, 90]) for (const no3d of [false, true]) {
+  const label = `${yaw}° ${no3d ? "2D" : "3D"}`;
+  test(`push-ups: straight-arm vertical movements never count, elbows hidden or visible (${label})`, () => {
+    for (const [name, opts] of Object.entries(STRAIGHT_ARM_FALSE)) for (const hide of [ELBOWS, []]) for (const noise of [0, 3]) for (const body of ["average", "tall", "small", "broad"]) {
+      const frames = S.sequence((d) => S.pushupPose(d, { ...opts, body: S.BODIES[body] }), { camera: camera("pushups", yaw, { hide, no3d, noise }), repetitions: 5, seed: yaw + noise });
+      assert.equal(runOf("pushups", frames).reps, 0, `${name}, elbows ${hide.length ? "hidden" : "visible"}, noise ${noise}, ${body}`);
+    }
+  });
+
+  test(`push-ups: real push-ups keep counting with visible, one or both hidden elbows (${label})`, () => {
+    for (const noise of [0, 3]) for (const body of ["average", "tall", "small", "longLegs", "broad"]) {
+      const frames = (hide) => S.sequence((d) => S.pushupPose(d, { body: S.BODIES[body] }), { camera: camera("pushups", yaw, { hide, no3d, noise }), repetitions: 5, seed: yaw + noise });
+      const why = `noise ${noise}, ${body}`;
+      assert.equal(runOf("pushups", frames([])).reps, 5, `visible elbows, ${why}`);
+      assert.equal(runOf("pushups", frames([14])).reps, 5, `right elbow hidden, ${why}`);
+      // Both elbows hidden: confirmed by the arm (3D, or a 2D side view); front/30° without 3D
+      // has no independent signal and asks for an elbow instead.
+      const both = runOf("pushups", frames(ELBOWS));
+      if (no3d && yaw <= 30) {
+        assert.equal(both.reps, 0, `both hidden, ${why}`);
+        assert.match(both.analysis.warnings.join(" "), /Keep an elbow in the camera view/);
+      } else if (!(no3d && yaw === 45)) assert.equal(both.reps, 5, `both hidden, ${why}`);
+    }
+  });
+}
+
+test("push-up arm evidence: a straight 3D elbow overrides shoulder movement, a hidden one needs a shortening arm", () => {
+  // Shoulder landmarks drifting onto the planted hands with visible straight elbows: whatever the
+  // shoulder–hand distance does, a straight elbow measured in 3D (or from the side) is decisive
+  // (d946ce9 still counted it through the arm alternative).
+  for (const [yaw, no3d] of [[0, false], [45, false], [90, false], [90, true]]) {
+    const drift = runOf("pushups", S.sequence((d) => S.pushupPose(d, { verticalShift: true }), { camera: camera("pushups", yaw, { no3d }), repetitions: 5 }));
+    assert.equal(drift.reps, 0, `${yaw}° ${no3d ? "2D" : "3D"}`);
+  }
+  // Rocking with hidden elbows: the 3D arm keeps its length → asks for an elbow.
+  const rocking = runOf("pushups", S.sequence((d) => S.pushupPose(d, { rock: -0.8 }), { camera: camera("pushups", 0, { hide: ELBOWS }), repetitions: 5 }));
+  assert.equal(rocking.reps, 0);
+  assert.match(rocking.analysis.warnings.join(" "), /Keep an elbow in the camera view/);
+});
+
 test("squats confirmed by hips and feet alone only where a body length stays measurable", () => {
   const hide = [...UPPER_BODY, ...KNEES];
   for (const yaw of [0, 45]) assert.equal(runOf("squats", S.sequence((d) => S.squatPose(d), { camera: camera("squats", yaw, { hide }), repetitions: 5 })).reps, 5);

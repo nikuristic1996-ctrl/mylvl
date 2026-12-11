@@ -110,7 +110,15 @@ Signal die Bewegung (`cycleCheck`):
 | Übung | Bestätigung (eine genügt) | Falls keine messbar |
 |---|---|---|
 | Kniebeugen | Kniebeugung (2D/3D) erreicht ≥ 35 % des Bereichs **oder** die Hüfte sinkt (zu Knie oder Knöchel) relativ um mehr als 2 × die Änderung der stabilsten Körperlänge + 8 Prozentpunkte. Körperlängen: Schulterbreite, Hüftbreite, Rumpflänge und – mit 3D-Punkten – die um die Vorlage korrigierte Rumpflänge; geglättet gegen Landmark-Rauschen | Knie sichtbar: „Beuge die Knie; Bewegungen zur Kamera hin/weg zählen nicht.“ – Knie verdeckt: „Halte ein Knie im Kamerabild – oder die Füsse zusammen mit beiden Hüften oder den Schultern …“ |
-| Liegestütze | Ellbogen bewegen sich ≥ 15° **oder** (Ellbogen verdeckt) die Schulter bleibt über der Hand: horizontale Verschiebung Schulter→Handgelenk ≤ 0.15 Armlängen gegenüber der Ruhelage (3D, oder 2D seitlich) | „Halte einen Ellbogen im Kamerabild …“ bzw. „Beuge die Ellbogen …“ |
+| Liegestütze | Ellbogen bewegen sich ≥ 15°. Ein in 3D (oder klar seitlich, Seitlichkeit ≥ 0.75) gemessener **gestreckter** Ellbogen lehnt ab, egal was die Schulter tut. Sonst (Ellbogen verdeckt oder nur 2D frontal/diagonal) alle drei Armbedingungen gegenüber der Ruhelage (3D, oder 2D seitlich): Schulter bleibt über der Hand (horizontale Verschiebung ≤ 0.15 Armlängen), Schulter→Hand-Abstand **verkürzt** sich um ≥ 12 % (gestreckter Arm = 0 %) und die Hand bleibt liegen (Bildverschiebung ≤ 0.15 Schulter-Hand-Abstände) | „Halte einen Ellbogen im Kamerabild …“ bzw. „Beuge die Ellbogen …“ |
+
+Liegestütz-Nachtrag (Codex-Gegenprobe „vertikale Schulter-Hand-Bewegung bei gestrecktem Arm“, d946ce9
+reproduziert): Hände anheben, Körper zur Kamera hin/weg schieben und eine Schulterdrift auf die Hände
+zählten dort 5 – teils sogar bei sichtbaren, gestreckten Ellbogen, weil die Armbedingung nur die
+horizontale Verschiebung prüfte und die Ellbogenprüfung überstimmte. Jetzt: 0 in allen Ansichten (2D/3D,
+vier Körperproportionen, 0/3 px Rauschen). Die 12 % liegen unter dem, was der Zähler ohnehin verlangt
+(Schulter-Hand-Abstand −13.5 %), und über einem Schulterzucken (~5–10 %). Echte Liegestütze zählen
+unverändert wie in d946ce9 (sichtbar, ein oder beide Ellbogen verdeckt).
 
 Hintergrund: Vor- und Zurücktreten verändert die Bildgrösse aller Körperlängen gleichzeitig und erzeugt
 eine scheinbare Hüftabsenkung (bei erhöhter Kamera durch die Perspektive bis etwa doppelt so stark, daher
@@ -300,6 +308,10 @@ Rückfall: Frontend-Revert genügt (v2 bleibt während seines Fensters gültig);
 - Synthetische Tests belegen keine reale Genauigkeit; der Praxisvergleich steht aus.
 - Plank frontal ohne 3D: Durchhängen/Hüfte hoch/Knie am Boden nicht erkennbar.
 - Halbe Kniebeugen (~120°) zählen nur seitlich; frontal ohne 3D-Punkte ist die Grenze ~110°.
+- Bei verdeckten Ellbogen ist ein Schulter→Hand-Abstand, der sich bei liegender Hand und Schulter über der
+  Hand um ≥ 12 % verkürzt, geometrisch eine Armbeugung; eine Landmark-Drift genau dieser Form wäre nicht
+  unterscheidbar (bei sichtbarem 3D-/Seiten-Ellbogen wird sie abgelehnt; diagonal ohne 3D ist auch ein
+  sichtbarer 2D-Ellbogenwinkel nicht beweiskräftig, weil eine Beugung in die Tiefe gestreckt aussehen kann).
 - Liegestütze frontal ohne 3D-Punkte mit verdeckten Ellbogen werden nicht gezählt (Hinweis); Kniebeugen
   nur mit Hüfte + Füssen (Oberkörper und Knie verdeckt) in reiner Seitenansicht ebenso.
 - Wer sich während einer Kniebeuge deutlich zur Kamera hin oder weg bewegt und die Knie dabei kaum

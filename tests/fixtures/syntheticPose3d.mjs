@@ -118,23 +118,28 @@ export function pushupPose(depth, o = {}) {
   const P = o.body ?? BODIES.average;
   const elbowTop = o.elbowTop ?? 170, elbowMin = o.elbowMin ?? 85;
   const flare = o.flare ?? 0.55;
-  const elbowAngle = o.nod || o.locked ? elbowTop : elbowTop - depth * (elbowTop - elbowMin);
+  const elbowAngle = o.nod || o.locked || o.liftHands || o.verticalShift || o.rock ? elbowTop : elbowTop - depth * (elbowTop - elbowMin);
   const u = P.upperArm, f = P.forearm;
   const reach = Math.sqrt(u * u + f * f - 2 * u * f * Math.cos(rad(elbowAngle)));
   const sk = {};
   // Locked arms: the straight arm pivots forward around the hand, the shoulder sinks a little.
   const tilt = o.locked ? rad(35 * depth) : 0;
-  const shoulderY = 0.04 + reach * Math.cos(tilt);
+  // Straight-arm vertical false movements (Codex counter-check; elbows straight throughout):
+  // `liftHands` raises both hands towards the shoulders, `verticalShift` lowers the shoulder
+  // landmarks straight down onto the planted hands (shrug or landmark drift; the observed
+  // shoulder–hand distance shrinks although no elbow bends). Horizontal offsets stay constant.
+  const liftY = o.liftHands ? depth * 0.35 * reach : 0;
+  const shoulderY = 0.04 + reach * Math.cos(tilt) - (o.verticalShift ? depth * (o.verticalShift === true ? 0.35 : o.verticalShift) * reach : 0);
   const bodyLength = P.torso + P.thigh + P.shin + 0.05;
   const ankleY = 0.08;
   const run = Math.sqrt(Math.max(0.01, bodyLength * bodyLength - (shoulderY - ankleY) ** 2));
   for (const [s, sign] of [["left", LEFT], ["right", RIGHT]]) {
-    const wrist = v(sign * (P.sw / 2 + 0.08), 0.04, 0.02);
+    const wrist = v(sign * (P.sw / 2 + 0.08), 0.04 + liftY, 0.02);
     const shoulder = add(v(sign * P.sw / 2, shoulderY, wrist.z), v(0, 0, reach * Math.sin(tilt)));
     const mid = mul(add(shoulder, wrist), 0.5);
     const along = sub(wrist, shoulder);
     const half = Math.hypot(along.x, along.y, along.z) / 2;
-    const out = o.locked ? 0.01 : Math.sqrt(Math.max(0, u * u - half * half));
+    const out = o.locked || o.liftHands || o.verticalShift || o.rock ? 0.01 : Math.sqrt(Math.max(0, u * u - half * half));
     const bendDir = norm(sub(v(sign * flare, 0, -(1 - flare)), mul(norm(along), dot(v(sign * flare, 0, -(1 - flare)), norm(along)))));
     sk[`${s}Shoulder`] = shoulder; sk[`${s}Wrist`] = wrist; sk[`${s}Elbow`] = add(mid, mul(bendDir, out));
     const ankle = v(sign * P.hw * 0.4, ankleY, shoulder.z - run);
@@ -147,6 +152,9 @@ export function pushupPose(depth, o = {}) {
   const headDown = o.nod ? depth * 0.5 : 0;
   head(sk, shoulderMid, norm(v(0, 0.15 - headDown, 1)), norm(v(0, -1, 0.1)), P);
   feet(sk, v(0, -1, 0));
+  // `rock`: the whole straight-armed body (hands included) slides along +z by up to `rock` metres;
+  // the 3D arm stays identical, only image distances change (towards/away in a front view).
+  if (o.rock) for (const key of Object.keys(sk)) sk[key] = add(sk[key], v(0, 0, depth * o.rock));
   return sk;
 }
 

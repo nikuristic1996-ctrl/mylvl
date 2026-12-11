@@ -110,6 +110,9 @@ const hidden = [
   ["push-up, elbows hidden", "pushups", pose.pushups({}), ELBOWS],
   ["locked-arm shift, elbows hidden (false)", "pushups", pose.pushups({ locked: true }), ELBOWS],
   ["head nodding, elbows hidden (false)", "pushups", pose.pushups({ nod: true }), ELBOWS],
+  ["hands lifted, straight arms, elbows hidden (false)", "pushups", pose.pushups({ liftHands: true }), ELBOWS],
+  ["rocking towards the camera, straight arms, elbows hidden (false)", "pushups", pose.pushups({ rock: -0.8 }), ELBOWS],
+  ["shoulder drift onto the hands, straight elbows visible (false)", "pushups", pose.pushups({ verticalShift: true }), []],
 ];
 for (const [name, kind, make, hide, stepping] of hidden) {
   const cells = [0, 45, 90].map((yaw) => [false, true].map((no3d) => {

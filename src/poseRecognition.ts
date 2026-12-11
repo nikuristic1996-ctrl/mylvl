@@ -91,6 +91,15 @@ const SQUAT_SCALE_FACTOR = 2;
 const SQUAT_DROP_MARGIN = 0.08;
 const LENGTH_SMOOTHING = 0.3;
 const PUSHUP_MAX_ARM_SHIFT = 0.15;
+/**
+ * Minimum shortening of the shoulder→hand distance with hidden elbows. The counter itself needs the
+ * vertical shoulder–hand gap to shrink by ≥ 13.5 % (half of its 27 % range), so 12 % adds no stricter
+ * depth requirement; a straight arm (0 %) or a shoulder shrug (~5–10 %) stays below it.
+ */
+const PUSHUP_MIN_ARM_SHORTENING = 0.12;
+/** The hand must stay planted (image displacement relative to the shoulder–hand distance). */
+const PUSHUP_MAX_WRIST_SHIFT = 0.15;
+const PUSHUP_RELIABLE_2D_SIDENESS = 0.75;
 // Sit-ups / crunches: lying start, torso rises relative to the individual start.
 const SITUP_MAX_LYING_ELEVATION_3D = 35;
 const SITUP_MAX_LYING_ELEVATION_2D = 30;
@@ -228,8 +237,17 @@ export function confirmationHint(kind: ExerciseKind, landmarks: PoseLandmark[] |
   return null;
 }
 
+/**
+ * Push-ups: shoulder→wrist of one side. `dx`/`dz` horizontal offset and `length` in 3D metres
+ * (or image pixels in a 2D side view); `wrist` the wrist's image position and `image` the image
+ * shoulder–wrist distance (to check that the hand stays planted).
+ */
+type PushupArm = { dx: number; dz: number; length: number; wrist: { x: number; y: number } | null; image: number };
+
 type Features = {
   samples: CueSample[]; visibilities: number[]; rest: boolean; start: boolean; posture: string | null; elbow?: number | null; missing: string;
+  /** Push-ups: the elbow angle is measured in 3D or from the side, so a flat range really means straight arms. */
+  elbowReliable?: boolean;
   /** The exercise's key joint (knee for squats, elbow for push-ups) was measurable in this frame. */
   keyJoint?: boolean;
   /**
@@ -238,7 +256,7 @@ type Features = {
    */
   lengths?: Partial<Record<"shoulders" | "hips" | "torso" | "torsoUpright", number>>;
   /** Push-ups: horizontal shoulder→wrist offset and shoulder–wrist distance (3D, or 2D side view). */
-  arm?: { dx: number; dz: number; length: number } | null;
+  arm?: PushupArm | null;
 };
 
 /**
@@ -269,8 +287,11 @@ export class ExerciseRepRecognizer {
   private elbowSamples = 0;
   private keyJointSamples = 0;
   private lengthRange = new Map<string, { min: number; max: number; last: number }>();
-  private restArm: { dx: number; dz: number; length: number } | null = null;
+  private restArm: PushupArm | null = null;
   private armShiftMax = -Infinity;
+  private armShorteningMax = -Infinity;
+  private reliableElbowSamples = 0;
+  private wristShiftMax = -Infinity;
   private armSamples = 0;
   private lastSignal: number | null = null;
 
@@ -316,11 +337,12 @@ export class ExerciseRepRecognizer {
     }
     // Rest reference of the arm: only while the movement signal is at rest (not while lowering).
     if (!this.counter.active && features.rest && features.arm && (this.lastSignal ?? 0) < 0.15) {
-      this.restArm = this.restArm ? {
-        dx: this.restArm.dx + 0.3 * (features.arm.dx - this.restArm.dx),
-        dz: this.restArm.dz + 0.3 * (features.arm.dz - this.restArm.dz),
-        length: this.restArm.length + 0.3 * (features.arm.length - this.restArm.length),
-      } : features.arm;
+      const ema = (a: number, b: number) => a + 0.3 * (b - a);
+      const rest = this.restArm, arm = features.arm;
+      this.restArm = rest ? {
+        dx: ema(rest.dx, arm.dx), dz: ema(rest.dz, arm.dz), length: ema(rest.length, arm.length), image: ema(rest.image, arm.image),
+        wrist: rest.wrist && arm.wrist ? { x: ema(rest.wrist.x, arm.wrist.x), y: ema(rest.wrist.y, arm.wrist.y) } : arm.wrist ?? rest.wrist,
+      } : arm;
     }
     if (this.counter.active) {
       if (features.posture) { this.postureFaultFrames++; this.postureFault = features.posture; }
@@ -339,7 +361,7 @@ export class ExerciseRepRecognizer {
       this.postureFault = features.posture;
       this.elbowMin = Infinity; this.elbowMax = -Infinity; this.elbowSamples = 0;
       this.keyJointSamples = 0; this.lengthRange = new Map();
-      this.armShiftMax = -Infinity; this.armSamples = 0;
+      this.armShiftMax = -Infinity; this.armShorteningMax = -Infinity; this.wristShiftMax = -Infinity; this.armSamples = 0; this.reliableElbowSamples = 0;
       if (features.elbow != null) this.trackElbow(features.elbow);
       this.trackCycleEvidence(features);
     }
@@ -489,15 +511,22 @@ export class ExerciseRepRecognizer {
     let arm: Features["arm"] = null;
     for (const s of SIDES) {
       const shoulder3 = wp(f, sideIndex(s, "shoulder")), wrist3 = wp(f, sideIndex(s, "wrist"));
-      if (shoulder3 && wrist3) {
+      const shoulder = px(f, sideIndex(s, "shoulder")), wrist = px(f, sideIndex(s, "wrist"));
+      if (shoulder3 && wrist3 && shoulder && wrist) {
         const length = Math.hypot(shoulder3.x - wrist3.x, shoulder3.y - wrist3.y, shoulder3.z - wrist3.z);
-        if (length > 0.05) { arm = { dx: shoulder3.x - wrist3.x, dz: shoulder3.z - wrist3.z, length }; break; }
+        if (length > 0.05) {
+          arm = { dx: shoulder3.x - wrist3.x, dz: shoulder3.z - wrist3.z, length, wrist: { x: wrist.x, y: wrist.y }, image: dist2(shoulder, wrist) };
+          break;
+        }
       }
     }
     if (!arm && side >= 0.5) {
       for (const s of SIDES) {
         const shoulder = px(f, sideIndex(s, "shoulder")), wrist = px(f, sideIndex(s, "wrist"));
-        if (shoulder && wrist && dist2(shoulder, wrist) > 4) { arm = { dx: shoulder.x - wrist.x, dz: 0, length: dist2(shoulder, wrist) }; break; }
+        if (shoulder && wrist && dist2(shoulder, wrist) > 4) {
+          arm = { dx: shoulder.x - wrist.x, dz: 0, length: dist2(shoulder, wrist), wrist: { x: wrist.x, y: wrist.y }, image: dist2(shoulder, wrist) };
+          break;
+        }
       }
     }
     return {
@@ -505,6 +534,9 @@ export class ExerciseRepRecognizer {
       samples, visibilities, rest: upright !== true, start: upright !== true,
       posture: upright === true ? MESSAGES.pushupUpright : null,
       elbow: elbow3 ? elbow3.angle : elbow2 ? elbow2.angle : null,
+      // A straight elbow proves straight arms only in 3D or in a clear side view: in a front or
+      // diagonal 2D view a bend in depth (flared elbows, the far arm) can look straight.
+      elbowReliable: elbow3 !== null || (elbow2 !== null && side >= PUSHUP_RELIABLE_2D_SIDENESS),
       missing: MESSAGES.pushups,
     };
   }
@@ -574,6 +606,7 @@ export class ExerciseRepRecognizer {
 
   private trackCycleEvidence(features: Features) {
     if (features.keyJoint) this.keyJointSamples++;
+    if (features.elbowReliable) this.reliableElbowSamples++;
     // Lengths are short image distances, so landmark jitter is smoothed (EMA) before the range is
     // taken; a real distance change persists over many frames and still shows in full.
     for (const [key, length] of Object.entries(features.lengths ?? {})) {
@@ -582,8 +615,13 @@ export class ExerciseRepRecognizer {
       this.lengthRange.set(key, range ? { min: Math.min(range.min, value), max: Math.max(range.max, value), last: value } : { min: value, max: value, last: value });
     }
     if (features.arm && this.restArm && this.restArm.length > 0) {
-      const shift = Math.hypot(features.arm.dx - this.restArm.dx, features.arm.dz - this.restArm.dz) / this.restArm.length;
+      const arm = features.arm, rest = this.restArm;
+      const shift = Math.hypot(arm.dx - rest.dx, arm.dz - rest.dz) / rest.length;
       this.armShiftMax = Math.max(this.armShiftMax, shift);
+      this.armShorteningMax = Math.max(this.armShorteningMax, 1 - arm.length / rest.length);
+      if (arm.wrist && rest.wrist && rest.image > 0) {
+        this.wristShiftMax = Math.max(this.wristShiftMax, Math.hypot(arm.wrist.x - rest.wrist.x, arm.wrist.y - rest.wrist.y) / rest.image);
+      }
       this.armSamples++;
     }
   }
@@ -613,9 +651,20 @@ export class ExerciseRepRecognizer {
       return this.keyJointSamples >= KEY_JOINT_MIN_SAMPLES ? MESSAGES.squatKneeBend : MESSAGES.squatKnee;
     }
     if (this.kind === "pushups") {
-      const elbowOk = this.elbowSamples >= KEY_JOINT_MIN_SAMPLES && this.elbowMax - this.elbowMin >= PUSHUP_MIN_ELBOW_RANGE;
-      const armOk = this.armSamples >= KEY_JOINT_MIN_SAMPLES && this.armShiftMax <= PUSHUP_MAX_ARM_SHIFT;
-      if (elbowOk || armOk) return null;
+      const elbowBent = this.elbowSamples >= KEY_JOINT_MIN_SAMPLES && this.elbowMax - this.elbowMin >= PUSHUP_MIN_ELBOW_RANGE;
+      if (elbowBent) return null;
+      // A reliably measured straight elbow (3D or clear side view) decides: whatever the
+      // shoulders do, straight arms never count.
+      if (this.reliableElbowSamples >= KEY_JOINT_MIN_SAMPLES) return MESSAGES.pushupElbows;
+      // Elbows hidden: the shoulder→hand distance must really shorten (a straight arm keeps its
+      // length — e.g. rocking towards the camera only changes image distances), with the hand
+      // planted (lifting the hands also shortens it) and the shoulder above the hand (no
+      // straight-arm pivot). Only then is the shoulder–hand approach a bent arm.
+      const armOk = this.armSamples >= KEY_JOINT_MIN_SAMPLES
+        && this.armShiftMax <= PUSHUP_MAX_ARM_SHIFT
+        && this.armShorteningMax >= PUSHUP_MIN_ARM_SHORTENING
+        && this.wristShiftMax <= PUSHUP_MAX_WRIST_SHIFT;
+      if (armOk) return null;
       return this.elbowSamples >= KEY_JOINT_MIN_SAMPLES ? MESSAGES.pushupElbows : MESSAGES.pushupElbow;
     }
     return null;
