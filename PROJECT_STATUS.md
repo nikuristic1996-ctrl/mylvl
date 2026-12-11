@@ -38,9 +38,9 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
-## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR #57 offen, nicht gemergt)
+## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR #57, produktiv ausgerollt 2026-12-11)
 
-- Migration `20261210120000_peki_adaptation_safety.sql` (noch nicht in Produktion):
+- Migration `20261210120000_peki_adaptation_safety.sql` (in Produktion angewendet, Version 20261211165035):
   - `peki_apply_adaptation` verweigert eine rückgängig gemachte Anpassung (gleiche Einheit, Aktion, Plan) unter jedem
     Schlüssel (`reverted_by_user`). Planidentität: neue, unveränderliche `plan.planId`; ältere Pläne behalten `createdAt`.
   - `peki_read_activity_basis` (SECURITY INVOKER, nur `authenticated`, RLS): liefert Aktivitäten, Garmin-Importe und
@@ -57,7 +57,8 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
   serverseitig, P3 Limit vor Aggregation) adressiert. Tests: `peki-adaptation-safety-assertions.sql`,
   `peki-adaptation-safety-concurrency.mjs` (parallele Speicherungen/Neuerstellungen), `peki-activity-basis-limit.mjs`
   (auto_explain: Aggregationseingang ≤ 1001 Zeilen bei 5000 Zeilen).
-- Rollout-Reihenfolge: Migration → Edge Function; `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
+- Rollout-Reihenfolge: Migration → Edge Function (`peki-adaptive` v4, JWT-Prüfung aktiv) → Merge/Vercel;
+  `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt, persönliche Automatik aus.
 - Fachliche Entscheidung (Produktverantwortung, Freigabe des Rollouts): Eine strukturell gültige Plan-Neuerstellung
   mit unverändert archiviertem Vorgänger beginnt eine neue Planidentität und übernimmt die Undo-Sperren des alten
   Plans bewusst nicht. Innerhalb desselben Plans bleiben die Undo-Sperren verbindlich; Identitätsänderungen ausserhalb
