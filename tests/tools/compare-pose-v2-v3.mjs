@@ -4,7 +4,7 @@
 // real comparison, record landmark files in the app's diagnostic mode and run
 // tests/tools/replay-pose-trace.mjs --compare on them.
 import * as S from "../fixtures/syntheticPose3d.mjs";
-import { SCENARIOS } from "../fixtures/cameraScenarios.mjs";
+import { SCENARIOS, classifyLegacyScenario } from "../fixtures/cameraScenarios.mjs";
 import { ExerciseRepRecognizer as V3 } from "../../src/poseRecognition.ts";
 import { PlankHoldRecognizer as PlankV3 } from "../../src/plankRecognition.ts";
 import { ExerciseRepRecognizer as V2, SUPPORTED_PERSPECTIVES as V2_VIEWS } from "../legacy/poseRecognitionV2.ts";
@@ -73,7 +73,48 @@ for (const variant of ["forearm", "straight"]) {
 }
 
 console.log("\n## 4. Legacy 6.22a scenarios (2D synthetic, V2 with its manual view)\n");
-console.log("| Scenario | V2 | V3 |\n|---|---:|---:|");
-for (const [name, kind, perspective, frames] of SCENARIOS) {
-  console.log(`| ${name} | ${reps(new V2(kind, perspective), frames)} | ${reps(new V3(kind), frames)} |`);
+console.log("| Scenario | V2 | V3 | Classification |\n|---|---:|---:|---|");
+const categories = new Map();
+for (const [name, kind, perspective, frames, , expectedV2] of SCENARIOS) {
+  const v2 = reps(new V2(kind, perspective), frames), v3 = reps(new V3(kind), frames);
+  const category = classifyLegacyScenario(name, expectedV2, v2, v3);
+  categories.set(category, (categories.get(category) ?? 0) + 1);
+  console.log(`| ${name} | ${v2} | ${v3} | ${category} |`);
+}
+console.log(`\nSummary: ${[...categories].map(([category, count]) => `${count} ${category}`).join(", ")}.`);
+
+console.log("\n## 5. Plank sampling and faults (side view, forearm; V3 = sample-based estimate, ±150 ms per checked frame)\n");
+console.log("| Case | Interval | V2 s | V3 s | Allowed at most |\n|---|---:|---:|---:|---:|");
+const side = { ...S.defaultCamera("plank"), yaw: 90 };
+for (const intervalMs of [66, 200, 333, 500, 600, 700]) {
+  const frames = S.holdSequence(() => S.plankPose(), { camera: side, seconds: 30, intervalMs });
+  console.log(`| clean 30 s hold | ${intervalMs} ms | ${hold(new PlankV2(), frames, 30)} | ${hold(new PlankV3(), frames, 30)} | 30.0 |`);
+}
+for (const dropoutRate of [0.1, 0.4]) {
+  const frames = S.holdSequence(() => S.plankPose(), { camera: side, seconds: 30, dropoutRate });
+  console.log(`| ${dropoutRate * 100} % dropouts | 66 ms | ${hold(new PlankV2(), frames, 30)} | ${hold(new PlankV3(), frames, 30)} | 30.0 |`);
+}
+for (const intervalMs of [66, 500]) for (const fault of ["sag", "knees", "pike"]) {
+  const frames = S.holdSequence((i) => S.plankPose(i * intervalMs > 10000 && i * intervalMs < 12000 ? { fault, pikeLift: 0.45 } : {}), { camera: side, seconds: 21, intervalMs });
+  console.log(`| 2 s ${fault} inside a 21 s hold | ${intervalMs} ms | ${hold(new PlankV2(), frames, 21)} | ${hold(new PlankV3(), frames, 21)} | 19.3 |`);
+}
+
+console.log("\n## 6. Hidden key joints (V3 only; 5 performed, 0 = false movement; each cell 2D+3D / 2D)\n");
+console.log("| Case | 0° | 45° | 90° |\n|---|---|---|---|");
+const KNEES = [25, 26], ELBOWS = [13, 14];
+const hidden = [
+  ["squat, knees hidden", "squats", pose.squats({}), KNEES],
+  ["stepping towards/away, knees hidden (false)", "squats", () => S.squatPose(0), KNEES, true],
+  ["stepping towards/away, knees visible (false)", "squats", () => S.squatPose(0), [], true],
+  ["squat bob to 155°, knees hidden (false)", "squats", pose.squats({ kneeMin: 155 }), KNEES],
+  ["push-up, elbows hidden", "pushups", pose.pushups({}), ELBOWS],
+  ["locked-arm shift, elbows hidden (false)", "pushups", pose.pushups({ locked: true }), ELBOWS],
+  ["head nodding, elbows hidden (false)", "pushups", pose.pushups({ nod: true }), ELBOWS],
+];
+for (const [name, kind, make, hide, stepping] of hidden) {
+  const cells = [0, 45, 90].map((yaw) => [false, true].map((no3d) => {
+    const cameraAt = (i) => ({ ...S.defaultCamera(kind), yaw, no3d, hide, ...(stepping ? { distance: 2.6 + Math.abs(Math.sin(i * Math.PI / 24)) } : {}) });
+    return reps(new V3(kind), S.sequence(make, { camera: cameraAt, repetitions: 5 }));
+  }).join(" / "));
+  console.log(`| ${name} | ${cells.join(" | ")} |`);
 }

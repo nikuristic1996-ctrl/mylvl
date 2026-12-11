@@ -208,7 +208,7 @@ export function plankPose(o = {}) {
     hip = add(hip, v(-sign * (P.sw - P.hw) / 2 * 0.6, 0, 0));
     // Sag: hips hang down to the floor.
     if (o.fault === "sag") hip = v(hip.x, 0.13, hip.z);
-    if (o.fault === "pike") hip = add(hip, v(0, 0.3, 0));
+    if (o.fault === "pike") hip = add(hip, v(0, o.pikeLift ?? 0.3, 0));
     let knee = lerp3(shoulder, ankle, (P.torso + P.thigh) / bodyLength);
     if (o.fault === "sag") knee = v(knee.x, 0.1, knee.z);
     // Knees: kneeling support ("table top"), thighs down to the knees on the floor.

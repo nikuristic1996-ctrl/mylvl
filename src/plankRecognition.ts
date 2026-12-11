@@ -13,11 +13,25 @@ import {
 /** Base limit for one credited sample interval (unchanged from v1/v2 for fast devices). */
 export const MAX_PLANK_SAMPLE_GAP_MS = 200;
 /**
- * Absolute ceiling of the device-adaptive interval limit (v2: 400 ms, v3: 600 ms). Both ends of
- * a credited interval are observed, valid plank frames; a plank cannot be released and resumed
- * within 0.6 s, so slower phones (2–3 analysed frames per second) can still time a hold.
+ * Absolute ceiling of the device-adaptive interval limit. Intervals longer than this are never
+ * credited, whatever their end points are; slower devices are reported as too slow.
  */
 export const MAX_ADAPTIVE_PLANK_GAP_MS = 600;
+/**
+ * Sample-based estimate (mylvl-pose-v3): the camera only sees the body at discrete instants, so
+ * the hold time is an estimate from samples. We make no assumption about how quickly a plank can
+ * be left and resumed. Instead each checked, valid plank frame represents at most this much time
+ * on either side of it. Time farther than this from every valid observation is unobserved and
+ * never credited.
+ *
+ * Technical basis: 150 ms is half the frame spacing of a 3.3 fps analysis (300 ms), the slowest
+ * rate at which typical phones still deliver usable pose frames for every movement phase in our
+ * replay tests. At ≥ 3.3 fps (every phone that tracks reps reliably) a gap between two valid
+ * frames is credited in full, exactly as in v2. On slower devices every gap is capped at 300 ms,
+ * so the credited share drops with the observation density (2 fps → at most 60 %), and an
+ * unobserved posture break inside one gap can add at most 300 ms.
+ */
+export const PLANK_SAMPLE_HALF_WINDOW_MS = 150;
 const ADAPTIVE_GAP_FACTOR = 1.5;
 
 // Posture thresholds with hysteresis: [enter valid, stay valid].
@@ -55,6 +69,11 @@ export type PlankAnalysis = {
   tracking: TrackingQuality;
   perspective: { dominant: PerspectiveLabel | "mixed" | null; shares: Record<PerspectiveLabel, number> };
   worldLandmarkRatio: number;
+  /**
+   * The hold is a sample-based estimate: each valid frame covers at most ±halfWindowMs.
+   * `reduced` = frames were too sparse for full credit (or the device is too slow).
+   */
+  sampling: { estimated: true; reduced: boolean; halfWindowMs: number };
 };
 
 /**
@@ -64,6 +83,7 @@ export type PlankAnalysis = {
  */
 type SampleKind = "valid" | "invalid" | "dropout" | "frozen";
 
+const LOW_DENSITY_WARNING = "The camera analysed few frames per second, so only time close to a checked plank frame was counted. The validated hold may be shorter than your actual hold.";
 const SLOW_DEVICE_WARNING = "This device analyses the camera too slowly for a reliable plank time. Close other apps or use a faster device.";
 const MESSAGES = {
   visibility: "Keep a shoulder, an elbow and your hips in the camera view.",
@@ -75,24 +95,27 @@ const MESSAGES = {
   frozen: "The camera image froze. Keep MYLVL in the foreground and retry.",
   missing: "No reliable pose was detected.",
   order: "Camera frames arrived out of order.",
+  engineSwitch: "The pose engine switched to the CPU; the time during the switch was not counted.",
 } as const;
 
 /**
- * Credit for the interval between two consecutive fresh samples (unchanged since mylvl-pose-v2):
+ * Credit for the interval between two consecutive fresh samples:
  *
  * - The interval is only considered when 0 < dt <= limit (device-adaptive, see below).
- * - valid → valid: the whole interval.
- * - valid ↔ dropout: half of the interval. Each valid sample represents the time up to the
- *   midpoint towards its neighbour; the dropout itself earns nothing.
+ * - valid → valid: the interval, but at most 2 × {@link PLANK_SAMPLE_HALF_WINDOW_MS} (each valid
+ *   sample covers at most 150 ms towards its neighbour).
+ * - valid ↔ dropout: the valid sample's share up to the midpoint, at most 150 ms. The dropout
+ *   (a fresh image without enough posture evidence) earns nothing itself.
  * - valid ↔ invalid, valid ↔ frozen, and every pair without a valid sample: nothing.
  *
  * Consequences: an observed wrong posture is never bridged; frozen or missing camera images never
- * earn time; and the credit can never exceed the recording.
+ * earn time; a run of dropouts earns at most 150 ms at each end; the total credit never exceeds
+ * (number of valid samples) × 300 ms nor the recording.
  */
 export function plankIntervalCredit(previous: SampleKind, current: SampleKind, dtMs: number, limitMs: number): number {
   if (!Number.isFinite(dtMs) || dtMs <= 0 || dtMs > limitMs) return 0;
-  if (previous === "valid" && current === "valid") return dtMs;
-  if ((previous === "valid" && current === "dropout") || (previous === "dropout" && current === "valid")) return dtMs / 2;
+  if (previous === "valid" && current === "valid") return Math.min(dtMs, 2 * PLANK_SAMPLE_HALF_WINDOW_MS);
+  if ((previous === "valid" && current === "dropout") || (previous === "dropout" && current === "valid")) return Math.min(dtMs / 2, PLANK_SAMPLE_HALF_WINDOW_MS);
   return 0;
 }
 
@@ -208,6 +231,8 @@ export class PlankHoldRecognizer {
   private lastFreshAt: number | null = null;
   private slowIntervals = 0;
   private freshIntervals = 0;
+  private creditedIntervals = 0;
+  private cappedIntervals = 0;
   private wasValid = false;
   private warningCounts = new Map<string, number>();
   private readonly frozen = new FrozenPoseDetector();
@@ -241,7 +266,13 @@ export class PlankHoldRecognizer {
     const smoothed = this.smoother.smooth(frame.landmarks, world, frame.timestampMs);
     const f: GeometryFrame = { landmarks: smoothed.landmarks, world: smoothed.world, width: frame.width, height: frame.height };
     const sideness = this.perspectiveTracker.update(estimateSideness(f), frame.timestampMs) ?? 0.5;
-    const posture = classifyPlankPosture(f, sideness, this.wasValid);
+    let posture = classifyPlankPosture(f, sideness, this.wasValid);
+    if (posture.kind === "valid") {
+      // Smoothing must never hide an observed fault: the unsmoothed frame is checked as well
+      // (with the tolerant "stay" thresholds) and a clear fault there invalidates the sample.
+      const raw = classifyPlankPosture({ landmarks: frame.landmarks, world, width: frame.width, height: frame.height }, sideness, true);
+      if (raw.kind === "invalid") posture = raw;
+    }
     this.wasValid = posture.kind === "valid";
     if (posture.kind !== "valid") return this.sample(posture.kind, frame.timestampMs, posture.warning);
     this.validFrames++;
@@ -267,6 +298,18 @@ export class PlankHoldRecognizer {
     return this.sample("dropout", timestampMs, MESSAGES.missing);
   }
 
+  /**
+   * The pose engine is being restarted (GPU→CPU): unmonitored time. The sample chain is cut, so
+   * neither the time before the failure nor the switch itself is bridged by interpolation.
+   */
+  engineInterruption(): PlankFrameResult {
+    this.totalFrames++;
+    this.stats.missingPoseFrames++;
+    this.previous = null;
+    this.wasValid = false;
+    return this.invalid(MESSAGES.engineSwitch);
+  }
+
   finish(recordingSeconds: number): PlankAnalysis {
     const total = Math.max(0, Math.min(CAMERA_MAX_RECORDING_SECONDS, Number.isFinite(recordingSeconds) ? recordingSeconds : 0));
     const validSeconds = Math.min(total, this.validSeconds);
@@ -279,6 +322,7 @@ export class PlankHoldRecognizer {
       .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([warning]) => warning);
     const deviceTooSlow = this.deviceTooSlow;
     if (deviceTooSlow && !warnings.includes(SLOW_DEVICE_WARNING)) warnings.unshift(SLOW_DEVICE_WARNING);
+    else if (this.sparseSampling()) warnings.unshift(LOW_DENSITY_WARNING);
     if (validSeconds < 10) warnings.push("At least 10 validated seconds are needed for the first EXP interval.");
     if (usableRatio < CAMERA_MIN_USABLE_RATIO || confidence < CAMERA_MIN_CONFIDENCE) warnings.push("Tracking was interrupted too often to validate this hold.");
     if (this.validFrames < CAMERA_MIN_USABLE_FRAMES) warnings.push("Too few usable frames were captured.");
@@ -292,7 +336,13 @@ export class PlankHoldRecognizer {
       tracking: this.stats.summary(this.totalFrames, this.validFrames),
       perspective: { dominant: this.perspectiveTracker.dominant(), shares: this.perspectiveTracker.shares() },
       worldLandmarkRatio: this.validFrames ? this.worldFrames / this.validFrames : 0,
+      sampling: { estimated: true, reduced: deviceTooSlow || this.sparseSampling(), halfWindowMs: PLANK_SAMPLE_HALF_WINDOW_MS },
     };
+  }
+
+  /** More than 10 % of the credited gaps were longer than the sample window and were capped. */
+  private sparseSampling() {
+    return this.creditedIntervals > 0 && this.cappedIntervals / this.creditedIntervals > 0.1;
   }
 
   private sample(kind: SampleKind, at: number, warning?: string): PlankFrameResult {
@@ -302,7 +352,13 @@ export class PlankHoldRecognizer {
       const limit = adaptivePlankGap(this.stats.recentMedianInterval());
       this.freshIntervals++;
       if (dt > limit) this.slowIntervals++;
-      this.validMilliseconds += plankIntervalCredit(this.previous.kind, kind, dt, limit);
+      const credit = plankIntervalCredit(this.previous.kind, kind, dt, limit);
+      if (credit > 0) {
+        this.creditedIntervals++;
+        const uncapped = this.previous.kind === "valid" && kind === "valid" ? dt : dt / 2;
+        if (credit < uncapped) this.cappedIntervals++;
+      }
+      this.validMilliseconds += credit;
     }
     this.previous = { kind, at };
     this.lastFreshAt = at;

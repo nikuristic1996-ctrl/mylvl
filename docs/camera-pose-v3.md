@@ -102,6 +102,32 @@ Unverändert abgelehnt (alle Ansichten, 2D und 3D): Bizeps-Curls im Stehen als L
 Stehen als Sit-ups, Kopfnicken, Schulterverschiebung mit gestreckten Armen, Wippen bis 155°, Kniebeugen
 ohne sichtbare Beine, Knie-Tracking-Glitch ohne Hüftbewegung, Rumpf-Falten statt Kniebeuge.
 
+### Verdeckte Schlüsselgelenke (Codex-Befund P2)
+
+Ein einzelnes geometrisches Signal zählt nie allein. Vor jeder Zählung bestätigt ein **unabhängiges**
+Signal die Bewegung (`cycleCheck`):
+
+| Übung | Bestätigung (eine genügt) | Falls keine messbar |
+|---|---|---|
+| Kniebeugen | Kniebeugung (2D/3D) erreicht ≥ 35 % des Bereichs **oder** die Hüfte sinkt (zu Knie oder Knöchel) relativ um mehr als 2 × die Änderung der stabilsten Körperlänge + 8 Prozentpunkte. Körperlängen: Schulterbreite, Hüftbreite, Rumpflänge und – mit 3D-Punkten – die um die Vorlage korrigierte Rumpflänge; geglättet gegen Landmark-Rauschen | Knie sichtbar: „Beuge die Knie; Bewegungen zur Kamera hin/weg zählen nicht.“ – Knie verdeckt: „Halte ein Knie im Kamerabild – oder die Füsse zusammen mit beiden Hüften oder den Schultern …“ |
+| Liegestütze | Ellbogen bewegen sich ≥ 15° **oder** (Ellbogen verdeckt) die Schulter bleibt über der Hand: horizontale Verschiebung Schulter→Handgelenk ≤ 0.15 Armlängen gegenüber der Ruhelage (3D, oder 2D seitlich) | „Halte einen Ellbogen im Kamerabild …“ bzw. „Beuge die Ellbogen …“ |
+
+Hintergrund: Vor- und Zurücktreten verändert die Bildgrösse aller Körperlängen gleichzeitig und erzeugt
+eine scheinbare Hüftabsenkung (bei erhöhter Kamera durch die Perspektive bis etwa doppelt so stark, daher
+Faktor 2) (Codex-Fund bestätigt: vorher 4 Fehlzählungen, mit und ohne sichtbare Knie);
+ein Schulterkippen mit gestreckten Armen verschiebt die Schulter nach vorn (vorher 5 Fehlzählungen bei
+verdeckten Ellbogen). Beides wird jetzt in allen Ansichten abgelehnt. Teilweise sichtbare Personen werden
+weiter erkannt: Kniebeugen mit verdeckten Knien oder verdecktem Oberkörper und Liegestütze mit einem oder
+beiden verdeckten Ellbogen zählen in allen Ansichten, auch mit 15 cm Vor-/Rückdrift und 2–4 px
+Landmark-Rauschen. Ausnahmen (Hinweis statt Zählung, kein unabhängiges Signal): Liegestütze **frontal
+ohne 3D-Punkte bei verdeckten Ellbogen**; Kniebeugen **diagonal (~60°) ohne 3D-Punkte bei verdeckten
+Knien** (beide Breiten zu klein, Rumpf verkürzt sich beim Vorlehnen). Vor-/Zurücktreten um 0.3–1.2 m
+zählt in keiner Ansicht (2D/3D, Knie sichtbar oder verdeckt, mit/ohne Rauschen).
+Der Einrichtungshinweis entspricht diesen Bedingungen: Kniebeugen starten mit Hüfte + Knie oder Hüfte +
+Füsse + messbarer Körperlänge; fehlt das Knie bzw. der Ellbogen, zeigt die Einrichtung einen
+Zusatzhinweis, blockiert aber nicht (`confirmationHint`). Werte: `tests/tools/compare-pose-v2-v3.mjs`,
+Abschnitt 6.
+
 ## 4. Plank
 
 Klassifikation je Frame mit Hysterese [Eintritt, Verbleib]:
@@ -115,10 +141,32 @@ Klassifikation je Frame mit Hysterese [Eintritt, Verbleib]:
 | Hüfte durchhängend (max., Anteil) | 0.06 | 0.08 |
 | Hüfte zu hoch (max., Anteil) | 0.20 | 0.24 |
 
-Zusätzlich Ellbogen ≥ 45° und Stütze ≥ 0.3 × Körpermassstab unter der Schulter. Fehlt Evidenz → Ausfall
-(halbe Gutschrift an gültigen Rändern), Haltungsfehler → ungültig (keine Gutschrift). Gutschriftregeln
-unverändert; das gerätadaptive Intervall reicht neu bis 600 ms (≈ 2 fps auf langsamen Handys).
-Eingefrorene Bilder erhalten nie Zeit. Bekannte Grenze: frontal **ohne** 3D sind Durchhängen,
+Zusätzlich Ellbogen ≥ 45° und Stütze ≥ 0.3 × Körpermassstab unter der Schulter. Ein Frame gilt nur als
+gültig, wenn auch das **ungeglättete** Bild die (toleranten) Verbleib-Schwellen erfüllt – die Glättung kann
+einen beobachteten Fehler also nicht verdecken.
+
+**Haltezeit = stichprobenbasierte Schätzung (Codex-Befund P1).** Die Kamera sieht nur einzelne Frames;
+was zwischen zwei Frames geschieht, ist unbeobachtet. Die frühere Begründung („eine Plank lässt sich nicht
+innerhalb von 600 ms verlassen und wieder einnehmen“) war unbelegt und ist entfernt. Neue Regel, ohne
+Annahme über die Bewegungsgeschwindigkeit:
+
+- Jeder geprüfte gültige Frame steht für höchstens **±150 ms** (`PLANK_SAMPLE_HALF_WINDOW_MS`).
+  Gültig→gültig: min(Abstand, 300 ms); gültig↔Ausfall: min(Abstand/2, 150 ms); alles mit einem
+  Haltungsfehler oder eingefrorenen Bild: 0. Abstände über dem adaptiven Limit (1.5 × Median, 200–600 ms): 0.
+- Begründung der 150 ms: halber Frameabstand bei 3.3 fps. Ab ≥ 3.3 fps ist die Gutschrift identisch mit
+  „Abstand zwischen gültigen Frames“; darunter wird sie gedeckelt (2 fps → höchstens 60 %).
+- Folgen: Gesamtgutschrift ≤ gültige Frames × 300 ms; eine unbeobachtete Pause innerhalb eines Abstands
+  kann höchstens 300 ms beitragen; ein **beobachteter** Fehler wird nie überbrückt (Fehlerzeit wird nur
+  innerhalb der ±150 ms der benachbarten gültigen Frames gutgeschrieben).
+- Wird gedeckelt (> 10 % der gutgeschriebenen Abstände), meldet das Ergebnis `sampling.reduced` und den
+  Hinweis „Die Kamera hat wenige Bilder pro Sekunde ausgewertet … Die gültige Haltezeit kann kürzer sein
+  als deine tatsächliche.“ Unter ≈ 1.7 fps gilt das Gerät als zu langsam (0 s, eigener Hinweis).
+- Oberfläche: „Geschätzte gültige Haltezeit“ plus Erklärung, dass jeder geprüfte Frame höchstens 0.15 s
+  je Seite zählt.
+
+Gemessen (seitlich, 30 s sauber gehalten): 66–200 ms → 30 s; 250 ms → 29.0 s; 300 ms → 28.8 s;
+333 ms → 25.8 s; 400 ms → 21.3 s; 500 ms → 16.8 s; 600 ms → 13.8 s; 700 ms → 0 s (zu langsam).
+Ausfälle 10 %/40 % → 26.7/17.8 s (wie V2). Eingefrorene Bilder erhalten nie Zeit. Bekannte Grenze: frontal **ohne** 3D sind Durchhängen,
 Hüfte-hoch und Knie am Boden geometrisch nicht unterscheidbar (aufrecht und flach liegen schon).
 
 ## 5. Kalibrierung, 3D und Laufzeit
@@ -127,6 +175,24 @@ Hüfte-hoch und Knie am Boden geometrisch nicht unterscheidbar (aufrecht und fla
   Plank-Haltung ein. Fehlen sie (ältere Geräte/Fehler), laufen alle Übungen mit 2D-Fallback.
 - GPU-Delegate mit Aufwärm-Inferenz; bei Fehler CPU-Fallback, der Ausfall wird lokal gemerkt
   (`mylvl.pose.gpuDisabled`). Erkennungs-, Präsenz- und Tracking-Konfidenz 0.5 (vorher 0.55).
+- **GPU-Ausfall während der Aufnahme (Codex-Befund P2)** – `FallbackPoseDetector`:
+  1. Der defekte GPU-Landmarker wird sofort geschlossen (WebGL-Kontext/Puffer frei), der Ausfall gemerkt.
+  2. Der CPU-Landmarker wird asynchron erzeugt; Kamera und Aufnahme-Uhr laufen weiter.
+  3. Während der Umstellung gilt jeder Frame als **unüberwacht**: keine Plank-Gutschrift (die
+     Stichprobenkette wird getrennt, auch die Ränder werden nicht interpoliert), eine laufende
+     Wiederholung wird verworfen (`engineInterruption`), es wird kein Bild doppelt ausgewertet.
+  4. Zeitstempel an MediaPipe steigen über beide Instanzen streng monoton.
+  5. Schlägt der CPU-Start fehl, dauert er länger als 8 s oder fällt die CPU aus, endet die Aufnahme mit
+     „Die Posenerkennung ist ausgefallen und konnte nicht neu gestartet werden. Diese Aufnahme wurde ohne
+     EXP verworfen.“ (kein Teilergebnis).
+  Fault-Injection-Tests decken Ausfall in jeder Phase einer Wiederholung, verschiedene Umstellungsdauern,
+  Plank, CPU-Init-Fehler, Zeitüberschreitung und Schliessen während der Umstellung ab.
+- **iOS/Safari-Risiken:** WebGL-Kontextverluste treten dort u. a. bei Speicherdruck, Hintergrundwechsel
+  oder Bildschirmsperre auf. Hintergrund/Sperre beenden die Aufnahme ohnehin (bestehende Regel). Der
+  CPU-Pfad (WASM) ist auf älteren iPhones deutlich langsamer; sinkt die Bildrate stark, greifen die
+  bestehenden Regeln (Plank-Deckelung/„Gerät zu langsam“, Evidenzlücke 1.5 s bei Wiederholungen). Ob
+  Safari nach einem Kontextverlust zuverlässig eine CPU-Instanz im selben Tab erzeugen kann, ist nur
+  synthetisch (Fault-Injection) und nicht auf echten Geräten geprüft.
 - Kein Modellwechsel (Lite bleibt Referenz), keine laufenden Kosten.
 
 ## 6. Vorher-Nachher (synthetisch, identische Daten)
@@ -161,8 +227,28 @@ Hinweis: Dass V2 die seitlichen Liegestütze der projizierten 3D-Synthetik nicht
 6.22a dagegen schon), zeigt vor allem die Grenzen synthetischer Daten; real wurde nur die frontale
 Ansicht als gut bestätigt.
 
-Die 33 synthetischen 2D-Szenarien aus 6.22a stimmen mit V2 überein, ausser sechs bewusst toleranteren
-Fällen (Abschnitt 3); kein Ablehnungsfall von V2 wird in V3 gezählt.
+**Die 33 synthetischen 2D-Szenarien aus 6.22a (identische Daten, Abschnitt 4 des Tools):**
+
+| Kategorie | Anzahl | Szenarien |
+|---|---:|---|
+| Unverändert gezählt | 18 | alle gültigen Kniebeugen, Sit-ups und Liegestütze (inkl. langsam 3/3) |
+| Unverändert korrekt abgelehnt (fehlerhafte Bewegung) | 9 | Knie-Glitch ohne Hüftbewegung, Rumpf-Falten, Vorbeugen im Stehen, Ellbogen-Glitch in der Stützposition, Arm-Curls im Stehen, frontales Nicken, frontales Arm-Wippen im Stehen, Schulterabsenkung mit gesperrten Ellbogen, frontaler Mini-Dip |
+| Bewusst neu unterstützte plausible Bewegungen | 6 | halbe Kniebeuge 120° (seitlich), Kniebeuge mit rutschenden Füssen, Crunch bis 35°, Sit-up aus erhöhter Startlage, Sit-up mit rutschenden Füssen, seitlicher Liegestütz bis 120° |
+| Regressionen (V3 zählt weniger oder anders als beabsichtigt) | 0 | – |
+
+Die sechs neu unterstützten Fälle sind **keine** fehlerhaften Bewegungen, die V3 jetzt durchlässt,
+sondern ausgeführte Wiederholungen, die V2 wegen strengerer Grenzen verpasst hat. Jede fehlerhafte
+Bewegung, die V2 abgelehnt hat, lehnt auch V3 ab. Der Test „legacy comparison summary“ erzwingt diese
+Einteilung (6 / 9 / 18 / 0).
+
+Zusätzlich auf identischen 3D-Daten (Abschnitt 2 des Tools): Arm-Curls im Stehen zählte V2 in der
+(dort nicht angebotenen) Diagonalansicht als 5 Liegestütze, V3 lehnt sie ab. Die Kniebeuge bis 120° und
+der Liegestütz bis 130° in der Diagonalansicht zählen weder V2 noch V3 (bewusste Grenze).
+
+**Plank (Abschnitt 5 des Tools):** V3 gibt bei ≤ 200 ms gleich viel wie V2, bei 333 ms weniger (25.8 statt
+28.6 s, Deckelung), bei 500–600 ms eine reduzierte Schätzung statt 0 s. Ein 2-s-Durchhängen seitlich hat
+V2 nicht erkannt (21.0 s), V3 schon (18.9 s). Dass V3 bei 333 ms weniger gutschreibt als V2, ist eine
+bewusste Verschärfung zugunsten der Fairness, keine Regression der Erkennung.
 
 ## 7. Diagnose- und Replay-Modus
 
@@ -173,6 +259,12 @@ Fällen (Abschnitt 3); kein Ablehnungsfall von V2 wird in V3 gezählt.
 - Export nur nach ausdrücklicher Einwilligung (Checkbox) als lokale JSON-Datei. Optional kann die eigene
   Zählung für den Vergleich eingetragen werden.
 - Replay: gespeicherte Datei lokal öffnen → die aktuelle Erkennung läuft wie live darüber.
+- Import-Härtung (Codex-Befund P3): ≤ 12 MiB (UTF-8-Bytes, Dateigrösse wird vor dem Lesen geprüft),
+  1–2400 Frames, Zeitstempel endlich, 0–10 min und **streng** monoton, Bildgrösse 16–8192 px, Bildpunkte
+  x/y in [−1, 2], Sichtbarkeit in [0, 1], Weltpunkte ±10 m, gleiche Punktanzahl Bild/Welt (29–33),
+  Inferenzzeit 0–10 s, Vergleichswert 0–10 000. Fehlermeldungen sind feste, übersetzte Texte ohne
+  Dateiinhalt. Kein Netzwerkzugriff, kein EXP-Pfad. Der Recorder schreibt nur importierbare Dateien
+  (Werte werden geklemmt, unbrauchbare Bilder als „fehlend“ gespeichert).
 - Auswertung am Rechner: `node --experimental-strip-types tests/tools/replay-pose-trace.mjs --compare datei.json`
   zeigt V3 und die eingefrorene V2 auf denselben Frames. Landmark-Dateien sind persönliche Daten: nicht ins
   Repository committen.
@@ -208,4 +300,10 @@ Rückfall: Frontend-Revert genügt (v2 bleibt während seines Fensters gültig);
 - Synthetische Tests belegen keine reale Genauigkeit; der Praxisvergleich steht aus.
 - Plank frontal ohne 3D: Durchhängen/Hüfte hoch/Knie am Boden nicht erkennbar.
 - Halbe Kniebeugen (~120°) zählen nur seitlich; frontal ohne 3D-Punkte ist die Grenze ~110°.
+- Liegestütze frontal ohne 3D-Punkte mit verdeckten Ellbogen werden nicht gezählt (Hinweis); Kniebeugen
+  nur mit Hüfte + Füssen (Oberkörper und Knie verdeckt) in reiner Seitenansicht ebenso.
+- Wer sich während einer Kniebeuge deutlich zur Kamera hin oder weg bewegt und die Knie dabei kaum
+  sichtbar beugt, wird nicht gezählt; diagonal (~60°) ohne 3D-Punkte mit verdeckten Knien ebenso.
+- Die Plank-Zeit ist eine Schätzung aus Stichproben; bei < 3.3 fps wird sie bewusst gekürzt.
+- GPU→CPU-Umstellung nur per Fault-Injection geprüft, nicht auf echten iOS/Android-Geräten.
 - Die Erkennung ist eine Plausibilitätsprüfung auf dem Gerät und **kein manipulationssicherer Nachweis**.

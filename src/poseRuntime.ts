@@ -14,6 +14,10 @@ export type PoseDelegate = "GPU" | "CPU";
 export type PoseDetection = { landmarks: PoseLandmark[]; worldLandmarks: PoseWorldLandmark[] | null };
 export type PoseRuntime = {
   readonly delegate: PoseDelegate;
+  /** A GPU→CPU switch is in progress; frames meanwhile are unmonitored. */
+  readonly switching: boolean;
+  /** Completed in-session GPU→CPU switches. */
+  readonly switches: number;
   detect(video: HTMLVideoElement, timestampMs: number): PoseDetection | null;
   close(): void;
 };
@@ -57,59 +61,156 @@ export async function createLandmarkerWithFallback(
   return { landmarker: await create("CPU"), delegate: "CPU" };
 }
 
-export async function loadPoseRuntime(onState?: (state: PoseRuntimeState) => void): Promise<PoseRuntime> {
+/** Upper bound for an in-session GPU→CPU switch; a slower switch ends the session. */
+export const ENGINE_SWITCH_TIMEOUT_MS = 8000;
+export const ENGINE_FAILED_MESSAGE = "The pose engine stopped working and could not be restarted. This session was discarded without EXP.";
+
+/** The pose engine failed for good; the recording must be discarded (no partial credit). */
+export class PoseEngineError extends Error {
+  constructor() { super(ENGINE_FAILED_MESSAGE); this.name = "PoseEngineError"; }
+}
+
+/**
+ * Runs the landmarker and, when the GPU delegate fails during a running session, switches to the
+ * CPU delegate in a controlled way:
+ * - the failed GPU landmarker is closed first (its WebGL context and buffers are released);
+ * - while the CPU landmarker initialises, `switching` is true and detect() returns null; the
+ *   caller records that time as unmonitored (no credit) and interrupts a repetition in progress;
+ * - timestamps handed to MediaPipe keep increasing strictly across both instances;
+ * - no camera image is analysed twice and no buffered result is replayed (no double counting);
+ * - a CPU failure, a failing CPU initialisation or a switch longer than ENGINE_SWITCH_TIMEOUT_MS
+ *   throws PoseEngineError, so the caller aborts with an understandable message.
+ * Exported for fault-injection tests.
+ */
+export class FallbackPoseDetector<Source> {
+  private landmarker: Landmarker | null;
+  private currentDelegate: PoseDelegate;
+  private readonly createCpu: () => Promise<Landmarker>;
+  private readonly hooks: { onGpuFailure?: () => void; onDelegateChange?: (delegate: PoseDelegate) => void; now?: () => number; timeoutMs?: number };
+  private lastTimestamp: number;
+  private switchStartedAt: number | null = null;
+  private failed = false;
+  private closed = false;
+  /** Number of completed GPU→CPU switches in this session. */
+  switches = 0;
+
+  constructor(
+    initial: Landmarker, delegate: PoseDelegate, createCpu: () => Promise<Landmarker>,
+    hooks: { onGpuFailure?: () => void; onDelegateChange?: (delegate: PoseDelegate) => void; now?: () => number; timeoutMs?: number; lastTimestamp?: number } = {},
+  ) {
+    this.landmarker = initial;
+    this.currentDelegate = delegate;
+    this.createCpu = createCpu;
+    this.hooks = hooks;
+    this.lastTimestamp = hooks.lastTimestamp ?? 0;
+  }
+
+  get delegate() { return this.currentDelegate; }
+  /** True while the CPU engine is being started after a GPU failure (unmonitored time). */
+  get switching() { return this.switchStartedAt !== null; }
+
+  private now() { return this.hooks.now?.() ?? Date.now(); }
+
+  private fail(): never {
+    this.failed = true;
+    this.switchStartedAt = null;
+    const landmarker = this.landmarker;
+    this.landmarker = null;
+    try { landmarker?.close(); } catch { /* already unusable */ }
+    throw new PoseEngineError();
+  }
+
+  detect(source: Source, timestampMs: number): PoseDetection | null {
+    if (this.closed) return null;
+    if (this.failed) throw new PoseEngineError();
+    if (this.switchStartedAt !== null) {
+      if (this.now() - this.switchStartedAt > (this.hooks.timeoutMs ?? ENGINE_SWITCH_TIMEOUT_MS)) this.fail();
+      return null;
+    }
+    const landmarker = this.landmarker;
+    if (!landmarker) return null;
+    // MediaPipe requires strictly increasing timestamps, also across the GPU and CPU instances.
+    const at = Math.max(Number.isFinite(timestampMs) ? timestampMs : 0, this.lastTimestamp + 1);
+    this.lastTimestamp = at;
+    let result;
+    try {
+      result = landmarker.detectForVideo(source as unknown as HTMLVideoElement, at);
+    } catch {
+      if (this.currentDelegate !== "GPU") this.fail();
+      this.startCpuSwitch(landmarker);
+      return null;
+    }
+    const landmarks = result.landmarks?.[0];
+    if (!landmarks) return null;
+    return { landmarks, worldLandmarks: result.worldLandmarks?.[0] ?? null };
+  }
+
+  private startCpuSwitch(gpu: Landmarker) {
+    this.landmarker = null;
+    try { gpu.close(); } catch { /* the GPU context may already be lost */ }
+    this.hooks.onGpuFailure?.();
+    this.switchStartedAt = this.now();
+    let pending: Promise<Landmarker>;
+    try { pending = this.createCpu(); } catch { pending = Promise.reject(new Error("cpu init")); }
+    pending.then((cpu) => {
+      if (this.closed || this.failed) { try { cpu.close(); } catch { /* ignore */ } return; }
+      this.landmarker = cpu;
+      this.currentDelegate = "CPU";
+      this.switchStartedAt = null;
+      this.switches++;
+      this.hooks.onDelegateChange?.("CPU");
+    }, () => {
+      if (this.closed) return;
+      this.failed = true;
+      this.switchStartedAt = null;
+    });
+  }
+
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    const landmarker = this.landmarker;
+    this.landmarker = null;
+    landmarker?.close();
+  }
+}
+
+export async function loadPoseRuntime(onState?: (state: PoseRuntimeState) => void, onDelegateChange?: (delegate: PoseDelegate) => void): Promise<PoseRuntime> {
   onState?.("loading");
   try {
     // @vite-ignore keeps the remote runtime out of the initial PWA bundle.
     const vision = await import(/* @vite-ignore */ TASKS_MODULE) as VisionApi;
     const files = await vision.FilesetResolver.forVisionTasks(TASKS_WASM);
-    let lastTimestamp = 0;
-    const { landmarker: initial, delegate: initialDelegate } = await createLandmarkerWithFallback(
-      (delegate) => vision.PoseLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: POSE_MODEL, delegate },
-        runningMode: "VIDEO",
-        numPoses: 1,
-        minPoseDetectionConfidence: 0.5,
-        minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-      }),
+    const create = (delegate: PoseDelegate) => vision.PoseLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: POSE_MODEL, delegate },
+      runningMode: "VIDEO",
+      numPoses: 1,
+      minPoseDetectionConfidence: 0.5,
+      minPosePresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    });
+    const { landmarker, delegate } = await createLandmarkerWithFallback(
+      create,
       (candidate) => {
         const canvas = document.createElement("canvas");
         canvas.width = 64; canvas.height = 64;
-        lastTimestamp = 1;
-        candidate.detectForVideo(canvas, lastTimestamp);
+        candidate.detectForVideo(canvas, 1);
       },
       { preferGpu: !gpuDisabled(), onGpuFailure: rememberGpuFailure },
     );
-    const landmarker = initial;
-    const delegate = initialDelegate;
+    const detector = new FallbackPoseDetector<HTMLVideoElement>(landmarker, delegate, () => create("CPU"), {
+      onGpuFailure: rememberGpuFailure, onDelegateChange, now: () => performance.now(), lastTimestamp: 1,
+    });
     onState?.("ready");
-    let closed = false;
     return {
-      delegate,
+      get delegate() { return detector.delegate; },
+      get switching() { return detector.switching; },
+      get switches() { return detector.switches; },
       detect(video, timestampMs) {
-        if (closed || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
-        // MediaPipe requires strictly increasing timestamps.
-        const at = Math.max(timestampMs, lastTimestamp + 1);
-        lastTimestamp = at;
-        let result;
-        try {
-          result = landmarker.detectForVideo(video, at);
-        } catch (error) {
-          if (delegate !== "GPU") throw error;
-          // GPU failed during the session: remember it; the caller discards this session.
-          rememberGpuFailure();
-          throw error;
-        }
-        const landmarks = result.landmarks?.[0];
-        if (!landmarks) return null;
-        return { landmarks, worldLandmarks: result.worldLandmarks?.[0] ?? null };
+        if (!detector.switching && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
+        return detector.detect(video, timestampMs);
       },
-      close() {
-        if (closed) return;
-        closed = true;
-        landmarker.close();
-      },
+      close() { detector.close(); },
     };
   } catch (error) {
     onState?.("error");

@@ -5,7 +5,7 @@ import {
 import { FrozenPoseDetector, TrackingStats, type TrackingQuality } from "./poseTracking.ts";
 import { LandmarkSmoother } from "./poseFilter.ts";
 import {
-  LM, PerspectiveTracker, SIDES, angle2, angleFromHorizontal2, dist2, elevation3, estimateSideness, inclinationFromUp3,
+  LM, PerspectiveTracker, wp, SIDES, angle2, angleFromHorizontal2, dist2, elevation3, estimateSideness, inclinationFromUp3,
   mid2, mid3, px, sideAngle2, sideAngle3, sideIndex, type GeometryFrame, type PerspectiveLabel,
 } from "./poseGeometry.ts";
 import { RepSignalCounter, type CueSample, type CueSpec, type SignalPhase } from "./repSignal.ts";
@@ -80,6 +80,17 @@ const SQUAT_MAX_LEAN = 75;
 // Push-ups and planks: the torso must not be upright; elbows must bend in a push-up.
 const UPRIGHT_MAX_INCLINATION = 45;
 const PUSHUP_MIN_ELBOW_RANGE = 15;
+// Independent confirmation of a repetition (see cycleCheck). Squats: the knee bends, or the hip
+// really descends while at least one body length (shoulder width, hip width, torso) keeps its image
+// size (a camera-distance change scales all of them). Push-ups: the elbows bend, or the shoulders
+// stay above the hands (a straight-arm shift moves them forward instead).
+const KEY_JOINT_MIN_SAMPLES = 3;
+const SQUAT_MIN_KNEE_PEAK = 0.35;
+const SQUAT_MIN_HIP_DROP = 0.35;
+const SQUAT_SCALE_FACTOR = 2;
+const SQUAT_DROP_MARGIN = 0.08;
+const LENGTH_SMOOTHING = 0.3;
+const PUSHUP_MAX_ARM_SHIFT = 0.15;
 // Sit-ups / crunches: lying start, torso rises relative to the individual start.
 const SITUP_MAX_LYING_ELEVATION_3D = 35;
 const SITUP_MAX_LYING_ELEVATION_2D = 30;
@@ -125,6 +136,10 @@ const MESSAGES = {
   pushupUpright: "Get into a push-up position; arm movements while standing are not counted.",
   pushupElbows: "Bend your elbows; a shoulder shift with straight arms is not counted.",
   squatFold: "Keep your chest up; the torso tipped too far forward.",
+  squatKnee: "Keep a knee in the camera view, or your feet together with both hips or your shoulders, so squats can be confirmed.",
+  squatKneeBend: "Bend your knees; moving towards or away from the camera is not counted.",
+  pushupElbow: "Keep an elbow in the camera view so push-ups can be confirmed.",
+  engineSwitch: "The pose engine switched to the CPU; the time during the switch was not monitored and a repetition in progress was not counted.",
   situpStanding: "Lie on your back for sit-ups; forward bends while standing are not counted.",
 } as const;
 
@@ -183,7 +198,14 @@ export function bodyVisibilityHint(kind: ExerciseKind, landmarks: PoseLandmark[]
   const any = (indices: number[]) => indices.some((i) => px(f, i) !== null);
   const sameSide = (a: "shoulder" | "elbow" | "wrist" | "hip" | "knee" | "ear", b: "shoulder" | "elbow" | "wrist" | "hip" | "knee" | "ear") =>
     SIDES.some((side) => px(f, sideIndex(side, a)) && px(f, sideIndex(side, b)));
-  if (kind === "squats") return any([LM.leftHip, LM.rightHip]) && any([LM.leftKnee, LM.rightKnee]) ? null : MESSAGES.squats;
+  if (kind === "squats") {
+    if (!any([LM.leftHip, LM.rightHip])) return MESSAGES.squats;
+    if (any([LM.leftKnee, LM.rightKnee])) return null;
+    // Without a knee, a squat is only confirmed by the hip descent at a stable body length (see cycleCheck).
+    const width = (a: number, b: number) => { const pa = px(f, a), pb = px(f, b); return pa && pb && dist2(pa, pb) > 30; };
+    const length = width(LM.leftHip, LM.rightHip) || width(LM.leftShoulder, LM.rightShoulder) || any([LM.leftShoulder, LM.rightShoulder]);
+    return any([LM.leftAnkle, LM.rightAnkle]) && length ? null : MESSAGES.squats;
+  }
   if (kind === "pushups") return sameSide("shoulder", "wrist") ? null : MESSAGES.pushups;
   if (kind === "situps") {
     const upper = any([LM.leftShoulder, LM.rightShoulder, LM.leftEar, LM.rightEar, LM.nose]);
@@ -193,7 +215,31 @@ export function bodyVisibilityHint(kind: ExerciseKind, landmarks: PoseLandmark[]
   return sameSide("shoulder", "elbow") && any([LM.leftHip, LM.rightHip]) ? null : MESSAGES.plank;
 }
 
-type Features = { samples: CueSample[]; visibilities: number[]; rest: boolean; start: boolean; posture: string | null; elbow?: number | null; missing: string };
+/**
+ * Advisory setup hint once bodyVisibilityHint passes: the key joint (knee/elbow) is hidden, so a
+ * repetition can only be confirmed by a secondary signal, and in some views not at all.
+ */
+export function confirmationHint(kind: ExerciseKind, landmarks: PoseLandmark[] | null): string | null {
+  if (!landmarks || landmarks.length < 29) return null;
+  const f: GeometryFrame = { landmarks, world: null, width: 1000, height: 1000 };
+  const any = (indices: number[]) => indices.some((i) => px(f, i) !== null);
+  if (kind === "squats") return any([LM.leftKnee, LM.rightKnee]) ? null : MESSAGES.squatKnee;
+  if (kind === "pushups") return any([LM.leftElbow, LM.rightElbow]) ? null : MESSAGES.pushupElbow;
+  return null;
+}
+
+type Features = {
+  samples: CueSample[]; visibilities: number[]; rest: boolean; start: boolean; posture: string | null; elbow?: number | null; missing: string;
+  /** The exercise's key joint (knee for squats, elbow for push-ups) was measurable in this frame. */
+  keyJoint?: boolean;
+  /**
+   * Squats: independent image lengths (shoulder width, hip width, torso). A camera-distance change
+   * scales all of them; a squat leaves at least one of them unchanged.
+   */
+  lengths?: Partial<Record<"shoulders" | "hips" | "torso" | "torsoUpright", number>>;
+  /** Push-ups: horizontal shoulder→wrist offset and shoulder–wrist distance (3D, or 2D side view). */
+  arm?: { dx: number; dz: number; length: number } | null;
+};
 
 /**
  * mylvl-pose-v3 repetition recognizer for push-ups, squats and sit-ups/crunches. The camera
@@ -221,6 +267,11 @@ export class ExerciseRepRecognizer {
   private elbowMin = Infinity;
   private elbowMax = -Infinity;
   private elbowSamples = 0;
+  private keyJointSamples = 0;
+  private lengthRange = new Map<string, { min: number; max: number; last: number }>();
+  private restArm: { dx: number; dz: number; length: number } | null = null;
+  private armShiftMax = -Infinity;
+  private armSamples = 0;
   private lastSignal: number | null = null;
 
   constructor(kind: RepExerciseKind) {
@@ -263,9 +314,18 @@ export class ExerciseRepRecognizer {
       const candidate = bodyScaleCandidate(f);
       if (candidate) this.bodyScale = this.bodyScale === null ? candidate : this.bodyScale + 0.2 * (candidate - this.bodyScale);
     }
+    // Rest reference of the arm: only while the movement signal is at rest (not while lowering).
+    if (!this.counter.active && features.rest && features.arm && (this.lastSignal ?? 0) < 0.15) {
+      this.restArm = this.restArm ? {
+        dx: this.restArm.dx + 0.3 * (features.arm.dx - this.restArm.dx),
+        dz: this.restArm.dz + 0.3 * (features.arm.dz - this.restArm.dz),
+        length: this.restArm.length + 0.3 * (features.arm.length - this.restArm.length),
+      } : features.arm;
+    }
     if (this.counter.active) {
       if (features.posture) { this.postureFaultFrames++; this.postureFault = features.posture; }
       if (features.elbow != null) this.trackElbow(features.elbow);
+      this.trackCycleEvidence(features);
     }
     const update = this.counter.update(features.samples, frame.timestampMs, { rest: features.rest, start: features.start },
       () => this.cycleCheck());
@@ -278,7 +338,10 @@ export class ExerciseRepRecognizer {
       this.postureFaultFrames = features.posture ? 1 : 0;
       this.postureFault = features.posture;
       this.elbowMin = Infinity; this.elbowMax = -Infinity; this.elbowSamples = 0;
+      this.keyJointSamples = 0; this.lengthRange = new Map();
+      this.armShiftMax = -Infinity; this.armSamples = 0;
       if (features.elbow != null) this.trackElbow(features.elbow);
+      this.trackCycleEvidence(features);
     }
     if (!this.counter.active) this.lockedSideness = null;
     this.lastSignal = update.signal;
@@ -292,6 +355,20 @@ export class ExerciseRepRecognizer {
     this.stats.recordSample(timestampMs);
     this.stats.missingPoseFrames++;
     return this.noEvidence(timestampMs, MESSAGES.missing);
+  }
+
+  /**
+   * The pose engine is being restarted (GPU→CPU): the frame is unmonitored and a repetition in
+   * progress is dropped, so a movement that was not observed throughout is never counted.
+   */
+  engineInterruption(timestampMs?: number): PoseFrameResult {
+    this.totalFrames++;
+    this.stats.recordSample(timestampMs);
+    this.stats.missingPoseFrames++;
+    if (this.counter.interrupt()) this.sawPartial = true;
+    this.lockedSideness = null;
+    this.lastSignal = null;
+    return this.invalidFrame(MESSAGES.engineSwitch);
   }
 
   /** The camera delivered no new image for longer than the sampling limit. */
@@ -368,7 +445,27 @@ export class ExerciseRepRecognizer {
     const legsStraight = kneeFlex === null || kneeFlex <= SQUAT_MAX_STANDING_KNEE_FLEX;
     const standing = !(hips && knees) || hips.y < knees.y;
     const folded = lean !== null && (lean > SQUAT_MAX_LEAN || (shoulders !== null && hips !== null && shoulders.y > hips.y));
-    return { samples, visibilities, rest: upright && legsStraight && standing, start: standing, posture: folded ? MESSAGES.squatFold : null, missing: MESSAGES.squats };
+    const lengths: Features["lengths"] = {};
+    const minLength = 0.03 * Math.max(f.width, f.height);
+    const pair = (a: number, b: number) => { const pa = px(f, a), pb = px(f, b); return pa && pb ? dist2(pa, pb) : 0; };
+    if (pair(LM.leftShoulder, LM.rightShoulder) > minLength) lengths.shoulders = pair(LM.leftShoulder, LM.rightShoulder);
+    if (pair(LM.leftHip, LM.rightHip) > minLength) lengths.hips = pair(LM.leftHip, LM.rightHip);
+    if (shoulders && hips && dist2(shoulders, hips) > minLength) {
+      lengths.torso = dist2(shoulders, hips);
+      // With 3D points (camera-aligned axes) the foreshortening of a leaning torso is undone, so the
+      // corrected length only changes with the camera distance (diagonal views, where both widths
+      // are small and the plain torso length shrinks while leaning into the squat).
+      const s3 = mid3(f, LM.leftShoulder, LM.rightShoulder), h3 = mid3(f, LM.leftHip, LM.rightHip);
+      if (s3 && h3) {
+        const full = Math.hypot(s3.x - h3.x, s3.y - h3.y, s3.z - h3.z);
+        const inImage = full > 0 ? Math.hypot(s3.x - h3.x, s3.y - h3.y) / full : 0;
+        if (inImage >= 0.6) lengths.torsoUpright = lengths.torso / inImage;
+      }
+    }
+    return {
+      samples, visibilities, rest: upright && legsStraight && standing, start: standing, posture: folded ? MESSAGES.squatFold : null, missing: MESSAGES.squats,
+      keyJoint: knee3 !== null || knee2 !== null || knees !== null, lengths,
+    };
   }
 
   private pushupFeatures(f: GeometryFrame, side: number): Features {
@@ -388,7 +485,23 @@ export class ExerciseRepRecognizer {
     if (elbow2) { samples.push({ id: "elbow-flex-2d", value: 180 - elbow2.angle, weight: elbow2.v * (0.3 + 0.7 * side) }); visibilities.push(elbow2.v); }
     if (!visibilities.length && elbow3) visibilities.push(elbow3.v);
     const upright = torsoUpright(f);
+    // Horizontal shoulder→wrist offset: 3D (x, z), or the image x offset in a side view.
+    let arm: Features["arm"] = null;
+    for (const s of SIDES) {
+      const shoulder3 = wp(f, sideIndex(s, "shoulder")), wrist3 = wp(f, sideIndex(s, "wrist"));
+      if (shoulder3 && wrist3) {
+        const length = Math.hypot(shoulder3.x - wrist3.x, shoulder3.y - wrist3.y, shoulder3.z - wrist3.z);
+        if (length > 0.05) { arm = { dx: shoulder3.x - wrist3.x, dz: shoulder3.z - wrist3.z, length }; break; }
+      }
+    }
+    if (!arm && side >= 0.5) {
+      for (const s of SIDES) {
+        const shoulder = px(f, sideIndex(s, "shoulder")), wrist = px(f, sideIndex(s, "wrist"));
+        if (shoulder && wrist && dist2(shoulder, wrist) > 4) { arm = { dx: shoulder.x - wrist.x, dz: 0, length: dist2(shoulder, wrist) }; break; }
+      }
+    }
     return {
+      keyJoint: elbow3 !== null || elbow2 !== null, arm,
       samples, visibilities, rest: upright !== true, start: upright !== true,
       posture: upright === true ? MESSAGES.pushupUpright : null,
       elbow: elbow3 ? elbow3.angle : elbow2 ? elbow2.angle : null,
@@ -459,9 +572,52 @@ export class ExerciseRepRecognizer {
     this.elbowSamples++;
   }
 
+  private trackCycleEvidence(features: Features) {
+    if (features.keyJoint) this.keyJointSamples++;
+    // Lengths are short image distances, so landmark jitter is smoothed (EMA) before the range is
+    // taken; a real distance change persists over many frames and still shows in full.
+    for (const [key, length] of Object.entries(features.lengths ?? {})) {
+      const range = this.lengthRange.get(key);
+      const value = range ? range.last + LENGTH_SMOOTHING * (length - range.last) : length;
+      this.lengthRange.set(key, range ? { min: Math.min(range.min, value), max: Math.max(range.max, value), last: value } : { min: value, max: value, last: value });
+    }
+    if (features.arm && this.restArm && this.restArm.length > 0) {
+      const shift = Math.hypot(features.arm.dx - this.restArm.dx, features.arm.dz - this.restArm.dz) / this.restArm.length;
+      this.armShiftMax = Math.max(this.armShiftMax, shift);
+      this.armSamples++;
+    }
+  }
+
+  /**
+   * Exercise-specific confirmation, run just before a repetition is counted. A single geometric
+   * signal can also come from moving towards/away from the camera (squats) or from a straight-arm
+   * shift (push-ups), so an independent signal must confirm the movement. When none is
+   * measurable, the user is asked for a better view (no repetition is invented).
+   */
   private cycleCheck(): string | null {
     if (this.postureFaultFrames >= 2 && this.postureFault) return this.postureFault;
-    if (this.kind === "pushups" && this.elbowSamples >= 3 && this.elbowMax - this.elbowMin < PUSHUP_MIN_ELBOW_RANGE) return MESSAGES.pushupElbows;
+    if (this.kind === "squats") {
+      const knee = Math.max(this.counter.cyclePeakOf("knee-flex-3d") ?? -Infinity, this.counter.cyclePeakOf("knee-flex-2d") ?? -Infinity);
+      if (knee >= SQUAT_MIN_KNEE_PEAK) return null;
+      // Otherwise the hips must descend clearly more than a camera-distance change could explain.
+      // Moving towards/away scales every body length (shoulder width, hip width, torso, 3D-corrected
+      // torso) and shrinks the hip→knee/ankle distance by about the same factor — up to twice that
+      // with an elevated camera (perspective). So the relative shrink must exceed twice the change
+      // of the most stable body length plus a margin.
+      const hipDrop = Math.max(...["hip-drop", "thigh-vertical", "hip-ankle"].map((id) => this.counter.cyclePeakOf(id) ?? -Infinity));
+      const changes = [...this.lengthRange.values()].filter((range) => range.min > 0).map((range) => range.max / range.min - 1);
+      const scaleChange = changes.length ? Math.min(...changes) : Infinity;
+      const ratioDrop = Math.max(...(["thigh-vertical", "hip-ankle"] as const).map((id) =>
+        (this.counter.cyclePeakOf(id) ?? -Infinity) * (this.counter.rangeOf(id) ?? 0)));
+      if (hipDrop >= SQUAT_MIN_HIP_DROP && ratioDrop >= SQUAT_SCALE_FACTOR * scaleChange + SQUAT_DROP_MARGIN) return null;
+      return this.keyJointSamples >= KEY_JOINT_MIN_SAMPLES ? MESSAGES.squatKneeBend : MESSAGES.squatKnee;
+    }
+    if (this.kind === "pushups") {
+      const elbowOk = this.elbowSamples >= KEY_JOINT_MIN_SAMPLES && this.elbowMax - this.elbowMin >= PUSHUP_MIN_ELBOW_RANGE;
+      const armOk = this.armSamples >= KEY_JOINT_MIN_SAMPLES && this.armShiftMax <= PUSHUP_MAX_ARM_SHIFT;
+      if (elbowOk || armOk) return null;
+      return this.elbowSamples >= KEY_JOINT_MIN_SAMPLES ? MESSAGES.pushupElbows : MESSAGES.pushupElbow;
+    }
     return null;
   }
 

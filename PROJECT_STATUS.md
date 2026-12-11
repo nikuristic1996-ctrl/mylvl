@@ -43,6 +43,7 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
 - Automatische Perspektive (frontal/diagonal/seitlich, 2D + MediaPipe-3D, Hysterese) für alle vier Übungen, ein gemeinsamer Zähler; teilweise sichtbare Körper; tolerantere Bewegungsumfänge; Sit-ups/Crunches und Plank (Unterarm/Streckstütz) neu aufgebaut; One-Euro-Glättung; GPU mit CPU-Fallback; privater Diagnose- und Replay-Modus ohne EXP mit lokalem Export nur nach Einwilligung.
 - EXP-Regeln, Tageslimits, Idempotenz, 10-%-Grenze und Modell unverändert. Details: [docs/camera-pose-v3.md](docs/camera-pose-v3.md).
 - Migration `20261213120000_camera_pose_v3_validation.sql` ist **nur vorbereitet** (v3 neu, v2 erhält 14 Tage Übergang, v1 unverändert bis 25.12.2026). Reihenfolge nach Freigabe: Migration → Edge Function `award-activity` → Merge.
+- Codex-Review-Korrekturen (6.22b): Plank-Zeit als stichprobenbasierte Schätzung (±150 ms je geprüftem Frame, Deckelung und Hinweis bei < 3.3 fps); unabhängige Bestätigung bei verdeckten Knien/Ellbogen und gegen Vor-/Zurücktreten; kontrollierter GPU→CPU-Wechsel während der Aufnahme (unüberwachte Zeit ohne Gutschrift, sonst Abbruch ohne EXP); V2/V3-Vergleich nach neu unterstützt / korrekt abgelehnt / Regression getrennt (6 / 9 / 0); gehärteter Replay-Import.
 - Offen: Praxisvergleich mit Diagnoseaufnahmen; synthetische Tests belegen keine reale Genauigkeit.
 
 ## Phase 6.22a – Kameraerkennung mylvl-pose-v2 (produktiv ausgerollt)

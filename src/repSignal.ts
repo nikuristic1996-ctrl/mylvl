@@ -85,6 +85,8 @@ export class RepSignalCounter {
   }
   /** Current expected range per cue (after adaptation), for diagnostics. */
   rangeOf(id: string) { return this.ranges.get(id); }
+  /** Peak normalised progress of one cue in the running cycle (for exercise-specific checks). */
+  cyclePeakOf(id: string) { return this.cuePeaks.get(id); }
   baselineOf(id: string) { return this.baselines.get(id); }
 
   private progress(spec: CueSpec, value: number, baseline: number) {
@@ -111,6 +113,18 @@ export class RepSignalCounter {
       primary: primaryWeight > 0 ? primarySum / primaryWeight : null,
       perCue,
     };
+  }
+
+  /**
+   * Ends a repetition in progress without counting it (e.g. the pose engine was restarted and the
+   * movement was not observed throughout). Returns true when a cycle was dropped.
+   */
+  interrupt(): boolean {
+    const wasActive = this.state === "active";
+    if (wasActive) this.state = "find-start";
+    this.peakReached = false;
+    this.valley = null;
+    return wasActive;
   }
 
   /** Records that a fresh frame carried no usable evidence (used for the evidence-gap rule). */

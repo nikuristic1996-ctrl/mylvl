@@ -14,7 +14,18 @@ export const POSE_TRACE_FORMAT = "mylvl-pose-trace";
 export const POSE_TRACE_VERSION = 1;
 /** 90 s at up to 15 analysed frames per second, with headroom. */
 export const POSE_TRACE_MAX_FRAMES = 2400;
-const MAX_TRACE_BYTES = 12 * 1024 * 1024;
+export const POSE_TRACE_MAX_BYTES = 12 * 1024 * 1024;
+/** Import plausibility limits (a live recording lasts at most 90 s; generous headroom). */
+const MAX_TRACE_TIME_MS = 10 * 60 * 1000;
+const MIN_IMAGE_SIDE = 16;
+const MAX_IMAGE_SIDE = 8192;
+/** Normalised image coordinates: MediaPipe may report points slightly outside the frame. */
+const IMAGE_COORD_MIN = -1;
+const IMAGE_COORD_MAX = 2;
+/** World landmarks are metres around the hip centre. */
+const MAX_WORLD_METRES = 10;
+const MAX_INFERENCE_MS = 10_000;
+const MAX_REPORTED_AMOUNT = 10_000;
 const EXERCISES: ExerciseKind[] = ["pushups", "squats", "situps", "plank"];
 
 /** One analysed frame: `lm` = [x, y, visibility] × 33, `wl` = [x, y, z] × 33 (optional). */
@@ -34,6 +45,7 @@ export type PoseTrace = {
   frames: PoseTraceFrame[];
 };
 
+const clamp = (value: number, min: number, max: number) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
 const round = (value: number, digits: number) => {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
@@ -62,11 +74,18 @@ export class PoseTraceRecorder {
 
   recordFrame(frame: PoseFrame) {
     if (!Number.isFinite(frame.timestampMs)) return;
-    const lm = frame.landmarks.map((p) => [round(p.x, 5), round(p.y, 5), round(p.visibility ?? p.presence ?? 0, 3)]);
-    const wl = frame.worldLandmarks?.map((p) => [round(p.x, 4), round(p.y, 4), round(p.z, 4)]);
+    // Exported traces must pass the import checks: an unusable image is stored as a missing frame,
+    // coordinates are clamped to the accepted ranges (the recognizer ignores such points anyway).
+    if (!(frame.width >= MIN_IMAGE_SIDE && frame.width <= MAX_IMAGE_SIDE && frame.height >= MIN_IMAGE_SIDE && frame.height <= MAX_IMAGE_SIDE)
+      || frame.landmarks.length < 29 || frame.landmarks.length > 33) { this.recordMissing(frame.timestampMs); return; }
+    const image = (v: number) => clamp(v, IMAGE_COORD_MIN, IMAGE_COORD_MAX);
+    const metres = (v: number) => clamp(v, -MAX_WORLD_METRES, MAX_WORLD_METRES);
+    const lm = frame.landmarks.map((p) => [round(image(p.x), 5), round(image(p.y), 5), round(clamp(p.visibility ?? p.presence ?? 0, 0, 1), 3)]);
+    const world = frame.worldLandmarks && frame.worldLandmarks.length === frame.landmarks.length ? frame.worldLandmarks : null;
+    const wl = world?.map((p) => [round(metres(p.x), 4), round(metres(p.y), 4), round(metres(p.z), 4)]);
     this.push({
       t: this.relative(frame.timestampMs), w: frame.width, h: frame.height,
-      ...(frame.inferenceMs !== undefined && Number.isFinite(frame.inferenceMs) ? { inf: round(frame.inferenceMs, 1) } : {}),
+      ...(frame.inferenceMs !== undefined && Number.isFinite(frame.inferenceMs) ? { inf: round(clamp(frame.inferenceMs, 0, MAX_INFERENCE_MS), 1) } : {}),
       lm, ...(wl ? { wl } : {}),
     });
   }
@@ -92,29 +111,73 @@ export function serializePoseTrace(trace: PoseTrace): string { return JSON.strin
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
-/** Strict parser for imported traces (untrusted local files). */
+const TRACE_ERRORS = {
+  size: "The trace file is too large.",
+  json: "The trace file is not valid JSON.",
+  foreign: "This is not a MYLVL pose trace.",
+  exercise: "The trace has an unknown exercise.",
+  frames: "The trace has no valid frames.",
+  order: "The trace frames are not in time order.",
+  frame: "The trace contains an invalid frame.",
+} as const;
+
+const inRange = (value: unknown, min: number, max: number): value is number => finite(value) && value >= min && value <= max;
+const points = (value: unknown, check: (point: unknown[]) => boolean) => Array.isArray(value) && value.length >= 29 && value.length <= 33
+  && value.every((point) => Array.isArray(point) && point.length === 3 && check(point));
+const imagePoint = (p: unknown[]) => inRange(p[0], IMAGE_COORD_MIN, IMAGE_COORD_MAX) && inRange(p[1], IMAGE_COORD_MIN, IMAGE_COORD_MAX) && inRange(p[2], 0, 1);
+const worldPoint = (p: unknown[]) => p.every((v) => inRange(v, -MAX_WORLD_METRES, MAX_WORLD_METRES));
+
+/** UTF-8 size of a string, without allocating a copy. */
+function utf8Bytes(text: string) {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff) { bytes += 4; i++; }
+    else bytes += 3;
+    if (bytes > POSE_TRACE_MAX_BYTES) break;
+  }
+  return bytes;
+}
+
+/**
+ * Strict parser for imported traces (untrusted local files; nothing is fetched or uploaded and no
+ * EXP path exists). Rejects: more than 12 MiB or 2,400 frames, timestamps that are not finite,
+ * negative, beyond 10 min or not strictly increasing, implausible image sizes, non-finite or
+ * out-of-range coordinates/visibility, and oversized world coordinates. Error messages are fixed
+ * texts that never echo file content.
+ */
 export function parsePoseTrace(text: string): { ok: true; trace: PoseTrace } | { ok: false; error: string } {
-  if (typeof text !== "string" || text.length > MAX_TRACE_BYTES) return { ok: false, error: "The trace file is too large." };
+  const fail = (key: keyof typeof TRACE_ERRORS) => ({ ok: false as const, error: TRACE_ERRORS[key] });
+  if (typeof text !== "string" || text.length > POSE_TRACE_MAX_BYTES || utf8Bytes(text) > POSE_TRACE_MAX_BYTES) return fail("size");
   let data: unknown;
-  try { data = JSON.parse(text); } catch { return { ok: false, error: "The trace file is not valid JSON." }; }
+  try { data = JSON.parse(text); } catch { return fail("json"); }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return fail("foreign");
   const item = data as Record<string, unknown>;
-  if (!item || item.format !== POSE_TRACE_FORMAT || item.version !== POSE_TRACE_VERSION) return { ok: false, error: "This is not a MYLVL pose trace." };
-  if (!EXERCISES.includes(item.exercise as ExerciseKind)) return { ok: false, error: "The trace has an unknown exercise." };
-  if (!Array.isArray(item.frames) || item.frames.length > POSE_TRACE_MAX_FRAMES) return { ok: false, error: "The trace has no valid frames." };
+  if (item.format !== POSE_TRACE_FORMAT || item.version !== POSE_TRACE_VERSION) return fail("foreign");
+  if (!EXERCISES.includes(item.exercise as ExerciseKind)) return fail("exercise");
+  if (!Array.isArray(item.frames) || item.frames.length === 0 || item.frames.length > POSE_TRACE_MAX_FRAMES) return fail("frames");
   const frames: PoseTraceFrame[] = [];
   let last = -Infinity;
-  for (const raw of item.frames as Record<string, unknown>[]) {
-    if (!raw || !finite(raw.t) || raw.t < last) return { ok: false, error: "The trace frames are not in time order." };
+  for (const value of item.frames as unknown[]) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return fail("frame");
+    const raw = value as Record<string, unknown>;
+    if (!inRange(raw.t, 0, MAX_TRACE_TIME_MS)) return fail("frame");
+    if (raw.t <= last) return fail("order");
     last = raw.t;
     if (raw.missing === true) { frames.push({ t: raw.t, missing: true }); continue; }
     if (raw.frozen === true) { frames.push({ t: raw.t, frozen: true }); continue; }
     const lm = raw.lm, wl = raw.wl;
-    const validPoints = (points: unknown, size: number) => Array.isArray(points) && points.length >= 29 && points.length <= 33
-      && points.every((p) => Array.isArray(p) && p.length === size && p.every(finite));
-    if (!finite(raw.w) || !finite(raw.h) || raw.w <= 0 || raw.h <= 0 || !validPoints(lm, 3) || (wl !== undefined && !validPoints(wl, 3))) {
-      return { ok: false, error: "The trace contains an invalid frame." };
+    if (!inRange(raw.w, MIN_IMAGE_SIDE, MAX_IMAGE_SIDE) || !inRange(raw.h, MIN_IMAGE_SIDE, MAX_IMAGE_SIDE)
+      || !points(lm, imagePoint) || (wl !== undefined && (!points(wl, worldPoint) || (wl as unknown[]).length !== (lm as unknown[]).length))
+      || (raw.inf !== undefined && !inRange(raw.inf, 0, MAX_INFERENCE_MS))) {
+      return fail("frame");
     }
-    frames.push({ t: raw.t, w: raw.w, h: raw.h, ...(finite(raw.inf) ? { inf: raw.inf } : {}), lm: lm as number[][], ...(wl ? { wl: wl as number[][] } : {}) });
+    frames.push({
+      t: raw.t, w: raw.w, h: raw.h, ...(raw.inf !== undefined ? { inf: raw.inf as number } : {}),
+      lm: (lm as number[][]).map((p) => [p[0], p[1], p[2]]), ...(wl ? { wl: (wl as number[][]).map((p) => [p[0], p[1], p[2]]) } : {}),
+    });
   }
   return {
     ok: true,
@@ -123,7 +186,7 @@ export function parsePoseTrace(text: string): { ok: true; trace: PoseTrace } | {
       recognizerVersion: typeof item.recognizerVersion === "string" ? item.recognizerVersion.slice(0, 40) : "unknown",
       modelVersion: typeof item.modelVersion === "string" ? item.modelVersion.slice(0, 60) : "unknown",
       delegate: item.delegate === "GPU" || item.delegate === "CPU" ? item.delegate : null,
-      reportedAmount: finite(item.reportedAmount) ? item.reportedAmount : null,
+      reportedAmount: inRange(item.reportedAmount, 0, MAX_REPORTED_AMOUNT) ? item.reportedAmount : null,
       frames,
     },
   };

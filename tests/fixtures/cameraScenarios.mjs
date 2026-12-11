@@ -48,3 +48,24 @@ export const SCENARIOS = [
   ["front shallow dip", "pushups", "front", R((l, t) => G.frontPushupFrame(l, t, { travel: 0.08 }), { from: 0, to: 1, samplesPerCycle: 16, repetitions: 5 }), 5, 0],
 ];
 
+
+/**
+ * Legacy scenarios that V3 deliberately counts although V2 rejected them: plausible movements
+ * (half-depth squat from the side, sliding feet, crunch, raised start, partial side push-up) that
+ * V2's stricter limits missed. All other legacy scenarios must give the same result in V2 and V3.
+ */
+export const V3_NEWLY_SUPPORTED = new Map([
+  ["squat shallow 120° (bouncing)", 5],
+  ["squat with sliding feet", 5],
+  ["crunch to 35° only", 5],
+  ["sit-up from a raised start (20°→62°, range 42°)", 5],
+  ["sit-up with sliding feet", 5],
+  ["push-up side partial to 120°", 5],
+]);
+
+/** Classifies a legacy scenario result (shared by the tests and the comparison tool). */
+export function classifyLegacyScenario(name, expectedV2, v2, v3) {
+  if (V3_NEWLY_SUPPORTED.has(name)) return v3 === V3_NEWLY_SUPPORTED.get(name) && v2 === 0 ? "newly supported (plausible movement)" : "DIFFERENCE";
+  if (v2 !== v3) return v3 < v2 ? "REGRESSION" : "DIFFERENCE";
+  return expectedV2 === 0 ? "unchanged: correctly rejected" : "unchanged: counted";
+}

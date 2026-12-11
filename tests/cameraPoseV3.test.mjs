@@ -6,12 +6,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as S from "./fixtures/syntheticPose3d.mjs";
-import { SCENARIOS } from "./fixtures/cameraScenarios.mjs";
+import { SCENARIOS, V3_NEWLY_SUPPORTED, classifyLegacyScenario } from "./fixtures/cameraScenarios.mjs";
 import {
   ExerciseRepRecognizer as V3,
   POSE_RECOGNITION_VERSION,
   SUPPORTED_PERSPECTIVES,
   bodyVisibilityHint,
+  confirmationHint,
 } from "../src/poseRecognition.ts";
 import { ExerciseRepRecognizer as V2 } from "./legacy/poseRecognitionV2.ts";
 import {
@@ -20,14 +21,15 @@ import {
   plankIntervalCredit,
   MAX_ADAPTIVE_PLANK_GAP_MS,
   MAX_PLANK_SAMPLE_GAP_MS,
+  PLANK_SAMPLE_HALF_WINDOW_MS,
 } from "../src/plankRecognition.ts";
 import { PlankHoldRecognizer as PlankV2 } from "./legacy/plankRecognitionV2.ts";
 import { OneEuroFilter, LandmarkSmoother } from "../src/poseFilter.ts";
 import { estimateSideness, PerspectiveTracker } from "../src/poseGeometry.ts";
 import {
-  PoseTraceRecorder, parsePoseTrace, replayPoseTrace, serializePoseTrace, POSE_TRACE_MAX_FRAMES,
+  PoseTraceRecorder, parsePoseTrace, replayPoseTrace, serializePoseTrace, POSE_TRACE_MAX_FRAMES, POSE_TRACE_MAX_BYTES,
 } from "../src/poseTrace.ts";
-import { createLandmarkerWithFallback } from "../src/poseRuntime.ts";
+import { createLandmarkerWithFallback, FallbackPoseDetector, PoseEngineError, ENGINE_SWITCH_TIMEOUT_MS } from "../src/poseRuntime.ts";
 import {
   parseCameraExerciseSubmission,
   compareCameraEstimate,
@@ -139,6 +141,89 @@ test("visibility hint names the missing body parts per exercise", () => {
   assert.match(bodyVisibilityHint("squats", null) ?? "", /No reliable pose/);
 });
 
+// ---- Selectively hidden key joints (Codex P2) ----------------------------------------------------
+// A single geometric signal must not count alone: without knees, squats need a hip descent at a
+// stable body length; without elbows, push-ups need shoulders that stay above the hands.
+const KNEES = [25, 26];
+const ELBOWS = [13, 14];
+const UPPER_BODY = HEAD_ARMS;
+const runOf = (kind, frames) => runReps(kind, frames);
+const stepping = (yaw, extra) => S.sequence(() => S.squatPose(0), {
+  camera: (i) => camera("squats", yaw, { ...extra, distance: 2.6 + 1.0 * Math.abs(Math.sin(i * Math.PI / 24)) }), repetitions: 5,
+});
+for (const yaw of [0, 45, 90]) for (const no3d of [false, true]) {
+  const label = `${yaw}° ${no3d ? "2D" : "3D"}`;
+  test(`squats with both knees hidden still count, false movements do not (${label})`, () => {
+    assert.equal(runOf("squats", S.sequence((d) => S.squatPose(d), { camera: camera("squats", yaw, { hide: KNEES, no3d }), repetitions: 5 })).reps, 5);
+    assert.equal(runOf("squats", S.sequence((d) => S.squatPose(d, { kneeMin: 105 }), { camera: camera("squats", yaw, { hide: KNEES, no3d }), repetitions: 5 })).reps, 5);
+    assert.equal(runOf("squats", S.sequence((d) => S.squatPose(d), { camera: camera("squats", yaw, { hide: UPPER_BODY, no3d }), repetitions: 5 })).reps, 5, "upper body hidden, knees visible");
+    assert.equal(runOf("squats", S.sequence((d) => S.squatPose(d, { kneeMin: 155 }), { camera: camera("squats", yaw, { hide: KNEES, no3d }), repetitions: 5 })).reps, 0, "bob");
+    assert.equal(runOf("squats", S.sequence((d) => S.standingBendPose(d), { camera: camera("squats", yaw, { hide: KNEES, no3d }), repetitions: 5 })).reps, 0, "bend");
+    const hidden = runOf("squats", stepping(yaw, { hide: KNEES, no3d }));
+    assert.equal(hidden.reps, 0, "stepping towards/away with knees hidden");
+    assert.match(hidden.analysis.warnings.join(" "), /Keep a knee in the camera view/);
+    const visible = runOf("squats", stepping(yaw, { no3d }));
+    assert.equal(visible.reps, 0, "stepping towards/away with knees visible");
+    assert.match(visible.analysis.warnings.join(" "), /moving towards or away/);
+  });
+
+  test(`push-ups with elbows hidden are confirmed by the shoulder position (${label})`, () => {
+    const real = runOf("pushups", S.sequence((d) => S.pushupPose(d), { camera: camera("pushups", yaw, { hide: ELBOWS, no3d }), repetitions: 5 }));
+    if (yaw === 0 && no3d) {
+      // Front view without depth: nothing independent confirms the movement → hint, no invented reps.
+      assert.equal(real.reps, 0);
+      assert.match(real.analysis.warnings.join(" "), /Keep an elbow in the camera view/);
+    } else assert.equal(real.reps, 5);
+    assert.equal(runOf("pushups", S.sequence((d) => S.pushupPose(d), { camera: camera("pushups", yaw, { hide: [13], no3d }), repetitions: 5 })).reps, 5, "one elbow hidden");
+    for (const opts of [{ locked: true }, { nod: true }, { elbowMin: 150 }]) {
+      assert.equal(runOf("pushups", S.sequence((d) => S.pushupPose(d, opts), { camera: camera("pushups", yaw, { hide: ELBOWS, no3d }), repetitions: 5 })).reps, 0, JSON.stringify(opts));
+    }
+  });
+}
+
+test("camera-distance changes never count as squats, genuine squats with drift and noise still do", () => {
+  for (const yaw of [0, 45, 60, 90]) for (const no3d of [false, true]) for (const hide of [[], KNEES]) {
+    const label = `${yaw}° ${no3d ? "2D" : "3D"} knees ${hide.length ? "hidden" : "visible"}`;
+    for (const amplitude of [0.3, 0.5, 0.8, 1.2]) for (const noise of [0, 4]) {
+      const frames = S.sequence(() => S.squatPose(0), {
+        camera: (i) => camera("squats", yaw, { no3d, hide, noise, distance: 2.6 + amplitude * Math.abs(Math.sin(i * Math.PI / 24)) }), repetitions: 5,
+      });
+      assert.equal(runOf("squats", frames).reps, 0, `stepping ${amplitude} m, noise ${noise}, ${label}`);
+    }
+    // Known limit: diagonal 60° without 3D and with hidden knees has no stable body length.
+    if (yaw === 60 && no3d && hide.length) continue;
+    const drift = S.sequence((d) => S.squatPose(d), {
+      camera: (i) => camera("squats", yaw, { no3d, hide, distance: 2.6 + 0.15 * Math.abs(Math.sin(i * Math.PI / 24)) }), repetitions: 5,
+    });
+    assert.equal(runOf("squats", drift).reps, 5, `squats with 15 cm drift, ${label}`);
+    for (const noise of [2, 4]) for (const distance of [1.8, 3.5]) {
+      const noisy = S.sequence((d) => S.squatPose(d), { camera: camera("squats", yaw, { no3d, hide, noise, distance }), repetitions: 5, seed: noise * 7 + yaw });
+      assert.equal(runOf("squats", noisy).reps, 5, `noise ${noise} px at ${distance} m, ${label}`);
+    }
+  }
+});
+
+test("squats confirmed by hips and feet alone only where a body length stays measurable", () => {
+  const hide = [...UPPER_BODY, ...KNEES];
+  for (const yaw of [0, 45]) assert.equal(runOf("squats", S.sequence((d) => S.squatPose(d), { camera: camera("squats", yaw, { hide }), repetitions: 5 })).reps, 5);
+  // Side view: both hips overlap and the shoulders are hidden → no independent length → hint.
+  const side = runOf("squats", S.sequence((d) => S.squatPose(d), { camera: camera("squats", 90, { hide }), repetitions: 5 }));
+  assert.equal(side.reps, 0);
+  assert.match(side.analysis.warnings.join(" "), /Keep a knee in the camera view/);
+});
+
+test("setup hints match the counting conditions for hidden key joints", () => {
+  const frame = (kind, yaw, hide) => S.sequence(POSES[kind]({}), { camera: camera(kind, yaw, { hide }), repetitions: 1 })[0].landmarks;
+  assert.equal(bodyVisibilityHint("squats", frame("squats", 45, KNEES)), null, "hips + feet + widths suffice to start");
+  assert.match(confirmationHint("squats", frame("squats", 45, KNEES)) ?? "", /Keep a knee/);
+  assert.equal(confirmationHint("squats", frame("squats", 45, [])), null);
+  assert.match(bodyVisibilityHint("squats", frame("squats", 45, [...KNEES, ...FEET])) ?? "", /hips and knees/, "hips alone are not enough");
+  assert.equal(bodyVisibilityHint("pushups", frame("pushups", 45, ELBOWS)), null);
+  assert.match(confirmationHint("pushups", frame("pushups", 45, ELBOWS)) ?? "", /Keep an elbow/);
+  assert.equal(confirmationHint("pushups", frame("pushups", 45, [])), null);
+  assert.equal(confirmationHint("situps", frame("situps", 45, [])), null);
+});
+
 // ---- Tolerances & distractors -----------------------------------------------------------------
 
 for (const yaw of [0, 45, 90]) {
@@ -240,25 +325,29 @@ test("a long evidence gap aborts the running repetition instead of guessing", ()
 
 // V3 is intentionally more tolerant than V2 on these partial-range variants (product decision:
 // fairness check, not form coach). Every other scenario must match V2 exactly.
-const V3_MORE_TOLERANT = new Map([
-  ["squat shallow 120° (bouncing)", 5],
-  ["squat with sliding feet", 5],
-  ["crunch to 35° only", 5],
-  ["sit-up from a raised start (20°→62°, range 42°)", 5],
-  ["sit-up with sliding feet", 5],
-  ["push-up side partial to 120°", 5],
-]);
-
+// V2/V3 on identical legacy data: deliberately newly supported plausible movements, unchanged
+// results (counted or correctly rejected) and regressions are kept strictly apart.
+const legacyCategories = new Map();
 for (const [name, kind, perspective, frames, , expectedV2] of SCENARIOS) {
-  const expected = V3_MORE_TOLERANT.get(name) ?? expectedV2;
+  const expected = V3_NEWLY_SUPPORTED.get(name) ?? expectedV2;
   test(`legacy scenario ${name}: v2 ${expectedV2}, v3 ${expected}`, () => {
     const v2 = new V2(kind, perspective);
     const v3 = new V3(kind);
     for (const f of frames) { v2.process(structuredClone(f)); v3.process(structuredClone(f)); }
     assert.equal(v2.repetitions, expectedV2, "frozen v2 counter-check");
     assert.equal(v3.repetitions, expected);
+    const category = classifyLegacyScenario(name, expectedV2, v2.repetitions, v3.repetitions);
+    assert.ok(!/REGRESSION|DIFFERENCE/.test(category), category);
+    legacyCategories.set(name, category);
   });
 }
+test("legacy comparison summary: 6 newly supported, no regression, every rejected fault still rejected", () => {
+  const count = (category) => [...legacyCategories.values()].filter((c) => c === category).length;
+  assert.equal(legacyCategories.size, SCENARIOS.length);
+  assert.equal(count("newly supported (plausible movement)"), 6);
+  assert.equal(count("unchanged: correctly rejected"), SCENARIOS.filter(([name, , , , , v2]) => v2 === 0 && !V3_NEWLY_SUPPORTED.has(name)).length);
+  assert.equal(count("unchanged: counted"), SCENARIOS.filter(([, , , , , v2]) => v2 > 0).length);
+});
 
 // ---- V2 regression on the paths that work in practice ----------------------------------------
 
@@ -288,9 +377,21 @@ for (const [name, seqOpts, cam] of VARIANTS) {
 
 // ---- Plank -------------------------------------------------------------------------------------
 
-test("plank interval rules are unchanged; adaptive gap ceiling is 600 ms", () => {
+test("plank interval rules: each valid sample covers at most ±150 ms; ceiling 600 ms", () => {
   assert.equal(MAX_PLANK_SAMPLE_GAP_MS, 200);
   assert.equal(MAX_ADAPTIVE_PLANK_GAP_MS, 600);
+  assert.equal(PLANK_SAMPLE_HALF_WINDOW_MS, 150);
+  // Dense sampling (≤ 300 ms): full interval, as in v2.
+  assert.equal(plankIntervalCredit("valid", "valid", 300, 450), 300);
+  // Sparse sampling: capped at 300 ms per gap (valid–valid) and 150 ms per valid end (dropout).
+  assert.equal(plankIntervalCredit("valid", "valid", 500, 600), 300);
+  assert.equal(plankIntervalCredit("valid", "dropout", 500, 600), 150);
+  assert.equal(plankIntervalCredit("dropout", "valid", 500, 600), 150);
+  assert.equal(plankIntervalCredit("dropout", "dropout", 100, 600), 0);
+  assert.equal(plankIntervalCredit("valid", "valid", 601, 600), 0);
+  for (const [a, b] of [["valid", "invalid"], ["invalid", "valid"], ["valid", "frozen"], ["frozen", "valid"], ["invalid", "invalid"]]) {
+    assert.equal(plankIntervalCredit(a, b, 100, 600), 0, `${a}→${b}`);
+  }
   assert.equal(adaptivePlankGap(null), 200);
   assert.equal(adaptivePlankGap(66), 200);
   assert.equal(adaptivePlankGap(300), 450);
@@ -321,6 +422,7 @@ test("plank faults are rejected in 3D from every view and in 2D from diagonal/si
       assert.ok(runPlank(frames, 20).validSeconds < 1, `${fault} yaw ${yaw} ${no3d ? "2D" : "3D"}`);
     }
   }
+  // Mild pike (0.3 m) is rejected when entering; a clear pike (0.45 m) also while holding (see below).
   // Standing upright and lying flat are rejected even from the front without 3D.
   for (const fault of ["upright", "flat"]) {
     const frames = S.holdSequence(() => S.plankPose({ fault }), { camera: camera("plank", 0, { no3d: true }), seconds: 20 });
@@ -339,21 +441,102 @@ test("plank is credited with hidden feet, legs or head and tolerates wobble", ()
   assert.ok(runPlank(wobble, 30).validSeconds >= 28);
 });
 
-test("plank dropouts reduce credit but never add time; slow devices up to 2 fps work", () => {
+test("plank dropouts reduce credit but never add time", () => {
   let previous = 31;
-  for (const rate of [0.05, 0.1, 0.2]) {
+  for (const rate of [0.05, 0.1, 0.2, 0.4]) {
     const frames = S.holdSequence(() => S.plankPose(), { camera: camera("plank", 30), seconds: 30, dropoutRate: rate });
     const seconds = runPlank(frames, 30).validSeconds;
-    assert.ok(seconds > 20 && seconds <= previous, `${rate}: ${seconds}`);
+    assert.ok(seconds > 15 && seconds <= previous, `${rate}: ${seconds}`);
     previous = seconds;
   }
-  for (const interval of [100, 250, 333, 500]) {
-    const frames = S.holdSequence(() => S.plankPose(), { camera: camera("plank", 90), seconds: 30, intervalMs: interval });
-    assert.ok(runPlank(frames, 30).validSeconds >= 27, `interval ${interval}`);
+});
+
+test("plank credit shrinks with sparse sampling and is flagged as estimated / reduced", () => {
+  const at = (interval) => runPlank(S.holdSequence(() => S.plankPose(), { camera: camera("plank", 90), seconds: 30, intervalMs: interval }), 30);
+  // ≥ 3.3 fps: essentially full credit, no reduction notice.
+  for (const interval of [66, 100, 200, 250, 300]) {
+    const analysis = at(interval);
+    assert.ok(analysis.validSeconds >= 28.5, `interval ${interval}: ${analysis.validSeconds}`);
+    assert.equal(analysis.sampling.estimated, true);
+    assert.equal(analysis.sampling.reduced, false);
+    assert.ok(!analysis.warnings.some((w) => /few frames per second/.test(w)));
   }
-  const tooSlow = runPlank(S.holdSequence(() => S.plankPose(), { camera: camera("plank", 90), seconds: 30, intervalMs: 700 }), 30);
+  // Slower: at most 300 ms per gap → ≤ 90 % at 3 fps, ≤ 60 % at 2 fps, with an explanation.
+  for (const [interval, maxShare] of [[333, 0.91], [400, 0.76], [500, 0.61], [600, 0.51]]) {
+    const analysis = at(interval);
+    assert.ok(analysis.validSeconds > 10 && analysis.validSeconds <= 30 * maxShare, `interval ${interval}: ${analysis.validSeconds}`);
+    assert.equal(analysis.sampling.reduced, true);
+    assert.match(analysis.warnings.join(" "), /few frames per second/);
+  }
+  const tooSlow = at(700);
   assert.equal(tooSlow.validSeconds, 0);
   assert.equal(tooSlow.deviceTooSlow, true);
+});
+
+test("plank: an observed fault is never bridged, at any frame rate (valid–invalid–valid)", () => {
+  for (const interval of [66, 200, 333, 500]) {
+    for (const faultMs of [300, 600, 1000, 2000]) {
+      // A clear pike (hip 0.45 m above the line); milder pikes are tolerated by design once in a plank.
+      for (const fault of ["sag", "knees", "pike"]) {
+        const frames = S.holdSequence((i) => S.plankPose(i * interval > 10000 && i * interval < 10000 + faultMs ? { fault, pikeLift: 0.45 } : {}),
+          { camera: camera("plank", 90), seconds: 21, intervalMs: interval });
+        const sampledFault = frames.some((f, i) => i * interval > 10000 && i * interval < 10000 + faultMs);
+        const credited = runPlank(frames, 21).validSeconds;
+        const clean = runPlank(S.holdSequence(() => S.plankPose(), { camera: camera("plank", 90), seconds: 21, intervalMs: interval }), 21).validSeconds;
+        // Fault time is only ever credited inside the ±150 ms window of the valid samples next to it,
+        // so the credit never exceeds the truly valid time plus 2 × 150 ms, nor the clean hold.
+        assert.ok(credited <= Math.min(clean, 21 - faultMs / 1000 + 0.3) + 1e-9, `${fault} ${faultMs} ms @ ${interval} ms: ${credited} vs ${clean}`);
+        if (sampledFault) assert.ok(credited < clean, `${fault} ${faultMs} ms @ ${interval} ms`);
+      }
+    }
+  }
+});
+
+test("plank: a run of dropouts earns at most 150 ms at each valid end", () => {
+  const frames = S.holdSequence(() => S.plankPose(), { camera: camera("plank", 90), seconds: 20, intervalMs: 66 });
+  const gapped = frames.map((f) => (f.timestampMs - frames[0].timestampMs > 8000 && f.timestampMs - frames[0].timestampMs < 12000 ? { missing: true, timestampMs: f.timestampMs } : f));
+  const clean = runPlank(frames, 20).validSeconds;
+  const credited = runPlank(gapped, 20).validSeconds;
+  assert.ok(clean - credited >= 4 - 0.3 - 0.07, `${clean} vs ${credited}`);
+  // Alternating valid / dropout earns at most half (each valid sample's own share).
+  const alternating = frames.map((f, i) => (i % 2 ? { missing: true, timestampMs: f.timestampMs } : f));
+  assert.ok(runPlank(alternating, 20).validSeconds <= clean / 2 + 0.2);
+});
+
+test("plank property: credit ≤ valid samples × 300 ms and ≤ recording for random streams", () => {
+  const rnd = S.seededRandom(99);
+  const pose = S.holdSequence(() => S.plankPose(), { camera: camera("plank", 90), seconds: 1 })[0];
+  const fault = S.holdSequence(() => S.plankPose({ fault: "sag" }), { camera: camera("plank", 90), seconds: 1 })[0];
+  for (let run = 0; run < 25; run++) {
+    const recognizer = new PlankV3();
+    let t = 1000, valid = 0;
+    for (let i = 0; i < 150; i++) {
+      t += 40 + rnd() * 700;
+      const roll = rnd();
+      const jitter = (p) => ({ ...p, x: p.x + (rnd() - 0.5) * 1e-4 });
+      if (roll < 0.15) recognizer.missingFrame(t);
+      else if (roll < 0.2) recognizer.missingFrame();
+      else if (roll < 0.3) recognizer.process({ ...structuredClone(fault), landmarks: fault.landmarks.map(jitter), timestampMs: t });
+      else {
+        const result = recognizer.process({ ...structuredClone(pose), landmarks: pose.landmarks.map(jitter), timestampMs: t });
+        if (result.valid) valid++;
+      }
+    }
+    const analysis = recognizer.finish((t - 1000) / 1000);
+    assert.ok(analysis.validSeconds <= valid * 0.3 + 1e-9, `run ${run}`);
+    assert.ok(analysis.validSeconds <= (t - 1000) / 1000 + 1e-9);
+  }
+});
+
+test("plank: missing and frozen frames are never reported as valid observations", () => {
+  const recognizer = new PlankV3();
+  const [first, second] = S.holdSequence(() => S.plankPose(), { camera: camera("plank", 90), seconds: 1 });
+  assert.equal(recognizer.process({ ...structuredClone(first), timestampMs: 1000 }).valid, true);
+  assert.equal(recognizer.missingFrame(1066).valid, false);
+  assert.equal(recognizer.missingFrame().valid, false);
+  assert.equal(recognizer.process({ ...structuredClone(second), timestampMs: 1132 }).valid, true);
+  assert.equal(recognizer.process({ ...structuredClone(second), timestampMs: 1198 }).valid, false, "bit-identical frame is frozen");
+  assert.ok(recognizer.validSeconds < 0.07, "nothing credited across the stall or the frozen frame");
 });
 
 test("plank: frozen frames earn no time", () => {
@@ -450,6 +633,74 @@ test("trace parser rejects malformed or foreign files and bounds the size", () =
   for (const text of bad) assert.equal(parsePoseTrace(text).ok, false);
 });
 
+test("trace import hardening: timestamps, coordinates, sizes and safe errors (Codex P3)", () => {
+  const point = [0.5, 0.5, 0.9];
+  const lm = Array.from({ length: 33 }, () => [...point]);
+  const wl = Array.from({ length: 33 }, () => [0.1, -0.2, 0.05]);
+  const frame = (extra = {}) => ({ t: 0, w: 640, h: 480, lm, wl, ...extra });
+  const trace = (frames, extra = {}) => JSON.stringify({ format: "mylvl-pose-trace", version: 1, exercise: "squats", frames, ...extra });
+  const ok = (text) => parsePoseTrace(text).ok;
+  const error = (text) => { const r = parsePoseTrace(text); assert.equal(r.ok, false); return r.error; };
+  // Valid baseline.
+  assert.equal(ok(trace([frame(), frame({ t: 66 }), { t: 132, missing: true }, { t: 198, frozen: true }])), true);
+  // Strictly monotonic timestamps.
+  assert.match(error(trace([frame({ t: 66 }), frame({ t: 66 })])), /time order/);
+  assert.match(error(trace([frame({ t: 66 }), { t: 10, missing: true }])), /time order/);
+  // Non-finite / negative / huge timestamps (JSON cannot carry NaN; 1e400 parses as Infinity).
+  for (const bad of ['{"t":-1,"missing":true}', '{"t":1e400,"missing":true}', '{"t":"5","missing":true}', '{"t":600001,"missing":true}', 'null', '[]', '5']) {
+    assert.match(error(`{"format":"mylvl-pose-trace","version":1,"exercise":"squats","frames":[${bad}]}`), /invalid frame/, bad);
+  }
+  // Implausible image sizes.
+  for (const [w, h] of [[0, 480], [15, 480], [640, 8193], [1e308, 480], [-640, 480], ["640", 480]]) assert.match(error(trace([frame({ w, h })])), /invalid frame/, `${w}x${h}`);
+  // Image coordinates and visibility.
+  const withPoint = (p) => lm.map((q, i) => (i === 11 ? p : q));
+  for (const p of [[2.5, 0.5, 0.9], [0.5, -1.5, 0.9], [0.5, 0.5, 1.5], [0.5, 0.5, -0.1], [1e300, 0.5, 0.9], [0.5, 0.5], [0.5, 0.5, 0.9, 1], [null, 0.5, 0.9]]) {
+    assert.match(error(trace([frame({ lm: withPoint(p) })])), /invalid frame/, JSON.stringify(p));
+  }
+  assert.equal(ok(trace([frame({ lm: withPoint([-0.2, 1.3, 0]) })])), true, "slightly outside the image is plausible");
+  // World coordinates.
+  for (const p of [[11, 0, 0], [0, -1e9, 0], [0, 0, "1"]]) assert.match(error(trace([frame({ wl: wl.map((q, i) => (i === 3 ? p : q)) })])), /invalid frame/);
+  assert.match(error(trace([frame({ wl: wl.slice(0, 30) })])), /invalid frame/, "world and image landmark counts must match");
+  // Landmark counts and inference time.
+  assert.match(error(trace([frame({ lm: lm.slice(0, 28), wl: undefined })])), /invalid frame/);
+  assert.match(error(trace([frame({ lm: [...lm, point], wl: undefined })])), /invalid frame/);
+  assert.match(error(trace([frame({ inf: -1 })])), /invalid frame/);
+  assert.match(error(trace([frame({ inf: 1e9 })])), /invalid frame/);
+  // Empty, foreign and structural problems.
+  assert.match(error(trace([])), /no valid frames/);
+  assert.match(error("[]"), /not a MYLVL pose trace/);
+  assert.match(error("null"), /not a MYLVL pose trace/);
+  // Reported amount is bounded, metadata is truncated and never echoed into errors.
+  const parsed = parsePoseTrace(trace([frame()], { reportedAmount: 1e12, modelVersion: "x".repeat(500) }));
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.trace.reportedAmount, null);
+  assert.equal(parsed.trace.modelVersion.length, 60);
+  const secret = "<script>alert(1)</script>";
+  for (const text of [trace([frame({ lm: secret })]), `{"format":"${secret}"}`, `${secret}`]) assert.ok(!error(text).includes("script"));
+  // Size limit in bytes (multi-byte characters count fully), 2,400-frame limit unchanged.
+  assert.equal(POSE_TRACE_MAX_BYTES, 12 * 1024 * 1024);
+  assert.match(error(JSON.stringify({ pad: "ä".repeat(POSE_TRACE_MAX_BYTES / 2 + 1) })), /too large/);
+  assert.match(error(trace(Array.from({ length: POSE_TRACE_MAX_FRAMES + 1 }, (_, i) => ({ t: i, missing: true })))), /no valid frames/);
+  assert.equal(ok(trace(Array.from({ length: POSE_TRACE_MAX_FRAMES }, (_, i) => ({ t: i, missing: true })))), true);
+});
+
+test("recorded traces always pass the hardened import", () => {
+  const recorder = new PoseTraceRecorder("pushups");
+  const frames = seq("pushups", {}, camera("pushups", 45));
+  for (const f of frames) recorder.recordFrame(f);
+  // Out-of-range values from a real detector are clamped; an unusable image becomes a missing frame.
+  const odd = structuredClone(frames[0]);
+  odd.timestampMs = frames.at(-1).timestampMs + 66;
+  odd.landmarks[0].x = 3; odd.landmarks[1].visibility = 1.2; if (odd.worldLandmarks) odd.worldLandmarks[2].z = 50;
+  recorder.recordFrame(odd);
+  recorder.recordFrame({ ...structuredClone(frames[1]), timestampMs: odd.timestampMs + 66, width: 0, height: 0 });
+  const parsed = parsePoseTrace(serializePoseTrace(recorder.toTrace({ modelVersion: "m", delegate: "CPU" })));
+  assert.equal(parsed.ok, true, parsed.error);
+  assert.equal(parsed.trace.frames.length, frames.length + 2);
+  assert.equal("missing" in parsed.trace.frames.at(-1), true);
+  assert.equal(replayPoseTrace(parsed.trace).amount, runReps("pushups", frames).reps);
+});
+
 test("trace recorder is bounded", () => {
   const recorder = new PoseTraceRecorder("squats");
   for (let i = 0; i < POSE_TRACE_MAX_FRAMES + 10; i++) recorder.recordMissing(i * 10);
@@ -479,6 +730,153 @@ test("GPU failure falls back to CPU and is remembered; CPU-only skips GPU", asyn
   created.length = 0;
   result = await createLandmarkerWithFallback(make(null), () => {}, { preferGpu: false });
   assert.deepEqual(created, ["CPU"]);
+});
+
+// Fault injection for a GPU failure during a running session (Codex P2). The fake landmarkers
+// return the synthetic frame they are given; the GPU one throws from a chosen frame on.
+function fakeLandmarker(delegate, log, failFrom = Infinity) {
+  let calls = 0;
+  return {
+    delegate, closed: 0,
+    detectForVideo(frame, at) {
+      log.push({ delegate, at });
+      if (++calls >= failFrom) throw new Error(`${delegate} context lost`);
+      return frame.missing ? {} : { landmarks: [frame.landmarks], worldLandmarks: frame.worldLandmarks ? [frame.worldLandmarks] : [] };
+    },
+    close() { this.closed++; },
+  };
+}
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((a, b) => { resolve = a; reject = b; });
+  return { promise, resolve, reject };
+}
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+/** Drives a recognizer through the detector like ExerciseCamera does; the CPU is ready after `switchFrames`. */
+async function runWithGpuFailure(kind, frames, { failAt, switchFrames, cpuFails = false }) {
+  const log = [];
+  const gpu = fakeLandmarker("GPU", log, failAt);
+  const cpu = fakeLandmarker("CPU", log);
+  const pending = deferred();
+  let clock = 0, gpuFailures = 0, delegateChanges = [];
+  const detector = new FallbackPoseDetector(gpu, "GPU", () => pending.promise, {
+    now: () => clock, onGpuFailure: () => gpuFailures++, onDelegateChange: (d) => delegateChanges.push(d),
+  });
+  const recognizer = kind === "plank" ? new PlankV3() : new V3(kind);
+  let switchingFrames = 0, switchStartedAt = null, switchEndedAt = null, repsAtSwitchStart = null, repsDuringSwitch = 0, error = null;
+  for (const f of frames) {
+    clock = f.timestampMs;
+    let detection;
+    try { detection = detector.detect(f, f.timestampMs); } catch (cause) { error = cause; break; }
+    if (detector.switching) {
+      switchingFrames++;
+      if (switchStartedAt === null) { switchStartedAt = f.timestampMs; repsAtSwitchStart = recognizer.repetitions ?? 0; }
+      if (kind === "plank") recognizer.engineInterruption(); else recognizer.engineInterruption(f.timestampMs);
+      if (kind !== "plank") repsDuringSwitch = recognizer.repetitions - repsAtSwitchStart;
+      if (switchingFrames === switchFrames) { if (cpuFails) pending.reject(new Error("cpu init")); else pending.resolve(cpu); await flush(); if (!detector.switching && switchEndedAt === null) switchEndedAt = f.timestampMs; }
+      continue;
+    }
+    const frame = detection ? { landmarks: detection.landmarks, worldLandmarks: detection.worldLandmarks?.length ? detection.worldLandmarks : null, width: f.width, height: f.height, timestampMs: f.timestampMs } : null;
+    if (kind === "plank") frame ? recognizer.process(frame) : recognizer.missingFrame(f.timestampMs);
+    else frame ? recognizer.process(frame) : recognizer.missingFrame(f.timestampMs);
+  }
+  return { recognizer, detector, log, gpu, cpu, gpuFailures, delegateChanges, switchingFrames, switchStartedAt, switchEndedAt, repsDuringSwitch, error };
+}
+
+test("GPU failure mid-session: GPU released, CPU continues with strictly increasing timestamps", async () => {
+  const frames = seq("squats", {}, camera("squats", 45));
+  const run = await runWithGpuFailure("squats", frames, { failAt: 40, switchFrames: 6 });
+  assert.equal(run.error, null);
+  assert.equal(run.gpu.closed, 1, "GPU landmarker closed exactly once");
+  assert.equal(run.gpuFailures, 1, "failure remembered for later sessions");
+  assert.deepEqual(run.delegateChanges, ["CPU"]);
+  assert.equal(run.detector.delegate, "CPU");
+  assert.equal(run.detector.switches, 1);
+  assert.equal(run.switchingFrames, 6);
+  for (let i = 1; i < run.log.length; i++) assert.ok(run.log[i].at > run.log[i - 1].at, "MediaPipe timestamps strictly increase across GPU and CPU");
+  assert.equal(run.log.filter((e) => e.delegate === "GPU").length, 40, "no GPU call after the failure");
+  assert.ok(run.log.some((e) => e.delegate === "CPU"));
+  run.detector.close();
+  assert.equal(run.cpu.closed, 1);
+});
+
+test("GPU failure mid-repetition: the interrupted repetition is dropped, nothing is double counted", async () => {
+  const frames = seq("squats", {}, camera("squats", 45));
+  const clean = runReps("squats", frames).reps;
+  assert.equal(clean, 5);
+  // Frame 5 + 2.5 × 28 ≈ inside the third repetition (18 movement + 5 hold samples per rep, 66 ms).
+  for (const failAt of [20, 40, 60, 75, 100]) for (const switchFrames of [1, 4, 15, 40]) {
+    const run = await runWithGpuFailure("squats", frames, { failAt, switchFrames });
+    assert.equal(run.error, null);
+    assert.equal(run.repsDuringSwitch, 0, `no count while switching (${failAt}/${switchFrames})`);
+    assert.ok(run.recognizer.repetitions <= clean, `never more than observed (${failAt}/${switchFrames})`);
+    assert.ok(run.recognizer.repetitions >= clean - 1 - Math.ceil(switchFrames / 23), `only the affected repetitions are lost (${failAt}/${switchFrames}: ${run.recognizer.repetitions})`);
+    const analysis = run.recognizer.finish(frames.length * 0.066);
+    assert.ok(run.switchingFrames > 0 && analysis.tracking.missingPoseFrames >= run.switchingFrames, "switch frames are recorded as unmonitored");
+  }
+});
+
+test("GPU failure during a plank: the switch time and its edges earn no credit", async () => {
+  const frames = S.holdSequence((i) => S.plankPose(), { seconds: 30, camera: camera("plank", 90) });
+  const clean = runPlank(frames, 30).validSeconds;
+  for (const switchFrames of [1, 8, 30]) {
+    const run = await runWithGpuFailure("plank", frames, { failAt: 150, switchFrames });
+    assert.equal(run.error, null);
+    const switchMs = switchFrames * 66;
+    assert.ok(run.recognizer.validSeconds <= clean - switchMs / 1000 + 0.01, `switch ${switchFrames}: ${run.recognizer.validSeconds} vs ${clean}`);
+    assert.ok(run.recognizer.validSeconds >= clean - switchMs / 1000 - 0.5, "the rest of the hold still counts");
+  }
+});
+
+test("CPU initialisation failure or timeout aborts the session with an understandable error", async () => {
+  const frames = seq("squats", {}, camera("squats", 0));
+  const failed = await runWithGpuFailure("squats", frames, { failAt: 30, switchFrames: 3, cpuFails: true });
+  assert.ok(failed.error instanceof PoseEngineError);
+  assert.match(failed.error.message, /could not be restarted.*without EXP/);
+  assert.equal(failed.gpu.closed, 1);
+
+  const log = [];
+  let clock = 0;
+  const detector = new FallbackPoseDetector(fakeLandmarker("GPU", log, 1), "GPU", () => new Promise(() => {}), { now: () => clock });
+  assert.equal(detector.detect(frames[0], 100), null);
+  assert.equal(detector.switching, true);
+  clock = ENGINE_SWITCH_TIMEOUT_MS;
+  assert.equal(detector.detect(frames[1], 200), null, "still waiting within the limit");
+  clock = ENGINE_SWITCH_TIMEOUT_MS + 1;
+  assert.throws(() => detector.detect(frames[2], 300), PoseEngineError);
+  assert.throws(() => detector.detect(frames[3], 400), PoseEngineError, "stays failed");
+
+  // A CPU failure has no further fallback.
+  const cpuOnly = new FallbackPoseDetector(fakeLandmarker("CPU", [], 2), "CPU", () => { throw new Error("unused"); });
+  assert.ok(cpuOnly.detect(frames[0], 1));
+  assert.throws(() => cpuOnly.detect(frames[1], 2), PoseEngineError);
+});
+
+test("closing during a GPU→CPU switch releases the late CPU landmarker", async () => {
+  const pending = deferred();
+  const cpu = fakeLandmarker("CPU", []);
+  const detector = new FallbackPoseDetector(fakeLandmarker("GPU", [], 1), "GPU", () => pending.promise);
+  const frame = seq("squats", {}, camera("squats", 0))[0];
+  assert.equal(detector.detect(frame, 1), null);
+  detector.close();
+  pending.resolve(cpu);
+  await flush();
+  assert.equal(cpu.closed, 1);
+  assert.equal(detector.detect(frame, 2), null);
+});
+
+test("engine interruption drops an active repetition only", () => {
+  const frames = seq("squats", {}, camera("squats", 90));
+  const r = new V3("squats");
+  let interruptedActive = false;
+  for (const [i, f] of frames.entries()) {
+    if (i === 14) { interruptedActive = r.currentPhase !== "ready" && r.currentPhase !== "find-start"; r.engineInterruption(f.timestampMs); continue; }
+    r.process(structuredClone(f));
+  }
+  assert.equal(interruptedActive, true);
+  assert.equal(r.repetitions, 4);
+  assert.match(r.finish(10).warnings.join(" "), /switched to the CPU/);
 });
 
 // ---- Server validation for v3 ------------------------------------------------------------------
