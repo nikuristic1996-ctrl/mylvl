@@ -38,7 +38,31 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
-## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR #57, produktiv ausgerollt 2026-12-11)
+## Phase 6.19 – Kontrollierte Serverfreigabe der PEKI-Automatik (2026-12-11)
+
+- Abnahme Phase 6.18: produktiv abgenommen. Simulation mit angemeldetem Konto ohne Fehlermeldung (20 nutzbare
+  Läufe, 7/8 aktive Wochen, Serverfreigabe aus, persönliche Einstellung aus, keine Datenbankänderung angewendet).
+- Vorprüfung vor der Aktivierung (alle bestanden):
+  - Produktion entspricht Merge `c17c839e` (Vercel `dpl_4GDjnuygKBVzz1FdDfP3rFTLPi4S`, READY).
+  - `peki-adaptive` v4 ACTIVE, `verify_jwt=true`.
+  - 19 Migrationen (letzte 20261211165035); Funktionsquellen, Owner, Grants und Trigger wie in Phase 6.18 abgenommen;
+    Policies, Tabellen- und Funktionsrechte mit unveränderten Prüfsummen.
+  - Persönliche Automatik in 0/1 Plänen aktiv; 0 Anpassungsereignisse.
+- Serverfreigabe: Secret `PEKI_AUTO_APPLY_ENABLED` gesetzt (Wert `true`, im Supabase-Dashboard eingegeben, nicht
+  gelesen). Kein Code-, Migrations- oder Edge-Deployment.
+- Nachprüfung: Prüfsummen aller PEKI-, Aktivitäts-, Garmin- und EXP-Tabellen unverändert; 0 Anpassungsereignisse;
+  keine Fehler in Supabase-Logs oder Vercel-Laufzeitfehlern.
+- Wirkung: Solange `automaticAdaptationEnabled` im Plan aus ist, antwortet `evaluate` mit `user_disabled`, bevor
+  Daten gelesen oder geschrieben werden. Persönliche Automatik bleibt aus.
+- Nächste Schritte (Nutzer):
+  1. In der App den PEKI-Automatikstatus öffnen: Serverfreigabe muss «an» zeigen (bestätigt, dass der Wert greift).
+  2. Persönliche Automatik bewusst selbst einschalten; erst dann kann PEKI höchstens eine Anpassung pro Auslösung
+     anwenden, jeweils mit Begründung und Rückgängig-Funktion.
+  3. Nach der ersten Anpassung prüfen: Ereignis im Verlauf, Plan nachvollziehbar, Rückgängig funktioniert.
+- Rückfallebene: Secret `PEKI_AUTO_APPLY_ENABLED` auf einen anderen Wert als `true` setzen oder entfernen
+  (wirkt ohne Deployment; `evaluate` antwortet dann `disabled`), alternativ persönliche Automatik ausschalten.
+
+## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR #57, produktiv ausgerollt und abgenommen 2026-12-11)
 
 - Migration `20261210120000_peki_adaptation_safety.sql` (in Produktion angewendet, Version 20261211165035):
   - `peki_apply_adaptation` verweigert eine rückgängig gemachte Anpassung (gleiche Einheit, Aktion, Plan) unter jedem
