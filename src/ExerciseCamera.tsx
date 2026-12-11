@@ -3,8 +3,9 @@ import { CameraStartup, keepCameraResource } from "./cameraStartup";
 import { Camera, Check, RotateCcw, Shield, X } from "lucide-react";
 import { calculateActivityXp, validateExerciseEstimate } from "./gameEngine";
 import type { Activity, ActivityType } from "./domain";
-import { ExerciseRepRecognizer, type CameraPerspective, type ExerciseKind, type PoseLandmark } from "./poseRecognition";
+import { ExerciseRepRecognizer, SUPPORTED_PERSPECTIVES, cameraViewHint, poseModelVersion, type CameraPerspective, type ExerciseKind, type PoseLandmark } from "./poseRecognition";
 import { MAX_PLANK_SAMPLE_GAP_MS, PlankHoldRecognizer, type PlankAnalysis } from "./plankRecognition";
+import { CAMERA_VALIDATION_VERSION } from "../supabase/functions/_shared/cameraValidation.ts";
 import { t, tSafe, tFormat, formatLocaleNumber } from "./i18n";
 import { CAMERA_RECORDING_LIMIT_SECONDS, loadPoseRuntime, stopCameraTracks, type PoseRuntime } from "./poseRuntime";
 
@@ -55,8 +56,9 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
   const runtimeRef = useRef<PoseRuntime | null>(null);
   const [cameraStartup] = useState(() => new CameraStartup());
   const [startingCamera, setStartingCamera] = useState(false);
-  const lastPlankVideoTimeRef = useRef(-1);
-  const lastPlankSampleAtRef = useRef(0);
+  // Last fresh camera image (video time) and when it was analysed; shared by all exercises.
+  const lastVideoTimeRef = useRef(-1);
+  const lastFreshSampleAtRef = useRef(0);
   const recognizerRef = useRef<ExerciseRepRecognizer | null>(null);
   const plankRecognizerRef = useRef<PlankHoldRecognizer | null>(null);
   const rafRef = useRef(0);
@@ -77,6 +79,8 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
   const [countdown, setCountdown] = useState(3);
   const [elapsed, setElapsed] = useState(0);
   const [livePlankValid, setLivePlankValid] = useState(false);
+  const [viewHint, setViewHint] = useState<string | null>(null);
+  const [deviceSlow, setDeviceSlow] = useState(false);
   const [repStatus, setRepStatus] = useState(t("Waiting for a clear arm cycle."));
   const [reported, setReported] = useState("");
   const [analysis, setAnalysis] = useState<ReturnType<ExerciseRepRecognizer["finish"]> | null>(null);
@@ -124,8 +128,9 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
     if (countdown <= 0) {
       recognizerRef.current = exercise === "plank" ? null : new ExerciseRepRecognizer(exercise, perspective);
       plankRecognizerRef.current = exercise === "plank" ? new PlankHoldRecognizer() : null;
-      lastPlankVideoTimeRef.current = -1;
-      lastPlankSampleAtRef.current = 0;
+      lastVideoTimeRef.current = -1;
+      lastFreshSampleAtRef.current = 0;
+      setDeviceSlow(false);
       lastShownSecondRef.current = -1;
       setLivePlankValid(false);
       setRepStatus(exercise === "plank" ? t("Hold the plank position steadily.") : t("Start in the ready position, then complete the movement."));
@@ -152,27 +157,37 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
         try {
           const video = videoRef.current;
           const plank = stage === "recording" ? plankRecognizerRef.current : null;
-          const repeatedPlankFrame = plank && video.currentTime === lastPlankVideoTimeRef.current;
-          if (repeatedPlankFrame) {
-            if (now - lastPlankSampleAtRef.current > MAX_PLANK_SAMPLE_GAP_MS) {
-              setLivePlankValid(plank.missingFrame().valid);
+          const reps = stage === "recording" ? recognizerRef.current : null;
+          const repeatedFrame = video.currentTime === lastVideoTimeRef.current;
+          if (repeatedFrame) {
+            // No new camera image: never analysed twice. A stall longer than the sampling limit
+            // is recorded as a frozen (unusable) frame, at most once per limit window.
+            if (stage === "recording" && now - lastFreshSampleAtRef.current > MAX_PLANK_SAMPLE_GAP_MS) {
+              lastFreshSampleAtRef.current = now;
+              if (plank) setLivePlankValid(plank.missingFrame().valid);
+              else reps?.frozenFrame();
             }
           } else {
+            lastVideoTimeRef.current = video.currentTime;
+            lastFreshSampleAtRef.current = now;
+            const inferenceStart = performance.now();
             const landmarks = runtimeRef.current.detect(video, now);
+            const inferenceMs = performance.now() - inferenceStart;
             const visible = hasVisibleBody(landmarks, exercise, perspective);
             if (visible !== lastPositionRef.current) { lastPositionRef.current = visible; setPositionReady(visible); }
+            const hint = cameraViewHint(exercise, perspective, landmarks);
+            setViewHint((previous) => previous === hint ? previous : hint);
             if (stage === "recording") {
-              const frame = landmarks ? { landmarks, width: video.videoWidth, height: video.videoHeight, timestampMs: now } : null;
+              const frame = landmarks ? { landmarks, width: video.videoWidth, height: video.videoHeight, timestampMs: now, inferenceMs } : null;
               if (plank) {
-                lastPlankVideoTimeRef.current = video.currentTime;
-                lastPlankSampleAtRef.current = now;
-                setLivePlankValid((frame ? plank.process(frame) : plank.missingFrame()).valid);
-              } else if (frame) {
-                const result = recognizerRef.current?.process(frame);
-                if (result) {
-                  const status = result.warning ? tFormat("Adjust: {warning}", { warning: tSafe(result.warning) }) : tFormat("Tracking movement: {phase}.", { phase: tSafe(result.phase) });
-                  setRepStatus((previous) => previous === status ? previous : status);
-                }
+                const result = frame ? plank.process(frame) : plank.missingFrame(now);
+                setLivePlankValid(result.valid);
+                setDeviceSlow((previous) => previous === result.deviceTooSlow ? previous : result.deviceTooSlow);
+              } else if (reps) {
+                // A fresh image without a pose is an unusable frame, not a skipped one.
+                const result = frame ? reps.process(frame) : reps.missingFrame(now);
+                const status = result.warning ? tFormat("Adjust: {warning}", { warning: tSafe(result.warning) }) : tFormat("Tracking movement: {phase}.", { phase: tSafe(result.phase) });
+                setRepStatus((previous) => previous === status ? previous : status);
               }
             }
           }
@@ -283,7 +298,8 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
     const frames = exercise === "plank" ? plankAnalysis?.usableFrames : analysis?.usableFrames;
     const ratio = exercise === "plank" ? plankAnalysis?.usableRatio : analysis?.usableRatio;
     const durationSeconds = exercise === "plank" ? plankAnalysis?.recordingSeconds : analysis?.durationSeconds;
-    if (detectedAmount === undefined || confidence === undefined || frames === undefined || ratio === undefined || durationSeconds === undefined || !comparison || comparison.status !== "accepted" || !sessionId || !UUID.test(sessionId)) return;
+    const tracking = exercise === "plank" ? plankAnalysis?.tracking : analysis?.tracking;
+    if (detectedAmount === undefined || confidence === undefined || frames === undefined || ratio === undefined || durationSeconds === undefined || !tracking || !comparison || comparison.status !== "accepted" || !sessionId || !UUID.test(sessionId)) return;
     setBusy(true);
     try {
       const type: ActivityType = exercise === "pushups" ? "Push-ups" : exercise === "squats" ? "Squats" : exercise === "situps" ? "Sit-ups" : "Plank";
@@ -294,8 +310,10 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
       const exerciseSession = { sessionId, exerciseType: exercise, metricType,
         ...(exercise === "plank" ? { reportedHoldSeconds: Number(reported), detectedHoldSeconds: detectedAmount } : { reportedReps: Number(reported), detectedReps: detectedAmount }),
         confidence, validationMethod: "local_pose_landmarks", recordingDurationSeconds: durationSeconds,
-        modelVersion: "pose_landmarker_lite_float16_v1", validationVersion: "mylvl-pose-v1", cameraPerspective: perspective, usableFrames: frames,
-        usableRatio: ratio, deviationPercent: comparison.deviationPercent };
+        modelVersion: poseModelVersion, validationVersion: CAMERA_VALIDATION_VERSION, cameraPerspective: perspective, usableFrames: frames,
+        usableRatio: ratio, deviationPercent: comparison.deviationPercent,
+        totalFrames: tracking.totalFrames, missingPoseFrames: tracking.missingPoseFrames, frozenFrames: tracking.frozenFrames,
+        medianFrameIntervalMs: tracking.medianFrameIntervalMs, p95InferenceMs: tracking.p95InferenceMs };
       const saved = await onSave({
         id: sessionId, type, date: new Date().toISOString(), duration: Math.max(1, Math.ceil(durationSeconds / 60)),
         ...(exercise === "plank" ? { holdSeconds: detectedAmount } : { reps: detectedAmount }),
@@ -316,10 +334,10 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
   return <div className="modal-scrim camera-scrim" role="presentation"><section className="activity-modal exercise-camera" role="dialog" aria-modal="true" aria-labelledby="camera-title">
     <header className="modal-head"><div><div className="eyebrow">{t("ON-DEVICE EXERCISE RECOGNITION")}</div><h2 id="camera-title">{t("Camera workout")}</h2></div><button className="icon-button" onClick={() => { cleanup(); onClose(); }} aria-label={t("Close")}><X size={18}/></button></header>
     <p>{t("Choose a standard bodyweight movement. The app analyzes the live camera feed on this device; it does not record or upload a video.")}</p>
-    <div className="camera-exercise-tabs">{EXERCISES.map((item) => <button key={item.kind} className={exercise === item.kind ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => { setExercise(item.kind); if (item.kind === "plank" || item.kind === "situps") setPerspective("side"); setStage("setup"); setAnalysis(null); setPlankAnalysis(null); setComparison(null); }}>{item.label}</button>)}</div>
+    <div className="camera-exercise-tabs">{EXERCISES.map((item) => <button key={item.kind} className={exercise === item.kind ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => { setExercise(item.kind); if (!SUPPORTED_PERSPECTIVES[item.kind].includes(perspective)) setPerspective(SUPPORTED_PERSPECTIVES[item.kind][0]); setStage("setup"); setAnalysis(null); setPlankAnalysis(null); setComparison(null); }}>{item.label}</button>)}</div>
     <div className="camera-perspectives" role="group" aria-label={t("Camera angle")}>
-      <button className={perspective === "front" ? "active" : ""} disabled={exercise === "plank" || exercise === "situps" || stage === "recording" || stage === "countdown"} onClick={() => setPerspective("front")}>{t("Front view · recommended")}</button>
-      <button className={perspective === "side" ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => setPerspective("side")}>{t("Side view · alternative")}</button>
+      <button className={perspective === "front" ? "active" : ""} disabled={!SUPPORTED_PERSPECTIVES[exercise].includes("front") || stage === "recording" || stage === "countdown"} onClick={() => setPerspective("front")}>{SUPPORTED_PERSPECTIVES[exercise].includes("front") ? t("Front view · recommended") : t("Front view · not supported for this exercise")}</button>
+      <button className={perspective === "side" ? "active" : ""} disabled={stage === "recording" || stage === "countdown"} onClick={() => setPerspective("side")}>{SUPPORTED_PERSPECTIVES[exercise][0] === "side" ? t("Side view · recommended") : t("Side view · alternative")}</button>
     </div>
     <div className="camera-preview-wrap">
       <video ref={videoRef} className={facing === "user" ? "camera-preview mirrored" : "camera-preview"} playsInline muted aria-label={t("Live camera preview")} />
@@ -335,15 +353,15 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
       </div>}
       {(stage === "countdown" || stage === "recording") && <div className="camera-status-pill">{stage === "countdown" ? tFormat("Ready in {seconds}", { seconds: countdown }) : tFormat("Recording · {time}", { time: `${String(Math.floor(elapsed / 60)).padStart(2,"0")}:${String(elapsed % 60).padStart(2,"0")}` })}</div>}
     </div>
-    <div className={`camera-position ${positionReady ? "ready" : ""}`} role="status" aria-live="polite"><span className="camera-state-dot"/>{positionReady ? t("Required body landmarks are visible — hold the selected camera angle.") : cameraLive ? (exercise === "plank" || exercise === "situps" ? t("MYLVL needs your shoulder, hip, knee and ankle visible from the side. Adjust the phone to the guide.") : t("MYLVL cannot see enough of your body yet. Adjust the phone to the guide; you can still start, but detection may be limited.")) : <>{exercise === "pushups" && perspective !== "side" ? t("Face the camera at the head end; keep your head, shoulders, both arms and hands visible. Aim to include the full body.") : t("Stand side-on to the camera; keep the required body landmarks visible. For planks, keep your forearm, shoulder, hip, knee and ankle in frame.")} {t("Use good light and leave space around you.")}</>}</div>
+    <div className={`camera-position ${positionReady && !viewHint ? "ready" : ""}`} role="status" aria-live="polite"><span className="camera-state-dot"/>{viewHint ? tSafe(viewHint) : positionReady ? t("Required body landmarks are visible — hold the selected camera angle.") : cameraLive ? (exercise === "plank" || exercise === "situps" ? t("MYLVL needs your shoulder, hip, knee and ankle visible from the side. Adjust the phone to the guide.") : t("MYLVL cannot see enough of your body yet. Adjust the phone to the guide; you can still start, but detection may be limited.")) : <>{exercise === "pushups" && perspective !== "side" ? t("Face the camera at the head end; keep your head, shoulders, both arms and hands visible. Aim to include the full body.") : t("Stand side-on to the camera; keep the required body landmarks visible. For planks, keep your forearm, shoulder, hip, knee and ankle in frame.")} {t("Use good light and leave space around you.")}</>}</div>
     <div className="camera-note"><Shield size={16}/><span>{t("Local recognition is a helpful estimate, not tamper-proof proof or professional form assessment. Maximum analysis time: 90 seconds. Performance metrics may be provided by the model host; video frames stay on your device.")}</span></div>
-    {stage === "recording" && <div className="camera-recording-guidance" role="status" aria-live="polite"><strong>{t("Live analysis active")}</strong><span>{exercise === "plank" ? (livePlankValid ? t("Plank posture is being tracked.") : t("Adjust to the side-view guide and hold a steady plank.")) : tSafe(repStatus)} {t("Detected totals stay hidden until you enter your estimate. Finish the set to compare and confirm; nothing is saved yet.")}</span></div>}
+    {stage === "recording" && <div className="camera-recording-guidance" role="status" aria-live="polite"><strong>{t("Live analysis active")}</strong><span>{exercise === "plank" ? (deviceSlow ? t("This device analyses the camera too slowly for a reliable plank time. Close other apps or use a faster device.") : livePlankValid ? t("Plank posture is being tracked.") : t("Adjust to the side-view guide and hold a steady plank.")) : tSafe(repStatus)} {t("Detected totals stay hidden until you enter your estimate. Finish the set to compare and confirm; nothing is saved yet.")}</span></div>}
     <div className={`camera-controls ${stage === "recording" ? "is-recording" : ""}`}>
       {stage === "setup" && <><label>{t("Camera")}<select value={facing} onChange={(e) => setFacing(e.target.value as "user"|"environment")}><option value="environment">{t("Rear camera")}</option><option value="user">{t("Front camera")}</option></select></label><button className="primary-button" disabled={startingCamera} onClick={() => void startCamera()}>{startingCamera ? t("Starting camera…") : cameraLive ? t("Reload camera") : t("Enable camera")}</button>{!startingCamera && cameraLive && runtimeRef.current && <button className="primary-button" onClick={() => { setError(""); setCountdown(3); setStage("countdown"); }}>{t("Start · 3-second countdown")}</button>}</>}
       {stage === "countdown" && <button className="secondary-button" onClick={() => setStage("setup")}>{t("Cancel countdown")}</button>}
       {stage === "recording" && <><span>{t("Pose engine")}: {tSafe(runtimeStatus)} · {t("No video file is created")}</span><button className="primary-button" onClick={stopSession}>{t("Finish set & analyze")}</button><button className="secondary-button" onClick={() => { runningRef.current = false; cleanup(); setCameraLive(false); setAnalysis(null); setStage("setup"); }}>{t("Cancel session")}</button></>}
       {stage === "report" && <><label className="field-label">{exercise === "plank" ? t("How many seconds did you hold the plank? Enter your estimate before seeing the detected duration.") : t("How many repetitions did you complete? Enter your estimate before seeing the detected result.")}<input type="number" min={exercise === "plank" ? "0.1" : "1"} max={exercise === "plank" ? "90" : "500"} step={exercise === "plank" ? "0.1" : "1"} inputMode="decimal" value={reported} onChange={(e) => { setReported(e.target.value); setError(""); }} /></label>{error && <div className="camera-warning" role="alert">{tSafe(error)}</div>}<button className="primary-button" disabled={!Number.isFinite(Number(reported)) || Number(reported) <= 0 || Number(reported) > (exercise === "plank" ? 90 : 500) || (exercise !== "plank" && !Number.isSafeInteger(Number(reported)))} onClick={validate}>{t("Compare and validate")}</button><button className="secondary-button" onClick={() => void retry()}><RotateCcw size={15}/> {t("Retry recording")}</button></>}
-      {stage === "result" && <><div className="camera-result"><b>{exercise === "plank" ? tFormat("Detected valid hold {seconds} s", { seconds: formatLocaleNumber(plankAnalysis?.validSeconds ?? 0, { maximumFractionDigits: 1 }) }) : tFormat("Detected {count} repetitions", { count: analysis?.repetitions ?? 0 })} · {tFormat("You reported {count}", { count: reported })}{exercise === "plank" ? " s" : ""}</b><span>{tFormat("Pose confidence {percent}% · usable frames {usable}/{total}", { percent: Math.round(((exercise === "plank" ? plankAnalysis?.confidence : analysis?.confidence) ?? 0) * 100), usable: exercise === "plank" ? plankAnalysis?.usableFrames ?? 0 : analysis?.usableFrames ?? 0, total: exercise === "plank" ? plankAnalysis?.totalFrames ?? 0 : analysis?.totalFrames ?? 0 })}</span><span className={comparison?.status === "accepted" ? "camera-success" : "camera-warning"}>{comparison?.status === "accepted" ? tFormat("Validated · {percent}% difference", { percent: formatLocaleNumber(comparison.deviationPercent ?? 0, { maximumFractionDigits: 1 }) }) : tFormat("Not validated · {status}", { status: tSafe(comparison?.status) })}</span>{(exercise === "plank" ? plankAnalysis?.warnings : analysis?.warnings)?.map((warning) => <small key={warning}>{tSafe(warning)}</small>)}{exercise === "plank" && plankAnalysis && <small>{tFormat("Unvalidated time: {seconds} s. Only validated hold time contributes to EXP.", { seconds: formatLocaleNumber(plankAnalysis.invalidSeconds, { maximumFractionDigits: 1 }) })}</small>}</div>{comparison?.status === "accepted" ? <><div className="camera-result"><b>{tFormat("Estimated reward: {exp} EXP", { exp: formatLocaleNumber(expPreview) })}</b><span>{t("Server recalculates this using the existing activity rates and daily limits.")}</span></div><button className="primary-button" disabled={busy || expPreview <= 0} onClick={() => void confirmActivity()}><Check size={16}/> {busy ? t("Saving…") : t("Confirm activity")}</button></> : <p className="camera-warning">{t("No EXP is awarded. Retry with a clear camera view and a complete movement cycle.")}</p>}<button className="secondary-button" onClick={() => void retry()}><RotateCcw size={15}/> {t("Retry")}</button></>}
+      {stage === "result" && <><div className="camera-result"><b>{exercise === "plank" ? tFormat("Detected valid hold {seconds} s", { seconds: formatLocaleNumber(plankAnalysis?.validSeconds ?? 0, { maximumFractionDigits: 1 }) }) : tFormat("Detected {count} repetitions", { count: analysis?.repetitions ?? 0 })} · {tFormat("You reported {count}", { count: reported })}{exercise === "plank" ? " s" : ""}</b><span>{tFormat("Pose confidence {percent}% · usable frames {usable}/{total}", { percent: Math.round(((exercise === "plank" ? plankAnalysis?.confidence : analysis?.confidence) ?? 0) * 100), usable: exercise === "plank" ? plankAnalysis?.usableFrames ?? 0 : analysis?.usableFrames ?? 0, total: exercise === "plank" ? plankAnalysis?.totalFrames ?? 0 : analysis?.totalFrames ?? 0 })}</span><span className={comparison?.status === "accepted" ? "camera-success" : "camera-warning"}>{comparison?.status === "accepted" ? tFormat("Validated · {percent}% difference", { percent: formatLocaleNumber(comparison.deviationPercent ?? 0, { maximumFractionDigits: 1 }) }) : tFormat("Not validated · {status}", { status: tSafe(comparison?.status) })}</span>{(() => { const tracking = exercise === "plank" ? plankAnalysis?.tracking : analysis?.tracking; return tracking ? <small>{tFormat("Tracking quality: {fps} analysed frames/s · pose model {latency} ms (95 %) · no pose {missing} · frozen {frozen}", { fps: formatLocaleNumber(tracking.effectiveFps, { maximumFractionDigits: 1 }), latency: formatLocaleNumber(tracking.p95InferenceMs, { maximumFractionDigits: 0 }), missing: tracking.missingPoseFrames, frozen: tracking.frozenFrames })}</small> : null; })()}{(exercise === "plank" ? plankAnalysis?.warnings : analysis?.warnings)?.map((warning) => <small key={warning}>{tSafe(warning)}</small>)}{exercise === "plank" && plankAnalysis && <small>{tFormat("Unvalidated time: {seconds} s. Only validated hold time contributes to EXP.", { seconds: formatLocaleNumber(plankAnalysis.invalidSeconds, { maximumFractionDigits: 1 }) })}</small>}</div>{comparison?.status === "accepted" ? <><div className="camera-result"><b>{tFormat("Estimated reward: {exp} EXP", { exp: formatLocaleNumber(expPreview) })}</b><span>{t("Server recalculates this using the existing activity rates and daily limits.")}</span></div><button className="primary-button" disabled={busy || expPreview <= 0} onClick={() => void confirmActivity()}><Check size={16}/> {busy ? t("Saving…") : t("Confirm activity")}</button></> : <p className="camera-warning">{t("No EXP is awarded. Retry with a clear camera view and a complete movement cycle.")}</p>}<button className="secondary-button" onClick={() => void retry()}><RotateCcw size={15}/> {t("Retry")}</button></>}
       {stage === "error" && <><div className="camera-warning" role="alert">{error}</div><button className="primary-button" disabled={startingCamera} onClick={() => void startCamera()}>{t("Retry camera")}</button></>}
     </div>
     <small className="camera-runtime">{t("Pose engine")}: {tSafe(runtimeStatus)}{cameraEpoch ? t(" · MediaPipe Pose Landmarker Lite") : ""}{error && stage !== "error" ? ` · ${tSafe(error)}` : ""}</small>

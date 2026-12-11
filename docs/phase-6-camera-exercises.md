@@ -1,5 +1,7 @@
 # MYLVL Phase 6: Camera exercise recognition
 
+> **Superseded counting rules:** the current recognizer is `mylvl-pose-v2` (Phase 6.22a). See [camera-pose-v2.md](camera-pose-v2.md) for the current rules, plank timing, server guarantees and rollout. The sections below describe the original Phase 6 design; thresholds such as the 0.75 confidence and 5.5 fps sampling are historical (current: confidence ≥ 0.60, inference on every new video frame, deviation relative to the larger of both values).
+
 ## Runtime and privacy
 
 - The camera screen lazy-loads MediaPipe Tasks Vision **1.2.3** and the Pose Landmarker Lite float16 model only after the signed-in user opens the camera flow.

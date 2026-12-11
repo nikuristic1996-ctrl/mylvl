@@ -38,6 +38,13 @@
 Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasis bleibt beratend und verändert weder Trainingspläne noch EXP.
 
 
+## Phase 6.22a – Kameraerkennung mylvl-pose-v2 (Draft, Branch `claude/phase-6-22a-camera-v2`)
+
+- P0/P1-Korrekturen aus dem Audit 6.21: Kniebeugen nur in Seitenansicht mit Hüftabsenkung und Rumpfgrenze; Sit-ups mit angewinkelten Beinen ab liegender Startposition; Liegestütze mit Körperorientierung, Schulterweg sowie frontal mit Schulter- und Armbewegung; Plank mit geräteadaptivem Intervall (200–400 ms) und Halbintervall-Gutschrift bei kurzen Ausfällen; fehlende und eingefrorene Frames zählen als nicht nutzbar; messbare Tracking-Qualität.
+- Modell, Bibliothek, EXP-Regeln und die 10-%-Grenze sind unverändert. Details, Herleitung, Vorher/Nachher und Garantien stehen in [docs/camera-pose-v2.md](docs/camera-pose-v2.md).
+- Migration `20261212120000_camera_pose_v2_validation.sql` ist **nur vorbereitet** (lokal mit PG16 und in der CI mit PG17 getestet) und nicht produktiv angewendet. **Merge erst nach ausdrücklicher Migrationsfreigabe**, weil die produktive RPC nur v1 akzeptiert und Vercel nach dem Merge automatisch ausliefert.
+- Offen: Praxisaufnahmen auf realen Geräten; synthetische Tests belegen keine reale Genauigkeit.
+
 ## Phase 6.19 – Kontrollierte Serverfreigabe der PEKI-Automatik (2026-12-11)
 
 - Abnahme Phase 6.18: produktiv abgenommen. Simulation mit angemeldetem Konto ohne Fehlermeldung (20 nutzbare
