@@ -185,8 +185,9 @@ test("unknown or unsupported activity types are rejected before saving", { skip:
   assert.deepEqual(data, []);
 });
 
-// Phase 6.22a: clients send mylvl-pose-v2 with tracking quality fields; v1 stays accepted
-// only during the server-side transition window (see camera_validation_versions).
+// Phase 6.22a/6.22b: clients send mylvl-pose-v3 (v2 payload plus optional detected view and pose
+// delegate); v2 and v1 stay accepted only during their server-side transition windows
+// (see camera_validation_versions).
 const cameraTrackingV2 = {
   totalFrames: 126,
   missingPoseFrames: 4,
@@ -195,8 +196,9 @@ const cameraTrackingV2 = {
   p95InferenceMs: 40,
 };
 
-function cameraWorkout(exerciseType, sessionId = randomUUID(), validationVersion = "mylvl-pose-v2") {
-  const v2 = validationVersion === "mylvl-pose-v2";
+function cameraWorkout(exerciseType, sessionId = randomUUID(), validationVersion = "mylvl-pose-v3") {
+  const v2 = validationVersion === "mylvl-pose-v2" || validationVersion === "mylvl-pose-v3";
+  const v3 = validationVersion === "mylvl-pose-v3";
   const plank = exerciseType === "plank";
   const metric = plank
     ? { reportedHoldSeconds: 30, detectedHoldSeconds: 30 }
@@ -222,6 +224,7 @@ function cameraWorkout(exerciseType, sessionId = randomUUID(), validationVersion
         modelVersion: "pose_landmarker_lite_float16_v1",
         validationVersion,
         ...(v2 ? cameraTrackingV2 : {}),
+        ...(v3 ? { detectedPerspective: "diagonal", poseDelegate: "CPU" } : {}),
         deviationPercent: 0,
       },
     },
@@ -370,6 +373,16 @@ test("camera requests with mismatched IDs are rejected without creating an award
   assert.equal(data.total_exp, 0);
 });
 
+test("camera v2 sessions are still awarded during the v3 transition window", { skip: !enabled }, async () => {
+  const user = await createSignedInUser();
+  const session = cameraWorkout("situps", randomUUID(), "mylvl-pose-v2");
+  const { response, body } = await submitAward(user, session);
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.status, "awarded");
+  assert.equal(body.xp, 20);
+  await assertCameraAwards(user, [{ session, xp: 20, activityId: body.activity_id }]);
+});
+
 test("camera v1 sessions are still awarded during the transition window", { skip: !enabled }, async () => {
   const user = await createSignedInUser();
   const session = cameraWorkout("situps", randomUUID(), "mylvl-pose-v1");
@@ -383,6 +396,7 @@ test("camera v1 sessions are still awarded during the transition window", { skip
 for (const [name, mutate] of [
   ["unknown validation version", (s) => { s.activity.exerciseSession.validationVersion = "mylvl-pose-v9"; }],
   ["inconsistent v2 tracking ratio", (s) => { s.activity.exerciseSession.totalFrames = 400; }],
+  ["invalid v3 detected view", (s) => { s.activity.exerciseSession.detectedPerspective = "overhead"; }],
   ["v2 reps faster than physically plausible", (s) => {
     s.activity.reps = 200;
     Object.assign(s.activity.exerciseSession, { reportedReps: 200, detectedReps: 200 });

@@ -1,4 +1,5 @@
-// Phase 6.22a regression tests for mylvl-pose-v2.
+// Phase 6.22a regression tests for mylvl-pose-v2 (frozen copy in tests/legacy since 6.22b; the
+// production recognizer is mylvl-pose-v3, see tests/cameraPoseV3.test.mjs).
 // All poses are synthetic (tests/fixtures/syntheticPose.mjs). They prove rule behaviour on
 // controlled geometry, NOT real-world accuracy. Every v2 expectation that fixes an audit finding
 // is paired with the frozen v1 recognizer (tests/legacy) as a counter-check, so the test fails
@@ -12,7 +13,7 @@ import {
   SUPPORTED_PERSPECTIVES,
   cameraViewHint,
   POSE_RECOGNITION_VERSION,
-} from "../src/poseRecognition.ts";
+} from "./legacy/poseRecognitionV2.ts";
 import { ExerciseRepRecognizer as V1 } from "./legacy/poseRecognitionV1.ts";
 import {
   PlankHoldRecognizer as PlankV2,
@@ -20,13 +21,13 @@ import {
   adaptivePlankGap,
   MAX_PLANK_SAMPLE_GAP_MS,
   MAX_ADAPTIVE_PLANK_GAP_MS,
-} from "../src/plankRecognition.ts";
+} from "./legacy/plankRecognitionV2.ts";
 import { PlankHoldRecognizer as PlankV1 } from "./legacy/plankRecognitionV1.ts";
 import { FrozenPoseDetector, TrackingStats } from "../src/poseTracking.ts";
 import {
   parseCameraExerciseSubmission,
   compareCameraEstimate,
-  CAMERA_VALIDATION_VERSION,
+  CAMERA_V2_VALIDATION_VERSION,
   CAMERA_LEGACY_VALIDATION_VERSION,
   CAMERA_MAX_DEVIATION_PERCENT,
   CAMERA_MIN_CONFIDENCE,
@@ -190,7 +191,7 @@ test("confidence threshold is unchanged and low-visibility poses are not counted
 
 test("recognizer reports the v2 validation version", () => {
   assert.equal(POSE_RECOGNITION_VERSION, "mylvl-pose-v2");
-  assert.equal(CAMERA_VALIDATION_VERSION, "mylvl-pose-v2");
+  assert.equal(CAMERA_V2_VALIDATION_VERSION, "mylvl-pose-v2");
 });
 
 // ---- Plank timing --------------------------------------------------------------------------
@@ -372,7 +373,7 @@ for (const [name, overrides] of [
   ["negative inference", { p95InferenceMs: -1 }],
   ["reps faster than 0.3 s each", { reportedReps: 200, detectedReps: 200, deviationPercent: 0, recordingDurationSeconds: 40 }],
   ["plank hold longer than recording", { exerciseType: "plank", metricType: "hold_seconds", reportedReps: undefined, detectedReps: undefined, reportedHoldSeconds: 45, detectedHoldSeconds: 45, deviationPercent: 0 }],
-  ["unknown version", { validationVersion: "mylvl-pose-v3" }],
+  ["unknown version", { validationVersion: "mylvl-pose-v9" }],
 ]) {
   test(`server rejects v2 session: ${name}`, () => {
     const session = v2Session(overrides);
@@ -410,7 +411,7 @@ function clientMetadata(kind, analysis, reported) {
     sessionId: "d2719d5a-0d2a-4aca-8bb7-85e88c136e1f", exerciseType: kind, metricType: plank ? "hold_seconds" : "repetitions",
     ...(plank ? { reportedHoldSeconds: reported, detectedHoldSeconds: detected } : { reportedReps: reported, detectedReps: detected }),
     confidence: analysis.confidence, recordingDurationSeconds: plank ? analysis.recordingSeconds : analysis.durationSeconds,
-    modelVersion: "pose_landmarker_lite_float16_v1", validationVersion: CAMERA_VALIDATION_VERSION,
+    modelVersion: "pose_landmarker_lite_float16_v1", validationVersion: CAMERA_V2_VALIDATION_VERSION,
     usableFrames: analysis.usableFrames, usableRatio: analysis.usableRatio, deviationPercent: comparison.deviationPercent,
     totalFrames: analysis.tracking.totalFrames, missingPoseFrames: analysis.tracking.missingPoseFrames,
     frozenFrames: analysis.tracking.frozenFrames, medianFrameIntervalMs: analysis.tracking.medianFrameIntervalMs,

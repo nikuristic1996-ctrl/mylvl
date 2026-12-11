@@ -3,9 +3,9 @@
 // Synthetic geometry only — the numbers describe rule behaviour, not real-world accuracy.
 import * as G from "../fixtures/syntheticPose.mjs";
 import { SCENARIOS } from "../fixtures/cameraScenarios.mjs";
-import { ExerciseRepRecognizer as V2 } from "../../src/poseRecognition.ts";
+import { ExerciseRepRecognizer as V2 } from "../legacy/poseRecognitionV2.ts";
 import { ExerciseRepRecognizer as V1 } from "../legacy/poseRecognitionV1.ts";
-import { PlankHoldRecognizer as PlankV2 } from "../../src/plankRecognition.ts";
+import { PlankHoldRecognizer as PlankV2 } from "../legacy/plankRecognitionV2.ts";
 import { PlankHoldRecognizer as PlankV1 } from "../legacy/plankRecognitionV1.ts";
 
 console.log("| Scenario | Exercise | View | v1 reps | v2 reps |\n|---|---|---|---:|---:|");
