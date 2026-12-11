@@ -60,7 +60,7 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
      anwenden, jeweils mit Begründung und Rückgängig-Funktion.
   3. Nach der ersten Anpassung prüfen: Ereignis im Verlauf, Plan nachvollziehbar, Rückgängig funktioniert.
 - Rückfallebene: Secret `PEKI_AUTO_APPLY_ENABLED` auf einen anderen Wert als `true` setzen oder entfernen
-  (wirkt ohne Deployment; `evaluate` antwortet dann `disabled`), alternativ persönliche Automatik ausschalten.
+  (ohne Code-Deployment; `evaluate` antwortet dann `disabled`), alternativ persönliche Automatik ausschalten.
 
 ## Phase 6.18 – Datenbanksicherheit der adaptiven Automatik (PR #57, produktiv ausgerollt und abgenommen 2026-12-11)
 
