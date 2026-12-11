@@ -58,6 +58,10 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
   `peki-adaptation-safety-concurrency.mjs` (parallele Speicherungen/Neuerstellungen), `peki-activity-basis-limit.mjs`
   (auto_explain: Aggregationseingang ≤ 1001 Zeilen bei 5000 Zeilen).
 - Rollout-Reihenfolge: Migration → Edge Function; `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
+- Fachliche Entscheidung (Produktverantwortung, Freigabe des Rollouts): Eine strukturell gültige Plan-Neuerstellung
+  mit unverändert archiviertem Vorgänger beginnt eine neue Planidentität und übernimmt die Undo-Sperren des alten
+  Plans bewusst nicht. Innerhalb desselben Plans bleiben die Undo-Sperren verbindlich; Identitätsänderungen ausserhalb
+  einer solchen Neuerstellung lehnt die Datenbank ab.
 
 ## Phase 6.17 – Funktionale Finalisierung von PEKI
 
