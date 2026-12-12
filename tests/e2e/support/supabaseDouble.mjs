@@ -52,10 +52,11 @@ export function createSupabaseDouble() {
     garminStatus: "ok", // "ok" | "error" | "invalid"
     pekiServerEnabled: false, // fail-closed default; tests switch it on explicitly
     pekiStatusError: false,
-    pekiEvaluateState: null, // state document returned by an "evaluate" call
+    pekiEvaluateState: null, // state document returned by an "evaluate" call; an array answers call by call
+    pekiEvaluateError: false, // evaluate answers 500 (server or network failure)
     pekiRevertResult: "reverted", // "reverted" | "stale"
     otpEmails: [],
-    /** Artificial response delays in ms, keyed by path or "path:action", to reproduce races. */
+    /** Artificial response delays in ms, keyed by path or "path:action", to reproduce races. An array delays call by call. */
     delays: {},
   };
 
@@ -151,13 +152,15 @@ export function createSupabaseDouble() {
       expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }];
   }
 
-  function pekiAdaptive(user, body) {
+  function pekiAdaptive(user, body, evaluateState = config.pekiEvaluateState) {
     if (body?.action === "status") return config.pekiStatusError ? [503, { error: "unavailable" }] : [200, { enabled: config.pekiServerEnabled }];
     if (body?.action === "evaluate") {
       if (!config.pekiServerEnabled) return [200, { status: "disabled" }];
-      if (!config.pekiEvaluateState) return [200, { status: "no_change" }];
-      setCoachState(user, config.pekiEvaluateState);
-      return [200, { status: "applied", state: config.pekiEvaluateState }];
+      if (config.pekiEvaluateError) return [500, { error: "evaluate_failed" }];
+      const state = evaluateState;
+      if (!state) return [200, { status: "no_change" }];
+      setCoachState(user, state);
+      return [200, { status: "applied", state }];
     }
     if (body?.action === "revert") {
       const event = db.peki_adaptation_events.find((item) => item.user_id === user.id && item.id === body.eventId);
@@ -212,7 +215,11 @@ export function createSupabaseDouble() {
     };
     const user = userFromRequest(req);
     const path = url.pathname;
-    const delay = config.delays[`${path}:${body?.action ?? ""}`] ?? config.delays[path];
+    // A list of evaluate answers is assigned in request order (before any delay), like a server that reads the plan on arrival.
+    const evaluateState = path === "/functions/v1/peki-adaptive" && body?.action === "evaluate" && Array.isArray(config.pekiEvaluateState)
+      ? config.pekiEvaluateState.shift() ?? null : config.pekiEvaluateState;
+    const configured = config.delays[`${path}:${body?.action ?? ""}`] ?? config.delays[path];
+    const delay = Array.isArray(configured) ? configured.shift() : configured;
     if (delay) await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
 
     if (path === "/auth/v1/otp") { config.otpEmails.push(body?.email); return send(200, {}), true; }
@@ -228,7 +235,7 @@ export function createSupabaseDouble() {
       const name = path.slice("/functions/v1/".length);
       const [status, payload] = name === "award-activity" ? award(user, body)
         : name === "garmin-personal" ? garmin(body)
-          : name === "peki-adaptive" ? pekiAdaptive(user, body) : [404, { error: "unknown function" }];
+          : name === "peki-adaptive" ? pekiAdaptive(user, body, evaluateState) : [404, { error: "unknown function" }];
       return send(status, payload), true;
     }
     if (path.startsWith("/rest/v1/rpc/")) {

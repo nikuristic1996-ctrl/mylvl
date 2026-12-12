@@ -36,7 +36,7 @@ Ohne Kompression (z. B. `vite preview`) liegt FCP langsam bei ≈ 7.4 s – Mess
 | `npm ci` (Cache warm) | 5.5 s |
 | `npm run build` (`tsc -b` + `vite build`) | 10.0 s |
 | `npm test` (793 Tests, 21 übersprungen) | 19–21 s |
-| `npm run test:e2e` (Build + 24 Browsertests) | ≈ 60 s |
+| `npm run test:e2e` (Build + 28 Browsertests) | ≈ 75 s |
 
 ## Hinweise zur Reproduzierbarkeit
 

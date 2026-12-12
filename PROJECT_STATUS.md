@@ -1,6 +1,6 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 12. Dezember 2026 (Phase 7.2a; Produktion nur lesend geprüft)  
+**Projektstatus aktualisiert:** 12. Dezember 2026 (Phase 7.2a inkl. abschliessender Fehlerkorrekturen; Produktion nur lesend geprüft)  
 **Produktiver main-Stand:** f93f550921fb289b9c30d244b2c1078edd612e1a (Phase 6.22b, PR #60)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
@@ -20,7 +20,7 @@
 
 - Reproduzierbare Builds (P1-1): `package-lock.json` versioniert, `npm ci` in CI und Vercel, Node 22 überall
   (`.nvmrc`, `engines`; Vercel-Projekt stand auf 26.x). Details und Abhängigkeits-Diff: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
-- Verhaltenstests (P1-5): 24 Playwright-Tests (22 grün, 2 `todo` für gefundene Defekte) gegen den echten Produktionsbuild mit In-Memory-Supabase-Double
+- Verhaltenstests (P1-5): 28 Playwright-Tests (alle grün, keine `todo`) gegen den echten Produktionsbuild mit In-Memory-Supabase-Double
   (`npm run test:e2e`, CI `browser-behaviour.yml`); Regex-Tests unverändert. Teststrategie, Abdeckung, Lücken:
   [docs/TESTING.md](docs/TESTING.md).
 - Architekturgrenzen (Vorbereitung P1-6): vollständiges Inventar (9 Kanten Functions→src, 5 src→`_shared`,
@@ -28,16 +28,18 @@
   [docs/ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md). Keine Module verschoben.
 - Performance-Baseline: [docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md) (initiales JS 352.6 KB gzip,
   FCP 184 ms schnell / 2.64 s langsames Telefon, 4 initiale Requests).
-- Neu gefundene Defekte (nicht behoben, als `todo`-Tests sichtbar):
-  1. Mobile Navigation: Labels „Home“/„Profile“ fehlen in den i18n-Katalogen → zwei Links ohne Text/zugänglichen Namen.
-  2. PEKI-Adaptiv-Anzeige verwirft ein `evaluate`-Ergebnis, wenn die Aktivitätsliste während der Prüfung neu
-     geladen wird; Anzeige bleibt „Automatische Überprüfung läuft…“, Änderung erst nach Reload sichtbar. Da beide
-     Automatikschalter produktiv an sind, ist das nutzerrelevant (nur Anzeige; Serverdaten korrekt).
+- Abschliessende Fehlerkorrekturen (beide in 7.2a gefundenen Defekte behoben, frühere `todo`-Tests aktiv):
+  1. Mobile Navigation: Schlüssel „Home“/„Profile“ in DE („Start“/„Profil“) und EN ergänzt; Navigationslabels als
+     `TranslationKey` typisiert (fehlende Übersetzung bricht `tsc`). Kein visuelles Redesign.
+  2. PEKI-Adaptiv-Anzeige: Prüfung hängt nicht mehr an Objektidentitäten (aktuelle Props in Refs, neue Prüfung nur bei
+     inhaltlicher Änderung); Ergebnis einer laufenden Prüfung wird auch nach einem Neuladen der Aktivitäten angezeigt
+     und übernommen; Übernahme nur für denselben Nutzer, dieselbe Planidentität und keine neuere Serverantwort;
+     Lade-/Busy-Zustand endet immer (auch bei Fehlern); gleicher Inhalt löst kein zweites `evaluate` aus.
+     Serverlogik, Trainingsalgorithmen, Undo, Idempotenz und Planidentität unverändert. 5 Regressionstests.
 
 ## Priorisierte Aufräum-Roadmap
 
-1. **7.2b (klein, risikoarm):** i18n-Labels der mobilen Navigation; PEKI-Adaptiv-Anzeige-Race (Ergebnis nicht im
-   Cleanup verwerfen); Regex-Tests mit gleichwertigem Verhaltensschutz ablösen; `vite-plugin-pwa`/`workbox-build`
+1. **7.2b (klein, risikoarm):** Regex-Tests mit gleichwertigem Verhaltensschutz ablösen; `vite-plugin-pwa`/`workbox-build`
    gezielt aktualisieren (3 moderate Build-Zeit-Befunde).
 2. **7.3 – Bundle (P1-2):** routenbasiertes Code-Splitting (PEKI, Import/OCR, Kamera, Progress), i18n-Kataloge je
    Sprache nachladen; Ziel initial < 200 KB gzip.
@@ -45,6 +47,13 @@
    Browser-Persistenz trennen, Allowlist schrumpfen lassen.
 4. **7.5 – App.tsx zerlegen (P1-3):** Seiten und Daten-Hooks auslagern, abgesichert durch die e2e-Tests.
 5. **7.6 – Design-Tokens (P1-4):** Farben/Schriftgrössen als CSS-Variablen; kein Redesign.
+
+## Zukünftige Produktentscheidung (noch nicht umgesetzt)
+
+- Geplante Umbenennung **MYLVL → „CP – Coach Peki“**.
+- Redesign und neue Markenidentität erfolgen in einer separaten Phase.
+- Bis dahin **keine Umbenennung** in funktionalem Code, URLs, Datenbankobjekten oder App-Konfiguration
+  (Manifest, Vercel-/Supabase-Projekte, Storage-Schlüssel bleiben „mylvl“).
 
 ## Bekannte Grenzen und offene Abnahmen
 

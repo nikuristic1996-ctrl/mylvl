@@ -83,18 +83,23 @@ test("mobile navigation reaches every main page without horizontal overflow", { 
   }
 });
 
-// Known defect found in Phase 7.2a (not fixed here: no UI changes in this phase): the i18n
-// catalogs have no "Home"/"Profile" entries, so two bottom-nav links render without a label or
-// accessible name. Kept as `todo` so it is reported on every run until fixed in Phase 7.2b.
-test("every mobile navigation link has a visible, translated label", { skip: skipReason, todo: "i18n keys Home/Profile missing (Phase 7.2b)" }, async () => {
+// Regression (found in Phase 7.2a): "Home"/"Profile" were missing from the i18n catalogs, so two
+// bottom-nav links rendered without a label or accessible name.
+test("every mobile navigation link has a visible, translated label and accessible name", { skip: skipReason }, async () => {
   const context = await app.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
   const page = await context.newPage();
   await page.goto("/");
   const nav = page.locator("nav.mobile-nav");
-  for (const [path, label] of NAV) assert.equal((await nav.locator(`a[href="${path}"]`).innerText()).trim(), label, `${path} label (en)`);
+  const check = async (labels, locale) => {
+    for (const [path, label] of labels) {
+      assert.equal((await nav.locator(`a[href="${path}"]`).innerText()).trim(), label, `${path} visible label (${locale})`);
+      assert.equal(await nav.getByRole("link", { name: label, exact: true }).getAttribute("href"), path, `${path} accessible name (${locale})`);
+    }
+  };
+  await check(NAV, "en");
   await page.evaluate(() => localStorage.setItem("mylvl.locale", "de-CH"));
   await page.reload();
-  for (const [path] of NAV) assert.equal((await nav.locator(`a[href="${path}"]`).innerText()).trim(), NAV_DE[path], `${path} label (de-CH)`);
+  await check(NAV.map(([path]) => [path, NAV_DE[path]]), "de-CH");
 });
 
 test("desktop layout hides the mobile navigation and routes deep links", { skip: skipReason }, async () => {

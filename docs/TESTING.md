@@ -29,19 +29,34 @@ Testbild (`--use-fake-device-for-media-stream`). Laufzeit lokal ca. 1 Minute ink
 
 | Datei | Geschützte Funktion |
 |---|---|
-| `auth-navigation.e2e.mjs` | Magic-Link-Anfrage, Callback mit Token im Hash, Profil-/Fortschrittsladen nur für den eigenen Nutzer, Session-Wiederherstellung, Abmelden; mobile Navigation (390×844) ohne horizontalen Überlauf; Desktop-Deep-Links; DE/EN-Umschaltung inkl. `lang` und Persistenz |
+| `auth-navigation.e2e.mjs` | Magic-Link-Anfrage, Callback mit Token im Hash, Profil-/Fortschrittsladen nur für den eigenen Nutzer, Session-Wiederherstellung, Abmelden; mobile Navigation (390×844) ohne horizontalen Überlauf, mit übersetztem Text und zugänglichem Namen je Link (EN/DE); Desktop-Deep-Links; DE/EN-Umschaltung inkl. `lang` und Persistenz |
 | `activity-exp.e2e.mjs` | Manuelle Aktivität ohne EXP; Nose-Counter-Satz mit serverseitig berechneter EXP, Doppelklick → ein Request, Retry → Duplikat ohne zweite Vergabe; Tageslimit; Screenshot-Import mit Pflicht-Prüfbestätigung; Kamera-Diagnosemodus ohne Award-Request |
-| `peki.e2e.mjs` | Plan-Builder → Vorschau → Speichern mit Versionsprüfung; Verknüpfung über `peki_complete_linked_workout` ohne EXP; „Verpasst“ und Rückgängig; Adaptiv-Coach fail-closed (Serverschalter aus / Status nicht verfügbar); beide Schalter an (nur im Double) → Anpassung angezeigt; Rückgängig einer Anpassung inkl. `stale` |
+| `peki.e2e.mjs` | Plan-Builder → Vorschau → Speichern mit Versionsprüfung; Verknüpfung über `peki_complete_linked_workout` ohne EXP; „Verpasst“ und Rückgängig; Adaptiv-Coach fail-closed (Serverschalter aus / Status nicht verfügbar); beide Schalter an (nur im Double) → Anpassung angezeigt; Rückgängig einer Anpassung inkl. `stale`; Nebenläufigkeit: Neuladen der Aktivitäten, späte/ältere Antworten, `evaluate`-Fehler, Abmelden während der Prüfung |
 | `garmin-pwa.e2e.mjs` | Garmin-Status gültig/frisch, Fehler, unvollständig, nach 60 s veraltet → Sync gesperrt; beim Öffnen nur `status`-Requests; echter Service-Worker-Update-Hinweis und Anwendung |
 
-### Bekannte Defekte (als `todo`-Tests sichtbar, nicht behoben – Phase 7.2a ändert keine Fach-/UI-Logik)
+### Behobene Defekte mit Regressionstests (Phase 7.2a, Fehlerkorrektur)
 
-1. **Mobile Navigation:** Die i18n-Kataloge enthalten keine Schlüssel „Home“ und „Profile“; zwei Links der unteren
-   Navigation haben keinen sichtbaren Text und keinen zugänglichen Namen (beide Sprachen).
-2. **PEKI-Adaptiv-Anzeige:** Wird die Aktivitätsliste während eines laufenden `evaluate`-Aufrufs durch eine gleiche
-   (z. B. leere) Liste ersetzt, verwirft `PekiAdaptivePreview` das Serverergebnis im Effekt-Cleanup. Die Anzeige
-   bleibt bei „Automatische Überprüfung läuft…“; die serverseitig gespeicherte Anpassung erscheint erst nach Reload.
-   Reproduziert deterministisch mit Antwortverzögerungen im Double.
+Die beiden in Phase 7.2a gefundenen Defekte sind behoben; die früheren `todo`-Tests laufen als normale Tests.
+
+1. **Mobile Navigation** (`auth-navigation.e2e.mjs`, „every mobile navigation link has a visible, translated label
+   and accessible name“): Die Schlüssel „Home“/„Profile“ fehlten in den Katalogen; ein Typ-Cast in `App.tsx` verdeckte
+   das. Die Navigationslabels sind jetzt als `TranslationKey` typisiert, ein fehlender Schlüssel bricht `tsc`. Der Test
+   prüft Text und zugänglichen Namen aller sechs Links auf Englisch und Deutsch („Start“, „Profil“).
+2. **PEKI-Adaptiv-Anzeige** (`peki.e2e.mjs`): Das `evaluate`-Ergebnis ging verloren, wenn die Aktivitätsliste während
+   der Prüfung durch eine gleiche Liste ersetzt wurde. Regressionstests (Antwortverzögerungen im Double):
+   - gleiche Liste wird während der Prüfung neu geladen → Meldung und angepasster Plan sichtbar, kein Ladezustand,
+     genau ein `evaluate`, nächstes lokales Speichern baut auf dem Serverdokument auf;
+   - neue Aktivität während der Prüfung → Ergebnis der ersten Prüfung wird übernommen, genau eine weitere Prüfung
+     (`app_open`, `activity_saved`), keine Wiederholungen;
+   - späte, ältere Antwort nach einer neueren → neuerer Plan bleibt stehen;
+   - `evaluate`-Fehler während eines Neuladens → fail-closed-Meldung, kein Ladezustand, keine Wiederholungsschleife,
+     Serverdaten unverändert;
+   - Abmelden in einem anderen Tab während der Prüfung → späte Antwort ändert nichts auf der Seite, kein Speichern.
+
+   Drei dieser Tests schlagen gegen den alten Code fehl; die zwei übrigen sichern die neue Übernahmelogik gegen
+   Fehlbenutzung ab (der alte Code verwarf diese Antworten pauschal). Das Double kann dafür `evaluate`-Fehler
+   (`pekiEvaluateError`) und je Aufruf unterschiedliche Antworten und Verzögerungen (Arrays) liefern. Jeder PEKI-Test
+   schliesst seine Browser-Kontexte, damit keine Seite eines früheren Tests weitere Anfragen sendet.
 
 ## Verhältnis zu den Regex-Tests
 
