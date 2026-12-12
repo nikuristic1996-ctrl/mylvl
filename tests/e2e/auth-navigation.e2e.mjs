@@ -53,14 +53,12 @@ test("an existing session restores the profile without a new sign-in", { skip: s
   await page.goto("/settings");
   await page.getByText("Cloud sync active").waitFor();
   assert.equal(app.double.config.otpEmails.length, before, "no sign-in link is requested");
-  // Every user-owned read is scoped to the signed-in user (RLS is enforced server-side as well).
-  const profileRead = () => app.double.requests.findIndex((item) => item.path === "/rest/v1/profiles" && item.search.includes(user.id));
-  await waitFor(() => profileRead() >= 0, { message: "profile read of this user" });
-  const startIndex = profileRead();
-  for (const table of ["activities", "experience_transactions", "user_progress", "garmin_activity_imports"]) {
-    await waitFor(() => callsTo(app.double, `/rest/v1/${table}`).some((item) => item.search.includes(user.id)), { message: `${table} read` });
-    const reads = app.double.requests.slice(startIndex).filter((item) => item.path === `/rest/v1/${table}`);
-    assert.ok(reads.length > 0 && reads.every((item) => new RegExp(`user_id=eq.${user.id}`).test(item.search)), `${table} reads are scoped to the user`);
+  // Every user-owned read sent with this user's token is filtered to this user (RLS enforces it server-side too).
+  for (const table of ["profiles", "activities", "experience_transactions", "user_progress", "garmin_activity_imports"]) {
+    const column = table === "profiles" ? "id" : "user_id";
+    await waitFor(() => callsTo(app.double, `/rest/v1/${table}`).some((item) => item.userId === user.id), { message: `${table} read` });
+    const reads = callsTo(app.double, `/rest/v1/${table}`).filter((item) => item.userId === user.id);
+    assert.ok(reads.every((item) => item.search.includes(`${column}=eq.${user.id}`)), `${table} reads are scoped to the user`);
   }
 });
 

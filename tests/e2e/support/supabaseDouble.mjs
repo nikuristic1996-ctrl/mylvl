@@ -205,7 +205,7 @@ export function createSupabaseDouble() {
   async function handle(req, res, url, rawBody) {
     if (!/^\/(auth|rest|functions)\/v1\//.test(url.pathname)) return false;
     const body = rawBody ? (() => { try { return JSON.parse(rawBody); } catch { return rawBody; } })() : undefined;
-    requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now() });
+    requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now(), userId: userFromRequest(req)?.id ?? null });
     const send = (status, payload) => {
       res.writeHead(status, { "content-type": "application/json" });
       res.end(payload === undefined || payload === null ? (status === 204 ? "" : "null") : JSON.stringify(payload));
