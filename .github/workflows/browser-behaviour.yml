@@ -1,0 +1,35 @@
+name: Browser behaviour tests (simulated backend)
+
+# Phase 7.2a: real production build in Chromium against an in-memory Supabase test double
+# (tests/e2e/support/supabaseDouble.mjs). No secrets, no network beyond package installs,
+# no real accounts or production data. Real-backend integration tests stay in
+# phase6-camera.yml ("integration") and garmin-ui-smoke.yml.
+on:
+  workflow_call:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Playwright behaviour tests + performance baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Simulated browser behaviour tests (tests/e2e)
+        run: npm run test:e2e
+      - name: Real-form import review test (tests/importReviewUi.test.mjs)
+        run: node --experimental-strip-types --test tests/importReviewUi.test.mjs
+      - name: Performance baseline (informational, see docs/PERFORMANCE_BASELINE.md)
+        run: node tests/tools/perf-baseline.mjs --skip-tests

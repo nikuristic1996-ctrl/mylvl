@@ -1,0 +1,260 @@
+// In-memory test double for the Supabase HTTP surface the MYLVL browser app uses.
+//
+// SIMULATED BACKEND: this double is for browser behaviour tests only. It reproduces the
+// request/response contract (Auth, PostgREST, RPC, Edge Functions) so the real, built app
+// can run end-to-end without a network, real accounts or production data. Award amounts are
+// not re-implemented here: the double calls the real shared server code (`prepareAward`,
+// `normalizeActivityType` from supabase/functions/_shared). The real Deno handler, SQL
+// reservation functions and RLS are covered by tests/phase2.integration.test.mjs against a
+// local Supabase stack in CI ("integration" job of phase6-camera.yml).
+import { randomUUID } from "node:crypto";
+import { prepareAward } from "../../../supabase/functions/_shared/awardService.ts";
+import { normalizeActivityType } from "../../../supabase/functions/_shared/gameEngine.ts";
+
+const b64url = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
+
+/** A JWT-shaped, unsigned test token. Never valid against a real Supabase project. */
+export function fakeAccessToken(user, expiresInSeconds = 3600) {
+  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  return [b64url({ alg: "HS256", typ: "JWT" }), b64url({ sub: user.id, email: user.email, aud: "authenticated", role: "authenticated", exp }), "e2e-test-signature"].join(".");
+}
+
+export function fakeSession(user) {
+  const expiresIn = 3600;
+  return {
+    access_token: fakeAccessToken(user, expiresIn),
+    refresh_token: "e2e-refresh-" + user.id,
+    token_type: "bearer",
+    expires_in: expiresIn,
+    expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+    user: authUser(user),
+  };
+}
+
+function authUser(user) {
+  return { id: user.id, aud: "authenticated", role: "authenticated", email: user.email, app_metadata: { provider: "email" }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+}
+
+const USER_TABLES = {
+  profiles: "id", activities: "user_id", experience_transactions: "user_id", user_progress: "user_id",
+  season_history: "user_id", user_cosmetic_rewards: "user_id", season_progress: "user_id",
+  garmin_activity_imports: "user_id", peki_coach_state: "user_id", peki_adaptation_events: "user_id", peki_race_forecast_snapshots: "user_id",
+};
+const PUBLIC_TABLES = new Set(["seasons", "season_reward_catalog"]);
+
+export function createSupabaseDouble() {
+  const db = Object.fromEntries([...Object.keys(USER_TABLES), ...PUBLIC_TABLES].map((name) => [name, []]));
+  const users = new Map();
+  const awardAttempts = new Map(); // `${userId}:${requestKey}` → response body
+  /** Every request the app sent, for assertions (method, path, body). */
+  const requests = [];
+  const config = {
+    garminStatus: "ok", // "ok" | "error" | "invalid"
+    pekiServerEnabled: false, // fail-closed default; tests switch it on explicitly
+    pekiStatusError: false,
+    pekiEvaluateState: null, // state document returned by an "evaluate" call
+    pekiRevertResult: "reverted", // "reverted" | "stale"
+    otpEmails: [],
+    /** Artificial response delays in ms, keyed by path or "path:action", to reproduce races. */
+    delays: {},
+  };
+
+  function addUser({ id = randomUUID(), email, username = "E2E Athlete" }) {
+    const user = { id, email };
+    users.set(id, user);
+    db.profiles.push({ id, username, avatar_configuration: { hair: "#b7f56a", skin: "#d89b73", outfit: "#a893ff", heightCm: 178 } });
+    db.user_progress.push({ user_id: id, total_exp: 0 });
+    return user;
+  }
+
+  function userFromRequest(req) {
+    const header = req.headers.authorization ?? "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+    const parts = token.split(".");
+    if (parts.length !== 3 || parts[2] !== "e2e-test-signature") return null;
+    try {
+      const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());
+      if (claims.exp * 1000 < Date.now()) return null;
+      return users.get(claims.sub) ?? null;
+    } catch { return null; }
+  }
+
+  function filterRows(table, params, user) {
+    let rows = db[table];
+    const owner = USER_TABLES[table];
+    if (owner) rows = rows.filter((row) => user && row[owner] === user.id); // RLS: own rows only
+    for (const [key, raw] of params) {
+      if (["select", "order", "limit", "offset", "columns"].includes(key)) continue;
+      const [op, ...rest] = raw.split(".");
+      const value = rest.join(".");
+      if (op === "eq") rows = rows.filter((row) => String(row[key]) === value);
+      else if (op === "in") { const set = new Set(value.replace(/^\(|\)$/g, "").split(",").map((item) => item.replace(/^"|"$/g, ""))); rows = rows.filter((row) => set.has(String(row[key]))); }
+      else if (op === "lte") rows = rows.filter((row) => String(row[key]) <= value);
+      else if (op === "gt") rows = rows.filter((row) => String(row[key]) > value);
+      else if (op === "is" && value === "null") rows = rows.filter((row) => row[key] == null);
+      else throw new Error(`Unsupported filter ${key}=${raw}`);
+    }
+    const order = params.get("order");
+    if (order) {
+      const [column, direction] = order.split(".");
+      rows = [...rows].sort((a, b) => String(a[column]).localeCompare(String(b[column])) * (direction === "desc" ? -1 : 1));
+    }
+    const limit = params.get("limit");
+    return limit ? rows.slice(0, Number(limit)) : rows;
+  }
+
+  function award(user, body) {
+    const requestKey = typeof body?.requestKey === "string" ? body.requestKey : "";
+    const incoming = body?.activity;
+    if (!requestKey || !incoming) return [400, { error: "An idempotency key and activity are required." }];
+    const existing = awardAttempts.get(user.id + ":" + requestKey);
+    if (existing) return [200, { ...existing, duplicate: true }];
+    const activityType = normalizeActivityType(incoming.type);
+    if (!activityType) return [400, { error: "Unknown or unsupported activity type." }];
+    const source = incoming.source;
+    if (!["manual", "screenshot", "camera", "nose_counter"].includes(source)) return [400, { error: "Provider activities must enter through their authenticated server integration." }];
+    const validation_status = source === "screenshot" && incoming.screenshotConfirmed === true ? "user_confirmed"
+      : source === "nose_counter" && incoming.noseCounterConfirmed === true ? "user_confirmed"
+        : source === "camera" ? "pose_validated" : "unverified";
+    const localDate = String(incoming.date ?? "").slice(0, 10);
+    const sameDay = db.experience_transactions.filter((tx) => tx.user_id === user.id && tx.metadata.activity_type === activityType && tx.metadata.local_date === localDate);
+    const dailyMetricBefore = sameDay.reduce((sum, tx) => sum + Number(tx.metadata.measured_amount ?? 0), 0);
+    const activityId = randomUUID();
+    const row = {
+      id: activityId, user_id: user.id, activity_type: activityType, activity_date: incoming.date,
+      duration: incoming.duration, duration_minutes: incoming.duration, distance: incoming.distance ?? null,
+      distance_km: incoming.distance ?? null, distance_meters: incoming.distanceMeters ?? null, steps: incoming.steps ?? null,
+      calories: incoming.calories ?? null, active_calories: incoming.activeCalories ?? null,
+      repetitions: incoming.reps ?? null, hold_seconds: incoming.holdSeconds ?? null, notes: incoming.notes ?? null,
+      source, source_key: incoming.sourceKey ?? null, validation_status,
+      metadata: { demo: incoming.demo === true, nose_counter_confirmed: source === "nose_counter", exercise_validation: incoming.exerciseSession },
+    };
+    const result = prepareAward({ duplicate: false, activity_id: activityId, status: "pending", xp: 0, daily_metric_before: dailyMetricBefore, activity: row }, requestKey);
+    row.validation_status = result.validationStatus;
+    db.activities.push(row);
+    if (result.xp > 0) {
+      db.experience_transactions.push({ id: randomUUID(), user_id: user.id, activity_id: activityId, exp_amount: result.xp, transaction_type: "activity_award", created_at: new Date().toISOString(), metadata: { ...result.metadata, activity_type: activityType, local_date: localDate } });
+      const progress = db.user_progress.find((item) => item.user_id === user.id);
+      progress.total_exp += result.xp;
+    }
+    const status = result.status === "eligible" ? "awarded" : result.status === "requires-review" ? "requires_review" : "ineligible";
+    const response = { activity_id: activityId, duplicate: false, xp: result.xp, status };
+    awardAttempts.set(user.id + ":" + requestKey, response);
+    return [200, response];
+  }
+
+  function garmin(body) {
+    if (body?.action !== "status") return [400, { error: "Only status is available in the browser test double." }];
+    if (config.garminStatus === "error") return [500, { error: "garmin_status_unavailable" }];
+    if (config.garminStatus === "invalid") return [200, { configured: true, expAwardsEnabled: true }];
+    return [200, { configured: false, lastSuccessfulSyncAt: null, importedActivityCount: 0, keyExpiresAt: null,
+      expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }];
+  }
+
+  function pekiAdaptive(user, body) {
+    if (body?.action === "status") return config.pekiStatusError ? [503, { error: "unavailable" }] : [200, { enabled: config.pekiServerEnabled }];
+    if (body?.action === "evaluate") {
+      if (!config.pekiServerEnabled) return [200, { status: "disabled" }];
+      if (!config.pekiEvaluateState) return [200, { status: "no_change" }];
+      setCoachState(user, config.pekiEvaluateState);
+      return [200, { status: "applied", state: config.pekiEvaluateState }];
+    }
+    if (body?.action === "revert") {
+      const event = db.peki_adaptation_events.find((item) => item.user_id === user.id && item.id === body.eventId);
+      if (!event || event.reverted_at || config.pekiRevertResult === "stale") return [200, { status: "stale" }];
+      event.reverted_at = new Date().toISOString();
+      return [200, { status: "reverted", state: coachState(user) }];
+    }
+    if (body?.action === "simulate") return [200, { status: "disabled" }];
+    return [400, { error: "unsupported action" }];
+  }
+
+  const coachState = (user) => db.peki_coach_state.find((row) => row.user_id === user.id)?.state ?? null;
+  function setCoachState(user, state) {
+    const row = db.peki_coach_state.find((item) => item.user_id === user.id);
+    if (row) row.state = state; else db.peki_coach_state.push({ user_id: user.id, state });
+  }
+
+  function rpc(name, user, body) {
+    if (name === "archive_my_ended_seasons") return [200, null];
+    if (name === "get_my_progression_stats") return [200, {}];
+    if (name === "peki_save_coach_state") {
+      // Optimistic concurrency: the expected document must equal the stored one.
+      if (JSON.stringify(body.p_expected_state ?? null) !== JSON.stringify(coachState(user))) {
+        return [409, { code: "40001", message: "PEKI plan changed elsewhere.", details: "", hint: "" }];
+      }
+      setCoachState(user, body.p_state);
+      return [200, { state: body.p_state }];
+    }
+    if (name === "peki_complete_linked_workout") {
+      const state = structuredClone(coachState(user));
+      const activity = db.activities.find((row) => row.user_id === user.id && row.id === body.p_activity_id);
+      const workouts = state?.plan.weeks.flatMap((week) => week.workouts) ?? [];
+      const workout = workouts.find((item) => item.id === body.p_workout_id);
+      if (!activity || !workout || workout.status !== "planned" || workouts.some((item) => item.linkedActivityId === activity.id)) {
+        return [400, { code: "P0001", message: "Could not securely link the run.", details: "", hint: "" }];
+      }
+      Object.assign(workout, { status: "completed", linkedActivityId: activity.id, feedback: { ...body.p_feedback, savedAt: new Date().toISOString() } });
+      setCoachState(user, state);
+      return [200, state];
+    }
+    return [404, { code: "PGRST202", message: `Unknown function ${name}` }];
+  }
+
+  /** Handles a request under /auth, /rest or /functions. Returns false if the path is not ours. */
+  async function handle(req, res, url, rawBody) {
+    if (!/^\/(auth|rest|functions)\/v1\//.test(url.pathname)) return false;
+    const body = rawBody ? (() => { try { return JSON.parse(rawBody); } catch { return rawBody; } })() : undefined;
+    requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now() });
+    const send = (status, payload) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(payload === undefined || payload === null ? (status === 204 ? "" : "null") : JSON.stringify(payload));
+    };
+    const user = userFromRequest(req);
+    const path = url.pathname;
+    const delay = config.delays[`${path}:${body?.action ?? ""}`] ?? config.delays[path];
+    if (delay) await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
+
+    if (path === "/auth/v1/otp") { config.otpEmails.push(body?.email); return send(200, {}), true; }
+    if (path === "/auth/v1/user") return user ? send(200, authUser(user)) : send(401, { code: 401, msg: "invalid token" }), true;
+    if (path === "/auth/v1/logout") return send(204), true;
+    if (path === "/auth/v1/token") {
+      const id = String(body?.refresh_token ?? "").replace("e2e-refresh-", "");
+      const known = users.get(id);
+      return known ? send(200, fakeSession(known)) : send(400, { error: "invalid_grant" }), true;
+    }
+    if (path.startsWith("/functions/v1/")) {
+      if (!user) return send(401, { error: "Unauthorized" }), true;
+      const name = path.slice("/functions/v1/".length);
+      const [status, payload] = name === "award-activity" ? award(user, body)
+        : name === "garmin-personal" ? garmin(body)
+          : name === "peki-adaptive" ? pekiAdaptive(user, body) : [404, { error: "unknown function" }];
+      return send(status, payload), true;
+    }
+    if (path.startsWith("/rest/v1/rpc/")) {
+      if (!user) return send(401, { message: "JWT required" }), true;
+      const [status, payload] = rpc(path.slice("/rest/v1/rpc/".length), user, body ?? {});
+      return send(status, payload), true;
+    }
+    if (path.startsWith("/rest/v1/")) {
+      const table = path.slice("/rest/v1/".length);
+      if (!(table in db)) return send(404, { code: "42P01", message: `relation ${table} does not exist` }), true;
+      if (USER_TABLES[table] && !user) return send(401, { message: "JWT required" }), true;
+      if (req.method === "GET") return send(200, filterRows(table, url.searchParams, user)), true;
+      if (req.method === "PATCH" && table === "profiles") {
+        for (const row of filterRows(table, url.searchParams, user)) Object.assign(row, body);
+        return send(204), true;
+      }
+      if (req.method === "POST" && table === "peki_race_forecast_snapshots") {
+        const rows = (Array.isArray(body) ? body : [body]).map((row) => ({ id: randomUUID(), ...row }));
+        if (rows.some((row) => row.user_id !== user.id)) return send(403, { code: "42501", message: "row-level security" }), true;
+        db[table].push(...rows);
+        return send(201, null), true;
+      }
+      return send(405, { message: `${req.method} ${table} is not simulated` }), true;
+    }
+    return send(404, { message: "not simulated" }), true;
+  }
+
+  return { db, users, requests, config, addUser, handle, setCoachState: (user, state) => setCoachState(user, state) };
+}

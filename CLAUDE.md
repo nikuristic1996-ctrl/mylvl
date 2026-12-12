@@ -37,4 +37,8 @@ aber **keine pauschale Freigabe** für beliebige zukünftige Aufgaben.
 - Vercel: `vercel.json` erlaubt Git-Deployments nur für `main`; alle anderen Branches bleiben gesperrt.
 - Tests: `npm test` (Node `--experimental-strip-types`), Build `npm run build`. Tests verwenden nur
   synthetische Daten; keine Produktionsdaten, Screenshots oder OCR-Rohdaten ins Repository.
-- `src/__exp_ocr.ts` und `package-lock.json` nicht committen.
+- `src/__exp_ocr.ts` nicht committen.
+- `package-lock.json` ist seit Phase 7.2a versioniert (ausdrücklich freigegeben) und die einzige Quelle für
+  installierte Versionen: CI und Vercel installieren mit `npm ci`, Node 22 (`.nvmrc`, `engines`).
+  Abhängigkeiten nur mit `npm install <paket>@<version>` gezielt ändern, die Lockfile-Änderung im PR prüfen
+  und keine unbeabsichtigten Upgrades mitcommitten.

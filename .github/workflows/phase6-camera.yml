@@ -32,8 +32,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm install --package-lock-only --ignore-scripts
+          node-version-file: .nvmrc
+          cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -121,12 +121,6 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261213120000_camera_pose_v3_validation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/camera-pose-v3-migration-assertions.sql
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: phase6-generated-lockfile
-          path: package-lock.json
-          if-no-files-found: ignore
 
   integration:
     name: Supabase integration (disposable stack)
@@ -136,8 +130,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - run: npm install --package-lock-only --ignore-scripts
+          node-version-file: .nvmrc
+          cache: npm
       - run: npm ci
       - uses: supabase/setup-cli@v1
         with:
