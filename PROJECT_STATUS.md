@@ -1,11 +1,74 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 7. Dezember 2026 (Branch-Review; Produktionsdaten nicht abgefragt)  
-**Geprüfter main-Basisstand vor Phase 6.10.5:** 8a1375d053228722ed7aec44fbb25391858739e4  
+**Projektstatus aktualisiert:** 12. Dezember 2026 (Phase 7.2a inkl. abschliessender Fehlerkorrekturen; Produktion nur lesend geprüft)  
+**Produktiver main-Stand:** f93f550921fb289b9c30d244b2c1078edd612e1a (Phase 6.22b, PR #60)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
 
-## Produktionscheckpoint
+## Aktueller Produktionsstand (12.12.2026, read-only geprüft)
+
+- Vercel: Produktionsdeployment `dpl_A9PVBAgStTuwfX9cqQ4Y37o4HfJg` (main f93f550) READY.
+- Supabase `mylvl`: ACTIVE_HEALTHY, PostgreSQL 17.11; 21 Migrationen, letzte `20261211232557` (Kamera-v3-Validierung).
+- Edge Functions (alle `verify_jwt=true`, ACTIVE): **award-activity v13**, **garmin-personal v13**, **peki-adaptive v5**.
+- **Kamera mylvl-pose-v3 ist produktiv** (Migration, Edge Function v13, Frontend). **Praxisabnahme der Kamera: WAITING**
+  (reale Diagnoseaufnahmen aller vier Übungen auf dem Gerät stehen aus; synthetische Tests belegen keine Genauigkeit).
+- PEKI-Automatik: Serverschalter `PEKI_AUTO_APPLY_ENABLED` seit Phase 6.19 gesetzt; persönliche Automatik in 1/1
+  Plänen eingeschaltet; 0 Anpassungsereignisse. Beide Schalter in Phase 7.2a unverändert.
+- **Technisches Gesamtaudit Phase 7.1: abgeschlossen** (keine P0; P1-1 bis P1-6, siehe Roadmap).
+
+## Phase 7.2a – Technische Absicherung vor dem Refactoring (Draft-PR, keine Produktionsänderung)
+
+- Reproduzierbare Builds (P1-1): `package-lock.json` versioniert, `npm ci` in CI und Vercel, Node 22 überall
+  (`.nvmrc`, `engines`; Vercel-Projekt stand auf 26.x). Details und Abhängigkeits-Diff: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
+- Verhaltenstests (P1-5): 28 Playwright-Tests (alle grün, keine `todo`) gegen den echten Produktionsbuild mit In-Memory-Supabase-Double
+  (`npm run test:e2e`, CI `browser-behaviour.yml`); Regex-Tests unverändert. Teststrategie, Abdeckung, Lücken:
+  [docs/TESTING.md](docs/TESTING.md).
+- Architekturgrenzen (Vorbereitung P1-6): vollständiges Inventar (9 Kanten Functions→src, 5 src→`_shared`,
+  12 src-Module im `peki-adaptive`-Bundle), CI-Prüfung gegen neue Kanten, Zielstruktur `shared/domain`:
+  [docs/ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md). Keine Module verschoben.
+- Performance-Baseline: [docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md) (initiales JS 352.6 KB gzip,
+  FCP 184 ms schnell / 2.64 s langsames Telefon, 4 initiale Requests).
+- Abschliessende Fehlerkorrekturen (beide in 7.2a gefundenen Defekte behoben, frühere `todo`-Tests aktiv):
+  1. Mobile Navigation: Schlüssel „Home“/„Profile“ in DE („Start“/„Profil“) und EN ergänzt; Navigationslabels als
+     `TranslationKey` typisiert (fehlende Übersetzung bricht `tsc`). Kein visuelles Redesign.
+  2. PEKI-Adaptiv-Anzeige: Prüfung hängt nicht mehr an Objektidentitäten (aktuelle Props in Refs, neue Prüfung nur bei
+     inhaltlicher Änderung); Ergebnis einer laufenden Prüfung wird auch nach einem Neuladen der Aktivitäten angezeigt
+     und übernommen; Übernahme nur für denselben Nutzer, dieselbe Planidentität und keine neuere Serverantwort;
+     Lade-/Busy-Zustand endet immer (auch bei Fehlern); gleicher Inhalt löst kein zweites `evaluate` aus.
+     Serverlogik, Trainingsalgorithmen, Undo, Idempotenz und Planidentität unverändert. 5 Regressionstests.
+
+## Priorisierte Aufräum-Roadmap
+
+1. **7.2b (klein, risikoarm):** Regex-Tests mit gleichwertigem Verhaltensschutz ablösen; `vite-plugin-pwa`/`workbox-build`
+   gezielt aktualisieren (3 moderate Build-Zeit-Befunde).
+2. **7.3 – Bundle (P1-2):** routenbasiertes Code-Splitting (PEKI, Import/OCR, Kamera, Progress), i18n-Kataloge je
+   Sprache nachladen; Ziel initial < 200 KB gzip.
+3. **7.4 – Gemeinsame Domäne (P1-6):** Module schrittweise nach `shared/domain/` verschieben, `domain.ts` von
+   Browser-Persistenz trennen, Allowlist schrumpfen lassen.
+4. **7.5 – App.tsx zerlegen (P1-3):** Seiten und Daten-Hooks auslagern, abgesichert durch die e2e-Tests.
+5. **7.6 – Design-Tokens (P1-4):** Farben/Schriftgrössen als CSS-Variablen; kein Redesign.
+
+## Zukünftige Produktentscheidung (noch nicht umgesetzt)
+
+- Geplante Umbenennung **MYLVL → „CP – Coach Peki“**.
+- Redesign und neue Markenidentität erfolgen in einer separaten Phase.
+- Bis dahin **keine Umbenennung** in funktionalem Code, URLs, Datenbankobjekten oder App-Konfiguration
+  (Manifest, Vercel-/Supabase-Projekte, Storage-Schlüssel bleiben „mylvl“).
+
+## Bekannte Grenzen und offene Abnahmen
+
+- Kamera v3: Praxisabnahme WAITING; v1-Validierung serverseitig bis 25.12.2026, v2 Übergang 14 Tage.
+- Browser-Verhaltenstests laufen gegen ein Test-Double; echte Backend-Integration nur in `phase2.integration`
+  (EXP/Kamera) und `garmin-ui-smoke` (Garmin). Kein Browser-e2e gegen echte PEKI-SQL-Funktionen.
+- Garmin Token-HTTP-500 nicht als gelöst bestätigt (Phase 6.10.4.7 BLOCKED); Garmin-Produktions-Awards nicht ausgeführt.
+- Season 01 nicht aktiviert.
+- Authentifizierte Android-Abnahme von OCR/Kamera/PWA der aktuellen UI offen.
+- Erster Vercel-Build nach Merge von 7.2a läuft auf Node 22 (statt 26): Build-Log prüfen.
+
+## Historie
+
+### Produktionscheckpoint 7.12.2026 (historisch)
+
 
 - GitHub main vor PR #37: 8a1375d053228722ed7aec44fbb25391858739e4, PR #39 (App-weite DE-CH/EN-Lokalisierung) gemergt.
 - GitHub meldet für den Commit das Vercel-Production-Deployment als erfolgreich (6.12.2026, 03:38 UTC).

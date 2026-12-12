@@ -1,0 +1,38 @@
+{
+  "_comment": "Phase 7.2a inventory of every import that crosses the boundary between the browser app (src/) and the Supabase Edge Functions (supabase/functions/). tests/architectureBoundaries.test.mjs fails on any new or removed edge, so changes are deliberate and reviewed. Target structure and rationale: docs/ARCHITECTURE_BOUNDARIES.md. Do not add edges to make a build pass; move shared rules to the planned shared/domain layer instead (Phase 7.2b+).",
+  "functionsToSrc": [
+    "supabase/functions/peki-adaptive/handler.ts -> src/activityRow.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/activityTimeline.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/domain.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/pekiAdaptation.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/pekiAnalysis.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/pekiPace.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/pekiRunEligibility.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/pekiSimulation.ts",
+    "supabase/functions/peki-adaptive/handler.ts -> src/pekiState.ts"
+  ],
+  "srcToFunctions": [
+    "src/ExerciseCamera.tsx -> supabase/functions/_shared/cameraValidation.ts",
+    "src/gameEngine.ts -> supabase/functions/_shared/gameEngine.ts",
+    "src/plankRecognition.ts -> supabase/functions/_shared/cameraValidation.ts",
+    "src/poseRecognition.ts -> supabase/functions/_shared/cameraValidation.ts",
+    "src/poseTrace.ts -> supabase/functions/_shared/cameraValidation.ts"
+  ],
+  "srcModulesInEdgeBundles": [
+    "src/activityRow.ts",
+    "src/activityTimeline.ts",
+    "src/domain.ts",
+    "src/gameEngine.ts",
+    "src/pekiAdaptation.ts",
+    "src/pekiAnalysis.ts",
+    "src/pekiEngine.ts",
+    "src/pekiKnowledge.ts",
+    "src/pekiPace.ts",
+    "src/pekiRunEligibility.ts",
+    "src/pekiSimulation.ts",
+    "src/pekiState.ts"
+  ],
+  "browserGlobalsInEdgeBundles": {
+    "src/domain.ts: localStorage": "loadData/saveData of the local demo mode live next to the shared Activity types; Edge code never calls them, but the module is bundled. Split domain types from browser persistence in Phase 7.2b."
+  }
+}

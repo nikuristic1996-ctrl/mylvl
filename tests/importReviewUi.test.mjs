@@ -17,6 +17,8 @@ let chromium;
 try {
   ({ chromium } = await import(process.env.PLAYWRIGHT_ENTRY ? pathToFileURL(process.env.PLAYWRIGHT_ENTRY).href : "playwright"));
 } catch { chromium = undefined; }
+// Playwright is a pinned devDependency since Phase 7.2a; CI jobs without an installed browser still skip.
+if (chromium) { try { const { existsSync } = await import("node:fs"); if (!existsSync(chromium.executablePath())) chromium = undefined; } catch { chromium = undefined; } }
 
 const freePort = () => new Promise((resolvePort) => { const server = createServer(); server.listen(0, "127.0.0.1", () => { const { port } = server.address(); server.close(() => resolvePort(port)); }); });
 
