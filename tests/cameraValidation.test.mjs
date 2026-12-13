@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseCameraExerciseSubmission } from "../supabase/functions/_shared/cameraValidation.ts";
-import { validateExerciseEstimate, calculateActivityXp } from "../supabase/functions/_shared/gameEngine.ts";
+import { parseCameraExerciseSubmission } from "../shared/domain/camera/cameraValidation.ts";
+import { validateExerciseEstimate, calculateActivityXp } from "../shared/domain/exp/gameEngine.ts";
 import { stopCameraTracks } from "../src/poseRuntime.ts";
-import { prepareAward } from "../supabase/functions/_shared/awardService.ts";
+import { prepareAward } from "../shared/domain/exp/awardService.ts";
 import { readFile } from "node:fs/promises";
 
 const cameraMigration = await readFile(new URL("../supabase/migrations/20261119230337_phase_6_camera_exercise.sql", import.meta.url), "utf8");

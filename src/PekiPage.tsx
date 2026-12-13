@@ -1,22 +1,22 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { Activity } from "./domain";
+import type { Activity } from "../shared/domain/activity/activity.ts";
 import { supabase } from "./supabase";
-import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "./pekiEngine";
-import { decodePekiState, type SavedPekiState } from "./pekiState";
+import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../shared/domain/peki/pekiEngine.ts";
+import { decodePekiState, type SavedPekiState } from "../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, pekiCopy as copy, formatLocaleDate, formatMeasure, formatDurationClock, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
 import { PekiMethodology } from "./PekiMethodology";
-import { analyzePekiTraining } from "./pekiAnalysis";
-import { recommendPekiPaces } from "./pekiPace";
-import { observePekiPaces } from "./pekiObservedPace";
-import { classifyPekiRun, pekiAddDays, pekiMondayOf, selectPekiRuns } from "./pekiRunEligibility";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { observePekiPaces } from "../shared/domain/peki/pekiObservedPace.ts";
+import { classifyPekiRun, pekiAddDays, pekiMondayOf, selectPekiRuns } from "../shared/domain/peki/pekiRunEligibility.ts";
 import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
-import { canLinkRun, linkedActivityIds, suggestWorkoutMatches } from "./pekiWorkoutMatching";
-import { checkWeeklyVolume } from "./pekiVolumeCheck";
-import { canMarkMissed, canUndoMissed, checkStatusTransitions, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "./pekiPlanActions";
+import { canLinkRun, linkedActivityIds, suggestWorkoutMatches } from "../shared/domain/peki/pekiWorkoutMatching.ts";
+import { checkWeeklyVolume } from "../shared/domain/peki/pekiVolumeCheck.ts";
+import { canMarkMissed, canUndoMissed, checkStatusTransitions, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../shared/domain/peki/pekiPlanActions.ts";
 
 type Saved = SavedPekiState;
 const planActionMessages: Record<string, string> = {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { previewPekiAdaptations, preparePekiAppliedState } from "../src/pekiAdaptation.ts";
+import { previewPekiAdaptations, preparePekiAppliedState } from "../shared/domain/peki/pekiAdaptation.ts";
 
 const now = "2026-12-07T12:00:00.000Z";
 const feedback = (date, pain = "affects_workout") => ({

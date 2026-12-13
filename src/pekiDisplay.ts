@@ -1,9 +1,9 @@
-import type { PekiTrainingAnalysis } from "./pekiAnalysis.ts";
-import type { PekiPerformanceResult, PekiProfile, PlannedWorkout, RaceDistance } from "./pekiEngine.ts";
-import type { PekiPaceRecommendations, PaceBand, TrainingPaceId } from "./pekiPace.ts";
-import { forecastPekiRace, type RaceForecast } from "./pekiRaceForecast.ts";
+import type { PekiTrainingAnalysis } from "../shared/domain/peki/pekiAnalysis.ts";
+import type { PekiPerformanceResult, PekiProfile, PlannedWorkout, RaceDistance } from "../shared/domain/peki/pekiEngine.ts";
+import type { PekiPaceRecommendations, PaceBand, TrainingPaceId } from "../shared/domain/peki/pekiPace.ts";
+import { forecastPekiRace, type RaceForecast } from "../shared/domain/peki/pekiRaceForecast.ts";
 import { formatLocaleNumber } from "./i18n.ts";
-import type { ObservedPaceResult } from "./pekiObservedPace.ts";
+import type { ObservedPaceResult } from "../shared/domain/peki/pekiObservedPace.ts";
 
 /** Display helpers for the compact PEKI page. They reuse the existing engines and never write data. */
 export const FORECAST_DISTANCES: RaceDistance[] = [5, 10, 21.0975, 42.195];

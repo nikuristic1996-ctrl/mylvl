@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, RotateCcw, Undo2, X, Zap } from "lucide-react";
-import type { Activity } from "./domain";
+import type { Activity } from "../shared/domain/activity/activity.ts";
 import { t, tSafe, tFormat, formatLocaleNumber } from "./i18n";
 import { NOSE_COUNTER_COOLDOWN_MS, noseCounterWaitRemainingMs } from "./noseCounter";
 

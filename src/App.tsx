@@ -36,28 +36,22 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import {
-  levelForXp,
-  loadData,
-  saveData,
-  type Activity,
-  type ActivityType,
-  type AppData,
-  type Avatar,
-} from "./domain";
-import { calculateActivityXp, type ActivityType as EngineActivityType } from "./gameEngine";
+import type { Activity, ActivityType } from "../shared/domain/activity/activity.ts";
+import { levelForXp } from "../shared/domain/exp/level.ts";
+import { loadData, saveData, type AppData, type Avatar } from "./state/appData.ts";
+import { calculateActivityXp, type ActivityType as EngineActivityType } from "../shared/domain/exp/gameEngine.ts";
 import { supabase } from "./supabase";
 import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure, formatDurationClock, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
 import { useLanguage } from "./i18nProvider";
 import { OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
-import { estimateRunningSteps } from "./stepEstimation";
+import { estimateRunningSteps } from "../shared/domain/activity/stepEstimation.ts";
 import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, reviewFieldsNeedingConfirmation, type ReviewedValues } from "./importReview";
 import { ExerciseCamera } from "./ExerciseCamera";
 import { NoseCounter } from "./NoseCounter";
 import { PekiPage } from "./PekiPage";
 import { monotonicPercent, ocrProgressDisplay } from "./ocrProgress";
 import { GarminSettingsCard } from "./GarminSettingsCard";
-import { EMPTY_PROGRESSION_STATS, highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress, type ProgressionStats } from "./progressionStats";
+import { EMPTY_PROGRESSION_STATS, highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress, type ProgressionStats } from "../shared/domain/exp/progressionStats.ts";
 import {
   loadCloudData,
   recordCloudActivity,

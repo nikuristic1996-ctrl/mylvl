@@ -1,4 +1,4 @@
-import type { Activity } from "./domain.ts";
+import type { Activity } from "../activity/activity.ts";
 import type { PekiPlan } from "./pekiEngine.ts";
 import { assessPekiDatum, retrievePekiKnowledge } from "./pekiKnowledge.ts";
 import { countExclusions, pekiAnalysisWindow, pekiLocalDay, selectPekiRuns, type PekiRunDecision, type PekiRunExclusion } from "./pekiRunEligibility.ts";

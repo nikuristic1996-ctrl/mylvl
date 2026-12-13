@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress } from "../src/progressionStats.ts";
+import { highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress } from "../shared/domain/exp/progressionStats.ts";
 
 test("normalizes the secure dashboard response and keeps empty accounts at zero", () => {
   assert.deepEqual(normalizeProgressionStats(null), {

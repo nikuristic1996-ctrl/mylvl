@@ -1,4 +1,4 @@
-import type { Activity, ActivityType, ActivityValidationStatus } from "./domain.ts";
+import type { Activity, ActivityType, ActivityValidationStatus } from "./activity.ts";
 
 /**
  * One mapping from an `activities` row to an Activity, shared by the browser data

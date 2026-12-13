@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import type { PekiPerformanceResult } from "./pekiEngine";
-import type { SavedPekiState } from "./pekiState";
+import type { PekiPerformanceResult } from "../shared/domain/peki/pekiEngine.ts";
+import type { SavedPekiState } from "../shared/domain/peki/pekiState.ts";
 import { formatLocaleDate, t, tSafe } from "./i18n";
 import { FORECAST_DISTANCES, formatDurationSeconds, parseRaceTime, profileWithBenchmark, type BenchmarkError } from "./pekiDisplay";
 

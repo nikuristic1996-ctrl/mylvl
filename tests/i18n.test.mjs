@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PEKI_CLAIMS } from "../src/pekiKnowledge.ts";
+import { PEKI_CLAIMS } from "../shared/domain/peki/pekiKnowledge.ts";
 import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, localizePekiWorkoutText, localizePekiEngineText, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n.ts";
 
 test("German and English catalogs have identical keys and non-empty labels", () => {

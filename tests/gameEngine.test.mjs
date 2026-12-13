@@ -10,7 +10,7 @@ import {
   seasonProgressForXp,
   validateExerciseEstimate,
   reconcileDailySteps,
-} from "../src/gameEngine.ts";
+} from "../shared/domain/exp/gameEngine.ts";
 
 const recorded = (type, metrics, extra = {}) =>
   calculateActivityXp({

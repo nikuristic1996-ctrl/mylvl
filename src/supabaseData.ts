@@ -1,9 +1,10 @@
-import type { Activity, AppData, Avatar, ActivityValidationStatus } from "./domain";
-import { seasonProgressForXp, type SeasonProgress } from "./gameEngine";
-import { normalizeProgressionStats, type ProgressionStats } from "./progressionStats";
+import type { Activity, ActivityValidationStatus } from "../shared/domain/activity/activity.ts";
+import type { AppData, Avatar } from "./state/appData.ts";
+import { seasonProgressForXp, type SeasonProgress } from "../shared/domain/exp/gameEngine.ts";
+import { normalizeProgressionStats, type ProgressionStats } from "../shared/domain/exp/progressionStats.ts";
 import { supabase } from "./supabase";
-import { activityFromDatabaseRow } from "./activityRow";
-import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "./activityTimeline";
+import { activityFromDatabaseRow } from "../shared/domain/activity/activityRow.ts";
+import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../shared/domain/activity/activityTimeline.ts";
 
 type DatabaseActivity = {
   id: string;

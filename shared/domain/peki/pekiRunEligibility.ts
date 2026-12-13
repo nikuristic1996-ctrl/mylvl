@@ -1,4 +1,4 @@
-import type { Activity } from "./domain.ts";
+import type { Activity } from "../activity/activity.ts";
 
 /**
  * Shared PEKI run eligibility (Phase 6.14).

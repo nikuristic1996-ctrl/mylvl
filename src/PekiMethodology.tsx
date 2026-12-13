@@ -1,7 +1,7 @@
-import { PEKI_CLAIMS, PEKI_SOURCES, PEKI_KNOWLEDGE_VERSION, type KnowledgeTopic, type EvidenceClass } from "./pekiKnowledge";
-import { PEKI_ENGINE_VERSION } from "./pekiEngine";
-import type { PekiTrainingAnalysis } from "./pekiAnalysis";
-import type { PekiPaceRecommendations } from "./pekiPace";
+import { PEKI_CLAIMS, PEKI_SOURCES, PEKI_KNOWLEDGE_VERSION, type KnowledgeTopic, type EvidenceClass } from "../shared/domain/peki/pekiKnowledge.ts";
+import { PEKI_ENGINE_VERSION } from "../shared/domain/peki/pekiEngine.ts";
+import type { PekiTrainingAnalysis } from "../shared/domain/peki/pekiAnalysis.ts";
+import type { PekiPaceRecommendations } from "../shared/domain/peki/pekiPace.ts";
 import { t, tFormat, tSafe, type TranslationKey } from "./i18n";
 import { paceWarningLabels } from "./PekiTrainingPaces";
 

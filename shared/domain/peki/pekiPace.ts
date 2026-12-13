@@ -1,4 +1,4 @@
-import type { Activity } from "./domain.ts";
+import type { Activity } from "../activity/activity.ts";
 import type { PekiPlan, PekiProfile } from "./pekiEngine.ts";
 import { PEKI_SOURCES } from "./pekiKnowledge.ts";
 import { selectPekiRuns } from "./pekiRunEligibility.ts";

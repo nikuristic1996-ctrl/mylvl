@@ -8,8 +8,8 @@
 // reservation functions and RLS are covered by tests/phase2.integration.test.mjs against a
 // local Supabase stack in CI ("integration" job of phase6-camera.yml).
 import { randomUUID } from "node:crypto";
-import { prepareAward } from "../../../supabase/functions/_shared/awardService.ts";
-import { normalizeActivityType } from "../../../supabase/functions/_shared/gameEngine.ts";
+import { prepareAward } from "../../../shared/domain/exp/awardService.ts";
+import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
 
 const b64url = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 

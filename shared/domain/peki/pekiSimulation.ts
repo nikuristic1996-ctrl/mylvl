@@ -1,4 +1,4 @@
-import type { Activity } from "./domain.ts";
+import type { Activity } from "../activity/activity.ts";
 import { analyzePekiTraining } from "./pekiAnalysis.ts";
 import { PEKI_ADAPTATION_RULE_VERSION, preparePekiAppliedState, previewPekiAdaptations, type AdaptationAction, type AdaptiveSnapshot } from "./pekiAdaptation.ts";
 import { recommendPekiPaces } from "./pekiPace.ts";

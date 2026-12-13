@@ -1,4 +1,4 @@
-import type { Activity, ActivityType } from "./domain.ts";
+import type { Activity, ActivityType } from "./activity.ts";
 
 export type GarminTimelineImport = {
   provider_activity_id: string;

@@ -1,7 +1,7 @@
 import {
   CAMERA_MAX_RECORDING_SECONDS, CAMERA_MIN_CONFIDENCE, CAMERA_MIN_RECORDING_SECONDS,
   CAMERA_MIN_USABLE_FRAMES, CAMERA_MIN_USABLE_RATIO, meetsCameraRecordingMinimums,
-} from "../../supabase/functions/_shared/cameraValidation.ts";
+} from "../../shared/domain/camera/cameraValidation.ts";
 import { jointAngle, type PoseFrame, type PoseLandmark } from "./poseRecognitionV1.ts";
 
 const MIN_VISIBILITY = 0.55;

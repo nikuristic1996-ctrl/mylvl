@@ -43,8 +43,8 @@ jobs:
       - name: Check Edge Function and camera modules
         run: >-
           deno check supabase/functions/award-activity/index.ts
-          supabase/functions/_shared/cameraValidation.ts
-          supabase/functions/_shared/awardService.ts
+          shared/domain/camera/cameraValidation.ts
+          shared/domain/exp/awardService.ts
           supabase/functions/garmin-personal/index.ts supabase/functions/_shared/garmin.ts
           src/poseRecognition.ts src/plankRecognition.ts src/poseTracking.ts src/poseRuntime.ts src/ExerciseCamera.tsx
           src/poseFilter.ts src/poseGeometry.ts src/repSignal.ts src/poseTrace.ts

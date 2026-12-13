@@ -1,13 +1,13 @@
 import { corsHeaders, isOriginAllowed, type CorsSettings } from "../_shared/cors.ts";
-import { analyzePekiTraining } from "../../../src/pekiAnalysis.ts";
-import { previewPekiAdaptations, preparePekiAppliedState } from "../../../src/pekiAdaptation.ts";
-import { recommendPekiPaces } from "../../../src/pekiPace.ts";
-import { decodePekiState } from "../../../src/pekiState.ts";
-import type { Activity } from "../../../src/domain.ts";
-import { activityFromDatabaseRow, type DatabaseActivityRow } from "../../../src/activityRow.ts";
-import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../../src/activityTimeline.ts";
-import { pekiAddDays, pekiAnalysisWindow } from "../../../src/pekiRunEligibility.ts";
-import { simulatePekiAdaptation } from "../../../src/pekiSimulation.ts";
+import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
+import { previewPekiAdaptations, preparePekiAppliedState } from "../../../shared/domain/peki/pekiAdaptation.ts";
+import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
+import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
+import type { Activity } from "../../../shared/domain/activity/activity.ts";
+import { activityFromDatabaseRow, type DatabaseActivityRow } from "../../../shared/domain/activity/activityRow.ts";
+import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../../shared/domain/activity/activityTimeline.ts";
+import { pekiAddDays, pekiAnalysisWindow } from "../../../shared/domain/peki/pekiRunEligibility.ts";
+import { simulatePekiAdaptation } from "../../../shared/domain/peki/pekiSimulation.ts";
 
 /**
  * Access model (least privilege):

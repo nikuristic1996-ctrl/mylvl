@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildActivityTimeline } from "../src/activityTimeline.ts";
-import { activityFromDatabaseRow } from "../src/activityRow.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
-import { previewPekiAdaptations } from "../src/pekiAdaptation.ts";
-import { canLinkRun, linkedActivityIds, suggestWorkoutMatches, MATCH_WINDOW_DAYS } from "../src/pekiWorkoutMatching.ts";
+import { buildActivityTimeline } from "../shared/domain/activity/activityTimeline.ts";
+import { activityFromDatabaseRow } from "../shared/domain/activity/activityRow.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { previewPekiAdaptations } from "../shared/domain/peki/pekiAdaptation.ts";
+import { canLinkRun, linkedActivityIds, suggestWorkoutMatches, MATCH_WINDOW_DAYS } from "../shared/domain/peki/pekiWorkoutMatching.ts";
 
 // Phase 6.16: link suggestions between completed runs and planned workouts. Synthetic data only.
 const TODAY = "2026-12-09";

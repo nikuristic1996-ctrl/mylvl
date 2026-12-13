@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coachAfterWorkout, estimatePeakWeeklyKm, formatPace, generatePekiPlan, goalPaceSecondsPerKm, normalizeExperience, raceReadiness, weekCalendar, weeklySummary } from "../src/pekiEngine.ts";
-import { decodePekiState } from "../src/pekiState.ts";
+import { coachAfterWorkout, estimatePeakWeeklyKm, formatPace, generatePekiPlan, goalPaceSecondsPerKm, normalizeExperience, raceReadiness, weekCalendar, weeklySummary } from "../shared/domain/peki/pekiEngine.ts";
+import { decodePekiState } from "../shared/domain/peki/pekiState.ts";
 
 const reference = {
   eventName: "Belgrade Marathon",

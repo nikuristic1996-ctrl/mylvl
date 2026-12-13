@@ -4,7 +4,7 @@
 // Production switches are not touched: the test double starts fail-closed with automation OFF.
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
-import { generatePekiPlan } from "../../src/pekiEngine.ts";
+import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
 
 let app;

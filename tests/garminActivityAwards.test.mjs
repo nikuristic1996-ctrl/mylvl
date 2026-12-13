@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildActivityTimeline } from "../src/activityTimeline.ts";
-import { automaticAwardActivationEpoch, prepareAward, selectAutomaticGarminAwardCandidates } from "../supabase/functions/_shared/awardService.ts";
+import { buildActivityTimeline } from "../shared/domain/activity/activityTimeline.ts";
+import { automaticAwardActivationEpoch, prepareAward, selectAutomaticGarminAwardCandidates } from "../shared/domain/exp/awardService.ts";
 
 const screenshot = {
   id: "activity-screenshot-1", type: "Running", date: "2026-12-02T15:55:00.000Z",

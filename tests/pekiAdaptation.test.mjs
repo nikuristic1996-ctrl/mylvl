@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { previewPekiAdaptations as enginePreview } from "../src/pekiAdaptation.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
+import { previewPekiAdaptations as enginePreview } from "../shared/domain/peki/pekiAdaptation.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
 
 const today = "2026-12-07";
 function activity(id, date, distance = 8, duration = 42) {

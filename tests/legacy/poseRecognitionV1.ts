@@ -1,7 +1,7 @@
 import {
   CAMERA_MAX_RECORDING_SECONDS, CAMERA_MAX_REPETITIONS, CAMERA_MIN_CONFIDENCE, CAMERA_MIN_RECORDING_SECONDS,
   CAMERA_MIN_USABLE_FRAMES, CAMERA_MIN_USABLE_RATIO, meetsCameraRecordingMinimums,
-} from "../../supabase/functions/_shared/cameraValidation.ts";
+} from "../../shared/domain/camera/cameraValidation.ts";
 
 export type ExerciseKind = "pushups" | "squats" | "situps" | "plank";
 export type RepExerciseKind = Exclude<ExerciseKind, "plank">;

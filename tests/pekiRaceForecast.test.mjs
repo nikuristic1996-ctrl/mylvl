@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPekiRaceForecastSnapshot, forecastPekiRace } from "../src/pekiRaceForecast.ts";
+import { buildPekiRaceForecastSnapshot, forecastPekiRace } from "../shared/domain/peki/pekiRaceForecast.ts";
 import { deCH, en, getActiveLocale, setActiveLocale, t } from "../src/i18n.ts";
 
 const today = "2026-12-07T12:00:00+01:00";

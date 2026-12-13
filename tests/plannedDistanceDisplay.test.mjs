@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generatePekiPlan, weeklySummary, normalizePlanCalendar } from "../src/pekiEngine.ts";
-import { previewPekiAdaptations } from "../src/pekiAdaptation.ts";
+import { generatePekiPlan, weeklySummary, normalizePlanCalendar } from "../shared/domain/peki/pekiEngine.ts";
+import { previewPekiAdaptations } from "../shared/domain/peki/pekiAdaptation.ts";
 import { displayPlannedKm, formatKm, formatPlannedKm, shownPlannedKm, shownWeekKm } from "../src/pekiDisplay.ts";
 import { setActiveLocale } from "../src/i18n.ts";
 

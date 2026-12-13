@@ -1,11 +1,11 @@
 import type { Session } from "@supabase/supabase-js";
-import type { SavedPekiState } from "./pekiState";
-import type { Activity } from "./domain";
-import type { PekiPlan } from "./pekiEngine";
-import type { PekiTrainingAnalysis as Analysis, PekiRunLogEntry, TrendDirection } from "./pekiAnalysis";
-import type { PekiRunExclusion } from "./pekiRunEligibility";
-import type { ObservedPaceResult } from "./pekiObservedPace";
-import type { PekiPaceRecommendations } from "./pekiPace";
+import type { SavedPekiState } from "../shared/domain/peki/pekiState.ts";
+import type { Activity } from "../shared/domain/activity/activity.ts";
+import type { PekiPlan } from "../shared/domain/peki/pekiEngine.ts";
+import type { PekiTrainingAnalysis as Analysis, PekiRunLogEntry, TrendDirection } from "../shared/domain/peki/pekiAnalysis.ts";
+import type { PekiRunExclusion } from "../shared/domain/peki/pekiRunEligibility.ts";
+import type { ObservedPaceResult } from "../shared/domain/peki/pekiObservedPace.ts";
+import type { PekiPaceRecommendations } from "../shared/domain/peki/pekiPace.ts";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
 import { PekiTrainingPaces } from "./PekiTrainingPaces";
 import { PekiRaceForecastPanel } from "./PekiRaceForecastPanel";

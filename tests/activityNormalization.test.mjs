@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateActivityXp, normalizeActivityType } from "../src/gameEngine.ts";
+import { calculateActivityXp, normalizeActivityType } from "../shared/domain/exp/gameEngine.ts";
 
 test("activity labels with different casing normalize to one canonical type", () => {
   for (const value of ["Running", "running", "RUNNING", "  RuNnInG  "]) {

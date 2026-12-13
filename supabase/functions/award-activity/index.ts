@@ -1,8 +1,8 @@
 // deno-lint-ignore no-import-prefix -- Supabase Edge Runtime resolves npm: imports natively.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { finishAward, prepareAward, type ReservedActivity } from "../_shared/awardService.ts";
-import { normalizeActivityType } from "../_shared/gameEngine.ts";
-import { parseCameraExerciseSubmission, type CameraExerciseType } from "../_shared/cameraValidation.ts";
+import { finishAward, prepareAward, type ReservedActivity } from "../../../shared/domain/exp/awardService.ts";
+import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
+import { parseCameraExerciseSubmission, type CameraExerciseType } from "../../../shared/domain/camera/cameraValidation.ts";
 
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 const corsSettings = {

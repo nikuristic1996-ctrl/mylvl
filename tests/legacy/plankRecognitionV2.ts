@@ -2,7 +2,7 @@
 import {
   CAMERA_MAX_RECORDING_SECONDS, CAMERA_MIN_CONFIDENCE, CAMERA_MIN_RECORDING_SECONDS,
   CAMERA_MIN_USABLE_FRAMES, CAMERA_MIN_USABLE_RATIO, meetsCameraRecordingMinimums,
-} from "../../supabase/functions/_shared/cameraValidation.ts";
+} from "../../shared/domain/camera/cameraValidation.ts";
 import { jointAngle, type PoseFrame } from "./poseRecognitionV2.ts";
 import { FrozenPoseDetector, TrackingStats, insideFrame, landmarkVisibility, type TrackingQuality } from "../../src/poseTracking.ts";
 

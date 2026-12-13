@@ -8,6 +8,7 @@ on:
       - ".github/workflows/garmin-edge-deploy.yml"
       - "supabase/functions/garmin-personal/**"
       - "supabase/functions/_shared/**"
+      - "shared/domain/**"
       - "supabase/config.toml"
       - "tests/garminDeployWorkflow.test.mjs"
   workflow_dispatch:

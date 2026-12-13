@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CameraStartup, keepCameraResource } from "./cameraStartup";
 import { Camera, Check, RotateCcw, Shield, X } from "lucide-react";
-import { calculateActivityXp, validateExerciseEstimate } from "./gameEngine";
-import type { Activity, ActivityType } from "./domain";
+import { calculateActivityXp, validateExerciseEstimate } from "../shared/domain/exp/gameEngine.ts";
+import type { Activity, ActivityType } from "../shared/domain/activity/activity.ts";
 import { ExerciseRepRecognizer, bodyVisibilityHint, confirmationHint, poseModelVersion, type ExerciseKind, type PoseFrame } from "./poseRecognition";
 import { MAX_PLANK_SAMPLE_GAP_MS, PlankHoldRecognizer, type PlankAnalysis } from "./plankRecognition";
 import { PerspectiveTracker, estimateSideness, type PerspectiveLabel } from "./poseGeometry";
 import { POSE_TRACE_MAX_BYTES, PoseTraceRecorder, parsePoseTrace, replayPoseTrace, serializePoseTrace, type ReplayResult } from "./poseTrace";
-import { CAMERA_VALIDATION_VERSION } from "../supabase/functions/_shared/cameraValidation.ts";
+import { CAMERA_VALIDATION_VERSION } from "../shared/domain/camera/cameraValidation.ts";
 import { t, tSafe, tFormat, formatLocaleNumber } from "./i18n";
 import { CAMERA_RECORDING_LIMIT_SECONDS, ENGINE_FAILED_MESSAGE, PoseEngineError, loadPoseRuntime, stopCameraTracks, type PoseRuntime } from "./poseRuntime";
 

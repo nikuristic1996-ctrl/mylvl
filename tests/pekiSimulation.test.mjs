@@ -1,10 +1,10 @@
 import test from "node:test";
 import { fakeReadActivityBasis } from "./fixtures/pekiBasisFake.mjs";
 import assert from "node:assert/strict";
-import { simulatePekiAdaptation } from "../src/pekiSimulation.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
-import { previewPekiAdaptations, preparePekiAppliedState } from "../src/pekiAdaptation.ts";
+import { simulatePekiAdaptation } from "../shared/domain/peki/pekiSimulation.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { previewPekiAdaptations, preparePekiAppliedState } from "../shared/domain/peki/pekiAdaptation.ts";
 import { handlePekiAdaptiveRequest } from "../supabase/functions/peki-adaptive/handler.ts";
 
 // Phase 6.14: read-only server simulation. Offline, synthetic data, recording fake clients.

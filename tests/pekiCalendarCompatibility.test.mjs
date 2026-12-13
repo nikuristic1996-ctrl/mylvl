@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adjacentCalendarWeek, generatePekiPlan, normalizePlanCalendar, selectCalendarWeek, weekCalendar, weeklySummary } from "../src/pekiEngine.ts";
+import { adjacentCalendarWeek, generatePekiPlan, normalizePlanCalendar, selectCalendarWeek, weekCalendar, weeklySummary } from "../shared/domain/peki/pekiEngine.ts";
 
 const makeWorkout = (id, date, distanceKm, status = "planned", extra = {}) => ({
   id, date, week: Number(id.match(/w(\\d+)/)?.[1] ?? 1), kind: "easy", title: id, distanceKm,

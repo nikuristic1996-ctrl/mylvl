@@ -1,4 +1,4 @@
-import type { Activity } from "./domain.ts";
+import type { Activity } from "../activity/activity.ts";
 import type { PekiPlan, PlannedWorkout } from "./pekiEngine.ts";
 import type { PaceBand } from "./pekiPace.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "./pekiRunEligibility.ts";

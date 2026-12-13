@@ -4,7 +4,7 @@ import {
   type ActivityType,
   type ActivityXpResult,
 } from "./gameEngine.ts";
-import { parseCameraExerciseSubmission } from "./cameraValidation.ts";
+import { parseCameraExerciseSubmission } from "../camera/cameraValidation.ts";
 
 export type ReservedActivity = {
   duplicate: boolean;

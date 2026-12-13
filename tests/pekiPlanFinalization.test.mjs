@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildActivityTimeline } from "../src/activityTimeline.ts";
-import { canMarkMissed, canUndoMissed, checkStatusTransitions, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../src/pekiPlanActions.ts";
-import { checkWeeklyVolume } from "../src/pekiVolumeCheck.ts";
-import { canLinkRun, suggestWorkoutMatches } from "../src/pekiWorkoutMatching.ts";
-import { coachAfterWorkout, PEKI_CLEARLY_LONGER_FACTOR } from "../src/pekiEngine.ts";
+import { buildActivityTimeline } from "../shared/domain/activity/activityTimeline.ts";
+import { canMarkMissed, canUndoMissed, checkStatusTransitions, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../shared/domain/peki/pekiPlanActions.ts";
+import { checkWeeklyVolume } from "../shared/domain/peki/pekiVolumeCheck.ts";
+import { canLinkRun, suggestWorkoutMatches } from "../shared/domain/peki/pekiWorkoutMatching.ts";
+import { coachAfterWorkout, PEKI_CLEARLY_LONGER_FACTOR } from "../shared/domain/peki/pekiEngine.ts";
 
 // Phase 6.17: missed workouts, link protection, volume check. Synthetic data only.
 const workout = (id, date, kind = "easy", km = 5, extra = {}) => ({ id, date, week: 1, kind, title: kind, distanceKm: km, structure: "", effort: "RPE 3–4", purpose: "", status: "planned", ...extra });

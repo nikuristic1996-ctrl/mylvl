@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateRunningSteps, estimatedStepLength, parsePaceSecondsPerKm, personalizedStepLength } from "../src/stepEstimation.ts";
+import { estimateRunningSteps, estimatedStepLength, parsePaceSecondsPerKm, personalizedStepLength } from "../shared/domain/activity/stepEstimation.ts";
 import { parseActivityScreenshot } from "../src/screenshotOcr.ts";
 
 test("interpolates the documented 178 cm reference curve at its anchor paces", () => {

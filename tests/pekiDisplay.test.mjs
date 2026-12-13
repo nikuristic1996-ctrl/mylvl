@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generatePekiPlan } from "../src/pekiEngine.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
+import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
 import {
   forecastStandardDistances, paceRequirements, parseRaceTime, profileWithBenchmark, splitPlanWarnings, workoutGuide, workoutPaceSourceKey,
   formatDurationSeconds, formatPaceSeconds,

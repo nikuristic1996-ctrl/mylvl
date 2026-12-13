@@ -5,7 +5,7 @@
 // numbers copied into the test.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { calculateActivityXp } from "../../supabase/functions/_shared/gameEngine.ts";
+import { calculateActivityXp } from "../../shared/domain/exp/gameEngine.ts";
 import { callsTo, fakeCdnModule, skipReason, startApp, waitFor } from "./support/harness.mjs";
 
 let app;

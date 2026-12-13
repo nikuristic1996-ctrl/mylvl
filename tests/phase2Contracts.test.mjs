@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { finishAward, prepareAward } from "../supabase/functions/_shared/awardService.ts";
-import { normalizeActivityType } from "../supabase/functions/_shared/gameEngine.ts";
+import { finishAward, prepareAward } from "../shared/domain/exp/awardService.ts";
+import { normalizeActivityType } from "../shared/domain/exp/gameEngine.ts";
 
 const migration = await readFile(new URL("../supabase/migrations/20261113011810_phase_2_secure_progression.sql", import.meta.url), "utf8");
 const edge = await readFile(new URL("../supabase/functions/award-activity/index.ts", import.meta.url), "utf8");

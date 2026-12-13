@@ -1,4 +1,4 @@
-import type { Activity } from "./domain";
+import type { Activity } from "./activity.ts";
 
 export type StepEstimate = {
   steps: number | null;

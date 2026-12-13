@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/garmin-ui-smoke.yml"
       - "src/**"
+      - "shared/**"
       - "supabase/**"
       - "tests/garminProvider.test.mjs"
       - "tests/fixtures/garmin-*.sql"

@@ -2,8 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
-import { calculateActivityXp, normalizeActivityType } from "../_shared/gameEngine.ts";
-import { automaticAwardActivationEpoch, prepareAward, selectAutomaticGarminAwardCandidates } from "../_shared/awardService.ts";
+import { calculateActivityXp, normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
+import { automaticAwardActivationEpoch, prepareAward, selectAutomaticGarminAwardCandidates } from "../../../shared/domain/exp/awardService.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",

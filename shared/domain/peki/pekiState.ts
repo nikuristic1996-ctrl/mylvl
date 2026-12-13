@@ -1,4 +1,4 @@
-import type { PekiPlan } from "./pekiEngine";
+import type { PekiPlan } from "./pekiEngine.ts";
 
 export type SavedPekiState = {
   schemaVersion: 1;

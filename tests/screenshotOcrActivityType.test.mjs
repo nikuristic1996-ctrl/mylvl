@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fuseHeaderReports, parseActivityScreenshotDetailed } from "../src/screenshotOcr.ts";
-import { estimateRunningSteps } from "../src/stepEstimation.ts";
+import { estimateRunningSteps } from "../shared/domain/activity/stepEstimation.ts";
 import { parseLocalizedNumber } from "../src/screenshotOcr.ts";
 
 // Neutral, invented values laid out like an Apple Fitness workout summary.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { PekiTrainingAnalysis } from "./pekiAnalysis";
-import type { PekiProfile } from "./pekiEngine";
+import type { PekiTrainingAnalysis } from "../shared/domain/peki/pekiAnalysis.ts";
+import type { PekiProfile } from "../shared/domain/peki/pekiEngine.ts";
 import {
   buildPekiRaceForecastSnapshot,
   forecastPekiRace,
@@ -9,7 +9,7 @@ import {
   provisionalMarathonEstimate,
   type ForecastRequirement,
   type RaceForecast,
-} from "./pekiRaceForecast";
+} from "../shared/domain/peki/pekiRaceForecast.ts";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
 import { supabase } from "./supabase";
 import { forecastStandardDistances } from "./pekiDisplay";

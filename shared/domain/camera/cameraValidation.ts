@@ -1,4 +1,4 @@
-import { validateExerciseEstimate, type ExerciseValidation, type ExerciseValidationResult } from "./gameEngine.ts";
+import { validateExerciseEstimate, type ExerciseValidation, type ExerciseValidationResult } from "../exp/gameEngine.ts";
 
 export type CameraExerciseType = "pushups" | "squats" | "situps" | "plank";
 export type CameraExerciseMetric = "repetitions" | "hold_seconds";
