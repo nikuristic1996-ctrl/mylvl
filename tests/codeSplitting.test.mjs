@@ -52,13 +52,17 @@ test("the start bundle contains the shell and the overview, but no lazily loaded
 test("every lazily loaded page and counter is loaded through lazyRoute with import()", () => {
   const app = source("src/App.tsx");
   for (const page of ["./pages/ActivitiesPage", "./pages/AvatarPage", "./pages/ImportPage", "./features/peki/PekiPage", "./pages/ProgressPage", "./pages/SettingsPage"]) {
-    assert.ok(app.includes(`lazyRoute(() => import("${page}")`), page);
+    const name = page.split("/").pop();
+    assert.ok(app.includes(`lazyRoute(() => importChunk("${name}", () => import("${page}"))`), page);
   }
   assert.match(app, /<Suspense fallback=\{<PageLoading \/>\}>/);
   assert.match(app, /<PageErrorBoundary key=\{scope\.generation\} resetKey=\{pathname\}>\s*<Suspense/, "the per-session boundary (7.2b) wraps the lazy pages");
   const modal = source("src/components/ActivityModal.tsx");
-  assert.ok(modal.includes('lazyRoute(() => import("../features/camera/ExerciseCamera")'));
-  assert.ok(modal.includes('lazyRoute(() => import("../features/camera/NoseCounter")'));
+  assert.ok(modal.includes('lazyRoute(() => importChunk("ExerciseCamera", () => import("../features/camera/ExerciseCamera"))'));
+  assert.ok(modal.includes('lazyRoute(() => importChunk("NoseCounter", () => import("../features/camera/NoseCounter"))'));
+  // A retry re-imports only same-origin chunks under /assets/ (browsers may cache a failed module URL).
+  const importChunk = source("src/app/importChunk.ts");
+  assert.match(importChunk, /url\.origin === location\.origin && url\.pathname\.startsWith\("\/assets\/"\)/);
 });
 
 test("language catalogs are loaded only through loadCatalog(); the test helper never reaches the app", () => {
@@ -72,8 +76,8 @@ test("language catalogs are loaded only through loadCatalog(); the test helper n
     "src/i18n/i18n.ts -> ./catalog.de-CH.ts", "src/i18n/i18n.ts -> ./catalog.en.ts",
   ].sort());
   const i18n = source("src/i18n/i18n.ts");
-  assert.match(i18n, /import\("\.\/catalog\.de-CH\.ts"\)/);
-  assert.match(i18n, /import\("\.\/catalog\.en\.ts"\)/);
+  assert.match(i18n, /importChunk\("catalog\.de-CH", \(\) => import\("\.\/catalog\.de-CH\.ts"\)\)/);
+  assert.match(i18n, /importChunk\("catalog\.en", \(\) => import\("\.\/catalog\.en\.ts"\)\)/);
   assert.match(i18n, /import type \{ TranslationKey \} from "\.\/catalog\.de-CH\.ts"/, "only the type comes from the German catalog");
   assert.match(source("src/i18n/catalog.en.ts"), /^import type \{/m, "the English catalog has no runtime import");
   const pekiCopyUsers = walk(join(root, "src")).filter((file) => /i18n\/pekiCopy/.test(readFileSync(file, "utf8"))).map(rel).sort();

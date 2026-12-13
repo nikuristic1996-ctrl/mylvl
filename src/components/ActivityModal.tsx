@@ -2,6 +2,7 @@ import { Camera, Check, X, Zap } from "lucide-react";
 import { type FormEvent, type ReactNode, Suspense, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { activityTypes, activityXpPreview } from "../features/activities/activityXp";
+import { importChunk } from "../app/importChunk";
 import { lazyRoute } from "../app/lazyRoute";
 import { t, type TranslationKey } from "../i18n/i18n";
 import { PageErrorBoundary } from "./PageErrorBoundary";
@@ -9,8 +10,8 @@ import { PageLoading } from "./PageLoading";
 
 // Camera recognition and the nose counter are code-split (Phase 7.2c): their code is downloaded only when
 // one of them is opened (pointer/focus on the entry button starts the download a moment earlier).
-const ExerciseCamera = lazyRoute(() => import("../features/camera/ExerciseCamera").then((module) => module.ExerciseCamera));
-const NoseCounter = lazyRoute(() => import("../features/camera/NoseCounter").then((module) => module.NoseCounter));
+const ExerciseCamera = lazyRoute(() => importChunk("ExerciseCamera", () => import("../features/camera/ExerciseCamera")).then((module) => module.ExerciseCamera));
+const NoseCounter = lazyRoute(() => importChunk("NoseCounter", () => import("../features/camera/NoseCounter")).then((module) => module.NoseCounter));
 
 /** Dialog frame shown while a counter's code loads or when it could not be loaded. */
 function CounterFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {

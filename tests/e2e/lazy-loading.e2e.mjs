@@ -32,7 +32,8 @@ function trackChunks(page) {
   });
   return chunks;
 }
-const chunkUrl = (name) => new RegExp(`/assets/${name.replace(".", "\\.")}-[\\w-]{8}\\.js$`);
+// Also matches a retry of the same chunk (importChunk adds ?retry=n).
+const chunkUrl = (name) => new RegExp(`/assets/${name.replace(".", "\\.")}-[\\w-]{8}\\.js(\\?retry=\\d+)?$`);
 /** Holds a chunk's response until release() (a slow connection for exactly that chunk). */
 async function holdChunk(context, name) {
   let release;
@@ -171,7 +172,10 @@ test("a page chunk that fails to load shows a contained notice; retry and other 
   await page.locator("nav.side-nav").getByRole("link", { name: "PEKI" }).click();
   await notice.waitFor();
   block = false;
+  const retried = page.waitForRequest((request) => /\/assets\/PekiPage-[\w-]{8}\.js\?retry=\d+$/.test(request.url()));
   await notice.getByRole("button", { name: "Try again" }).click();
+  // Browsers may remember a failed module URL, so the retry fetches the same file under a fresh URL.
+  await retried;
   await page.getByText("Sign in to keep your private training plan saved.").waitFor();
   assert.deepEqual(pageErrors, [], "no uncaught error");
 });

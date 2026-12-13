@@ -3,6 +3,7 @@
 // awaits the saved language before the first render (index.html preloads that chunk in parallel to the
 // app bundle) and the LanguageProvider loads a new language before it switches. PEKI-only copy lives in
 // ./pekiCopy.ts and ships with the PEKI chunk.
+import { importChunk } from "../app/importChunk.ts";
 import type { TranslationKey } from "./catalog.de-CH.ts";
 
 export type { TranslationKey };
@@ -11,8 +12,8 @@ export type Catalog = Readonly<Record<TranslationKey, string>>;
 export const appLocales: readonly AppLocale[] = ["de-CH", "en"];
 
 const catalogLoaders: Record<AppLocale, () => Promise<Catalog>> = {
-  "de-CH": () => import("./catalog.de-CH.ts").then((module) => module.deCH),
-  en: () => import("./catalog.en.ts").then((module) => module.en),
+  "de-CH": () => importChunk("catalog.de-CH", () => import("./catalog.de-CH.ts")).then((module) => module.deCH),
+  en: () => importChunk("catalog.en", () => import("./catalog.en.ts")).then((module) => module.en),
 };
 const loadedCatalogs: Partial<Record<AppLocale, Catalog>> = {};
 const pendingCatalogs: Partial<Record<AppLocale, Promise<Catalog>>> = {};

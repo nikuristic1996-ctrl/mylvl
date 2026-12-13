@@ -125,6 +125,10 @@ lädt, solange er die Sprache nicht wechselt bzw. PEKI nicht öffnet. Der Rest (
 geholt. Über einen Erstbesuch mit Service Worker gerechnet bleibt die Gesamtmenge daher praktisch gleich (+2.3 %);
 der Gewinn ist, dass sie nicht mehr vor dem ersten Bild geladen werden muss.
 
+Nachtrag nach der CI-Korrektur (`importChunk`, neuer Download beim erneuten Versuch, siehe ARCHITECTURE_BOUNDARIES):
+Start-JS 692.3 / **205.6 KB** gzip (+0.3 KB). Die Ladezeiten wurden dafür nicht neu gemessen (0.3 KB entsprechen auf
+dem langsamen Profil ≈ 1.5 ms, weit unter der Streuung).
+
 ### Laden im Browser
 
 | Szenario | Messgrösse | vorher | nachher | Δ |

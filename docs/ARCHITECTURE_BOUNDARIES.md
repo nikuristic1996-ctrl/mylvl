@@ -168,7 +168,9 @@ Regeln (geprüft in `tests/codeSplitting.test.mjs`):
 
 - Neue Seiten und grössere Features werden über `lazyRoute(() => import(...))` (`src/app/lazyRoute.ts`) eingebunden,
   nicht statisch. `lazyRoute` behält einen Ladefehler, bis die Fehlergrenze „Erneut versuchen“ oder ein Seitenwechsel
-  einen neuen Versuch erlaubt (`ChunkLoadError.retry`), statt in einer Ladeschleife zu hängen.
+  einen neuen Versuch erlaubt (`ChunkLoadError.retry`), statt in einer Ladeschleife zu hängen. Weil Browser eine
+  fehlgeschlagene Modul-URL für die Lebensdauer der Seite merken können (z. B. Chromium 153), lädt der neue Versuch
+  über `importChunk` (`src/app/importChunk.ts`) dieselbe Datei mit `?retry=n` – nur gleiche Herkunft unter `/assets/`.
 - Seiten liegen weiterhin in `PageErrorBoundary key={scope.generation}` (7.2b, Sitzungsbindung) und darin in einem
   `Suspense` mit `PageLoading` (reservierte Fläche, dünner Balken erst nach 0.3 s, `role="status"`). Navigation ist eine
   React-Transition: die aktuelle Seite bleibt sichtbar, bis die nächste geladen ist; nur Deep Links zeigen den Platzhalter.

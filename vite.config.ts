@@ -43,7 +43,8 @@ function vendorChunk(id: string): string | undefined {
   const path = id.replace(/\\/g, "/");
   if (!path.includes("/node_modules/")) return undefined;
   if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(path)) return "vendor-react";
-  if (/\/node_modules\/@supabase\//.test(path)) return "vendor-supabase";
+  // Without a Supabase URL (local demo build) supabase-js is tree-shaken away; no empty chunk then.
+  if (/\/node_modules\/@supabase\//.test(path) && processEnvironment.VITE_SUPABASE_URL) return "vendor-supabase";
   return undefined;
 }
 

@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { levelForXp } from "../shared/domain/exp/level.ts";
 import { AppShell } from "./app/AppShell";
+import { importChunk } from "./app/importChunk";
 import { lazyRoute } from "./app/lazyRoute";
 import { ActivityModal } from "./components/ActivityModal";
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
@@ -21,12 +22,12 @@ import { supabase } from "./services/supabase";
 // its own chunk, downloaded on first visit (or served by the service worker's precache). Navigation is a
 // React transition, so the current page stays visible until the next one is ready; a deep link shows
 // <PageLoading /> meanwhile. A chunk that cannot be loaded reaches PageErrorBoundary as ChunkLoadError.
-const ActivitiesPage = lazyRoute(() => import("./pages/ActivitiesPage").then((module) => module.ActivitiesPage));
-const AvatarPage = lazyRoute(() => import("./pages/AvatarPage").then((module) => module.AvatarPage));
-const ImportPage = lazyRoute(() => import("./pages/ImportPage").then((module) => module.ImportPage));
-const PekiPage = lazyRoute(() => import("./features/peki/PekiPage").then((module) => module.PekiPage));
-const ProgressPage = lazyRoute(() => import("./pages/ProgressPage").then((module) => module.ProgressPage));
-const SettingsPage = lazyRoute(() => import("./pages/SettingsPage").then((module) => module.SettingsPage));
+const ActivitiesPage = lazyRoute(() => importChunk("ActivitiesPage", () => import("./pages/ActivitiesPage")).then((module) => module.ActivitiesPage));
+const AvatarPage = lazyRoute(() => importChunk("AvatarPage", () => import("./pages/AvatarPage")).then((module) => module.AvatarPage));
+const ImportPage = lazyRoute(() => importChunk("ImportPage", () => import("./pages/ImportPage")).then((module) => module.ImportPage));
+const PekiPage = lazyRoute(() => importChunk("PekiPage", () => import("./features/peki/PekiPage")).then((module) => module.PekiPage));
+const ProgressPage = lazyRoute(() => importChunk("ProgressPage", () => import("./pages/ProgressPage")).then((module) => module.ProgressPage));
+const SettingsPage = lazyRoute(() => importChunk("SettingsPage", () => import("./pages/SettingsPage")).then((module) => module.SettingsPage));
 
 const routeChunks: Record<string, { preload(): Promise<void> }> = {
   "/activities": ActivitiesPage, "/avatar": AvatarPage, "/import": ImportPage, "/peki": PekiPage, "/progress": ProgressPage, "/settings": SettingsPage,
