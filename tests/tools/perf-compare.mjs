@@ -12,7 +12,9 @@
 //       deep-link     fresh context, "/peki" and "/import" ready = page heading rendered
 //       lazy-nav      after cold "/", bottom-nav taps to /activities, /peki, /import, /settings, /progress
 //       sw-first      fresh context with the service worker allowed: FCP/LCP and time until the
-//                     precache finished (navigator.serviceWorker.ready), bytes fetched in that time
+//                     precache finished (navigator.serviceWorker.ready), requests of the worker
+//       sw-nav        same context once the worker controls the page: the bottom-nav taps of lazy-nav
+//                     (the usual case after the first visit; chunks come from the precache)
 // "transfer" is the encoded (gzip) body plus header bytes reported by the DevTools protocol.
 // Caching: --cache=revalidate mirrors the old vercel.json (assets: max-age=0, must-revalidate + ETag),
 //          --cache=immutable mirrors the 7.2c vercel.json (/assets/*: max-age=1 year, immutable; a missing
@@ -176,7 +178,9 @@ async function swFirstVisit(browser, profile) {
     await page.waitForSelector(HEADING, { timeout: 120_000 });
     const swReadyMs = await page.evaluate(async () => { await navigator.serviceWorker.ready; return performance.now(); });
     const metrics = await page.evaluate(() => ({ fcp: performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? NaN, lcp: window.__lcp }));
-    return { ...metrics, swReady: swReadyMs, swRequests: swRequests.count };
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 120_000 });
+    const navigation = await lazyNavigation(page, traffic);
+    return { first: { ...metrics, swReady: swReadyMs, swRequests: swRequests.count }, navigation };
   } finally {
     await context.close();
   }
@@ -201,6 +205,7 @@ async function measure(dir) {
     for (const profile of PROFILES) {
       const samples = { coldHome: [], warmHome: [], deepPeki: [], deepImport: [], swFirst: [] };
       const lazy = Object.fromEntries(LAZY_TARGETS.map((target) => [target, []]));
+      const swLazy = Object.fromEntries(LAZY_TARGETS.map((target) => [target, []]));
       for (let run = 0; run < RUNS; run += 1) {
         // Cold, then warm visit in the same context (service worker blocked: pure HTTP cache).
         let context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, serviceWorkers: "block" });
@@ -216,12 +221,15 @@ async function measure(dir) {
           samples[key].push(await loadMetrics(page, path, traffic, cdp));
           await context.close();
         }
-        samples.swFirst.push(await swFirstVisit(browser, profile));
+        const sw = await swFirstVisit(browser, profile);
+        samples.swFirst.push(sw.first);
+        for (const target of LAZY_TARGETS) swLazy[target].push(sw.navigation[target]);
         process.stderr.write(`  ${profile} run ${run + 1}/${RUNS}\n`);
       }
       out[profile] = {
         coldHome: stats(samples.coldHome), warmHome: stats(samples.warmHome), deepLinkPeki: stats(samples.deepPeki), deepLinkImport: stats(samples.deepImport),
         lazyNavigation: Object.fromEntries(LAZY_TARGETS.map((target) => [target, stats(lazy[target])])), swFirstVisit: stats(samples.swFirst),
+        swNavigation: Object.fromEntries(LAZY_TARGETS.map((target) => [target, stats(swLazy[target])])),
       };
     }
   } finally {

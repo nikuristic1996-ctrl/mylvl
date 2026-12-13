@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
-import App from "./App";
+import App, { preloadRouteChunk } from "./App";
 import "./style.css";
 import { loadCatalog, readSavedLocale, setActiveLocale } from "./i18n/i18n";
 import { LanguageProvider } from "./i18n/i18nProvider";
@@ -50,6 +50,7 @@ async function start() {
   // Only the saved language is downloaded (index.html preloads its chunk next to this bundle). Should it
   // fail (flaky connection without a cached copy), one retry; after that the app still starts and shows
   // the English source texts rather than nothing.
+  preloadRouteChunk(window.location.pathname);
   const locale = readSavedLocale();
   await loadCatalog(locale).catch(() => loadCatalog(locale)).catch(() => undefined);
   setActiveLocale(locale);

@@ -28,6 +28,17 @@ const PekiPage = lazyRoute(() => import("./features/peki/PekiPage").then((module
 const ProgressPage = lazyRoute(() => import("./pages/ProgressPage").then((module) => module.ProgressPage));
 const SettingsPage = lazyRoute(() => import("./pages/SettingsPage").then((module) => module.SettingsPage));
 
+const routeChunks: Record<string, { preload(): Promise<void> }> = {
+  "/activities": ActivitiesPage, "/avatar": AvatarPage, "/import": ImportPage, "/peki": PekiPage, "/progress": ProgressPage, "/settings": SettingsPage,
+};
+/**
+ * Starts the download of the page a deep link opens, so it runs in parallel with the language catalog
+ * instead of after the first render (called by main.tsx). Other paths load nothing extra.
+ */
+export function preloadRouteChunk(pathname: string): void {
+  void routeChunks[pathname.replace(/\/+$/, "") || "/"]?.preload();
+}
+
 /**
  * Composition root: wires session, cloud profile, activity actions and PWA state to the app shell and the
  * routed pages. State lives in the hooks under ./hooks; pages under ./pages; the frame under ./app.
