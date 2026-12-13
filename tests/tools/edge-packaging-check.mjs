@@ -113,7 +113,7 @@ try {
   writeFileSync(profile, `name: packaging-check\napi_url: ${apiUrl}\ndashboard_url: ${apiUrl}\nproject_host: 127.0.0.1\n`);
   const env = { ...process.env, SUPABASE_ACCESS_TOKEN: FAKE_TOKEN, DO_NOT_TRACK: "1", SUPABASE_NO_UPDATE_NOTIFIER: "1", HOME: work };
   delete env.SUPABASE_DB_PASSWORD;
-  const version = spawnSync(cli, ["--version"], { encoding: "utf8", env });
+  const version = spawnSync(cli, ["--version"], { cwd: work, encoding: "utf8", env });
   console.log(`Supabase CLI ${version.stdout.trim() || "(unknown)"}; capture server ${apiUrl}`);
 
   for (const name of FUNCTIONS) {
