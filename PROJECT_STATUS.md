@@ -33,11 +33,12 @@
   - Die Zuordnung aller 22 Produktionsmigrationen ist dokumentiert und getestet; die Hotfix-Datei trägt die
     Produktionsversion.
 - **Angemeldete Produktions-Smoke-Tests** ([Konzept](docs/PRODUCTION_SMOKE_TESTS.md)):
-  - Deaktivierte Workflow-Vorlage und Skript. Nur Lesen, nur ein markiertes Testkonto, kein service_role, keine
-    Artefakte.
-  - Probelauf gegen das Double: 11/11.
-  - Für die Aktivierung braucht es einmalige Nutzeraktionen (Testkonto, GitHub-Environment, Secrets) und eine
-    Freigabe.
+  - Deaktivierte Workflow-Vorlage und Skript. Kein service_role, keine Artefakte.
+  - Nach dem Codex-Review zu PR #64 überarbeitet: Request-Wächter mit Standard-Sperre, Saison-Archivierung nur lokal
+    beantwortet, Daten-Prüfsumme vorher/nachher; feste Auth-User-ID plus Markierung vor dem Öffnen der App; Logout
+    mit Nachweis nach jedem Lauf (auch bei Fehler, Zeitlimit, Abbruch); verbindliche Aktivierungs-Checkliste.
+  - Probelauf gegen das Double: 14/14, dazu 12 Fehlerpfade.
+  - **Aktivierung gesperrt**, bis die Checkliste erfüllt und freigegeben ist.
 - **Offene P2/P3-Befunde bearbeitet:**
   - Robuste Quelltextprüfung der Request-Bindung (mit Selbsttest).
   - Keine unbehandelten Ablehnungen beim Sitzungswechsel (20 Browsertests prüfen `pageerror`).

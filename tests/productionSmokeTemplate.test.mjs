@@ -31,13 +31,30 @@ test("the template runs only manually, behind an approval environment, with read
 test("the smoke script is off by default, refuses secret keys and foreign accounts, and blocks writes", () => {
   assert.match(spec, /if \(env\.PROD_SMOKE_ENABLED !== "1"\)/);
   assert.match(spec, /if \(\/service_role\|sb_secret_\/\.test\(apikey\)\)/);
-  assert.match(spec, /if \(profile\?\.username !== marker\)/, "aborts unless the marked test account signed in");
-  assert.match(spec, /const READ_RPCS = new Set\(\["get_my_progression_stats", "archive_my_ended_seasons"\]\)/);
-  assert.match(spec, /const READ_FUNCTION_ACTIONS = \{ "garmin-personal": new Set\(\["status"\]\), "peki-adaptive": new Set\(\["status"\]\) \}/);
+  assert.match(spec, /"PROD_SMOKE_EXPECTED_USER_ID"/, "the expected Auth user ID is mandatory configuration");
+  assert.match(spec, /if \(!UUID\.test\(expectedUserId\)\)/);
+  assert.match(spec, /signInBody\.user\?\.id === expectedUserId && serverUserId === expectedUserId/, "ID from the token answer and from the server");
+  assert.match(spec, /if \(row\?\.username !== MARKER\)/, "the marker is checked in addition to the ID");
+  assert.match(spec, /import \{ classifyRequest \} from "\.\/guard\.mjs"/);
   assert.match(spec, /await route\.abort\("blockedbyclient"\)/);
-  assert.match(spec, /check\("no write request was attempted", violations\.length === 0\)/);
+  assert.match(spec, /routeWebSocket/);
+  assert.match(spec, /check\("no write or unknown request was attempted \(all blocked\)", violations\.length === 0\)/);
+  assert.match(spec, /\(await checksum\(\)\) === before/, "data checksum before and after");
   assert.match(spec, /::add-mask::/);
-  assert.match(spec, /\/auth\/v1\/logout/, "the session is revoked at the end");
   assert.doesNotMatch(spec, /screenshot\(|tracing\.|recordVideo|innerText\(\)|console\.log\([^)]*(session|email|token)/);
   assert.doesNotMatch(spec.replace(/^\/\/.*$/gm, ""), /award-activity|peki_save_coach_state|"sync"/);
+});
+
+test("the smoke script never ends the process early and always logs out after a sign-in", () => {
+  assert.doesNotMatch(spec, /process\.exit\(/, "no early process exit that could skip the cleanup");
+  assert.match(spec, /process\.exitCode = await main\(\)/);
+  const main = spec.slice(spec.indexOf("async function main()"), spec.indexOf("async function run("));
+  assert.match(main, /finally \{[\s\S]*state\.browser\?\.close\(\)/, "the browser is closed in finally");
+  assert.match(main, /\} finally \{[\s\S]*\}\n  \/\/ Cleanup[\s\S]*if \(state\.session\) \{\n    const revoked = await revoke\(api, state\.session\)/,
+    "logout runs after run() whatever it returned or threw");
+  assert.match(main, /if \(!revoked\) code = code \|\| 1/, "a failed logout fails the run");
+  const revoke = spec.slice(spec.indexOf("async function revoke("));
+  assert.match(revoke, /\/auth\/v1\/logout\?scope=local/);
+  assert.match(revoke, /grant_type=refresh_token[\s\S]*if \(refresh\.ok\) \{[\s\S]*return false;/, "the logout is verified (a working refresh token fails the run)");
+  assert.match(workflow, /PROD_SMOKE_EXPECTED_USER_ID: \$\{\{ vars\.PROD_SMOKE_EXPECTED_USER_ID \}\}/);
 });

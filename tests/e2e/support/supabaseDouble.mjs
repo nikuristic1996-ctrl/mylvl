@@ -47,12 +47,17 @@ const USER_TABLES = {
   profiles: "id", activities: "user_id", experience_transactions: "user_id", user_progress: "user_id",
   season_history: "user_id", user_cosmetic_rewards: "user_id", season_progress: "user_id",
   garmin_activity_imports: "user_id", peki_coach_state: "user_id", peki_adaptation_events: "user_id", peki_race_forecast_snapshots: "user_id",
+  // Read only by the production smoke-test dry run (data checksum before/after); the app does not use them.
+  garmin_sync_state: "user_id", peki_activity_links: "user_id", activity_award_attempts: "user_id",
+  daily_step_settlements: "user_id", permanent_level_history: "user_id",
 };
 const PUBLIC_TABLES = new Set(["seasons", "season_reward_catalog"]);
 
 export function createSupabaseDouble() {
   const db = Object.fromEntries([...Object.keys(USER_TABLES), ...PUBLIC_TABLES].map((name) => [name, []]));
   const users = new Map();
+  /** Sessions ended by /auth/v1/logout: their refresh token and /auth/v1/user stop working (like GoTrue). */
+  const revokedSessions = new Set();
   const awardAttempts = new Map(); // `${userId}:${requestKey}` → response body
   /** Every request the app sent, for assertions (method, path, body). */
   const requests = [];
@@ -80,6 +85,8 @@ export function createSupabaseDouble() {
      * e.g. { "garmin-personal:preview_awards": userId }.
      */
     functionErrors: {},
+    /** Requests whose connection is dropped without an answer (network failure), keyed like `delays`; truthy = drop. */
+    networkErrors: {},
   };
 
   function addUser({ id = randomUUID(), email, username = "E2E Athlete" }) {
@@ -291,6 +298,11 @@ export function createSupabaseDouble() {
     const claims = claimsFromRequest(req);
     requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now(),
       userId: userFromRequest(req)?.id ?? null, sessionId: claims?.session_id ?? null });
+    // Simulated network failure (connection dropped without an answer), e.g. { "/rest/v1/profiles": (userId) => … }.
+    if (takeDelay(config.networkErrors, url.pathname, body?.action, userFromRequest(req)?.id ?? null)) {
+      req.socket.destroy();
+      return true;
+    }
     const lateBy = takeDelay(config.responseDelays, url.pathname, body?.action, userFromRequest(req)?.id ?? null);
     const send = (status, payload) => {
       const text = payload === undefined || payload === null ? (status === 204 ? "" : "null") : JSON.stringify(payload);
@@ -306,8 +318,14 @@ export function createSupabaseDouble() {
     if (delay) await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
 
     if (path === "/auth/v1/otp") { config.otpEmails.push(body?.email); return send(200, {}), true; }
-    if (path === "/auth/v1/user") return user ? send(200, authUser(user)) : send(401, { code: 401, msg: "invalid token" }), true;
-    if (path === "/auth/v1/logout") return send(204), true;
+    if (path === "/auth/v1/user") {
+      return user && !revokedSessions.has(claims?.session_id) ? send(200, authUser(user)) : send(401, { code: 401, msg: "invalid token" }), true;
+    }
+    if (path === "/auth/v1/logout") {
+      if (!user) return send(401, { code: 401, msg: "invalid token" }), true;
+      if (claims?.session_id) revokedSessions.add(claims.session_id);
+      return send(204), true;
+    }
     if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
       // Only for the dry run of the production smoke-test template (synthetic accounts, fixed test password).
       const known = [...users.values()].find((candidate) => candidate.email === body?.email);
@@ -315,7 +333,7 @@ export function createSupabaseDouble() {
     }
     if (path === "/auth/v1/token") {
       const [id, sessionId] = String(body?.refresh_token ?? "").replace("e2e-refresh-", "").split("~");
-      const known = users.get(id);
+      const known = revokedSessions.has(sessionId) ? undefined : users.get(id);
       return known ? send(200, fakeSession(known, sessionId || undefined)) : send(400, { error: "invalid_grant" }), true;
     }
     if (path.startsWith("/functions/v1/")) {

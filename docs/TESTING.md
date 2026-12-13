@@ -38,7 +38,7 @@ Testbild (`--use-fake-device-for-media-stream`). Laufzeit lokal ca. 1 Minute ink
 | `app-resilience.e2e.mjs` (7.2b) | Seitenfehler bleibt eingegrenzt (`PageErrorBoundary`: Hinweis, Navigation und andere Seiten funktionieren, keine Fehlerdetails/Seitendaten in Oberfläche oder Konsole); lokaler Demo-Modus speichert und übersteht Neuladen ohne Cloud-Schreibzugriff; fehlgeschlagenes Cloud-Laden → Sync-Meldung, App bleibt bedienbar; `mylvl:refresh-cloud-data` lädt Aktivitäten neu; Fortschritts-Leerzustand; PEKI-Speichern gegen einen anderswo geänderten Plan wird abgelehnt (seit 7.2d wie in Produktion HTTP 400 mit `MP409`) und überschreibt ihn nicht |
 | `lazy-loading.e2e.mjs` (7.2c) | Code-Splitting: die Übersicht lädt keinen Seiten-, Kamera- oder Zweitsprachen-Chunk; jeder Deep Link (6 Seiten, mobil) öffnet direkt und lädt nur seinen Seiten-Chunk; Platzhalter beim Deep Link; Navigation während ein Chunk lädt (aktuelle Seite bleibt, letzter Klick gewinnt); Deutsch lädt nur den deutschen Katalog, Umschalten lädt Englisch einmal, nach Neuladen nur Englisch; Katalog nicht ladbar → Sprache bleibt, Hinweis, erneuter Versuch klappt; Seiten-Chunk nicht ladbar → eingegrenzter Hinweis, andere Seiten gehen, „Erneut versuchen“ lädt; veralteter Chunk nach Deployment (404, nie HTML) → „MYLVL neu laden“; Nasenzähler-Chunk erst beim Öffnen, Ladefehler bleibt im Dialog; offline nach dem ersten Besuch alle Seiten und die andere Sprache aus dem Precache, auch ein neuer Tab; offener Tab öffnet bei wartender neuer Version weiter Seiten aus seinem Precache; Kontowechsel während eine Seite lädt → nur das neue Konto sichtbar, kein Request für A; (7.2d) schnelle Sprachwechsel: wiederholte Wahl während des Downloads und Verlassen der Seite → ein Download, Sprache überall angewendet, danach fünf Wechsel ohne Warten → letzte Wahl gilt, `lang`/Speicher konsistent, kein Hinweis |
 | `cloud-load.e2e.mjs` (7.2d) | Cloud-Laden mit expliziten Spalten (Aktivitäten ohne `metadata`/`user_id`, nur `metadata->demo`; Buchungen ohne `metadata`), Demo-Kennzeichen kommt an; Saison-Archivierung nur beim ersten Laden je Anmeldung und nicht bei Aktualisierungen, nach Neuladen wieder; an der Saisongrenze archiviert die Aktualisierung vor dem Lesen von `season_history`; zweites Konto archiviert für sich |
-| `prod-smoke-dry-run.e2e.mjs` (7.2d) | Probelauf des deaktivierten Produktions-Smoke-Tests gegen das Double: markiertes Testkonto 11/11 ohne Schreibzugriff, Sitzung widerrufen, keine E-Mail/Tokens im Log; unmarkiertes Konto vor dem Laden abgewiesen; Secret-Key abgelehnt; ohne Freischaltung nichts |
+| `prod-smoke-dry-run.e2e.mjs` (7.2d) | Probelauf des deaktivierten Produktions-Smoke-Tests gegen das Double (13 Tests): Testkonto 14/14 ohne Schreibzugriff, Saison-Archivierung nur lokal beantwortet, Logout nachgewiesen, keine E-Mail/ID/Tokens im Log; fehlende/ungültige ID ohne Anfrage abgewiesen; fremde ID mit Markierung und richtige ID ohne Markierung abgewiesen (mit Logout); PEKI-Prüfung blockiert; serverseitige Änderung per Prüfsumme erkannt; Netzwerkfehler, Browser-Startfehler, Zeitlimit, SIGTERM und fehlgeschlagener Logout machen den Lauf rot (mit Logout); Secret-Key abgelehnt; ohne Freischaltung nichts |
 
 ### Behobene Defekte mit Regressionstests (Phase 7.2a, Fehlerkorrektur)
 
@@ -115,7 +115,9 @@ Boundary gibt es zusätzlich Verhaltenstests in `app-resilience.e2e.mjs`. Die Ar
   - `productionMigrationMapping.test.mjs`: Alle 22 Produktionsmigrationen sind zugeordnet; der Hotfix trägt seine
     Produktionsversion. Der RLS-Vorschlag ist keine Migration und betrifft nur die 7 Advisor-Policies.
   - `productionSmokeTemplate.test.mjs`: Die Smoke-Vorlage bleibt inaktiv, und das Skript behält seine
-    Schutzmechanismen.
+    Schutzmechanismen (erwartete Auth-ID, kein `process.exit`, Logout nach jedem Lauf).
+  - `productionSmokeGuard.test.mjs`: alle Regeln des Smoke-Request-Wächters (Standard-Sperre; EXP-, Garmin-, PEKI-,
+    Tabellen- und Auth-Schreibzugriffe blockiert; Archivierung lokal beantwortet; nur Methode und Pfad im Log).
   - `codeSplitting.test.mjs`: Beide Messwerkzeuge zählen den vorgeladenen Sprachkatalog automatisch mit.
 - **Bindung von Anfragen an die Sitzung, robuster geprüft** (`pwaUpdate.test.mjs` plus
   `findUnpinnedSupabaseCalls` in `tests/support/appSource.mjs`):
@@ -134,7 +136,8 @@ Boundary gibt es zusätzlich Verhaltenstests in `app-resilience.e2e.mjs`. Die Ar
 - **Test-Double:**
   - `peki_save_coach_state`-Konflikt wie in Produktion (HTTP 400, `MP409`).
   - PostgREST-Projektion (`select` mit Alias und `->`-Pfad liefert nur die gewählten Spalten).
-  - Passwort-Grant für synthetische Konten (nur für den Smoke-Probelauf).
+  - Passwort-Grant für synthetische Konten, Logout mit Widerruf der Sitzung, simulierte Verbindungsabbrüche
+    (`networkErrors`) und 5 weitere eigene Tabellen für die Smoke-Prüfsumme (nur für den Smoke-Probelauf).
 - **Werkzeug:** `node --experimental-strip-types tests/tools/request-profile.mjs [--json out.json]` misst Anfragen
   und Bytes je Schritt gegen das Double (nach `npm run test:e2e`-Build). Ergebnisse in `PERFORMANCE_BASELINE.md`.
 - Der Produktions-Smoke-Test selbst (`tests/prod-smoke/production-smoke.mjs`) gehört nicht zu `npm test`; Konzept in
