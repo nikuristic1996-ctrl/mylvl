@@ -114,7 +114,8 @@ export async function loadCloudData(userId: string, authorization: string, still
     : null;
   if (seasonProgressQuery?.error) throw seasonProgressQuery.error;
 
-  const activityRows = (activities.data ?? []) as ActivityViewRow[];
+  // The select list is a runtime constant (JSON path alias), so supabase-js cannot infer the row type.
+  const activityRows = (activities.data ?? []) as unknown as ActivityViewRow[];
   const transactionRows = (transactions.data ?? []) as DatabaseTransaction[];
   const xpByActivity = new Map<string, number>();
   for (const transaction of transactionRows) {
