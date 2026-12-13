@@ -13,17 +13,23 @@ import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts"
 
 const b64url = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
-/** A JWT-shaped, unsigned test token. Never valid against a real Supabase project. */
-export function fakeAccessToken(user, expiresInSeconds = 3600) {
+/**
+ * A JWT-shaped, unsigned test token. Never valid against a real Supabase project. Like Supabase, it carries a
+ * `session_id` claim: every sign-in is a new session, a token refresh keeps it.
+ */
+export function fakeAccessToken(user, expiresInSeconds = 3600, sessionId = randomUUID()) {
   const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
-  return [b64url({ alg: "HS256", typ: "JWT" }), b64url({ sub: user.id, email: user.email, aud: "authenticated", role: "authenticated", exp }), "e2e-test-signature"].join(".");
+  return [b64url({ alg: "HS256", typ: "JWT" }), b64url({ sub: user.id, email: user.email, aud: "authenticated", role: "authenticated", exp, session_id: sessionId }), "e2e-test-signature"].join(".");
 }
 
-export function fakeSession(user) {
+/** Refresh token of the double: `e2e-refresh-<user id>~<session id>` (the session id part is optional). */
+export const fakeRefreshToken = (user, sessionId) => `e2e-refresh-${user.id}~${sessionId}`;
+
+export function fakeSession(user, sessionId = randomUUID()) {
   const expiresIn = 3600;
   return {
-    access_token: fakeAccessToken(user, expiresIn),
-    refresh_token: "e2e-refresh-" + user.id,
+    access_token: fakeAccessToken(user, expiresIn, sessionId),
+    refresh_token: fakeRefreshToken(user, sessionId),
     token_type: "bearer",
     expires_in: expiresIn,
     expires_at: Math.floor(Date.now() / 1000) + expiresIn,
@@ -56,10 +62,15 @@ export function createSupabaseDouble() {
     pekiEvaluateError: false, // evaluate answers 500 (server or network failure)
     pekiRevertResult: "reverted", // "reverted" | "stale"
     otpEmails: [],
-    /** REST tables that answer 500 (simulated database outage), e.g. { activities: true }. */
+    /** REST tables that answer 500 (simulated database outage), e.g. { activities: true }, or only for one user id. */
     restErrors: {},
     /** Artificial response delays in ms, keyed by path or "path:action", to reproduce races. An array delays call by call. */
     delays: {},
+    /**
+     * Like `delays`, but the answer is computed on arrival and only sent late (a slow network on the way
+     * back): the late answer shows the data as it was when the request arrived.
+     */
+    responseDelays: {},
   };
 
   function addUser({ id = randomUUID(), email, username = "E2E Athlete" }) {
@@ -206,31 +217,42 @@ export function createSupabaseDouble() {
     return [404, { code: "PGRST202", message: `Unknown function ${name}` }];
   }
 
+  /**
+   * Delay for this request from a `delays`-style map: a number, an array consumed call by call, or a
+   * function of the requesting user id (to delay one account only).
+   */
+  function takeDelay(map, path, action, userId) {
+    const configured = map[`${path}:${action ?? ""}`] ?? map[path];
+    if (typeof configured === "function") return configured(userId);
+    return Array.isArray(configured) ? configured.shift() : configured;
+  }
+
   /** Handles a request under /auth, /rest or /functions. Returns false if the path is not ours. */
   async function handle(req, res, url, rawBody) {
     if (!/^\/(auth|rest|functions)\/v1\//.test(url.pathname)) return false;
     const body = rawBody ? (() => { try { return JSON.parse(rawBody); } catch { return rawBody; } })() : undefined;
     requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now(), userId: userFromRequest(req)?.id ?? null });
+    const lateBy = takeDelay(config.responseDelays, url.pathname, body?.action, userFromRequest(req)?.id ?? null);
     const send = (status, payload) => {
-      res.writeHead(status, { "content-type": "application/json" });
-      res.end(payload === undefined || payload === null ? (status === 204 ? "" : "null") : JSON.stringify(payload));
+      const text = payload === undefined || payload === null ? (status === 204 ? "" : "null") : JSON.stringify(payload);
+      const write = () => { res.writeHead(status, { "content-type": "application/json" }); res.end(text); };
+      if (lateBy) setTimeout(write, lateBy); else write();
     };
     const user = userFromRequest(req);
     const path = url.pathname;
     // A list of evaluate answers is assigned in request order (before any delay), like a server that reads the plan on arrival.
     const evaluateState = path === "/functions/v1/peki-adaptive" && body?.action === "evaluate" && Array.isArray(config.pekiEvaluateState)
       ? config.pekiEvaluateState.shift() ?? null : config.pekiEvaluateState;
-    const configured = config.delays[`${path}:${body?.action ?? ""}`] ?? config.delays[path];
-    const delay = Array.isArray(configured) ? configured.shift() : configured;
+    const delay = takeDelay(config.delays, path, body?.action, user?.id ?? null);
     if (delay) await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
 
     if (path === "/auth/v1/otp") { config.otpEmails.push(body?.email); return send(200, {}), true; }
     if (path === "/auth/v1/user") return user ? send(200, authUser(user)) : send(401, { code: 401, msg: "invalid token" }), true;
     if (path === "/auth/v1/logout") return send(204), true;
     if (path === "/auth/v1/token") {
-      const id = String(body?.refresh_token ?? "").replace("e2e-refresh-", "");
+      const [id, sessionId] = String(body?.refresh_token ?? "").replace("e2e-refresh-", "").split("~");
       const known = users.get(id);
-      return known ? send(200, fakeSession(known)) : send(400, { error: "invalid_grant" }), true;
+      return known ? send(200, fakeSession(known, sessionId || undefined)) : send(400, { error: "invalid_grant" }), true;
     }
     if (path.startsWith("/functions/v1/")) {
       if (!user) return send(401, { error: "Unauthorized" }), true;
@@ -249,7 +271,7 @@ export function createSupabaseDouble() {
       const table = path.slice("/rest/v1/".length);
       if (!(table in db)) return send(404, { code: "42P01", message: `relation ${table} does not exist` }), true;
       if (USER_TABLES[table] && !user) return send(401, { message: "JWT required" }), true;
-      if (config.restErrors[table]) return send(500, { code: "XX000", message: "simulated outage" }), true;
+      if (config.restErrors[table] === true || (user && config.restErrors[table] === user.id)) return send(500, { code: "XX000", message: "simulated outage" }), true;
       if (req.method === "GET") return send(200, filterRows(table, url.searchParams, user)), true;
       if (req.method === "PATCH" && table === "profiles") {
         for (const row of filterRows(table, url.searchParams, user)) Object.assign(row, body);
