@@ -34,7 +34,8 @@ function build(name, extraEnv) {
   if (result.status !== 0) throw new Error(`build ${name} failed`);
   const seconds = (performance.now() - started) / 1000;
   const html = readFileSync(join(outDir, "index.html"), "utf8");
-  const initial = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((match) => match[1]);
+  // Phase 7.2c: the default language catalog (de-CH) is preloaded by an inline script, not by a src/href.
+  const initial = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"|"de-CH":"(assets\/[^"]+\.js)"/g)].map((match) => match[1] ?? match[2]);
   const size = (files) => files.reduce((sum, file) => { const bytes = readFileSync(join(outDir, file)); return { raw: sum.raw + bytes.length, gzip: sum.gzip + gzipSync(bytes, { level: 9 }).length }; }, { raw: 0, gzip: 0 });
   const allAssets = readdirSync(join(outDir, "assets")).map((file) => "assets/" + file);
   return {
