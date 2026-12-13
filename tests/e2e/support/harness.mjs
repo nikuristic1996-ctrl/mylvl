@@ -40,7 +40,10 @@ export async function startApp() {
           return res.end(override);
         }
         let file = join(DIST, decodeURIComponent(url.pathname));
-        if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, "index.html"); // SPA fallback
+        const missing = !file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory();
+        // Like vercel.json (Phase 7.2c): a missing hashed asset is a 404, never the HTML page.
+        if (missing && url.pathname.startsWith("/assets/")) { res.writeHead(404, { "content-type": "text/plain" }); return res.end("not found"); }
+        if (missing) file = join(DIST, "index.html"); // SPA fallback
         res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" });
         res.end(readFileSync(file));
       } catch (error) {
