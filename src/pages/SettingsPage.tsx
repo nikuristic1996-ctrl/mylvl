@@ -30,7 +30,7 @@ export function SettingsPage({
   signOutNotice: string;
   onSignOutNotice: (message: string) => void;
 }) {
-  const { locale, setLocale } = useLanguage();
+  const { locale, setLocale, switching, switchFailed } = useLanguage();
   const configured = Boolean(supabase);
   const [email, setEmail] = useState("");
   const [ownAuthMessage, setOwnAuthMessage] = useState("");
@@ -121,11 +121,12 @@ export function SettingsPage({
         <h3 id="language-setting-title">{t("App language")}</h3>
         <p>{t("Saved on this device")}</p>
         <label className="field-label" htmlFor="mylvl-language">{t("Language")}
-          <select id="mylvl-language" value={locale} onChange={(event) => setLocale(event.target.value as "de-CH" | "en")}>
+          <select id="mylvl-language" value={locale} aria-busy={switching} onChange={(event) => void setLocale(event.target.value as "de-CH" | "en")}>
             <option value="de-CH">{t("Deutsch (Schweiz)")}</option>
             <option value="en">{t("English")}</option>
           </select>
         </label>
+        {switchFailed && <p className="garmin-error" role="alert">{t("The language could not be loaded. Check your connection and try again.")}</p>}
       </section>
       <GarminSettingsCard scope={scope} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
       <div className="settings-grid">

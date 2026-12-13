@@ -132,7 +132,7 @@ test("workout cards show the pace on its own line below RPE with a source label 
   assert.ok(view.indexOf("guide.rpe") < view.indexOf('data-testid="peki-workout-pace"'), "RPE first, pace below");
   assert.ok(view.includes("workoutPaceSourceKey(guide)"), "every pace carries its source label");
   assert.ok(!/general/.test(view), "the neutral general running pace never reaches a workout card");
-  const { deCH, en } = await import("../src/i18n/i18n.ts");
+  const { deCH, en } = await import("../src/i18n/catalogs.ts");
   for (const key of ["Calculated for you from your race or test result · estimate, effort comes first", "Adjusted by PEKI · effort comes first",
     "Observed in your long runs · not a target", "Observed in your linked easy runs · not a target"]) {
     assert.ok(deCH[key] && en[key], key);
