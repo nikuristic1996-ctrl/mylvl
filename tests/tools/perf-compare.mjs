@@ -59,7 +59,10 @@ function analyse(outDir) {
   const html = readFileSync(join(outDir, "index.html"), "utf8");
   // Static import closure: what the browser must fetch before the app can start (no dynamic imports).
   const initial = new Set();
-  const queue = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"/g)].map((match) => match[1]);
+  // Phase 7.2d (review P3): the default language catalog (de-CH) is preloaded by the inline script of
+  // index.html (Phase 7.2c), not by a src/href, and must be counted automatically. Builds before 7.2c have
+  // no such script; their catalog is part of the entry closure anyway.
+  const queue = [...html.matchAll(/(?:src|href)="\/(assets\/[^"]+\.(?:js|css))"|"de-CH":"(assets\/[^"]+\.js)"/g)].map((match) => match[1] ?? match[2]);
   while (queue.length) {
     const file = queue.shift();
     if (initial.has(file)) continue;

@@ -1,0 +1,41 @@
+// Phase 7.2d: every repository migration is accounted for in the recorded production history, so an
+// already-applied migration is never mistaken for a pending one (and applied twice). A new migration
+// file must be added here only after it has really been applied in production (with approval).
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import test from "node:test";
+
+const ROOT = new URL("..", import.meta.url).pathname;
+const record = JSON.parse(readFileSync(join(ROOT, "supabase/production-migrations.json"), "utf8"));
+const files = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql")).sort();
+
+test("production migration record is complete, ordered and points at existing files", () => {
+  assert.equal(record.migrations.length, 22);
+  const versions = record.migrations.map((m) => m.version);
+  assert.deepEqual(versions, [...versions].sort(), "production versions ascending");
+  assert.equal(new Set(versions).size, versions.length);
+  assert.deepEqual(record.migrations.map((m) => m.file), files, "same files, same order as the repository");
+});
+
+test("the PEKI MP409 hotfix file carries its production version and is marked as applied", () => {
+  const hotfix = record.migrations.at(-1);
+  assert.deepEqual(hotfix, { version: "20261213205420", name: "peki_save_conflict_not_retryable", file: "20261213205420_peki_save_conflict_not_retryable.sql" });
+  const sql = readFileSync(join(ROOT, "supabase/migrations", hotfix.file), "utf8");
+  assert.match(sql.split("\n")[0], /APPLIED TO PRODUCTION on 2026-12-13 as migration version 20261213205420/);
+});
+
+test("the RLS initplan proposal is not a migration and only rewrites the 7 advisor policies", () => {
+  const proposal = readFileSync(join(ROOT, "supabase/proposals/rls_auth_uid_initplan.sql"), "utf8");
+  assert.match(proposal, /^-- PROPOSAL ONLY \(Phase 7\.2d\) – NOT A MIGRATION, NOT APPLIED\./);
+  assert.ok(!files.some((name) => name.includes("initplan")), "not in supabase/migrations");
+  const statements = proposal.replace(/--.*$/gm, "").split(";").map((part) => part.trim()).filter(Boolean);
+  assert.equal(statements.length, 7);
+  for (const statement of statements) {
+    assert.match(statement, /^alter policy [a-z_]+_own on public\.[a-z_]+\s/);
+    assert.doesNotMatch(statement, /(?<!select )auth\.uid\(\)/, "every auth.uid() is wrapped in a select");
+  }
+  assert.deepEqual(statements.map((statement) => statement.split(/\s+/)[2]).sort(), [
+    "garmin_activity_imports_select_own", "garmin_sync_state_select_own", "peki_activity_links_select_own",
+    "peki_adaptation_events_select_own", "peki_coach_state_insert_own", "peki_coach_state_select_own", "peki_coach_state_update_own"]);
+});

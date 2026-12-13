@@ -23,6 +23,8 @@ export function fakeAccessToken(user, expiresInSeconds = 3600, sessionId = rando
 }
 
 /** Refresh token of the double: `e2e-refresh-<user id>~<session id>` (the session id part is optional). */
+/** Password of every synthetic account for the password grant (smoke-test dry run only). */
+export const E2E_PASSWORD = "e2e-password-not-secret";
 export const fakeRefreshToken = (user, sessionId) => `e2e-refresh-${user.id}~${sessionId}`;
 
 export function fakeSession(user, sessionId = randomUUID()) {
@@ -249,7 +251,7 @@ export function createSupabaseDouble() {
     if (name === "peki_save_coach_state") {
       // Optimistic concurrency: the expected document must equal the stored one.
       if (JSON.stringify(body.p_expected_state ?? null) !== JSON.stringify(coachState(user))) {
-        // Like production after 20261214120000: HTTP 400 with the non-retryable SQLSTATE MP409 (never 40001,
+        // Like production after 20261213205420: HTTP 400 with the non-retryable SQLSTATE MP409 (never 40001,
         // which PostgREST would retry endlessly inside the server).
         return [400, { code: "MP409", message: "PEKI state changed on another device; reload before saving", details: null, hint: null }];
       }
@@ -306,6 +308,11 @@ export function createSupabaseDouble() {
     if (path === "/auth/v1/otp") { config.otpEmails.push(body?.email); return send(200, {}), true; }
     if (path === "/auth/v1/user") return user ? send(200, authUser(user)) : send(401, { code: 401, msg: "invalid token" }), true;
     if (path === "/auth/v1/logout") return send(204), true;
+    if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
+      // Only for the dry run of the production smoke-test template (synthetic accounts, fixed test password).
+      const known = [...users.values()].find((candidate) => candidate.email === body?.email);
+      return known && body?.password === E2E_PASSWORD ? send(200, fakeSession(known)) : send(400, { error: "invalid_grant" }), true;
+    }
     if (path === "/auth/v1/token") {
       const [id, sessionId] = String(body?.refresh_token ?? "").replace("e2e-refresh-", "").split("~");
       const known = users.get(id);

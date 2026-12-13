@@ -1,4 +1,7 @@
--- Phase 7.2d (PREPARED, NOT APPLIED – requires separate approval before `supabase db push`/apply).
+-- Phase 7.2d hotfix – APPLIED TO PRODUCTION on 2026-12-13 as migration version 20261213205420
+-- (name `peki_save_conflict_not_retryable`, user-approved hotfix). This file carries the production
+-- version, so `supabase migration list` shows it as applied. Do NOT apply it again by hand; it is
+-- idempotent anyway (create or replace + restated grants), and production prosrc md5 equals this body.
 --
 -- Incident fix: peki_save_coach_state reported a stale save (compare-and-swap miss) with
 -- SQLSTATE 40001 (serialization_failure). PostgREST runs requests through hasql-transaction,

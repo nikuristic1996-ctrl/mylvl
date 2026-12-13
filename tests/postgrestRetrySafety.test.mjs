@@ -38,7 +38,7 @@ test("no repository SQL function raises a retryable SQLSTATE (class 40) that Pos
 
 test("the PEKI stale-save conflict uses the dedicated non-retryable code MP409 with the unchanged message", () => {
   const { body, file } = latestFunctionBodies().get("peki_save_coach_state");
-  assert.match(file, /20261214120000_peki_save_conflict_not_retryable\.sql$/);
+  assert.match(file, /20261213205420_peki_save_conflict_not_retryable\.sql$/);
   assert.match(body, /'PEKI state changed on another device; reload before saving' using errcode = 'MP409'/);
   assert.match(body, /where user_id = v_user_id and state = p_expected_state/, "compare-and-swap unchanged");
   const original = readFileSync(join(ROOT, "supabase/migrations/20261207120000_peki_automatic_adaptation.sql"), "utf8");

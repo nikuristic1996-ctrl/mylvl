@@ -18,9 +18,14 @@ after(async () => { await app?.close(); });
 const LATE = 2500;
 const pause = (ms) => new Promise((resolvePause) => setTimeout(resolvePause, ms));
 const openContexts = [];
+// Phase 7.2d (review P2): a request rejected because the session changed (SessionChangedError) must be
+// handled where it is started; none may surface as an uncaught error or unhandled promise rejection.
+const pageErrors = [];
 afterEach(async () => {
+  await pause(300); // late rejections of the switched-away session
   await Promise.all(openContexts.splice(0).map((context) => context.close()));
   Object.assign(app.double.config, { responseDelays: {}, delays: {}, restErrors: {} });
+  assert.deepEqual(pageErrors.splice(0), [], "no uncaught errors or unhandled rejections in the tab");
 });
 
 let counter = 0;
@@ -39,6 +44,7 @@ function accounts() {
 async function firstTab(user, path = "/settings") {
   const context = await app.newContext({ user });
   openContexts.push(context);
+  context.on("page", (opened) => opened.on("pageerror", (error) => pageErrors.push(error.message)));
   const page = await context.newPage();
   await page.goto(path);
   return { context, page };

@@ -24,10 +24,15 @@ after(async () => { await app?.close(); });
 const LATE = 2500;
 const pause = (ms) => new Promise((resolvePause) => setTimeout(resolvePause, ms));
 const openContexts = [];
+// Phase 7.2d (review P2): requests rejected because the session changed must be handled where they start;
+// none may surface as an uncaught error or unhandled promise rejection in any tab.
+const pageErrors = [];
 afterEach(async () => {
+  await pause(300); // late rejections of the switched-away session
   await Promise.all(openContexts.splice(0).map((context) => context.close()));
   Object.assign(app.double.config, { responseDelays: {}, delays: {}, restErrors: {}, functionErrors: {}, garminConfigured: false,
     pekiServerEnabled: false, pekiEvaluateState: null, pekiRevertResult: "reverted" });
+  assert.deepEqual(pageErrors.splice(0), [], "no uncaught errors or unhandled rejections in the tab");
 });
 
 let counter = 0;
@@ -45,6 +50,7 @@ function accounts() {
 async function firstTab(user, path) {
   const context = await app.newContext({ user });
   openContexts.push(context);
+  context.on("page", (opened) => opened.on("pageerror", (error) => pageErrors.push(error.message)));
   const page = await context.newPage();
   page.on("dialog", (dialog) => void dialog.accept());
   await page.addInitScript(() => {

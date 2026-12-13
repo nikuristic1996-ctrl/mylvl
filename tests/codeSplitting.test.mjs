@@ -118,3 +118,18 @@ test("the service worker precaches every chunk and is registered after the first
   assert.ok(main.indexOf("registerServiceWorkerWhenIdle();") > main.indexOf(".render("), "registered after the first render");
   assert.match(main, /addEventListener\("load", schedule, \{ once: true \}\)/);
 });
+
+test("both performance tools count the preloaded default language catalog as part of the start", () => {
+  // Phase 7.2d (review P3): the catalog is preloaded by the inline script `var f={"de-CH":"assets/…"}` that
+  // vite.config.ts writes into index.html; a measurement that only follows src/href misses it.
+  const html = `<script>(function(){var f=${JSON.stringify({ "de-CH": "assets/catalog.de-CH-AbCdEf12.js", en: "assets/catalog.en-XyZ98765.js" })}[l]})()</script>`
+    + `<script type="module" crossorigin src="/assets/index-Q1w2E3r4.js"></script>`;
+  for (const tool of ["tests/tools/perf-compare.mjs", "tests/tools/perf-baseline.mjs"]) {
+    const regexSource = /matchAll\((\/\(\?:src\|href\)[^\n]*?\/g)\)/.exec(source(tool))?.[1];
+    assert.ok(regexSource, `${tool}: start-file pattern found`);
+    const pattern = new Function(`return ${regexSource};`)();
+    const files = [...html.matchAll(pattern)].map((match) => match[1] ?? match[2]);
+    assert.deepEqual(files, ["assets/catalog.de-CH-AbCdEf12.js", "assets/index-Q1w2E3r4.js"], tool);
+  }
+  assert.match(source("vite.config.ts"), /var f=\$\{JSON\.stringify\(files\)\}/, "the format the tools read");
+});

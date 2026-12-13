@@ -1,0 +1,28 @@
+{
+  "description": "Production migration history (project frkkkzzippiaklonpkuw, supabase_migrations.schema_migrations) mapped to repository files. Read-only record: the production history is never rewritten. Versions that differ come from applying migrations through the Supabase MCP, which stamps the apply time. Verified read-only on 2026-12-13.",
+  "baseSchema": "supabase/schema.sql",
+  "migrations": [
+    { "version": "20261113011810", "name": "phase_2_secure_progression", "file": "20261113011810_phase_2_secure_progression.sql" },
+    { "version": "20261113021253", "name": "phase2_browser_smoke_cleanup", "file": "20261113021253_phase2_browser_smoke_cleanup.sql" },
+    { "version": "20261113143730", "name": "remove_phase2_smoke_cleanup_rpc", "file": "20261113143730_remove_phase2_smoke_cleanup_rpc.sql" },
+    { "version": "20261113144616", "name": "screenshot_duplicate_guard", "file": "20261113150000_screenshot_duplicate_guard.sql" },
+    { "version": "20261114213143", "name": "season_lifecycle_rewards_dashboard", "file": "20261114090000_season_lifecycle_rewards_dashboard.sql" },
+    { "version": "20261119230337", "name": "phase_6_camera_exercise", "file": "20261119230337_phase_6_camera_exercise.sql" },
+    { "version": "20261120012504", "name": "camera_rep_tolerance", "file": "20261120012504_camera_rep_tolerance.sql" },
+    { "version": "20261123191213", "name": "nose_counter_pushup_self_report", "file": "20261123190000_nose_counter_pushup_self_report.sql" },
+    { "version": "20261123204534", "name": "phase_6_5_camera_workouts", "file": "20261123210000_phase_6_5_camera_workouts.sql" },
+    { "version": "20261129193950", "name": "20261129120000_peki_coach_state", "file": "20261129120000_peki_coach_state.sql" },
+    { "version": "20261129200731", "name": "20261129194000_peki_restrict_coach_state_grants", "file": "20261129194000_peki_restrict_coach_state_grants.sql" },
+    { "version": "20261201210519", "name": "garmin_personal_provider", "file": "20261130100000_garmin_personal_provider.sql" },
+    { "version": "20261201223527", "name": "garmin_sync_diagnostics", "file": "20261201215051_garmin_sync_diagnostics.sql" },
+    { "version": "20261202204958", "name": "20261202193000_garmin_activity_match_rpc", "file": "20261202193000_garmin_activity_match_rpc.sql" },
+    { "version": "20261203220429", "name": "garmin_duration_fields", "file": "20261203220429_garmin_duration_fields.sql" },
+    { "version": "20261205021012", "name": "garmin_activity_exp_awards", "file": "20261205021012_garmin_activity_exp_awards.sql" },
+    { "version": "20261209095043", "name": "20261207120000_peki_automatic_adaptation", "file": "20261207120000_peki_automatic_adaptation.sql" },
+    { "version": "20261209095622", "name": "20261207153450_peki_race_forecast_snapshots", "file": "20261207153450_peki_race_forecast_snapshots.sql" },
+    { "version": "20261211165035", "name": "20261210120000_peki_adaptation_safety", "file": "20261210120000_peki_adaptation_safety.sql" },
+    { "version": "20261211203317", "name": "20261212120000_camera_pose_v2_validation", "file": "20261212120000_camera_pose_v2_validation.sql" },
+    { "version": "20261211232557", "name": "20261213120000_camera_pose_v3_validation", "file": "20261213120000_camera_pose_v3_validation.sql" },
+    { "version": "20261213205420", "name": "peki_save_conflict_not_retryable", "file": "20261213205420_peki_save_conflict_not_retryable.sql" }
+  ]
+}

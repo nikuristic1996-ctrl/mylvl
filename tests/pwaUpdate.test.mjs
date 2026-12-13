@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { appSourceFiles, readAppSource, SESSION_TOKEN_MODULE } from "./support/appSource.mjs";
+import { appSourceFiles, findUnpinnedSupabaseCalls, readAppSource, SESSION_TOKEN_MODULE } from "./support/appSource.mjs";
 
 const [viteConfig, mainEntry, appSource, vercelConfig, viteEnv] = await Promise.all([
   readFile(new URL("../vite.config.ts", import.meta.url), "utf8"),
@@ -71,19 +71,42 @@ test("every authenticated Supabase request in the app carries the pinned token o
   const unpinned = [];
   for (const file of appSourceFiles().filter((name) => name !== SESSION_TOKEN_MODULE)) {
     const source = readFileSync(new URL("../src/" + file, import.meta.url), "utf8");
-    for (const match of source.matchAll(/\.(from\("|rpc\("|functions\.invoke\()/g)) {
-      const end = source.indexOf(";", match.index);
-      const statement = source.slice(Math.max(0, match.index - 40), end === -1 ? undefined : end);
-      if (!/setHeader\("Authorization", authorization\)|headers: \{ Authorization: authorization \}|pinned\(/.test(statement)) {
-        unpinned.push(file + ": " + source.slice(match.index, match.index + 60).split("\n")[0]);
-      }
-    }
+    for (const finding of findUnpinnedSupabaseCalls(source)) unpinned.push(file + ": " + finding);
   }
   assert.deepEqual(unpinned, []);
+  // The cloud load's `pinned(...)` wrapper counts as pinned only because it sets the header itself.
+  assert.match(readFileSync(new URL("../src/services/supabaseData.ts", import.meta.url), "utf8"),
+    /const pinned = <Q extends \{ setHeader\(name: string, value: string\): unknown \}>\(query: Q\): Q => \{\n\s+query\.setHeader\("Authorization", authorization\);/);
   const scopeSource = readFileSync(new URL("../src/" + SESSION_TOKEN_MODULE, import.meta.url), "utf8");
   assert.match(scopeSource, /client\.functions\.invoke<T>\(name, \{ body, headers: \{ Authorization: authorization \} \}\)/);
   assert.match(scopeSource, /if \(!client \|\| !authorization \|\| !isCurrentSessionScope\(scope\)\) throw new SessionChangedError\(\);/,
     "nothing is sent once the scope is no longer active");
+});
+
+test("the request-pinning check itself catches unpinned calls in every syntax and accepts pinned ones", () => {
+  // Phase 7.2d (review P2): the check used to see only `.from("…")` with double quotes and cut the statement
+  // at the first semicolon. These synthetic snippets keep the checker honest.
+  const unpinned = [
+    `await client.from('activities').select("*");`,
+    "await client.from(`activities`).select('*').eq('id', id);",
+    "const table = 'activities'; await client.from(table).select('*');",
+    `await supabase.rpc('peki_save_coach_state', { p_state: next });`,
+    `await supabase.schema("public").from("profiles").select("id");`,
+    `await client.functions.invoke("award-activity", { body: { a: 1 } });`,
+    `await client.functions.invoke<Result>("peki-adaptive", { body });`,
+    `await client.from("activities").select("id").setHeader("Authorization", someOtherToken);`,
+    `await fetch(url + "/rest/v1/activities");`,
+    `void requestForScope(owner, (client) => client.from("peki_adaptation_events").select("id"));`,
+  ];
+  for (const snippet of unpinned) assert.notDeepEqual(findUnpinnedSupabaseCalls(snippet), [], snippet);
+  const pinned = [
+    `await client.from("activities").select("a;b").eq("id", id)\n  .order("x").setHeader("Authorization", authorization);`,
+    `await requireSupabase().functions.invoke("award-activity", {\n  headers: { Authorization: authorization },\n  body: { x: ";" },\n});`,
+    `const [a, b] = await Promise.all([pinned(client.from("profiles").select("id")), pinned(client.rpc("get_my_progression_stats"))]);`,
+    `void requestForScope(owner, (client, authorization) => client.from("peki_adaptation_events").select("id").setHeader("Authorization", authorization));`,
+    `const items = Array.from(new Set(list)); const copy = Object.from ? 1 : 2;`,
+  ];
+  for (const snippet of pinned) assert.deepEqual(findUnpinnedSupabaseCalls(snippet), [], snippet);
 });
 
 test("temporary browser OCR test route and static page are removed", async () => {

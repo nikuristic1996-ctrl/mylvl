@@ -1,0 +1,42 @@
+# DISABLED TEMPLATE (Phase 7.2d) – this file is NOT in .github/workflows and therefore never runs.
+# Activation requires the one-time user actions in docs/PRODUCTION_SMOKE_TESTS.md (test account, GitHub
+# environment "production-smoke" with required reviewer, environment secrets) and an explicit approval.
+# Then copy it to .github/workflows/production-smoke.yml in a reviewed PR.
+name: Production smoke (read-only, manual)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Authenticated read-only smoke test against production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Secrets live only in this environment; its required reviewer approves every run.
+    environment: production-smoke
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Read-only smoke test (no traces, screenshots or artifacts)
+        env:
+          PROD_SMOKE_ENABLED: "1"
+          PROD_SMOKE_BASE_URL: https://mylvl-chi.vercel.app
+          PROD_SMOKE_SUPABASE_URL: ${{ vars.PROD_SMOKE_SUPABASE_URL }}
+          PROD_SMOKE_PUBLISHABLE_KEY: ${{ vars.PROD_SMOKE_PUBLISHABLE_KEY }}
+          PROD_SMOKE_EMAIL: ${{ secrets.PROD_SMOKE_EMAIL }}
+          PROD_SMOKE_PASSWORD: ${{ secrets.PROD_SMOKE_PASSWORD }}
+        run: node tests/prod-smoke/production-smoke.mjs

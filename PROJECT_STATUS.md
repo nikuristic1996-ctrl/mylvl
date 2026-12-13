@@ -1,11 +1,73 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 13. Dezember 2026 (Phase 7.2c Performance als Draft-PR; Produktion unverändert auf 7.2b)  
-**Produktiver main-Stand:** 51df17c32c8d619c5fca2143427b0e1f2c33f021 (Phase 7.2b, PR #62, Vercel `dpl_2v5FaDGLtdr4tSJhoX9iw8J4ywx7` READY)  
+**Projektstatus aktualisiert:** 13. Dezember 2026 (Phase 7.2d als Draft-PR #64; Produktion auf 7.2c plus PEKI-Hotfix
+`20261213205420`)  
+**Produktiver main-Stand:** 8c6f35374f3f16b26724e3f86816dfc306ea61a5 (Phase 7.2c, PR #63, Vercel
+`dpl_7nvqyH8kYtCsZo2gvQrFTQJoapAu` READY)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
-**Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
+**Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Phase 7.2c – Performance-Optimierung (Draft-PR, nicht gemergt, nicht deployt)
+## Phase 7.2d – Backend-Feinschliff und technischer Abschluss (Draft-PR #64, nicht gemergt, nicht deployt)
+
+- **Vorfall gefunden und behoben** ([Bericht](docs/INCIDENT_2026-12-13_PEKI_RETRY_LOOP.md)):
+  - `peki_save_coach_state` meldete einen veralteten Speicherversuch mit SQLSTATE `40001`. PostgREST wiederholte
+    das seit dem 9.12. endlos: 2 Verbindungen, etwa 350 zurückgerollte Transaktionen pro Sekunde, rund 95 Millionen
+    insgesamt, keine Datenänderung.
+  - Hotfix `20261213205420_peki_save_conflict_not_retryable.sql` (nur Code `MP409`), vom Nutzer freigegeben und am
+    13.12. angewendet. Danach 0 Rollbacks, die hängenden Verbindungen sind weg, der PEKI-Plan ist unverändert.
+  - Ein Regeltest verhindert künftig Fehlercodes der Klasse 40.
+- **Cloud-Laden schlanker:**
+  - Explizite Spalten; nur `metadata->demo` statt der ganzen `metadata`.
+  - Saison-Archivierung nur bei Bedarf statt vor jeder Aktualisierung.
+  - Synthetisch gemessen:
+    - Start 265.9 → 184.2 KB (−31 %);
+    - jede Aktualisierung 12 → 11 Anfragen, eine sequenzielle Stufe weniger, −31 % Bytes;
+    - Sitzung 817 → 572 KB.
+  - Sitzungsbindung, Datenfrische, EXP und PEKI unverändert.
+- **Supabase-Audit, nur lesend** ([Bericht](docs/SUPABASE_AUDIT_7_2D.md)):
+  - Kein offenes Sicherheitsproblem.
+  - RLS auf allen 25 Tabellen; `anon` ohne Rechte; alle SECURITY-DEFINER-Funktionen mit leerem `search_path`; alle
+    Edge Functions mit `verify_jwt`.
+  - Performance: 7 Policies ohne `(select auth.uid())`. Vorschlag geprüft, **nicht angewendet**.
+  - Schutz vor geleakten Passwörtern nur im Pro-Plan, nicht aktiviert.
+  - Die Zuordnung aller 22 Produktionsmigrationen ist dokumentiert und getestet; die Hotfix-Datei trägt die
+    Produktionsversion.
+- **Angemeldete Produktions-Smoke-Tests** ([Konzept](docs/PRODUCTION_SMOKE_TESTS.md)):
+  - Deaktivierte Workflow-Vorlage und Skript. Nur Lesen, nur ein markiertes Testkonto, kein service_role, keine
+    Artefakte.
+  - Probelauf gegen das Double: 11/11.
+  - Für die Aktivierung braucht es einmalige Nutzeraktionen (Testkonto, GitHub-Environment, Secrets) und eine
+    Freigabe.
+- **Offene P2/P3-Befunde bearbeitet:**
+  - Robuste Quelltextprüfung der Request-Bindung (mit Selbsttest).
+  - Keine unbehandelten Ablehnungen beim Sitzungswechsel (20 Browsertests prüfen `pageerror`).
+  - Sprachkatalog automatisch in der Perf-Messung.
+  - Browsertest für schnelle Sprachwechsel.
+  - Rest mit Begründung im Backlog: Ladehinweis, 404-Caching, Error-Boundary-Grenzen.
+- Fachlich unverändert (EXP, Garmin, OCR, Kamera v3, PEKI); beide PEKI-Schalter an; kein Edge-Deployment; keine
+  neue Abhängigkeit; Kamera-Abnahme 6.23 **WAITING**.
+
+### Ausgangslage für Phase 8
+
+- **Technik:**
+  - Startpaket 205 KB gzip.
+  - Seiten, Kamera, OCR und Sprachkataloge laden bei Bedarf.
+  - Sitzungsgebundene Requests, Error Boundaries und schlankes Cloud-Laden.
+  - 70+ Browsertests gegen das Double und CI mit Wegwerf-Datenbanken.
+  - Migrationshistorie dokumentiert.
+- **Design:** Die Referenz CP – Coach Peki (Stitch-Export) liegt unverändert unter
+  [docs/design/coach-peki-stitch/](docs/design/coach-peki-stitch/README.md). Die Ansatzpunkte stehen in
+  [ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md#erweiterungspunkte-für-cp--coach-peki-phase-8x-nicht-umgesetzt).
+  Nichts davon ist umgesetzt, und es gab keine Umbenennung.
+- **Empfohlener Einstieg (Backlog):**
+  - B-2: Smoke-Test aktivieren.
+  - B-9: Gesundheitscheck im Rollout.
+  - B-1: RLS-Vorschlag mit der nächsten Migration.
+  - B-3: PEKI-Planhistorie in eigene Tabelle.
+  - B-4: Garmin-Timeline bei Bedarf laden.
+  - B-11/B-13: Ladehinweis und Error-Boundary-Grenzen zusammen mit der neuen Shell.
+
+## Phase 7.2c – Performance-Optimierung (gemergt als PR #63, produktiv seit 13.12.2026)
 
 - **Code-Splitting:** Startpaket = Shell + Übersicht + React/Router + supabase-js; Aktivitäten, Avatar, Import/OCR,
   PEKI (inkl. Analyse, Prognose, Wissen), Fortschritt, Einstellungen/Garmin sowie Kamera- und Nasenzähler laden bei
@@ -59,7 +121,16 @@
   Architektur-Ansatzpunkte für Avatar/Editor, Maskottchen, Begrüssung, Navigation, Benachrichtigungen/Challenges,
   Feed/Leaderboard/Freunde und FAQ: [docs/ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md#erweiterungspunkte-für-cp--coach-peki-phase-8x-nicht-umgesetzt).
 
-## Aktueller Produktionsstand (12.12.2026 nach Rollout 7.2a, read-only geprüft)
+## Aktueller Produktionsstand (13.12.2026, read-only geprüft)
+
+- **Vercel:** Produktionsdeployment `dpl_7nvqyH8kYtCsZo2gvQrFTQJoapAu` (main `8c6f353`, Phase 7.2c) READY.
+- **Supabase:**
+  - 22 Migrationen; die letzte ist `20261213205420` (PEKI-Hotfix MP409, 13.12.2026).
+  - Rollback-Rate nach dem Hotfix 0.
+  - Edge Functions unverändert: award-activity v13, garmin-personal v13, peki-adaptive v5.
+- Kamera-Praxisabnahme 6.23: WAITING. Beide PEKI-Schalter an.
+
+## Produktionsstand 12.12.2026 nach Rollout 7.2a (historisch)
 
 - Vercel: Produktionsdeployment `dpl_4zt4wHbUzitwjX4Ca455TaTDfz1p` (main 2c57d26, Node 22, `npm ci`) READY.
 - Supabase `mylvl`: ACTIVE_HEALTHY, PostgreSQL 17.11; 21 Migrationen, letzte `20261211232557` (Kamera-v3-Validierung).
