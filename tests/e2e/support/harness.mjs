@@ -1,0 +1,93 @@
+// Shared harness for the simulated browser behaviour tests in tests/e2e/.
+// Serves the production build (built by tests/e2e/run.mjs with a dummy, local-only Supabase
+// URL) on the same origin as the Supabase test double, and launches Chromium with every
+// external host blocked. No real backend, camera, account or production data is involved.
+import { createServer } from "node:http";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { dirname, extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createSupabaseDouble, fakeSession } from "./supabaseDouble.mjs";
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+export const E2E_PORT = Number(process.env.MYLVL_E2E_PORT ?? 4799);
+export const E2E_ORIGIN = `http://127.0.0.1:${E2E_PORT}`;
+export const DIST = process.env.MYLVL_E2E_DIST ?? join(ROOT, "node_modules/.cache/mylvl-e2e/dist");
+/** supabase-js stores the session under sb-<first hostname label>-auth-token. */
+export const AUTH_STORAGE_KEY = "sb-127-auth-token";
+
+let chromium;
+try { ({ chromium } = await import("playwright")); if (!existsSync(chromium.executablePath())) chromium = undefined; } catch { chromium = undefined; }
+export const skipReason = !chromium ? "Playwright Chromium is not installed"
+  : !existsSync(join(DIST, "index.html")) ? "E2E build missing: run `npm run test:e2e`" : false;
+
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain" };
+
+export async function startApp() {
+  const double = createSupabaseDouble();
+  /** Optional per-path body overrides, e.g. a changed sw.js for the PWA update test. */
+  const overrides = new Map();
+  const server = createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", async () => {
+      try {
+        const url = new URL(req.url, E2E_ORIGIN);
+        if (await double.handle(req, res, url, Buffer.concat(chunks).toString())) return;
+        const override = overrides.get(url.pathname);
+        if (override !== undefined) {
+          res.writeHead(200, { "content-type": MIME[extname(url.pathname)] ?? "application/octet-stream", "cache-control": "no-store" });
+          return res.end(override);
+        }
+        let file = join(DIST, decodeURIComponent(url.pathname));
+        if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, "index.html"); // SPA fallback
+        res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" });
+        res.end(readFileSync(file));
+      } catch (error) {
+        res.writeHead(500, { "content-type": "text/plain" });
+        res.end(String(error));
+      }
+    });
+  });
+  await new Promise((resolveListen, reject) => { server.once("error", reject); server.listen(E2E_PORT, "127.0.0.1", resolveListen); });
+  const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  const contexts = [];
+
+  async function newContext({ user = null, locale = "en", viewport = { width: 1280, height: 900 }, serviceWorkers = "block", isMobile = false, hasTouch = false } = {}) {
+    const context = await browser.newContext({ baseURL: E2E_ORIGIN, viewport, serviceWorkers, isMobile, hasTouch, locale: locale === "en" ? "en-GB" : "de-CH" });
+    contexts.push(context);
+    // Nothing may leave the machine: only the local origin is reachable.
+    await context.route((url) => url.origin !== E2E_ORIGIN, (route) => route.abort("blockedbyclient"));
+    await context.addInitScript(({ key, session, locale: appLocale }) => {
+      if (sessionStorage.getItem("__e2e_seeded")) return; // only seed on the first load of a test
+      sessionStorage.setItem("__e2e_seeded", "1");
+      localStorage.setItem("mylvl.locale", appLocale);
+      if (session) localStorage.setItem(key, JSON.stringify(session)); else localStorage.removeItem(key);
+    }, { key: AUTH_STORAGE_KEY, session: user ? fakeSession(user) : null, locale: locale === "en" ? "en" : "de-CH" });
+    return context;
+  }
+
+  async function close() {
+    for (const context of contexts) await context.close().catch(() => {});
+    await browser.close();
+    await new Promise((resolveClose) => server.close(resolveClose));
+  }
+
+  return { double, overrides, browser, newContext, close, origin: E2E_ORIGIN };
+}
+
+/** Requests of the app to the double, filtered by path. */
+export const callsTo = (double, path) => double.requests.filter((item) => item.path === path);
+
+/** Serves a CDN module (MediaPipe/Tesseract) from a local fake, everything else stays blocked. */
+export async function fakeCdnModule(context, pattern, body) {
+  await context.route(pattern, (route) => route.fulfill({ status: 200, body, headers: { "content-type": "application/javascript", "access-control-allow-origin": "*" } }));
+}
+
+export async function waitFor(predicate, { timeout = 10_000, interval = 50, message = "condition" } = {}) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (await predicate()) return; await new Promise((r) => setTimeout(r, interval)); }
+  throw new Error(`Timed out waiting for ${message}`);
+}
+
+export const localDay = (offsetDays = 0) => { const d = new Date(Date.now() + offsetDays * 86_400_000); return d.toISOString().slice(0, 10); };
