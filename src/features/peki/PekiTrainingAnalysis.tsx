@@ -1,4 +1,3 @@
-import type { Session } from "@supabase/supabase-js";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import type { PekiPlan } from "../../../shared/domain/peki/pekiEngine.ts";
@@ -11,11 +10,12 @@ import { PekiTrainingPaces } from "./PekiTrainingPaces";
 import { PekiRaceForecastPanel } from "./PekiRaceForecastPanel";
 import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
 import { PekiBenchmarkForm } from "./PekiBenchmarkForm";
+import type { SessionScope } from "../../state/sessionScope.ts";
 
 type Props = {
   activities: Activity[]; plan?: PekiPlan | null;
   analysis: Analysis; paces: PekiPaceRecommendations; observed: ObservedPaceResult; today: string;
-  session?: Session | null; state?: SavedPekiState | null;
+  scope: SessionScope; state?: SavedPekiState | null;
   onPersist?: (next: SavedPekiState) => Promise<void>;
   onStateUpdated?: (next: SavedPekiState) => void;
 };
@@ -38,7 +38,7 @@ function trendWord(direction: TrendDirection, pace: boolean) {
   return pace ? t(direction === "up" ? "slower" : "faster") : t(direction === "up" ? "higher" : "lower");
 }
 
-export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observed, today, session, state, onPersist, onStateUpdated }: Props) {
+export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observed, today, scope, state, onPersist, onStateUpdated }: Props) {
   const maxKm = Math.max(1, analysis.currentWeek.distanceKm ?? 0, ...analysis.weeks.map((week) => week.distanceKm ?? 0));
   const usedCount = analysis.runLog.filter((entry) => entry.used).length;
   const excludedCount = analysis.runLog.length - usedCount;
@@ -49,10 +49,10 @@ export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observ
       <div><div className="eyebrow">{t("TRAINING ANALYSIS")}</div><h2 id="peki-analysis-title">{t("Paces, forecast and recorded training")}</h2></div>
     </div>
     <PekiTrainingPaces result={paces} observed={observed} />
-    <PekiRaceForecastPanel profile={plan?.profile ?? null} analysis={analysis} session={session}>
+    <PekiRaceForecastPanel profile={plan?.profile ?? null} analysis={analysis} scope={scope}>
       {state && onPersist ? <PekiBenchmarkForm state={state} onPersist={onPersist} today={today} /> : null}
     </PekiRaceForecastPanel>
-    <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} session={session} state={state} onPersist={onPersist} onStateUpdated={onStateUpdated} />
+    <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} scope={scope} state={state} onPersist={onPersist} onStateUpdated={onStateUpdated} />
     <div className="peki-analysis-compact">
       <h3>{t("Recorded running · last 8 weeks")}</h3>
       <div className="peki-kpis" aria-label={t("Data quality summary")} data-testid="peki-history-kpis">

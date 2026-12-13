@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PekiSimulationResult } from "../../../shared/domain/peki/pekiSimulation.ts";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
+import { invokeForScope, isCurrentSessionScope, type SessionScope } from "../../state/sessionScope.ts";
 import { displayPlannedKm, formatKm } from "./pekiDisplay";
 import { exclusionLabels } from "./PekiTrainingAnalysis";
 import type { PekiRunExclusion } from "../../../shared/domain/peki/pekiRunEligibility.ts";
@@ -35,17 +36,32 @@ const snapshot = (value: { date: string; distanceKm: number; durationMinutes?: n
   formatLocaleDate(value.date + "T12:00:00.000Z", { day: "numeric", month: "short" }) + " · " +
   (value.distanceKm > 0 ? formatKm(displayPlannedKm(value.distanceKm)) : value.durationMinutes ? formatLocaleNumber(value.durationMinutes, { maximumFractionDigits: 0 }) + " " + t("min") : t("Rest"));
 
-/** Calls the read-only `preview` action of peki-adaptive. Nothing is saved or changed. */
-export function PekiServerSimulation() {
-  const [result, setResult] = useState<PekiSimulationResult | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "error">("idle");
+/**
+ * Calls the read-only `preview` action of peki-adaptive. Nothing is saved or changed. The call is sent with the
+ * token of the sign-in that started it; a result of an older sign-in is dropped.
+ */
+export function PekiServerSimulation({ scope }: { scope: SessionScope }) {
+  const [view, setView] = useState<{ generation: number; result: PekiSimulationResult | null; state: "idle" | "loading" | "error" }>(
+    () => ({ generation: scope.generation, result: null, state: "idle" }));
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  // Only the current sign-in's simulation is shown, already on the first render after a switch.
+  const { result, state } = view.generation === scope.generation ? view : { result: null, state: "idle" as const };
   async function run() {
     if (!supabase || state === "loading") return;
-    setState("loading");
-    const response = await supabase.functions.invoke("peki-adaptive", { body: { action: "preview" } });
-    if (response.error || response.data?.status !== "simulated" || response.data?.readOnly !== true || response.data?.applied !== false) { setState("error"); return; }
-    setResult(response.data as PekiSimulationResult);
-    setState("idle");
+    const owner = scope;
+    const show = (next: Omit<typeof view, "generation">) => {
+      if (mounted.current && isCurrentSessionScope(owner)) setView({ generation: owner.generation, ...next });
+    };
+    show({ result, state: "loading" });
+    try {
+      const response = await invokeForScope(owner, "peki-adaptive", { action: "preview" });
+      if (response.error || response.data?.status !== "simulated" || response.data?.readOnly !== true || response.data?.applied !== false) { show({ result, state: "error" }); return; }
+      show({ result: response.data as PekiSimulationResult, state: "idle" });
+    } catch {
+      // SessionChangedError: `show` ignores the old sign-in; any other failure shows the error state.
+      show({ result, state: "error" });
+    }
   }
   return <details className="peki-server-simulation" data-testid="peki-server-simulation">
     <summary>{t("Simulation of the automatic review")}</summary>

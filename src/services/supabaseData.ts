@@ -3,6 +3,7 @@ import type { AppData, Avatar } from "../state/appData.ts";
 import { seasonProgressForXp, type SeasonProgress } from "../../shared/domain/exp/gameEngine.ts";
 import { normalizeProgressionStats, type ProgressionStats } from "../../shared/domain/exp/progressionStats.ts";
 import { supabase } from "./supabase";
+import { SessionChangedError } from "../state/sessionScope.ts";
 import { activityFromDatabaseRow } from "../../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../shared/domain/activity/activityTimeline.ts";
 
@@ -69,7 +70,12 @@ function requireSupabase() {
   return supabase;
 }
 
-export async function loadCloudData(userId: string): Promise<{
+/**
+ * Loads the signed-in user's cloud profile. Every request carries `authorization` (the pinned token of the
+ * sign-in the load belongs to, see ../state/sessionScope.ts); `stillCurrent` is checked before each further
+ * stage, so a load of a sign-in that is no longer active sends nothing more (`SessionChangedError`).
+ */
+export async function loadCloudData(userId: string, authorization: string, stillCurrent: () => boolean): Promise<{
   data: AppData;
   totalXp: number;
   season: SeasonSnapshot | null;
@@ -81,36 +87,45 @@ export async function loadCloudData(userId: string): Promise<{
   timelineActivities: Activity[];
 }> {
   const client = requireSupabase();
-  const { error: archiveError } = await client.rpc("archive_my_ended_seasons");
+  /** Sends `query` with the pinned token instead of whatever session supabase-js holds by then. */
+  const pinned = <Q extends { setHeader(name: string, value: string): unknown }>(query: Q): Q => {
+    query.setHeader("Authorization", authorization);
+    return query;
+  };
+  const nextStage = () => { if (!stillCurrent()) throw new SessionChangedError(); };
+  nextStage();
+  const { error: archiveError } = await pinned(client.rpc("archive_my_ended_seasons"));
   if (archiveError) throw archiveError;
+  nextStage();
   const now = new Date().toISOString();
   const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery, garminImports] = await Promise.all([
-    client.from("profiles").select("username, avatar_configuration").eq("id", userId).maybeSingle(),
-    client.from("activities").select("*").eq("user_id", userId).order("activity_date", { ascending: false }).limit(100),
-    client.from("experience_transactions")
+    pinned(client.from("profiles").select("username, avatar_configuration").eq("id", userId).maybeSingle()),
+    pinned(client.from("activities").select("*").eq("user_id", userId).order("activity_date", { ascending: false }).limit(100)),
+    pinned(client.from("experience_transactions")
       .select("id, activity_id, exp_amount, transaction_type, created_at, metadata")
-      .eq("user_id", userId).order("created_at", { ascending: false }).limit(1000),
-    client.from("user_progress").select("total_exp").eq("user_id", userId).maybeSingle(),
-    client.from("seasons").select("id, season_key, name, starts_at, ends_at")
-      .lte("starts_at", now).gt("ends_at", now).order("starts_at", { ascending: false }).limit(1).maybeSingle(),
-    client.from("season_history").select("season_key, season_name, starts_at, ends_at, season_exp, season_level, season_rank")
-      .eq("user_id", userId).order("ends_at", { ascending: false }).limit(8),
-    client.from("seasons").select("name, starts_at, ends_at")
-      .gt("starts_at", now).order("starts_at", { ascending: true }).limit(1).maybeSingle(),
-    client.from("season_reward_catalog").select("reward_key, name, description, reward_type, milestone_exp")
-      .eq("active", true).order("milestone_exp", { ascending: true }),
-    client.from("user_cosmetic_rewards").select("reward_key, unlocked_at").eq("user_id", userId),
-    client.rpc("get_my_progression_stats"),
-    client.from("garmin_activity_imports").select(GARMIN_TIMELINE_COLUMNS).eq("user_id", userId).order("started_at", { ascending: false }).limit(1000),
+      .eq("user_id", userId).order("created_at", { ascending: false }).limit(1000)),
+    pinned(client.from("user_progress").select("total_exp").eq("user_id", userId).maybeSingle()),
+    pinned(client.from("seasons").select("id, season_key, name, starts_at, ends_at")
+      .lte("starts_at", now).gt("ends_at", now).order("starts_at", { ascending: false }).limit(1).maybeSingle()),
+    pinned(client.from("season_history").select("season_key, season_name, starts_at, ends_at, season_exp, season_level, season_rank")
+      .eq("user_id", userId).order("ends_at", { ascending: false }).limit(8)),
+    pinned(client.from("seasons").select("name, starts_at, ends_at")
+      .gt("starts_at", now).order("starts_at", { ascending: true }).limit(1).maybeSingle()),
+    pinned(client.from("season_reward_catalog").select("reward_key, name, description, reward_type, milestone_exp")
+      .eq("active", true).order("milestone_exp", { ascending: true })),
+    pinned(client.from("user_cosmetic_rewards").select("reward_key, unlocked_at").eq("user_id", userId)),
+    pinned(client.rpc("get_my_progression_stats")),
+    pinned(client.from("garmin_activity_imports").select(GARMIN_TIMELINE_COLUMNS).eq("user_id", userId).order("started_at", { ascending: false }).limit(1000)),
   ]);
   const error = profile.error ?? activities.error ?? transactions.error ?? progress.error ?? seasonRow.error
     ?? seasonHistoryRows.error ?? nextSeasonRow.error ?? rewardCatalog.error ?? ownedRewards.error ?? statsQuery.error ?? garminImports.error;
   if (error) throw error;
 
   const currentSeason = seasonRow.data;
+  nextStage();
   const seasonProgressQuery = currentSeason
-    ? await client.from("season_progress").select("season_exp")
-        .eq("user_id", userId).eq("season_id", currentSeason.id).maybeSingle()
+    ? await pinned(client.from("season_progress").select("season_exp")
+        .eq("user_id", userId).eq("season_id", currentSeason.id).maybeSingle())
     : null;
   if (seasonProgressQuery?.error) throw seasonProgressQuery.error;
 

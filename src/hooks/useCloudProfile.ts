@@ -5,7 +5,7 @@ import { t, tFormat, tSafe } from "../i18n/i18n";
 import { supabase } from "../services/supabase";
 import { type ArchivedSeasonSnapshot, type CosmeticRewardSnapshot, loadCloudData, type RecentExperienceTransaction, type ScheduledSeasonSnapshot, type SeasonSnapshot } from "../services/supabaseData";
 import { type AppData, loadData, saveData } from "../state/appData.ts";
-import { isCurrentSessionScope, type SessionScope } from "../state/sessionScope.ts";
+import { isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../state/sessionScope.ts";
 
 export type CloudState = "local" | "loading" | "ready" | "error";
 export type CloudSnapshot = Awaited<ReturnType<typeof loadCloudData>>;
@@ -92,7 +92,15 @@ export function useCloudProfile(scope: SessionScope, email: string | null, notif
   const reloadCloud = async (owner: SessionScope, normalizeStats = false) => {
     if (!owner.userId) return false;
     const seq = ++loadSeq.current;
-    const snapshot = await loadCloudData(owner.userId);
+    const userId = owner.userId;
+    let snapshot: CloudSnapshot;
+    try {
+      snapshot = await requestForScope(owner, (_client, authorization) =>
+        loadCloudData(userId, authorization, () => isCurrentSessionScope(owner)));
+    } catch (error) {
+      if (isSessionChange(error)) return false;
+      throw error;
+    }
     return commit(owner, seq, () => snapshotView(owner.generation, snapshot, normalizeStats));
   };
 
@@ -101,7 +109,8 @@ export function useCloudProfile(scope: SessionScope, email: string | null, notif
     setStored((previous) => (previous.generation === owner.generation ? previous : neutral));
     if (!owner.userId) return;
     const seq = ++loadSeq.current;
-    void loadCloudData(owner.userId)
+    const userId = owner.userId;
+    void requestForScope(owner, (_client, authorization) => loadCloudData(userId, authorization, () => isCurrentSessionScope(owner)))
       .then((snapshot) => {
         commit(owner, seq, () => snapshotView(owner.generation, snapshot, true));
       })

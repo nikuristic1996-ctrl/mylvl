@@ -4,7 +4,7 @@ import { checkStatusTransitions } from "../../../shared/domain/peki/pekiPlanActi
 import { decodePekiState, type SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
-import { isCurrentSessionScope, pinnedAuthorization, SessionChangedError, type SessionScope } from "../../state/sessionScope.ts";
+import { isCurrentSessionScope, isSessionChange, pinnedAuthorization, requestForScope, SessionChangedError, type SessionScope } from "../../state/sessionScope.ts";
 
 export const planActionMessages: Record<string, string> = {
   not_found: "This workout is no longer in the plan.",
@@ -58,7 +58,8 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
     setLoading(true); setLoadedFor(null); setSavedState(null); setError("");
     void (async () => {
       try {
-        const { data, error: readError } = await supabase.from("peki_coach_state").select("state").eq("user_id", uid).maybeSingle();
+        const { data, error: readError } = await requestForScope(owner, (client, authorization) =>
+          client.from("peki_coach_state").select("state").eq("user_id", uid).maybeSingle().setHeader("Authorization", authorization));
         if (!current()) return;
         if (readError) throw readError;
         const row = decodePekiState(data?.state);
@@ -68,7 +69,7 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
         }
         setLoadedFor(uid); setLoading(false);
       } catch (readError) {
-        if (!current()) return;
+        if (!current() || isSessionChange(readError)) return;
         setError(readError instanceof Error ? readError.message : t("PEKI could not be loaded."));
         setLoadedFor(uid); setLoading(false);
       }

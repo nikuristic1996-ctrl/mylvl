@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
 import type { PekiTrainingAnalysis } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import type { PekiProfile } from "../../../shared/domain/peki/pekiEngine.ts";
 import {
@@ -12,6 +11,7 @@ import {
 } from "../../../shared/domain/peki/pekiRaceForecast.ts";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
+import { isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
 import { forecastStandardDistances } from "./pekiDisplay";
 
 type SnapshotRow = {
@@ -28,7 +28,8 @@ type SnapshotRow = {
 type Props = {
   profile?: PekiProfile | null;
   analysis: PekiTrainingAnalysis;
-  session?: Session | null;
+  /** Sign-in the snapshot history belongs to; its token is used for every request. */
+  scope: SessionScope;
   children?: ReactNode;
 };
 function timeText(value: number): string {
@@ -102,52 +103,60 @@ function historyChart(rows: SnapshotRow[]) {
   const xFor = (index: number) => points.length < 2 ? 240 : 24 + (index / (points.length - 1)) * 432;
   return { points, values, yFor, xFor };
 }
-export function PekiRaceForecastPanel({ profile, analysis, session, children }: Props) {
+export function PekiRaceForecastPanel({ profile, analysis, scope, children }: Props) {
   const forecast = useMemo(() => forecastPekiRace(profile, analysis), [profile, analysis]);
   const rows = useMemo(() => forecastStandardDistances(profile, analysis), [profile, analysis]);
   const anyNumeric = rows.some((row) => row.forecast.currentAbility);
   const provisional = useMemo(() => provisionalMarathonEstimate(profile, analysis), [profile, analysis]);
-  const [history, setHistory] = useState<SnapshotRow[]>([]);
-  const [historyStatus, setHistoryStatus] = useState<"loading" | "ready" | "error" | "unavailable">("unavailable");
-  const [historyWarning, setHistoryWarning] = useState(false);
+  type HistoryView = { generation: number; rows: SnapshotRow[]; status: "loading" | "ready" | "error" | "unavailable"; warning: boolean };
+  const [historyView, setHistoryView] = useState<HistoryView>(() => ({ generation: scope.generation, rows: [], status: "unavailable", warning: false }));
+  // The history shown always belongs to the active sign-in, already on the first render after a switch.
+  const ownView = historyView.generation === scope.generation;
+  const history = ownView ? historyView.rows : [];
+  const historyStatus = ownView ? historyView.status : (scope.userId && profile ? "loading" : "unavailable");
+  const historyWarning = ownView && historyView.warning;
   const attempted = useRef(new Set<string>());
-  const userId = session?.user.id ?? "";
+  const userId = scope.userId ?? "";
   const snapshot = buildPekiRaceForecastSnapshot(forecast);
   const target = profile?.distanceKm ?? 5;
 
   useEffect(() => {
     let live = true;
-    setHistory([]);
-    setHistoryWarning(false);
+    const owner = scope;
+    const generation = owner.generation;
+    const owns = () => live && isCurrentSessionScope(owner);
+    let warning = false;
     if (!supabase || !userId || !profile) {
-      setHistoryStatus("unavailable");
+      setHistoryView({ generation, rows: [], status: "unavailable", warning });
       return () => { live = false; };
     }
-    setHistoryStatus("loading");
+    setHistoryView({ generation, rows: [], status: "loading", warning });
     void (async () => {
-      if (snapshot) {
-        const attemptKey = userId + ":" + snapshot.forecast_key;
-        if (!attempted.current.has(attemptKey)) {
-          attempted.current.add(attemptKey);
-          const { error } = await supabase.from("peki_race_forecast_snapshots").insert({ ...snapshot, user_id: userId });
-          if (!live) return;
-          if (error && error.code !== "23505") setHistoryWarning(true);
+      try {
+        if (snapshot) {
+          // One insert attempt per sign-in and forecast; sent with that sign-in's token or not at all.
+          const attemptKey = generation + ":" + userId + ":" + snapshot.forecast_key;
+          if (!attempted.current.has(attemptKey)) {
+            attempted.current.add(attemptKey);
+            const { error } = await requestForScope(owner, (client, authorization) => client.from("peki_race_forecast_snapshots")
+              .insert({ ...snapshot, user_id: userId }).setHeader("Authorization", authorization));
+            if (!owns()) return;
+            if (error && error.code !== "23505") warning = true;
+          }
         }
+        const { data, error } = await requestForScope(owner, (client, authorization) => client.from("peki_race_forecast_snapshots")
+          .select("id,captured_at,target_distance_km,current_low_seconds,current_high_seconds,race_day_low_seconds,race_day_high_seconds,data_quality,model_keys")
+          .eq("user_id", userId).eq("target_distance_km", target)
+          .order("captured_at", { ascending: false }).limit(24)
+          .setHeader("Authorization", authorization));
+        if (!owns()) return;
+        setHistoryView(error ? { generation, rows: [], status: "error", warning } : { generation, rows: (data ?? []) as SnapshotRow[], status: "ready", warning });
+      } catch (error) {
+        if (owns() && !isSessionChange(error)) setHistoryView({ generation, rows: [], status: "error", warning });
       }
-      const { data, error } = await supabase.from("peki_race_forecast_snapshots")
-        .select("id,captured_at,target_distance_km,current_low_seconds,current_high_seconds,race_day_low_seconds,race_day_high_seconds,data_quality,model_keys")
-        .eq("user_id", userId).eq("target_distance_km", target)
-        .order("captured_at", { ascending: false }).limit(24);
-      if (!live) return;
-      if (error) {
-        setHistoryStatus("error");
-        return;
-      }
-      setHistory((data ?? []) as SnapshotRow[]);
-      setHistoryStatus("ready");
     })();
     return () => { live = false; };
-  }, [userId, snapshot?.forecast_key, target, Boolean(profile)]);
+  }, [scope.generation, userId, snapshot?.forecast_key, target, Boolean(profile)]);
 
   const chart = history.length >= 2 ? historyChart(history) : null;
   return <section className="peki-forecast" data-testid="peki-race-forecast" aria-labelledby="peki-race-forecast-title">

@@ -137,12 +137,13 @@ export default function App() {
           path="/import"
           element={<ImportPage addActivity={addActivity} userId={userId} activities={data.activities} heightCm={data.avatar.heightCm} />}
         />
-        <Route path="/peki" element={<PekiPage session={session} scope={scope} activities={timelineActivities} />} />
+        <Route path="/peki" element={<PekiPage scope={scope} activities={timelineActivities} />} />
         <Route
           path="/settings"
           element={
             <SettingsPage
               session={session}
+              scope={scope}
               cloudState={cloudState}
               installPrompt={installPrompt}
               appInstalled={appInstalled}

@@ -47,12 +47,16 @@ export function mapGarminActivityForPeki(row: GarminRow): PekiGarminActivity {
   };
 }
 
-/** RLS restricts this read to the signed-in owner; the service role is never used in the browser. */
+/**
+ * RLS restricts this read to the signed-in owner; the service role is never used in the browser.
+ * `authorization` is the pinned token of the sign-in the read is for (src/state/sessionScope.ts).
+ */
 export async function loadGarminTrainingHistory(
   client: SupabaseClient,
   userId: string,
   fromDate: string,
   untilDate: string,
+  authorization: string,
 ): Promise<PekiGarminActivity[]> {
   if (!userId || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(untilDate) || fromDate > untilDate) {
     throw new Error("Choose a valid Garmin history range.");
@@ -62,7 +66,8 @@ export async function loadGarminTrainingHistory(
     .eq("user_id", userId)
     .gte("started_at", fromDate + "T00:00:00.000Z")
     .lte("started_at", untilDate + "T23:59:59.999Z")
-    .order("started_at", { ascending: true });
+    .order("started_at", { ascending: true })
+    .setHeader("Authorization", authorization);
   if (error) throw error;
   return (data ?? []).map((row) => mapGarminActivityForPeki(row as GarminRow));
 }

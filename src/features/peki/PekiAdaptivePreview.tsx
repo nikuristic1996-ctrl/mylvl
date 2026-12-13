@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Session } from "@supabase/supabase-js";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import type { PekiTrainingAnalysis } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import { previewPekiAdaptations, type AdaptationAction } from "../../../shared/domain/peki/pekiAdaptation.ts";
@@ -12,6 +11,7 @@ import { pekiPlanIdentity } from "../../../shared/domain/peki/pekiPlanActions.ts
 import { formatLocaleDate, formatLocaleNumber, localizePekiWorkoutText, t, tFormat, tSafe } from "../../i18n/i18n";
 import { useLanguage } from "../../i18n/i18nProvider";
 import { supabase } from "../../services/supabase";
+import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
 import { displayPlannedKm, formatKm } from "./pekiDisplay";
 import { PekiServerSimulation } from "./PekiServerSimulation";
 
@@ -24,7 +24,8 @@ type Props = {
   activities: Activity[];
   analysis: PekiTrainingAnalysis;
   plan?: PekiPlan | null;
-  session?: Session | null;
+  /** Sign-in this review belongs to; every request is sent with its token and results of an older sign-in are dropped. */
+  scope: SessionScope;
   state?: SavedPekiState | null;
   onPersist?: (next: SavedPekiState) => Promise<void>;
   onStateUpdated?: (next: SavedPekiState) => void;
@@ -66,7 +67,17 @@ function eventKey(uid: string | undefined, state: SavedPekiState | null | undefi
   const records = activities.map((a) => [a.id,a.date,a.type,a.distance,a.duration,a.sourceKey].join(":")).sort().join("|");
   return uid + ":" + (state?.plan.createdAt ?? "") + ":" + workouts + ":" + records + ":auto:" + preference;
 }
-export function PekiAdaptivePreview({ activities, analysis, plan, session, state, onPersist, onStateUpdated }: Props) {
+/** Per-sign-in bookkeeping; replaced as a whole when the session scope changes, so an older sign-in's runs never count. */
+type RunBook = {
+  generation: number; activeRuns: number; reviewsInFlight: Set<string>; outcomes: Map<string, string>; requested: Set<string>;
+  prior: { activityKey: string; activityIds: string[]; missedKey: string; reviewTick: number } | null;
+  /** Sequence of the newest server response whose plan document was adopted; older responses never overwrite it. */
+  requestSeq: number; adoptedSeq: number;
+};
+const newRunBook = (generation: number): RunBook => ({
+  generation, activeRuns: 0, reviewsInFlight: new Set(), outcomes: new Map(), requested: new Set(), prior: null, requestSeq: 0, adoptedSeq: 0,
+});
+export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, onPersist, onStateUpdated }: Props) {
   const { locale: appLocale } = useLanguage();
   const locale = appLocale === "de-CH" ? "de" : "en";
   const paces = useMemo(() => recommendPekiPaces(plan?.profile, activities, plan, analysis.generatedAt), [activities, analysis.generatedAt, plan]);
@@ -79,11 +90,19 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [historyError, setHistoryError] = useState(false);
   const [reviewTick, setReviewTick] = useState(0);
-  const requested = useRef(new Set<string>());
-  const uid = session?.user.id;
+  // Visible state belongs to one sign-in. When the scope changes without a remount, it is reset during render
+  // (before anything is painted), not afterwards in an effect.
+  const [viewGeneration, setViewGeneration] = useState(scope.generation);
+  if (viewGeneration !== scope.generation) {
+    setViewGeneration(scope.generation);
+    setServerEnabled(null); setStatusAt(""); setBusy(false); setReviewing(false); setRuntimeMessage("");
+    setHistory([]); setHistoryError(false);
+  }
+  const book = useRef<RunBook>(newRunBook(scope.generation));
+  if (book.current.generation !== scope.generation) book.current = newRunBook(scope.generation);
+  const uid = scope.userId ?? undefined;
   const preference = state?.plan.profile.automaticAdaptationEnabled === true;
-  const key = eventKey(uid, state, activities, preference) + ":review:" + reviewTick;
-  const prior = useRef<{ activityKey: string; activityIds: string[]; missedKey: string; reviewTick: number } | null>(null);
+  const key = scope.generation + ":" + eventKey(uid, state, activities, preference) + ":review:" + reviewTick;
   const activityKey = activities.map((a) => [a.id,a.date,a.type,a.sourceKey].join(":")).sort().join("|");
   const activityIds = activities.map((a) => a.id);
   const missedKey = state?.plan.weeks.flatMap((w) => w.workouts).filter((w) => w.status === "missed").map((w) => w.id).sort().join("|") ?? "";
@@ -93,103 +112,103 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   // the in-flight evaluate call and drop its result, leaving the UI in the loading state. The latest props are
   // kept in refs; only content changes (key) start a new review.
   const latestKey = useRef(key);
-  const latestUid = useRef(uid);
   const latestState = useRef(state);
   const latestOnStateUpdated = useRef(onStateUpdated);
   latestKey.current = key;
-  latestUid.current = uid;
   latestState.current = state;
   latestOnStateUpdated.current = onStateUpdated;
   const mounted = useRef(true);
-  const activeRuns = useRef(0);
-  const reviewsInFlight = useRef(new Set<string>());
-  const outcomes = useRef(new Map<string, string>());
-  /** Sequence of the newest server response whose plan document was adopted; older responses never overwrite it. */
-  const requestSeq = useRef(0);
-  const adoptedSeq = useRef(0);
+  /** True while this component is mounted and `owner` is still the active sign-in. */
+  const owns = (owner: SessionScope) => mounted.current && isCurrentSessionScope(owner);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
-  /** Adopt a plan document returned by the server unless the user, the plan or a newer response superseded it. */
-  function adoptServerState(value: unknown, requestUid: string, seq: number) {
+  /** Adopt a plan document returned by the server unless the sign-in, the plan or a newer response superseded it. */
+  function adoptServerState(value: unknown, owner: SessionScope, runs: RunBook, seq: number) {
     const next = decodePekiState(value);
     const current = latestState.current;
-    if (!next || !mounted.current || latestUid.current !== requestUid || seq < adoptedSeq.current) return false;
+    if (!next || !owns(owner) || book.current !== runs || seq < runs.adoptedSeq) return false;
     if (current?.plan && pekiPlanIdentity(current.plan) !== pekiPlanIdentity(next.plan)) return false;
-    adoptedSeq.current = seq;
+    runs.adoptedSeq = seq;
     latestOnStateUpdated.current?.(next);
     return true;
   }
 
   useEffect(() => {
     if (!supabase || !uid || !state?.plan) { setServerEnabled(null); return; }
-    const client = supabase;
+    // Every request of this run is sent with the token of the sign-in it started for (`invokeForScope`); once
+    // another sign-in is active, nothing more is sent and no result, error or `finally` touches the view.
+    const owner = scope;
+    const runs = book.current;
     const runKey = key;
     // Messages belong to the newest review of the signed-in user; a run superseded by different content stays silent.
-    const isLatest = () => mounted.current && latestUid.current === uid && latestKey.current === runKey;
+    const isLatest = () => owns(owner) && latestKey.current === runKey;
     const settle = () => {
-      if (!mounted.current) return;
-      setBusy(activeRuns.current > 0);
-      setReviewing(reviewsInFlight.current.size > 0);
+      if (!owns(owner)) return;
+      setBusy(runs.activeRuns > 0);
+      setReviewing(runs.reviewsInFlight.size > 0);
     };
     const finish = (message: string) => {
-      outcomes.current.set(runKey, message);
+      if (!owns(owner)) return;
+      runs.outcomes.set(runKey, message);
       if (isLatest()) setRuntimeMessage(message);
     };
-    activeRuns.current += 1;
+    runs.activeRuns += 1;
     void (async () => {
       try {
         setBusy(true); setRuntimeMessage(t("Checking automation status…"));
-        const statusResult = await client.functions.invoke("peki-adaptive", { body: { action: "status" } });
+        const statusResult = await invokeForScope<{ enabled?: boolean }>(owner, "peki-adaptive", { action: "status" });
         if (!isLatest()) return;
         if (statusResult.error || statusResult.data?.enabled !== true && statusResult.data?.enabled !== false) {
           setServerEnabled(null); setRuntimeMessage(t("Status unavailable; automatic changes are paused.")); return;
         }
         setServerEnabled(statusResult.data.enabled);
         setStatusAt(new Date().toISOString());
-        if (requested.current.has(runKey)) {
+        if (runs.requested.has(runKey)) {
           // Same content as a review already requested: never send a second evaluate call, but show its state.
-          if (reviewsInFlight.current.has(runKey)) setRuntimeMessage(t("Automatic review is running…"));
-          else setRuntimeMessage(outcomes.current.get(runKey) ?? "");
+          if (runs.reviewsInFlight.has(runKey)) setRuntimeMessage(t("Automatic review is running…"));
+          else setRuntimeMessage(runs.outcomes.get(runKey) ?? "");
           return;
         }
-        requested.current.add(runKey);
+        runs.requested.add(runKey);
         if (!statusResult.data.enabled || !preference) {
           finish(statusResult.data.enabled ? t("Automatic adjustments are disabled for this plan.") : t("PEKI automation is off on the server."));
           return;
         }
-        const previous = prior.current;
+        const previous = runs.prior;
         const trigger = !previous ? "app_open" :
           reviewTick > previous.reviewTick ? "scheduled_review" :
           activityKey !== previous.activityKey
             ? activities.some((a) => !previous.activityIds.includes(a.id) && a.type.toLowerCase() !== "running") ? "sport_saved" : "activity_saved"
             : missedKey !== previous.missedKey ? "workout_missed" : "workout_feedback";
-        prior.current = { activityKey, activityIds, missedKey, reviewTick };
-        const seq = ++requestSeq.current;
-        reviewsInFlight.current.add(runKey);
+        runs.prior = { activityKey, activityIds, missedKey, reviewTick };
+        const seq = ++runs.requestSeq;
+        runs.reviewsInFlight.add(runKey);
         setReviewing(true); setRuntimeMessage(t("Automatic review is running…"));
         let result: { data: { status?: string; state?: unknown } | null; error: unknown };
         try {
-          result = await client.functions.invoke("peki-adaptive", { body: { action: "evaluate", trigger } });
+          // Pinned to `owner` right before sending: if another account signed in while this review was being
+          // prepared, the evaluate call is not sent at all (SessionChangedError), never with the new token.
+          result = await invokeForScope<{ status?: string; state?: unknown }>(owner, "peki-adaptive", { action: "evaluate", trigger });
         } finally {
-          reviewsInFlight.current.delete(runKey);
+          runs.reviewsInFlight.delete(runKey);
         }
         if (result.error) finish(t("Status unavailable; automatic changes are paused."));
         else if (result.data?.status === "applied") {
           // The server saved the adjustment; the returned document is adopted even when this run was superseded
           // by an activity update, but never for another user, another plan or over a newer response.
-          adoptServerState(result.data.state, uid, seq);
+          adoptServerState(result.data.state, owner, runs, seq);
           finish(t("A future workout was adjusted automatically."));
         } else if (result.data?.status === "stale") finish(t("The plan changed elsewhere; no update was applied."));
         else finish(t(result.data?.status === "disabled" || result.data?.status === "user_disabled"
           ? "Automatic adjustments are disabled for this plan." : "No plan changes were needed."));
-      } catch {
-        finish(t("Status unavailable; automatic changes are paused."));
+      } catch (error) {
+        if (!isSessionChange(error)) finish(t("Status unavailable; automatic changes are paused."));
       } finally {
-        activeRuns.current -= 1;
+        runs.activeRuns -= 1;
         settle();
       }
     })();
-  }, [uid, key, preference, !!state?.plan]);
+  }, [scope.generation, uid, key, preference, !!state?.plan]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setReviewTick((tick) => tick + 1), 6 * 60 * 60 * 1000);
@@ -199,16 +218,21 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   useEffect(() => {
     if (!supabase || !uid) { setHistory([]); return; }
     let live = true;
-    void supabase.from("peki_adaptation_events")
+    const owner = scope;
+    void requestForScope(owner, (client, authorization) => client.from("peki_adaptation_events")
       .select("id,action,reason_key,applied_at,before_snapshot,after_snapshot,data_basis_keys,heuristic_keys,evidence_claim_ids,reverted_at")
       .eq("user_id", uid).order("applied_at", { ascending: false }).limit(20)
+      .setHeader("Authorization", authorization))
       .then(({ data, error }) => {
-        if (!live) return;
+        if (!live || !owns(owner)) return;
         setHistoryError(Boolean(error));
         setHistory((data ?? []) as HistoryRow[]);
+      }, (error) => {
+        if (!live || !owns(owner) || isSessionChange(error)) return;
+        setHistoryError(true);
       });
     return () => { live = false; };
-  }, [uid, state?.plan.adjustments.length]);
+  }, [scope.generation, uid, state?.plan.adjustments.length]);
 
   const preferenceStatus = !(state && onPersist) ? "" : serverEnabled === null ? busy ? t("Checking automation status…") : t("Status unavailable; automatic changes are paused.") :
     serverEnabled ? preference ? t("Automatic adjustments are enabled for this plan.") : t("Automatic adjustments are disabled for this plan.") :
@@ -222,24 +246,26 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
   }
   async function undo(eventId: string) {
     if (!supabase || !uid || busy) return;
-    const requestUid = uid;
-    const seq = ++requestSeq.current;
-    activeRuns.current += 1;
+    const owner = scope;
+    const runs = book.current;
+    const seq = ++runs.requestSeq;
+    runs.activeRuns += 1;
     setBusy(true);
     try {
-      const result = await supabase.functions.invoke("peki-adaptive", { body: { action: "revert", eventId } });
-      if (!mounted.current || latestUid.current !== requestUid) return;
+      // Sent only with the token of the sign-in that offered this undo; dropped if another one took over.
+      const result = await invokeForScope<{ status?: string; state?: unknown }>(owner, "peki-adaptive", { action: "revert", eventId });
+      if (!owns(owner)) return;
       if (result.error || result.data?.status !== "reverted") {
         setRuntimeMessage(result.data?.status === "stale" ? t("Undo is unavailable because the plan has changed since this adjustment.") : t("Status unavailable; automatic changes are paused."));
       } else {
-        adoptServerState(result.data.state, requestUid, seq);
+        adoptServerState(result.data.state, owner, runs, seq);
         setRuntimeMessage(t("Reverted"));
       }
-    } catch {
-      if (mounted.current) setRuntimeMessage(t("Status unavailable; automatic changes are paused."));
+    } catch (error) {
+      if (owns(owner) && !isSessionChange(error)) setRuntimeMessage(t("Status unavailable; automatic changes are paused."));
     } finally {
-      activeRuns.current -= 1;
-      if (mounted.current) setBusy(activeRuns.current > 0);
+      runs.activeRuns -= 1;
+      if (owns(owner)) setBusy(runs.activeRuns > 0);
     }
   }
 
@@ -289,7 +315,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, session, state
         </details>
         {!entry.reverted_at ? <button type="button" disabled={busy} onClick={() => void undo(entry.id)}>{t("Undo adjustment")}</button> : null}</article>)}
     </details> : null}
-    {session ? <PekiServerSimulation /> : null}
+    {uid ? <PekiServerSimulation scope={scope} /> : null}
     <p className="peki-adaptive-footnote">{t("Only future planned sessions are eligible. Completed and missed sessions are preserved.")}</p>
   </section>;
 }

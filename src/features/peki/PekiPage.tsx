@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import type { Session } from "@supabase/supabase-js";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
@@ -21,7 +20,7 @@ import { checkWeeklyVolume } from "../../../shared/domain/peki/pekiVolumeCheck.t
 import { canMarkMissed, canUndoMissed, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
 
 type Saved = SavedPekiState;
-type Props = { session: Session | null; scope: SessionScope; activities: Activity[] };
+type Props = { scope: SessionScope; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
 const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined, automaticAdaptationEnabled: false };
@@ -60,7 +59,7 @@ const dayLabel = (day: number, locale: Locale) => new Intl.DateTimeFormat(locale
 
 const dateText = (date: string, _locale: Locale) => formatLocaleDate(date + "T00:00:00Z", { day: "numeric", month: "short", year: "numeric" });
 
-export function PekiPage({ session, scope, activities }: Props) {
+export function PekiPage({ scope, activities }: Props) {
   const uid = scope.userId ?? undefined;
   const { locale: appLocale } = useLanguage();
   const locale: Locale = appLocale === "de-CH" ? "de" : "en";
@@ -170,7 +169,7 @@ export function PekiPage({ session, scope, activities }: Props) {
     try { await persist(undoWorkoutMissed(saved, workout.id, new Date().toISOString(), crypto.randomUUID())); setNotice(t("The workout is planned again.")); }
     catch (actionError) { if (actionError instanceof PekiPlanActionError) setError(tSafe(planActionMessages[actionError.code])); }
   }
-  if (!session) return <section className="panel peki-box"><h1>{t("PEKI")}</h1><p>{c.login}</p></section>;
+  if (!scope.userId) return <section className="panel peki-box"><h1>{t("PEKI")}</h1><p>{c.login}</p></section>;
   if (loading || loadedFor !== uid) return <section className="panel peki-box" role="status">{c.loading}</section>;
   const readiness = saved ? raceReadiness(saved.plan, runs.map((activity) => ({ id: activity.id, date: activity.date, distanceKm: activity.distance, durationMinutes: activity.duration, type: activity.type }))) : null;
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
@@ -186,7 +185,7 @@ export function PekiPage({ session, scope, activities }: Props) {
       {source ? <small className="peki-workout-pace-source">{tSafe(source)}</small> : null}
     </>;
   };
-  const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} observed={observed} today={today} session={session} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
+  const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} observed={observed} today={today} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
   return <div className="peki-page">
     <header className="peki-header">

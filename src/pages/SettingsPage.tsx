@@ -7,9 +7,11 @@ import { GarminSettingsCard } from "../features/garmin/GarminSettingsCard";
 import { t } from "../i18n/i18n";
 import { useLanguage } from "../i18n/i18nProvider";
 import { supabase } from "../services/supabase";
+import type { SessionScope } from "../state/sessionScope.ts";
 
 export function SettingsPage({
   session,
+  scope,
   cloudState,
   installPrompt,
   appInstalled,
@@ -18,6 +20,8 @@ export function SettingsPage({
   onSignOutNotice,
 }: {
   session: Session | null;
+  /** Sign-in the Garmin card acts for (see ../state/sessionScope.ts). */
+  scope: SessionScope;
   cloudState: "local" | "loading" | "ready" | "error";
   installPrompt: AppInstallPromptEvent | null;
   appInstalled: boolean;
@@ -123,7 +127,7 @@ export function SettingsPage({
           </select>
         </label>
       </section>
-      <GarminSettingsCard session={session} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
+      <GarminSettingsCard scope={scope} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
       <div className="settings-grid">
         <section className="panel settings-card account-settings">
           <div className="settings-card-icon">
