@@ -1,7 +1,7 @@
 import {
   CAMERA_MAX_RECORDING_SECONDS, CAMERA_MIN_CONFIDENCE, CAMERA_MIN_RECORDING_SECONDS,
   CAMERA_MIN_USABLE_FRAMES, CAMERA_MIN_USABLE_RATIO, meetsCameraRecordingMinimums,
-} from "../shared/domain/camera/cameraValidation.ts";
+} from "../../../shared/domain/camera/cameraValidation.ts";
 import type { PoseFrame } from "./poseRecognition.ts";
 import { FrozenPoseDetector, TrackingStats, type TrackingQuality } from "./poseTracking.ts";
 import { LandmarkSmoother } from "./poseFilter.ts";

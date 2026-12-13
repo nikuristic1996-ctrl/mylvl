@@ -23,7 +23,7 @@ import {
   MAX_ADAPTIVE_PLANK_GAP_MS,
 } from "./legacy/plankRecognitionV2.ts";
 import { PlankHoldRecognizer as PlankV1 } from "./legacy/plankRecognitionV1.ts";
-import { FrozenPoseDetector, TrackingStats } from "../src/poseTracking.ts";
+import { FrozenPoseDetector, TrackingStats } from "../src/features/camera/poseTracking.ts";
 import {
   parseCameraExerciseSubmission,
   compareCameraEstimate,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { monotonicPercent, ocrProgressDisplay } from "../src/ocrProgress.ts";
+import { monotonicPercent, ocrProgressDisplay } from "../src/features/import/ocrProgress.ts";
 
 test("only the recognition passes drive a determinate OCR progress bar", () => {
   assert.deepEqual(ocrProgressDisplay("Recognizing screenshot (1/3)", 0.2), { mode: "determinate", percent: 20 });

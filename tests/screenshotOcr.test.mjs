@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findPossibleScreenshotDuplicate, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/screenshotOcr.ts";
+import { findPossibleScreenshotDuplicate, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/features/import/screenshotOcr.ts";
 
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
@@ -340,7 +340,7 @@ test("Apple calorie basis stays unset when both explicit calorie labels are visi
 });
 
 test("app classifier uses cautious layout signatures and leaves ambiguous screenshots selectable", async () => {
-  const { detectScreenshotApp } = await import("../src/screenshotOcrProfiles.ts");
+  const { detectScreenshotApp } = await import("../src/features/import/screenshotOcrProfiles.ts");
   assert.equal(detectScreenshotApp("rest inside restaurant").sourceApp, "Unknown");
   assert.equal(detectScreenshotApp("Run · 5 km · 30 min").sourceApp, "Unknown");
   assert.equal(detectScreenshotApp("Auf Strava anzeigen · STRECKE · ZEIT · DURCHSCHN. TEMPO · SCHRITTFREQUENZ").sourceApp, "Runna");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { extractLayoutMetrics } from "../src/screenshotOcrLayout.ts";
-import { buildScreenshotReport, fuseHeaderReports, parseActivityScreenshotDetailed, EXP_RELEVANT_REVIEW_FIELDS } from "../src/screenshotOcr.ts";
+import { extractLayoutMetrics } from "../src/features/import/screenshotOcrLayout.ts";
+import { buildScreenshotReport, fuseHeaderReports, parseActivityScreenshotDetailed, EXP_RELEVANT_REVIEW_FIELDS } from "../src/features/import/screenshotOcr.ts";
 
 // Phase 6.12 consolidation: behaviours from the later Codex OCR commits
 // re-expressed against the geometry-first layout engine. Synthetic boxes only.

@@ -1,8 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { PEKI_CLAIMS } from "../shared/domain/peki/pekiKnowledge.ts";
-import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, localizePekiWorkoutText, localizePekiEngineText, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n.ts";
+import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, localizePekiWorkoutText, localizePekiEngineText, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n/i18n.ts";
+
+// Every React component file under src/ (Phase 7.2b: discovered instead of listed, so new pages and
+// components are covered automatically). The pre-7.2b list of 12 files is asserted to stay included.
+function uiSourceFiles() {
+  const dir = fileURLToPath(new URL("../src/", import.meta.url));
+  const files = readdirSync(dir, { recursive: true }).map(String).map((file) => file.split("\\").join("/")).filter((file) => file.endsWith(".tsx")).sort();
+  for (const name of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiTrainingPaces.tsx", "PekiMethodology.tsx", "PekiBenchmarkForm.tsx", "PekiRaceForecastPanel.tsx", "PekiAdaptivePreview.tsx", "PekiServerSimulation.tsx"]) {
+    assert.ok(files.some((file) => file === name || file.endsWith("/" + name)), `UI file ${name} is checked`);
+  }
+  return files;
+}
 
 test("German and English catalogs have identical keys and non-empty labels", () => {
   assert.deepEqual(Object.keys(catalogs["de-CH"]).sort(), Object.keys(catalogs.en).sort());
@@ -115,7 +127,7 @@ test("PEKI analysis labels are translated in both locales", () => {
 test("PEKI dictionaries and literal UI keys stay complete across both locales", () => {
   assert.deepEqual(Object.keys(pekiCopy.de).sort(), Object.keys(pekiCopy.en).sort());
   assert.deepEqual(Object.keys(pekiCopy.de.phase).sort(), Object.keys(pekiCopy.en.phase).sort());
-  for (const file of ["App.tsx", "GarminSettingsCard.tsx", "ExerciseCamera.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiTrainingPaces.tsx", "PekiMethodology.tsx", "PekiBenchmarkForm.tsx", "PekiRaceForecastPanel.tsx", "PekiAdaptivePreview.tsx", "PekiServerSimulation.tsx"]) {
+  for (const file of uiSourceFiles()) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/\bt(?:Format)?\("([^"]+)"\)/g)) {
       assert.ok(Object.hasOwn(deCH, key), `${file} uses missing de-CH key: ${key}`);
@@ -152,7 +164,7 @@ test("structured messages interpolate values and preserve missing placeholders",
 
 test("visible JSX text and accessible labels use the shared catalog", async () => {
   const ts = await import("typescript");
-  const files = ["App.tsx", "ExerciseCamera.tsx", "GarminSettingsCard.tsx", "NoseCounter.tsx", "PekiPage.tsx", "PekiTrainingAnalysis.tsx", "PekiTrainingPaces.tsx", "PekiMethodology.tsx", "PekiBenchmarkForm.tsx", "PekiRaceForecastPanel.tsx", "PekiAdaptivePreview.tsx", "PekiServerSimulation.tsx"];
+  const files = uiSourceFiles();
   const approved = new Set(["MYLVL", "PEKI", "GARMIN", "Garmin", "Strava", "Runna", "OCR", "EXP", "XP", "km", "m", "min", "s", "bpm", "kcal", "UTC", "PNG", "JPG", "JPEG", "WEBP", "Google", "Supabase", "MediaPipe Pose Landmarker Lite", "G", "mylvl", "VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY", "steps/min"]);
   const violations = [];
   for (const file of files) {

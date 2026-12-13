@@ -268,7 +268,7 @@ test("evaluate still refuses a plan changed between its two reads (stale)", asyn
 
 test("simulation UI separates in-memory simulation, local guard, live switch and database (Codex 6.14)", async () => {
   const { readFile } = await import("node:fs/promises");
-  const ui = await readFile(new URL("../src/PekiServerSimulation.tsx", import.meta.url), "utf8");
+  const ui = await readFile(new URL("../src/features/peki/PekiServerSimulation.tsx", import.meta.url), "utf8");
   for (const text of ["In-memory simulation: nothing was saved", "Server release (live switch)", "Your setting", "Database: no change applied",
     "Local safety check passed", "live switch, re-check and database step not run"]) assert.ok(ui.includes(text), text);
   assert.doesNotMatch(ui, /Passes the server checks|would be applied/i, "no wording that suggests an application");

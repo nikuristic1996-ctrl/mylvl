@@ -5,8 +5,8 @@
 // tests/tools/replay-pose-trace.mjs --compare on them.
 import * as S from "../fixtures/syntheticPose3d.mjs";
 import { SCENARIOS, classifyLegacyScenario } from "../fixtures/cameraScenarios.mjs";
-import { ExerciseRepRecognizer as V3 } from "../../src/poseRecognition.ts";
-import { PlankHoldRecognizer as PlankV3 } from "../../src/plankRecognition.ts";
+import { ExerciseRepRecognizer as V3 } from "../../src/features/camera/poseRecognition.ts";
+import { PlankHoldRecognizer as PlankV3 } from "../../src/features/camera/plankRecognition.ts";
 import { ExerciseRepRecognizer as V2, SUPPORTED_PERSPECTIVES as V2_VIEWS } from "../legacy/poseRecognitionV2.ts";
 import { PlankHoldRecognizer as PlankV2 } from "../legacy/plankRecognitionV2.ts";
 

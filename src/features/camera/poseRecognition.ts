@@ -1,7 +1,7 @@
 import {
   CAMERA_MAX_RECORDING_SECONDS, CAMERA_MAX_REPETITIONS, CAMERA_MIN_CONFIDENCE, CAMERA_MIN_RECORDING_SECONDS,
   CAMERA_MIN_USABLE_FRAMES, CAMERA_MIN_USABLE_RATIO, CAMERA_VALIDATION_VERSION, meetsCameraRecordingMinimums,
-} from "../shared/domain/camera/cameraValidation.ts";
+} from "../../../shared/domain/camera/cameraValidation.ts";
 import { FrozenPoseDetector, TrackingStats, type TrackingQuality } from "./poseTracking.ts";
 import { LandmarkSmoother } from "./poseFilter.ts";
 import {

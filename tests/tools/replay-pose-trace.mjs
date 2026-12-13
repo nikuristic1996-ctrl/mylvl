@@ -4,7 +4,7 @@
 //   node --experimental-strip-types tests/tools/replay-pose-trace.mjs [--compare] file.json [...]
 // Landmark files are personal data: keep them on your device and never commit them.
 import { readFile } from "node:fs/promises";
-import { parsePoseTrace, replayPoseTrace, traceFrameToPoseFrame } from "../../src/poseTrace.ts";
+import { parsePoseTrace, replayPoseTrace, traceFrameToPoseFrame } from "../../src/features/camera/poseTrace.ts";
 import { ExerciseRepRecognizer as V2, SUPPORTED_PERSPECTIVES as V2_VIEWS } from "../legacy/poseRecognitionV2.ts";
 import { PlankHoldRecognizer as PlankV2 } from "../legacy/plankRecognitionV2.ts";
 

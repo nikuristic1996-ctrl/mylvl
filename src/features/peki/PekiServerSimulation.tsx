@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { PekiSimulationResult } from "../shared/domain/peki/pekiSimulation.ts";
-import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
-import { supabase } from "./supabase";
+import type { PekiSimulationResult } from "../../../shared/domain/peki/pekiSimulation.ts";
+import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
+import { supabase } from "../../services/supabase";
 import { displayPlannedKm, formatKm } from "./pekiDisplay";
 import { exclusionLabels } from "./PekiTrainingAnalysis";
-import type { PekiRunExclusion } from "../shared/domain/peki/pekiRunEligibility.ts";
+import type { PekiRunExclusion } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 
 const blockerLabels: Record<PekiSimulationResult["blockers"][number], string> = {
   server_release_off: "Server release is off (simulation only)",

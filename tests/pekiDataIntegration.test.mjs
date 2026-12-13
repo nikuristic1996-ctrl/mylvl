@@ -183,7 +183,7 @@ test("frontend and Edge Function build identical PEKI inputs and identical analy
 });
 
 test("the browser loader and the database fixture use the shared Garmin column list", async () => {
-  const loader = await readFile(new URL("../src/supabaseData.ts", import.meta.url), "utf8");
+  const loader = await readFile(new URL("../src/services/supabaseData.ts", import.meta.url), "utf8");
   assert.match(loader, /\.select\(GARMIN_TIMELINE_COLUMNS\)/);
   const fixture = await readFile(new URL("./fixtures/peki-adaptive-read-path-assertions.sql", import.meta.url), "utf8");
   assert.ok(fixture.includes("SELECT " + GARMIN_TIMELINE_COLUMNS + " FROM public.garmin_activity_imports"));

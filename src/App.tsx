@@ -40,17 +40,17 @@ import type { Activity, ActivityType } from "../shared/domain/activity/activity.
 import { levelForXp } from "../shared/domain/exp/level.ts";
 import { loadData, saveData, type AppData, type Avatar } from "./state/appData.ts";
 import { calculateActivityXp, type ActivityType as EngineActivityType } from "../shared/domain/exp/gameEngine.ts";
-import { supabase } from "./supabase";
-import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure, formatDurationClock, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n";
-import { useLanguage } from "./i18nProvider";
-import { OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./screenshotOcr";
+import { supabase } from "./services/supabase";
+import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure, formatDurationClock, getActiveLocale, localizeOcrMessage, type TranslationKey } from "./i18n/i18n";
+import { useLanguage } from "./i18n/i18nProvider";
+import { OcrCancelledError, fingerprintScreenshot, findPossibleScreenshotDuplicate, parseLocalizedNumber, recognizeScreenshot, screenshotFileError, type ScreenshotDraft, type ScreenshotParseReport, type ScreenshotOcrDiagnostics } from "./features/import/screenshotOcr";
 import { estimateRunningSteps } from "../shared/domain/activity/stepEstimation.ts";
-import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, reviewFieldsNeedingConfirmation, type ReviewedValues } from "./importReview";
-import { ExerciseCamera } from "./ExerciseCamera";
-import { NoseCounter } from "./NoseCounter";
-import { PekiPage } from "./PekiPage";
-import { monotonicPercent, ocrProgressDisplay } from "./ocrProgress";
-import { GarminSettingsCard } from "./GarminSettingsCard";
+import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, reviewFieldsNeedingConfirmation, type ReviewedValues } from "./features/import/importReview";
+import { ExerciseCamera } from "./features/camera/ExerciseCamera";
+import { NoseCounter } from "./features/camera/NoseCounter";
+import { PekiPage } from "./features/peki/PekiPage";
+import { monotonicPercent, ocrProgressDisplay } from "./features/import/ocrProgress";
+import { GarminSettingsCard } from "./features/garmin/GarminSettingsCard";
 import { EMPTY_PROGRESSION_STATS, highestHistoricalSeasonRank, normalizeProgressionStats, seasonCountdown, seasonRankProgress, type ProgressionStats } from "../shared/domain/exp/progressionStats.ts";
 import {
   loadCloudData,
@@ -61,7 +61,7 @@ import {
   type RecentExperienceTransaction,
   type ScheduledSeasonSnapshot,
   type SeasonSnapshot,
-} from "./supabaseData";
+} from "./services/supabaseData";
 
 // Labels are typed translation keys, so a label missing from the catalogs fails the type check.
 const nav: Array<{ to: string; label: TranslationKey; icon: typeof Home }> = [

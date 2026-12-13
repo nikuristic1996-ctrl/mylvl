@@ -6,7 +6,7 @@ import {
 } from "../../shared/domain/camera/cameraValidation.ts";
 import {
   FrozenPoseDetector, TrackingStats, angleFromHorizontal, insideFrame, landmarkVisibility, type TrackingQuality,
-} from "../../src/poseTracking.ts";
+} from "../../src/features/camera/poseTracking.ts";
 
 export type ExerciseKind = "pushups" | "squats" | "situps" | "plank";
 export type RepExerciseKind = Exclude<ExerciseKind, "plank">;

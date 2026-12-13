@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildGarminActivitySearchRequest, buildGarminActivitySearchUrl, calculateAveragePaceSecondsPerKm, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminDurationSeconds, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../supabase/functions/_shared/garmin.ts";
-import { mapGarminActivityForPeki } from "../src/garminPekiData.ts";
+import { mapGarminActivityForPeki } from "../src/features/peki/garminPekiData.ts";
 
 test("normalizes documented Garmin summary fields without inventing absent metrics", () => {
   const item = normalizeGarminActivity({

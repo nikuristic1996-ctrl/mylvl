@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { NOSE_COUNTER_COOLDOWN_MS, noseCounterWaitRemainingMs } from "../src/noseCounter.ts";
+import { NOSE_COUNTER_COOLDOWN_MS, noseCounterWaitRemainingMs } from "../src/features/camera/noseCounter.ts";
 
 test("Nose Counter blocks another tap for exactly two seconds", () => {
   assert.equal(NOSE_COUNTER_COOLDOWN_MS, 2000);

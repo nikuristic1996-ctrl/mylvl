@@ -6,7 +6,7 @@ import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
 import {
   forecastStandardDistances, paceRequirements, parseRaceTime, profileWithBenchmark, splitPlanWarnings, workoutGuide, workoutPaceSourceKey,
   formatDurationSeconds, formatPaceSeconds,
-} from "../src/pekiDisplay.ts";
+} from "../src/features/peki/pekiDisplay.ts";
 
 // Synthetic data only.
 const AS_OF = "2026-12-07T12:00:00+01:00";
@@ -127,12 +127,12 @@ test("workout pace lines name their source and keep model, adjustment and observ
 
 test("workout cards show the pace on its own line below RPE with a source label (6.15)", async () => {
   const { readFile } = await import("node:fs/promises");
-  const page = await readFile(new URL("../src/PekiPage.tsx", import.meta.url), "utf8");
+  const page = await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8");
   const view = page.slice(page.indexOf("const guideView"), page.indexOf("const trainingAnalysis"));
   assert.ok(view.indexOf("guide.rpe") < view.indexOf('data-testid="peki-workout-pace"'), "RPE first, pace below");
   assert.ok(view.includes("workoutPaceSourceKey(guide)"), "every pace carries its source label");
   assert.ok(!/general/.test(view), "the neutral general running pace never reaches a workout card");
-  const { deCH, en } = await import("../src/i18n.ts");
+  const { deCH, en } = await import("../src/i18n/i18n.ts");
   for (const key of ["Calculated for you from your race or test result · estimate, effort comes first", "Adjusted by PEKI · effort comes first",
     "Observed in your long runs · not a target", "Observed in your linked easy runs · not a target"]) {
     assert.ok(deCH[key] && en[key], key);

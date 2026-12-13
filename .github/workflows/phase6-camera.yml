@@ -46,8 +46,8 @@ jobs:
           shared/domain/camera/cameraValidation.ts
           shared/domain/exp/awardService.ts
           supabase/functions/garmin-personal/index.ts supabase/functions/_shared/garmin.ts
-          src/poseRecognition.ts src/plankRecognition.ts src/poseTracking.ts src/poseRuntime.ts src/ExerciseCamera.tsx
-          src/poseFilter.ts src/poseGeometry.ts src/repSignal.ts src/poseTrace.ts
+          src/features/camera/poseRecognition.ts src/features/camera/plankRecognition.ts src/features/camera/poseTracking.ts src/features/camera/poseRuntime.ts src/features/camera/ExerciseCamera.tsx
+          src/features/camera/poseFilter.ts src/features/camera/poseGeometry.ts src/features/camera/repSignal.ts src/features/camera/poseTrace.ts
       - name: Apply Phase 6 migration to disposable PostgreSQL and verify it
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/phase6-baseline.sql

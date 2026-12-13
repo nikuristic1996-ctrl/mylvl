@@ -130,15 +130,15 @@ test("volume check: running and finished weeks are told apart; within plan or ti
 });
 
 test("UI wiring: missed only up to today, undo button, volume note and forecast labels", async () => {
-  const page = await readFile(new URL("../src/PekiPage.tsx", import.meta.url), "utf8");
+  const page = await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8");
   assert.match(page, /canMarkMissed\(workout, today\)/);
   assert.match(page, /data-testid="peki-undo-missed"/);
   assert.match(page, /checkStatusTransitions\(saved, next,/, "every save goes through the guard");
   assert.match(page, /data-testid="peki-volume-check"/);
-  const panel = await readFile(new URL("../src/PekiRaceForecastPanel.tsx", import.meta.url), "utf8");
+  const panel = await readFile(new URL("../src/features/peki/PekiRaceForecastPanel.tsx", import.meta.url), "utf8");
   assert.match(panel, /anyNumeric \? tFormat\("Estimates available · \{distance\}: no race forecast yet"/);
   assert.match(panel, /data-testid="peki-forecast-legend"/);
-  const { deCH, en } = await import("../src/i18n.ts");
+  const { deCH, en } = await import("../src/i18n/i18n.ts");
   for (const key of ["Undo missed", "A future workout cannot be marked as missed.", "More running than planned", "Report fatigue or pain",
     "Estimates available · {distance}: no race forecast yet", "Only for your race", "Not yet; see missing prerequisites"]) {
     assert.ok(deCH[key] && en[key], key);

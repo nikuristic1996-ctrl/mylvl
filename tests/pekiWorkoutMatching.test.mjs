@@ -122,7 +122,7 @@ test("confirmed Garmin-history links with feedback reach the existing adaptive l
 });
 
 test("the reflection dialog never pre-fills effort, pain or recovery and reuses the existing link paths", async () => {
-  const page = await readFile(new URL("../src/PekiPage.tsx", import.meta.url), "utf8");
+  const page = await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8");
   assert.match(page, /useState<number \| null>\(null\)/, "RPE starts empty");
   assert.match(page, /useState<RecoveryStatus \| null>\(null\)/);
   assert.match(page, /useState<PainStatus \| null>\(null\)/);
@@ -131,7 +131,7 @@ test("the reflection dialog never pre-fills effort, pain or recovery and reuses 
   assert.match(page, /if \(!saved \|\| rpe === null \|\| recovery === null \|\| pain === null\) return;/);
   assert.match(page, /peki_complete_linked_workout/, "MYLVL activities keep the locked server RPC");
   assert.match(page, /canLinkRun\(saved\.plan, activities, activityId, workout\.id, today\)/, "every link is re-checked before saving");
-  const { deCH, en } = await import("../src/i18n.ts");
+  const { deCH, en } = await import("../src/i18n/i18n.ts");
   for (const key of ["Link completed runs", "Garmin history, no EXP", "Several workouts fit; choose the right one.",
     "Choose effort, pain and recovery; nothing is filled in for you.", "{count} run(s) are held back until a possible duplicate is resolved."]) {
     assert.ok(deCH[key] && en[key], key);

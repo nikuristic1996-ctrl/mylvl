@@ -1,8 +1,8 @@
-import { PEKI_CLAIMS, PEKI_SOURCES, PEKI_KNOWLEDGE_VERSION, type KnowledgeTopic, type EvidenceClass } from "../shared/domain/peki/pekiKnowledge.ts";
-import { PEKI_ENGINE_VERSION } from "../shared/domain/peki/pekiEngine.ts";
-import type { PekiTrainingAnalysis } from "../shared/domain/peki/pekiAnalysis.ts";
-import type { PekiPaceRecommendations } from "../shared/domain/peki/pekiPace.ts";
-import { t, tFormat, tSafe, type TranslationKey } from "./i18n";
+import { PEKI_CLAIMS, PEKI_SOURCES, PEKI_KNOWLEDGE_VERSION, type KnowledgeTopic, type EvidenceClass } from "../../../shared/domain/peki/pekiKnowledge.ts";
+import { PEKI_ENGINE_VERSION } from "../../../shared/domain/peki/pekiEngine.ts";
+import type { PekiTrainingAnalysis } from "../../../shared/domain/peki/pekiAnalysis.ts";
+import type { PekiPaceRecommendations } from "../../../shared/domain/peki/pekiPace.ts";
+import { t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { paceWarningLabels } from "./PekiTrainingPaces";
 
 type Props = { analysis: PekiTrainingAnalysis; paces: PekiPaceRecommendations };

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fuseHeaderReports, parseActivityScreenshotDetailed } from "../src/screenshotOcr.ts";
+import { fuseHeaderReports, parseActivityScreenshotDetailed } from "../src/features/import/screenshotOcr.ts";
 import { estimateRunningSteps } from "../shared/domain/activity/stepEstimation.ts";
-import { parseLocalizedNumber } from "../src/screenshotOcr.ts";
+import { parseLocalizedNumber } from "../src/features/import/screenshotOcr.ts";
 
 // Neutral, invented values laid out like an Apple Fitness workout summary.
 // The first line imitates the back button covering the title's first letter.

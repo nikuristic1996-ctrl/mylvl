@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { parseCameraExerciseSubmission } from "../shared/domain/camera/cameraValidation.ts";
 import { validateExerciseEstimate, calculateActivityXp } from "../shared/domain/exp/gameEngine.ts";
-import { stopCameraTracks } from "../src/poseRuntime.ts";
+import { stopCameraTracks } from "../src/features/camera/poseRuntime.ts";
 import { prepareAward } from "../shared/domain/exp/awardService.ts";
 import { readFile } from "node:fs/promises";
 

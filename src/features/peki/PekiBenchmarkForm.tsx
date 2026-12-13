@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
-import type { PekiPerformanceResult } from "../shared/domain/peki/pekiEngine.ts";
-import type { SavedPekiState } from "../shared/domain/peki/pekiState.ts";
-import { formatLocaleDate, t, tSafe } from "./i18n";
+import type { PekiPerformanceResult } from "../../../shared/domain/peki/pekiEngine.ts";
+import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
+import { formatLocaleDate, t, tSafe } from "../../i18n/i18n";
 import { FORECAST_DISTANCES, formatDurationSeconds, parseRaceTime, profileWithBenchmark, type BenchmarkError } from "./pekiDisplay";
 
 type Props = { state: SavedPekiState; onPersist: (next: SavedPekiState) => Promise<void>; today: string };

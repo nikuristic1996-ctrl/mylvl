@@ -1,6 +1,6 @@
-import type { PekiPaceRecommendations } from "../shared/domain/peki/pekiPace.ts";
-import type { ObservedPaceResult } from "../shared/domain/peki/pekiObservedPace.ts";
-import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "./i18n";
+import type { PekiPaceRecommendations } from "../../../shared/domain/peki/pekiPace.ts";
+import type { ObservedPaceResult } from "../../../shared/domain/peki/pekiObservedPace.ts";
+import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
 import { formatPaceSeconds, paceRequirements, type PaceRequirement } from "./pekiDisplay";
 
 type Props = { result: PekiPaceRecommendations; observed?: ObservedPaceResult | null };

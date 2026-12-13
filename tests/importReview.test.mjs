@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, reviewFieldsNeedingConfirmation,
-} from "../src/importReview.ts";
+} from "../src/features/import/importReview.ts";
 
 // State machine behind the import form's review confirmation (src/App.tsx uses it
 // via useReducer). The browser test tests/importReviewUi.test.mjs drives the real form.

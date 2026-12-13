@@ -4,7 +4,7 @@ import {
   CAMERA_MIN_USABLE_FRAMES, CAMERA_MIN_USABLE_RATIO, meetsCameraRecordingMinimums,
 } from "../../shared/domain/camera/cameraValidation.ts";
 import { jointAngle, type PoseFrame } from "./poseRecognitionV2.ts";
-import { FrozenPoseDetector, TrackingStats, insideFrame, landmarkVisibility, type TrackingQuality } from "../../src/poseTracking.ts";
+import { FrozenPoseDetector, TrackingStats, insideFrame, landmarkVisibility, type TrackingQuality } from "../../src/features/camera/poseTracking.ts";
 
 const MIN_VISIBILITY = 0.55;
 /** Base limit for one credited sample interval (unchanged from v1 for fast devices). */

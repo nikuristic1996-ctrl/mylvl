@@ -4,7 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import "./style.css";
-import { LanguageProvider } from "./i18nProvider";
+import { LanguageProvider } from "./i18n/i18nProvider";
 const updateServiceWorker = registerSW({
   immediate: true,
   onNeedRefresh() { window.dispatchEvent(new Event("mylvl:pwa-update-ready")); },

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CameraStartup, keepCameraResource } from "../src/cameraStartup.ts";
+import { CameraStartup, keepCameraResource } from "../src/features/camera/cameraStartup.ts";
 
 test("closing a camera dialog disposes a late stream and serializes starts across dialogs", async () => {
   const first = new CameraStartup();

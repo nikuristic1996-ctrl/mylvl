@@ -8,7 +8,7 @@
  */
 import { ExerciseRepRecognizer, type ExerciseKind, type PoseAnalysis, type PoseFrame } from "./poseRecognition.ts";
 import { PlankHoldRecognizer, type PlankAnalysis } from "./plankRecognition.ts";
-import { CAMERA_VALIDATION_VERSION } from "../shared/domain/camera/cameraValidation.ts";
+import { CAMERA_VALIDATION_VERSION } from "../../../shared/domain/camera/cameraValidation.ts";
 
 export const POSE_TRACE_FORMAT = "mylvl-pose-trace";
 export const POSE_TRACE_VERSION = 1;

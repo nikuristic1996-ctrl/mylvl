@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { formatDurationClock, formatMeasure, setActiveLocale } from "../src/i18n.ts";
+import { formatDurationClock, formatMeasure, setActiveLocale } from "../src/i18n/i18n.ts";
 
 test("activity durations stored in minutes are shown as HH:MM:SS", () => {
   assert.equal(formatDurationClock(43.633333), "00:43:38");
