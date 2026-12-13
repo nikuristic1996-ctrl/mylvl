@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { readAppSource } from "./support/appSource.mjs";
+import { readFileSync } from "node:fs";
+import { readAppSource, SESSION_TOKEN_MODULE } from "./support/appSource.mjs";
 
 const [viteConfig, mainEntry, appSource, vercelConfig, viteEnv] = await Promise.all([
   readFile(new URL("../vite.config.ts", import.meta.url), "utf8"),
@@ -46,7 +47,18 @@ test("mobile OCR diagnostics expose version, platform, dimensions, parsed fields
   assert.match(appSource, /Extracted distance/);
   assert.match(appSource, /Raw OCR text/);
   assert.match(appSource, /navigator\.userAgent/);
-  assert.doesNotMatch(appSource, /service_role|access_token|refresh_token/);
+  // Every module except the single session-scope module is credential-free (7.2a checked App.tsx only).
+  assert.doesNotMatch(readAppSource({ exclude: [SESSION_TOKEN_MODULE] }), /service_role|access_token|refresh_token/);
+});
+
+test("only the session-scope module reads the access token, and it never logs, stores or exposes it", () => {
+  const scopeSource = readFileSync(new URL("../src/" + SESSION_TOKEN_MODULE, import.meta.url), "utf8");
+  assert.doesNotMatch(scopeSource, /service_role|refresh_token/);
+  assert.doesNotMatch(scopeSource, /console\.|localStorage|sessionStorage|JSON\.stringify|fetch\(/);
+  // The token leaves the module only as the Authorization header value of the same, verified session.
+  assert.match(scopeSource, /session\.user\.id !== scope\.userId/);
+  assert.match(scopeSource, /return `Bearer \$\{session\.access_token\}`;/);
+  assert.doesNotMatch(scopeSource, /accessToken|access_token\s*:/, "the scope object itself carries no token");
 });
 
 test("temporary browser OCR test route and static page are removed", async () => {

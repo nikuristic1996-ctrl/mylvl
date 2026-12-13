@@ -14,17 +14,24 @@ export function SettingsPage({
   installPrompt,
   appInstalled,
   onInstallPromptConsumed,
+  signOutNotice,
+  onSignOutNotice,
 }: {
   session: Session | null;
   cloudState: "local" | "loading" | "ready" | "error";
   installPrompt: AppInstallPromptEvent | null;
   appInstalled: boolean;
   onInstallPromptConsumed: () => void;
+  /** Result of the last sign-out. Kept by the app because the page starts fresh after every sign-in change. */
+  signOutNotice: string;
+  onSignOutNotice: (message: string) => void;
 }) {
   const { locale, setLocale } = useLanguage();
   const configured = Boolean(supabase);
   const [email, setEmail] = useState("");
-  const [authMessage, setAuthMessage] = useState("");
+  const [ownAuthMessage, setOwnAuthMessage] = useState("");
+  const authMessage = ownAuthMessage || signOutNotice;
+  const setAuthMessage = (message: string) => { setOwnAuthMessage(message); onSignOutNotice(""); };
   const [authBusy, setAuthBusy] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const installApp = async () => {
@@ -86,7 +93,7 @@ export function SettingsPage({
   };
   const signOut = async () => {
     const { error } = (await supabase?.auth.signOut()) ?? {};
-    setAuthMessage(error ? error.message : t("You have signed out."));
+    onSignOutNotice(error ? error.message : t("You have signed out."));
   };
   const signedIn = Boolean(session);
   return (

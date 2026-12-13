@@ -1,19 +1,34 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
+import { advanceSessionScope, currentSessionScope, type SessionScope } from "../state/sessionScope.ts";
 
-/** Current Supabase session; follows sign-in, sign-out and token refresh (also from other tabs). */
-export function useAuthSession() {
-  const [session, setSession] = useState<Session | null>(null);
+type AuthState = { session: Session | null; scope: SessionScope };
+
+/**
+ * Current Supabase session and its session scope; follows sign-in, sign-out and token refresh (also from
+ * other tabs). The scope generation changes only when the identity changes (see ../state/sessionScope.ts).
+ */
+export function useAuthSession(): AuthState {
+  const [auth, setAuth] = useState<AuthState>(() => ({ session: null, scope: currentSessionScope() }));
   useEffect(() => {
     if (!supabase) return;
     let active = true;
+    let heardEvent = false;
+    const apply = (session: Session | null) => {
+      // Advance the scope synchronously, before React re-renders: responses of the previous identity are
+      // stale from this moment on.
+      const scope = advanceSessionScope(session);
+      setAuth({ session, scope });
+    };
     void supabase.auth.getSession().then(({ data: authData }) => {
-      if (active) setSession(authData.session);
+      // An auth event that arrived first is newer than this initial read.
+      if (active && !heardEvent) apply(authData.session);
     });
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (_event, nextSession) => {
-        setSession(nextSession);
+        heardEvent = true;
+        apply(nextSession);
       },
     );
     return () => {
@@ -21,5 +36,5 @@ export function useAuthSession() {
       authListener.subscription.unsubscribe();
     };
   }, []);
-  return session;
+  return auth;
 }

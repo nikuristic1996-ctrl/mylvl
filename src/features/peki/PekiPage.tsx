@@ -8,6 +8,7 @@ import { t, tSafe, tFormat, pekiCopy as copy, formatLocaleDate, formatMeasure, f
 import { useLanguage } from "../../i18n/i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
 import { PekiMethodology } from "./PekiMethodology";
+import type { SessionScope } from "../../state/sessionScope.ts";
 import { planActionMessages, usePekiCoachState } from "./usePekiCoachState";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
@@ -20,7 +21,7 @@ import { checkWeeklyVolume } from "../../../shared/domain/peki/pekiVolumeCheck.t
 import { canMarkMissed, canUndoMissed, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
 
 type Saved = SavedPekiState;
-type Props = { session: Session | null; activities: Activity[] };
+type Props = { session: Session | null; scope: SessionScope; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
 const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined, automaticAdaptationEnabled: false };
@@ -59,8 +60,8 @@ const dayLabel = (day: number, locale: Locale) => new Intl.DateTimeFormat(locale
 
 const dateText = (date: string, _locale: Locale) => formatLocaleDate(date + "T00:00:00Z", { day: "numeric", month: "short", year: "numeric" });
 
-export function PekiPage({ session, activities }: Props) {
-  const uid = session?.user.id;
+export function PekiPage({ session, scope, activities }: Props) {
+  const uid = scope.userId ?? undefined;
   const { locale: appLocale } = useLanguage();
   const locale: Locale = appLocale === "de-CH" ? "de" : "en";
   const c = copy[locale];
@@ -78,7 +79,7 @@ export function PekiPage({ session, activities }: Props) {
   const [pain, setPain] = useState<PainStatus | null>(null);
   const [showMethodology, setShowMethodology] = useState(false);
   const { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout } = usePekiCoachState({
-    uid,
+    scope,
     loginMessage: c.login,
     onLoaded: (row) => {
       const oldProfile = row.plan.profile;

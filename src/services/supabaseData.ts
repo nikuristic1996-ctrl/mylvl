@@ -185,16 +185,19 @@ export async function loadCloudData(userId: string): Promise<{
   };
 }
 
-export async function saveCloudAvatar(userId: string, avatar: Avatar) {
+/** `authorization` pins the request to the account it is meant for (see src/state/sessionScope.ts). */
+export async function saveCloudAvatar(userId: string, avatar: Avatar, authorization: string) {
   const { error } = await requireSupabase().from("profiles").update({
     username: avatar.name || "Adventurer",
     avatar_configuration: { hair: avatar.hair, skin: avatar.skin, outfit: avatar.outfit, heightCm: avatar.heightCm, weightKg: avatar.weightKg, birthDate: avatar.birthDate },
-  }).eq("id", userId);
+  }).eq("id", userId).setHeader("Authorization", authorization);
   if (error) throw error;
 }
 
-export async function recordCloudActivity(activity: Activity) {
+/** `authorization` pins the request to the account it is meant for (see src/state/sessionScope.ts). */
+export async function recordCloudActivity(activity: Activity, authorization: string) {
   const { data, error } = await requireSupabase().functions.invoke("award-activity", {
+    headers: { Authorization: authorization },
     body: {
       requestKey: activity.id,
       activity: {

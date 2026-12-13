@@ -13,7 +13,13 @@ export function appSourceFiles() {
     .filter((file) => /\.(ts|tsx)$/.test(file) && !file.endsWith(".d.ts") && !/(^|\/)__exp/.test(file)).sort();
 }
 
-/** Concatenated source of all app modules, each preceded by a `// file:` marker. */
-export function readAppSource() {
-  return appSourceFiles().map((file) => `// file: ${file}\n` + readFileSync(join(srcDir, file), "utf8")).join("\n");
+/**
+ * The only module that may read the session's access token (Phase 7.2b review): it pins a request to the
+ * account it was started for. Credential-free checks apply to every other module.
+ */
+export const SESSION_TOKEN_MODULE = "state/sessionScope.ts";
+
+/** Concatenated source of all app modules (optionally without `exclude`), each preceded by a `// file:` marker. */
+export function readAppSource({ exclude = [] } = {}) {
+  return appSourceFiles().filter((file) => !exclude.includes(file)).map((file) => `// file: ${file}\n` + readFileSync(join(srcDir, file), "utf8")).join("\n");
 }

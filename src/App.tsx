@@ -1,5 +1,5 @@
 import { Check, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { levelForXp } from "../shared/domain/exp/level.ts";
 import { AppShell } from "./app/AppShell";
@@ -27,17 +27,24 @@ import { supabase } from "./services/supabase";
  */
 export default function App() {
   useLanguage();
-  const session = useAuthSession();
+  const { session, scope } = useAuthSession();
   const [toast, setToast] = useToast();
-  const cloud = useCloudProfile(session, setToast);
+  const cloud = useCloudProfile(scope, session?.user.email ?? null, setToast);
   const { data, timelineActivities, cloudTotalXp, cloudSeason, seasonHistory, recentTransactions, scheduledSeason, progressionStats, cosmeticRewards, cloudState } = cloud;
-  const { addActivity, updateAvatar } = useActivityActions(session, cloud, setToast);
+  const { addActivity, updateAvatar } = useActivityActions(scope, cloud, setToast);
   const { installPrompt, appInstalled, consumeInstallPrompt } = usePwaInstall();
   const { updateAvailable, applyUpdate, dismissUpdate } = usePwaUpdate();
   const [showAdd, setShowAdd] = useState(false);
+  const [signOutNotice, setSignOutNotice] = useState("");
   const { pathname } = useLocation();
-  const userId = session?.user.id ?? null;
-  const totalXp = session
+  const userId = scope.userId;
+  // A new sign-in (or sign-out) closes the activity dialog and the notice of the previous account.
+  useEffect(() => {
+    setShowAdd(false);
+    setToast("");
+    if (scope.userId) setSignOutNotice("");
+  }, [scope.generation]); // eslint-disable-line react-hooks/exhaustive-deps
+  const totalXp = userId
     ? cloudTotalXp ?? 0
     : data.activities.reduce((sum, item) => sum + item.xp, 0) + 1240;
   const level = levelForXp(totalXp);
@@ -46,7 +53,7 @@ export default function App() {
       avatar={data.avatar}
       level={level}
       season={cloudSeason}
-      seasonLoading={Boolean(session && cloudState === "loading")}
+      seasonLoading={Boolean(userId && cloudState === "loading")}
       updateAvailable={updateAvailable}
       onApplyUpdate={applyUpdate}
       onDismissUpdate={dismissUpdate}
@@ -54,7 +61,7 @@ export default function App() {
         {showAdd && (
           <ActivityModal
             onClose={() => setShowAdd(false)}
-            cameraAvailable={Boolean(session && supabase)}
+            cameraAvailable={Boolean(userId && supabase)}
             onSave={(activity) => addActivity(activity).then((saved) => {
               if (saved) setShowAdd(false);
               return saved;
@@ -74,7 +81,8 @@ export default function App() {
         )}
       </>}
     >
-      <PageErrorBoundary resetKey={pathname}>
+      {/* Keyed by the session scope: pages and their local state start fresh for every sign-in. */}
+      <PageErrorBoundary key={scope.generation} resetKey={pathname}>
       <Routes>
         <Route
           path="/"
@@ -102,7 +110,7 @@ export default function App() {
           path="/activities"
           element={
             <ActivitiesPage
-              activities={session ? timelineActivities : data.activities}
+              activities={userId ? timelineActivities : data.activities}
               cloudState={cloudState}
               onAdd={() => setShowAdd(true)}
             />
@@ -129,7 +137,7 @@ export default function App() {
           path="/import"
           element={<ImportPage addActivity={addActivity} userId={userId} activities={data.activities} heightCm={data.avatar.heightCm} />}
         />
-        <Route path="/peki" element={<PekiPage session={session} activities={timelineActivities} />} />
+        <Route path="/peki" element={<PekiPage session={session} scope={scope} activities={timelineActivities} />} />
         <Route
           path="/settings"
           element={
@@ -139,6 +147,8 @@ export default function App() {
               installPrompt={installPrompt}
               appInstalled={appInstalled}
               onInstallPromptConsumed={consumeInstallPrompt}
+              signOutNotice={signOutNotice}
+              onSignOutNotice={setSignOutNotice}
             />
           }
         />
