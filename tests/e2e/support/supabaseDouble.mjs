@@ -56,6 +56,8 @@ export function createSupabaseDouble() {
   const requests = [];
   const config = {
     garminStatus: "ok", // "ok" | "error" | "invalid"
+    /** Garmin server key configured (manual historical EXP awards on); false = setup required (default). */
+    garminConfigured: false,
     pekiServerEnabled: false, // fail-closed default; tests switch it on explicitly
     pekiStatusError: false,
     pekiEvaluateState: null, // state document returned by an "evaluate" call; an array answers call by call
@@ -71,6 +73,11 @@ export function createSupabaseDouble() {
      * back): the late answer shows the data as it was when the request arrived.
      */
     responseDelays: {},
+    /**
+     * Edge Function actions that answer 500, keyed by "name:action": true for every user or one user id,
+     * e.g. { "garmin-personal:preview_awards": userId }.
+     */
+    functionErrors: {},
   };
 
   function addUser({ id = randomUUID(), email, username = "E2E Athlete" }) {
@@ -81,16 +88,20 @@ export function createSupabaseDouble() {
     return user;
   }
 
-  function userFromRequest(req) {
+  /** Valid claims of the request's bearer token (fake signature, not expired), or null. */
+  function claimsFromRequest(req) {
     const header = req.headers.authorization ?? "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     const parts = token.split(".");
     if (parts.length !== 3 || parts[2] !== "e2e-test-signature") return null;
     try {
       const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());
-      if (claims.exp * 1000 < Date.now()) return null;
-      return users.get(claims.sub) ?? null;
+      return claims.exp * 1000 < Date.now() ? null : claims;
     } catch { return null; }
+  }
+  function userFromRequest(req) {
+    const claims = claimsFromRequest(req);
+    return claims ? users.get(claims.sub) ?? null : null;
   }
 
   function filterRows(table, params, user) {
@@ -157,12 +168,33 @@ export function createSupabaseDouble() {
     return [200, response];
   }
 
-  function garmin(body) {
-    if (body?.action !== "status") return [400, { error: "Only status is available in the browser test double." }];
-    if (config.garminStatus === "error") return [500, { error: "garmin_status_unavailable" }];
-    if (config.garminStatus === "invalid") return [200, { configured: true, expAwardsEnabled: true }];
-    return [200, { configured: false, lastSuccessfulSyncAt: null, importedActivityCount: 0, keyExpiresAt: null,
-      expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }];
+  /**
+   * garmin-personal: status, and (only with `garminConfigured`) the owner actions. Actions that would write on
+   * the real server are recorded in `garminWrites` with the user whose token was used; nothing calls Garmin.
+   */
+  const garminWrites = [];
+  function garmin(user, body) {
+    const imported = db.garmin_activity_imports.filter((row) => row.user_id === user.id).length;
+    if (body?.action === "status") {
+      if (config.garminStatus === "error") return [500, { error: "garmin_status_unavailable" }];
+      if (config.garminStatus === "invalid") return [200, { configured: true, expAwardsEnabled: true }];
+      const configured = config.garminConfigured === true;
+      return [200, { configured, lastSuccessfulSyncAt: null, importedActivityCount: imported, keyExpiresAt: null,
+        expAwardsEnabled: configured, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }];
+    }
+    if (config.garminConfigured !== true) return [400, { error: "Garmin is not configured in the browser test double." }];
+    if (body?.action === "preview_awards") {
+      return [200, { activities: [{ date: "2026-01-05", type: "running", distanceKm: 5, durationMinutes: 30, estimatedXp: 50, reason: "eligible" }],
+        summary: { eligibleCount: 1, estimatedXp: 50, historyOnly: 0, duplicates: 0 } }];
+    }
+    if (body?.action === "award_pending" || body?.action === "sync" || body?.action === "link" || body?.action === "clear") {
+      garminWrites.push({ action: body.action, userId: user.id, at: Date.now() });
+      if (body.action === "award_pending") return [200, { processed: 1, expAwarded: 0 }];
+      if (body.action === "sync") return [200, { processed: 0, expAwarded: 0, expStatus: "history_only" }];
+      if (body.action === "clear") return [200, { deletedSummaries: 0 }];
+      return [200, { linked: true }];
+    }
+    return [400, { error: "unsupported action" }];
   }
 
   function pekiAdaptive(user, body, evaluateState = config.pekiEvaluateState) {
@@ -181,7 +213,11 @@ export function createSupabaseDouble() {
       event.reverted_at = new Date().toISOString();
       return [200, { status: "reverted", state: coachState(user) }];
     }
-    if (body?.action === "simulate") return [200, { status: "disabled" }];
+    if (body?.action === "preview") {
+      return [200, { status: "simulated", readOnly: true, applied: false, ruleVersion: "e2e", generatedAt: new Date().toISOString(),
+        enabled: config.pekiServerEnabled, userEnabled: coachState(user)?.plan?.profile?.automaticAdaptationEnabled === true,
+        reasonKey: "No plan changes were needed.", dataBasis: null, proposals: [], blockers: [], safetyLimits: [] }];
+    }
     return [400, { error: "unsupported action" }];
   }
 
@@ -231,7 +267,10 @@ export function createSupabaseDouble() {
   async function handle(req, res, url, rawBody) {
     if (!/^\/(auth|rest|functions)\/v1\//.test(url.pathname)) return false;
     const body = rawBody ? (() => { try { return JSON.parse(rawBody); } catch { return rawBody; } })() : undefined;
-    requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now(), userId: userFromRequest(req)?.id ?? null });
+    // userId/sessionId: the identity of the Authorization header the request was actually sent with.
+    const claims = claimsFromRequest(req);
+    requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now(),
+      userId: userFromRequest(req)?.id ?? null, sessionId: claims?.session_id ?? null });
     const lateBy = takeDelay(config.responseDelays, url.pathname, body?.action, userFromRequest(req)?.id ?? null);
     const send = (status, payload) => {
       const text = payload === undefined || payload === null ? (status === 204 ? "" : "null") : JSON.stringify(payload);
@@ -257,8 +296,10 @@ export function createSupabaseDouble() {
     if (path.startsWith("/functions/v1/")) {
       if (!user) return send(401, { error: "Unauthorized" }), true;
       const name = path.slice("/functions/v1/".length);
+      const failing = config.functionErrors[`${name}:${body?.action ?? ""}`];
+      if (failing === true || failing === user.id) return send(500, { error: "simulated_failure" }), true;
       const [status, payload] = name === "award-activity" ? award(user, body)
-        : name === "garmin-personal" ? garmin(body)
+        : name === "garmin-personal" ? garmin(user, body)
           : name === "peki-adaptive" ? pekiAdaptive(user, body, evaluateState) : [404, { error: "unknown function" }];
       return send(status, payload), true;
     }
@@ -288,5 +329,5 @@ export function createSupabaseDouble() {
     return send(404, { message: "not simulated" }), true;
   }
 
-  return { db, users, requests, config, addUser, handle, setCoachState: (user, state) => setCoachState(user, state) };
+  return { db, users, requests, garminWrites, config, addUser, handle, setCoachState: (user, state) => setCoachState(user, state) };
 }
