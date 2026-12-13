@@ -83,6 +83,7 @@ test("language catalogs are loaded only through loadCatalog(); the test helper n
 test("the saved language is loaded before the first render and preloaded by index.html", () => {
   const main = source("src/main.tsx");
   assert.ok(main.indexOf("await loadCatalog(locale)") < main.indexOf(".render("), "catalog before render");
+  assert.ok(main.indexOf("preloadRouteChunk(window.location.pathname)") < main.indexOf("await loadCatalog(locale)"), "a deep-linked page loads in parallel with the catalog");
   const vite = source("vite.config.ts");
   assert.match(vite, /localStorage\.getItem\("mylvl\.locale"\)/, "same storage key as src/i18n/i18n.ts");
   assert.match(source("src/i18n/i18n.ts"), /const STORAGE_KEY = "mylvl\.locale"/);
