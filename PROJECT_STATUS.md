@@ -19,6 +19,12 @@
 - **Codex-Review P1 behoben – Sitzungsbindung:** `src/state/sessionScope.ts` bindet alle asynchronen Ergebnisse
   (Cloud-Profil, Aktivitäten/Avatar, PEKI) an die aktive Anmeldung; Schreibrequests tragen das Token ihrer eigenen
   Sitzung; Seiten starten je Anmeldung neu. 8 A→B-Browsertests (`session-switch.e2e.mjs`).
+- **Zweites Codex-Review (P1 PEKI-Automatik, P2 Garmin, P2 Prognose) behoben:** alle authentifizierten
+  Supabase-Aufrufe des Frontends (auch PEKI-Adaptiv inkl. automatischem `evaluate`, Undo, Simulation,
+  Prognose-Snapshots, sämtliche Garmin-Aktionen und das Cloud-Laden) tragen den geprüften Token ihrer Sitzung
+  (`requestForScope`/`invokeForScope`); ein für A vorbereiteter Request wird nach einem Wechsel nicht gesendet, nie mit
+  B's Token. Garmin- und PEKI-Anzeigen gehören schon im ersten Render nach einem Wechsel zur aktiven Sitzung. Quelltest
+  gegen ungepinnte Aufrufe; 12 weitere Browsertests (`session-security.e2e.mjs`, 6 Negativtests gegen `d3768a1`).
 - **Codex-Review P2 – Edge-Paketierung:** echte Supabase CLI 3.5.0 (`--use-api`) gegen lokalen Capture-Server, in CI,
   nichts wird deployt; alle drei Functions laden `shared/domain` korrekt hoch. Serverseitige Bündelung nach dem Upload
   ist ohne echtes Deployment nicht prüfbar.
@@ -74,7 +80,7 @@
 3. Regex-Tests mit gleichwertigem Verhaltensschutz schrittweise ablösen; `vite-plugin-pwa`/`workbox-build`
    gezielt aktualisieren (3 moderate Build-Zeit-Befunde).
 4. Fehlergrenze für Aktivitätsdialog/Kamera-Overlay ergänzen (liegt ausserhalb der Seiten-Boundary).
-5. Direkte Supabase-Aufrufe in Komponenten (Garmin, PEKI-Adaptiv/Prognose) ebenfalls mit Sitzungs-Token versehen.
+5. ~~Direkte Supabase-Aufrufe in Komponenten mit Sitzungs-Token versehen~~: im zweiten Codex-Review von 7.2b erledigt.
 5. **7.6 – Design-Tokens (P1-4):** Farben/Schriftgrössen als CSS-Variablen; kein Redesign.
 
 ## Zukünftige Produktentscheidung (noch nicht umgesetzt)

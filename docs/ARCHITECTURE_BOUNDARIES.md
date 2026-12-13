@@ -106,26 +106,49 @@ Stack und Seitendaten werden weder angezeigt noch geloggt (eine generische Konso
 
 Eine Ausweitung (eigene Boundary für Dialog/Kamera, globales Fehlerkonzept) ist bewusst nicht Teil von 7.2b.
 
-## Sitzungsbindung asynchroner Ergebnisse (Codex-Review P1)
+## Sitzungsbindung asynchroner Ergebnisse und Requests (Codex-Review P1/P2, zwei Runden)
 
 `src/state/sessionScope.ts` vergibt je Identität (Benutzer-ID + Supabase-`session_id`) eine Generation; Anmelden,
 Abmelden, Kontowechsel und eine neue Sitzung desselben Kontos erhöhen sie, ein Token-Refresh nicht. Der
 Auth-Listener (`useAuthSession`) schaltet sie synchron weiter, bevor React neu rendert.
 
-| Pfad | Absicherung |
-|---|---|
-| `useCloudProfile` (Profil, EXP/Level, Seasons, Statistik, Rewards, Aktivitäten inkl. Garmin-Timeline, Lade-/Fehlerzustand) | ganze Ansicht gehört einer Generation; neutrale Ansicht im selben Render beim Wechsel; Antworten, Fehler und Meldungen alter Generationen werden verworfen; je Generation ersetzt nur eine neuere Ladung die Ansicht; lokaler Speicher nur aus der aktiven, abgemeldeten Ansicht |
-| `useActivityActions` (Aktivität speichern, Avatar speichern) | Request mit dem Token der eigenen Sitzung (vor dem Senden geprüft); bei Wechsel wird nichts gesendet bzw. Ergebnis, Neuladen und Meldung verworfen |
-| `usePekiCoachState` (Plan laden, speichern, Lauf verknüpfen) | wie oben; zusätzlich ändern `finally`-/Fehlerpfade alter Requests weder Fehlertext noch Busy-Zustand |
-| Seiten mit lokalem Zustand (Import/OCR-Prüfung, Garmin-Karte, PEKI-Panels, Einstellungen) | Seitenbereich ist nach der Generation geschlüsselt und startet für jede Sitzung neu; späte Antworten treffen unmontierte Komponenten |
-| Aktivitätsdialog, Toast | werden bei jedem Sitzungswechsel geschlossen |
+**Requests:** Jeder authentifizierte Supabase-Aufruf des Frontends trägt ausdrücklich den Token seiner Sitzung
+(`requestForScope`/`invokeForScope`, intern `pinnedAuthorization(scope)`), nie den Token, den supabase-js beim
+Senden gerade hält:
 
-Serverseitige Eigentümer-, Versions- und Idempotenzprüfungen sind unverändert. Restfenster: Aufrufe direkt aus
-Komponenten (Garmin-Aktionen, PEKI-Adaptiv/Prognose/Simulation) verwenden weiterhin das Token, das supabase-js beim
-Senden hält; ihre Ergebnisse werden nach einem Wechsel verworfen (Seite neu montiert). Ein solcher Request, der genau
-während des Wechsels gestartet wird, kann mit dem Token des neuen Kontos laufen. Er trägt dann keine Daten von A in B:
-`garmin-personal` ist nur für den Inhaber freigeschaltet, `peki-adaptive revert` findet A's Ereignis-ID unter B nicht,
-die Prognose-Speicherung setzt `user_id` von A und scheitert an RLS, die Simulation liest nur.
+- `pinnedAuthorization` liest die Sitzung unmittelbar vor dem Senden über supabase-js (ein ablaufender Token
+  derselben Sitzung wird dabei erneuert) und gibt ihn nur zurück, wenn **der Token selbst** (`sub`- und
+  `session_id`-Claim) zum Scope gehört und der Scope danach noch aktiv ist. Ein Token eines anderen Kontos oder einer
+  späteren Anmeldung desselben Kontos wird für einen älteren Scope nie zurückgegeben – auch nicht im Fenster, in dem
+  ein anderer Tab die gespeicherte Sitzung schon gewechselt hat, das Auth-Event dieses Tabs aber noch aussteht.
+- Ist der Scope vor dem Senden nicht mehr aktiv, wird **nichts gesendet** (`SessionChangedError`, kein Nebeneffekt).
+- Ein bereits gesendeter Request bleibt beim ursprünglichen Konto; seine Antwort, sein Fehler und sein `finally`
+  ändern nach einem Wechsel keinen Zustand der neuen Sitzung (`requestForScope` wirft nach der Antwort ebenfalls
+  `SessionChangedError`, Aufrufer prüfen zusätzlich `isCurrentSessionScope`).
+- Der Token wird nur als Header-Wert an genau diesen Supabase-Request übergeben, nie gespeichert, geloggt oder
+  weitergegeben; `sessionScope.ts` ist das einzige Modul, das `access_token` liest (Quelltest).
+- Der Quelltest „every authenticated Supabase request … carries the pinned token“ (`tests/pwaUpdate.test.mjs`)
+  schlägt fehl, sobald ein `.from("…")`, `.rpc("…")` oder `.functions.invoke(` ohne gepinnten Header hinzukommt.
+
+| Pfad | Requests | Zustand |
+|---|---|---|
+| `useCloudProfile` → `loadCloudData` (Saison-Archiv-RPC, Profil, EXP/Level, Seasons, Statistik, Rewards, Aktivitäten, Garmin-Timeline) | alle 13 Aufrufe gepinnt; vor jeder weiteren Stufe Scope-Prüfung, danach wird nichts mehr gesendet | ganze Ansicht gehört einer Generation; neutrale Ansicht im selben Render; Antworten/Fehler/Meldungen alter Generationen verworfen; je Generation ersetzt nur eine neuere Ladung die Ansicht |
+| `useActivityActions` (Aktivität, Avatar) | gepinnt | Ergebnis, Neuladen, Meldung nur für die aktive Sitzung |
+| `usePekiCoachState` (Plan laden, speichern, Lauf verknüpfen) | gepinnt (Laden neu in dieser Runde) | Fehlertext/Busy nur für die aktive Sitzung |
+| `PekiAdaptivePreview` (Status, automatisches `evaluate`, Verlauf, `revert`) | gepinnt; ein für A vorbereitetes `evaluate`/`revert` wird nach einem Wechsel nicht gesendet | Lauf-Buchhaltung (laufende Reviews, Ergebnisse, Sequenzen) je Generation; Anzeige wird beim Wechsel im Render zurückgesetzt; Server-Plan wird nur für Sitzung, Plan und neueste Antwort übernommen |
+| `PekiServerSimulation` (`preview`) | gepinnt | Ergebnis/Fehler/Lade-Zustand je Generation |
+| `PekiRaceForecastPanel` (Snapshot speichern, Verlauf lesen) | gepinnt | Verlauf/Status/Warnung je Generation, schon im ersten Render nach dem Wechsel |
+| `GarminSettingsCard` (Status, Importe, Duplikat-Kandidaten, Verknüpfen, Vorschau, Vergabe, Löschen, Sync inkl. Status-Nachprüfung) | gepinnt; eine nach dem Wechsel bestätigte bzw. fortgesetzte Aktion wird nicht gesendet | Status, Importzeilen, Vorschau, Meldungen, Busy werden beim Generationswechsel im Render zurückgesetzt (kein nachträglicher `useEffect`-Reset), auch bei gleicher Benutzer-ID mit neuer Sitzung; laufende Syncs zählen je Generation |
+| Seiten insgesamt | – | Seitenbereich ist zusätzlich nach der Generation geschlüsselt und startet je Sitzung neu |
+| Aktivitätsdialog, Toast | – | werden bei jedem Sitzungswechsel geschlossen |
+
+Nicht gepinnt (kein Kontobezug des Requests): Anmelden/Abmelden (`signInWithOtp`, `signInWithOAuth`, `signOut`) und
+die Auth-Lesezugriffe von `useAuthSession`. `garminPekiData.loadGarminTrainingHistory` hat derzeit keinen Aufrufer und
+verlangt jetzt ebenfalls einen gepinnten Header.
+
+Serverseitige Eigentümer-, Versions-, Idempotenz- und Undo-Prüfungen, EXP-, Garmin- und PEKI-Regeln sowie die beiden
+Automatik-Schalter sind unverändert. Getestet in `tests/e2e/session-switch.e2e.mjs` (8 Fälle) und
+`tests/e2e/session-security.e2e.mjs` (12 Fälle, davon 6 Negativtests, die auf `d3768a1` fehlschlagen).
 
 ## Erweiterungspunkte für CP – Coach Peki (Phase 8.x, nicht umgesetzt)
 
