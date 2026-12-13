@@ -1,4 +1,4 @@
-# MYLVL – Teststrategie (Stand Phase 7.2b inkl. Codex-Review)
+# MYLVL – Teststrategie (Stand Phase 7.2c)
 
 Alle Tests verwenden ausschliesslich synthetische Daten. Keine Produktionsdaten, Screenshots, OCR-Rohdaten,
 Kameraaufnahmen oder Secrets im Repository oder in CI-Logs.
@@ -36,6 +36,7 @@ Testbild (`--use-fake-device-for-media-stream`). Laufzeit lokal ca. 1 Minute ink
 | `session-switch.e2e.mjs` (7.2b, Codex-Review P1) | Kontowechsel und verspätete Antworten (zweiter Tab meldet ab/an, das Double hält Antworten zurück): Profil-Laden A → Abmelden → B; Aktivität von A → B (Speicherung landet bei A, B unverändert, kein Dialog/Toast); PEKI-Speichern A → B (B's Plan auf Seite und Server unverändert); Cloud-/Garmin-Refresh A → B inkl. sofort geleerter Ansicht während B lädt; Abmelden während laufender Requests (nichts von A sichtbar oder im lokalen Speicher); neue Sitzung desselben Kontos (über Abmelden und direkt per neuer `session_id`); zwei Ladungen desselben Kontos in umgekehrter Reihenfolge; späte Fehler und `finally`-Pfade von A (kein Fehler-Toast, Ladezustand von B bleibt, PEKI-Seite von B nicht busy). 6 der 8 Tests schlagen gegen den Stand vor der Korrektur (`592cd2e`) fehl; 1 und 5 sichern bereits vorher korrekte Pfade ab. |
 | `session-security.e2e.mjs` (7.2b, zweites Codex-Review) | Jeder Request bleibt bei seiner Anmeldung. „Gehaltener Wechsel“: der erste Tab hält die Auth-Nachricht von supabase-js kurz zurück, sodass B schon im Speicher steht, während der Tab noch A zeigt (reales, sonst sehr kurzes Fenster). Fälle: 1 für A vorbereitetes PEKI-`evaluate` → B (kein Request mit B-Token, B's und A's Plan unverändert); 2 automatische Anpassung von A, Antwort nach B's Anmeldung (Änderung nur bei A, nichts auf B's Seite; beide Schalter an); 3a/3b PEKI-Undo vorbereitet bzw. gesendet; 4a Garmin-Sync während der Status-Nachprüfung, 4b Garmin-Vergabe vorbereitet bzw. gesendet; 5 Garmin-Status/Importzeilen (MutationObserver: nie Zeilen von A zusammen mit B im DOM); 6 Prognose-Verlauf nach Snapshot-Speicherung; 7 Abmelden + neue Anmeldung derselben Benutzer-ID (neue `session_id`); 8 Token-Refresh (gleiche `session_id`, laufende Antwort wird angezeigt, kein Neuladen); 9 späte Fehler und `finally` von A (Garmin-Vorschau, PEKI-Simulation); 10 vor dem Wechsel gesendeter Sync (läuft mit A's Token). Geprüft werden die Identität (Benutzer und `session_id`) des Authorization-Headers jedes Requests, die simulierten Server-Schreibvorgänge und die sichtbare UI. 6 der 12 Tests (1, 3a, 4a, 4b, 6, 7) schlagen gegen `d3768a1` fehl und reproduzieren damit die Befunde. |
 | `app-resilience.e2e.mjs` (7.2b) | Seitenfehler bleibt eingegrenzt (`PageErrorBoundary`: Hinweis, Navigation und andere Seiten funktionieren, keine Fehlerdetails/Seitendaten in Oberfläche oder Konsole); lokaler Demo-Modus speichert und übersteht Neuladen ohne Cloud-Schreibzugriff; fehlgeschlagenes Cloud-Laden → Sync-Meldung, App bleibt bedienbar; `mylvl:refresh-cloud-data` lädt Aktivitäten neu; Fortschritts-Leerzustand; PEKI-Speichern gegen einen anderswo geänderten Plan wird abgelehnt (409) und überschreibt ihn nicht |
+| `lazy-loading.e2e.mjs` (7.2c) | Code-Splitting: die Übersicht lädt keinen Seiten-, Kamera- oder Zweitsprachen-Chunk; jeder Deep Link (6 Seiten, mobil) öffnet direkt und lädt nur seinen Seiten-Chunk; Platzhalter beim Deep Link; Navigation während ein Chunk lädt (aktuelle Seite bleibt, letzter Klick gewinnt); Deutsch lädt nur den deutschen Katalog, Umschalten lädt Englisch einmal, nach Neuladen nur Englisch; Katalog nicht ladbar → Sprache bleibt, Hinweis, erneuter Versuch klappt; Seiten-Chunk nicht ladbar → eingegrenzter Hinweis, andere Seiten gehen, „Erneut versuchen“ lädt; veralteter Chunk nach Deployment (404, nie HTML) → „MYLVL neu laden“; Nasenzähler-Chunk erst beim Öffnen, Ladefehler bleibt im Dialog; offline nach dem ersten Besuch alle Seiten und die andere Sprache aus dem Precache, auch ein neuer Tab; offener Tab öffnet bei wartender neuer Version weiter Seiten aus seinem Precache; Kontowechsel während eine Seite lädt → nur das neue Konto sichtbar, kein Request für A |
 
 ### Behobene Defekte mit Regressionstests (Phase 7.2a, Fehlerkorrektur)
 
@@ -87,6 +88,19 @@ Beim Aufteilen von `App.tsx` lesen die Quelltext-Vertragstests, die früher `src
 unverändert. Für die neu geschnittenen Hooks (lokaler Zustand, Cloud-Profil, PEKI-Speichern) und die Error
 Boundary gibt es zusätzlich Verhaltenstests in `app-resilience.e2e.mjs`. Die Architekturgrenzen prüft
 `tests/architectureBoundaries.test.mjs` (siehe `docs/ARCHITECTURE_BOUNDARIES.md`).
+
+## Phase 7.2c: Code-Splitting und Caching
+
+- `tests/codeSplitting.test.mjs` prüft die statische Importhülle von `src/main.tsx` (keine Seiten ausser der
+  Übersicht, kein PEKI, keine Kamera, kein OCR, kein Garmin, keine Sprachkataloge), die `lazyRoute`-Einbindung, dass
+  Kataloge nur über `loadCatalog()` geladen werden, den Katalog-Preload in `index.html`, die Cache-Regeln in
+  `vercel.json` (nur `/assets/*` langlebig, fehlende Assets kein HTML) und die spätere Service-Worker-Registrierung.
+- Unit-Tests, die beide Sprachen synchron brauchen, rufen `installAllCatalogs()` aus `src/i18n/catalogs.ts` auf.
+  Die Aufteilung der Kataloge wurde einmalig gegen den alten Stand verglichen: alle 1’399 Keys mit identischem
+  deutschem und englischem Text, `pekiCopy` identisch; neu sind 5 Keys (Ladehinweis, Chunk-Fehler, Sprachfehler).
+- Der e2e-Server liefert wie Vercel für fehlende `/assets/*` ein 404.
+- Messwerkzeug: `node tests/tools/perf-compare.mjs [--root=<checkout>] [--runs=7] [--cache=immutable|revalidate]`
+  (Ergebnisse in `docs/PERFORMANCE_BASELINE.md`); `tests/tools/bundle-composition.mjs` zeigt die Modulgrössen je Chunk.
 
 ## Verhältnis zu den Regex-Tests
 
