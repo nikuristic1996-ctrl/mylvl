@@ -59,6 +59,17 @@ Gleiches Skript, gleiche Umgebung, Median aus 5 Läufen, 13.12.2026. „Vorher�
 | DOMContentLoaded langsam | 2’358 ms | 2’362 ms | im Messrauschen |
 | JS-Heap | 9.5 MB | 9.5 MB | – |
 
+**Nach den Korrekturen aus dem Codex-Review** (Sitzungsbindung, gleiche Messung, Basis weiterhin Phase 7.2a / `2c57d26`):
+
+| Messgrösse | 7.2a (vorher) | 7.2b nach Review | Δ |
+|---|---|---|---|
+| JS lokal roh / gzip | 976.6 / 290.1 KB | 981.3 / 292.0 KB | +4.7 / +1.9 KB |
+| JS produktionsnah roh / gzip | 1’217.3 / 353.0 KB | 1’223.1 / 355.6 KB | +5.8 / +2.6 KB |
+| CSS gzip | 17.2 KB | 17.3 KB | +0.1 KB |
+| FCP schnell / langsam | 228 / 2’688 ms | 164 / 2’704 ms | im Messrauschen |
+| DOMContentLoaded schnell / langsam | 111 / 2’358 ms | 88 / 2’407 ms | langsam +2 % (Download von +2.6 KB ≈ 13 ms, Rest Streuung) |
+| Requests initial / JS-Heap | 4 / 9.5 MB | 4 / 9.5 MB | – |
+
 Der Zuwachs von ≈ 3 KB roh stammt aus der Error Boundary samt DE/EN-Texten und den Hook-Grenzen (zusätzliche
 Funktions-/Modulhüllen); die Fachlogik ist nicht dupliziert. Die Ladezeiten liegen innerhalb der Lauf-zu-Lauf-Streuung.
 

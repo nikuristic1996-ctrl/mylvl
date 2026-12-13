@@ -15,10 +15,17 @@
   `src/components`, `src/hooks` (Auth, Cloud-Profil/Sync, Aktivitäten, PWA, Toast), `src/features/*`
   (Kamera, PEKI inkl. `usePekiCoachState`, Import, Garmin, Aktivitäten). Keine neuen Abhängigkeiten.
 - **Error Boundaries:** `PageErrorBoundary` um alle Seiten, DE/EN-Hinweis, keine Fehlerdetails in UI oder Konsole.
-- **Tests:** 795 Unit-/Vertragstests (774 bestanden, 21 übersprungen, 0 Fehler), 33 Browser-Verhaltenstests (+5 in
-  `app-resilience.e2e.mjs`). Keine Tests entfernt oder abgeschwächt.
-- **Performance/Edge:** Bundle +1.5 KB gzip, Ladezeiten im Messrauschen; Edge-Bundles gleich gross, `peki-adaptive`
-  ohne Browser-Module ([docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md)).
+  Bekannte Grenzen (Shell, Overlays/Kamera, asynchrone Fehler) dokumentiert.
+- **Codex-Review P1 behoben – Sitzungsbindung:** `src/state/sessionScope.ts` bindet alle asynchronen Ergebnisse
+  (Cloud-Profil, Aktivitäten/Avatar, PEKI) an die aktive Anmeldung; Schreibrequests tragen das Token ihrer eigenen
+  Sitzung; Seiten starten je Anmeldung neu. 8 A→B-Browsertests (`session-switch.e2e.mjs`).
+- **Codex-Review P2 – Edge-Paketierung:** echte Supabase CLI 3.5.0 (`--use-api`) gegen lokalen Capture-Server, in CI,
+  nichts wird deployt; alle drei Functions laden `shared/domain` korrekt hoch. Serverseitige Bündelung nach dem Upload
+  ist ohne echtes Deployment nicht prüfbar.
+- **Tests:** 796 Unit-/Vertragstests (775 bestanden, 21 übersprungen, 0 Fehler), 41 Browser-Verhaltenstests. Keine
+  Tests entfernt oder abgeschwächt.
+- **Performance/Edge:** Bundle +2.6 KB gzip gegenüber 7.2a, Ladezeiten im Messrauschen; Edge-Bundles gleich gross,
+  `peki-adaptive` ohne Browser-Module ([docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md)).
 - **Fachlich unverändert:** EXP, Level, Tageslimits, Idempotenz, Garmin, OCR, Kamera V3/Diagnose, PEKI inkl.
   Anpassung/Undo, Auth, PWA, DE/EN, Navigation. Beide PEKI-Schalter unverändert an. Keine Migration, keine
   Produktionsdaten-, Secret- oder Berechtigungsänderung.
@@ -67,6 +74,7 @@
 3. Regex-Tests mit gleichwertigem Verhaltensschutz schrittweise ablösen; `vite-plugin-pwa`/`workbox-build`
    gezielt aktualisieren (3 moderate Build-Zeit-Befunde).
 4. Fehlergrenze für Aktivitätsdialog/Kamera-Overlay ergänzen (liegt ausserhalb der Seiten-Boundary).
+5. Direkte Supabase-Aufrufe in Komponenten (Garmin, PEKI-Adaptiv/Prognose) ebenfalls mit Sitzungs-Token versehen.
 5. **7.6 – Design-Tokens (P1-4):** Farben/Schriftgrössen als CSS-Variablen; kein Redesign.
 
 ## Zukünftige Produktentscheidung (noch nicht umgesetzt)

@@ -1,4 +1,4 @@
-# MYLVL – Architektur und Modulgrenzen (Stand Phase 7.2b)
+# MYLVL – Architektur und Modulgrenzen (Stand Phase 7.2b inkl. Codex-Review)
 
 Phase 7.2a hatte die Kopplung zwischen Browser-App und Edge Functions inventarisiert (Audit-Befund P1-6):
 9 Kanten Edge Function → `src/`, 5 Kanten `src/` → `supabase/functions/_shared/`, ein Zyklus
@@ -25,6 +25,7 @@ src/                         # React-App (Browser)
   hooks/                     # useAuthSession, useCloudProfile (Cloud-Zustand + Sync), useActivityActions,
                              # usePwa (Installation/Update), useToast
   state/appData.ts           # lokaler Demo-Zustand + localStorage (nur Browser)
+  state/sessionScope.ts      # Sitzungsbindung asynchroner Ergebnisse (Generation je Anmeldung)
   services/                  # supabase.ts (Client), supabaseData.ts (Laden/Speichern über Supabase)
   i18n/                      # Kataloge DE/EN, LanguageProvider
   features/
@@ -62,6 +63,19 @@ hoch (`supabase functions deploy … --use-api` aus dem Repo-Root, vgl. `garmin-
 `garmin-edge-deploy.yml` reagiert jetzt auch auf Änderungen unter `shared/domain/**`; `phase6-camera.yml` prüft die
 neuen Pfade mit `deno check`.
 
+**Paketierungsprüfung mit der echten Supabase CLI (Codex-Review P2):** `tests/tools/edge-packaging-check.mjs`
+führt `supabase functions deploy <name> --use-api --project-ref …` für alle drei Functions aus – dieselbe CLI-Version
+(3.5.0) und derselbe Befehl wie das Produktionsdeployment –, aber gegen einen lokalen Capture-Server (CLI-Profil mit
+`api_url` auf 127.0.0.1, Dummy-Token, nicht existierende Projekt-Ref; der Server antwortet 400). Geprüft wird der
+tatsächliche Multipart-Upload: genau Einstiegspunkt + lokaler Importgraph inklusive `shared/domain/**`, Pfade relativ
+zum Repository-Root, Inhalt byte-identisch, nichts aus `src/`, `entrypoint_path` und `verify_jwt = true`; zusätzlich
+typprüft `deno check` die hochgeladenen Dateien allein in einem leeren Verzeichnis. Ergebnis (CLI 3.5.0 und 2.58.5):
+award-activity 5 Dateien (3 aus `shared/domain`), garmin-personal 7 (3), peki-adaptive 14 (11). Gegenprobe: Der Stand
+vor 7.2b (Importe aus `src/`) fällt durch. Läuft in CI (`phase6-camera.yml`). **Grenze:** Die serverseitige
+Bündelung durch Supabase nach dem Upload wird nicht ausgeführt (das ginge nur mit einem echten Deployment); geprüft
+ist, dass die CLI alle benötigten Dateien mit korrekten Pfaden hochlädt und diese für sich vollständig und typkorrekt
+sind. Es findet kein Deployment und kein Kontakt zur Supabase-API statt.
+
 Prüfung lokal: `deno check supabase/functions/<name>/index.ts` sowie
 `DENO=<pfad> node tests/tools/edge-bundle-report.mjs [--json]` (Module je Bereich, Bundle-Grösse roh/gzip).
 Ergebnis 7.2b: alle drei Functions typprüfen auch in einer isolierten Kopie aus nur `supabase/` + `shared/`;
@@ -76,8 +90,42 @@ Stack und Seitendaten werden weder angezeigt noch geloggt (eine generische Konso
 `main.tsx` unterdrückt Reacts Standardausgabe gefangener Fehler). Die bestehenden Fehler- und Sicherheitspfade
 (Cloud-Sync-Meldung, PEKI fail-closed, Garmin fail-closed, Versionsprüfung beim Speichern) sind unverändert.
 
-Nicht von der Seiten-Boundary abgedeckt: Fehler in `AppShell` selbst und im Aktivitätsdialog (inkl. Kamera), der als
-Overlay ausserhalb der Seiten gerendert wird.
+### Bekannte Grenzen der Error Boundary (Codex-Review P2)
+
+- **App-Shell:** Renderfehler in `AppShell` (Sidebar, Topbar, mobile Navigation, PWA-Hinweis) liegen ausserhalb der
+  Boundary und machen die App unbrauchbar (React entfernt den Baum). Die Shell rendert nur einfache Profilwerte.
+- **Overlays:** Aktivitätsdialog und Toast werden über den `overlays`-Slot neben den Seiten gerendert, also ebenfalls
+  ohne Boundary.
+- **Kamera:** `ExerciseCamera`/Nose Counter laufen im Aktivitätsdialog; ein Renderfehler dort ist nicht eingegrenzt.
+  Fehler beim Kamerastart, bei MediaPipe oder im Erkennungsloop sind dagegen asynchron und werden von der Kamera
+  selbst behandelt (bestehende Meldungen, Diagnosemodus) – nicht von einer Boundary.
+- **Asynchrone Fehler:** Error Boundaries fangen nur Fehler beim Rendern. Fehler in Event-Handlern, Promises, Timern
+  und Netzwerkaufrufen (Cloud-Sync, Speichern, Garmin, PEKI, OCR) behandeln die jeweiligen Pfade selbst (Meldung,
+  fail-closed). Unbehandelte Promise-Ablehnungen landen weiterhin nur in der Konsole des Browsers.
+- **Fehler in `main.tsx`/Provider** (Router, Sprache) vor der ersten Seite sind nicht abgedeckt.
+
+Eine Ausweitung (eigene Boundary für Dialog/Kamera, globales Fehlerkonzept) ist bewusst nicht Teil von 7.2b.
+
+## Sitzungsbindung asynchroner Ergebnisse (Codex-Review P1)
+
+`src/state/sessionScope.ts` vergibt je Identität (Benutzer-ID + Supabase-`session_id`) eine Generation; Anmelden,
+Abmelden, Kontowechsel und eine neue Sitzung desselben Kontos erhöhen sie, ein Token-Refresh nicht. Der
+Auth-Listener (`useAuthSession`) schaltet sie synchron weiter, bevor React neu rendert.
+
+| Pfad | Absicherung |
+|---|---|
+| `useCloudProfile` (Profil, EXP/Level, Seasons, Statistik, Rewards, Aktivitäten inkl. Garmin-Timeline, Lade-/Fehlerzustand) | ganze Ansicht gehört einer Generation; neutrale Ansicht im selben Render beim Wechsel; Antworten, Fehler und Meldungen alter Generationen werden verworfen; je Generation ersetzt nur eine neuere Ladung die Ansicht; lokaler Speicher nur aus der aktiven, abgemeldeten Ansicht |
+| `useActivityActions` (Aktivität speichern, Avatar speichern) | Request mit dem Token der eigenen Sitzung (vor dem Senden geprüft); bei Wechsel wird nichts gesendet bzw. Ergebnis, Neuladen und Meldung verworfen |
+| `usePekiCoachState` (Plan laden, speichern, Lauf verknüpfen) | wie oben; zusätzlich ändern `finally`-/Fehlerpfade alter Requests weder Fehlertext noch Busy-Zustand |
+| Seiten mit lokalem Zustand (Import/OCR-Prüfung, Garmin-Karte, PEKI-Panels, Einstellungen) | Seitenbereich ist nach der Generation geschlüsselt und startet für jede Sitzung neu; späte Antworten treffen unmontierte Komponenten |
+| Aktivitätsdialog, Toast | werden bei jedem Sitzungswechsel geschlossen |
+
+Serverseitige Eigentümer-, Versions- und Idempotenzprüfungen sind unverändert. Restfenster: Aufrufe direkt aus
+Komponenten (Garmin-Aktionen, PEKI-Adaptiv/Prognose/Simulation) verwenden weiterhin das Token, das supabase-js beim
+Senden hält; ihre Ergebnisse werden nach einem Wechsel verworfen (Seite neu montiert). Ein solcher Request, der genau
+während des Wechsels gestartet wird, kann mit dem Token des neuen Kontos laufen. Er trägt dann keine Daten von A in B:
+`garmin-personal` ist nur für den Inhaber freigeschaltet, `peki-adaptive revert` findet A's Ereignis-ID unter B nicht,
+die Prognose-Speicherung setzt `user_id` von A und scheitert an RLS, die Simulation liest nur.
 
 ## Erweiterungspunkte für CP – Coach Peki (Phase 8.x, nicht umgesetzt)
 

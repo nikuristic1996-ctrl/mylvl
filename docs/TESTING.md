@@ -1,4 +1,4 @@
-# MYLVL – Teststrategie (Stand Phase 7.2b)
+# MYLVL – Teststrategie (Stand Phase 7.2b inkl. Codex-Review)
 
 Alle Tests verwenden ausschliesslich synthetische Daten. Keine Produktionsdaten, Screenshots, OCR-Rohdaten,
 Kameraaufnahmen oder Secrets im Repository oder in CI-Logs.
@@ -33,6 +33,7 @@ Testbild (`--use-fake-device-for-media-stream`). Laufzeit lokal ca. 1 Minute ink
 | `activity-exp.e2e.mjs` | Manuelle Aktivität ohne EXP; Nose-Counter-Satz mit serverseitig berechneter EXP, Doppelklick → ein Request, Retry → Duplikat ohne zweite Vergabe; Tageslimit; Screenshot-Import mit Pflicht-Prüfbestätigung; Kamera-Diagnosemodus ohne Award-Request |
 | `peki.e2e.mjs` | Plan-Builder → Vorschau → Speichern mit Versionsprüfung; Verknüpfung über `peki_complete_linked_workout` ohne EXP; „Verpasst“ und Rückgängig; Adaptiv-Coach fail-closed (Serverschalter aus / Status nicht verfügbar); beide Schalter an (nur im Double) → Anpassung angezeigt; Rückgängig einer Anpassung inkl. `stale`; Nebenläufigkeit: Neuladen der Aktivitäten, späte/ältere Antworten, `evaluate`-Fehler, Abmelden während der Prüfung |
 | `garmin-pwa.e2e.mjs` | Garmin-Status gültig/frisch, Fehler, unvollständig, nach 60 s veraltet → Sync gesperrt; beim Öffnen nur `status`-Requests; echter Service-Worker-Update-Hinweis und Anwendung |
+| `session-switch.e2e.mjs` (7.2b, Codex-Review P1) | Kontowechsel und verspätete Antworten (zweiter Tab meldet ab/an, das Double hält Antworten zurück): Profil-Laden A → Abmelden → B; Aktivität von A → B (Speicherung landet bei A, B unverändert, kein Dialog/Toast); PEKI-Speichern A → B (B's Plan auf Seite und Server unverändert); Cloud-/Garmin-Refresh A → B inkl. sofort geleerter Ansicht während B lädt; Abmelden während laufender Requests (nichts von A sichtbar oder im lokalen Speicher); neue Sitzung desselben Kontos (über Abmelden und direkt per neuer `session_id`); zwei Ladungen desselben Kontos in umgekehrter Reihenfolge; späte Fehler und `finally`-Pfade von A (kein Fehler-Toast, Ladezustand von B bleibt, PEKI-Seite von B nicht busy). 6 der 8 Tests schlagen gegen den Stand vor der Korrektur (`592cd2e`) fehl; 1 und 5 sichern bereits vorher korrekte Pfade ab. |
 | `app-resilience.e2e.mjs` (7.2b) | Seitenfehler bleibt eingegrenzt (`PageErrorBoundary`: Hinweis, Navigation und andere Seiten funktionieren, keine Fehlerdetails/Seitendaten in Oberfläche oder Konsole); lokaler Demo-Modus speichert und übersteht Neuladen ohne Cloud-Schreibzugriff; fehlgeschlagenes Cloud-Laden → Sync-Meldung, App bleibt bedienbar; `mylvl:refresh-cloud-data` lädt Aktivitäten neu; Fortschritts-Leerzustand; PEKI-Speichern gegen einen anderswo geänderten Plan wird abgelehnt (409) und überschreibt ihn nicht |
 
 ### Behobene Defekte mit Regressionstests (Phase 7.2a, Fehlerkorrektur)
@@ -58,6 +59,19 @@ Die beiden in Phase 7.2a gefundenen Defekte sind behoben; die früheren `todo`-T
    Fehlbenutzung ab (der alte Code verwarf diese Antworten pauschal). Das Double kann dafür `evaluate`-Fehler
    (`pekiEvaluateError`) und je Aufruf unterschiedliche Antworten und Verzögerungen (Arrays) liefern. Jeder PEKI-Test
    schliesst seine Browser-Kontexte, damit keine Seite eines früheren Tests weitere Anfragen sendet.
+
+## Test-Double: verzögerte Antworten und Sitzungen
+
+`supabaseDouble.mjs` kann Antworten verzögern, bevor (`delays`) oder nachdem (`responseDelays`, Antwort wird bei
+Ankunft berechnet und spät gesendet) die Daten gelesen werden – als Zahl, als Liste je Aufruf oder als Funktion der
+Benutzer-ID. `restErrors` liefert 500 für eine Tabelle, wahlweise nur für einen Benutzer. Tokens tragen wie bei
+Supabase einen `session_id`-Claim (neu je Anmeldung, beim Refresh gleich). Der Harness legt die Anmeldung einmal je
+Browser-Kontext an, damit ein zweiter Tab Ab-/Anmeldungen des ersten sieht.
+
+## Edge-Paketierung (nicht deployend)
+
+`node tests/tools/edge-packaging-check.mjs --cli <supabase> [--deno <deno>]` (CI: `phase6-camera.yml`) – siehe
+`docs/ARCHITECTURE_BOUNDARIES.md`, Abschnitt „Edge Functions und Deployment“.
 
 ## Phase 7.2b: Refactoring-Schutz
 
