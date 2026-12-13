@@ -128,6 +128,22 @@ export function createSupabaseDouble() {
     return limit ? rows.slice(0, Number(limit)) : rows;
   }
 
+  /**
+   * Like PostgREST, answers only the selected columns (Phase 7.2d): a page that reads a column it did not
+   * select gets nothing here, as in production. `*` (or no select) returns whole rows; `alias:column->key`
+   * reads one key of a JSON column (PostgREST JSON path, value as JSON).
+   */
+  function project(rows, select) {
+    if (!select || select.split(",").some((column) => column.trim() === "*")) return rows;
+    const columns = select.split(",").map((column) => column.trim()).filter(Boolean).map((spec) => {
+      const path = /^(\w+):(\w+)->(\w+)$/.exec(spec);
+      if (path) return { name: path[1], read: (row) => row[path[2]]?.[path[3]] ?? null };
+      if (!/^\w+$/.test(spec)) throw new Error(`Unsupported select ${select}`);
+      return { name: spec, read: (row) => row[spec] ?? null };
+    });
+    return rows.map((row) => Object.fromEntries(columns.map((column) => [column.name, column.read(row)])));
+  }
+
   function award(user, body) {
     const requestKey = typeof body?.requestKey === "string" ? body.requestKey : "";
     const incoming = body?.activity;
@@ -313,7 +329,7 @@ export function createSupabaseDouble() {
       if (!(table in db)) return send(404, { code: "42P01", message: `relation ${table} does not exist` }), true;
       if (USER_TABLES[table] && !user) return send(401, { message: "JWT required" }), true;
       if (config.restErrors[table] === true || (user && config.restErrors[table] === user.id)) return send(500, { code: "XX000", message: "simulated outage" }), true;
-      if (req.method === "GET") return send(200, filterRows(table, url.searchParams, user)), true;
+      if (req.method === "GET") return send(200, project(filterRows(table, url.searchParams, user), url.searchParams.get("select"))), true;
       if (req.method === "PATCH" && table === "profiles") {
         for (const row of filterRows(table, url.searchParams, user)) Object.assign(row, body);
         return send(204), true;

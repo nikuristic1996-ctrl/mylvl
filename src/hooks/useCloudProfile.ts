@@ -4,6 +4,7 @@ import { EMPTY_PROGRESSION_STATS, normalizeProgressionStats, type ProgressionSta
 import { t, tFormat, tSafe } from "../i18n/i18n";
 import { supabase } from "../services/supabase";
 import { type ArchivedSeasonSnapshot, type CosmeticRewardSnapshot, loadCloudData, type RecentExperienceTransaction, type ScheduledSeasonSnapshot, type SeasonSnapshot } from "../services/supabaseData";
+import { nextSeasonArchiveState, seasonArchiveDue, type SeasonArchiveState } from "../services/seasonArchive.ts";
 import { type AppData, loadData, saveData } from "../state/appData.ts";
 import { isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../state/sessionScope.ts";
 
@@ -74,13 +75,20 @@ export function useCloudProfile(scope: SessionScope, email: string | null, notif
   const applied = useRef({ generation: -1, seq: 0 });
   const notifyRef = useRef(notify);
   notifyRef.current = notify;
+  /** When the next load has to archive ended seasons (Phase 7.2d, see ../services/seasonArchive.ts). */
+  const seasonArchive = useRef<SeasonArchiveState | null>(null);
+  /** Loads `owner`'s cloud profile with its pinned token; archives ended seasons only when due. */
+  const load = (owner: SessionScope, userId: string) => requestForScope(owner, (_client, authorization) =>
+    loadCloudData(userId, authorization, () => isCurrentSessionScope(owner),
+      { archiveEndedSeasons: seasonArchiveDue(seasonArchive.current, owner.generation) }));
 
   /** True while `scope` is active and no newer load (`seq`) of it has been applied. */
   const mayApply = (owner: SessionScope, seq: number) =>
     isCurrentSessionScope(owner) && !(applied.current.generation === owner.generation && applied.current.seq > seq);
-  const commit = (owner: SessionScope, seq: number, next: (previous: CloudView) => CloudView) => {
+  const commit = (owner: SessionScope, seq: number, next: (previous: CloudView) => CloudView, snapshot?: CloudSnapshot) => {
     if (!mayApply(owner, seq)) return false;
     applied.current = { generation: owner.generation, seq };
+    if (snapshot) seasonArchive.current = nextSeasonArchiveState(seasonArchive.current, owner.generation, snapshot);
     setStored((previous) => (previous.generation === owner.generation ? next(previous) : previous));
     return true;
   };
@@ -95,13 +103,12 @@ export function useCloudProfile(scope: SessionScope, email: string | null, notif
     const userId = owner.userId;
     let snapshot: CloudSnapshot;
     try {
-      snapshot = await requestForScope(owner, (_client, authorization) =>
-        loadCloudData(userId, authorization, () => isCurrentSessionScope(owner)));
+      snapshot = await load(owner, userId);
     } catch (error) {
       if (isSessionChange(error)) return false;
       throw error;
     }
-    return commit(owner, seq, () => snapshotView(owner.generation, snapshot, normalizeStats));
+    return commit(owner, seq, () => snapshotView(owner.generation, snapshot, normalizeStats), snapshot);
   };
 
   useEffect(() => {
@@ -110,9 +117,9 @@ export function useCloudProfile(scope: SessionScope, email: string | null, notif
     if (!owner.userId) return;
     const seq = ++loadSeq.current;
     const userId = owner.userId;
-    void requestForScope(owner, (_client, authorization) => loadCloudData(userId, authorization, () => isCurrentSessionScope(owner)))
+    void load(owner, userId)
       .then((snapshot) => {
-        commit(owner, seq, () => snapshotView(owner.generation, snapshot, true));
+        commit(owner, seq, () => snapshotView(owner.generation, snapshot, true), snapshot);
       })
       .catch((error: unknown) => {
         const shown = commit(owner, seq, () => ({ ...emptyView(owner.generation, "error", { activities: [], avatar: fallbackAvatar(email) }), cloudTotalXp: 0 }));
