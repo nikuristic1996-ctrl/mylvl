@@ -1,11 +1,12 @@
 import { Check, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { levelForXp } from "../shared/domain/exp/level.ts";
 import { AppShell } from "./app/AppShell";
+import { lazyRoute } from "./app/lazyRoute";
 import { ActivityModal } from "./components/ActivityModal";
 import { PageErrorBoundary } from "./components/PageErrorBoundary";
-import { PekiPage } from "./features/peki/PekiPage";
+import { PageLoading } from "./components/PageLoading";
 import { useActivityActions } from "./hooks/useActivityActions";
 import { useAuthSession } from "./hooks/useAuthSession";
 import { useCloudProfile } from "./hooks/useCloudProfile";
@@ -13,13 +14,19 @@ import { usePwaInstall, usePwaUpdate } from "./hooks/usePwa";
 import { useToast } from "./hooks/useToast";
 import { t, tSafe } from "./i18n/i18n";
 import { useLanguage } from "./i18n/i18nProvider";
-import { ActivitiesPage } from "./pages/ActivitiesPage";
-import { AvatarPage } from "./pages/AvatarPage";
 import { Dashboard } from "./pages/Dashboard";
-import { ImportPage } from "./pages/ImportPage";
-import { ProgressPage } from "./pages/ProgressPage";
-import { SettingsPage } from "./pages/SettingsPage";
 import { supabase } from "./services/supabase";
+
+// Code splitting (Phase 7.2c): the shell and the overview are in the start bundle; every other page is
+// its own chunk, downloaded on first visit (or served by the service worker's precache). Navigation is a
+// React transition, so the current page stays visible until the next one is ready; a deep link shows
+// <PageLoading /> meanwhile. A chunk that cannot be loaded reaches PageErrorBoundary as ChunkLoadError.
+const ActivitiesPage = lazyRoute(() => import("./pages/ActivitiesPage").then((module) => module.ActivitiesPage));
+const AvatarPage = lazyRoute(() => import("./pages/AvatarPage").then((module) => module.AvatarPage));
+const ImportPage = lazyRoute(() => import("./pages/ImportPage").then((module) => module.ImportPage));
+const PekiPage = lazyRoute(() => import("./features/peki/PekiPage").then((module) => module.PekiPage));
+const ProgressPage = lazyRoute(() => import("./pages/ProgressPage").then((module) => module.ProgressPage));
+const SettingsPage = lazyRoute(() => import("./pages/SettingsPage").then((module) => module.SettingsPage));
 
 /**
  * Composition root: wires session, cloud profile, activity actions and PWA state to the app shell and the
@@ -83,6 +90,7 @@ export default function App() {
     >
       {/* Keyed by the session scope: pages and their local state start fresh for every sign-in. */}
       <PageErrorBoundary key={scope.generation} resetKey={pathname}>
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route
           path="/"
@@ -165,6 +173,7 @@ export default function App() {
           }
         />
       </Routes>
+      </Suspense>
       </PageErrorBoundary>
     </AppShell>
   );
