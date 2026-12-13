@@ -6,7 +6,7 @@ import {
   getGarminSyncExpMode,
   isGarminExpSafetyStatus,
   isGarminStatusFresh,
-} from "../src/garminStatus.ts";
+} from "../src/features/garmin/garminStatus.ts";
 
 const safe = Object.freeze({
   expAwardsEnabled: false,

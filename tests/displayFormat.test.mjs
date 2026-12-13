@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { formatDurationClock, formatMeasure, setActiveLocale } from "../src/i18n.ts";
+import { formatDurationClock, formatMeasure, setActiveLocale } from "../src/i18n/i18n.ts";
+import { readAppSource } from "./support/appSource.mjs";
 
 test("activity durations stored in minutes are shown as HH:MM:SS", () => {
   assert.equal(formatDurationClock(43.633333), "00:43:38");
@@ -31,7 +32,7 @@ test("measurements show at most two decimals without trailing zeros", () => {
 });
 
 test("activity cards and Garmin details no longer print raw minutes or unrounded metrics", () => {
-  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  const app = readAppSource();
   assert.ok(!/formatLocaleNumber\(item\.duration\)/.test(app));
   assert.ok(!/formatLocaleNumber\(activity\.duration\)/.test(app));
   assert.ok(!/averageCadenceStepsPerMinute \?\? "—"/.test(app));

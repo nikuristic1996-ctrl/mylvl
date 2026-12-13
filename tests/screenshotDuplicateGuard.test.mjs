@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readAppSource } from "./support/appSource.mjs";
 
 const duplicateGuard = await readFile(new URL("../supabase/migrations/20261113150000_screenshot_duplicate_guard.sql", import.meta.url), "utf8");
 const cleanup = await readFile(new URL("../supabase/migrations/20261113143730_remove_phase2_smoke_cleanup_rpc.sql", import.meta.url), "utf8");
-const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const app = readAppSource();
 
 test("cross-source duplicate guard serializes same-user matching screenshot activities", () => {
   assert.match(duplicateGuard, /pg_advisory_xact_lock/i);

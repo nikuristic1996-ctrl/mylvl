@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { observePekiPaces } from "../src/pekiObservedPace.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
-import { workoutGuide } from "../src/pekiDisplay.ts";
-import { buildPekiRaceForecastSnapshot, forecastPekiRace, forecastRequirements, provisionalMarathonEstimate } from "../src/pekiRaceForecast.ts";
+import { observePekiPaces } from "../shared/domain/peki/pekiObservedPace.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { workoutGuide } from "../src/features/peki/pekiDisplay.ts";
+import { buildPekiRaceForecastSnapshot, forecastPekiRace, forecastRequirements, provisionalMarathonEstimate } from "../shared/domain/peki/pekiRaceForecast.ts";
 
 // Phase 6.14 pace tiers and forecast prerequisites. Synthetic data only.
 const NOW = "2026-12-09T12:00:00.000Z";

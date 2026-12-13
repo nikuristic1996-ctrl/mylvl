@@ -14,11 +14,11 @@ CPU-Fallback.
 
 ```
 MediaPipe (2D-Bildpunkte + 3D-Weltpunkte + Sichtbarkeit)
-  → One-Euro-Glättung je Punkt (src/poseFilter.ts; Reset nach >1 s Lücke oder Wiederauftauchen)
-  → Perspektivschätzung 0 = frontal … 1 = seitlich (src/poseGeometry.ts)
+  → One-Euro-Glättung je Punkt (src/features/camera/poseFilter.ts; Reset nach >1 s Lücke oder Wiederauftauchen)
+  → Perspektivschätzung 0 = frontal … 1 = seitlich (src/features/camera/poseGeometry.ts)
   → Übungsmerkmale („Cues“) relativ zur individuell kalibrierten Ruheposition
   → gewichtete Fusion (Konfidenz × Perspektivgewicht) zu EINEM Bewegungssignal
-  → EIN Zähler (src/repSignal.ts) → keine Doppelzählung über Perspektiven
+  → EIN Zähler (src/features/camera/repSignal.ts) → keine Doppelzählung über Perspektiven
 ```
 
 - **Perspektive** (kontinuierlich): 3D-Gierwinkel der Schulter- und Hüftlinie (Gewicht = Sichtbarkeit),
@@ -282,7 +282,7 @@ Diagnosemodus aufnehmen, eigene Zählung eintragen, exportieren und mit dem Repl
 
 ## 8. Server und Versionen
 
-- Edge Function (`_shared/cameraValidation.ts`): `CAMERA_VALIDATION_VERSION = "mylvl-pose-v3"`; v2 und v1
+- Edge Function (`shared/domain/camera/cameraValidation.ts`): `CAMERA_VALIDATION_VERSION = "mylvl-pose-v3"`; v2 und v1
   werden weiter geparst. v3 nutzt dieselben Konsistenzprüfungen wie v2 (Frame-Zählungen, Anteil,
   Intervall, Inferenzzeit, ≥ 0.3 s je Wiederholung, Halten ≤ Aufnahmedauer). Optionale, validierte
   Diagnosefelder `detectedPerspective` (front/diagonal/side/mixed/unknown) und `poseDelegate` (GPU/CPU).

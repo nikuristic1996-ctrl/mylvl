@@ -4,8 +4,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { ImportPage } from "../../../src/App";
-import { LanguageProvider } from "../../../src/i18nProvider";
+import { ImportPage } from "../../../src/pages/ImportPage";
+import { LanguageProvider } from "../../../src/i18n/i18nProvider";
 import "../../../src/style.css";
 
 declare global { interface Window { __saved: unknown[] } }

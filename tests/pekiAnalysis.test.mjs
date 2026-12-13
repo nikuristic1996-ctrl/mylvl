@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
 
 const AS_OF = "2026-12-07T12:00:00+01:00";
 const BASE_START = new Date("2026-10-13T12:00:00Z");

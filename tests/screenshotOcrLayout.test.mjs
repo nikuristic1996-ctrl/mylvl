@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cleanNumericWord, extractLayoutMetrics } from "../src/screenshotOcrLayout.ts";
-import { buildScreenshotReport, calculateOcrPassDimensions } from "../src/screenshotOcr.ts";
+import { cleanNumericWord, extractLayoutMetrics } from "../src/features/import/screenshotOcrLayout.ts";
+import { buildScreenshotReport, calculateOcrPassDimensions } from "../src/features/import/screenshotOcr.ts";
 
 // Synthetic word boxes only. Values intentionally differ from any private
 // fixture so the geometry rules, not memorized numbers, are exercised.

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import test, { after, before } from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { permanentProgressForXp, seasonProgressForXp } from "../src/gameEngine.ts";
+import { permanentProgressForXp, seasonProgressForXp } from "../shared/domain/exp/gameEngine.ts";
 
 const enabled = process.env.PHASE2_INTEGRATION === "1";
 const apiUrl = process.env.SUPABASE_URL ?? "";

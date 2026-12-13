@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
 
 const AS_OF = "2026-12-07T12:00:00+01:00";
 const profile = (overrides = {}) => ({

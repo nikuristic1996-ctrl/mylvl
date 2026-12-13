@@ -23,7 +23,7 @@ import {
   MAX_ADAPTIVE_PLANK_GAP_MS,
 } from "./legacy/plankRecognitionV2.ts";
 import { PlankHoldRecognizer as PlankV1 } from "./legacy/plankRecognitionV1.ts";
-import { FrozenPoseDetector, TrackingStats } from "../src/poseTracking.ts";
+import { FrozenPoseDetector, TrackingStats } from "../src/features/camera/poseTracking.ts";
 import {
   parseCameraExerciseSubmission,
   compareCameraEstimate,
@@ -31,8 +31,8 @@ import {
   CAMERA_LEGACY_VALIDATION_VERSION,
   CAMERA_MAX_DEVIATION_PERCENT,
   CAMERA_MIN_CONFIDENCE,
-} from "../supabase/functions/_shared/cameraValidation.ts";
-import { prepareAward } from "../supabase/functions/_shared/awardService.ts";
+} from "../shared/domain/camera/cameraValidation.ts";
+import { prepareAward } from "../shared/domain/exp/awardService.ts";
 
 const R = (make, options) => G.repeatCycles(make, options);
 

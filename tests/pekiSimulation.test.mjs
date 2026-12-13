@@ -1,10 +1,10 @@
 import test from "node:test";
 import { fakeReadActivityBasis } from "./fixtures/pekiBasisFake.mjs";
 import assert from "node:assert/strict";
-import { simulatePekiAdaptation } from "../src/pekiSimulation.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
-import { previewPekiAdaptations, preparePekiAppliedState } from "../src/pekiAdaptation.ts";
+import { simulatePekiAdaptation } from "../shared/domain/peki/pekiSimulation.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { previewPekiAdaptations, preparePekiAppliedState } from "../shared/domain/peki/pekiAdaptation.ts";
 import { handlePekiAdaptiveRequest } from "../supabase/functions/peki-adaptive/handler.ts";
 
 // Phase 6.14: read-only server simulation. Offline, synthetic data, recording fake clients.
@@ -268,7 +268,7 @@ test("evaluate still refuses a plan changed between its two reads (stale)", asyn
 
 test("simulation UI separates in-memory simulation, local guard, live switch and database (Codex 6.14)", async () => {
   const { readFile } = await import("node:fs/promises");
-  const ui = await readFile(new URL("../src/PekiServerSimulation.tsx", import.meta.url), "utf8");
+  const ui = await readFile(new URL("../src/features/peki/PekiServerSimulation.tsx", import.meta.url), "utf8");
   for (const text of ["In-memory simulation: nothing was saved", "Server release (live switch)", "Your setting", "Database: no change applied",
     "Local safety check passed", "live switch, re-check and database step not run"]) assert.ok(ui.includes(text), text);
   assert.doesNotMatch(ui, /Passes the server checks|would be applied/i, "no wording that suggests an application");

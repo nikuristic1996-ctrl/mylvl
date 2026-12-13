@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   calculateOcrPassDimensions, loadTesseractApi, MAX_DECODED_PIXELS, OCR_ASSETS, OCR_ERRORS, OcrCancelledError,
   recognizeScreenshot, resetTesseractApiForTests, withOcrTimeout,
-} from "../src/screenshotOcr.ts";
+} from "../src/features/import/screenshotOcr.ts";
 
 // Phase 6.12: CDN/offline behaviour and memory discipline of the OCR runtime.
 // Fake browser primitives only; no network, no real screenshots.
@@ -149,7 +149,7 @@ test("pass buffers stay within the mobile pixel budget for tall screenshots", ()
 });
 
 // P2 follow-up: oversized images are refused from the file header, before decoding.
-import { readImageHeaderDimensions } from "../src/screenshotOcr.ts";
+import { readImageHeaderDimensions } from "../src/features/import/screenshotOcr.ts";
 
 function pngHeader(width, height) {
   const bytes = new Uint8Array(33);

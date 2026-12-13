@@ -1,0 +1,107 @@
+import type { Activity } from "../../shared/domain/activity/activity.ts";
+import { formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
+import { supabase } from "../services/supabase";
+import { recordCloudActivity, saveCloudAvatar } from "../services/supabaseData";
+import type { Avatar } from "../state/appData.ts";
+import { isCurrentSessionScope, pinnedAuthorization, type SessionScope } from "../state/sessionScope.ts";
+import type { CloudProfile } from "./useCloudProfile";
+
+/**
+ * Saving activities and the avatar. Signed in: through the server (award-activity decides EXP, daily limits
+ * and duplicates), then the cloud view is reloaded. Signed out: local demo data only.
+ *
+ * Session safety (Phase 7.2b review): each action belongs to the sign-in (`scope`) it was started in. Its
+ * request carries that account's token; if the account changes before the request is sent, nothing is
+ * sent. Results, reloads and notices of an action whose sign-in is no longer active are dropped, so they
+ * never appear in another account's view.
+ */
+export function useActivityActions(scope: SessionScope, cloud: CloudProfile, notify: (message: string) => void) {
+  const { data, cloudState, reloadCloud, updateLocalData, showSavedAvatar } = cloud;
+  const signedIn = Boolean(scope.userId);
+  const addActivity = async (activity: Activity) => {
+    const owner = scope;
+    if (!isCurrentSessionScope(owner)) return false;
+    if (signedIn && cloudState !== "ready") {
+      notify(t("Wait until your cloud profile finishes loading."));
+      return false;
+    }
+    if (
+      activity.sourceKey &&
+      data.activities.some((item) => item.sourceKey === activity.sourceKey)
+    ) {
+      notify(t("This activity was already imported."));
+      return false;
+    }
+    let savedActivity = activity;
+    if (signedIn && supabase) {
+      try {
+        const authorization = await pinnedAuthorization(owner);
+        if (!authorization) return false;
+        const result = await recordCloudActivity(activity, authorization);
+        if (!isCurrentSessionScope(owner)) return false;
+        if (result.duplicate && !(activity.source === "camera" && result.status === "awarded")) {
+          notify(t("This activity was already imported."));
+          return false;
+        }
+        if (!(await reloadCloud(owner)) && !isCurrentSessionScope(owner)) return false;
+        notify(
+          result.duplicate
+            ? t("Camera workout already saved · progress synced.")
+            : result.xp > 0
+            ? tFormat("+{xp} EXP awarded · nice work", { xp: formatLocaleNumber(result.xp) })
+            : activity.demo
+              ? t("Demo activity saved. It earned no EXP.")
+              : result.status === "requires_review" || result.status === "requires-review"
+                ? t("Activity saved for review; no EXP was awarded.")
+                : t("Activity saved. This source is not eligible for EXP."),
+        );
+        return true;
+      } catch (error) {
+        if (!isCurrentSessionScope(owner)) return false;
+        notify(
+          error instanceof Error
+            ? tFormat("Could not save activity: {message}", { message: tSafe(error.message) })
+            : t("Could not save activity."),
+        );
+        return false;
+      }
+    }
+    if (!updateLocalData(owner, (current) => ({ ...current, activities: [savedActivity, ...current.activities] }))) return false;
+    notify(
+      savedActivity.xp > 0
+        ? tFormat("+{xp} demo EXP · local to this device", { xp: formatLocaleNumber(savedActivity.xp) })
+        : t("Activity saved locally without EXP."),
+    );
+    return true;
+  };
+  const updateAvatar = async (avatar: Avatar) => {
+    const owner = scope;
+    if (!isCurrentSessionScope(owner)) return;
+    if (signedIn && cloudState !== "ready") {
+      notify(t("Wait until your cloud profile finishes loading."));
+      return;
+    }
+    if (signedIn && owner.userId) {
+      try {
+        const authorization = await pinnedAuthorization(owner);
+        if (!authorization) return;
+        await saveCloudAvatar(owner.userId, avatar, authorization);
+      } catch (error) {
+        if (!isCurrentSessionScope(owner)) return;
+        notify(
+          error instanceof Error
+            ? tFormat("Could not save avatar: {message}", { message: tSafe(error.message) })
+            : t("Could not save avatar."),
+        );
+        return;
+      }
+      if (!showSavedAvatar(owner, avatar)) return;
+    } else if (!updateLocalData(owner, (current) => ({ ...current, avatar }))) return;
+    notify(
+      signedIn
+        ? t("Avatar saved to your account.")
+        : t("Avatar saved on this device."),
+    );
+  };
+  return { addActivity, updateAvatar };
+}

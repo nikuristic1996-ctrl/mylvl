@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readAppSource } from "./support/appSource.mjs";
 
 const migration = await readFile(new URL("../supabase/migrations/20261114090000_season_lifecycle_rewards_dashboard.sql", import.meta.url), "utf8");
-const source = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
+const source = readAppSource();
 
 test("first season is prepared but not activated or assigned a production start date", () => {
   assert.match(migration, /first_start_at\s+timestamptz/i);

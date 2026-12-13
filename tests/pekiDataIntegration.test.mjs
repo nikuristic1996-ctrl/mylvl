@@ -2,11 +2,11 @@ import test from "node:test";
 import { fakeReadActivityBasis } from "./fixtures/pekiBasisFake.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS } from "../src/activityTimeline.ts";
-import { activityFromDatabaseRow } from "../src/activityRow.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
-import { classifyPekiRun, pekiAnalysisWindow, selectPekiRuns } from "../src/pekiRunEligibility.ts";
+import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS } from "../shared/domain/activity/activityTimeline.ts";
+import { activityFromDatabaseRow } from "../shared/domain/activity/activityRow.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { classifyPekiRun, pekiAnalysisWindow, selectPekiRuns } from "../shared/domain/peki/pekiRunEligibility.ts";
 import { handlePekiAdaptiveRequest, activityReadCutoff, GARMIN_IMPORT_COLUMNS, loadActivities } from "../supabase/functions/peki-adaptive/handler.ts";
 
 // Phase 6.14: one run classification for browser and Edge Function. Synthetic data only.
@@ -183,7 +183,7 @@ test("frontend and Edge Function build identical PEKI inputs and identical analy
 });
 
 test("the browser loader and the database fixture use the shared Garmin column list", async () => {
-  const loader = await readFile(new URL("../src/supabaseData.ts", import.meta.url), "utf8");
+  const loader = await readFile(new URL("../src/services/supabaseData.ts", import.meta.url), "utf8");
   assert.match(loader, /\.select\(GARMIN_TIMELINE_COLUMNS\)/);
   const fixture = await readFile(new URL("./fixtures/peki-adaptive-read-path-assertions.sql", import.meta.url), "utf8");
   assert.ok(fixture.includes("SELECT " + GARMIN_TIMELINE_COLUMNS + " FROM public.garmin_activity_imports"));

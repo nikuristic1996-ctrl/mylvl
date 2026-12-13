@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { generatePekiPlan } from "../src/pekiEngine.ts";
-import { checkStatusTransitions, isPekiPlanReplacement, pekiPlanIdentity } from "../src/pekiPlanActions.ts";
+import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
+import { checkStatusTransitions, isPekiPlanReplacement, pekiPlanIdentity } from "../shared/domain/peki/pekiPlanActions.ts";
 import { ACTIVITY_COLUMNS, GARMIN_IMPORT_COLUMNS } from "../supabase/functions/peki-adaptive/handler.ts";
 
 // Phase 6.18 (Codex review of PR #57): plan identity and identical data basis. Synthetic data only.

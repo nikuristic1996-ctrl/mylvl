@@ -1,4 +1,4 @@
-# MYLVL – Teststrategie (Stand Phase 7.2a)
+# MYLVL – Teststrategie (Stand Phase 7.2b inkl. Codex-Review)
 
 Alle Tests verwenden ausschliesslich synthetische Daten. Keine Produktionsdaten, Screenshots, OCR-Rohdaten,
 Kameraaufnahmen oder Secrets im Repository oder in CI-Logs.
@@ -33,6 +33,9 @@ Testbild (`--use-fake-device-for-media-stream`). Laufzeit lokal ca. 1 Minute ink
 | `activity-exp.e2e.mjs` | Manuelle Aktivität ohne EXP; Nose-Counter-Satz mit serverseitig berechneter EXP, Doppelklick → ein Request, Retry → Duplikat ohne zweite Vergabe; Tageslimit; Screenshot-Import mit Pflicht-Prüfbestätigung; Kamera-Diagnosemodus ohne Award-Request |
 | `peki.e2e.mjs` | Plan-Builder → Vorschau → Speichern mit Versionsprüfung; Verknüpfung über `peki_complete_linked_workout` ohne EXP; „Verpasst“ und Rückgängig; Adaptiv-Coach fail-closed (Serverschalter aus / Status nicht verfügbar); beide Schalter an (nur im Double) → Anpassung angezeigt; Rückgängig einer Anpassung inkl. `stale`; Nebenläufigkeit: Neuladen der Aktivitäten, späte/ältere Antworten, `evaluate`-Fehler, Abmelden während der Prüfung |
 | `garmin-pwa.e2e.mjs` | Garmin-Status gültig/frisch, Fehler, unvollständig, nach 60 s veraltet → Sync gesperrt; beim Öffnen nur `status`-Requests; echter Service-Worker-Update-Hinweis und Anwendung |
+| `session-switch.e2e.mjs` (7.2b, Codex-Review P1) | Kontowechsel und verspätete Antworten (zweiter Tab meldet ab/an, das Double hält Antworten zurück): Profil-Laden A → Abmelden → B; Aktivität von A → B (Speicherung landet bei A, B unverändert, kein Dialog/Toast); PEKI-Speichern A → B (B's Plan auf Seite und Server unverändert); Cloud-/Garmin-Refresh A → B inkl. sofort geleerter Ansicht während B lädt; Abmelden während laufender Requests (nichts von A sichtbar oder im lokalen Speicher); neue Sitzung desselben Kontos (über Abmelden und direkt per neuer `session_id`); zwei Ladungen desselben Kontos in umgekehrter Reihenfolge; späte Fehler und `finally`-Pfade von A (kein Fehler-Toast, Ladezustand von B bleibt, PEKI-Seite von B nicht busy). 6 der 8 Tests schlagen gegen den Stand vor der Korrektur (`592cd2e`) fehl; 1 und 5 sichern bereits vorher korrekte Pfade ab. |
+| `session-security.e2e.mjs` (7.2b, zweites Codex-Review) | Jeder Request bleibt bei seiner Anmeldung. „Gehaltener Wechsel“: der erste Tab hält die Auth-Nachricht von supabase-js kurz zurück, sodass B schon im Speicher steht, während der Tab noch A zeigt (reales, sonst sehr kurzes Fenster). Fälle: 1 für A vorbereitetes PEKI-`evaluate` → B (kein Request mit B-Token, B's und A's Plan unverändert); 2 automatische Anpassung von A, Antwort nach B's Anmeldung (Änderung nur bei A, nichts auf B's Seite; beide Schalter an); 3a/3b PEKI-Undo vorbereitet bzw. gesendet; 4a Garmin-Sync während der Status-Nachprüfung, 4b Garmin-Vergabe vorbereitet bzw. gesendet; 5 Garmin-Status/Importzeilen (MutationObserver: nie Zeilen von A zusammen mit B im DOM); 6 Prognose-Verlauf nach Snapshot-Speicherung; 7 Abmelden + neue Anmeldung derselben Benutzer-ID (neue `session_id`); 8 Token-Refresh (gleiche `session_id`, laufende Antwort wird angezeigt, kein Neuladen); 9 späte Fehler und `finally` von A (Garmin-Vorschau, PEKI-Simulation); 10 vor dem Wechsel gesendeter Sync (läuft mit A's Token). Geprüft werden die Identität (Benutzer und `session_id`) des Authorization-Headers jedes Requests, die simulierten Server-Schreibvorgänge und die sichtbare UI. 6 der 12 Tests (1, 3a, 4a, 4b, 6, 7) schlagen gegen `d3768a1` fehl und reproduzieren damit die Befunde. |
+| `app-resilience.e2e.mjs` (7.2b) | Seitenfehler bleibt eingegrenzt (`PageErrorBoundary`: Hinweis, Navigation und andere Seiten funktionieren, keine Fehlerdetails/Seitendaten in Oberfläche oder Konsole); lokaler Demo-Modus speichert und übersteht Neuladen ohne Cloud-Schreibzugriff; fehlgeschlagenes Cloud-Laden → Sync-Meldung, App bleibt bedienbar; `mylvl:refresh-cloud-data` lädt Aktivitäten neu; Fortschritts-Leerzustand; PEKI-Speichern gegen einen anderswo geänderten Plan wird abgelehnt (409) und überschreibt ihn nicht |
 
 ### Behobene Defekte mit Regressionstests (Phase 7.2a, Fehlerkorrektur)
 
@@ -58,6 +61,33 @@ Die beiden in Phase 7.2a gefundenen Defekte sind behoben; die früheren `todo`-T
    (`pekiEvaluateError`) und je Aufruf unterschiedliche Antworten und Verzögerungen (Arrays) liefern. Jeder PEKI-Test
    schliesst seine Browser-Kontexte, damit keine Seite eines früheren Tests weitere Anfragen sendet.
 
+## Test-Double: verzögerte Antworten und Sitzungen
+
+`supabaseDouble.mjs` kann Antworten verzögern, bevor (`delays`) oder nachdem (`responseDelays`, Antwort wird bei
+Ankunft berechnet und spät gesendet) die Daten gelesen werden – als Zahl, als Liste je Aufruf oder als Funktion der
+Benutzer-ID. `restErrors` liefert 500 für eine Tabelle, wahlweise nur für einen Benutzer. Tokens tragen wie bei
+Supabase einen `session_id`-Claim (neu je Anmeldung, beim Refresh gleich); jeder aufgezeichnete Request enthält
+`userId` und `sessionId` des tatsächlich gesendeten Authorization-Headers. `functionErrors` lässt einzelne
+Edge-Function-Aktionen (wahlweise nur für einen Benutzer) mit 500 antworten. Mit `garminConfigured` unterstützt das
+Double die Garmin-Inhaberaktionen (Vorschau, Vergabe, Sync, Verknüpfen, Löschen) und protokolliert simulierte
+Schreibvorgänge mit dem Benutzer des Tokens in `garminWrites`; Garmin selbst wird nie angesprochen. Der Harness legt
+die Anmeldung einmal je Browser-Kontext an, damit ein zweiter Tab Ab-/Anmeldungen des ersten sieht.
+
+## Edge-Paketierung (nicht deployend)
+
+`node tests/tools/edge-packaging-check.mjs --cli <supabase> [--deno <deno>]` (CI: `phase6-camera.yml`) – siehe
+`docs/ARCHITECTURE_BOUNDARIES.md`, Abschnitt „Edge Functions und Deployment“.
+
+## Phase 7.2b: Refactoring-Schutz
+
+Beim Aufteilen von `App.tsx` lesen die Quelltext-Vertragstests, die früher `src/App.tsx` lasen
+(`displayFormat`, `pwaUpdate`, `screenshotDuplicateGuard`, `seasonLifecycle`), den gesamten App-Quelltext über
+`tests/support/appSource.mjs`; `pekiPlanFinalization`/`pekiWorkoutMatching` lesen `PekiPage.tsx` zusammen mit
+`usePekiCoachState.ts`; `i18n.test.mjs` findet alle `.tsx` unter `src/` rekursiv. Die Prüfungen selbst sind
+unverändert. Für die neu geschnittenen Hooks (lokaler Zustand, Cloud-Profil, PEKI-Speichern) und die Error
+Boundary gibt es zusätzlich Verhaltenstests in `app-resilience.e2e.mjs`. Die Architekturgrenzen prüft
+`tests/architectureBoundaries.test.mjs` (siehe `docs/ARCHITECTURE_BOUNDARIES.md`).
+
 ## Verhältnis zu den Regex-Tests
 
 Keine Regex-Tests wurden entfernt oder abgeschwächt. Für folgende Bereiche existiert jetzt mindestens gleichwertiger
@@ -69,6 +99,8 @@ Verhaltensschutz; die Regex-Tests bleiben bis zu einer bewussten Ablösung in Ph
 | `i18n.test.mjs` (Verdrahtung) | `auth-navigation.e2e.mjs` – Umschaltung, `lang`, Persistenz |
 | `pekiPlanFinalization.test.mjs` (UI-Teil) | `peki.e2e.mjs` – Verpasst/Rückgängig über die Oberfläche |
 | `pekiWorkoutMatching.test.mjs` (UI-Teil) | `peki.e2e.mjs` – Reflexion, Pflichtauswahl, Verknüpfung |
+| `pekiPlanFinalization.test.mjs` (Versionsprüfung `p_expected_state`) | `app-resilience.e2e.mjs` – Konflikt 409 lässt den fremden Plan unverändert |
+| `seasonLifecycle.test.mjs` (Leerzustand Fortschritt) | `app-resilience.e2e.mjs` – „No activities yet …“ |
 
 Nicht ersetzt (weiterhin nur Quelltextprüfung): `seasonLifecycle.test.mjs` (Season-UI), `screenshotDuplicateGuard`
 (UI-Teil), `pekiDisplay`, `pekiSimulation` (UI-Teil).
@@ -79,6 +111,7 @@ Nicht ersetzt (weiterhin nur Quelltextprüfung): `seasonLifecycle.test.mjs` (Sea
   `phase2.integration` abgedeckt, die Kombination Browser + echte SQL-Funktionen nicht.
 - Kamera: nur Diagnose-Pfad mit synthetischem Bild und Fake-Pose-Engine; die echte Zählgenauigkeit bleibt eine
   **Praxisabnahme (WAITING)**. Kamera-EXP-Vergabe aus dem Browser ist nicht e2e-getestet (Server-Seite: `phase2.integration`).
-- Google-OAuth, Garmin-Sync/Award-Aktionen, Avatar-Speichern, Season-Ansichten, Offline-Betrieb, Safari/Firefox,
+- Google-OAuth, Garmin-Sync/Award-Aktionen, Avatar-Speichern in der Cloud, Season-Ansichten, Offline-Betrieb, Safari/Firefox,
   echte Mobilgeräte.
 - Keine Coverage-Messung (Zeilen/Branches) für `src/`.
+- Fehler im Aktivitätsdialog (inkl. Kamera) oder in der Shell selbst liegen ausserhalb der Seiten-Error-Boundary.

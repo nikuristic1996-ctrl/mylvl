@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generatePekiPlan } from "../src/pekiEngine.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
-import { forecastPekiRace } from "../src/pekiRaceForecast.ts";
-import { previewPekiAdaptations } from "../src/pekiAdaptation.ts";
+import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { forecastPekiRace } from "../shared/domain/peki/pekiRaceForecast.ts";
+import { previewPekiAdaptations } from "../shared/domain/peki/pekiAdaptation.ts";
 
 const DAY = 86_400_000;
 const START = "2026-12-07";

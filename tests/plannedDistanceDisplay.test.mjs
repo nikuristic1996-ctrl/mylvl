@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { generatePekiPlan, weeklySummary, normalizePlanCalendar } from "../src/pekiEngine.ts";
-import { previewPekiAdaptations } from "../src/pekiAdaptation.ts";
-import { displayPlannedKm, formatKm, formatPlannedKm, shownPlannedKm, shownWeekKm } from "../src/pekiDisplay.ts";
-import { setActiveLocale } from "../src/i18n.ts";
+import { generatePekiPlan, weeklySummary, normalizePlanCalendar } from "../shared/domain/peki/pekiEngine.ts";
+import { previewPekiAdaptations } from "../shared/domain/peki/pekiAdaptation.ts";
+import { displayPlannedKm, formatKm, formatPlannedKm, shownPlannedKm, shownWeekKm } from "../src/features/peki/pekiDisplay.ts";
+import { setActiveLocale } from "../src/i18n/i18n.ts";
 
 // Planned distances are rounded for display only. Synthetic data only.
 const base = { eventName: "Synthetic", footballDays: [], today: "2026-12-07" };

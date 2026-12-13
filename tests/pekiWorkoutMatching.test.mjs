@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildActivityTimeline } from "../src/activityTimeline.ts";
-import { activityFromDatabaseRow } from "../src/activityRow.ts";
-import { analyzePekiTraining } from "../src/pekiAnalysis.ts";
-import { recommendPekiPaces } from "../src/pekiPace.ts";
-import { previewPekiAdaptations } from "../src/pekiAdaptation.ts";
-import { canLinkRun, linkedActivityIds, suggestWorkoutMatches, MATCH_WINDOW_DAYS } from "../src/pekiWorkoutMatching.ts";
+import { buildActivityTimeline } from "../shared/domain/activity/activityTimeline.ts";
+import { activityFromDatabaseRow } from "../shared/domain/activity/activityRow.ts";
+import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
+import { previewPekiAdaptations } from "../shared/domain/peki/pekiAdaptation.ts";
+import { canLinkRun, linkedActivityIds, suggestWorkoutMatches, MATCH_WINDOW_DAYS } from "../shared/domain/peki/pekiWorkoutMatching.ts";
 
 // Phase 6.16: link suggestions between completed runs and planned workouts. Synthetic data only.
 const TODAY = "2026-12-09";
@@ -122,7 +122,9 @@ test("confirmed Garmin-history links with feedback reach the existing adaptive l
 });
 
 test("the reflection dialog never pre-fills effort, pain or recovery and reuses the existing link paths", async () => {
-  const page = await readFile(new URL("../src/PekiPage.tsx", import.meta.url), "utf8");
+  // Since Phase 7.2b loading/saving of the plan document lives in usePekiCoachState (same feature).
+  const page = (await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8"))
+    + (await readFile(new URL("../src/features/peki/usePekiCoachState.ts", import.meta.url), "utf8"));
   assert.match(page, /useState<number \| null>\(null\)/, "RPE starts empty");
   assert.match(page, /useState<RecoveryStatus \| null>\(null\)/);
   assert.match(page, /useState<PainStatus \| null>\(null\)/);
@@ -131,7 +133,7 @@ test("the reflection dialog never pre-fills effort, pain or recovery and reuses 
   assert.match(page, /if \(!saved \|\| rpe === null \|\| recovery === null \|\| pain === null\) return;/);
   assert.match(page, /peki_complete_linked_workout/, "MYLVL activities keep the locked server RPC");
   assert.match(page, /canLinkRun\(saved\.plan, activities, activityId, workout\.id, today\)/, "every link is re-checked before saving");
-  const { deCH, en } = await import("../src/i18n.ts");
+  const { deCH, en } = await import("../src/i18n/i18n.ts");
   for (const key of ["Link completed runs", "Garmin history, no EXP", "Several workouts fit; choose the right one.",
     "Choose effort, pain and recovery; nothing is filled in for you.", "{count} run(s) are held back until a possible duplicate is resolved."]) {
     assert.ok(deCH[key] && en[key], key);

@@ -59,8 +59,10 @@ export async function startApp() {
     // Nothing may leave the machine: only the local origin is reachable.
     await context.route((url) => url.origin !== E2E_ORIGIN, (route) => route.abort("blockedbyclient"));
     await context.addInitScript(({ key, session, locale: appLocale }) => {
-      if (sessionStorage.getItem("__e2e_seeded")) return; // only seed on the first load of a test
-      sessionStorage.setItem("__e2e_seeded", "1");
+      // Seed once per browser context (not per tab): a second tab must see what the first tab stored,
+      // e.g. a sign-out or another account's sign-in.
+      if (localStorage.getItem("__e2e_seeded")) return;
+      localStorage.setItem("__e2e_seeded", "1");
       localStorage.setItem("mylvl.locale", appLocale);
       if (session) localStorage.setItem(key, JSON.stringify(session)); else localStorage.removeItem(key);
     }, { key: AUTH_STORAGE_KEY, session: user ? fakeSession(user) : null, locale: locale === "en" ? "en" : "de-CH" });

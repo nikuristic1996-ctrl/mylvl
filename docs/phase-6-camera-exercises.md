@@ -14,7 +14,7 @@
 
 - Only standard side-view bodyweight push-ups and squats are included. Push-ups use shoulder/elbow/wrist angle plus shoulder-hip-ankle alignment. Squats use hip-knee-ankle angle.
 - A three-frame median filter, visibility checks, ready/bottom thresholds, hysteresis, a 50-degree movement range, and a 500 ms minimum cycle time reduce jitter and partial-cycle counts. A cycle times out after 12 seconds.
-- Initial thresholds are code constants in `src/poseRecognition.ts` and the model version is recorded with each award. These are movement-counting heuristics, not medical or professional form assessment.
+- Initial thresholds are code constants in `src/features/camera/poseRecognition.ts` and the model version is recorded with each award. These are movement-counting heuristics, not medical or professional form assessment.
 - Low usable-frame ratio, fewer than 12 usable frames, confidence below 0.75, no complete repetitions, or user/detected count difference over 10% prevents EXP.
 - Count difference uses the user-reported count as the denominator. The user enters their count before the detected total is revealed. The detected count, not the user's count, is the value used by the shared Phase 1 EXP engine.
 

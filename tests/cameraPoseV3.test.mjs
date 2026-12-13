@@ -13,7 +13,7 @@ import {
   SUPPORTED_PERSPECTIVES,
   bodyVisibilityHint,
   confirmationHint,
-} from "../src/poseRecognition.ts";
+} from "../src/features/camera/poseRecognition.ts";
 import { ExerciseRepRecognizer as V2 } from "./legacy/poseRecognitionV2.ts";
 import {
   PlankHoldRecognizer as PlankV3,
@@ -22,14 +22,14 @@ import {
   MAX_ADAPTIVE_PLANK_GAP_MS,
   MAX_PLANK_SAMPLE_GAP_MS,
   PLANK_SAMPLE_HALF_WINDOW_MS,
-} from "../src/plankRecognition.ts";
+} from "../src/features/camera/plankRecognition.ts";
 import { PlankHoldRecognizer as PlankV2 } from "./legacy/plankRecognitionV2.ts";
-import { OneEuroFilter, LandmarkSmoother } from "../src/poseFilter.ts";
-import { estimateSideness, PerspectiveTracker } from "../src/poseGeometry.ts";
+import { OneEuroFilter, LandmarkSmoother } from "../src/features/camera/poseFilter.ts";
+import { estimateSideness, PerspectiveTracker } from "../src/features/camera/poseGeometry.ts";
 import {
   PoseTraceRecorder, parsePoseTrace, replayPoseTrace, serializePoseTrace, POSE_TRACE_MAX_FRAMES, POSE_TRACE_MAX_BYTES,
-} from "../src/poseTrace.ts";
-import { createLandmarkerWithFallback, FallbackPoseDetector, PoseEngineError, ENGINE_SWITCH_TIMEOUT_MS } from "../src/poseRuntime.ts";
+} from "../src/features/camera/poseTrace.ts";
+import { createLandmarkerWithFallback, FallbackPoseDetector, PoseEngineError, ENGINE_SWITCH_TIMEOUT_MS } from "../src/features/camera/poseRuntime.ts";
 import {
   parseCameraExerciseSubmission,
   compareCameraEstimate,
@@ -38,7 +38,7 @@ import {
   CAMERA_LEGACY_VALIDATION_VERSION,
   CAMERA_MAX_DEVIATION_PERCENT,
   CAMERA_MIN_CONFIDENCE,
-} from "../supabase/functions/_shared/cameraValidation.ts";
+} from "../shared/domain/camera/cameraValidation.ts";
 
 const HEAD_ARMS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 const LEGS = [23, 24, 25, 26, 27, 28, 29, 30, 31, 32];
@@ -998,7 +998,7 @@ test("client v3 output passes the server consistency checks (reps and plank)", (
 // ---- Counter: valley re-arm --------------------------------------------------------------------
 
 test("counter re-arms at a clear valley when the rest drifts, but ignores wobble at the top", async () => {
-  const { RepSignalCounter } = await import("../src/repSignal.ts");
+  const { RepSignalCounter } = await import("../src/features/camera/repSignal.ts");
   const run = (values) => {
     const counter = new RepSignalCounter([{ id: "c", mode: "grow", range: 1, primary: true }], { minRepMs: 300, maxRepMs: 12000 });
     values.forEach((value, i) => counter.update([{ id: "c", value, weight: 1 }], 1000 + i * 100, { rest: true, start: true }));

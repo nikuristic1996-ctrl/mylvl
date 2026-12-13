@@ -1,13 +1,48 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 12. Dezember 2026 (Phase 7.2a inkl. abschliessender Fehlerkorrekturen; Produktion nur lesend geprüft)  
-**Produktiver main-Stand:** f93f550921fb289b9c30d244b2c1078edd612e1a (Phase 6.22b, PR #60)  
+**Projektstatus aktualisiert:** 13. Dezember 2026 (Phase 7.2b Architektur-Refactoring als Draft-PR; Produktion unverändert)  
+**Produktiver main-Stand:** 2c57d2601bc62aed4a8d2a42af5b181def365f8e (Phase 7.2a, PR #61, Vercel `dpl_4zt4wHbUzitwjX4Ca455TaTDfz1p` READY)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
 
-## Aktueller Produktionsstand (12.12.2026, read-only geprüft)
+## Phase 7.2b – Architektur-Refactoring (Draft-PR, nicht gemergt, nicht deployt)
 
-- Vercel: Produktionsdeployment `dpl_A9PVBAgStTuwfX9cqQ4Y37o4HfJg` (main f93f550) READY.
+- **Gemeinsame Domäne (P1-6 erledigt):** Fachregeln nach `shared/domain/{activity,exp,camera,peki}` (laufzeitneutral,
+  eigene Typprüfung `tsconfig.shared.json` ohne DOM). Edge Functions importieren nicht mehr aus `src/`, `src/` nicht
+  mehr aus `supabase/functions/`; Zyklus `gameEngine` aufgelöst; Browser-Persistenz nach `src/state/appData.ts`.
+  Architektur-Allowlist leer, Tests erweitert. Struktur und Regeln: [docs/ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md).
+- **App.tsx zerlegt (P1-3 erledigt):** 2’619 → 160 Zeilen; `src/app` (Shell, Navigation), `src/pages`,
+  `src/components`, `src/hooks` (Auth, Cloud-Profil/Sync, Aktivitäten, PWA, Toast), `src/features/*`
+  (Kamera, PEKI inkl. `usePekiCoachState`, Import, Garmin, Aktivitäten). Keine neuen Abhängigkeiten.
+- **Error Boundaries:** `PageErrorBoundary` um alle Seiten, DE/EN-Hinweis, keine Fehlerdetails in UI oder Konsole.
+  Bekannte Grenzen (Shell, Overlays/Kamera, asynchrone Fehler) dokumentiert.
+- **Codex-Review P1 behoben – Sitzungsbindung:** `src/state/sessionScope.ts` bindet alle asynchronen Ergebnisse
+  (Cloud-Profil, Aktivitäten/Avatar, PEKI) an die aktive Anmeldung; Schreibrequests tragen das Token ihrer eigenen
+  Sitzung; Seiten starten je Anmeldung neu. 8 A→B-Browsertests (`session-switch.e2e.mjs`).
+- **Zweites Codex-Review (P1 PEKI-Automatik, P2 Garmin, P2 Prognose) behoben:** alle authentifizierten
+  Supabase-Aufrufe des Frontends (auch PEKI-Adaptiv inkl. automatischem `evaluate`, Undo, Simulation,
+  Prognose-Snapshots, sämtliche Garmin-Aktionen und das Cloud-Laden) tragen den geprüften Token ihrer Sitzung
+  (`requestForScope`/`invokeForScope`); ein für A vorbereiteter Request wird nach einem Wechsel nicht gesendet, nie mit
+  B's Token. Garmin- und PEKI-Anzeigen gehören schon im ersten Render nach einem Wechsel zur aktiven Sitzung. Quelltest
+  gegen ungepinnte Aufrufe; 12 weitere Browsertests (`session-security.e2e.mjs`, 6 Negativtests gegen `d3768a1`).
+- **Codex-Review P2 – Edge-Paketierung:** echte Supabase CLI 3.5.0 (`--use-api`) gegen lokalen Capture-Server, in CI,
+  nichts wird deployt; alle drei Functions laden `shared/domain` korrekt hoch. Serverseitige Bündelung nach dem Upload
+  ist ohne echtes Deployment nicht prüfbar.
+- **Tests:** 796 Unit-/Vertragstests (775 bestanden, 21 übersprungen, 0 Fehler), 41 Browser-Verhaltenstests. Keine
+  Tests entfernt oder abgeschwächt.
+- **Performance/Edge:** Bundle +2.6 KB gzip gegenüber 7.2a, Ladezeiten im Messrauschen; Edge-Bundles gleich gross,
+  `peki-adaptive` ohne Browser-Module ([docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md)).
+- **Fachlich unverändert:** EXP, Level, Tageslimits, Idempotenz, Garmin, OCR, Kamera V3/Diagnose, PEKI inkl.
+  Anpassung/Undo, Auth, PWA, DE/EN, Navigation. Beide PEKI-Schalter unverändert an. Keine Migration, keine
+  Produktionsdaten-, Secret- oder Berechtigungsänderung.
+- **Designreferenz CP – Coach Peki (Stitch-Export) dauerhaft abgelegt:**
+  [docs/design/coach-peki-stitch/](docs/design/coach-peki-stitch/README.md) – Referenz für Phase 8.x, nicht umgesetzt.
+  Architektur-Ansatzpunkte für Avatar/Editor, Maskottchen, Begrüssung, Navigation, Benachrichtigungen/Challenges,
+  Feed/Leaderboard/Freunde und FAQ: [docs/ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md#erweiterungspunkte-für-cp--coach-peki-phase-8x-nicht-umgesetzt).
+
+## Aktueller Produktionsstand (12.12.2026 nach Rollout 7.2a, read-only geprüft)
+
+- Vercel: Produktionsdeployment `dpl_4zt4wHbUzitwjX4Ca455TaTDfz1p` (main 2c57d26, Node 22, `npm ci`) READY.
 - Supabase `mylvl`: ACTIVE_HEALTHY, PostgreSQL 17.11; 21 Migrationen, letzte `20261211232557` (Kamera-v3-Validierung).
 - Edge Functions (alle `verify_jwt=true`, ACTIVE): **award-activity v13**, **garmin-personal v13**, **peki-adaptive v5**.
 - **Kamera mylvl-pose-v3 ist produktiv** (Migration, Edge Function v13, Frontend). **Praxisabnahme der Kamera: WAITING**
@@ -16,7 +51,7 @@
   Plänen eingeschaltet; 0 Anpassungsereignisse. Beide Schalter in Phase 7.2a unverändert.
 - **Technisches Gesamtaudit Phase 7.1: abgeschlossen** (keine P0; P1-1 bis P1-6, siehe Roadmap).
 
-## Phase 7.2a – Technische Absicherung vor dem Refactoring (Draft-PR, keine Produktionsänderung)
+## Phase 7.2a – Technische Absicherung vor dem Refactoring (gemergt als PR #61, produktiv)
 
 - Reproduzierbare Builds (P1-1): `package-lock.json` versioniert, `npm ci` in CI und Vercel, Node 22 überall
   (`.nvmrc`, `engines`; Vercel-Projekt stand auf 26.x). Details und Abhängigkeits-Diff: [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md).
@@ -39,13 +74,13 @@
 
 ## Priorisierte Aufräum-Roadmap
 
-1. **7.2b (klein, risikoarm):** Regex-Tests mit gleichwertigem Verhaltensschutz ablösen; `vite-plugin-pwa`/`workbox-build`
-   gezielt aktualisieren (3 moderate Build-Zeit-Befunde).
-2. **7.3 – Bundle (P1-2):** routenbasiertes Code-Splitting (PEKI, Import/OCR, Kamera, Progress), i18n-Kataloge je
+1. ~~7.4 – Gemeinsame Domäne (P1-6)~~ und ~~7.5 – App.tsx zerlegen (P1-3)~~: in 7.2b erledigt (Draft-PR).
+2. **7.2c – Bundle (P1-2):** routenbasiertes Code-Splitting (PEKI, Import/OCR, Kamera, Progress), i18n-Kataloge je
    Sprache nachladen; Ziel initial < 200 KB gzip.
-3. **7.4 – Gemeinsame Domäne (P1-6):** Module schrittweise nach `shared/domain/` verschieben, `domain.ts` von
-   Browser-Persistenz trennen, Allowlist schrumpfen lassen.
-4. **7.5 – App.tsx zerlegen (P1-3):** Seiten und Daten-Hooks auslagern, abgesichert durch die e2e-Tests.
+3. Regex-Tests mit gleichwertigem Verhaltensschutz schrittweise ablösen; `vite-plugin-pwa`/`workbox-build`
+   gezielt aktualisieren (3 moderate Build-Zeit-Befunde).
+4. Fehlergrenze für Aktivitätsdialog/Kamera-Overlay ergänzen (liegt ausserhalb der Seiten-Boundary).
+5. ~~Direkte Supabase-Aufrufe in Komponenten mit Sitzungs-Token versehen~~: im zweiten Codex-Review von 7.2b erledigt.
 5. **7.6 – Design-Tokens (P1-4):** Farben/Schriftgrössen als CSS-Variablen; kein Redesign.
 
 ## Zukünftige Produktentscheidung (noch nicht umgesetzt)
@@ -63,7 +98,9 @@
 - Garmin Token-HTTP-500 nicht als gelöst bestätigt (Phase 6.10.4.7 BLOCKED); Garmin-Produktions-Awards nicht ausgeführt.
 - Season 01 nicht aktiviert.
 - Authentifizierte Android-Abnahme von OCR/Kamera/PWA der aktuellen UI offen.
-- Erster Vercel-Build nach Merge von 7.2a läuft auf Node 22 (statt 26): Build-Log prüfen.
+- Vercel-Build nach Merge von 7.2a lief auf Node 22 mit `npm ci` (geprüft, READY).
+- Nach einem Merge von 7.2b: Edge Functions importieren `shared/domain` über `../../../`; ein Function-Deployment
+  muss wie bisher aus dem Repository-Wurzelordner erfolgen (in 7.2b kein Function-Deployment).
 
 ## Historie
 

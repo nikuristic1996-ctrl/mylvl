@@ -5,7 +5,7 @@ import { createServer } from "node:net";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 
-// Browser regression test of the real import form (ImportPage in src/App.tsx):
+// Browser regression test of the real import form (src/pages/ImportPage.tsx):
 // the OCR-review confirmation must lapse on any EXP-relevant edit, a new image
 // or a new OCR run, and must not be required for manual entry.
 // The Tesseract CDN module is replaced by a fake that returns fixed word boxes;

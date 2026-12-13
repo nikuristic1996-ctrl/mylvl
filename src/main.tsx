@@ -4,7 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import "./style.css";
-import { LanguageProvider } from "./i18nProvider";
+import { LanguageProvider } from "./i18n/i18nProvider";
 const updateServiceWorker = registerSW({
   immediate: true,
   onNeedRefresh() { window.dispatchEvent(new Event("mylvl:pwa-update-ready")); },
@@ -27,7 +27,9 @@ window.addEventListener("mylvl:pwa-update-apply", () => {
 });
 
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+// Errors caught by an error boundary (PageErrorBoundary) are not echoed to the console: page data can
+// contain personal details, and the boundary already writes a generic line.
+ReactDOM.createRoot(document.getElementById("root")!, { onCaughtError: () => {} }).render(
   <React.StrictMode>
     <BrowserRouter>
       <LanguageProvider><App /></LanguageProvider>
