@@ -4,7 +4,7 @@ Status: implementation preview in a Draft PR; not enabled for plan writes.
 
 ## Decision model
 
-The engine in `src/pekiAdaptation.ts` consumes the existing PEKI analysis, pace model, plan and MYLVL activity records. It returns a deterministic preview with an explicit no-change or insufficient-data result. It only targets future workouts still marked planned. Completed workouts and persisted plan state are never mutated.
+The engine in `shared/domain/peki/pekiAdaptation.ts` consumes the existing PEKI analysis, pace model, plan and MYLVL activity records. It returns a deterministic preview with an explicit no-change or insufficient-data result. It only targets future workouts still marked planned. Completed workouts and persisted plan state are never mutated.
 
 The initial rule ordering is safety first:
 

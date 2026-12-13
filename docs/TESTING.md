@@ -1,4 +1,4 @@
-# MYLVL – Teststrategie (Stand Phase 7.2a)
+# MYLVL – Teststrategie (Stand Phase 7.2b)
 
 Alle Tests verwenden ausschliesslich synthetische Daten. Keine Produktionsdaten, Screenshots, OCR-Rohdaten,
 Kameraaufnahmen oder Secrets im Repository oder in CI-Logs.
@@ -33,6 +33,7 @@ Testbild (`--use-fake-device-for-media-stream`). Laufzeit lokal ca. 1 Minute ink
 | `activity-exp.e2e.mjs` | Manuelle Aktivität ohne EXP; Nose-Counter-Satz mit serverseitig berechneter EXP, Doppelklick → ein Request, Retry → Duplikat ohne zweite Vergabe; Tageslimit; Screenshot-Import mit Pflicht-Prüfbestätigung; Kamera-Diagnosemodus ohne Award-Request |
 | `peki.e2e.mjs` | Plan-Builder → Vorschau → Speichern mit Versionsprüfung; Verknüpfung über `peki_complete_linked_workout` ohne EXP; „Verpasst“ und Rückgängig; Adaptiv-Coach fail-closed (Serverschalter aus / Status nicht verfügbar); beide Schalter an (nur im Double) → Anpassung angezeigt; Rückgängig einer Anpassung inkl. `stale`; Nebenläufigkeit: Neuladen der Aktivitäten, späte/ältere Antworten, `evaluate`-Fehler, Abmelden während der Prüfung |
 | `garmin-pwa.e2e.mjs` | Garmin-Status gültig/frisch, Fehler, unvollständig, nach 60 s veraltet → Sync gesperrt; beim Öffnen nur `status`-Requests; echter Service-Worker-Update-Hinweis und Anwendung |
+| `app-resilience.e2e.mjs` (7.2b) | Seitenfehler bleibt eingegrenzt (`PageErrorBoundary`: Hinweis, Navigation und andere Seiten funktionieren, keine Fehlerdetails/Seitendaten in Oberfläche oder Konsole); lokaler Demo-Modus speichert und übersteht Neuladen ohne Cloud-Schreibzugriff; fehlgeschlagenes Cloud-Laden → Sync-Meldung, App bleibt bedienbar; `mylvl:refresh-cloud-data` lädt Aktivitäten neu; Fortschritts-Leerzustand; PEKI-Speichern gegen einen anderswo geänderten Plan wird abgelehnt (409) und überschreibt ihn nicht |
 
 ### Behobene Defekte mit Regressionstests (Phase 7.2a, Fehlerkorrektur)
 
@@ -58,6 +59,16 @@ Die beiden in Phase 7.2a gefundenen Defekte sind behoben; die früheren `todo`-T
    (`pekiEvaluateError`) und je Aufruf unterschiedliche Antworten und Verzögerungen (Arrays) liefern. Jeder PEKI-Test
    schliesst seine Browser-Kontexte, damit keine Seite eines früheren Tests weitere Anfragen sendet.
 
+## Phase 7.2b: Refactoring-Schutz
+
+Beim Aufteilen von `App.tsx` lesen die Quelltext-Vertragstests, die früher `src/App.tsx` lasen
+(`displayFormat`, `pwaUpdate`, `screenshotDuplicateGuard`, `seasonLifecycle`), den gesamten App-Quelltext über
+`tests/support/appSource.mjs`; `pekiPlanFinalization`/`pekiWorkoutMatching` lesen `PekiPage.tsx` zusammen mit
+`usePekiCoachState.ts`; `i18n.test.mjs` findet alle `.tsx` unter `src/` rekursiv. Die Prüfungen selbst sind
+unverändert. Für die neu geschnittenen Hooks (lokaler Zustand, Cloud-Profil, PEKI-Speichern) und die Error
+Boundary gibt es zusätzlich Verhaltenstests in `app-resilience.e2e.mjs`. Die Architekturgrenzen prüft
+`tests/architectureBoundaries.test.mjs` (siehe `docs/ARCHITECTURE_BOUNDARIES.md`).
+
 ## Verhältnis zu den Regex-Tests
 
 Keine Regex-Tests wurden entfernt oder abgeschwächt. Für folgende Bereiche existiert jetzt mindestens gleichwertiger
@@ -69,6 +80,8 @@ Verhaltensschutz; die Regex-Tests bleiben bis zu einer bewussten Ablösung in Ph
 | `i18n.test.mjs` (Verdrahtung) | `auth-navigation.e2e.mjs` – Umschaltung, `lang`, Persistenz |
 | `pekiPlanFinalization.test.mjs` (UI-Teil) | `peki.e2e.mjs` – Verpasst/Rückgängig über die Oberfläche |
 | `pekiWorkoutMatching.test.mjs` (UI-Teil) | `peki.e2e.mjs` – Reflexion, Pflichtauswahl, Verknüpfung |
+| `pekiPlanFinalization.test.mjs` (Versionsprüfung `p_expected_state`) | `app-resilience.e2e.mjs` – Konflikt 409 lässt den fremden Plan unverändert |
+| `seasonLifecycle.test.mjs` (Leerzustand Fortschritt) | `app-resilience.e2e.mjs` – „No activities yet …“ |
 
 Nicht ersetzt (weiterhin nur Quelltextprüfung): `seasonLifecycle.test.mjs` (Season-UI), `screenshotDuplicateGuard`
 (UI-Teil), `pekiDisplay`, `pekiSimulation` (UI-Teil).
@@ -79,6 +92,7 @@ Nicht ersetzt (weiterhin nur Quelltextprüfung): `seasonLifecycle.test.mjs` (Sea
   `phase2.integration` abgedeckt, die Kombination Browser + echte SQL-Funktionen nicht.
 - Kamera: nur Diagnose-Pfad mit synthetischem Bild und Fake-Pose-Engine; die echte Zählgenauigkeit bleibt eine
   **Praxisabnahme (WAITING)**. Kamera-EXP-Vergabe aus dem Browser ist nicht e2e-getestet (Server-Seite: `phase2.integration`).
-- Google-OAuth, Garmin-Sync/Award-Aktionen, Avatar-Speichern, Season-Ansichten, Offline-Betrieb, Safari/Firefox,
+- Google-OAuth, Garmin-Sync/Award-Aktionen, Avatar-Speichern in der Cloud, Season-Ansichten, Offline-Betrieb, Safari/Firefox,
   echte Mobilgeräte.
 - Keine Coverage-Messung (Zeilen/Branches) für `src/`.
+- Fehler im Aktivitätsdialog (inkl. Kamera) oder in der Shell selbst liegen ausserhalb der Seiten-Error-Boundary.

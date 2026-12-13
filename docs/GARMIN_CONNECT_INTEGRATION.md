@@ -45,7 +45,7 @@ Only the configured owner may call the Edge Function. The personal key and gener
 
 A user-initiated link can associate a unique or explicitly selected possible match with an already-existing MYLVL activity without changing that activity or awarding EXP. The original EXP transaction and activity remain canonical. Disconnect requires revoking the Personal API key in Garmin Connect Web and removing the Edge Function secret in Supabase. After both steps, the owner can request deletion of the imported private summaries; a restricted service-only `clear_garmin_data` RPC deletes the import and sync-state rows in one transaction. It cannot delete MYLVL activities or EXP. Garmin Personal API data has not awarded EXP in this phase; before any future Garmin EXP is enabled, replay protection/tombstone retention after data deletion requires a separately reviewed policy.
 
-No Garmin summary is sent to an external AI service. The read-only adapter in src/garminPekiData.ts exposes normalized private history for a later PEKI caller. The current PEKI engine does not consume these rows yet.
+No Garmin summary is sent to an external AI service. The read-only adapter in src/features/peki/garminPekiData.ts exposes normalized private history for a later PEKI caller. The current PEKI engine does not consume these rows yet.
 
 ## Import, duplicates, and EXP
 
