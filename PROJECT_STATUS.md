@@ -1,11 +1,30 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 13. Dezember 2026 (Phase 7.2b Architektur-Refactoring als Draft-PR; Produktion unverändert)  
-**Produktiver main-Stand:** 2c57d2601bc62aed4a8d2a42af5b181def365f8e (Phase 7.2a, PR #61, Vercel `dpl_4zt4wHbUzitwjX4Ca455TaTDfz1p` READY)  
+**Projektstatus aktualisiert:** 13. Dezember 2026 (Phase 7.2c Performance als Draft-PR; Produktion unverändert auf 7.2b)  
+**Produktiver main-Stand:** 51df17c32c8d619c5fca2143427b0e1f2c33f021 (Phase 7.2b, PR #62, Vercel `dpl_2v5FaDGLtdr4tSJhoX9iw8J4ywx7` READY)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md)
 
-## Phase 7.2b – Architektur-Refactoring (Draft-PR, nicht gemergt, nicht deployt)
+## Phase 7.2c – Performance-Optimierung (Draft-PR, nicht gemergt, nicht deployt)
+
+- **Code-Splitting:** Startpaket = Shell + Übersicht + React/Router + supabase-js; Aktivitäten, Avatar, Import/OCR,
+  PEKI (inkl. Analyse, Prognose, Wissen), Fortschritt, Einstellungen/Garmin sowie Kamera- und Nasenzähler laden bei
+  Bedarf (`lazyRoute`). Navigation hält die aktuelle Seite bis die nächste bereit ist; Deep Links laden ihren Chunk
+  parallel zum Start. Ladefehler/veraltete Chunks → eingegrenzter Hinweis mit „Erneut versuchen“/„MYLVL neu laden“.
+- **i18n:** de-CH- und en-Katalog als eigene Chunks, nur die gespeicherte Sprache wird geladen (per `modulepreload`
+  parallel zum Bundle); Umschalten lädt zuerst und behält bei Fehler die bisherige Sprache. Alle 1’399 Texte identisch.
+- **Caching/PWA:** `/assets/*` 1 Jahr `immutable`, fehlende Assets 404 statt HTML; HTML/SW/Manifest weiter `no-cache`.
+  Service Worker precacht weiter alles (offline alle Seiten und Sprachen) und wird nach dem ersten Bildschirm registriert.
+- **Messung (gleiche Bedingungen, Median aus 7):** Start-JS 356 → 205 KB gzip (−42 %); FCP langsam 2’656 → 1’876 ms
+  (−29 %), LCP −30 %; warmer Besuch FCP −28 %; Navigation mit Service Worker unverändert, ohne SW einmalig
+  Chunk-Download. Details: [docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md).
+- **Tests:** 12 neue Browsertests (`lazy-loading.e2e.mjs`), Quelltextverträge (`codeSplitting.test.mjs`); alle
+  bestehenden Tests inkl. Sitzungssicherheit unverändert grün. Coach-Peki-Ladepunkte dokumentiert
+  ([docs/ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md)), nichts davon umgesetzt.
+- Fachlich unverändert (EXP, Garmin, OCR, Kamera, PEKI); keine Migration, keine neue Abhängigkeit, keine
+  Edge-Function-Änderung; beide PEKI-Schalter an; Kamera-Abnahme 6.23 WAITING.
+
+## Phase 7.2b – Architektur-Refactoring (gemergt als PR #62, produktiv)
 
 - **Gemeinsame Domäne (P1-6 erledigt):** Fachregeln nach `shared/domain/{activity,exp,camera,peki}` (laufzeitneutral,
   eigene Typprüfung `tsconfig.shared.json` ohne DOM). Edge Functions importieren nicht mehr aus `src/`, `src/` nicht
