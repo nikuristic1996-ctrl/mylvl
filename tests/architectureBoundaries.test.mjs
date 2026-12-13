@@ -122,3 +122,21 @@ test("the inventory parser sees multi-line and type-only imports", () => {
   const sample = `import {\n  a,\n  type B,\n} from "./x.ts";\nimport type { C } from "../y";\nexport { d } from "./z";\nconst m = await import("./w.ts");`;
   assert.deepEqual([...sample.matchAll(SPECIFIER)].map((match) => match[1] ?? match[2] ?? match[3]), ["./x.ts", "../y", "./z", "./w.ts"]);
 });
+
+test("CI packages every Edge Function with the deploying CLI version, without deploying (Phase 7.2b review)", () => {
+  const ci = readFileSync(new URL("../.github/workflows/phase6-camera.yml", import.meta.url), "utf8");
+  const deploy = readFileSync(new URL("../.github/workflows/garmin-edge-deploy.yml", import.meta.url), "utf8");
+  const tool = readFileSync(new URL("./tools/edge-packaging-check.mjs", import.meta.url), "utf8");
+  const deployVersion = /setup-cli@[0-9a-f]{40}[^\n]*\n\s+with:\n\s+version:\s*([\d.]+)/.exec(deploy)?.[1];
+  assert.ok(deployVersion, "the deploy workflow pins a Supabase CLI version");
+  assert.match(ci, new RegExp(`version: ${deployVersion.replace(/\./g, "\\.")}\\n\\s+- name: Package all Edge Functions`), "CI packages with the same CLI version");
+  assert.match(ci, /node tests\/tools\/edge-packaging-check\.mjs --cli supabase --deno deno/);
+  for (const name of ["award-activity", "garmin-personal", "peki-adaptive"]) assert.ok(tool.includes(`"${name}"`), `${name} is packaged`);
+  // Never a real deployment: local capture server, dummy token and project ref, no secrets in the step.
+  assert.match(tool, /api_url: \$\{apiUrl\}/);
+  assert.match(tool, /const FAKE_TOKEN = "sbp_" \+ "0"\.repeat\(40\)/);
+  assert.match(tool, /res\.writeHead\(req\.method === "GET" \? 404 : 400/);
+  assert.doesNotMatch(tool, /frkkkzzippiaklonpkuw|SUPABASE_ACCESS_TOKEN: process\.env/);
+  const step = ci.slice(ci.indexOf("- name: Package all Edge Functions"), ci.indexOf("- name:", ci.indexOf("- name: Package all Edge Functions") + 5));
+  assert.doesNotMatch(step, /secrets\.|SUPABASE_ACCESS_TOKEN/);
+});

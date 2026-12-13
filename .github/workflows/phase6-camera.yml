@@ -48,6 +48,13 @@ jobs:
           supabase/functions/garmin-personal/index.ts supabase/functions/_shared/garmin.ts
           src/features/camera/poseRecognition.ts src/features/camera/plankRecognition.ts src/features/camera/poseTracking.ts src/features/camera/poseRuntime.ts src/features/camera/ExerciseCamera.tsx
           src/features/camera/poseFilter.ts src/features/camera/poseGeometry.ts src/features/camera/repSignal.ts src/features/camera/poseTrace.ts
+      # Same CLI version and command as the production deployment, but against a local capture server with a
+      # dummy token and project ref: checks what would be uploaded (incl. shared/domain), deploys nothing.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+      - name: Package all Edge Functions with the Supabase CLI (non-deploying)
+        run: node tests/tools/edge-packaging-check.mjs --cli supabase --deno deno
       - name: Apply Phase 6 migration to disposable PostgreSQL and verify it
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/phase6-baseline.sql
