@@ -1,9 +1,10 @@
 import { Check, X } from "lucide-react";
 import { useState } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { levelForXp } from "../shared/domain/exp/level.ts";
 import { AppShell } from "./app/AppShell";
 import { ActivityModal } from "./components/ActivityModal";
+import { PageErrorBoundary } from "./components/PageErrorBoundary";
 import { PekiPage } from "./features/peki/PekiPage";
 import { useActivityActions } from "./hooks/useActivityActions";
 import { useAuthSession } from "./hooks/useAuthSession";
@@ -34,6 +35,7 @@ export default function App() {
   const { installPrompt, appInstalled, consumeInstallPrompt } = usePwaInstall();
   const { updateAvailable, applyUpdate, dismissUpdate } = usePwaUpdate();
   const [showAdd, setShowAdd] = useState(false);
+  const { pathname } = useLocation();
   const userId = session?.user.id ?? null;
   const totalXp = session
     ? cloudTotalXp ?? 0
@@ -72,6 +74,7 @@ export default function App() {
         )}
       </>}
     >
+      <PageErrorBoundary resetKey={pathname}>
       <Routes>
         <Route
           path="/"
@@ -151,6 +154,7 @@ export default function App() {
           }
         />
       </Routes>
+      </PageErrorBoundary>
     </AppShell>
   );
 }

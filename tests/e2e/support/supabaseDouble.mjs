@@ -56,6 +56,8 @@ export function createSupabaseDouble() {
     pekiEvaluateError: false, // evaluate answers 500 (server or network failure)
     pekiRevertResult: "reverted", // "reverted" | "stale"
     otpEmails: [],
+    /** REST tables that answer 500 (simulated database outage), e.g. { activities: true }. */
+    restErrors: {},
     /** Artificial response delays in ms, keyed by path or "path:action", to reproduce races. An array delays call by call. */
     delays: {},
   };
@@ -247,6 +249,7 @@ export function createSupabaseDouble() {
       const table = path.slice("/rest/v1/".length);
       if (!(table in db)) return send(404, { code: "42P01", message: `relation ${table} does not exist` }), true;
       if (USER_TABLES[table] && !user) return send(401, { message: "JWT required" }), true;
+      if (config.restErrors[table]) return send(500, { code: "XX000", message: "simulated outage" }), true;
       if (req.method === "GET") return send(200, filterRows(table, url.searchParams, user)), true;
       if (req.method === "PATCH" && table === "profiles") {
         for (const row of filterRows(table, url.searchParams, user)) Object.assign(row, body);

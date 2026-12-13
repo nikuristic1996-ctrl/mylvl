@@ -3531,3 +3531,14 @@ a {
 .peki-chips button{min-width:40px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
 .peki-chips button.is-on{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 18%,transparent);font-weight:600}
 .peki-match-row{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
+
+/* Fallback of PageErrorBoundary: one failed page, the rest of the app stays usable. */
+.page-error {
+  display: grid;
+  gap: 12px;
+}
+.page-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

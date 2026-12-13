@@ -27,7 +27,9 @@ window.addEventListener("mylvl:pwa-update-apply", () => {
 });
 
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+// Errors caught by an error boundary (PageErrorBoundary) are not echoed to the console: page data can
+// contain personal details, and the boundary already writes a generic line.
+ReactDOM.createRoot(document.getElementById("root")!, { onCaughtError: () => {} }).render(
   <React.StrictMode>
     <BrowserRouter>
       <LanguageProvider><App /></LanguageProvider>
