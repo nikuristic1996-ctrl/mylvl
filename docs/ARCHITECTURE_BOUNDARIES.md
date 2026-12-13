@@ -1,4 +1,4 @@
-# MYLVL – Architektur und Modulgrenzen (Stand Phase 7.2b inkl. Codex-Review)
+# MYLVL – Architektur und Modulgrenzen (Stand Phase 7.2c)
 
 Phase 7.2a hatte die Kopplung zwischen Browser-App und Edge Functions inventarisiert (Audit-Befund P1-6):
 9 Kanten Edge Function → `src/`, 5 Kanten `src/` → `supabase/functions/_shared/`, ein Zyklus
@@ -150,6 +150,47 @@ Serverseitige Eigentümer-, Versions-, Idempotenz- und Undo-Prüfungen, EXP-, Ga
 Automatik-Schalter sind unverändert. Getestet in `tests/e2e/session-switch.e2e.mjs` (8 Fälle) und
 `tests/e2e/session-security.e2e.mjs` (12 Fälle, davon 6 Negativtests, die auf `d3768a1` fehlschlagen).
 
+## Code-Splitting und Laden bei Bedarf (Phase 7.2c)
+
+Das Startpaket ist die statische Importhülle von `src/main.tsx`: Shell (`src/app`), Übersicht (`Dashboard`),
+Hooks/Services, React/Router (`vendor-react`) und supabase-js (`vendor-supabase`). Alles Weitere lädt `import()`:
+
+| Chunk | Inhalt | Geladen |
+|---|---|---|
+| `ActivitiesPage`, `AvatarPage`, `ProgressPage` | jeweilige Seite | erster Besuch der Seite |
+| `ImportPage` | Import inkl. Screenshot-OCR-Logik (Tesseract selbst kommt weiterhin erst bei der Analyse vom CDN) | erster Besuch von `/import` |
+| `SettingsPage` | Einstellungen inkl. Garmin-Karte | erster Besuch von `/settings` |
+| `PekiPage` | PEKI inkl. Trainingsanalyse, Prognose, Wissensbasis, adaptive Vorschau, `src/i18n/pekiCopy.ts`, `shared/domain/peki` | erster Besuch von `/peki` |
+| `ExerciseCamera`, `NoseCounter` | Kamera- bzw. Nasenzähler (MediaPipe weiterhin erst beim Start vom CDN) | Öffnen im Aktivitätsdialog (Zeiger/Fokus auf dem Knopf startet den Download einen Moment früher) |
+| `catalog.de-CH`, `catalog.en` | je ein Sprachkatalog | gespeicherte Sprache vor dem ersten Render (per `modulepreload` aus `index.html` parallel zum App-Bundle); die andere erst beim Umschalten |
+
+Regeln (geprüft in `tests/codeSplitting.test.mjs`):
+
+- Neue Seiten und grössere Features werden über `lazyRoute(() => import(...))` (`src/app/lazyRoute.ts`) eingebunden,
+  nicht statisch. `lazyRoute` behält einen Ladefehler, bis die Fehlergrenze „Erneut versuchen“ oder ein Seitenwechsel
+  einen neuen Versuch erlaubt (`ChunkLoadError.retry`), statt in einer Ladeschleife zu hängen. Weil Browser eine
+  fehlgeschlagene Modul-URL für die Lebensdauer der Seite merken können (z. B. Chromium 153), lädt der neue Versuch
+  über `importChunk` (`src/app/importChunk.ts`) dieselbe Datei mit `?retry=n` – nur gleiche Herkunft unter `/assets/`.
+- Seiten liegen weiterhin in `PageErrorBoundary key={scope.generation}` (7.2b, Sitzungsbindung) und darin in einem
+  `Suspense` mit `PageLoading` (reservierte Fläche, dünner Balken erst nach 0.3 s, `role="status"`). Navigation ist eine
+  React-Transition: die aktuelle Seite bleibt sichtbar, bis die nächste geladen ist; nur Deep Links zeigen den Platzhalter.
+- Ein Chunk, der nicht geladen werden kann (offline ohne Cache, alter Tab nach einem Deployment → 404), zeigt einen
+  eigenen Hinweis mit „Erneut versuchen“ und „MYLVL neu laden“; Shell und andere Seiten bleiben bedienbar. Der
+  Kamera-/Nasenzähler hat dieselbe Fehlergrenze im Dialograhmen.
+- Sprachkataloge werden nur über `loadCatalog()` (`src/i18n/i18n.ts`) geladen. `src/i18n/catalogs.ts` lädt beide
+  sofort und ist ausschliesslich für Tests/Werkzeuge. `t()` fällt bei fehlendem Katalog auf den englischen Quelltext
+  (= Key) zurück, nie auf technische Bezeichner. `tSafe` erkennt Text in allen geladenen Katalogen; ist Englisch aktiv
+  und Text unbekannt, wird der deutsche Katalog im Hintergrund nachgeladen (deutsche Fremdtexte werden danach
+  übersetzt). Eine fehlgeschlagene Umschaltung lässt die bisherige Sprache aktiv und zeigt einen Hinweis.
+- Der Service Worker precacht weiterhin alle Chunks (Offline-Betrieb aller Seiten und beider Sprachen) und wird erst
+  nach dem ersten Bildschirm (load-Event, Leerlauf) registriert. Ein offener Tab bedient sich bis zur bestätigten
+  Aktualisierung aus dem Precache seiner Version (`registerType: "prompt"`), auch wenn der Server die alten Chunks
+  nicht mehr hat.
+- Caching (`vercel.json`): `/assets/*` (Dateinamen mit Inhalts-Hash) `public, max-age=31536000, immutable`; HTML,
+  `sw.js`, `workbox-*.js` und Manifest bleiben `no-cache`. Die SPA-Umleitung schliesst `/assets/` aus, damit ein
+  fehlender Chunk ein 404 statt `index.html` liefert. API-Antworten (Supabase, anderer Ursprung) werden weder vom
+  Browser-Cache-Header noch vom Service Worker erfasst.
+
 ## Erweiterungspunkte für CP – Coach Peki (Phase 8.x, nicht umgesetzt)
 
 Die Designreferenz liegt unter `docs/design/coach-peki-stitch/` (siehe README dort). 7.2b implementiert davon
@@ -166,3 +207,16 @@ anschliessen können:
 | FAQ / Wissensbibliothek | neue Seite; PEKI-Wissen liegt bereits laufzeitneutral in `shared/domain/peki/pekiKnowledge.ts` |
 
 Jede neue Seite ist automatisch durch `PageErrorBoundary` eingegrenzt, sobald sie als Route in `App.tsx` steht.
+
+**Laden bei Bedarf für Coach Peki (vorbereitet in 7.2c, nichts davon umgesetzt):** grosse CP-Teile sollen das
+Startpaket nicht belasten und werden wie die bestehenden Seiten angebunden:
+
+| CP-Teil | Vorgesehene Einbindung |
+|---|---|
+| Animierter Avatar, animiertes Maskottchen Coach Peki | eigenes Modul unter `src/features/coach/`, per `lazyRoute(() => import(...))` geladen; im Startpaket höchstens ein statischer Platzhalter (heutiges `AvatarFace`) |
+| Avatar-Editor und Kleidung | eigene Seite/Chunk wie `AvatarPage`; Kleidungs-Kataloge als JSON/Module im Feature-Ordner, nicht in `src/i18n` |
+| Grössere Bild-/Animationsassets | unter `public/` oder als `import url from "...?url"` im Feature-Chunk; nur referenziert, wenn der Teil angezeigt wird. Bei sehr grossen Dateien `workbox.globPatterns`/`globIgnores` bewusst entscheiden (Precache-Kosten jedes Erstbesuchs, siehe `docs/PERFORMANCE_BASELINE.md`) |
+| Feed, Ranking, FAQ | je eine Seite unter `src/pages/` bzw. `src/features/<bereich>/` als `lazyRoute`; Texte, die nur dort gebraucht werden, im Feature (wie `pekiCopy.ts`) statt in den globalen Katalogen |
+
+Prefetching ist bewusst nicht eingebaut: der Service Worker lädt nach dem ersten Besuch ohnehin alle Chunks in den
+Precache; zusätzliches Prefetching würde nur doppelt laden.

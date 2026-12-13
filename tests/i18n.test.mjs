@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PEKI_CLAIMS } from "../shared/domain/peki/pekiKnowledge.ts";
-import { catalogs, deCH, en, formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, localizePekiWorkoutText, localizePekiEngineText, pekiCopy, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n/i18n.ts";
+import { formatLocaleDate, formatLocaleNumber, getActiveLocale, localizeOcrMessage, readSavedLocale, saveLocale, setActiveLocale, t, tSafe, tFormat } from "../src/i18n/i18n.ts";
+import { catalogs, deCH, en, installAllCatalogs } from "../src/i18n/catalogs.ts";
+import { localizePekiWorkoutText, localizePekiEngineText, pekiCopy } from "../src/i18n/pekiCopy.ts";
+
+// The app loads the active catalog before rendering; these tests switch languages synchronously.
+installAllCatalogs();
 
 // Every React component file under src/ (Phase 7.2b: discovered instead of listed, so new pages and
 // components are covered automatically). The pre-7.2b list of 12 files is asserted to stay included.

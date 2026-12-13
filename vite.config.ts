@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -7,13 +7,60 @@ const processEnvironment = (globalThis as typeof globalThis & {
   process?: { env?: Record<string, string | undefined> };
 }).process?.env ?? {};
 
+/**
+ * Phase 7.2c: the language catalogs are separate chunks loaded by main.tsx before the first render. To
+ * avoid a request waterfall (app bundle → catalog), index.html gets a tiny inline script that reads the
+ * saved language (same key and default as src/i18n/i18n.ts) and adds a modulepreload for exactly that
+ * catalog, so it downloads in parallel with the app bundle. The other language is not downloaded.
+ */
+function preloadSavedLanguageCatalog(): Plugin {
+  const catalogs = { "de-CH": "/src/i18n/catalog.de-CH.ts", en: "/src/i18n/catalog.en.ts" };
+  return {
+    name: "mylvl-preload-saved-language-catalog",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, context) {
+        const files: Record<string, string> = {};
+        for (const output of Object.values(context.bundle ?? {})) {
+          if (output.type !== "chunk" || !output.facadeModuleId) continue;
+          for (const [locale, source] of Object.entries(catalogs)) {
+            if (output.facadeModuleId.replace(/\\/g, "/").endsWith(source)) files[locale] = output.fileName;
+          }
+        }
+        if (!files["de-CH"] || !files.en) throw new Error("Language catalog chunks not found; check src/i18n/i18n.ts.");
+        const script = `(function(){var l;try{l=localStorage.getItem("mylvl.locale")}catch(e){}` +
+          `var f=${JSON.stringify(files)}[l==="en"?"en":"de-CH"],k=document.createElement("link");` +
+          `k.rel="modulepreload";k.crossOrigin="";k.href="/"+f;document.head.appendChild(k)})()`;
+        return [{ tag: "script", children: script, injectTo: "head" }];
+      },
+    },
+  };
+}
+
+/** Long-lived vendor chunks: app deploys do not change their hashes, so returning visitors keep them cached. */
+function vendorChunk(id: string): string | undefined {
+  const path = id.replace(/\\/g, "/");
+  if (!path.includes("/node_modules/")) return undefined;
+  if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(path)) return "vendor-react";
+  // Without a Supabase URL (local demo build) supabase-js is tree-shaken away; no empty chunk then.
+  if (/\/node_modules\/@supabase\//.test(path) && processEnvironment.VITE_SUPABASE_URL) return "vendor-supabase";
+  return undefined;
+}
+
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: { manualChunks: vendorChunk },
+    },
+  },
   define: {
     __MYLVL_BUILD_COMMIT__: JSON.stringify(processEnvironment.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? "local"),
   },
   plugins: [
     react(),
     tailwindcss(),
+    preloadSavedLanguageCatalog(),
     VitePWA({
       registerType: "prompt",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],

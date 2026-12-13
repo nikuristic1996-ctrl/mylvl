@@ -1,10 +1,32 @@
 import { Camera, Check, X, Zap } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, Suspense, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { activityTypes, activityXpPreview } from "../features/activities/activityXp";
-import { ExerciseCamera } from "../features/camera/ExerciseCamera";
-import { NoseCounter } from "../features/camera/NoseCounter";
+import { importChunk } from "../app/importChunk";
+import { lazyRoute } from "../app/lazyRoute";
 import { t, type TranslationKey } from "../i18n/i18n";
+import { PageErrorBoundary } from "./PageErrorBoundary";
+import { PageLoading } from "./PageLoading";
+
+// Camera recognition and the nose counter are code-split (Phase 7.2c): their code is downloaded only when
+// one of them is opened (pointer/focus on the entry button starts the download a moment earlier).
+const ExerciseCamera = lazyRoute(() => importChunk("ExerciseCamera", () => import("../features/camera/ExerciseCamera")).then((module) => module.ExerciseCamera));
+const NoseCounter = lazyRoute(() => importChunk("NoseCounter", () => import("../features/camera/NoseCounter")).then((module) => module.NoseCounter));
+
+/** Dialog frame shown while a counter's code loads or when it could not be loaded. */
+function CounterFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="modal-scrim camera-scrim" role="presentation">
+      <section className="activity-modal exercise-camera" role="dialog" aria-modal="true" aria-label={t("Camera workout")}>
+        <header className="modal-head">
+          <div />
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t("Close")}><X size={18} /></button>
+        </header>
+        {children}
+      </section>
+    </div>
+  );
+}
 
 export function ActivityModal({
   onClose,
@@ -23,8 +45,16 @@ export function ActivityModal({
   const [distance, setDistance] = useState("");
   const [calories, setCalories] = useState("");
   const [notes, setNotes] = useState("");
-  if (cameraMode) return <ExerciseCamera onClose={() => setCameraMode(false)} onSave={onSave} />;
-  if (noseCounterMode) return <NoseCounter onClose={() => setNoseCounterMode(false)} onSave={onSave} />;
+  if (cameraMode || noseCounterMode) {
+    const closeCounter = () => { setCameraMode(false); setNoseCounterMode(false); };
+    return (
+      <PageErrorBoundary resetKey={cameraMode ? "camera" : "nose-counter"} wrap={(notice) => <CounterFrame onClose={closeCounter}>{notice}</CounterFrame>}>
+        <Suspense fallback={<CounterFrame onClose={closeCounter}><PageLoading /></CounterFrame>}>
+          {cameraMode ? <ExerciseCamera onClose={closeCounter} onSave={onSave} /> : <NoseCounter onClose={closeCounter} onSave={onSave} />}
+        </Suspense>
+      </PageErrorBoundary>
+    );
+  }
   const save = (event: FormEvent) => {
     event.preventDefault();
     void onSave({
@@ -69,8 +99,8 @@ export function ActivityModal({
         </div>
         <p>{t("Capture the effort. We’ll take care of the XP.")}</p>
         <div className="exercise-entry-options">
-          {cameraAvailable && <button type="button" className="secondary-button camera-entry-button" onClick={() => setCameraMode(true)}><Camera size={16}/> {t("Record push-ups, squats, sit-ups or plank with camera")}</button>}
-          <button type="button" className="secondary-button camera-entry-button nose-counter-entry-button" onClick={() => setNoseCounterMode(true)}>{t("Push-ups · Nose counter (no camera)")}</button>
+          {cameraAvailable && <button type="button" className="secondary-button camera-entry-button" onPointerEnter={() => void ExerciseCamera.preload()} onFocus={() => void ExerciseCamera.preload()} onClick={() => setCameraMode(true)}><Camera size={16}/> {t("Record push-ups, squats, sit-ups or plank with camera")}</button>}
+          <button type="button" className="secondary-button camera-entry-button nose-counter-entry-button" onPointerEnter={() => void NoseCounter.preload()} onFocus={() => void NoseCounter.preload()} onClick={() => setNoseCounterMode(true)}>{t("Push-ups · Nose counter (no camera)")}</button>
         </div>
         <label className="field-label">
           {t("Activity type")}

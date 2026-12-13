@@ -1,4 +1,4 @@
-# MYLVL – Performance-Baseline (Phase 7.2a)
+# MYLVL – Performance-Baseline (Phase 7.2a, Vergleich 7.2c unten)
 
 Reproduzierbar mit `node tests/tools/perf-baseline.mjs [--runs=5] [--skip-tests] [--json=datei.json]`
 (läuft auch informativ in CI `browser-behaviour.yml`). Das Skript baut lokal, misst in Chromium, liest und schreibt
@@ -93,3 +93,88 @@ Funktions-/Modulhüllen); die Fachlogik ist nicht dupliziert. Die Ladezeiten lie
 
 Alle drei Functions bestehen `deno check` im Repository und in einer isolierten Kopie, die nur `supabase/` und
 `shared/` enthält (entspricht dem Upload-Umfang beim Deployment).
+
+## Phase 7.2c – Code-Splitting, Sprachkataloge, Caching (vorher/nachher)
+
+Reproduzierbar mit `node tests/tools/perf-compare.mjs [--root=<checkout>] [--runs=7] [--cache=immutable|revalidate]`.
+Beide Stände wurden direkt nacheinander mit demselben Skript, derselben Maschine und denselben Bedingungen gemessen
+(13.12.2026, Node v22, Chromium aus Playwright, 7 Läufe je Profil, **Median [min–max]**, Telefon-Viewport 390×844,
+abgemeldet, gzip, alle fremden Hosts blockiert). „Vorher“ = `main` `51df17c` mit den damaligen Vercel-Cache-Regeln
+(`--cache=revalidate`: Assets `max-age=0, must-revalidate` + ETag), „nachher“ = Branch `claude/phase-7-2c-performance`
+mit den neuen Regeln (`--cache=immutable`). „langsam“ = 4× CPU, 150 ms RTT, 1.6 Mbit/s ↓, 750 kbit/s ↑.
+JS-Heap = belegter Heap nach erzwungener Garbage Collection (CDP), daher nicht mit den 9.5 MB aus 7.2a (ohne GC) vergleichbar.
+
+### Bundle
+
+| Messgrösse | vorher | nachher | Δ |
+|---|---|---|---|
+| Start-JS roh / gzip (statische Hülle von `index.html` **plus** vorgeladener Sprachkatalog) | 1’225.2 / 356.4 KB | 691.6 / 205.3 KB | **−43.6 % / −42.4 %** |
+| davon App-Code / React+Router / supabase-js / Katalog de-CH (gzip) | – (ein Bundle) | 20.3 / 81.1 / 59.0 / 44.8 KB | |
+| Start-CSS roh / gzip | 79.6 / 17.3 KB | 80.4 / 17.5 KB | +0.8 / +0.2 KB (Ladebalken) |
+| JS gesamt gzip (alle Chunks) | 358.7 KB | 367.6 KB | +8.9 KB (+2.5 %, Chunk-Grenzen/Wrapper) |
+| JS-Chunks | 2 | 17 | |
+| Service-Worker-Precache Einträge / gzip | 15 / 410.7 KB | 30 / 420.0 KB | +9.3 KB (+2.3 %) |
+
+Bei Bedarf geladene Chunks (gzip): PEKI 62.5 KB, Import/OCR 29.9 KB, Katalog en 27.6 KB, Kamera 21.9 KB,
+Einstellungen/Garmin 9.1 KB, Fortschritt 3.4 KB, Nasenzähler 2.1 KB, Avatar 1.4 KB, Aktivitäten 1.1 KB.
+
+**Echt eingespart vs. nur verschoben:** Für den Start (kalter Besuch der Übersicht) werden 150 KB weniger übertragen
+(378 → 228 KB, −40 %); davon sind ≈ 27 KB gzip der zweite Sprachkatalog und ≈ 4 KB gzip PEKI-Texte, die ein Nutzer nicht mehr
+lädt, solange er die Sprache nicht wechselt bzw. PEKI nicht öffnet. Der Rest (Seiten, OCR, Kamera, Garmin, PEKI) ist
+**verschoben**: er wird beim ersten Öffnen geladen bzw. vom Service Worker nach dem ersten Bildschirm in den Precache
+geholt. Über einen Erstbesuch mit Service Worker gerechnet bleibt die Gesamtmenge daher praktisch gleich (+2.3 %);
+der Gewinn ist, dass sie nicht mehr vor dem ersten Bild geladen werden muss.
+
+Nachtrag nach der CI-Korrektur (`importChunk`, neuer Download beim erneuten Versuch, siehe ARCHITECTURE_BOUNDARIES):
+Start-JS 692.3 / **205.6 KB** gzip (+0.3 KB). Die Ladezeiten wurden dafür nicht neu gemessen (0.3 KB entsprechen auf
+dem langsamen Profil ≈ 1.5 ms, weit unter der Streuung).
+
+### Laden im Browser
+
+| Szenario | Messgrösse | vorher | nachher | Δ |
+|---|---|---|---|---|
+| Kalt `/`, langsam | FCP | 2’656 [2’576–2’832] ms | 1’876 [1’860–2’172] ms | **−29 %** |
+| | LCP | 2’836 [2’720–3’060] ms | 1’976 [1’944–2’260] ms | **−30 %** |
+| | DOMContentLoaded | 2’388 [2’360–2’472] ms | 1’557 [1’544–1’604] ms | −35 % |
+| | Übersicht sichtbar („ready“) | 2’932 [2’801–3’157] ms | 2’075 [2’018–2’343] ms | −29 % |
+| | Requests / übertragen | 4 / 378.2 KB | 7 / 228.4 KB | +3 / −40 % |
+| Kalt `/`, schnell | FCP / LCP | 168 / 200 ms | 160 / 184 ms | im Rauschen (−5 / −8 %) |
+| Warm `/` (HTTP-Cache, ohne SW), langsam | FCP / LCP | 704 / 876 ms | 508 / 604 ms | **−28 / −31 %** |
+| | übertragen | 0.8 KB (4 × 304) | 0.2 KB (nur HTML) | Assets ohne Revalidierung |
+| Warm `/`, schnell | FCP | 116 ms | 100 ms | −14 % |
+| Deep Link `/import`, langsam | FCP / LCP / ready | 2’580 / 2’656 / 2’730 ms | 1’740 / 2’168 / 2’168 ms | −33 / −18 / −21 % |
+| Deep Link `/peki`, langsam | FCP / LCP / ready | 2’548 / 2’648 / 2’716 ms | 1’732 / 2’160 / 2’636 ms | −32 / −18 / −3 % |
+| Deep Link `/peki`, schnell | FCP / ready | 132 / 170 ms | 92 / 139 ms | −30 / −18 % |
+| Erstbesuch mit Service Worker, langsam | FCP | 2’700 ms | 1’928 ms | −29 % |
+| | Precache fertig (`serviceWorker.ready`) | 3’018 ms | 2’418 ms | −20 % |
+| JS-Heap nach GC | | 4.1 MB | 3.9 MB | −5 % |
+
+Ziele aus 7.2a/7.2c: initiales JS 150–220 KB gzip → **205 KB erreicht**; FCP langsam < 2 s → **1.88 s erreicht**
+(Streuung bis 2.17 s im schlechtesten von 7 Läufen).
+
+Der Deep Link `/peki` zeigt den Seiteninhalt langsam nur 3 % früher („ready“), weil der PEKI-Chunk (62.5 KB gzip,
+grösster Fachchunk) nach dem Startpaket geladen und ausgewertet werden muss; `main.tsx` startet diesen Download
+deshalb schon parallel zum Sprachkatalog (`preloadRouteChunk`). FCP und LCP sind trotzdem deutlich früher, weil die Shell sofort erscheint.
+
+### Navigation zu Seiten, die bei Bedarf geladen werden (Tipp in der Mobilnavigation bis Überschrift sichtbar)
+
+| Seite | ohne SW, langsam: vorher → nachher | mit aktivem SW (Normalfall nach dem Erstbesuch), langsam: vorher → nachher | schnell, ohne SW |
+|---|---|---|---|
+| Aktivitäten | 129 → 309 ms | 108 → 168 ms | 46 → 50 ms |
+| PEKI | 108 → 585 ms | 109 → 126 ms | 47 → 58 ms |
+| Import | 94 → 421 ms | 99 → 125 ms | 39 → 60 ms |
+| Einstellungen | 94 → 315 ms | 132 → 120 ms | 44 → 59 ms |
+| Fortschritt | 49 → 237 ms | 61 → 64 ms | 13 → 25 ms |
+
+Mit installiertem Service Worker (jeder Besuch nach dem ersten, und im Erstbesuch ab ≈ 2.4 s auf dem langsamen
+Profil) kommen die Chunks aus dem Precache: die Navigation bleibt im Bereich von 0–60 ms Mehraufwand und damit nicht spürbar.
+Ohne Service Worker (Browser ohne SW-Unterstützung, privates Fenster mit blockiertem SW oder die ersten Sekunden eines
+Erstbesuchs) kostet der erste Besuch einer Seite auf einem langsamen Netz einmalig den Chunk-Download (PEKI +0.5 s);
+währenddessen bleibt die bisherige Seite sichtbar (React-Transition), es entsteht keine leere Seite. Zusätzliches
+Prefetching wurde verworfen: es würde dieselben Dateien vor bzw. neben dem Service-Worker-Precache ein zweites Mal laden.
+
+### Getrennte Wirkung der Cache-Regel
+
+Ein zusätzlicher Lauf des alten Standes mit der neuen Cache-Regel (`--cache=immutable`, gleiche Bedingungen) ergab
+für den warmen Besuch langsam FCP 584 ms statt 876 ms (revalidate) – die Cache-Regel allein spart dort ≈ 1/3, weil
+keine 304-Rundreisen mehr nötig sind; für den kalten Besuch ändert sie nichts (FCP 2’684 ms in beiden Fällen).

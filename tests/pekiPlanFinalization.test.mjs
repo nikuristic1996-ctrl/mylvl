@@ -140,7 +140,7 @@ test("UI wiring: missed only up to today, undo button, volume note and forecast 
   const panel = await readFile(new URL("../src/features/peki/PekiRaceForecastPanel.tsx", import.meta.url), "utf8");
   assert.match(panel, /anyNumeric \? tFormat\("Estimates available · \{distance\}: no race forecast yet"/);
   assert.match(panel, /data-testid="peki-forecast-legend"/);
-  const { deCH, en } = await import("../src/i18n/i18n.ts");
+  const { deCH, en } = await import("../src/i18n/catalogs.ts");
   for (const key of ["Undo missed", "A future workout cannot be marked as missed.", "More running than planned", "Report fatigue or pain",
     "Estimates available · {distance}: no race forecast yet", "Only for your race", "Not yet; see missing prerequisites"]) {
     assert.ok(deCH[key] && en[key], key);
