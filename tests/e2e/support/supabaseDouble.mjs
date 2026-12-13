@@ -249,7 +249,9 @@ export function createSupabaseDouble() {
     if (name === "peki_save_coach_state") {
       // Optimistic concurrency: the expected document must equal the stored one.
       if (JSON.stringify(body.p_expected_state ?? null) !== JSON.stringify(coachState(user))) {
-        return [409, { code: "40001", message: "PEKI plan changed elsewhere.", details: "", hint: "" }];
+        // Like production after 20261214120000: HTTP 400 with the non-retryable SQLSTATE MP409 (never 40001,
+        // which PostgREST would retry endlessly inside the server).
+        return [400, { code: "MP409", message: "PEKI state changed on another device; reload before saving", details: null, hint: null }];
       }
       setCoachState(user, body.p_state);
       return [200, { state: body.p_state }];

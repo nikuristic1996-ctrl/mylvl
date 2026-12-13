@@ -534,7 +534,7 @@ BEGIN
     RAISE EXCEPTION 'replacement did not archive the previous plan';
   END IF;
   -- a stale expected state is still rejected (identity untouched)
-  PERFORM pg_temp.check('stale save', pg_temp.save(jsonb_set(s, '{plan,profile,eventName}', '"Late"'), s), '40001');
+  PERFORM pg_temp.check('stale save', pg_temp.save(jsonb_set(s, '{plan,profile,eventName}', '"Late"'), s), 'MP409');
 END $$;
 SELECT set_config('request.jwt.claim.sub', 'aabbccdd-0000-4000-8000-0000000000da', false);
 DO $$

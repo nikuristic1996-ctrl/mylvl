@@ -243,20 +243,20 @@ insert into public.peki_coach_state(user_id,state) values ('${uid}', jsonb_set(p
   });
   const [forged, edited] = forgeFirst ? [a, b] : [b, a];
   assert.equal(edited, "ok", `round ${round}: the normal edit must be saved`);
-  assert.equal(forged, forgeFirst ? "22023" : "40001", `round ${round}: identity manipulation must be refused`);
+  assert.equal(forged, forgeFirst ? "22023" : "MP409", `round ${round}: identity manipulation must be refused`);
   assert.equal(await ok(`select state #>> '{plan,planId}' || '|' || (state #>> '{plan,profile,eventName}') from public.peki_coach_state where user_id='${uid}';`),
     `8888888${round}-8888-4888-8888-888888888888|Edited`);
 }
 
 // 8. Two explicit plan replacements from the same expected state, in parallel: exactly one wins,
-//    the other is stale (40001); the history holds the previous plan exactly once.
+//    the other is stale (MP409); the history holds the previous plan exactly once.
 for (let round = 1; round <= 4; round += 1) {
   const uid = `aabbccdd-0000-4000-8000-0000000c${String(round).padStart(4, "0")}`;
   await ok(`insert into auth.users(id) values ('${uid}');` + helpers + `
 insert into public.peki_coach_state(user_id,state) values ('${uid}', jsonb_set(pg_temp.plan(array['a']), '{plan,planId}', '"aaaaaaa${round}-aaaa-4aaa-8aaa-aaaaaaaaaaaa"'));`);
   const replace = (id) => ownerHelpers(uid) + `select pg_temp.save_try(pg_temp.replacement(:'s'::jsonb, '${id}'), :'s'::jsonb);`;
   const results = (await Promise.all([run(replace("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")), run(replace("cccccccc-cccc-4ccc-8ccc-cccccccccccc"))])).map(lastLine);
-  assert.deepEqual([...results].sort(), ["40001", "ok"], `round ${round}: ${results}`);
+  assert.deepEqual([...results].sort(), ["MP409", "ok"], `round ${round}: ${results}`);
   const winner = results[0] === "ok" ? "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" : "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
   assert.equal(await ok(`select (state #>> '{plan,planId}') || '|' || jsonb_array_length(state->'history') || '|' || (state #>> '{history,0,planId}') from public.peki_coach_state where user_id='${uid}';`),
     `${winner}|1|aaaaaaa${round}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`);
@@ -279,7 +279,7 @@ commit;`;
   const replace = ownerHelpers(uid) + `select pg_temp.save_try(pg_temp.replacement(:'s'::jsonb, 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'), :'s'::jsonb);`;
   const [applied, replaced] = await Promise.all([run(apply), run(replace)]);
   const outcome = `${status(applied)}/${lastLine(replaced)}`;
-  assert.ok(["applied/40001", "stale/ok"].includes(outcome), `round ${round}: ${outcome}`);
+  assert.ok(["applied/MP409", "stale/ok"].includes(outcome), `round ${round}: ${outcome}`);
   const state = await ok(`select (state #>> '{plan,planId}') || '|' || jsonb_array_length(state #> '{plan,adjustments}') from public.peki_coach_state where user_id='${uid}';`);
   assert.equal(state, outcome === "stale/ok" ? "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee|0" : `ddddddd${round}-dddd-4ddd-8ddd-dddddddddddd|1`);
 }
