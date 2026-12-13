@@ -94,7 +94,9 @@ try {
     const failed = await page.locator(".page-error, [data-testid=chunk-load-error]").count();
     check(`${name} page renders signed in`, shown && failed === 0);
   }
-  check("cloud profile is active (signed in, not demo)", await page.getByText("Cloud sync active").first().isVisible().catch(() => false));
+  // The settings page shows the sync state once the cloud load has finished (it may still be loading here).
+  check("cloud profile is active (signed in, not demo)",
+    await page.getByText("Cloud sync active").first().waitFor({ timeout: 20_000 }).then(() => true, () => false));
   await page.waitForLoadState("networkidle").catch(() => undefined);
   check("no uncaught errors in the app", pageErrors.length === 0);
   check("no write request was attempted", violations.length === 0);

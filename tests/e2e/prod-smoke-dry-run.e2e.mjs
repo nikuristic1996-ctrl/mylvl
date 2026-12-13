@@ -31,7 +31,9 @@ const writesBy = (userId) => app.double.requests.filter((item) => item.userId ==
 
 test("the marked test account passes every check, read-only, and nothing personal is printed", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "smoke-dry-run@example.test", username: "MYLVL Smoke Test" });
-  const { code, output } = await runSmoke(user.email);
+  // A slow backend (as in production): the checks must wait for the cloud load, not race it (CI run on 4469ac3).
+  app.double.config.delays = { "/rest/v1/experience_transactions": (userId) => (userId === user.id ? 1500 : 0) };
+  const { code, output } = await runSmoke(user.email).finally(() => { app.double.config.delays = {}; });
   assert.equal(code, 0, output);
   assert.match(output, /11\/11 checks passed/);
   assert.deepEqual(writesBy(user.id), [], "no write reached the backend");
