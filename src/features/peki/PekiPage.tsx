@@ -3,11 +3,12 @@ import type { Session } from "@supabase/supabase-js";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
-import { decodePekiState, type SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
+import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, pekiCopy as copy, formatLocaleDate, formatMeasure, formatDurationClock, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "../../i18n/i18n";
 import { useLanguage } from "../../i18n/i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
 import { PekiMethodology } from "./PekiMethodology";
+import { planActionMessages, usePekiCoachState } from "./usePekiCoachState";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { observePekiPaces } from "../../../shared/domain/peki/pekiObservedPace.ts";
@@ -16,18 +17,9 @@ import { formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWar
 import { zoneLabels } from "./PekiTrainingPaces";
 import { canLinkRun, linkedActivityIds, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
 import { checkWeeklyVolume } from "../../../shared/domain/peki/pekiVolumeCheck.ts";
-import { canMarkMissed, canUndoMissed, checkStatusTransitions, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
+import { canMarkMissed, canUndoMissed, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
 
 type Saved = SavedPekiState;
-const planActionMessages: Record<string, string> = {
-  not_found: "This workout is no longer in the plan.",
-  not_planned: "Only a planned workout can be marked as missed.",
-  not_missed: "This workout is not marked as missed.",
-  future_workout: "A future workout cannot be marked as missed.",
-  linked_or_reviewed: "Completed or linked workouts cannot be changed this way.",
-  invalid_time: "The date could not be determined.",
-  plan_identity_changed: "This change would turn the plan into a different plan. Create a new plan instead.",
-};
 type Props = { session: Session | null; activities: Activity[] };
 type Locale = "de" | "en";
 const days = [1, 2, 3, 4, 5, 6, 0];
@@ -72,16 +64,11 @@ export function PekiPage({ session, activities }: Props) {
   const { locale: appLocale } = useLanguage();
   const locale: Locale = appLocale === "de-CH" ? "de" : "en";
   const c = copy[locale];
-  const [saved, setSaved] = useState<Saved | null>(null);
-  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<PekiProfile>(blank);
   const [step, setStep] = useState(0);
   const [pendingPlan, setPendingPlan] = useState<PekiPlan | null>(null);
   const [selectedWeekNumber, setSelectedWeekNumber] = useState<number | null>(null);
-  const [loading, setLoading] = useState(Boolean(uid));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [activeWorkout, setActiveWorkout] = useState("");
   const [activityId, setActivityId] = useState("");
@@ -90,50 +77,15 @@ export function PekiPage({ session, activities }: Props) {
   const [recovery, setRecovery] = useState<RecoveryStatus | null>(null);
   const [pain, setPain] = useState<PainStatus | null>(null);
   const [showMethodology, setShowMethodology] = useState(false);
-  useEffect(() => {
-    if (!uid || !supabase) { setLoading(false); setLoadedFor(null); setSaved(null); return; }
-    let live = true;
-    setLoading(true); setLoadedFor(null); setSaved(null); setError("");
-    void (async () => {
-      try {
-        const { data, error: readError } = await supabase.from("peki_coach_state").select("state").eq("user_id", uid).maybeSingle();
-        if (!live) return;
-        if (readError) throw readError;
-        const row = decodePekiState(data?.state);
-        if (row) {
-          const oldProfile = row.plan.profile;
-          setSaved(row);
-          setForm({ ...blank, ...oldProfile, performanceResults: oldProfile.performanceResults ?? [], experience: normalizeExperience(oldProfile.experience) });
-        }
-        setLoadedFor(uid); setLoading(false);
-      } catch (readError) {
-        if (!live) return;
-        setError(readError instanceof Error ? readError.message : t("PEKI could not be loaded."));
-        setLoadedFor(uid); setLoading(false);
-      }
-    })();
-    return () => { live = false; };
-  }, [uid]);
-  async function persist(next: Saved) {
-    if (!uid || !supabase) throw Error(c.login);
-    // Save-path guard (Phase 6.17): no new future "missed", no damage to completed workouts.
-    const blocked = checkStatusTransitions(saved, next, new Date().toISOString());
-    if (blocked) { const message = tSafe(planActionMessages[blocked]); setError(message); throw Error(message); }
-    setSaving(true); setError("");
-    try {
-      const { data, error: writeError } = await supabase.rpc("peki_save_coach_state", {
-        p_state: next,
-        p_expected_state: saved,
-      });
-      if (writeError) throw writeError;
-      const returned = decodePekiState(data?.state);
-      if (!returned) throw Error(t("The server returned an invalid PEKI state document."));
-      setSaved(returned); setEditing(false); setPendingPlan(null); setNotice(c.savedNotice);
-    } catch (writeError) {
-      setError(writeError instanceof Error ? writeError.message : t("Could not save the plan."));
-      throw writeError;
-    } finally { setSaving(false); }
-  }
+  const { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout } = usePekiCoachState({
+    uid,
+    loginMessage: c.login,
+    onLoaded: (row) => {
+      const oldProfile = row.plan.profile;
+      setForm({ ...blank, ...oldProfile, performanceResults: oldProfile.performanceResults ?? [], experience: normalizeExperience(oldProfile.experience) });
+    },
+    onSaved: () => { setEditing(false); setPendingPlan(null); setNotice(c.savedNotice); },
+  });
   function toggle(field: "trainingDays" | "footballDays" | "otherSportDays", day: number, on: boolean) {
     const values = form[field] ?? [];
     setForm({ ...form, [field]: on ? [...values, day] : values.filter((value) => value !== day) });
@@ -197,16 +149,7 @@ export function PekiPage({ session, activities }: Props) {
     const nextState: Saved = { schemaVersion: 1, plan: nextPlan, history: saved.history ?? [] };
     if (run && !isGarminHistory && supabase) {
       // A MYLVL activity: the locked server RPC records the link (unique per activity and workout).
-      setSaving(true);
-      try {
-        const { data, error: rpcError } = await supabase.rpc("peki_complete_linked_workout", { p_activity_id: run.id, p_workout_id: workout.id, p_feedback: { rpe, recovery, pain } });
-        if (rpcError) throw rpcError;
-        const updatedState = decodePekiState(data);
-        if (!updatedState) throw Error(t("The server returned an invalid PEKI state document."));
-        setSaved(updatedState);
-        setNotice(t("Run linked · no additional EXP."));
-      } catch (rpcError) { setError(rpcError instanceof Error ? rpcError.message : t("Could not securely link the run.")); }
-      finally { setSaving(false); }
+      if (await completeLinkedWorkout(run.id, workout.id, { rpe, recovery, pain })) setNotice(t("Run linked · no additional EXP."));
     } else {
       // Self-reported, or a Garmin history import (no MYLVL activity row, never EXP): saved in the
       // user's own plan document with the existing version check against concurrent changes.

@@ -122,7 +122,9 @@ test("confirmed Garmin-history links with feedback reach the existing adaptive l
 });
 
 test("the reflection dialog never pre-fills effort, pain or recovery and reuses the existing link paths", async () => {
-  const page = await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8");
+  // Since Phase 7.2b loading/saving of the plan document lives in usePekiCoachState (same feature).
+  const page = (await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8"))
+    + (await readFile(new URL("../src/features/peki/usePekiCoachState.ts", import.meta.url), "utf8"));
   assert.match(page, /useState<number \| null>\(null\)/, "RPE starts empty");
   assert.match(page, /useState<RecoveryStatus \| null>\(null\)/);
   assert.match(page, /useState<PainStatus \| null>\(null\)/);

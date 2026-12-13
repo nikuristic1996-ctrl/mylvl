@@ -130,7 +130,9 @@ test("volume check: running and finished weeks are told apart; within plan or ti
 });
 
 test("UI wiring: missed only up to today, undo button, volume note and forecast labels", async () => {
-  const page = await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8");
+  // Since Phase 7.2b loading/saving of the plan document lives in usePekiCoachState (same feature).
+  const page = (await readFile(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8"))
+    + (await readFile(new URL("../src/features/peki/usePekiCoachState.ts", import.meta.url), "utf8"));
   assert.match(page, /canMarkMissed\(workout, today\)/);
   assert.match(page, /data-testid="peki-undo-missed"/);
   assert.match(page, /checkStatusTransitions\(saved, next,/, "every save goes through the guard");
