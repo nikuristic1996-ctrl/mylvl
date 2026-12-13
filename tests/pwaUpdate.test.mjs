@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { readAppSource } from "./support/appSource.mjs";
 
 const [viteConfig, mainEntry, appSource, vercelConfig, viteEnv] = await Promise.all([
   readFile(new URL("../vite.config.ts", import.meta.url), "utf8"),
   readFile(new URL("../src/main.tsx", import.meta.url), "utf8"),
-  readFile(new URL("../src/App.tsx", import.meta.url), "utf8"),
+  Promise.resolve(readAppSource()),
   readFile(new URL("../vercel.json", import.meta.url), "utf8"),
   readFile(new URL("../src/vite-env.d.ts", import.meta.url), "utf8"),
 ]);
