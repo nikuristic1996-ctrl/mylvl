@@ -16,7 +16,7 @@ shared/domain/               # Fachregeln, laufzeitneutral (Browser, Deno, Node-
   peki/                      # pekiEngine, Analysis, Adaptation, Pace, State, RunEligibility, Knowledge, Simulation,
                              # PlanActions, ObservedPace, RaceForecast, VolumeCheck, WorkoutMatching
 src/                         # React-App (Browser)
-  App.tsx                    # Kompositionswurzel: Hooks → AppShell → Routen (156 Zeilen, vorher 2’619)
+  App.tsx                    # Kompositionswurzel: Hooks → AppShell → Routen (160 Zeilen, vorher 2’619)
   main.tsx                   # Einstieg: Service Worker, Router, Sprache
   app/                       # AppShell (Rahmen, Sidebar, Topbar, mobile Navigation), navigation.ts (Menü-Konfiguration)
   pages/                     # Dashboard, AvatarPage, ActivitiesPage, ProgressPage, ImportPage, SettingsPage

@@ -11,7 +11,7 @@
   eigene Typprüfung `tsconfig.shared.json` ohne DOM). Edge Functions importieren nicht mehr aus `src/`, `src/` nicht
   mehr aus `supabase/functions/`; Zyklus `gameEngine` aufgelöst; Browser-Persistenz nach `src/state/appData.ts`.
   Architektur-Allowlist leer, Tests erweitert. Struktur und Regeln: [docs/ARCHITECTURE_BOUNDARIES.md](docs/ARCHITECTURE_BOUNDARIES.md).
-- **App.tsx zerlegt (P1-3 erledigt):** 2’619 → 156 Zeilen; `src/app` (Shell, Navigation), `src/pages`,
+- **App.tsx zerlegt (P1-3 erledigt):** 2’619 → 160 Zeilen; `src/app` (Shell, Navigation), `src/pages`,
   `src/components`, `src/hooks` (Auth, Cloud-Profil/Sync, Aktivitäten, PWA, Toast), `src/features/*`
   (Kamera, PEKI inkl. `usePekiCoachState`, Import, Garmin, Aktivitäten). Keine neuen Abhängigkeiten.
 - **Error Boundaries:** `PageErrorBoundary` um alle Seiten, DE/EN-Hinweis, keine Fehlerdetails in UI oder Konsole.
