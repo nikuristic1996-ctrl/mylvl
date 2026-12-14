@@ -1,13 +1,14 @@
 // Phase 7.2d: dry run of the (disabled) authenticated production smoke test against the local Supabase test
 // double – proves the script works end to end, stays read-only (guard + checksum), binds to the exact Auth user ID,
 // always logs out after a sign-in (also on wrong identity, network/browser failure and timeout) and prints nothing
-// personal. No network, synthetic accounts only.
+// personal. Cross-origin like production: the app is opened on http://localhost:<port>, Supabase is
+// http://127.0.0.1:<port> (two origins, real CORS). No network, synthetic accounts only.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
-import { E2E_ORIGIN, localDay, skipReason, startApp } from "./support/harness.mjs";
+import { E2E_ORIGIN, E2E_PORT, localDay, skipReason, startApp } from "./support/harness.mjs";
 import { E2E_PASSWORD } from "./support/supabaseDouble.mjs";
 
 let app;
@@ -15,12 +16,17 @@ before(async () => { if (!skipReason) app = await startApp(); });
 after(async () => { await app?.close(); });
 
 const SCRIPT = new URL("../prod-smoke/production-smoke.mjs", import.meta.url).pathname;
-/** Runs the smoke script against the double for `user` (expected ID = that user unless overridden). */
-function runSmoke(user, extra = {}, onStart = () => undefined) {
+/** App origin of the dry run: same server, other host name = another origin than the Supabase double (E2E_ORIGIN). */
+const APP_ORIGIN = `http://localhost:${E2E_PORT}`;
+/**
+ * Runs the smoke script against the double for `user` (expected ID = that user unless overridden), in the local
+ * test-double mode (command-line flag) unless `args` says otherwise.
+ */
+function runSmoke(user, extra = {}, onStart = () => undefined, args = ["--local-test-double"]) {
   return new Promise((resolveRun) => {
-    const child = spawn(process.execPath, [SCRIPT], {
+    const child = spawn(process.execPath, [SCRIPT, ...args], {
       env: { PATH: process.env.PATH, HOME: process.env.HOME, PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH ?? "",
-        PROD_SMOKE_ENABLED: "1", PROD_SMOKE_BASE_URL: E2E_ORIGIN, PROD_SMOKE_SUPABASE_URL: E2E_ORIGIN,
+        PROD_SMOKE_ENABLED: "1", PROD_SMOKE_BASE_URL: APP_ORIGIN, PROD_SMOKE_SUPABASE_URL: E2E_ORIGIN,
         PROD_SMOKE_PUBLISHABLE_KEY: "sb_publishable_e2e", PROD_SMOKE_EMAIL: user.email, PROD_SMOKE_PASSWORD: E2E_PASSWORD,
         PROD_SMOKE_EXPECTED_USER_ID: user.id ?? "", ...extra },
     });
@@ -49,7 +55,8 @@ function assertLoggedOut(requests, user, output) {
 const loadedApp = (requests, user) => requests.some((item) => item.path === "/rest/v1/activities" && item.userId === user.id);
 
 afterEach(() => {
-  Object.assign(app.double.config, { delays: {}, networkErrors: {}, pekiServerEnabled: false, pekiEvaluateState: null });
+  Object.assign(app.double.config, { delays: {}, networkErrors: {}, pekiServerEnabled: false, pekiEvaluateState: null, maxRows: 1000,
+    passwordSessionSeconds: 3600, refreshErrors: null, inflateCount: {}, redirects: {} });
 });
 
 test("the marked test account passes every check, read-only, logged out, and nothing personal is printed", { skip: skipReason }, async () => {
@@ -60,13 +67,19 @@ test("the marked test account passes every check, read-only, logged out, and not
   const { code, output } = await runSmoke(user);
   const requests = requestsSince(start);
   assert.equal(code, 0, output);
-  assert.match(output, /14\/14 checks passed/);
+  assert.match(output, /15\/15 checks passed/);
   assert.deepEqual(writesBy(requests, user.id), [], "no write reached the backend");
   assert.ok(!requests.some((item) => item.path === "/rest/v1/rpc/archive_my_ended_seasons"), "the season archive never reached the server");
-  assert.match(output, /season archive\): [1-9]/, "the app did try to archive and got the local answer");
+  assert.match(output, /season archive [1-9]/, "the app did try to archive and got the local answer");
   assert.ok(loadedApp(requests, user), "the app really loaded data");
   assertLoggedOut(requests, user, output);
   assert.doesNotMatch(output, new RegExp(`${user.email}|${user.id}|e2e-refresh|eyJ|${E2E_PASSWORD}`), "no email, ID, password or token in the log");
+  // Real cross-origin setup: the browser's Supabase requests carry the app origin; no CORS preflight left the browser.
+  const fromBrowser = requests.filter((item) => item.origin === APP_ORIGIN);
+  assert.ok(fromBrowser.some((item) => item.path === "/rest/v1/activities"), "the app called Supabase cross-origin");
+  assert.ok(fromBrowser.some((item) => item.path === "/functions/v1/garmin-personal" && item.body?.action === "status"), "Edge status cross-origin");
+  assert.deepEqual(requests.filter((item) => item.method === "OPTIONS"), [], "preflights are answered inside the browser");
+  assert.match(output, /CORS preflights \d+; auth refreshes 0/);
 });
 
 test("missing or invalid expected user ID: refused before any sign-in request", { skip: skipReason }, async () => {
@@ -114,7 +127,7 @@ test("a PEKI review the app starts by itself is blocked, fails the run and the s
   const { code, output } = await runSmoke(user);
   const requests = requestsSince(start);
   assert.equal(code, 1, output);
-  assert.match(output, /FAIL no write or unknown request was attempted/);
+  assert.match(output, /FAIL no write, unknown request or redirect was attempted/);
   assert.match(output, /blocked: .*POST \/functions\/v1\/peki-adaptive/);
   assert.deepEqual(writesBy(requests, user.id), [], "the evaluate request never reached the server");
   assertLoggedOut(requests, user, output);
@@ -196,6 +209,121 @@ test("a logout that fails turns an otherwise green run red", { skip: skipReason 
   assert.equal(code, 1, output);
   assert.match(output, /FAIL session logged out and refresh tokens revoked/);
   assert.doesNotMatch(output, /checks passed/);
+});
+
+test("wrong Supabase or app URLs are refused before any request, so the password never leaves", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  const cases = [
+    // production mode (no flag): only the exact production origins are accepted
+    [[], { PROD_SMOKE_SUPABASE_URL: E2E_ORIGIN }],
+    [[], { PROD_SMOKE_SUPABASE_URL: "https://evil.example.test" }],
+    [[], { PROD_SMOKE_SUPABASE_URL: "https://frkkkzzippiaklonpkuw.supabase.co.evil.test" }],
+    [[], { PROD_SMOKE_SUPABASE_URL: "https://evil.frkkkzzippiaklonpkuw.supabase.co" }],
+    [[], { PROD_SMOKE_SUPABASE_URL: "https://frkkkzzippiaklonpkuw.supabase.co:8443" }],
+    [[], { PROD_SMOKE_SUPABASE_URL: "https://user:pw@frkkkzzippiaklonpkuw.supabase.co" }],
+    [[], { PROD_SMOKE_SUPABASE_URL: "https://frkkkzzippiaklonpkuw.supabase.co@evil.example.test" }],
+    [[], { PROD_SMOKE_BASE_URL: "https://mylvl-chi.vercel.app.evil.example.test" }],
+    // local mode: loopback origins only (never the production backend, never a foreign host)
+    [["--local-test-double"], { PROD_SMOKE_SUPABASE_URL: "https://frkkkzzippiaklonpkuw.supabase.co" }],
+    [["--local-test-double"], { PROD_SMOKE_SUPABASE_URL: "http://127.0.0.1:4799@evil.example.test" }],
+    [["--local-test-double"], { PROD_SMOKE_BASE_URL: E2E_ORIGIN }], // same origin as Supabase
+  ];
+  for (const [args, extra] of cases) {
+    const start = app.double.requests.length;
+    const { code, output } = await runSmoke(user, extra, undefined, args);
+    assert.equal(code, 2, `${JSON.stringify(extra)}: ${output}`);
+    assert.match(output, /must be|different origins/);
+    assert.deepEqual(requestsSince(start), [], "not a single request");
+  }
+});
+
+test("a redirect on the password grant is not followed: the password is never re-sent", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  app.double.config.redirects = { "/auth/v1/token": "/auth/v1/capture" };
+  const start = app.double.requests.length;
+  const { code, output } = await runSmoke(user);
+  assert.equal(code, 1, output);
+  assert.match(output, /run aborted: TypeError/);
+  assert.ok(!requestsSince(start).some((item) => item.path === "/auth/v1/capture"), "the redirect target never received anything");
+});
+
+test("a redirect during the app load is blocked and fails the run; the session is logged out", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  let reads = 0;
+  app.double.config.delays = { "/rest/v1/peki_coach_state": (userId) => { if (userId === user.id && ++reads === 2) app.double.config.redirects = { "/rest/v1/activities": "/auth/v1/capture" }; return 0; } };
+  const start = app.double.requests.length;
+  const { code, output } = await runSmoke(user);
+  const requests = requestsSince(start);
+  app.double.config.redirects = {};
+  assert.equal(code, 1, output);
+  assert.match(output, /blocked: .*redirect blocked: GET \/rest\/v1\/activities/);
+  assert.ok(!requests.some((item) => item.path === "/auth/v1/capture"), "the redirect target was never called");
+});
+
+test("token rotation in the browser: the renewed session is logged out and every refresh token is revoked", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  app.double.config.passwordSessionSeconds = 60; // expires within supabase-js' 90 s margin: renewed right after loading
+  const start = app.double.requests.length;
+  const { code, output } = await runSmoke(user);
+  const requests = requestsSince(start);
+  assert.equal(code, 0, output);
+  assert.match(output, /auth refreshes [1-9]/);
+  const renewals = requests.filter((item) => item.path === "/auth/v1/token" && item.origin === APP_ORIGIN);
+  assert.ok(renewals.length >= 1, "the browser renewed the token");
+  const logout = requests.find((item) => item.path === "/auth/v1/logout");
+  assert.ok(logout.at > renewals.at(-1).at, "logout after the last renewal");
+  const verifications = requests.filter((item) => item.path === "/auth/v1/token" && item.at >= logout.at);
+  assert.ok(verifications.length >= 2, "the renewed and the original refresh token were both checked");
+  assertLoggedOut(requests, user, output);
+});
+
+test("a failed token renewal fails the run and the session is still logged out", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  app.double.config.passwordSessionSeconds = 60;
+  let failing = true;
+  app.double.config.refreshErrors = (userId) => userId === user.id && failing;
+  const start = app.double.requests.length;
+  const { code, output } = await runSmoke(user, {}, (child) => child.stdout.on("data", (chunk) => { if (/every token renewal/.test(chunk)) failing = false; }));
+  assert.equal(code, 1, output);
+  assert.match(output, /FAIL every token renewal in the browser succeeded/);
+  assert.match(output, /ok {3}session logged out/);
+  assert.ok(requestsSince(start).some((item) => item.path === "/auth/v1/logout"));
+});
+
+test("a session ended elsewhere during the run (concurrent change) fails the run", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  app.double.config.passwordSessionSeconds = 60;
+  // Right after the identity check, another device ends this session; the browser's token renewal then fails.
+  app.double.config.delays = { "/rest/v1/profiles": (userId) => {
+    if (userId === user.id) for (const item of app.double.requests) if (item.userId === user.id && item.sessionId) app.double.revokeSession(item.sessionId);
+    return 0;
+  } };
+  const { code, output } = await runSmoke(user);
+  assert.equal(code, 1, output);
+  assert.match(output, /FAIL/);
+});
+
+test("the checksum reads every table completely, page by page", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  app.double.config.maxRows = 2; // the server answers at most 2 rows, like a small PostgREST max-rows
+  for (let index = 0; index < 5; index += 1) app.double.db.daily_step_settlements.push({ id: `00000000-0000-4000-8000-00000000000${index}`, user_id: user.id, steps: index });
+  const start = app.double.requests.length;
+  const { code, output } = await runSmoke(user);
+  assert.equal(code, 0, output);
+  const pages = requestsSince(start).filter((item) => item.path === "/rest/v1/daily_step_settlements");
+  assert.equal(pages.length, 6, "3 pages before and 3 after the run");
+  assert.deepEqual(pages.slice(0, 3).map((item) => new URLSearchParams(item.search).get("offset")), ["0", "2", "4"]);
+  assert.match(pages[0].search, /order=id\.asc/);
+});
+
+test("an incomplete or inconsistent checksum read fails the run", { skip: skipReason }, async () => {
+  const user = smokeUser();
+  app.double.config.inflateCount = { daily_step_settlements: 1 }; // reports one row more than it delivers
+  const start = app.double.requests.length;
+  const { code, output } = await runSmoke(user);
+  assert.equal(code, 1, output);
+  assert.match(output, /run aborted: checksum read of daily_step_settlements incomplete/);
+  assertLoggedOut(requestsSince(start), user, output);
 });
 
 test("a secret key is refused and the script does nothing without PROD_SMOKE_ENABLED", { skip: skipReason }, async () => {

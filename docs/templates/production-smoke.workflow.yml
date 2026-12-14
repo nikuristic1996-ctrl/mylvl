@@ -41,8 +41,8 @@ jobs:
       - name: Read-only smoke test (no traces, screenshots or artifacts)
         env:
           PROD_SMOKE_ENABLED: "1"
-          PROD_SMOKE_BASE_URL: https://mylvl-chi.vercel.app
-          PROD_SMOKE_SUPABASE_URL: ${{ vars.PROD_SMOKE_SUPABASE_URL }}
+          # App and Supabase origins are fixed in tests/prod-smoke/config.mjs (exact production origins); they are
+          # deliberately not configurable here. The local dry-run mode needs a command-line flag this step never passes.
           PROD_SMOKE_PUBLISHABLE_KEY: ${{ vars.PROD_SMOKE_PUBLISHABLE_KEY }}
           # Exact Supabase Auth user ID of the dedicated test account (environment variable, no default).
           PROD_SMOKE_EXPECTED_USER_ID: ${{ vars.PROD_SMOKE_EXPECTED_USER_ID }}

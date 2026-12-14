@@ -37,7 +37,10 @@
   - Nach dem Codex-Review zu PR #64 überarbeitet: Request-Wächter mit Standard-Sperre, Saison-Archivierung nur lokal
     beantwortet, Daten-Prüfsumme vorher/nachher; feste Auth-User-ID plus Markierung vor dem Öffnen der App; Logout
     mit Nachweis nach jedem Lauf (auch bei Fehler, Zeitlimit, Abbruch); verbindliche Aktivierungs-Checkliste.
-  - Probelauf gegen das Double: 14/14, dazu 12 Fehlerpfade.
+  - Zweites Codex-Review: enge CORS-Preflight-Regel (Playwright beantwortet Preflights zusätzlich selbst im Browser),
+    Passwort nur an die fest eingetragene Produktions-Supabase (zeichengenauer Vergleich vor jeder Anfrage, keine
+    Redirects), vollständig paginierte Prüfsumme, Tokenrotation im Double.
+  - Probelauf Cross-Origin gegen das Double: 15/15, dazu 20 Fehler- und Grenzfälle (21 Tests).
   - **Aktivierung gesperrt**, bis die Checkliste erfüllt und freigegeben ist.
 - **Offene P2/P3-Befunde bearbeitet:**
   - Robuste Quelltextprüfung der Request-Bindung (mit Selbsttest).

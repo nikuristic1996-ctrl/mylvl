@@ -82,16 +82,60 @@ test("reasons name only method and path, never query strings or bodies", () => {
   assert.doesNotMatch(classify("GET", "https://evil.example.test/p?q=secret").reason, /secret|\/p/);
 });
 
-test("same origin for app and backend (local dry run): API paths keep the backend rules", () => {
+test("app and backend must be two different origins (as in production)", () => {
   const same = { appOrigin: APP, supabaseOrigin: APP };
-  const local = (method, path, body) => classifyRequest({ method, url: APP + path, postData: body }, same).decision;
-  assert.equal(local("GET", "/"), "continue");
-  assert.equal(local("GET", "/settings"), "continue");
-  assert.equal(local("POST", "/rest/v1/rpc/peki_save_coach_state", "{}"), "block");
-  assert.equal(local("PATCH", "/rest/v1/profiles", "{}"), "block");
-  assert.equal(local("POST", "/auth/v1/logout"), "block");
-  assert.equal(local("GET", "/storage/v1/object/x"), "block");
-  assert.equal(local("POST", "/settings", "{}"), "block");
-  // In production (different origins) a non-API path on the Supabase origin is still blocked.
-  assert.equal(decision("GET", `${SB}/`), "block");
+  for (const [method, path] of [["GET", "/"], ["GET", "/rest/v1/activities"], ["POST", "/rest/v1/rpc/get_my_progression_stats"]]) {
+    const outcome = classifyRequest({ method, url: APP + path, postData: "{}" }, same);
+    assert.equal(outcome.decision, "block", path);
+    assert.match(outcome.reason, /guard misconfigured/);
+  }
+  assert.equal(classifyRequest({ method: "GET", url: `${APP}/` }, { appOrigin: APP, supabaseOrigin: "" }).decision, "block");
+});
+
+test("REST reads only on plain table paths; credentials in URLs are refused", () => {
+  assert.equal(decision("GET", `${SB}/rest/v1/`), "block", "OpenAPI root");
+  assert.equal(decision("GET", `${SB}/rest/v1/activities/extra`), "block");
+  assert.equal(decision("GET", `${SB}/rest/v1/Activities`), "block");
+  assert.equal(decision("GET", "https://user:pw@project.supabase.example.test/rest/v1/activities"), "block");
+  assert.equal(decision("GET", `${SB}/`), "block", "non-API path on the Supabase origin");
+});
+
+const preflight = (path, method, requestHeaders = "authorization,apikey,content-type,x-client-info", origin = APP) =>
+  classifyRequest({ method: "OPTIONS", url: SB + path, headers: { Origin: origin, "Access-Control-Request-Method": method,
+    "Access-Control-Request-Headers": requestHeaders } }, origins);
+
+test("CORS preflights for the allowed requests are answered locally with narrow headers", () => {
+  const allowed = [
+    ["/rest/v1/activities?select=*", "GET"], ["/rest/v1/profiles", "HEAD"], ["/rest/v1/rpc/get_my_progression_stats", "POST"],
+    ["/rest/v1/rpc/archive_my_ended_seasons", "POST"], ["/auth/v1/user", "GET"], ["/auth/v1/token?grant_type=refresh_token", "POST"],
+    ["/functions/v1/garmin-personal", "POST"], ["/functions/v1/peki-adaptive", "POST"],
+  ];
+  for (const [path, method] of allowed) {
+    const outcome = preflight(path, method, "authorization, apikey, content-type, x-client-info, prefer, accept-profile, x-supabase-api-version");
+    assert.equal(outcome.decision, "preflight", `${method} ${path}`);
+    assert.equal(outcome.headers["access-control-allow-origin"], APP, "only the app origin, never *");
+    assert.equal(outcome.headers["access-control-allow-methods"], method, "only the requested, allowed method");
+    assert.doesNotMatch(outcome.headers["access-control-allow-headers"], /cookie|x-evil/);
+    assert.equal(outcome.headers["access-control-allow-credentials"], undefined);
+  }
+  // A preflight grants nothing: the real request is classified on its own afterwards.
+  assert.equal(preflight("/functions/v1/peki-adaptive", "POST").decision, "preflight");
+  assert.equal(fn("peki-adaptive", { action: "evaluate" }), "block");
+});
+
+test("CORS preflights for forbidden methods, paths, headers or origins are blocked", () => {
+  const refused = [
+    ["/rest/v1/activities", "PATCH"], ["/rest/v1/activities", "POST"], ["/rest/v1/activities", "DELETE"], ["/rest/v1/activities", "PUT"],
+    ["/rest/v1/rpc/peki_save_coach_state", "POST"], ["/rest/v1/rpc/get_my_progression_stats", "GET"], ["/rest/v1/rpc/unknown", "POST"],
+    ["/auth/v1/logout", "POST"], ["/auth/v1/token?grant_type=password", "POST"], ["/auth/v1/user", "PUT"], ["/auth/v1/signup", "POST"],
+    ["/functions/v1/award-activity", "POST"], ["/functions/v1/garmin-personal", "GET"], ["/storage/v1/object/x", "GET"],
+    ["/rest/v1/", "GET"], ["/rest/v1/activities", ""], ["/rest/v1/activities", "OPTIONS"],
+  ];
+  for (const [path, method] of refused) assert.equal(preflight(path, method).decision, "block", `${method} ${path}`);
+  assert.equal(preflight("/rest/v1/activities", "GET", "authorization,x-evil").decision, "block", "unexpected header");
+  assert.equal(preflight("/rest/v1/activities", "GET", "cookie").decision, "block");
+  assert.equal(preflight("/rest/v1/activities", "GET", undefined, "https://evil.example.test").decision, "block", "foreign origin");
+  assert.equal(preflight("/rest/v1/activities", "GET", undefined, "").decision, "block", "no origin");
+  assert.equal(classifyRequest({ method: "OPTIONS", url: `${APP}/`, headers: { Origin: APP, "Access-Control-Request-Method": "GET" } }, origins).decision, "block", "app origin");
+  assert.equal(classifyRequest({ method: "OPTIONS", url: "https://evil.example.test/x", headers: { Origin: APP, "Access-Control-Request-Method": "GET" } }, origins).decision, "block");
 });

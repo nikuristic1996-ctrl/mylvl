@@ -38,8 +38,9 @@ test("the smoke script is off by default, refuses secret keys and foreign accoun
   assert.match(spec, /import \{ classifyRequest \} from "\.\/guard\.mjs"/);
   assert.match(spec, /await route\.abort\("blockedbyclient"\)/);
   assert.match(spec, /routeWebSocket/);
-  assert.match(spec, /check\("no write or unknown request was attempted \(all blocked\)", violations\.length === 0\)/);
-  assert.match(spec, /\(await checksum\(\)\) === before/, "data checksum before and after");
+  assert.match(spec, /check\("no write, unknown request or redirect was attempted \(all blocked\)", violations\.length === 0\)/);
+  assert.match(spec, /check\("every token renewal in the browser succeeded", counts\.refreshFailures === 0\)/);
+  assert.match(spec, /\(await checksum\(api, [^)]*\)\) === before/, "data checksum before and after");
   assert.match(spec, /::add-mask::/);
   assert.doesNotMatch(spec, /screenshot\(|tracing\.|recordVideo|innerText\(\)|console\.log\([^)]*(session|email|token)/);
   assert.doesNotMatch(spec.replace(/^\/\/.*$/gm, ""), /award-activity|peki_save_coach_state|"sync"/);
@@ -57,4 +58,17 @@ test("the smoke script never ends the process early and always logs out after a 
   assert.match(revoke, /\/auth\/v1\/logout\?scope=local/);
   assert.match(revoke, /grant_type=refresh_token[\s\S]*if \(refresh\.ok\) \{[\s\S]*return false;/, "the logout is verified (a working refresh token fails the run)");
   assert.match(workflow, /PROD_SMOKE_EXPECTED_USER_ID: \$\{\{ vars\.PROD_SMOKE_EXPECTED_USER_ID \}\}/);
+});
+
+test("the password only goes to the fixed production origin, never through a redirect; local mode stays out of the workflow", () => {
+  const config = read("tests/prod-smoke/config.mjs");
+  assert.match(config, /PRODUCTION_SUPABASE_ORIGIN = "https:\/\/frkkkzzippiaklonpkuw\.supabase\.co"/);
+  assert.match(config, /PRODUCTION_APP_ORIGIN = "https:\/\/mylvl-chi\.vercel\.app"/);
+  assert.match(spec, /const origins = resolveOrigins\(process\.argv\.slice\(2\), env\);\n  if \(origins\.error\) return origins;/, "origins first, before anything else");
+  assert.match(spec, /fetch\(config\.supabaseOrigin \+ path, \{ \.\.\.init, redirect: "error"/, "script requests never follow redirects");
+  assert.match(spec, /route\.fetch\(\{ maxRedirects: 0 \}\)/, "browser requests never follow redirects");
+  assert.doesNotMatch(spec, /route\.continue\(/, "no request leaves the guard without the redirect check");
+  assert.equal((spec.match(/(?<!\.)\bfetch\(/g) ?? []).length, 1, "a single network call site in the script");
+  assert.doesNotMatch(workflow, /local-test-double|PROD_SMOKE_SUPABASE_URL|PROD_SMOKE_BASE_URL/);
+  assert.match(workflow, /run: node tests\/prod-smoke\/production-smoke\.mjs\n/, "started without any argument");
 });

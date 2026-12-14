@@ -27,8 +27,7 @@ export function fakeAccessToken(user, expiresInSeconds = 3600, sessionId = rando
 export const E2E_PASSWORD = "e2e-password-not-secret";
 export const fakeRefreshToken = (user, sessionId) => `e2e-refresh-${user.id}~${sessionId}`;
 
-export function fakeSession(user, sessionId = randomUUID()) {
-  const expiresIn = 3600;
+export function fakeSession(user, sessionId = randomUUID(), expiresIn = 3600) {
   return {
     access_token: fakeAccessToken(user, expiresIn, sessionId),
     refresh_token: fakeRefreshToken(user, sessionId),
@@ -58,6 +57,10 @@ export function createSupabaseDouble() {
   const users = new Map();
   /** Sessions ended by /auth/v1/logout: their refresh token and /auth/v1/user stop working (like GoTrue). */
   const revokedSessions = new Set();
+  /** Refresh-token state per session id: { userId, current, previous, rotatedAt }. */
+  const refreshSessions = new Map();
+  let refreshCounter = 0;
+  const sessionIdOf = (refreshToken) => refreshToken.replace("e2e-refresh-", "").split("~")[1];
   const awardAttempts = new Map(); // `${userId}:${requestKey}` → response body
   /** Every request the app sent, for assertions (method, path, body). */
   const requests = [];
@@ -87,7 +90,46 @@ export function createSupabaseDouble() {
     functionErrors: {},
     /** Requests whose connection is dropped without an answer (network failure), keyed like `delays`; truthy = drop. */
     networkErrors: {},
+    /** Paths answered with a 307 redirect to the given location (smoke-test dry run). */
+    redirects: {},
+    /** Tables whose reported row count (Content-Range total) is too high by n, e.g. { activities: 1 } (inconsistent answer). */
+    inflateCount: {},
+    /** Most rows one REST answer returns (PostgREST `max-rows`; Supabase default 1000). */
+    maxRows: 1000,
+    /** Lifetime in seconds of sessions from the password grant (short = supabase-js refreshes right after loading). */
+    passwordSessionSeconds: 3600,
+    /** Window in ms in which the previous refresh token may be reused (concurrent refreshes), like GoTrue. */
+    refreshReuseIntervalMs: 10_000,
+    /** Refresh grants that fail with 500, e.g. (userId) => userId === x. */
+    refreshErrors: null,
   };
+
+  /**
+   * Refresh-token rotation like GoTrue: every refresh issues a new refresh token and retires the old one. The
+   * previous token may be reused within `refreshReuseIntervalMs` (concurrent refreshes get the current pair);
+   * any other reuse is treated as token theft and revokes the whole session. Logout revokes the session.
+   * Tokens the tests seed directly (`fakeRefreshToken`) are registered on first use.
+   */
+  function refresh(token) {
+    const [id, sessionPart] = token.replace("e2e-refresh-", "").split("~");
+    const user = users.get(id);
+    if (!user || !token.startsWith("e2e-refresh-")) return [400, { error: "invalid_grant", error_description: "Invalid Refresh Token" }];
+    const sessionId = sessionPart || randomUUID(); // legacy token without session: a new session
+    if (revokedSessions.has(sessionId)) return [400, { error: "invalid_grant", error_description: "Invalid Refresh Token: Session Expired" }];
+    if (typeof config.refreshErrors === "function" && config.refreshErrors(id)) return [500, { error: "simulated_failure" }];
+    let state = refreshSessions.get(sessionId);
+    if (!state) { state = { userId: id, current: token, previous: null, rotatedAt: 0 }; refreshSessions.set(sessionId, state); }
+    if (state.userId !== id) return [400, { error: "invalid_grant", error_description: "Invalid Refresh Token" }];
+    if (token === state.current) {
+      state.previous = token;
+      state.current = `${fakeRefreshToken(user, sessionId)}~${++refreshCounter}`;
+      state.rotatedAt = Date.now();
+    } else if (!(token === state.previous && Date.now() - state.rotatedAt <= config.refreshReuseIntervalMs)) {
+      revokedSessions.add(sessionId); // reuse of a retired token: revoke the session (GoTrue reuse detection)
+      return [400, { error: "invalid_grant", error_description: "Invalid Refresh Token: Already Used" }];
+    }
+    return [200, { ...fakeSession(user, sessionId), refresh_token: state.current }];
+  }
 
   function addUser({ id = randomUUID(), email, username = "E2E Athlete" }) {
     const user = { id, email };
@@ -130,11 +172,24 @@ export function createSupabaseDouble() {
     }
     const order = params.get("order");
     if (order) {
-      const [column, direction] = order.split(".");
-      rows = [...rows].sort((a, b) => String(a[column]).localeCompare(String(b[column])) * (direction === "desc" ? -1 : 1));
+      // Several columns (`a.asc,b.desc`) are compared in turn, like ORDER BY a, b.
+      const keys = order.split(",").map((part) => part.split("."));
+      rows = [...rows].sort((a, b) => {
+        for (const [column, direction] of keys) {
+          const compared = String(a[column]).localeCompare(String(b[column])) * (direction === "desc" ? -1 : 1);
+          if (compared) return compared;
+        }
+        return 0;
+      });
     }
-    const limit = params.get("limit");
-    return limit ? rows.slice(0, Number(limit)) : rows;
+    return rows;
+  }
+
+  /** limit/offset and the server-side row cap (PostgREST `max-rows`); returns the page and the total before paging. */
+  function paginate(rows, params) {
+    const offset = Number(params.get("offset") ?? 0);
+    const limit = Math.min(params.has("limit") ? Number(params.get("limit")) : Infinity, config.maxRows);
+    return { page: rows.slice(offset, offset + limit), offset, total: rows.length };
   }
 
   /**
@@ -296,17 +351,22 @@ export function createSupabaseDouble() {
     const body = rawBody ? (() => { try { return JSON.parse(rawBody); } catch { return rawBody; } })() : undefined;
     // userId/sessionId: the identity of the Authorization header the request was actually sent with.
     const claims = claimsFromRequest(req);
-    requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now(),
+    requests.push({ method: req.method, path: url.pathname, search: url.search, body, at: Date.now(), origin: req.headers.origin ?? null,
       userId: userFromRequest(req)?.id ?? null, sessionId: claims?.session_id ?? null });
     // Simulated network failure (connection dropped without an answer), e.g. { "/rest/v1/profiles": (userId) => … }.
     if (takeDelay(config.networkErrors, url.pathname, body?.action, userFromRequest(req)?.id ?? null)) {
       req.socket.destroy();
       return true;
     }
+    // Simulated redirect (e.g. a misconfigured proxy), keyed by path: { "/rest/v1/activities": "/auth/v1/capture" }.
+    const redirect = config.redirects[url.pathname];
+    if (redirect) { res.writeHead(307, { location: redirect, ...(req.headers.origin ? { "access-control-allow-origin": "*" } : {}) }); return res.end(), true; }
     const lateBy = takeDelay(config.responseDelays, url.pathname, body?.action, userFromRequest(req)?.id ?? null);
-    const send = (status, payload) => {
+    // Like Supabase, every API answer allows any origin (the smoke-test dry run calls it cross-origin).
+    const cors = req.headers.origin ? { "access-control-allow-origin": "*", "access-control-expose-headers": "content-range, x-total-count" } : {};
+    const send = (status, payload, extraHeaders = {}) => {
       const text = payload === undefined || payload === null ? (status === 204 ? "" : "null") : JSON.stringify(payload);
-      const write = () => { res.writeHead(status, { "content-type": "application/json" }); res.end(text); };
+      const write = () => { res.writeHead(status, { "content-type": "application/json", ...cors, ...extraHeaders }); res.end(text); };
       if (lateBy) setTimeout(write, lateBy); else write();
     };
     const user = userFromRequest(req);
@@ -317,6 +377,12 @@ export function createSupabaseDouble() {
     const delay = takeDelay(config.delays, path, body?.action, user?.id ?? null);
     if (delay) await new Promise((resolveDelay) => setTimeout(resolveDelay, delay));
 
+    if (req.method === "OPTIONS") {
+      // A real CORS preflight (recorded above, so a test can prove none arrives while the smoke guard is active).
+      res.writeHead(204, { ...cors, "access-control-allow-methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+        "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "" });
+      return res.end(), true;
+    }
     if (path === "/auth/v1/otp") { config.otpEmails.push(body?.email); return send(200, {}), true; }
     if (path === "/auth/v1/user") {
       return user && !revokedSessions.has(claims?.session_id) ? send(200, authUser(user)) : send(401, { code: 401, msg: "invalid token" }), true;
@@ -329,12 +395,14 @@ export function createSupabaseDouble() {
     if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
       // Only for the dry run of the production smoke-test template (synthetic accounts, fixed test password).
       const known = [...users.values()].find((candidate) => candidate.email === body?.email);
-      return known && body?.password === E2E_PASSWORD ? send(200, fakeSession(known)) : send(400, { error: "invalid_grant" }), true;
+      if (!known || body?.password !== E2E_PASSWORD) return send(400, { error: "invalid_grant" }), true;
+      const session = fakeSession(known, randomUUID(), config.passwordSessionSeconds);
+      refreshSessions.set(sessionIdOf(session.refresh_token), { userId: known.id, current: session.refresh_token, previous: null, rotatedAt: 0 });
+      return send(200, session), true;
     }
     if (path === "/auth/v1/token") {
-      const [id, sessionId] = String(body?.refresh_token ?? "").replace("e2e-refresh-", "").split("~");
-      const known = revokedSessions.has(sessionId) ? undefined : users.get(id);
-      return known ? send(200, fakeSession(known, sessionId || undefined)) : send(400, { error: "invalid_grant" }), true;
+      const [status, payload] = refresh(String(body?.refresh_token ?? ""));
+      return send(status, payload), true;
     }
     if (path.startsWith("/functions/v1/")) {
       if (!user) return send(401, { error: "Unauthorized" }), true;
@@ -356,7 +424,13 @@ export function createSupabaseDouble() {
       if (!(table in db)) return send(404, { code: "42P01", message: `relation ${table} does not exist` }), true;
       if (USER_TABLES[table] && !user) return send(401, { message: "JWT required" }), true;
       if (config.restErrors[table] === true || (user && config.restErrors[table] === user.id)) return send(500, { code: "XX000", message: "simulated outage" }), true;
-      if (req.method === "GET") return send(200, project(filterRows(table, url.searchParams, user), url.searchParams.get("select"))), true;
+      if (req.method === "GET") {
+        const { page, offset, total } = paginate(filterRows(table, url.searchParams, user), url.searchParams);
+        // `Prefer: count=exact` → Content-Range "first-last/total" (or "*/total" for an empty page), like PostgREST.
+        const counted = /count=exact/.test(String(req.headers.prefer ?? ""))
+          ? { "content-range": `${page.length ? `${offset}-${offset + page.length - 1}` : "*"}/${total + (config.inflateCount[table] ?? 0)}` } : {};
+        return send(200, project(page, url.searchParams.get("select")), counted), true;
+      }
       if (req.method === "PATCH" && table === "profiles") {
         for (const row of filterRows(table, url.searchParams, user)) Object.assign(row, body);
         return send(204), true;
@@ -372,5 +446,7 @@ export function createSupabaseDouble() {
     return send(404, { message: "not simulated" }), true;
   }
 
-  return { db, users, requests, garminWrites, config, addUser, handle, setCoachState: (user, state) => setCoachState(user, state) };
+  return { db, users, requests, garminWrites, config, addUser, handle, setCoachState: (user, state) => setCoachState(user, state),
+    /** Ends a session from outside (another device logging out), for concurrency tests. */
+    revokeSession: (sessionId) => revokedSessions.add(sessionId), sessionIdOf };
 }
