@@ -471,7 +471,7 @@ try {
   await germanSeasonHeading.waitFor({ state: "visible" });
   assert.equal((await germanSeasonHeading.textContent())?.trim(), "AKTUELLE SAISON");
   await mobilePage.goto(`${appUrl}/import`);
-  await mobilePage.getByText("Dein Einsatz wurde importiert.", { exact: true }).waitFor();
+  await mobilePage.getByText("Screenshot hier ablegen", { exact: true }).waitFor();
   assert.match(await mobilePage.locator('input[type="file"]').getAttribute("accept"), /image\/png/);
   const germanImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(germanImportLayout.content <= germanImportLayout.viewport + 2, `German mobile import overflow: ${JSON.stringify(germanImportLayout)}`);
