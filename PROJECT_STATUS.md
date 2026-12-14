@@ -7,6 +7,20 @@
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Phase 9.1a – Korrekturen nach finalem Codex-Review (Draft-PR #65)
+
+Codex-Review auf `64fb08e`: **mergefähig**, keine P0/P1. Die vier P2-Befunde sind behoben; sonst nichts geändert.
+
+| # | Befund (P2) | Korrektur | Status |
+|---|---|---|---|
+| 1 | `Character.tsx`: `srcSet` nannte 480w/900w (Höhen statt Breiten), Retina erhielt kaum die grosse Datei | echte Breiten (Mann 159/299, Frau 157/294, Peki 228/428 px); auch Rundporträts mit `srcSet`; `tests/characterArt.test.mjs` liest die Dateiköpfe | ✅ behoben |
+| 2 | `ActivityList.tsx`: Dialog mit `aria-modal` ohne Fokusfang | `src/hooks/useModalFocus.ts`: Tab/Shift+Tab bleiben im Dialog, Hintergrund `inert`, Escape/Schliessen, Fokus zurück zum Auslöser; E2E in `cp-redesign` | ✅ behoben |
+| 3 | `AppShell.tsx`: Update-Hinweis mit Schlüssel „A new MYLVL version is available.“ | „Eine neue Version von CP – Coach Peki ist verfügbar.“ / „A new version of CP – Coach Peki is available.“ (Schlüssel = EN-Fallback); keine weiteren sichtbaren Altbezeichnungen | ✅ behoben |
+| 4 | `activityWeek.ts`/`ActivitiesPage.tsx`: Kalenderwoche nach Gerätezeitzone | Woche Mo–So nach Europe/Zurich (Intl, CET/CEST), ISO-Woche aus dem Zürcher Kalendertag; Tests in 5 Zeitzonen inkl. Mitternacht, Zeitumstellungen, Jahreswechsel; E2E mit 4 Browser-Zeitzonen | ✅ behoben |
+
+Interne Kennungen mit „mylvl“ (Speicherschlüssel, Cache-Namen, Ereignisse, Konsolenmeldungen, Repository) bleiben
+bewusst unverändert. Home verwendet weiterhin die Wochenhilfen in Gerätezeit (ausserhalb des Befunds).
+
 ## Phase 8.2–8.5 – CP-Redesign und Wissensbibliothek (Draft-PR #65, nicht gemergt, nicht deployt)
 
 Branch `claude/phase-8-2-cp-redesign`. 8.2 Designsystem und Seiten, 8.4a Charaktere, 8.4b CP-Trainingscoach,

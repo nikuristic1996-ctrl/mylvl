@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { addCalendarDays, isoWeekOfDay, zurichWeekMonday } from "../../src/features/activities/activityWeek.ts";
 import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
 
 let app;
@@ -226,6 +227,82 @@ test("activities: current week first, week navigation, filters, full history and
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached" });
   assert.ok(await overflow(page) <= 1);
+});
+
+test("activity detail dialog: keyboard only, focus stays inside, background inert, focus returns (Codex P2, 9.1a)", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-dialog-keys@example.test" });
+  addRun(user, "e2e-cp-keys-a", 0, { notes: "first synthetic run" });
+  addRun(user, "e2e-cp-keys-b", 0, { distance_km: 7 });
+  const context = await trackedContext({ user });
+  const page = await context.newPage();
+  await page.goto("/activities");
+  const openers = page.getByRole("button", { name: /^Details: / });
+  await openers.first().waitFor();
+  const active = () => page.evaluate(() => {
+    const element = document.activeElement;
+    return { label: element?.getAttribute("aria-label") ?? element?.textContent?.trim() ?? "", inDialog: Boolean(element?.closest('[role="dialog"]')) };
+  });
+  const inertOutside = () => page.evaluate(() => {
+    const menu = document.querySelector(".cp-menu-button");
+    const rowButton = [...document.querySelectorAll(".activity-detail-button")].at(-1);
+    return { menu: Boolean(menu?.closest("[inert]")), list: Boolean(rowButton?.closest("[inert]")) };
+  });
+  for (const closeWith of ["Escape", "Enter on Close"]) {
+    // Open with the keyboard from the second row's details button.
+    await openers.nth(1).focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog");
+    await dialog.waitFor();
+    await waitFor(async () => (await active()).label === "Close", { message: "focus starts on Close" });
+    assert.deepEqual(await inertOutside(), { menu: true, list: true }, "header and list behind the dialog are inert");
+    // Tab and Shift+Tab never leave the dialog.
+    for (const key of ["Tab", "Tab", "Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      assert.equal((await active()).inDialog, true, `focus stays in the dialog after ${key}`);
+    }
+    // A click on the (inert) background cannot reach the page behind.
+    await page.evaluate(() => document.querySelector(".cp-menu-button")?.focus());
+    assert.equal((await active()).inDialog, true, "inert background cannot take focus");
+    if (closeWith === "Escape") await page.keyboard.press("Escape");
+    else { await dialog.getByRole("button", { name: "Close" }).focus(); await page.keyboard.press("Enter"); }
+    await dialog.waitFor({ state: "detached" });
+    assert.deepEqual(await inertOutside(), { menu: false, list: false }, "the page is interactive again");
+    const back = await page.evaluate(() => document.activeElement === document.querySelectorAll(".activity-detail-button")[1]);
+    assert.equal(back, true, `focus returns to the opening button (${closeWith})`);
+  }
+  // The header menu still works after the dialog closed.
+  await page.locator(".cp-menu-button").click();
+  await page.waitForURL(/\/menu$/);
+});
+
+test("activities: calendar weeks follow Europe/Zurich on devices in other time zones (Codex P2, 9.1a)", { skip: skipReason }, async () => {
+  // Monday 00:30 in Zurich of the current week, and Sunday 23:30 one hour earlier (previous week).
+  const monday = zurichWeekMonday(Date.now());
+  const zurichHour = (time) => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", hour: "2-digit", hourCycle: "h23" }).format(time));
+  const mondayStart = [1, 2].map((hours) => Date.UTC(+monday.slice(0, 4), +monday.slice(5, 7) - 1, +monday.slice(8, 10)) - hours * 3_600_000)
+    .find((time) => zurichHour(time) === 0);
+  const mondayEarly = new Date(mondayStart + 30 * 60_000).toISOString();
+  const sundayLate = new Date(mondayStart - 30 * 60_000).toISOString();
+  const previousMonday = addCalendarDays(monday, -7);
+  const label = (day) => `CW ${isoWeekOfDay(day).week} · ${new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", day: "numeric", month: "numeric" }).format(Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), 11))}`;
+  for (const timezoneId of ["America/New_York", "UTC", "Pacific/Auckland", "Europe/Zurich"]) {
+    const user = app.double.addUser({ email: `e2e-cp-week-${timezoneId.replace(/\W/g, "-").toLowerCase()}@example.test` });
+    addRun(user, `e2e-week-mon-${timezoneId}`, 0, { activity_date: mondayEarly, notes: "monday early zurich" });
+    addRun(user, `e2e-week-sun-${timezoneId}`, 0, { activity_date: sundayLate, notes: "sunday late zurich", distance_km: 9 });
+    const context = await trackedContext({ user, timezoneId });
+    const page = await context.newPage();
+    await page.goto("/activities");
+    const rows = page.locator(".activity-row");
+    const weekLabel = page.locator(".cp-week-nav [aria-live]");
+    await waitFor(async () => (await weekLabel.innerText()).startsWith(label(monday)), { message: `current week label in ${timezoneId}` });
+    await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("monday early zurich"), { message: `current week rows in ${timezoneId}` });
+    await page.getByRole("button", { name: "Previous week" }).click();
+    await waitFor(async () => (await weekLabel.innerText()).startsWith(label(previousMonday)), { message: `previous week label in ${timezoneId}` });
+    await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("sunday late zurich"), { message: `previous week rows in ${timezoneId}` });
+    // The full history and the source filter still show both, unchanged.
+    await page.getByLabel("Period").selectOption("all");
+    await waitFor(async () => (await rows.count()) === 2, { message: `full history in ${timezoneId}` });
+  }
 });
 
 test("capture dialog offers all camera exercises, the nose counter and every activity type", { skip: skipReason }, async () => {

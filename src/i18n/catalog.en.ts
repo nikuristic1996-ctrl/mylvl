@@ -11,7 +11,6 @@ const enBase = {
   "Settings": "Settings",
   "Home": "Home",
   "Profile": "Profile",
-  "A new MYLVL version is available.": "A new CP version is available.",
   "Update": "Update",
   "YOUR SPACE": "YOUR SPACE",
   "My space": "My space",
@@ -1836,6 +1835,7 @@ const extraCpRedesignEn: Record<keyof DeCHSections["extraCpRedesignDeCH"], strin
   "1 article": "1 article",
   "{count} articles": "{count} articles",
   "1 result for “{query}”": "1 result for “{query}”",
+  "A new version of CP – Coach Peki is available.": "A new version of CP – Coach Peki is available.",
 };
 
 export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn, extraPekiAnalysisEn, extraPekiAdaptiveEn, extraPekiForecastEn, extraPekiDailyEn, extraPekiDataEn, extraCameraV2En, extraCameraV3En, extraCpRedesignEn);

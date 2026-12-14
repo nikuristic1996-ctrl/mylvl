@@ -11,7 +11,6 @@ const coreDeCH = {
   "Settings": "Einstellungen",
   "Home": "Start",
   "Profile": "Profil",
-  "A new MYLVL version is available.": "Eine neue CP-Version ist verfügbar.",
   "Update": "Aktualisieren",
   "YOUR SPACE": "DEIN BEREICH",
   "My space": "Mein Bereich",
@@ -1862,6 +1861,7 @@ const extraCpRedesignDeCH = {
   "1 article": "1 Artikel",
   "{count} articles": "{count} Artikel",
   "1 result for “{query}”": "1 Treffer für «{query}»",
+  "A new version of CP – Coach Peki is available.": "Eine neue Version von CP – Coach Peki ist verfügbar.",
 };
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH, ...extraCameraV2DeCH, ...extraCameraV3DeCH, ...extraCpRedesignDeCH } as const;

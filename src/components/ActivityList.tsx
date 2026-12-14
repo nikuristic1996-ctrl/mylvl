@@ -1,9 +1,10 @@
 import { Activity as ActivityIcon, ChevronRight, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { activityIcon, activityValidationLabel, formatActivityPace, formatActivitySeconds } from "../features/activities/activityFormat";
 import { activityOrigins } from "../features/activities/activityWeek";
 import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, tSafe } from "../i18n/i18n";
+import { useModalFocus } from "../hooks/useModalFocus";
 import { CpStat } from "./cp/ui";
 
 function GarminDetails({ item }: { item: Activity }) {
@@ -38,19 +39,13 @@ const expLabel = (item: Activity) => item.source === "provider" && item.xp === 0
 function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose: () => void }) {
   const details = item.providerDetails;
   const closeButton = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    // Keyboard: focus starts on "Close"; Escape closes the dialog and returns focus to the opener.
-    const opener = document.activeElement as HTMLElement | null;
-    closeButton.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeRef.current(); };
-    window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); opener?.focus?.(); };
-  }, []);
+  const dialog = useRef<HTMLElement>(null);
+  // Focus starts on "Close", stays inside the dialog (Tab/Shift+Tab), Escape closes, focus returns to the opener,
+  // and the page behind is inert while the dialog is open.
+  useModalFocus(dialog, onClose, closeButton);
   return (
     <div className="modal-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="cp-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="activity-detail-title">
+      <section ref={dialog} tabIndex={-1} className="cp-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="activity-detail-title">
         <div className="cp-subheader">
           <div className="cp-subheader-title">
             <small>{formatLocaleDate(item.date, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</small>

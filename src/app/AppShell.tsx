@@ -39,7 +39,7 @@ export function AppShell({ avatar, level, season, seasonLoading, updateAvailable
     <div className="app-shell cp-shell">
       {updateAvailable && (
         <div className="pwa-update-banner" role="status" aria-live="polite">
-          <span>{t("A new MYLVL version is available.")}</span>
+          <span>{t("A new version of CP – Coach Peki is available.")}</span>
           <button type="button" onClick={onApplyUpdate}>{t("Update")}</button>
           <button type="button" className="pwa-update-dismiss" aria-label={t("Dismiss update notice")} onClick={onDismissUpdate}><X size={16} /></button>
         </div>

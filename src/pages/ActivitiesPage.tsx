@@ -5,7 +5,7 @@ import type { Activity, ActivityType } from "../../shared/domain/activity/activi
 import { ActivityList, formatShortDuration } from "../components/ActivityList";
 import { CpChips, CpPageTitle } from "../components/cp/ui";
 import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey } from "../i18n/i18n";
-import { activitiesInWeek, activityOrigins, isoWeek, weekStart } from "../features/activities/activityWeek";
+import { activitiesInZurichWeek, activityOrigins, addCalendarDays, isoWeekOfDay, zurichNoon, zurichWeekMonday } from "../features/activities/activityWeek";
 
 /** Every activity type of the shared model (manual, screenshot, Garmin and camera). */
 export const allActivityTypes: ActivityType[] = ["Running", "Walking", "Cycling", "Swimming", "Strength", "Bodyweight", "Yoga", "Pilates", "Push-ups", "Squats", "Sit-ups", "Plank", "Pull-ups", "Other"];
@@ -31,10 +31,11 @@ export function ActivitiesPage({
   const [sourceFilter, setSourceFilter] = useState("all");
   const [range, setRange] = useState<Range>("week");
   const [weekOffset, setWeekOffset] = useState(0);
-  const currentStart = weekStart(new Date());
-  const shownStart = new Date(currentStart.getFullYear(), currentStart.getMonth(), currentStart.getDate() + weekOffset * 7);
-  const shownEnd = new Date(shownStart.getFullYear(), shownStart.getMonth(), shownStart.getDate() + 6);
-  const weekItems = activitiesInWeek(activities, shownStart);
+  // Calendar weeks follow Europe/Zurich (Mon–Sun) whatever the device time zone is (Phase 9.1a).
+  const currentMonday = zurichWeekMonday(Date.now()) ?? "";
+  const shownMonday = addCalendarDays(currentMonday, weekOffset * 7);
+  const shownSunday = addCalendarDays(shownMonday, 6);
+  const weekItems = activitiesInZurichWeek(activities, shownMonday);
   const inRange = range === "week" ? weekItems : activities.filter((item) => range === "all" || Date.now() - new Date(item.date).getTime() <= (range === "7d" ? 7 : 30) * DAY);
   const filtered = inRange.filter((item) => (filter === "all" || item.type === filter) && (sourceFilter === "all" || activityOrigins(item).includes(sourceFilter)));
   const weekKm = weekItems.reduce((sum, item) => sum + (item.distance ?? 0), 0);
@@ -42,7 +43,7 @@ export function ActivitiesPage({
   const weekXp = weekItems.reduce((sum, item) => sum + item.xp, 0);
   const presentTypes = allActivityTypes.filter((type) => activities.some((item) => item.type === type));
   const typeOptions: Array<{ value: "all" | ActivityType; label: string }> = [{ value: "all", label: t("All") }, ...allActivityTypes.filter((type) => presentTypes.includes(type) || type === filter).map((type) => ({ value: type, label: t(type as TranslationKey) }))];
-  const weekLabel = `${tFormat("CW {week}", { week: isoWeek(shownStart) })} · ${formatLocaleDate(shownStart, { day: "numeric", month: "numeric" })}–${formatLocaleDate(shownEnd, { day: "numeric", month: "numeric" })}`;
+  const weekLabel = `${tFormat("CW {week}", { week: isoWeekOfDay(shownMonday).week })} · ${formatLocaleDate(zurichNoon(shownMonday), { day: "numeric", month: "numeric" })}–${formatLocaleDate(zurichNoon(shownSunday), { day: "numeric", month: "numeric" })}`;
   return (
     <>
       <CpPageTitle
