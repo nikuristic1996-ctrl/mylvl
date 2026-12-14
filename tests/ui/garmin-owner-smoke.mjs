@@ -381,6 +381,8 @@ try {
   }));
   assert.ok(browserSessionPresent, "The authenticated browser session must survive until Activities navigation.");
   await page.goto(`${appUrl}/activities`);
+  // Phase 8.4a: the list opens on the current week; the Garmin history rows are older, so show the full history.
+  await page.getByLabel(/^(Period|Zeitraum)$/).selectOption("all");
   await page.waitForFunction(() => {
     const alert = document.querySelector('[role="alert"]');
     const loading = document.querySelector('[role="status"]');
@@ -444,6 +446,7 @@ try {
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
   await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
+  await mobilePage.getByLabel("Zeitraum", { exact: true }).selectOption("all");
   await mobilePage.waitForFunction(() => {
     const alert = document.querySelector('[role="alert"]');
     const loading = document.querySelector('[role="status"]');
@@ -481,6 +484,7 @@ try {
   await mobileLanguage.selectOption("en");
   await mobilePage.waitForFunction(() => document.documentElement.lang === "en");
   await mobilePage.goto(`${appUrl}/activities`);
+  await mobilePage.getByLabel(/^(Period|Zeitraum)$/).selectOption("all");
   await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
   await mobilePage.goto(`${appUrl}/progress`);
   const englishSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");

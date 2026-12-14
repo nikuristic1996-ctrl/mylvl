@@ -258,3 +258,35 @@ Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`).
 - Keine Laufzeit-CDNs: Schriften liegen als lokale Assets im Build (`src/styles/cp-fonts.css`) und im Precache.
 - Das Ziel aus 7.2c (Start-JS ≤ 220 KB gzip) bleibt erreicht; FCP langsam bleibt ≈ 2 s.
 - Möglicher Folgeschritt: Fira Code (nur Ziffern/Code) erst bei Bedarf laden oder auf System-Monospace wechseln.
+
+## Phase 8.4a – Charakterintegration (Vergleich mit Phase 8.2 @ `ff4459e`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs --runs=5` auf derselben Maschine direkt nacheinander (Median,
+Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`). Der Stand 8.4a enthält bereits
+`fetchPriority="high"` für die Hero-Figuren.
+
+**Neue Bild-Assets** (`src/assets/characters/`, transparente WebP, q82, zwei Grössen für `srcset`):
+
+| Datei | Pixel | Grösse |
+|---|---|---|
+| `avatar-male.webp` / `-sm` | 299×900 / 159×480 | 49.9 / 21.2 KB |
+| `avatar-female.webp` / `-sm` | 294×900 / 157×480 | 56.2 / 23.0 KB |
+| `coach-peki.webp` / `-sm` | 428×900 / 228×480 | 77.9 / 31.2 KB |
+| **Summe** | | **≈ 259 KB** |
+
+| Messgrösse | Phase 8.2 | Phase 8.4a | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 214.2 KB | 214.6 KB | +0.4 KB (Figurenkomponente; SVG-Figur entfernt) |
+| Start-CSS gzip | 22.7 KB | 23.5 KB | +0.8 KB (Hero, kompakte Zeilen) |
+| JS gesamt gzip | 390.3 KB | 391.2 KB | +0.9 KB |
+| Precache roh / gzip | 1’548 / 544.7 KB | 1’780 / 770.5 KB | Figuren (WebP, nicht weiter komprimierbar) im Precache für Offline-Home; Fira Code (≈ 27 KB) entfällt |
+| Kalt `/`, Requests | 9 | 11 | 2 Figurenbilder (Avatar + Coach) |
+| Kalt `/`, langsam: FCP / ready | 1’940 / 2’139 ms | 1’904 / 2’083 ms | unverändert (Rauschen) |
+| Kalt `/`, langsam: LCP | 2’048 ms | 2’320 ms | +272 ms: LCP-Element ist jetzt das Figurenbild statt Text |
+| Warm `/`, langsam: LCP | 588 ms | 620 ms | +32 ms |
+| Kalt `/`, schnell: FCP / LCP | 144 / 152 ms | 128 / 156 ms | im Rauschen |
+
+- Erster Inhalt (FCP) und Bedienbarkeit (ready) bleiben gleich; nur das grösste Element (die Figur) erscheint
+  bei langsamer Verbindung rund 0.3 s später. Die Figuren laden ohne Layoutverschiebung (feste `width`/`height`).
+- Mögliche Folgeschritte (nicht umgesetzt): kleinere Hero-Variante (≈ 640 px Höhe) für Telefone mit DPR 2,
+  AVIF-Variante, oder nur die `-sm`-Bilder precachen.

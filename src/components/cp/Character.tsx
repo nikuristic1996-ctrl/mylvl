@@ -35,6 +35,7 @@ export function CharacterFigure({ kind, height, alt, className = "", eager = fal
       alt={alt ?? ""}
       aria-hidden={alt ? undefined : true}
       loading={eager ? "eager" : "lazy"}
+      fetchPriority={eager ? "high" : undefined}
       decoding="async"
       draggable={false}
     />
