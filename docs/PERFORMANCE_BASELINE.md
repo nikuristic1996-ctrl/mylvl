@@ -290,3 +290,28 @@ Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`). Der Stand 8.4
   bei langsamer Verbindung rund 0.3 s später. Die Figuren laden ohne Layoutverschiebung (feste `width`/`height`).
 - Mögliche Folgeschritte (nicht umgesetzt): kleinere Hero-Variante (≈ 640 px Höhe) für Telefone mit DPR 2,
   AVIF-Variante, oder nur die `-sm`-Bilder precachen.
+
+## Phase 8.4b – CP-Trainingscoach (Vergleich mit Phase 8.4a @ `d854b62`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs` auf derselben Maschine, beide Stände direkt nacheinander
+(Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`). Zwei vollständige Durchläufe (5 und 7 Läufe,
+in umgekehrter Reihenfolge) und ein dritter Durchlauf nur mit dem langsamen Profil (9 Läufe). Die ersten beiden
+Durchläufe zeigten beim kalten Home-Aufruf (langsam) einmal +430 ms und einmal +340 ms FCP bei nur +1.3 KB
+Übertragung; der dritte Durchlauf mit mehr Läufen zeigte keinen Unterschied (Streuung bis 3.0 s). Die Tabelle
+nennt für das langsame Profil den dritten Durchlauf, für das schnelle Profil den zweiten.
+
+| Messgrösse | Phase 8.4a | Phase 8.4b | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 214.6 KB | 214.9 KB | +0.3 KB (Tab-Symbole, Bereichsnavigation) |
+| Start-CSS roh / gzip | 116.8 / 23.5 KB | 123.2 / 24.5 KB | +1.0 KB gzip (Übersicht, Prognosekarten, Navigation) |
+| JS gesamt gzip | 391.2 KB | 392.9 KB | +1.7 KB (v. a. `PekiPage`-Chunk) |
+| `PekiPage`-Chunk roh / gzip (lazy) | 167.2 / 53.9 KB | 172.7 / 55.3 KB | +1.4 KB gzip (Übersicht, Bereiche, Prognosekarten) |
+| Precache roh / gzip | 1’780 / 770.5 KB | 1’793 / 773.2 KB | +2.7 KB |
+| Kalt `/`, langsam: FCP / LCP / ready | 2’236 / 2’572 / 2’583 ms | 2’208 / 2’604 / 2’579 ms | im Rauschen |
+| Deep Link `/peki`, langsam: FCP / LCP / ready | 2’016 / 2’388 / 2’456 ms | 2’008 / 2’428 / 2’550 ms | +94 ms ready (grössere Seite; Streuung ±150 ms) |
+| Navigation zu `/peki`, langsam | 726 ms | 730 ms | unverändert |
+| Deep Link `/peki`, schnell: FCP / LCP / ready | 124 / 156 / 174 ms | 124 / 152 / 169 ms | unverändert |
+| Requests kalt `/` | 11 | 11 | unverändert |
+
+- Keine neuen Abhängigkeiten, Bilder oder Schriften. Alle fünf CP-Bereiche liegen im bestehenden
+  `PekiPage`-Chunk; ein Bereichswechsel lädt nichts nach und sendet keine Anfrage (E2E `cp-areas`).

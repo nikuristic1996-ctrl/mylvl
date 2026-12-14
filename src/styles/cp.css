@@ -1797,8 +1797,8 @@ h1, h2, h3, h4,
   .peki-day-card.is-rest .peki-day-date { display: flex; gap: 8px; align-items: baseline; }
 }
 @media (min-width: 1024px) {
-  .cp-area[data-testid="peki-overview"]:has(.cp-race-card) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .cp-area[data-testid="peki-overview"] .cp-week-card { grid-row: span 2; }
+  .cp-area.is-dashboard { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .cp-area.is-dashboard .cp-week-card { grid-row: span 2; }
   .cp-next-session .cp-cta { max-width: 360px; }
   .peki-forecast-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -319,7 +319,7 @@ export function PekiPage({ scope, activities }: Props) {
     {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
     {notice && <div className="peki-ok" role="status">{tSafe(notice)}</div>}
     <div id="peki-view-panel" role="tabpanel" aria-labelledby={`peki-view-tab-${view}`}>
-    <div hidden={view !== "overview"} data-testid="peki-overview" className="cp-area">
+    <div hidden={view !== "overview"} data-testid="peki-overview" className={"cp-area" + (saved ? " is-dashboard" : "")}>
     {!saved && builderBlock}
     {saved && <>
       <CpCard className="cp-race-card" aria-label={t("Race goal")} data-testid="cp-race-card">
