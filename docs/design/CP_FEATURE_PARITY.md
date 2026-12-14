@@ -1,4 +1,4 @@
-# CP – Coach Peki: Funktionsparität (Phase 8.2, ergänzt in Phase 8.4a und 8.4b)
+# CP – Coach Peki: Funktionsparität (Phase 8.2, ergänzt in Phase 8.4a, 8.4b und 8.4c)
 
 Stand: Phase 8.2, erstes vollständiges Redesign. Basis `main` @ `ce10721`. Diese Matrix belegt, dass jede vor
 Phase 8.2 vorhandene Funktion nach dem Redesign erreichbar bleibt. Die produktive Fachlogik (EXP, OCR, Kamera,
@@ -6,6 +6,8 @@ Garmin, PEKI, Saisons, Session-Sicherheit) wurde nicht verändert; geändert wur
 Seitenaufteilung. Phase 8.4a (Charakterintegration, Home & Aktivitäten) ergänzt die Matrix; Änderungen sind
 mit **8.4a** markiert und in Abschnitt 14 zusammengefasst. Phase 8.4b (CP-Trainingscoach: Übersicht und vier
 Bereiche) ersetzt die Zugriffswege der Abschnitte 8 und 9; die vollständige Zuordnung steht in Abschnitt 15.
+Phase 8.4c (Navigation, Kamera, Nose Counter, Screenshot-Import) ersetzt die Darstellung der Abschnitte 1, 5 und 6;
+Zuordnung in Abschnitt 16.
 
 **Legende Status:** ✅ umgesetzt im CP-Stil · ♻️ unverändert übernommen, nur durch CP-Tokens umgefärbt ·
 🧩 neue Teilansicht (fehlte in Stitch) · 💡 Konzept, sichtbar als „Konzept / noch nicht verfügbar“ markiert.
@@ -15,6 +17,8 @@ Bereiche) ersetzt die Zugriffswege der Abschnitte 8 und 9; die vollständige Zuo
 `cp-redesign` steht für `tests/e2e/cp-redesign.e2e.mjs` (neu in Phase 8.2).
 
 ## 1. Navigation, Rahmen, Routen
+
+> **8.4c:** Menü als Hamburger in der Kopfzeile, unten fünf Einträge, siehe Abschnitt 16.
 
 | Bisher (Seite/Komponente) | Funktion | Stitch-Entsprechung | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
@@ -70,6 +74,8 @@ Bereiche) ersetzt die Zugriffswege der Abschnitte 8 und 9; die vollständige Zuo
 
 ## 5. Screenshot-Import / OCR (`/import`)
 
+> **8.4c:** neue Darstellung (Schritte, Vorschau, Korrektur, Ergebnis), siehe Abschnitt 16.
+
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
 | ImportPage | Upload, Vorschau, Formate/Limits | – (fehlt in Stitch) | Aktivität → „Screenshot-Import“, Menü → Import, `/import` | 🧩 ♻️ | E2E:activity-exp |
@@ -81,6 +87,8 @@ Bereiche) ersetzt die Zugriffswege der Abschnitte 8 und 9; die vollständige Zuo
 Parser und OCR-Logik: unverändert.
 
 ## 6. Kamera (Dialog)
+
+> **8.4c:** bildschirmfüllende Kameraansicht, Hilfe-Sheet und neue Ergebnisansicht, siehe Abschnitt 16.
 
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
@@ -254,3 +262,73 @@ aktive Navigation: Balken oben und fetter Text (mobil), fetter Text und Seitenba
 aktiv farbig.
 
 **Offen:** Charakter-Engine, Animationen und Outfits (Backlog); Kamera/OCR-Redesign (8.4c); Wissensbibliothek (8.5).
+
+## 16. Phase 8.4c – Navigation, Kamera-Training, Nose Counter und Screenshot-Import
+
+Basis: PR-Head `d8f63f3` (Phase 8.4b). Inventar aus `AppShell`, `navigation.ts`, `MenuPage`, `ExerciseCamera`,
+`NoseCounter`, `ActivityModal`, `ImportPage` und `GarminSettingsCard`, abgeglichen mit den Abschnitten 1, 4, 5, 6
+und 11. **Keine Funktion entfällt.** Unverändert: Pose-Erkennung, Kameramodell, Wiederholungs- und
+Plank-Algorithmen, Schwellenwerte, 10-%-Validierung, EXP-Regeln, OCR-Parser, Tesseract, Importalgorithmus,
+Duplikatprüfung, Garmin, Datenbank, Edge Functions und beide PEKI-Automatik-Schalter. Kein Live-Wiederholungszähler.
+Neue Stile liegen in `src/features/camera/camera.css` und `src/features/import/import.css` und werden nur mit den
+lazy geladenen Kamera- bzw. Import-Chunks geladen.
+
+### Navigation (verbindlicher Designentscheid 8.4c)
+
+| Bisher (8.2–8.4b) | Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|---|
+| Bottom-Nav 6 Punkte inkl. „Menü“ | Hauptnavigation mobil | 5 gleich breite Punkte: Start · Aktivität · **CP** (exakt Mitte) · Feed · Ranking; Safe Areas links/rechts/unten | ✅ | Unit:navigation, E2E:auth-navigation, cp-redesign |
+| Bottom-Nav „Menü“ | Menü, Einstellungen, FAQ, Avatar, Fortschritt | Hamburger-Knopf oben rechts direkt neben der Glocke (`cp-menu-button`, `aria-label` „Menü“, `aria-current` und Akzentfarbe auf allen Menüseiten) | ✅ | E2E:auth-navigation, cp-redesign |
+| aktiver Zustand | genau ein aktiver Eintrag | genau ein aktiver Eintrag über Bottom-Nav **und** Hamburger; `/import` bleibt bei „Aktivität“ | ✅ | Unit:navigation, cp-redesign |
+| Desktop-Seitenleiste | Hauptpunkte + Unterseiten | 5 Hauptpunkte wie mobil, darunter „Mehr“: Menü, Avatar, Fortschritt, Import, FAQ, Einstellungen; Hamburger auch in der Desktop-Kopfzeile | ✅ | cp-redesign |
+| MenuPage | alle Menüfunktionen | unverändert, erreichbar über Hamburger, Seitenleiste und `/menu` | ♻️ | cp-redesign |
+
+### Kamera-Training (`ExerciseCamera`)
+
+| Bisher | Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|---|
+| Dialog mit Fliesstext | Rahmen | bildschirmfüllend auf dem Handy (Safe Areas), zentriertes Panel auf dem Desktop; Kopf: Schliessen · Titel + Übung · Hilfe | ✅ | E2E:capture-import |
+| Textknöpfe | Übungswahl (4) | 4 Kacheln mit Icons, `aria-pressed`; Vorauswahl aus der Erfassen-Kachel | ✅ | E2E:capture-import, activity-exp |
+| Vorschau 4:3 | Kameravorschau, Führungsrahmen | Vorschau füllt den freien Platz; Status-Chips (Aufnahme mit Zeit, Countdown, erkannte Perspektive) und kompakte Körper-Statuszeile über dem Bild | ✅ | E2E:capture-import, Manuell |
+| Hinweisblöcke | Aufstellung, Abstand, Licht, Datenschutz, Grenzen, Pose-Engine | Hilfe-Symbol öffnet „Aufnahmehinweise“ (Bottom-Sheet) mit allen bisherigen Texten | ✅ | E2E:activity-exp, capture-import |
+| Kontrollkästchen | Diagnose- & Replay-Modus | im Hilfe-Sheet; aktiver Modus als Badge „Diagnose · keine EXP“ im Kopf | ✅ | E2E:activity-exp |
+| Knöpfe | Kamera wählen, aktivieren, neu laden, Start mit Countdown, Countdown abbrechen | Kamerawahl kompakt, grosser Startknopf, grosse Countdown-Zahl | ✅ | E2E:activity-exp |
+| Knöpfe | Satz beenden, Sitzung abbrechen | runder Stopp-Knopf in der Mitte, Abbrechen links | ✅ | E2E:activity-exp |
+| Live-Hinweis | Bewegungsstatus, Plank-Status, „Gerät zu langsam“ | kompakte Statuskarte während der Aufnahme; **keine Zahl** (geprüft) | ✅ | E2E:activity-exp |
+| Fehlermeldungen | Berechtigung, Kamera belegt, Hintergrund, Engine-Fehler | weiterhin sofort sichtbar (`role="alert"`), Wiederholen-Knopf | ✅ | E2E:capture-import |
+| Selbsteingabe | Schätzung vor dem Ergebnis, Grenzen 1–500 bzw. 0,1–90 s | „Satz beendet“ mit grossem Zahlenfeld; erkannter Wert bleibt bis zum Vergleich verborgen | ✅ | E2E:activity-exp |
+| Ergebnis | erkannt vs. Angabe, 10-%-Prüfung, Warnungen, EXP-Vorschau, Bestätigen, Wiederholen | Status-Kopf (bestätigt/nicht bestätigt), zwei Zahlenkarten, EXP-Banner, Bestätigen; Konfidenz, Tracking-Qualität und Plank-Hinweise unter „Erkennungsdetails“ | ✅ | E2E:activity-exp |
+| Diagnose | Ergebnis ohne EXP, Perspektive, 3D-Anteil, Export mit Zustimmung, Replay | unverändert vorhanden, CP-Karten | ♻️ | E2E:activity-exp, Manuell |
+
+### Nose Counter
+
+| Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|
+| Start, Nasentipp mit Sperrzeit, Rückgängig, Zurücksetzen, Beenden, Prüfen, Weiterzählen, Speichern, EXP-Regeln | CP-Karten, Icon-Kopf, Zeit unter der Zahl, bildschirmfüllend auf dem Handy | ✅ | E2E:capture-import, activity-exp |
+
+### Screenshot-Import / OCR
+
+| Bisher | Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|---|
+| – | Ablauf | Schrittanzeige Screenshot · Erkennen · Prüfen & bestätigen (`aria-current="step"`) | 🧩 | E2E:capture-import |
+| Upload-Feld | Auswahl, Ziehen, Formate, 15 MB | grösseres Upload-Feld; nach dem Speichern sofort wieder verfügbar | ✅ | E2E:capture-import, Unit:importReviewUi |
+| Dateikarte | Vorschau, Name, Grösse, Entfernen | unverändert, CP-Karte | ♻️ | Unit:importReviewUi |
+| Analyseknopf + Balken | Fortschritt, Abbrechen | Fortschrittsbalken mit Phase und Prozent, Abbrechen | ✅ | E2E:capture-import |
+| Formular | erkannte Werte | neue Vorschau „Erkannte Werte“: Typ, Datum, Quelle, OCR-Konfidenz, Distanz, Dauer, Pace, Puls als Zahlen; unsichere Werte markiert | 🧩 | E2E:capture-import |
+| Formular | Korrektur aller Felder, Schrittquelle | unverändert; unsichere Felder gelb hervorgehoben | ✅ | E2E:capture-import, Unit:importReviewUi |
+| Bestätigung | Prüfbestätigung, Duplikatsperre, Zukunftsdatum, Pflichtfelder | unverändert | ♻️ | Unit:importReviewUi, screenshotDuplicateGuard, E2E:activity-exp |
+| – | Import abbrechen | Knopf „Import abbrechen“ neben „Aktivität bestätigen“ | 🧩 | E2E:capture-import |
+| Statuszeile | Ergebnis | Ergebniskarte „Aktivität importiert“ + Link zu den Aktivitäten; EXP wie bisher als Server-Toast | ✅ | E2E:capture-import |
+| Fehlerbox | OCR-Fehler, erneut versuchen, manuelle Eingabe | Fehlerkarte mit Icon; „OCR erneut versuchen“; „Angaben manuell eingeben“ | ✅ | E2E:capture-import, Unit:importReviewUi |
+| Diagnose | OCR-Diagnose + Kopieren | unverändert (aufklappbar) | ♻️ | Unit:ocr* |
+| Seitenleiste „Verbundene Apps“ | Garmin Connect als „Health API · geplant / BALD“ (**irreführend**) | Garmin Connect „Verfügbar“ als persönliche Verbindung, Link `/settings#garmin`; Apple Health und Strava weiter „geplant“ | ✅ | E2E:capture-import |
+
+**Entfernte Texte (geprüft, ohne Funktion):** Import-Eyebrows und Slogans („BRING IT ALL TOGETHER“, „Your effort,
+imported.“, „From screenshot to XP.“, „Your fitness toolkit“), der Satz „Direct connections are on the roadmap“
+(falsch für Garmin) und der Kamera-Eyebrow „ON-DEVICE EXERCISE RECOGNITION“.
+
+**Offen:** In der Einrichtungsphase der Kamera wird die Pose noch nicht ausgewertet (die Analyse-Schleife startet
+erst mit der Aufnahme, Code seit Phase 6.1). Die Statuszeile zeigt vor dem Start deshalb nur den Ausgangstext,
+und die Perspektiven-Anzeige erscheint nicht. Behebung betrifft die Kameraschleife und wurde gemäss Auftrag nicht
+vorgenommen. OCR-Phasennamen im Diagnosebereich bleiben englisch (Parser-Ausgabe). Kamera-Abnahme 6.23 bleibt
+**WAITING**.
