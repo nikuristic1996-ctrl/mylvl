@@ -81,7 +81,7 @@ test("language catalogs are loaded only through loadCatalog(); the test helper n
   assert.match(i18n, /import type \{ TranslationKey \} from "\.\/catalog\.de-CH\.ts"/, "only the type comes from the German catalog");
   assert.match(source("src/i18n/catalog.en.ts"), /^import type \{/m, "the English catalog has no runtime import");
   const pekiCopyUsers = walk(join(root, "src")).filter((file) => /i18n\/pekiCopy/.test(readFileSync(file, "utf8"))).map(rel).sort();
-  assert.deepEqual(pekiCopyUsers, ["src/features/peki/PekiAdaptivePreview.tsx", "src/features/peki/PekiPage.tsx"]);
+  assert.deepEqual(pekiCopyUsers, ["src/features/peki/PekiAdaptivePreview.tsx", "src/features/peki/PekiPage.tsx", "src/features/peki/homePlanSummary.ts"]);
 });
 
 test("the saved language is loaded before the first render and preloaded by index.html", () => {

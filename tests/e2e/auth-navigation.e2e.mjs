@@ -62,8 +62,11 @@ test("an existing session restores the profile without a new sign-in", { skip: s
   }
 });
 
-const NAV = [["/", "Home"], ["/avatar", "Avatar"], ["/activities", "Activity"], ["/peki", "PEKI"], ["/import", "Import"], ["/settings", "Profile"]];
-const NAV_DE = { "/": "Start", "/avatar": "Avatar", "/activities": "Aktivität", "/peki": "PEKI", "/import": "Import", "/settings": "Profil" };
+// Phase 8.2 (CP – Coach Peki): Home, Aktivität, CP (centre), Feed, Ranking, Menü. The earlier pages stay
+// reachable as deep links (OLD_PATHS) and from Menü/Aktivität (tests/e2e/cp-redesign.e2e.mjs).
+const NAV = [["/", "Home"], ["/activities", "Activity"], ["/peki", "CP"], ["/feed", "Feed"], ["/ranking", "Ranking"], ["/menu", "Menu"]];
+const NAV_DE = { "/": "Start", "/activities": "Aktivität", "/peki": "CP", "/feed": "Feed", "/ranking": "Ranking", "/menu": "Menü" };
+const OLD_PATHS = ["/avatar", "/import", "/settings", "/progress"];
 
 test("mobile navigation reaches every main page without horizontal overflow", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "e2e-mobile@example.test" });
@@ -105,7 +108,7 @@ test("every mobile navigation link has a visible, translated label and accessibl
 test("desktop layout hides the mobile navigation and routes deep links", { skip: skipReason }, async () => {
   const context = await app.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
-  for (const [path] of NAV) {
+  for (const path of [...NAV.map(([item]) => item), ...OLD_PATHS]) {
     const response = await page.goto(path);
     assert.equal(response.status(), 200);
     await page.locator("#root main, #root .topbar").first().waitFor();

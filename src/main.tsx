@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
 import App, { preloadRouteChunk } from "./App";
 import "./style.css";
+import "./styles/cp.css";
 import { loadCatalog, readSavedLocale, setActiveLocale } from "./i18n/i18n";
 import { LanguageProvider } from "./i18n/i18nProvider";
 

@@ -65,13 +65,13 @@ export default defineConfig({
       registerType: "prompt",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
-        name: "mylvl — Real-Life RPG",
-        short_name: "mylvl",
-        description: "Turn your movement into momentum.",
+        name: "CP – Coach Peki",
+        short_name: "CP",
+        description: "CP – Coach Peki: your fitness RPG with a training coach.",
         start_url: "/",
         scope: "/",
-        theme_color: "#0d0f14",
-        background_color: "#0d0f14",
+        theme_color: "#0f1423",
+        background_color: "#0f1423",
         display: "standalone",
         icons: [
           {

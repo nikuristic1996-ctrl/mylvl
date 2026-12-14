@@ -18,6 +18,8 @@ type Props = {
   scope: SessionScope; state?: SavedPekiState | null;
   onPersist?: (next: SavedPekiState) => Promise<void>;
   onStateUpdated?: (next: SavedPekiState) => void;
+  /** Phase 8.2: the CP page renders the adaptive coach in its main view; the analysis then omits it. */
+  includeAdaptive?: boolean;
 };
 export const exclusionLabels: Record<PekiRunExclusion, string> = {
   rejected_or_demo: "Rejected or demo entry",
@@ -38,7 +40,7 @@ function trendWord(direction: TrendDirection, pace: boolean) {
   return pace ? t(direction === "up" ? "slower" : "faster") : t(direction === "up" ? "higher" : "lower");
 }
 
-export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observed, today, scope, state, onPersist, onStateUpdated }: Props) {
+export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observed, today, scope, state, onPersist, onStateUpdated, includeAdaptive = true }: Props) {
   const maxKm = Math.max(1, analysis.currentWeek.distanceKm ?? 0, ...analysis.weeks.map((week) => week.distanceKm ?? 0));
   const usedCount = analysis.runLog.filter((entry) => entry.used).length;
   const excludedCount = analysis.runLog.length - usedCount;
@@ -52,7 +54,7 @@ export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observ
     <PekiRaceForecastPanel profile={plan?.profile ?? null} analysis={analysis} scope={scope}>
       {state && onPersist ? <PekiBenchmarkForm state={state} onPersist={onPersist} today={today} /> : null}
     </PekiRaceForecastPanel>
-    <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} scope={scope} state={state} onPersist={onPersist} onStateUpdated={onStateUpdated} />
+    {includeAdaptive ? <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} scope={scope} state={state} onPersist={onPersist} onStateUpdated={onStateUpdated} /> : null}
     <div className="peki-analysis-compact">
       <h3>{t("Recorded running · last 8 weeks")}</h3>
       <div className="peki-kpis" aria-label={t("Data quality summary")} data-testid="peki-history-kpis">

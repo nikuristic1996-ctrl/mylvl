@@ -398,7 +398,7 @@ test("9 · late errors and finished requests of A leave B's Garmin card and PEKI
   const card = await garminCardOf(page, a);
   await card.getByRole("button", { name: "Preview eligible activities" }).click();
   await card.getByRole("button", { name: "Preparing preview…" }).first().waitFor();
-  await page.locator(".sidebar").getByRole("link", { name: "PEKI" }).click();
+  await page.locator(".sidebar").getByRole("link", { name: "CP – Coach Peki", exact: true }).click();
   await page.getByRole("heading", { name: "E2E Alpha Plan" }).waitFor();
   const simulation = page.getByTestId("peki-server-simulation");
   await simulation.locator("summary").click();

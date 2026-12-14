@@ -2,7 +2,7 @@ import { Check, Copy, ImagePlus, Shield, Sparkles, Upload, X } from "lucide-reac
 import { type FormEvent, useEffect, useReducer, useRef, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { estimateRunningSteps } from "../../shared/domain/activity/stepEstimation.ts";
-import { PageHeading } from "../components/PageHeading";
+import { CpSubHeader } from "../components/cp/ui";
 import { activityTypes } from "../features/activities/activityXp";
 import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, type ReviewedValues, reviewFieldsNeedingConfirmation } from "../features/import/importReview";
 import { monotonicPercent, ocrProgressDisplay } from "../features/import/ocrProgress";
@@ -276,11 +276,7 @@ export function ImportPage({
   };
   return (
     <>
-      <PageHeading
-        eyebrow={t("BRING IT ALL TOGETHER")}
-        title={t("Your effort, imported.")}
-        detail={t("Connect a fitness app or bring in a screenshot.")}
-      />
+      <CpSubHeader title={t("Screenshot import")} eyebrow={t("Connect a fitness app or bring in a screenshot.")} back="/activities" backLabel={t("Back to activities")} />
       <div className="import-layout">
         <div className="import-main">
           <section className="panel import-panel">

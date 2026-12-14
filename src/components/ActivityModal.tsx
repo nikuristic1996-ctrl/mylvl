@@ -1,10 +1,11 @@
-import { Camera, Check, X, Zap } from "lucide-react";
+import { Bike, Check, Dumbbell, Footprints, Hand, Leaf, MoreHorizontal, PersonStanding, Timer, TrendingUp, Video, Waves, X, Zap } from "lucide-react";
 import { type FormEvent, type ReactNode, Suspense, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { activityTypes, activityXpPreview } from "../features/activities/activityXp";
+import type { ExerciseKind } from "../features/camera/poseRecognition";
 import { importChunk } from "../app/importChunk";
 import { lazyRoute } from "../app/lazyRoute";
-import { t, type TranslationKey } from "../i18n/i18n";
+import { t, tFormat, type TranslationKey } from "../i18n/i18n";
 import { PageErrorBoundary } from "./PageErrorBoundary";
 import { PageLoading } from "./PageLoading";
 
@@ -28,6 +29,22 @@ function CounterFrame({ onClose, children }: { onClose: () => void; children: Re
   );
 }
 
+const cameraExercises: Array<{ kind: ExerciseKind; label: TranslationKey; icon: ReactNode }> = [
+  { kind: "pushups", label: "Push-ups", icon: <Dumbbell size={20} /> },
+  { kind: "squats", label: "Squats", icon: <PersonStanding size={20} /> },
+  { kind: "situps", label: "Sit-ups", icon: <Zap size={20} /> },
+  { kind: "plank", label: "Plank", icon: <Timer size={20} /> },
+];
+const typeIcons: Partial<Record<ActivityType, ReactNode>> = {
+  Running: <TrendingUp size={18} />, Walking: <Footprints size={18} />, Cycling: <Bike size={18} />, Swimming: <Waves size={18} />,
+  Strength: <Dumbbell size={18} />, Bodyweight: <PersonStanding size={18} />, Yoga: <Leaf size={18} />, Pilates: <Leaf size={18} />, Other: <MoreHorizontal size={18} />,
+};
+
+/**
+ * "Aktivität erfassen" (Phase 8.2, Stitch "Aktivität erfassen"): camera tracking for the four supported
+ * exercises, the camera-free nose counter and manual entry for the manual activity types. The form, the EXP
+ * preview and the save path are unchanged; manual logs stay without EXP.
+ */
 export function ActivityModal({
   onClose,
   onSave,
@@ -37,7 +54,7 @@ export function ActivityModal({
   onSave: (activity: Activity) => Promise<boolean> | boolean;
   cameraAvailable: boolean;
 }) {
-  const [cameraMode, setCameraMode] = useState(false);
+  const [cameraExercise, setCameraExercise] = useState<ExerciseKind | null>(null);
   const [noseCounterMode, setNoseCounterMode] = useState(false);
   const [type, setType] = useState<ActivityType>("Running");
   const [duration, setDuration] = useState("30");
@@ -45,12 +62,12 @@ export function ActivityModal({
   const [distance, setDistance] = useState("");
   const [calories, setCalories] = useState("");
   const [notes, setNotes] = useState("");
-  if (cameraMode || noseCounterMode) {
-    const closeCounter = () => { setCameraMode(false); setNoseCounterMode(false); };
+  if (cameraExercise || noseCounterMode) {
+    const closeCounter = () => { setCameraExercise(null); setNoseCounterMode(false); };
     return (
-      <PageErrorBoundary resetKey={cameraMode ? "camera" : "nose-counter"} wrap={(notice) => <CounterFrame onClose={closeCounter}>{notice}</CounterFrame>}>
+      <PageErrorBoundary resetKey={cameraExercise ? "camera" : "nose-counter"} wrap={(notice) => <CounterFrame onClose={closeCounter}>{notice}</CounterFrame>}>
         <Suspense fallback={<CounterFrame onClose={closeCounter}><PageLoading /></CounterFrame>}>
-          {cameraMode ? <ExerciseCamera onClose={closeCounter} onSave={onSave} /> : <NoseCounter onClose={closeCounter} onSave={onSave} />}
+          {cameraExercise ? <ExerciseCamera onClose={closeCounter} onSave={onSave} initialExercise={cameraExercise} /> : <NoseCounter onClose={closeCounter} onSave={onSave} />}
         </Suspense>
       </PageErrorBoundary>
     );
@@ -82,11 +99,10 @@ export function ActivityModal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <form className="activity-modal" onSubmit={save}>
+      <form className="activity-modal cp-capture" onSubmit={save} aria-labelledby="capture-title">
         <div className="modal-head">
           <div>
-            <div className="eyebrow">{t("A WIN WORTH LOGGING")}</div>
-            <h2>{t("Log an activity")}</h2>
+            <h2 id="capture-title">{t("Log an activity")}</h2>
           </div>
           <button
             type="button"
@@ -97,11 +113,44 @@ export function ActivityModal({
             <X size={18} />
           </button>
         </div>
-        <p>{t("Capture the effort. We’ll take care of the XP.")}</p>
-        <div className="exercise-entry-options">
-          {cameraAvailable && <button type="button" className="secondary-button camera-entry-button" onPointerEnter={() => void ExerciseCamera.preload()} onFocus={() => void ExerciseCamera.preload()} onClick={() => setCameraMode(true)}><Camera size={16}/> {t("Record push-ups, squats, sit-ups or plank with camera")}</button>}
-          <button type="button" className="secondary-button camera-entry-button nose-counter-entry-button" onPointerEnter={() => void NoseCounter.preload()} onFocus={() => void NoseCounter.preload()} onClick={() => setNoseCounterMode(true)}>{t("Push-ups · Nose counter (no camera)")}</button>
-        </div>
+        <section className="cp-capture-group" aria-labelledby="capture-camera-title">
+          <h3 id="capture-camera-title"><Video size={18} color="var(--cp-secondary)" /> {t("Camera tracking")}</h3>
+          {cameraAvailable ? (
+            <div className="cp-capture-grid">
+              {cameraExercises.map((item) => (
+                <button
+                  type="button"
+                  key={item.kind}
+                  className="cp-capture-tile is-camera camera-entry-button"
+                  aria-label={tFormat("{exercise} with camera", { exercise: t(item.label) })}
+                  onPointerEnter={() => void ExerciseCamera.preload()}
+                  onFocus={() => void ExerciseCamera.preload()}
+                  onClick={() => setCameraExercise(item.kind)}
+                >
+                  <span className="cp-icon-tile">{item.icon}</span>
+                  {t(item.label)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="cp-muted" style={{ fontSize: 13 }}>{t("Sign in to record exercises with the camera.")}</p>
+          )}
+          <button type="button" className="cp-capture-tile nose-counter-entry-button" style={{ width: "100%", marginTop: 8, minHeight: 64, gridAutoFlow: "column", justifyContent: "start" }} onPointerEnter={() => void NoseCounter.preload()} onFocus={() => void NoseCounter.preload()} onClick={() => setNoseCounterMode(true)}>
+            <span className="cp-icon-tile is-coral"><Hand size={18} /></span>
+            {t("Push-ups · Nose counter (no camera)")}
+          </button>
+        </section>
+        <section className="cp-capture-group" aria-labelledby="capture-manual-title">
+          <h3 id="capture-manual-title">{t("Endurance & strength")}</h3>
+          <div className="cp-capture-grid is-small" role="group" aria-labelledby="capture-manual-title">
+            {activityTypes.map((item) => (
+              <button type="button" key={item} className="cp-capture-tile" aria-pressed={type === item} onClick={() => setType(item)}>
+                <span className="cp-icon-tile">{typeIcons[item]}</span>
+                {t(item as TranslationKey)}
+              </button>
+            ))}
+          </div>
+        </section>
         <label className="field-label">
           {t("Activity type")}
           <select

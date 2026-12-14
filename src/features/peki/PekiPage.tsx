@@ -1,4 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
+import { CoachPeki } from "../../components/cp/CoachPeki";
+import { CpCard, CpProgress, CpStat, CpTabs, CpWeekDots, type WeekDot } from "../../components/cp/ui";
+import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
@@ -78,6 +82,11 @@ export function PekiPage({ scope, activities }: Props) {
   const [recovery, setRecovery] = useState<RecoveryStatus | null>(null);
   const [pain, setPain] = useState<PainStatus | null>(null);
   const [showMethodology, setShowMethodology] = useState(false);
+  // Phase 8.2: CP main view ("coach") and the analysis & forecast sub view (?view=analysis). Both panels stay
+  // mounted, so loading, the automatic review triggers and forecast snapshots behave exactly as before.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view: "coach" | "analysis" = searchParams.get("view") === "analysis" ? "analysis" : "coach";
+  const setView = (next: "coach" | "analysis") => setSearchParams(next === "analysis" ? { view: "analysis" } : {}, { replace: true });
   const { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout } = usePekiCoachState({
     scope,
     loginMessage: c.login,
@@ -170,7 +179,7 @@ export function PekiPage({ scope, activities }: Props) {
     try { await persist(undoWorkoutMissed(saved, workout.id, new Date().toISOString(), crypto.randomUUID())); setNotice(t("The workout is planned again.")); }
     catch (actionError) { if (actionError instanceof PekiPlanActionError) setError(tSafe(planActionMessages[actionError.code])); }
   }
-  if (!scope.userId) return <section className="panel peki-box"><h1>{t("PEKI")}</h1><p>{c.login}</p></section>;
+  if (!scope.userId) return <section className="panel peki-box"><h1>{t("CP – Coach Peki")}</h1><p>{c.login}</p></section>;
   if (loading || loadedFor !== uid) return <section className="panel peki-box" role="status">{c.loading}</section>;
   const readiness = saved ? raceReadiness(saved.plan, runs.map((activity) => ({ id: activity.id, date: activity.date, distanceKm: activity.distance, durationMinutes: activity.duration, type: activity.type }))) : null;
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
@@ -186,15 +195,67 @@ export function PekiPage({ scope, activities }: Props) {
       {source ? <small className="peki-workout-pace-source">{tSafe(source)}</small> : null}
     </>;
   };
-  const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} observed={observed} today={today} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
+  const trainingAnalysis = <PekiTrainingAnalysis activities={activities} plan={saved?.plan} analysis={analysis} paces={paces} observed={observed} today={today} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} includeAdaptive={false} />;
+  const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
+  const currentSummary = current ? weeklySummary(current) : null;
+  const daysToRace = saved ? Math.round((Date.parse(saved.plan.profile.eventDate + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86_400_000) : null;
+  const latestAdjustment = saved ? [...saved.plan.adjustments].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] : undefined;
+  const weekDots: WeekDot[] = current ? weekCalendar(current).map((day) => {
+    const done = day.workouts.some((workout) => workout.status === "completed");
+    const missed = day.workouts.some((workout) => workout.status === "missed");
+    const state: WeekDot["state"] = done ? "done" : day.date === today ? "today" : missed ? "missed" : day.workouts.length ? "planned" : "empty";
+    return { key: day.date, label: dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale), state, title: `${dateText(day.date, locale)}: ${day.workouts.map((workout) => localizeWorkoutText(workout.title, locale)).join(", ") || c.rests}` };
+  }) : [];
+  const showWeek = (workout: PlannedWorkout) => {
+    const target = selectCalendarWeek(weeks, workout.date);
+    if (target) setSelectedWeekNumber(target.number);
+    requestAnimationFrame(() => document.getElementById("peki-week-view")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
   return <div className="peki-page">
-    <header className="peki-header">
-      <div><div className="eyebrow">{c.eyebrow}</div><h1>{c.title}</h1><p>{c.intro}</p></div>
-      {saved && !editing && <div className="peki-header-meta"><span>{km(saved.plan.profile.distanceKm)}</span><strong>{dateText(saved.plan.profile.eventDate, locale)}</strong></div>}
+    <header className="cp-coach-summary cp-coach-head">
+      {saved && !editing ? <div>
+        <small>{current ? tFormat("Week {week} of {weeks}", { week: current.number, weeks: weeks.length }) + " · " : ""}{tSafe(saved.plan.profile.eventName)} · {km(saved.plan.profile.distanceKm)} · {dateText(saved.plan.profile.eventDate, locale)}</small>
+        <h1>{current ? phaseName(current.phase, locale) : tSafe(saved.plan.profile.eventName)}</h1>
+      </div> : <div><small>{c.eyebrow}</small><h1>{t("CP – Coach Peki")}</h1><p className="cp-muted" style={{ margin: "4px 0 0" }}>{c.intro}</p></div>}
+      {saved && !editing && daysToRace !== null && daysToRace >= 0 ? <span className="cp-pill">{tFormat("{days} days", { days: daysToRace })}</span> : null}
     </header>
+    <div style={{ margin: "12px 0" }}>
+      <CpTabs idPrefix="peki-view" label={t("CP views")} value={view} onChange={setView} options={[{ value: "coach", label: t("Coach") }, { value: "analysis", label: t("Analysis & forecast") }]} />
+    </div>
     {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
     {notice && <div className="peki-ok" role="status">{tSafe(notice)}</div>}
+    <div id="peki-view-panel" role="tabpanel" aria-labelledby={`peki-view-tab-${view}`}>
+    <div hidden={view !== "coach"} data-testid="peki-coach-view">
+    {saved && !editing && current && currentSummary && <>
+      <div className="cp-stats" aria-label={t("This week")}>
+        <CpStat label={t("Week")} value={currentSummary.plannedKm > 0 ? km(shownWeekKm(current.workouts, current, true)) : `${currentSummary.completedMinutes} ${t("min")}`} tone="mint" detail={currentSummary.plannedKm > 0 ? `/ ${km(shownWeekKm(current.workouts, current))}` : `/ ${currentSummary.plannedMinutes} ${t("min")}`} />
+        <CpStat label={t("Sessions")} value={`${currentSummary.completedSessions}/${currentSummary.plannedSessions}`} />
+        <CpStat label={t("Race")} value={daysToRace !== null && daysToRace >= 0 ? tFormat("{days} days", { days: daysToRace }) : "—"} tone="coral" />
+      </div>
+      <CpCard aria-label={t("Week progress")}>
+        <CpWeekDots days={weekDots} label={t("Training days this week")} />
+        <div className="cp-progress-row"><span>{t("Weekly goal")}</span><b>{currentSummary.completedSessions}/{currentSummary.plannedSessions} {c.complete}</b></div>
+        <CpProgress value={currentSummary.completedSessions} max={Math.max(1, currentSummary.plannedSessions)} label={t("Weekly goal")} />
+      </CpCard>
+      <CpCard className={"cp-coach-message" + (latestAdjustment ? " is-adjusted" : "")} aria-label={t("Coach Peki")} data-testid="cp-coach-message">
+        <CoachPeki size={56} />
+        <div>
+          <b>{latestAdjustment ? t("Coach Peki · plan adjusted") : t("Coach Peki")}</b>
+          <p>{latestAdjustment ? localizeEngine(latestAdjustment.change, locale) : localizeEngine(readiness?.category ?? c.noData, locale)}</p>
+          {latestAdjustment ? <small className="cp-muted">{dateText(latestAdjustment.createdAt.slice(0, 10), locale)}</small> : readiness?.detail ? <small className="cp-muted">{localizeEngine(readiness.detail, locale)}</small> : null}
+        </div>
+      </CpCard>
+      <CpCard aria-label={t("Planned sessions")}>
+        <ul className="cp-list">{current.workouts.map((workout) => <li className="cp-list-row" key={workout.id}>
+          <span className={"cp-ring" + (workout.status === "completed" ? " is-done" : next?.id === workout.id ? " is-next" : "")} aria-hidden="true" />
+          <small className="cp-muted" style={{ width: 28 }}>{dayLabel(new Date(workout.date + "T00:00:00Z").getUTCDay(), locale)}</small>
+          <span className="cp-list-main"><b>{localizeWorkoutText(workout.title, locale)}</b><small>{workout.status === "completed" ? t("Completed") : workout.status === "missed" ? t("Marked as missed") : dateText(workout.date, locale)}</small></span>
+          <span className="cp-list-value" style={next?.id === workout.id ? { color: "var(--cp-secondary)" } : undefined}>{workoutLoadText(workout)}</span>
+        </li>)}</ul>
+      </CpCard>
+      {next && <button type="button" className="cp-cta" style={{ marginTop: 12 }} onClick={() => showWeek(next)}>{tFormat("Let's go · {load}", { load: workoutLoadText(next) })}</button>}
+    </>}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
 
     {(!saved || editing) && <section className="panel peki-box peki-builder">
@@ -254,7 +315,7 @@ export function PekiPage({ scope, activities }: Props) {
       <div className="peki-form-actions"><button className="primary-button" disabled={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</button><button className="secondary-button" onClick={() => { setPendingPlan(null); if (saved) setEditing(false); }}>{c.cancel}</button></div>
     </section>}
 
-    {!saved && trainingAnalysis}
+    {!saved && adaptiveCoach}
     {saved && !editing && <>
       <section className="panel peki-hero"><div><div className="eyebrow">{c.yourEvent}</div><h2>{tSafe(saved.plan.profile.eventName)}</h2><p>{km(saved.plan.profile.distanceKm)} · {dateText(saved.plan.profile.eventDate, locale)}</p><div className="peki-hero-stats"><div><span>{c.goalPace}</span><b>{formatPace(saved.plan.racePaceSecondsPerKm) ?? (t("Not set"))}</b></div><div><span>{c.currentWeek}</span><b>{current?.number ?? "—"} / {weeks.length}</b></div><div><span>{t("Peak volume")}</span><b>{saved.plan.loadAssessment?.calculatedPeakKm ? km(saved.plan.loadAssessment.calculatedPeakKm) + " / wk" : c.timeBasedPlan}</b></div></div></div>
         <div className="peki-coach-note"><div className="eyebrow">{c.insight}</div><h3>{localizeEngine(readiness?.category ?? c.noData, locale)}</h3><p>{localizeEngine(readiness?.detail ?? "", locale)}</p></div>
@@ -281,7 +342,7 @@ export function PekiPage({ scope, activities }: Props) {
         </div>)}
         {matches.heldBackDuplicates > 0 ? <small className="peki-muted">{t("{count} run(s) are held back until a possible duplicate is resolved.").replace("{count}", String(matches.heldBackDuplicates))}</small> : null}
       </section>}
-      {selected && selectedSummary && <section className="panel peki-week-view">
+      {selected && selectedSummary && <section className="panel peki-week-view" id="peki-week-view">
         <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {weeklyLoadText(selected)}</p></div>
           <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}>→</button></div>
         </div>
@@ -311,14 +372,19 @@ export function PekiPage({ scope, activities }: Props) {
           <div className="peki-form-actions"><button className="primary-button" disabled={saving || rpe === null || pain === null || recovery === null}>{c.saveFeedback}</button><button type="button" className="secondary-button" onClick={() => setActiveWorkout("")}>{c.close}</button></div>
         </form></div>;
       })()}
-      {trainingAnalysis}
+      {adaptiveCoach}
       <section className="panel peki-race-day"><div className="eyebrow">{c.raceDay}</div><p>{c.raceReminder}</p></section>
       <button className="secondary-button" onClick={() => { setEditing(true); setStep(0); setPendingPlan(null); }}>{c.edit}</button>
       <p className="peki-disclaimer">{saved.history?.length ?? 0} {c.history}</p>
     </>}
+    </div>
+    <div hidden={view !== "analysis"} data-testid="peki-analysis-view">
+    {trainingAnalysis}
     <footer className="peki-footer">
       <button type="button" className="text-link" aria-expanded={showMethodology} aria-controls="peki-methodology" onClick={() => setShowMethodology((value) => !value)}>{t("Scientific foundations & methodology")} {showMethodology ? "↑" : "→"}</button>
     </footer>
     {showMethodology && <PekiMethodology analysis={analysis} paces={paces} />}
+    </div>
+    </div>
   </div>;
 }

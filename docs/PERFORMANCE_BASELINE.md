@@ -235,3 +235,26 @@ Seit 7.2d zählen beide Messwerkzeuge den vorgeladenen Sprachkatalog automatisch
   ≈ 2 s) bleiben erreicht.
 - **Backend-Teil:** Er ist in dieser Frontend-Messung nicht enthalten (abgemeldet). Er steht in der Tabelle
   „Backend-Abfragen“ oben.
+
+## Phase 8.2 – CP – Coach Peki Redesign (Vergleich mit `main` @ `ce10721`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs --runs=5` auf derselben Maschine direkt nacheinander (Median,
+Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`).
+
+| Messgrösse | `main` | Phase 8.2 | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 205.9 KB | 214.2 KB | +8.3 KB (neue Shell, Home, CP-Primitiven, Navigation) |
+| Start-CSS gzip | 17.5 KB | 22.7 KB | +5.2 KB (CP-Tokens und -Stile) |
+| JS gesamt gzip / Chunks | 368.1 KB / 17 | 390.1 KB / 25 | neue Lazy-Seiten Menü, FAQ, Feed/Ranking, Home-Planzusammenfassung |
+| Precache Einträge / gzip | 30 / 420.6 KB | 41 / 544.4 KB | +3 lokale Schriften (Latin-Subset, ≈ 98 KB woff2) und neue Chunks |
+| Kalt `/`, Transfer / Requests | 228.9 KB / 7 | 304.2 KB / 9 | 2 Schriftdateien (`font-display: swap`, blockieren das Rendern nicht) |
+| Kalt `/`, langsam: FCP / LCP / ready | 1’868 / 1’956 / 2’035 ms | 1’968 / 2’060 / 2’176 ms | +5 % (+8 KB JS, +5 KB CSS) |
+| Kalt `/`, schnell: FCP | 124 ms | 116 ms | im Rauschen |
+| Deep Link `/peki`, langsam: ready | 2’632 ms | 2’720 ms | +3 % |
+| Deep Link `/import`, langsam: ready | 2’146 ms | 2’331 ms | +9 % (Schriften) |
+| Navigation mit Service Worker, langsam | 56–119 ms | 59–173 ms | `/activities` +54 ms (Wochenansicht, Detaildialog) |
+| JS-Heap | 3.9 MB | 4.1 MB | +0.2 MB |
+
+- Keine Laufzeit-CDNs: Schriften liegen als lokale Assets im Build (`src/styles/cp-fonts.css`) und im Precache.
+- Das Ziel aus 7.2c (Start-JS ≤ 220 KB gzip) bleibt erreicht; FCP langsam bleibt ≈ 2 s.
+- Möglicher Folgeschritt: Fira Code (nur Ziffern/Code) erst bei Bedarf laden oder auf System-Monospace wechseln.

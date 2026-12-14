@@ -105,7 +105,8 @@ test("a past workout can be marked missed and restored with undo", { skip: skipR
   assert.ok(missedId, "the stored plan marks exactly the chosen workout as missed");
   assert.ok(missedSave.body.p_expected_state, "the save carries the previous version for the conflict check");
   await undo.click();
-  await page.getByText("The workout is planned again.").waitFor();
+  // exact: the CP coach message (Phase 8.2) also quotes the stored adjustment "…; the workout is planned again."
+  await page.getByText("The workout is planned again.", { exact: true }).waitFor();
   const restored = allWorkouts(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state).find((item) => item.id === missedId);
   assert.equal(restored.status, "planned");
 });

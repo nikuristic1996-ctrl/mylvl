@@ -43,10 +43,14 @@ async function holdChunk(context, name) {
   return { release, wasRequested: () => requested };
 }
 const LAZY_PAGES = [
-  ["/activities", "Activities", "ActivitiesPage"], ["/avatar", "Avatar", "AvatarPage"], ["/peki", "PEKI", "PekiPage"],
+  ["/activities", "Activities", "ActivitiesPage"], ["/avatar", "Avatar", "AvatarPage"], ["/peki", "CP – Coach Peki", "PekiPage"],
   ["/import", "Import", "ImportPage"], ["/progress", "Progress", "ProgressPage"], ["/settings", "Settings", "SettingsPage"],
+  // Phase 8.2: the CP menu, FAQ and the Feed/Ranking concepts are lazy pages too (Feed and Ranking share one chunk).
+  ["/menu", "Menu", "MenuPage"], ["/faq", "FAQ & knowledge", "FaqPage"], ["/feed", "Feed", "ConceptPages"], ["/ranking", "Ranking", "ConceptPages"],
 ];
-const PAGE_CHUNKS = LAZY_PAGES.map(([, , chunk]) => chunk);
+const PAGE_CHUNKS = [...new Set(LAZY_PAGES.map(([, , chunk]) => chunk))];
+/** The CP entry of the desktop sidebar (its name contains "Peki", like the brand link, so match it exactly). */
+const CP_LINK = { name: "CP – Coach Peki", exact: true };
 
 test("the overview loads no page, camera or second-language chunk", { skip: skipReason }, async () => {
   const context = await trackedContext({ locale: "en" });
@@ -94,7 +98,7 @@ test("navigating elsewhere while a page chunk is still loading ends on the last 
   await page.goto("/");
   await page.locator(".content-wrap h1").waitFor();
   const side = page.locator("nav.side-nav");
-  await side.getByRole("link", { name: "PEKI" }).click();
+  await side.getByRole("link", CP_LINK).click();
   await waitFor(async () => held.wasRequested(), { message: "PEKI chunk requested" });
   // Navigation is a transition: the overview stays visible (no blank page) while PEKI loads.
   assert.equal(await page.getByTestId("page-loading").count(), 0, "the current page stays visible");
@@ -105,7 +109,7 @@ test("navigating elsewhere while a page chunk is still loading ends on the last 
   await page.waitForTimeout(300);
   assert.equal(new URL(page.url()).pathname, "/activities", "the late PEKI chunk does not take over");
   assert.equal(await page.getByTestId("chunk-load-error").count(), 0);
-  await side.getByRole("link", { name: "PEKI" }).click();
+  await side.getByRole("link", CP_LINK).click();
   await page.waitForURL("**/peki");
   await page.getByText("Sign in to keep your private training plan saved.").waitFor();
 });
@@ -200,7 +204,7 @@ test("a page chunk that fails to load shows a contained notice; retry and other 
   await page.waitForURL("**/activities");
   await page.locator(".content-wrap h1").waitFor();
   // Back on PEKI: still failing, then "Try again" downloads it once the connection is back.
-  await page.locator("nav.side-nav").getByRole("link", { name: "PEKI" }).click();
+  await page.locator("nav.side-nav").getByRole("link", CP_LINK).click();
   await notice.waitFor();
   block = false;
   const retried = page.waitForRequest((request) => /\/assets\/PekiPage-[\w-]{8}\.js\?retry=\d+$/.test(request.url()));
@@ -265,11 +269,13 @@ test("offline after the first visit: lazy pages and the other language come from
   await context.setOffline(true);
   try {
     for (const [path] of LAZY_PAGES) {
-      await page.locator("nav.side-nav").locator(`a[href="${path}"]`).click();
+      await page.locator(".sidebar").locator(`a[href="${path}"]`).first().click();
       await page.waitForURL("**" + path);
       await page.locator(".content-wrap h1").waitFor();
       assert.equal(await page.getByTestId("chunk-load-error").count(), 0, path + " works offline");
     }
+    await page.locator(".sidebar").locator('a[href="/settings"]').first().click();
+    await page.waitForURL("**/settings");
     await page.locator("#mylvl-language").selectOption("de-CH");
     await page.getByRole("heading", { name: "App-Sprache" }).waitFor();
     // A cold start offline (new tab) is served entirely by the worker.
@@ -295,7 +301,7 @@ test("an open tab keeps opening lazy pages of its version while a new version wa
     await page.locator(".pwa-update-banner").waitFor({ timeout: 20_000 });
     // Until the user applies the update, the old worker serves this tab's chunks from its precache.
     for (const path of ["/peki", "/import", "/settings"]) {
-      await page.locator("nav.side-nav").locator(`a[href="${path}"]`).click();
+      await page.locator(".sidebar").locator(`a[href="${path}"]`).first().click();
       await page.waitForURL("**" + path);
       await page.locator(".content-wrap h1").waitFor();
       assert.equal(await page.getByTestId("chunk-load-error").count(), 0, path);

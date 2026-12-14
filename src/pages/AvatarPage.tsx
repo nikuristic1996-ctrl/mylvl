@@ -1,151 +1,136 @@
-import { Check, Sparkles } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
 import { AvatarFace } from "../components/AvatarFace";
-import { PageHeading } from "../components/PageHeading";
-import { formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
+import { CpCard, CpSubHeader, CpTabs } from "../components/cp/ui";
+import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
+import type { CosmeticRewardSnapshot } from "../services/supabaseData";
 import type { Avatar } from "../state/appData.ts";
 
+type Tab = "profile" | "look" | "extras";
+const HAIR = ["#b7f56a", "#a893ff", "#ec8caa", "#f5ba69", "#e8e9eb", "#6cbbed"];
+const SKIN = ["#f0c8a8", "#d89b73", "#a96f51", "#80543f", "#603e37"];
+const OUTFIT = ["#a893ff", "#b7f56a", "#6cbbed", "#ec8caa", "#f5ba69"];
+
+/**
+ * Avatar editor (Phase 8.2, Stitch "Avatar-Editor"): preview card with name and level, tabs for profile
+ * details, appearance and season extras, and one save button. The fields, colour choices, validation limits
+ * and the save/sync path are unchanged. No coins, shop or new unlock rules exist; "Extras" shows only the
+ * cosmetic season rewards the account already has (read-only, same data as the progress page).
+ */
 export function AvatarPage({
   avatar,
   totalXp,
   level,
   update,
+  cosmeticRewards = [],
+  cloudState = "local",
 }: {
   avatar: Avatar;
   totalXp: number;
   level: ReturnType<typeof levelForXp>;
   update: (avatar: Avatar) => void;
+  cosmeticRewards?: CosmeticRewardSnapshot[];
+  cloudState?: "local" | "loading" | "ready" | "error";
 }) {
   const [draft, setDraft] = useState(avatar);
+  const [tab, setTab] = useState<Tab>("profile");
   useEffect(() => setDraft(avatar), [avatar]);
   const save = (event: FormEvent) => {
     event.preventDefault();
     update(draft);
   };
+  const swatches = (label: string, field: "hair" | "skin" | "outfit", colors: string[], aria: (color: string) => string) => (
+    <div className="field-label">
+      {label}
+      <div className="swatch-row cp-swatch-row">
+        {colors.map((color) => (
+          <button
+            type="button"
+            aria-label={aria(color)}
+            aria-pressed={draft[field] === color}
+            className={`swatch${draft[field] === color ? " selected" : ""}`}
+            style={{ backgroundColor: color }}
+            onClick={() => setDraft({ ...draft, [field]: color })}
+            key={color}
+          />
+        ))}
+      </div>
+    </div>
+  );
   return (
     <>
-      <PageHeading
-        eyebrow={t("CHARACTER PROFILE")}
-        title={t("Meet your avatar.")}
-        detail={t("A reflection of the work you put in.")}
-      />
-      <div className="avatar-layout">
-        <section className="panel character-card">
-          <div className="character-glow" />
-          <div className="character-art">
-            <div className="avatar-orbit orbit-one" />
-            <div className="avatar-orbit orbit-two" />
-            <AvatarFace avatar={draft} />
-            <span className="character-spark">✦</span>
+      <CpSubHeader title={t("Avatar editor")} back="/" backLabel={t("Back to home")} />
+      <form onSubmit={save} className="cp-avatar-layout">
+        <CpCard aria-label={t("Avatar preview")}>
+          <div className="cp-hero-top">
+            <div className="cp-hero-name">
+              <h2 style={{ fontSize: 20 }}>{draft.name || t("Your avatar")}</h2>
+            </div>
+            <span className="cp-pill">{tFormat("Level {level}", { level: formatLocaleNumber(level.level) })}</span>
           </div>
-          <span className="class-tag">
-            <Sparkles size={13} /> {t("EVERYDAY HERO")}
-          </span>
-          <h2>{draft.name || t("Your avatar")}</h2>
-          <p>{tFormat("Level {level} · {rank}", { level: formatLocaleNumber(level.level), rank: tSafe("Trailblazer") })}</p>
-          <div className="character-stats">
-            <span>
-              <b>{formatLocaleNumber(totalXp)}</b>
-              <small>{t("TOTAL EXP")}</small>
-            </span>
-            <span>
-              <b>{level.level}</b>
-              <small>{t("LEVEL")}</small>
-            </span>
-            <span>
-              <b>{t("4 days")}</b>
-              <small>{t("STREAK")}</small>
-            </span>
-          </div>
-        </section>
-        <form className="panel customize-card" onSubmit={save}>
-          <div className="eyebrow">{t("MAKE IT YOURS")}</div>
-          <h2>{t("Character details")}</h2>
-          <p>{t("Change a few details to make your adventurer feel like you.")}</p>
-          <label className="field-label">
-            {t("Avatar name")}
-            <input
-              value={draft.name}
-              maxLength={20}
-              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-              placeholder={t("Choose a name")}
-            />
-          </label>
-          <label className="field-label">
-            {t("Height for step estimates (cm, optional)")}
-            <input type="number" min="120" max="220" value={draft.heightCm ?? ""} onChange={(e) => setDraft({ ...draft, heightCm: e.target.value ? Number(e.target.value) : undefined })} />
-          </label>
-          <label className="field-label">
-            {t("Weight (kg, optional)")}
-            <input type="number" min="30" max="300" step="0.1" value={draft.weightKg ?? ""} onChange={(e) => setDraft({ ...draft, weightKg: e.target.value ? Number(e.target.value) : undefined })} />
-          </label>
-          <label className="field-label">
-            {t("Date of birth (optional)")}
-            <input type="date" max={new Date().toISOString().slice(0, 10)} value={draft.birthDate ?? ""} onChange={(e) => setDraft({ ...draft, birthDate: e.target.value || undefined })} />
-          </label>
-          <p className="field-hint">{t("Profile body details are optional context only; they do not predict performance or injury risk.")}</p>
-          <label className="field-label">
-            {t("Hair color")}
-            <div className="swatch-row">
-              {[
-                "#b7f56a",
-                "#a893ff",
-                "#ec8caa",
-                "#f5ba69",
-                "#e8e9eb",
-                "#6cbbed",
-              ].map((color) => (
-                <button
-                  type="button"
-                  aria-label={`Hair color ${color}`}
-                  className={`swatch${draft.hair === color ? " selected" : ""}`}
-                  style={{ backgroundColor: color }}
-                  onClick={() => setDraft({ ...draft, hair: color })}
-                  key={color}
+          <div className="cp-avatar-stage cp-avatar-idle"><AvatarFace avatar={draft} /></div>
+          <p className="cp-muted" style={{ margin: 0, fontSize: 13 }}>{tFormat("{exp} total EXP", { exp: formatLocaleNumber(totalXp) })} · {t("Provisional character art; the final CP characters follow.")}</p>
+        </CpCard>
+        <div style={{ marginTop: 12 }}>
+          <CpTabs idPrefix="avatar" label={t("Avatar editor")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("Profile") }, { value: "look", label: t("Appearance") }, { value: "extras", label: t("Extras") }]} />
+        </div>
+        <CpCard className="cp-avatar-panel" as="div">
+          <div id="avatar-panel" role="tabpanel" aria-labelledby={`avatar-tab-${tab}`}>
+            <div hidden={tab !== "profile"}>
+              <h3 className="cp-section-title">{t("Character details")}</h3>
+              <label className="field-label">
+                {t("Avatar name")}
+                <input
+                  value={draft.name}
+                  maxLength={20}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  placeholder={t("Choose a name")}
                 />
-              ))}
+              </label>
+              <label className="field-label">
+                {t("Height for step estimates (cm, optional)")}
+                <input type="number" min="120" max="220" value={draft.heightCm ?? ""} onChange={(e) => setDraft({ ...draft, heightCm: e.target.value ? Number(e.target.value) : undefined })} />
+              </label>
+              <label className="field-label">
+                {t("Weight (kg, optional)")}
+                <input type="number" min="30" max="300" step="0.1" value={draft.weightKg ?? ""} onChange={(e) => setDraft({ ...draft, weightKg: e.target.value ? Number(e.target.value) : undefined })} />
+              </label>
+              <label className="field-label">
+                {t("Date of birth (optional)")}
+                <input type="date" max={new Date().toISOString().slice(0, 10)} value={draft.birthDate ?? ""} onChange={(e) => setDraft({ ...draft, birthDate: e.target.value || undefined })} />
+              </label>
+              <p className="field-hint">{t("Profile body details are optional context only; they do not predict performance or injury risk.")}</p>
             </div>
-          </label>
-          <label className="field-label">
-            {t("Skin tone")}
-            <div className="swatch-row">
-              {["#f0c8a8", "#d89b73", "#a96f51", "#80543f", "#603e37"].map(
-                (color) => (
-                  <button
-                    type="button"
-                    aria-label={`Skin tone ${color}`}
-                    className={`swatch${draft.skin === color ? " selected" : ""}`}
-                    style={{ backgroundColor: color }}
-                    onClick={() => setDraft({ ...draft, skin: color })}
-                    key={color}
-                  />
-                ),
-              )}
+            <div hidden={tab !== "look"}>
+              {swatches(t("Hair color"), "hair", HAIR, (color) => `Hair color ${color}`)}
+              {swatches(t("Skin tone"), "skin", SKIN, (color) => `Skin tone ${color}`)}
+              {swatches(t("Outfit color"), "outfit", OUTFIT, (color) => `Outfit ${color}`)}
+              <p className="field-hint">{t("New clothing, accessories and animations follow with the final character design.")}</p>
             </div>
-          </label>
-          <label className="field-label">
-            {t("Outfit color")}
-            <div className="swatch-row">
-              {["#a893ff", "#b7f56a", "#6cbbed", "#ec8caa", "#f5ba69"].map(
-                (color) => (
-                  <button
-                    type="button"
-                    aria-label={`Outfit ${color}`}
-                    className={`swatch${draft.outfit === color ? " selected" : ""}`}
-                    style={{ backgroundColor: color }}
-                    onClick={() => setDraft({ ...draft, outfit: color })}
-                    key={color}
-                  />
-                ),
-              )}
+            <div hidden={tab !== "extras"}>
+              <p className="cp-muted" style={{ marginTop: 0, fontSize: 13 }}>{t("Cosmetic season rewards you unlock stay in your account permanently.")}</p>
+              {cloudState === "loading" ? <p role="status">{t("Loading your inventory…")}</p>
+                : cloudState === "error" ? <p role="alert">{t("Your cosmetic inventory could not be loaded.")}</p>
+                : cloudState === "local" ? <p>{t("Sign in to view your permanently owned rewards.")}</p>
+                : cosmeticRewards.length ? (
+                  <div className="cp-reward-grid">
+                    {cosmeticRewards.map((reward) => (
+                      <div className={`cp-reward ${reward.owned ? "is-owned" : "is-locked"}`} key={reward.key}>
+                        {!reward.owned && <Lock size={16} style={{ justifySelf: "center" }} />}
+                        <b>{tSafe(reward.name)}</b>
+                        <small className="cp-muted">{reward.owned ? (reward.unlockedAt ? tFormat("Unlocked {date}", { date: formatLocaleDate(reward.unlockedAt) }) : t("Permanently owned")) : tFormat("Unlock at {xp} seasonal EXP", { xp: formatLocaleNumber(reward.milestoneXp) })}</small>
+                      </div>
+                    ))}
+                  </div>
+                ) : <p>{t("No cosmetic rewards are configured yet.")}</p>}
             </div>
-          </label>
-          <button className="primary-button save-avatar" type="submit">
-            <Check size={16} /> {t("Save changes")}
-          </button>
-        </form>
-      </div>
+          </div>
+        </CpCard>
+        <button className="cp-cta is-mint save-avatar" type="submit" style={{ marginTop: 16 }}>
+          <Check size={18} /> {t("Save changes")}
+        </button>
+      </form>
     </>
   );
 }

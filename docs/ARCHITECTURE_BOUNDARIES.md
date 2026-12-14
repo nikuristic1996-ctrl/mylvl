@@ -19,9 +19,11 @@ src/                         # React-App (Browser)
   App.tsx                    # Kompositionswurzel: Hooks → AppShell → Routen (160 Zeilen, vorher 2’619)
   main.tsx                   # Einstieg: Service Worker, Router, Sprache
   app/                       # AppShell (Rahmen, Sidebar, Topbar, mobile Navigation), navigation.ts (Menü-Konfiguration)
-  pages/                     # Dashboard, AvatarPage, ActivitiesPage, ProgressPage, ImportPage, SettingsPage
-  components/                # wiederverwendbar: AvatarFace, PageHeading, LevelCard, ActivityList, ActivityModal,
-                             # PageErrorBoundary
+  pages/                     # Dashboard (Home), AvatarPage, ActivitiesPage, ProgressPage, ImportPage, SettingsPage,
+                             # MenuPage, FaqPage, ConceptPages (Feed/Ranking als Konzept)
+  components/                # wiederverwendbar: AvatarFace, LevelCard, ActivityList, ActivityModal, PageErrorBoundary;
+                             # cp/ (CP-Designsystem: CpLogo, CoachPeki, ui.tsx-Primitiven)
+  styles/                    # CP-Tokens (cp-tokens.css), lokale Schriften (cp-fonts.css), CP-Stile (cp.css)
   hooks/                     # useAuthSession, useCloudProfile (Cloud-Zustand + Sync), useActivityActions,
                              # usePwa (Installation/Update), useToast
   state/appData.ts           # lokaler Demo-Zustand + localStorage (nur Browser)

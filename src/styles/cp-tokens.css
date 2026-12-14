@@ -1,0 +1,64 @@
+/*
+ * CP – Coach Peki design tokens (Phase 8.2). Source: docs/design/coach-peki-stitch (Stitch export,
+ * cp_coach_peki_design_system.md, dark theme). Components use these custom properties, never raw values.
+ */
+:root {
+  color-scheme: dark;
+  /* Colors */
+  --cp-surface: #0f1423;
+  --cp-surface-dim: #0b0f1b;
+  --cp-surface-bright: #1e2740;
+  --cp-card: #182034;            /* surface-container-lowest */
+  --cp-card-low: #141b2d;        /* surface-container-low */
+  --cp-card-high: #1e2740;       /* surface-container */
+  --cp-card-higher: #25304d;     /* surface-container-high */
+  --cp-card-highest: #2e3b5e;
+  --cp-on-surface: #ffffff;
+  --cp-on-surface-variant: #95a2c0;
+  --cp-outline: #4a5878;
+  --cp-outline-variant: #2a3654;
+  --cp-primary: #4ee5b2;         /* mint emerald: progress, EXP, positive states */
+  --cp-primary-strong: #36c999;
+  --cp-on-primary: #0f1423;
+  --cp-primary-container: #193e3d;
+  --cp-on-primary-container: #8cf2ce;
+  --cp-secondary: #ff6b4a;       /* coral: active elements, selected actions, CTAs */
+  --cp-on-secondary: #0f1423;
+  --cp-secondary-container: #2b2131;
+  --cp-on-secondary-container: #ff927a;
+  --cp-tertiary: #7a9bff;
+  --cp-tertiary-container: #202a4a;
+  --cp-on-tertiary-container: #c7d6ff;
+  --cp-error: #ff6b6b;
+  --cp-error-container: #3b1e28;
+  --cp-on-error-container: #ffb4ab;
+  --cp-xp-gold: #f5b841;
+  /* Typography */
+  --cp-font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cp-font-body: "Rubik Variable", "Rubik", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cp-font-mono: "Fira Code Variable", "Fira Code", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Spacing (4/8 grid) */
+  --cp-space-xs: 4px;
+  --cp-space-sm: 8px;
+  --cp-space-md: 12px;
+  --cp-space-lg: 16px;
+  --cp-space-xl: 24px;
+  --cp-space-section: 28px;
+  --cp-page-margin: 16px;
+  /* Shapes */
+  --cp-radius-sm: 8px;
+  --cp-radius: 12px;
+  --cp-radius-md: 14px;
+  --cp-radius-lg: 16px;
+  --cp-radius-xl: 20px;
+  --cp-radius-2xl: 24px;
+  --cp-radius-full: 9999px;
+  /* Motion */
+  --cp-motion-state: 120ms ease-out;
+  --cp-motion-enter: 240ms cubic-bezier(0.2, 0, 0, 1);
+  --cp-motion-breathe: 3200ms;
+  /* Layout */
+  --cp-header-height: 56px;
+  --cp-bottom-nav-height: 68px;
+  --cp-content-max: 1120px;
+}

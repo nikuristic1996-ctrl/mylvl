@@ -15,6 +15,9 @@
     "test:e2e": "node --experimental-strip-types --no-warnings tests/e2e/run.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fira-code": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource-variable/rubik": "^5.3.1",
     "@supabase/supabase-js": "^2.57.0",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",

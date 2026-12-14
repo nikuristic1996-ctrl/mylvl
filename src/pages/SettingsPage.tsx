@@ -1,8 +1,9 @@
 import type { Session } from "@supabase/supabase-js";
 import { ArrowDownRight, ArrowRight, Check, Download, Shield, X, Zap } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import type { AppInstallPromptEvent } from "../hooks/usePwa";
-import { PageHeading } from "../components/PageHeading";
+import { CpSubHeader } from "../components/cp/ui";
 import { GarminSettingsCard } from "../features/garmin/GarminSettingsCard";
 import { t } from "../i18n/i18n";
 import { useLanguage } from "../i18n/i18nProvider";
@@ -100,14 +101,21 @@ export function SettingsPage({
     onSignOutNotice(error ? error.message : t("You have signed out."));
   };
   const signedIn = Boolean(session);
+  // Menu entries link to a section of this page (/settings#garmin …): scroll it into view once.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hash]);
   return (
     <>
-      <PageHeading
-        eyebrow={t("YOUR SPACE")}
-        title={t("The little details.")}
-        detail={t("A few things that make mylvl yours.")}
+      <CpSubHeader
+        title={t("Settings")}
+        back="/menu"
+        backLabel={t("Back to menu")}
         action={
           <button
+            id="install"
             className="primary-button install-app-button"
             onClick={() => void installApp()}
             disabled={appInstalled}
@@ -117,7 +125,7 @@ export function SettingsPage({
           </button>
         }
       />
-      <section className="panel settings-card language-settings" aria-labelledby="language-setting-title">
+      <section id="language" className="panel settings-card language-settings" aria-labelledby="language-setting-title">
         <h3 id="language-setting-title">{t("App language")}</h3>
         <p>{t("Saved on this device")}</p>
         <label className="field-label" htmlFor="mylvl-language">{t("Language")}
@@ -128,9 +136,10 @@ export function SettingsPage({
         </label>
         {switchFailed && <p className="garmin-error" role="alert">{t("The language could not be loaded. Check your connection and try again.")}</p>}
       </section>
+      <div id="garmin" />
       <GarminSettingsCard scope={scope} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
       <div className="settings-grid">
-        <section className="panel settings-card account-settings">
+        <section id="account" className="panel settings-card account-settings">
           <div className="settings-card-icon">
             <Shield size={18} />
           </div>
@@ -200,7 +209,7 @@ export function SettingsPage({
             </div>
           )}
         </section>
-        <section className="panel settings-card">
+        <section id="experience" className="panel settings-card">
           <div className="settings-card-icon purple-icon">
             <Zap size={18} />
           </div>

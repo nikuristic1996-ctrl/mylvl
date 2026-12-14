@@ -28,9 +28,15 @@ const ImportPage = lazyRoute(() => importChunk("ImportPage", () => import("./pag
 const PekiPage = lazyRoute(() => importChunk("PekiPage", () => import("./features/peki/PekiPage")).then((module) => module.PekiPage));
 const ProgressPage = lazyRoute(() => importChunk("ProgressPage", () => import("./pages/ProgressPage")).then((module) => module.ProgressPage));
 const SettingsPage = lazyRoute(() => importChunk("SettingsPage", () => import("./pages/SettingsPage")).then((module) => module.SettingsPage));
+// Phase 8.2 (CP – Coach Peki): menu, knowledge and the two concept pages are separate chunks as well.
+const MenuPage = lazyRoute(() => importChunk("MenuPage", () => import("./pages/MenuPage")).then((module) => module.MenuPage));
+const FaqPage = lazyRoute(() => importChunk("FaqPage", () => import("./pages/FaqPage")).then((module) => module.FaqPage));
+const FeedPage = lazyRoute(() => importChunk("ConceptPages", () => import("./pages/ConceptPages")).then((module) => module.FeedPage));
+const RankingPage = lazyRoute(() => importChunk("ConceptPages", () => import("./pages/ConceptPages")).then((module) => module.RankingPage));
 
 const routeChunks: Record<string, { preload(): Promise<void> }> = {
   "/activities": ActivitiesPage, "/avatar": AvatarPage, "/import": ImportPage, "/peki": PekiPage, "/progress": ProgressPage, "/settings": SettingsPage,
+  "/menu": MenuPage, "/faq": FaqPage, "/feed": FeedPage, "/ranking": RankingPage,
 };
 /**
  * Starts the download of the page a deep link opens, so it runs in parallel with the language catalog
@@ -112,6 +118,7 @@ export default function App() {
               totalXp={totalXp}
               level={level}
               onAdd={() => setShowAdd(true)}
+              scope={scope}
             />
           }
         />
@@ -123,6 +130,8 @@ export default function App() {
               totalXp={totalXp}
               level={level}
               update={updateAvatar}
+              cosmeticRewards={cosmeticRewards}
+              cloudState={cloudState}
             />
           }
         />
@@ -174,6 +183,23 @@ export default function App() {
           }
         />
         <Route
+          path="/menu"
+          element={
+            <MenuPage
+              avatar={data.avatar}
+              totalXp={totalXp}
+              level={level}
+              season={cloudSeason}
+              session={session}
+              cloudState={cloudState}
+              onSignOutNotice={setSignOutNotice}
+            />
+          }
+        />
+        <Route path="/faq" element={<FaqPage />} />
+        <Route path="/feed" element={<FeedPage />} />
+        <Route path="/ranking" element={<RankingPage avatar={data.avatar} totalXp={totalXp} level={level} />} />
+        <Route
           path="*"
           element={
             <Dashboard
@@ -181,6 +207,7 @@ export default function App() {
               totalXp={totalXp}
               level={level}
               onAdd={() => setShowAdd(true)}
+              scope={scope}
             />
           }
         />

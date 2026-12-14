@@ -1,0 +1,281 @@
+// Simulated browser tests (Supabase test double, no network) for the Phase 8.2 CP – Coach Peki redesign:
+// the new navigation and every earlier access path, Menü, FAQ, the Feed/Ranking concepts (no invented
+// people or ranks), Home with real data only, the activities week view and detail dialog, the avatar editor
+// tabs, the CP coach/analysis tabs (the adaptive coach stays mounted once), DE/EN and layout on phone and
+// desktop. All data is synthetic; production switches and data are not involved.
+import assert from "node:assert/strict";
+import { after, afterEach, before, test } from "node:test";
+import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
+
+let app;
+before(async () => { if (!skipReason) app = await startApp(); });
+after(async () => { await app?.close(); });
+
+const openContexts = [];
+async function trackedContext(options) { const context = await app.newContext(options); openContexts.push(context); return context; }
+afterEach(async () => {
+  await Promise.all(openContexts.splice(0).map((context) => context.close()));
+  Object.assign(app.double.config, { restErrors: {}, delays: {}, pekiServerEnabled: false });
+});
+
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** A synthetic plan that started eight days ago (current week has past and future workouts). */
+function seededState() {
+  const plan = generatePekiPlan({ eventName: "E2E 10K", eventDate: localDay(60), distanceKm: 10, currentWeeklyKm: 20, recentLongestKm: 8,
+    experience: "experienced", trainingDays: [1, 2, 3, 4, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: localDay(-8) });
+  return { schemaVersion: 1, plan, history: [] };
+}
+
+function addRun(user, id, dayOffset, extra = {}) {
+  app.double.db.activities.push({ user_id: user.id, id, activity_type: "running", activity_date: localDay(dayOffset) + "T07:00:00.000Z",
+    duration: 30, duration_minutes: 30, distance_km: 5, source: "manual", source_key: id, validation_status: "user_confirmed", metadata: {}, ...extra });
+}
+
+test("phone: the six-item CP navigation and every earlier page stay reachable", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-nav@example.test", username: "Nav Runner" });
+  const context = await trackedContext({ user, ...PHONE });
+  const page = await context.newPage();
+  await page.goto("/");
+  const nav = page.locator("nav.mobile-nav");
+  await nav.waitFor();
+  assert.deepEqual(await nav.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), ["/", "/activities", "/peki", "/feed", "/ranking", "/menu"]);
+  assert.equal(await nav.locator('a[href="/peki"]').getAttribute("class").then((value) => value.includes("is-cp")), true, "CP is the highlighted centre entry");
+
+  // Home → avatar editor and progress.
+  await page.getByRole("link", { name: "Edit avatar" }).click();
+  await page.waitForURL("**/avatar");
+  await nav.locator('a[href="/menu"][aria-current="page"]').waitFor();
+  await page.goto("/");
+  await page.getByRole("link", { name: "View progress" }).click();
+  await page.waitForURL("**/progress");
+
+  // Activity → screenshot import (Aktivität stays the active entry).
+  await nav.locator('a[href="/activities"]').click();
+  await page.getByRole("link", { name: "Screenshot import" }).click();
+  await page.waitForURL("**/import");
+  await nav.locator('a[href="/activities"][aria-current="page"]').waitFor();
+
+  // Menü → every sub page.
+  const viaMenu = [["Progress & seasons", "/progress"], ["Profile & avatar", "/avatar"], ["Screenshot import", "/import"], ["Language", "/settings"],
+    ["Experience system", "/settings"], ["Install app", "/settings"], ["Account, data & privacy", "/settings"], ["All settings", "/settings"], ["FAQ & knowledge library", "/faq"], ["Garmin Connect", "/settings"]];
+  for (const [label, path] of viaMenu) {
+    await nav.locator('a[href="/menu"]').click();
+    await page.waitForURL("**/menu");
+    await page.locator(".content-wrap").getByRole("link", { name: label }).first().click();
+    await page.waitForURL((url) => url.pathname === path);
+    await nav.locator('a[href="/menu"][aria-current="page"]').waitFor();
+    assert.equal(await nav.locator("a.active").count(), 1, `${path}: exactly one active entry`);
+    assert.ok(await overflow(page) <= 1, `${path} has no horizontal overflow on 390 px`);
+  }
+  // Hash targets of the menu exist on the settings page.
+  await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
+  for (const id of ["language", "garmin", "experience", "account", "install"]) assert.equal(await page.locator(`#${id}`).count(), 1, `#${id}`);
+});
+
+test("desktop: sidebar reaches all main and sub pages; deep links keep working", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-desktop@example.test" });
+  const context = await trackedContext({ user });
+  const page = await context.newPage();
+  await page.goto("/");
+  const side = page.locator("nav.side-nav");
+  await side.waitFor();
+  for (const [name, path] of [["Activities", "/activities"], ["CP – Coach Peki", "/peki"], ["Feed", "/feed"], ["Ranking", "/ranking"], ["Menu", "/menu"],
+    ["Avatar", "/avatar"], ["Progress", "/progress"], ["Import", "/import"], ["FAQ & knowledge", "/faq"], ["Settings", "/settings"], ["Home", "/"]]) {
+    await page.locator(".sidebar").getByRole("link", { name, exact: true }).click();
+    await page.waitForURL((url) => url.pathname === path);
+    await page.locator(".content-wrap h1").first().waitFor();
+    assert.ok(await overflow(page) <= 1, `${path} has no horizontal overflow on desktop`);
+  }
+  assert.equal(await page.locator("nav.mobile-nav").isVisible(), false);
+  const response = await page.goto("/peki?view=analysis");
+  assert.equal(response.status(), 200);
+  await page.getByRole("tab", { name: "Analysis & forecast", selected: true }).waitFor();
+});
+
+test("Feed and Ranking are labelled concepts with no invented people, ranks or requests", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-concepts@example.test", username: "Concept Tester" });
+  const context = await trackedContext({ user, ...PHONE });
+  const page = await context.newPage();
+  const before = app.double.requests.length;
+  await page.goto("/feed");
+  await page.getByText("It is a design concept: there are no friends, posts or likes in CP yet.", { exact: false }).waitFor();
+  assert.ok(await page.locator(".cp-concept-badge").count() >= 1, "Feed carries a concept badge");
+  assert.equal(await page.getByRole("button", { name: "Add friends (not available yet)" }).isDisabled(), true);
+  await page.goto("/ranking");
+  await page.getByText("there are no other participants or ranks yet", { exact: false }).waitFor();
+  await page.getByText("Concept Tester (you)").waitFor();
+  assert.ok(await page.getByLabel("No rank yet").count() >= 1, "own rank is shown as –");
+  // The podium only shows empty placeholder slots (#1–#3), hidden from assistive technology; no names or values.
+  assert.equal(await page.locator(".cp-podium").getAttribute("aria-hidden"), "true");
+  assert.equal((await page.locator(".cp-podium").innerText()).replace(/#\d|\s/g, ""), "", "no names or values on the podium");
+  const paths = new Set(app.double.requests.slice(before).map((item) => item.path));
+  for (const path of paths) assert.ok(!/feed|rank|friend|follow|like|notification/i.test(path), `no social backend request (${path})`);
+});
+
+test("FAQ search and topics filter the documented answers; DE texts are complete", { skip: skipReason }, async () => {
+  const context = await trackedContext({});
+  const page = await context.newPage();
+  await page.goto("/faq");
+  const questions = page.locator(".cp-faq details");
+  await questions.first().waitFor();
+  assert.equal(await questions.count(), 9);
+  await page.getByRole("searchbox").fill("OCR");
+  await waitFor(async () => (await questions.count()) === 1, { message: "search result" });
+  await page.getByRole("searchbox").fill("zzz-no-match");
+  await page.getByText("No matching answer found.").waitFor();
+  await page.getByRole("searchbox").fill("");
+  await page.getByRole("button", { name: "Camera", exact: true }).click();
+  await waitFor(async () => (await questions.count()) === 2, { message: "camera topic" });
+  await questions.first().locator("summary").click();
+  await page.getByText("no video is uploaded", { exact: false }).waitFor();
+  assert.equal(await page.getByText(/faq\./).count(), 0, "no raw translation key is shown");
+  await page.evaluate(() => localStorage.setItem("mylvl.locale", "de-CH"));
+  await page.reload();
+  await page.getByRole("heading", { name: "FAQ & Wissen" }).waitFor();
+  await page.getByRole("searchbox").fill("10 %");
+  await questions.first().locator("summary").click();
+  await page.getByText("Weichen beide Werte um mehr als 10 % ab", { exact: false }).waitFor();
+});
+
+test("Home shows real values only and every next-training state", { skip: skipReason }, async () => {
+  // Signed out: no plan request, a sign-in hint; concepts are labelled.
+  const anonymous = await trackedContext({ ...PHONE });
+  const anonPage = await anonymous.newPage();
+  const before = callsTo(app.double, "/rest/v1/peki_coach_state").length;
+  await anonPage.goto("/");
+  await anonPage.getByTestId("home-next-workout").getByText("Sign in to see your CP training plan.").waitFor();
+  assert.equal(callsTo(app.double, "/rest/v1/peki_coach_state").length, before, "no plan read while signed out");
+  await anonPage.getByText("Daily challenge").waitFor();
+  assert.ok(await anonPage.locator(".cp-concept-badge").count() >= 1, "concept items are labelled");
+
+  // Signed in without a plan.
+  const empty = app.double.addUser({ email: "e2e-cp-home-empty@example.test" });
+  const emptyPage = await (await trackedContext({ user: empty, ...PHONE })).newPage();
+  await emptyPage.goto("/");
+  await emptyPage.getByText("No training plan yet. Coach Peki builds one with you in three steps.").waitFor();
+
+  // A saved plan shows the next planned workout and links to CP; real weekly values.
+  const planned = app.double.addUser({ email: "e2e-cp-home-plan@example.test", username: "Plan Runner" });
+  app.double.setCoachState(planned, seededState());
+  addRun(planned, "e2e-cp-home-run", 0, { distance_km: 6.5 });
+  const planPage = await (await trackedContext({ user: planned, ...PHONE })).newPage();
+  await planPage.goto("/");
+  const card = planPage.getByTestId("home-next-workout");
+  await card.getByText(/Week \d+ of \d+/).waitFor();
+  assert.equal(await planPage.getByRole("heading", { level: 1 }).innerText(), "Plan Runner");
+  await planPage.getByText("1 activities this week").or(planPage.getByText("1 activity this week")).first().waitFor();
+  await card.getByRole("link").first().click();
+  await planPage.waitForURL("**/peki");
+  assert.equal(callsTo(app.double, "/rest/v1/rpc/peki_save_coach_state").length, 0, "Home and CP open without saving the plan");
+
+  // Plan read fails: an error, not invented data.
+  const broken = app.double.addUser({ email: "e2e-cp-home-error@example.test" });
+  app.double.config.restErrors = { peki_coach_state: broken.id };
+  const errorPage = await (await trackedContext({ user: broken, ...PHONE })).newPage();
+  await errorPage.goto("/");
+  await errorPage.getByText("Your training plan could not be loaded.").waitFor();
+});
+
+test("activities: week navigation, filters, full history and the detail dialog", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-activities@example.test" });
+  addRun(user, "e2e-cp-run-now", 0, { notes: "synthetic note" });
+  addRun(user, "e2e-cp-run-old", -21, { distance_km: 12 });
+  const context = await trackedContext({ user, ...PHONE });
+  const page = await context.newPage();
+  await page.goto("/activities");
+  const rows = page.locator(".activity-row");
+  await rows.first().waitFor();
+  assert.equal(await rows.count(), 2, "the full history, as before the redesign");
+  assert.equal(await page.getByRole("button", { name: "Next week" }).isDisabled(), true, "no future weeks");
+  await page.getByLabel("Period").selectOption("week");
+  await waitFor(async () => (await rows.count()) === 1, { message: "current calendar week" });
+  for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Previous week" }).click();
+  await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("12"), { message: "older week" });
+  await page.getByLabel("Period").selectOption("all");
+  await waitFor(async () => (await rows.count()) === 2, { message: "full history" });
+  await page.getByLabel("Source").selectOption("Garmin");
+  await waitFor(async () => (await rows.count()) === 0, { message: "source filter" });
+  await page.getByLabel("Source").selectOption("all");
+  await page.getByRole("button", { name: /^Details: / }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.waitFor();
+  await dialog.getByText("Heart-rate zones, splits and routes are not available", { exact: false }).waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+  assert.ok(await overflow(page) <= 1);
+});
+
+test("capture dialog offers all camera exercises, the nose counter and every activity type", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-capture@example.test" });
+  const context = await trackedContext({ user, ...PHONE });
+  const page = await context.newPage();
+  await page.goto("/activities");
+  await page.getByRole("button", { name: "Log activity" }).first().click();
+  await page.getByRole("heading", { name: "Log an activity" }).waitFor();
+  for (const exercise of ["Push-ups", "Squats", "Sit-ups", "Plank"]) await page.getByRole("button", { name: `${exercise} with camera` }).waitFor();
+  await page.getByRole("button", { name: "Push-ups · Nose counter (no camera)" }).waitFor();
+  const tiles = page.getByRole("group", { name: "Endurance & strength" }).getByRole("button");
+  const options = await page.getByLabel("Activity type").locator("option").count();
+  assert.equal(await tiles.count(), options, "one tile per selectable activity type");
+  await tiles.nth(1).click();
+  assert.equal(await tiles.nth(1).getAttribute("aria-pressed"), "true");
+  assert.equal(await page.getByLabel("Activity type").evaluate((select) => select.selectedIndex), 1, "tile and select stay in sync");
+  assert.ok(await overflow(page) <= 1);
+});
+
+test("avatar editor tabs keep every field and save through the existing path", { skip: skipReason }, async () => {
+  const context = await trackedContext({ ...PHONE });
+  const page = await context.newPage();
+  await page.goto("/avatar");
+  for (const label of ["Avatar name", "Height for step estimates (cm, optional)", "Weight (kg, optional)", "Date of birth (optional)"]) await page.getByLabel(label).first().waitFor();
+  await page.getByRole("tab", { name: "Appearance" }).click();
+  assert.equal(await page.getByLabel("Avatar name").isVisible(), false, "other tabs are hidden, not removed");
+  assert.ok(await page.locator('button[aria-pressed]').count() >= 6, "hair, skin and outfit colours");
+  await page.locator('button[aria-pressed="false"]').first().click();
+  await page.getByRole("tab", { name: "Extras" }).click();
+  await page.getByRole("tab", { name: "Profile" }).click();
+  await page.getByLabel("Avatar name").fill("Tab Hero");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await waitFor(async () => (await page.evaluate(() => localStorage.getItem("mylvl-v1")))?.includes("Tab Hero"), { message: "local save" });
+});
+
+test("CP: coach summary from the saved plan, analysis tab, adaptive coach mounted once", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-coach@example.test" });
+  app.double.setCoachState(user, seededState());
+  app.double.config.pekiServerEnabled = true;
+  const context = await trackedContext({ user, ...PHONE });
+  const page = await context.newPage();
+  await page.goto("/peki");
+  await page.getByText(/Week \d+ of \d+ · E2E 10K/).waitFor();
+  await page.getByTestId("cp-coach-message").waitFor();
+  await page.getByLabel("Planned sessions").waitFor();
+  assert.equal(await page.getByTestId("peki-adaptive-preview").count(), 1, "one adaptive coach");
+  await waitFor(() => callsTo(app.double, "/functions/v1/peki-adaptive").length > 0, { message: "status/evaluate" });
+  const adaptiveCalls = callsTo(app.double, "/functions/v1/peki-adaptive").length;
+  await page.getByRole("tab", { name: "Analysis & forecast" }).click();
+  assert.match(page.url(), /view=analysis/);
+  await page.getByTestId("peki-analysis-view").waitFor();
+  assert.equal(await page.getByTestId("peki-coach-view").isVisible(), false);
+  assert.equal(await page.getByTestId("peki-adaptive-preview").count(), 1, "the adaptive coach stays mounted (no extra triggers)");
+  await page.getByRole("tab", { name: "Coach" }).click();
+  await page.getByTestId("peki-coach-view").waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(callsTo(app.double, "/functions/v1/peki-adaptive").length, adaptiveCalls, "switching tabs sends no adaptive request");
+  assert.equal(callsTo(app.double, "/rest/v1/rpc/peki_save_coach_state").length, 0, "opening CP saves nothing");
+  assert.ok(await overflow(page) <= 1);
+});
+
+test("menu and navigation are translated in Swiss German", { skip: skipReason }, async () => {
+  const context = await trackedContext({ locale: "de-CH", ...PHONE });
+  const page = await context.newPage();
+  await page.goto("/menu");
+  await page.getByRole("heading", { name: "Menü" }).waitFor();
+  for (const label of ["Fortschritt & Saisons", "Profil & Avatar", "Konto, Daten & Datenschutz", "Alle Einstellungen"]) await page.getByRole("link", { name: label }).waitFor();
+  const nav = page.locator("nav.mobile-nav");
+  assert.deepEqual((await nav.locator(".cp-nav-label").allInnerTexts()).map((text) => text.trim()), ["Start", "Aktivität", "CP", "Feed", "Ranking", "Menü"]);
+  await page.goto("/activities");
+  await page.getByText(/^KW \d+/).first().waitFor();
+});

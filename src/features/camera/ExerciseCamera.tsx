@@ -36,11 +36,16 @@ const PERSPECTIVE_LABELS: Record<PerspectiveLabel, string> = {
   side: "Detected camera view: side",
 };
 
-type ExerciseCameraProps = { onClose(): void; onSave(activity: Activity): Promise<boolean> | boolean };
+type ExerciseCameraProps = {
+  onClose(): void;
+  onSave(activity: Activity): Promise<boolean> | boolean;
+  /** Exercise preselected from the capture dialog (Phase 8.2); can still be changed in the setup step. */
+  initialExercise?: ExerciseKind;
+};
 type Stage = "setup" | "countdown" | "recording" | "report" | "result" | "diagnostic" | "error";
 
 /** Device-only live pose analysis. No MediaRecorder, video Blob, or video upload is used. */
-export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
+export function ExerciseCamera({ onClose, onSave, initialExercise = "pushups" }: ExerciseCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const runtimeRef = useRef<PoseRuntime | null>(null);
@@ -59,7 +64,7 @@ export function ExerciseCamera({ onClose, onSave }: ExerciseCameraProps) {
   const sessionIdRef = useRef<string | null>(null);
   const runningRef = useRef(false);
   const stageRef = useRef<Stage>("setup");
-  const [exercise, setExercise] = useState<ExerciseKind>("pushups");
+  const [exercise, setExercise] = useState<ExerciseKind>(initialExercise);
   // Private diagnostic mode: no EXP, landmark trace only in memory, export only after consent.
   const [diagnostic, setDiagnostic] = useState(false);
   const traceRef = useRef<PoseTraceRecorder | null>(null);

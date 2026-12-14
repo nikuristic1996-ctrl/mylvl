@@ -154,7 +154,7 @@ test("camera diagnostic mode analyses a set locally and never requests EXP", { s
   await context.grantPermissions(["camera"], { origin: app.origin });
   const before = awardCalls().length;
   await openLogActivity(page);
-  await page.getByRole("button", { name: "Record push-ups, squats, sit-ups or plank with camera" }).click();
+  await page.getByRole("button", { name: "Push-ups with camera" }).click();
   await page.getByLabel("Diagnostic & replay mode (no EXP)").check();
   await page.getByRole("button", { name: "Enable camera" }).click();
   await page.getByText("No reliable pose was detected.").waitFor({ timeout: 20_000 });

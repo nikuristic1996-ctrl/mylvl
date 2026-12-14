@@ -3,7 +3,7 @@ import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
 import { highestHistoricalSeasonRank, type ProgressionStats, seasonCountdown, seasonRankProgress } from "../../shared/domain/exp/progressionStats.ts";
 import { LevelCard } from "../components/LevelCard";
-import { PageHeading } from "../components/PageHeading";
+import { CpSubHeader } from "../components/cp/ui";
 import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
 import type { ArchivedSeasonSnapshot, CosmeticRewardSnapshot, RecentExperienceTransaction, ScheduledSeasonSnapshot, SeasonSnapshot } from "../services/supabaseData";
 
@@ -36,11 +36,7 @@ export function ProgressPage({
   const highestRank = highestHistoricalSeasonRank(seasonHistory.map((item) => item.progress.rank));
   return (
     <>
-      <PageHeading
-        eyebrow={t("YOUR PROGRESS")}
-        title={t("Look how far you’ve come.")}
-        detail={t("Consistency is the real superpower.")}
-      />
+      <CpSubHeader title={t("Progress & seasons")} eyebrow={t("YOUR PROGRESS")} back="/menu" backLabel={t("Back to menu")} />
       <div className="progress-overview">
         <LevelCard totalXp={totalXp} level={level} />
         <div className="panel progress-total">

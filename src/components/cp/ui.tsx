@@ -1,0 +1,123 @@
+import { ArrowLeft, Check } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { t } from "../../i18n/i18n";
+
+/** Shared CP – Coach Peki building blocks (Phase 8.2). Styles: src/styles/cp.css. */
+
+export function CpCard({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "article"; "aria-labelledby"?: string; "data-testid"?: string }) {
+  return <Tag className={`cp-card ${className}`.trim()} {...rest}>{children}</Tag>;
+}
+
+export function CpStat({ label, value, tone = "default", detail }: { label: string; value: ReactNode; tone?: "default" | "mint" | "coral" | "muted"; detail?: ReactNode }) {
+  return (
+    <div className={`cp-stat cp-tone-${tone}`}>
+      <span className="cp-stat-label">{label}</span>
+      <strong className="cp-stat-value">{value}</strong>
+      {detail ? <small className="cp-stat-detail">{detail}</small> : null}
+    </div>
+  );
+}
+
+/** Mint progress bar; `label` names it for screen readers. */
+export function CpProgress({ value, max, label, striped = true, tone = "mint" }: { value: number; max: number; label: string; striped?: boolean; tone?: "mint" | "coral" }) {
+  const percent = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  return (
+    <div className={`cp-progress cp-progress-${tone}`} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
+      <span className={striped ? "is-striped" : undefined} style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+export type WeekDot = { key: string; label: string; state: "done" | "today" | "planned" | "missed" | "empty"; title?: string };
+/** Seven-day row (Mo–So) with done/today/planned markers, as in the Stitch home and coach screens. */
+export function CpWeekDots({ days, label }: { days: WeekDot[]; label: string }) {
+  return (
+    <ol className="cp-week-dots" aria-label={label}>
+      {days.map((day) => (
+        <li key={day.key} className={`is-${day.state}`} title={day.title}>
+          <span className="cp-week-dot" aria-hidden="true">{day.state === "done" ? <Check size={12} strokeWidth={3} /> : null}</span>
+          <small>{day.label}</small>
+          <span className="sr-only">{day.title ?? day.state}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Marks a feature that is designed but not implemented yet (Feed, Ranking, streaks, challenges …). */
+export function CpConceptBadge({ children }: { children?: ReactNode }) {
+  return <span className="cp-concept-badge">{children ?? t("Concept")}</span>;
+}
+
+export function CpSectionTitle({ title, action, id }: { title: ReactNode; action?: ReactNode; id?: string }) {
+  return (
+    <div className="cp-section-title">
+      <h2 id={id}>{title}</h2>
+      {action}
+    </div>
+  );
+}
+
+/** Title row of a sub page with a back link (Stitch: arrow + title + optional action on the right). */
+export function CpSubHeader({ title, back, backLabel, action, eyebrow }: { title: ReactNode; back: string; backLabel: string; action?: ReactNode; eyebrow?: ReactNode }) {
+  return (
+    <div className="cp-subheader">
+      <Link to={back} className="cp-icon-button" aria-label={backLabel}><ArrowLeft size={20} /></Link>
+      <div className="cp-subheader-title">
+        {eyebrow ? <small>{eyebrow}</small> : null}
+        <h1>{title}</h1>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function CpPageTitle({ title, eyebrow, action, detail }: { title: ReactNode; eyebrow?: ReactNode; action?: ReactNode; detail?: ReactNode }) {
+  return (
+    <div className="cp-page-title">
+      <div>
+        {eyebrow ? <div className="cp-eyebrow">{eyebrow}</div> : null}
+        <h1>{title}</h1>
+        {detail ? <p>{detail}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Horizontal, scrollable chip row; each chip is a toggle button (aria-pressed). */
+export function CpChips<T extends string>({ value, options, onChange, label }: { value: T; options: Array<{ value: T; label: string }>; onChange: (value: T) => void; label: string }) {
+  return (
+    <div className="cp-chips" role="group" aria-label={label}>
+      {options.map((option) => (
+        <button type="button" key={option.value} className={option.value === value ? "is-on" : undefined} aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Segmented tabs (Stitch tabs-horizontal) with the WAI-ARIA tab pattern. */
+export function CpTabs<T extends string>({ value, options, onChange, label, idPrefix }: { value: T; options: Array<{ value: T; label: string; disabled?: boolean }>; onChange: (value: T) => void; label: string; idPrefix: string }) {
+  return (
+    <div className="cp-tabs" role="tablist" aria-label={label}>
+      {options.map((option) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${idPrefix}-tab-${option.value}`}
+          aria-controls={`${idPrefix}-panel`}
+          key={option.value}
+          aria-selected={option.value === value}
+          disabled={option.disabled}
+          className={option.value === value ? "is-on" : undefined}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}

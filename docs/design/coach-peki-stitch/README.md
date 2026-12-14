@@ -1,9 +1,9 @@
 # CP – Coach Peki: Designreferenz (Google Stitch)
 
-**Status:** Referenz für die späteren Phasen 8.x (UI/UX-Redesign „CP – Coach Peki“). **Nicht umgesetzt.**
-Die App verwendet nichts aus diesem Ordner; er wird weder gebaut noch ausgeliefert noch vom Service Worker
-gecacht. Farben, Layouts, Navigation, Schriften und Markenbestandteile der App bleiben bis zu einem
-ausdrücklichen Redesign-Auftrag unverändert.
+**Status:** Phase 8.2 setzt das erste vollständige CP-Redesign auf Basis dieser Referenz um (Tokens in
+`src/styles/cp-tokens.css`, Stile in `src/styles/cp.css`, Komponenten in `src/components/cp/`). Der Ordner selbst
+wird weiterhin weder gebaut noch ausgeliefert noch vom Service Worker gecacht. Funktionsparität und Abweichungen:
+[`docs/design/CP_FEATURE_PARITY.md`](../CP_FEATURE_PARITY.md).
 
 ## Inhalt
 
