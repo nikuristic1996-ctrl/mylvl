@@ -165,7 +165,8 @@ test("Home shows real values only and every next-training state", { skip: skipRe
   await planPage.goto("/");
   const card = planPage.getByTestId("home-next-workout");
   await card.getByText(/Week \d+ of \d+/).waitFor();
-  assert.equal(await planPage.getByRole("heading", { level: 1 }).innerText(), "Plan Runner");
+  // The name comes from the cloud profile (until it loads, the e-mail prefix is shown).
+  await planPage.getByRole("heading", { level: 1, name: "Plan Runner" }).waitFor();
   await planPage.getByText("1 activities this week").or(planPage.getByText("1 activity this week")).first().waitFor();
   await card.getByRole("link").first().click();
   await planPage.waitForURL("**/peki");
