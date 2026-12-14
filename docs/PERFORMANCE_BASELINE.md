@@ -315,3 +315,38 @@ nennt für das langsame Profil den dritten Durchlauf, für das schnelle Profil d
 
 - Keine neuen Abhängigkeiten, Bilder oder Schriften. Alle fünf CP-Bereiche liegen im bestehenden
   `PekiPage`-Chunk; ein Bereichswechsel lädt nichts nach und sendet keine Anfrage (E2E `cp-areas`).
+
+## Phase 8.4c – Navigation, Kamera, Nose Counter, Screenshot-Import (Vergleich mit Phase 8.4b @ `d8f63f3`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs` auf derselben Maschine, beide Stände direkt nacheinander
+(Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`): ein vollständiger Durchlauf mit 7 Läufen
+(schnell + langsam) und ein zweiter Durchlauf nur mit dem langsamen Profil (9 Läufe, umgekehrte Reihenfolge).
+Langsame Werte: erster / zweiter Durchlauf.
+
+| Messgrösse | Phase 8.4b | Phase 8.4c | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 214.9 KB | 215.1 KB | +0.2 KB (Menü-Knopf im Header, Navigation) |
+| Start-CSS roh / gzip | 123.2 / 24.5 KB | 123.9 / 24.6 KB | +0.1 KB (Menü-Knopf, Safe Areas, 5er-Navigation) |
+| JS gesamt gzip | 392.9 KB | 397.1 KB | +4.2 KB (Kamera, Import, Nose Counter, Symbole) |
+| `ExerciseCamera`-Chunk gzip (lazy) | 22.0 KB | 23.6 KB | +1.6 KB (Vollbild-Aufbau, Hilfe, Ergebnisansicht) |
+| `NoseCounter`-Chunk gzip (lazy) | 2.2 KB | 2.5 KB | +0.3 KB |
+| `ImportPage`-Chunk gzip (lazy) | 29.7 KB | 31.1 KB | +1.4 KB (Schritte, Vorschau, Abschlusskarte) |
+| Neue CSS-Chunks gzip (lazy) | – | 2.6 KB `camera` + 1.7 KB `ImportPage` | nur beim Öffnen von Kamera/Nose Counter bzw. Import |
+| Precache Einträge / gzip | 46 / 773.2 KB | 50 / 781.7 KB | +4 Dateien (2 CSS, 2 Symbol-Chunks), +8.5 KB |
+| Kalt `/`, langsam: FCP / LCP / ready | 2’004 / 2’516 / 2’230 · 1’984 / 2’512 / 2’266 ms | 1’996 / 2’488 / 2’238 · 2’028 / 2’524 / 2’269 ms | im Rauschen |
+| Deep Link `/peki`, langsam: ready | 2’511 · 2’786 ms | 2’751 · 2’383 ms | Rauschen (Richtung wechselt; `PekiPage` unverändert) |
+| Deep Link `/import`, langsam: FCP / ready | 1’916 / 2’390 · 1’876 / 2’302 ms | 1’864 / 2’463 · 1’876 / 2’513 ms | +73 / +211 ms ready: 4 zusätzliche Anfragen |
+| Navigation zu `/import`, langsam | 425 · 418 ms | 456 · 470 ms | +31 / +52 ms (6 statt 2 Anfragen, +5.2 KB) |
+| Navigation zu `/import` mit Service Worker, langsam | 132 · 68 ms | 113 · 110 ms | aus dem Precache, keine Übertragung |
+| Deep Link `/import`, schnell: FCP / ready | 136 / 189 ms | 108 / 152 ms | im Rauschen |
+| Requests kalt `/` | 11 | 11 | unverändert |
+
+- Start-Bundle und Startseite bleiben praktisch unverändert; Kamera- und Import-Styles liegen in eigenen
+  CSS-Dateien, die nur mit den bereits verzögert geladenen Chunks kommen.
+- Einzige messbare Verschlechterung: Der Import lädt seit 8.4c sein eigenes CSS und vier sehr kleine
+  Symbol-Chunks (`triangle-alert`, `rotate-ccw`, `shield`, `watch`, je ≈ 0.3 KB), die Vite abtrennt, weil
+  Kamera und Import sie gemeinsam nutzen. Das kostet im langsamen Profil 4 Roundtrips (+0.1–0.2 s bis
+  bedienbar), mit Service Worker nichts Spürbares. Möglicher Folgeschritt (nicht umgesetzt, betrifft die
+  gesamte Chunk-Aufteilung): `build.rollupOptions.output.experimentalMinChunkSize` oder die Symbole im
+  Start-Bundle belassen.
+- Keine neuen Abhängigkeiten, Bilder oder Schriften.
