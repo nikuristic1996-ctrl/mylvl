@@ -60,13 +60,14 @@ export function CpSectionTitle({ title, action, id }: { title: ReactNode; action
 }
 
 /** Title row of a sub page with a back link (Stitch: arrow + title + optional action on the right). */
-export function CpSubHeader({ title, back, backLabel, action, eyebrow }: { title: ReactNode; back: string; backLabel: string; action?: ReactNode; eyebrow?: ReactNode }) {
+export function CpSubHeader({ title, back, backLabel, action, eyebrow, detail }: { title: ReactNode; back: string; backLabel: string; action?: ReactNode; eyebrow?: ReactNode; detail?: ReactNode }) {
   return (
     <div className="cp-subheader">
       <Link to={back} className="cp-icon-button" aria-label={backLabel}><ArrowLeft size={20} /></Link>
       <div className="cp-subheader-title">
         {eyebrow ? <small>{eyebrow}</small> : null}
         <h1>{title}</h1>
+        {detail ? <p className="cp-subheader-detail">{detail}</p> : null}
       </div>
       {action}
     </div>

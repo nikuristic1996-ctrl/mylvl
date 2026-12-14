@@ -165,3 +165,13 @@ Keine Profile, Ränge, Aktivitäten Dritter; keine Datenbank, Likes, Benachricht
 Nur dokumentierte Regeln (EXP-Berechnung und Tageslimits, manuelle Einträge ohne EXP, Saisons, Kamera,
 Selbsteingabe 10 %, Coach-Anpassung, Prognose, Screenshots lokal, Garmin-Historie ohne EXP). Keine erfundenen
 Boni, Challenges, ACWR oder Prognosemethoden. Die wissenschaftliche Bibliothek ist als „folgt später“ markiert.
+
+## 13. Entfernte Texte und Dekorationen (geprüft)
+
+Per Abgleich aller `t()`-Schlüssel zwischen `main` und Phase 8.2 entfallen nur Texte ohne Funktion: Dekor- und
+Motivationstexte der alten Startseite (u. a. Aristoteles-Zitat, „Today at a glance“, „Your journey“), die fest
+codierte Serie „4 day streak“ und „Trailblazer/EVERYDAY HERO“ (keine echten Daten), die funktionslosen Buttons
+„Help“ und „More options“ sowie der alte Breadcrumb „My space“. Die zugehörigen Werte bleiben erhalten:
+heutige EXP, Dauer und Anzahl (Home, Zeile „Heute“), Wochenziel inkl. „Noch n Tage bis zum Ziel“, Typfilter
+„Alle“. Die Seitentexte von Import, Fortschritt, Einstellungen und PEKI („Your effort, imported.“ usw.) stehen
+weiterhin im jeweiligen Seitenkopf.

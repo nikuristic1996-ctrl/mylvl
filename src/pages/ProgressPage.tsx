@@ -36,7 +36,7 @@ export function ProgressPage({
   const highestRank = highestHistoricalSeasonRank(seasonHistory.map((item) => item.progress.rank));
   return (
     <>
-      <CpSubHeader title={t("Progress & seasons")} eyebrow={t("YOUR PROGRESS")} back="/menu" backLabel={t("Back to menu")} />
+      <CpSubHeader title={t("Progress & seasons")} eyebrow={t("YOUR PROGRESS")} detail={<><b>{t("Look how far you’ve come.")}</b> <span>{t("Consistency is the real superpower.")}</span></>} back="/menu" backLabel={t("Back to menu")} />
       <div className="progress-overview">
         <LevelCard totalXp={totalXp} level={level} />
         <div className="panel progress-total">

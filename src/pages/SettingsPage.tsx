@@ -111,6 +111,8 @@ export function SettingsPage({
     <>
       <CpSubHeader
         title={t("Settings")}
+        eyebrow={t("YOUR SPACE")}
+        detail={<><b>{t("The little details.")}</b> <span>{t("A few things that make mylvl yours.")}</span></>}
         back="/menu"
         backLabel={t("Back to menu")}
         action={

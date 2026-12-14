@@ -276,7 +276,7 @@ export function ImportPage({
   };
   return (
     <>
-      <CpSubHeader title={t("Screenshot import")} eyebrow={t("Connect a fitness app or bring in a screenshot.")} back="/activities" backLabel={t("Back to activities")} />
+      <CpSubHeader title={t("Screenshot import")} eyebrow={t("BRING IT ALL TOGETHER")} detail={<><b>{t("Your effort, imported.")}</b> <span>{t("Connect a fitness app or bring in a screenshot.")}</span></>} back="/activities" backLabel={t("Back to activities")} />
       <div className="import-layout">
         <div className="import-main">
           <section className="panel import-panel">

@@ -1456,3 +1456,5 @@ h1, h2, h3, h4,
 .cp-section-title .cp-pill { max-width: 100%; }
 /* The own avatar in the ranking concept keeps its proportions. */
 .cp-ranking-self > .avatar-face { flex: none; }
+.cp-subheader-detail { margin: 2px 0 0; font-size: 13px; line-height: 18px; color: var(--cp-on-surface-variant); }
+.cp-subheader-detail b { color: var(--cp-on-surface); font-weight: 600; }

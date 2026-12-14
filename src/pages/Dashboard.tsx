@@ -102,6 +102,7 @@ export function Dashboard({
             <b>{tFormat("{active}/5 active days", { active: formatLocaleNumber(Math.min(activeDays, 7)) })}</b>
           </div>
           <CpProgress value={Math.min(activeDays, 5)} max={5} label={t("Weekly goal")} />
+          <p className="cp-muted" style={{ margin: "6px 0 0", fontSize: 12 }}>{activeDays >= 5 ? t("Goal complete") : tFormat("{count} days to your goal", { count: formatLocaleNumber(5 - Math.min(activeDays, 5)) })}</p>
           <p className="cp-muted" style={{ margin: "10px 0 0", fontSize: 13 }}>
             {t("Today")}: {`+${formatLocaleNumber(todayXp)} EXP`} · {formatDurationClock(todayItems.reduce((sum, item) => sum + item.duration, 0), "00:00:00")} · {todayItems.length === 1 ? t("1 activity logged") : tFormat("{count} activities logged", { count: formatLocaleNumber(todayItems.length) })}
           </p>
