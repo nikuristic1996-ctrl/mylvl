@@ -407,7 +407,8 @@ try {
   await garminOriginBadge.waitFor({ state: "visible" });
   assert.equal((await garminOriginBadge.textContent())?.trim(), "Garmin", "The Garmin source badge must be visibly rendered.");
   await page.getByText("History · no EXP", { exact: true }).waitFor();
-  await page.getByText(/\+500/).waitFor();
+  // Phase 8.2: the week totals also show "+500"; the award is checked on the activity row itself.
+  await page.locator(".activity-row").getByText(/\+500/).waitFor();
   const browserStorage = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
   assert.ok(!browserStorage.includes(adminKey), "Service-role key must never reach browser storage.");
 

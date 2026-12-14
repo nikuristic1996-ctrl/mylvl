@@ -217,7 +217,7 @@ export function PekiPage({ scope, activities }: Props) {
       {saved && !editing ? <div>
         <small>{current ? tFormat("Week {week} of {weeks}", { week: current.number, weeks: weeks.length }) + " · " : ""}{tSafe(saved.plan.profile.eventName)} · {km(saved.plan.profile.distanceKm)} · {dateText(saved.plan.profile.eventDate, locale)}</small>
         <h1>{current ? phaseName(current.phase, locale) : tSafe(saved.plan.profile.eventName)}</h1>
-      </div> : <div><small>{c.eyebrow}</small><h1>{t("CP – Coach Peki")}</h1><p className="cp-muted" style={{ margin: "4px 0 0" }}>{c.intro}</p></div>}
+      </div> : <div><small>{c.eyebrow}</small><h1>{t("CP – Coach Peki")}</h1><p style={{ margin: "4px 0 0", fontWeight: 700 }}>{c.title}</p><p className="cp-muted" style={{ margin: "2px 0 0" }}>{c.intro}</p></div>}
       {saved && !editing && daysToRace !== null && daysToRace >= 0 ? <span className="cp-pill">{tFormat("{days} days", { days: daysToRace })}</span> : null}
     </header>
     <div style={{ margin: "12px 0" }}>
