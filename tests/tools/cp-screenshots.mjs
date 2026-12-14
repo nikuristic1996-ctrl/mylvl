@@ -1,6 +1,7 @@
-// Phase 8.2: screenshots of the CP – Coach Peki views with the e2e Supabase double and synthetic data only.
+// Phase 8.2/8.4a: screenshots of the CP – Coach Peki views with the e2e Supabase double and synthetic data only.
 // Usage: build the e2e app once (`npm run test:e2e`), then:
-//   node --experimental-strip-types --no-warnings tests/tools/cp-screenshots.mjs <outDir>
+//   node --experimental-strip-types --no-warnings tests/tools/cp-screenshots.mjs <outDir> [core]
+// "core" limits the run to Home (male and female figure), avatar editor, activities, activity detail and capture.
 // The images contain no production data; do not commit real-account screenshots.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -8,6 +9,7 @@ import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { localDay, startApp, waitFor, fakeCdnModule } from "../e2e/support/harness.mjs";
 
 const out = process.argv[2] ?? "cp-screenshots";
+const coreOnly = process.argv[3] === "core";
 mkdirSync(out, { recursive: true });
 const app = await startApp();
 const user = app.double.addUser({ email: "screens@example.test", username: "Mia Muster" });
@@ -21,18 +23,26 @@ const rows = [
   ["s4", "running", -4, { distance_km: 8.4, duration: 45, duration_minutes: 45, source: "screenshot", validation_status: "screenshot_confirmed", xp: 840 }],
   ["s5", "squats", -6, { distance_km: null, repetitions: 60, duration: 5, duration_minutes: 5, source: "camera", xp: 180 }],
 ];
-for (const [id, , day, extra] of rows) if (extra.xp) app.double.db.experience_transactions.push({ id: `tx-${id}`, user_id: user.id, activity_id: id, exp_amount: extra.xp,
+// A second synthetic account with the same activities and the female figure.
+const female = app.double.addUser({ email: "screens-f@example.test", username: "Lea Beispiel" });
+app.double.db.profiles.find((row) => row.id === female.id).avatar_configuration.character = "female";
+app.double.setCoachState(female, { schemaVersion: 1, plan, history: [] });
+for (const owner of [user, female]) seed(owner);
+function seed(owner) {
+const prefix = owner === user ? "" : "f-";
+for (const [id, , day, extra] of rows) if (extra.xp) app.double.db.experience_transactions.push({ id: `tx-${prefix}${id}`, user_id: owner.id, activity_id: prefix + id, exp_amount: extra.xp,
   transaction_type: "activity_award", created_at: localDay(day) + "T07:05:00.000Z", metadata: {} });
-for (const [id, type, day, extra] of rows) app.double.db.activities.push({ user_id: user.id, id, activity_type: type, activity_date: localDay(day) + "T07:00:00.000Z",
-  duration: 30, duration_minutes: 30, distance_km: 5, source: "manual", source_key: id, validation_status: "user_confirmed", metadata: {}, ...extra });
-const progress = app.double.db.user_progress.find((row) => row.user_id === user.id);
-if (progress) Object.assign(progress, { total_exp: 1840 }); else app.double.db.user_progress.push({ user_id: user.id, total_exp: 1840 });
+for (const [id, type, day, extra] of rows) app.double.db.activities.push({ user_id: owner.id, id: prefix + id, activity_type: type, activity_date: localDay(day) + "T07:00:00.000Z",
+  duration: 30, duration_minutes: 30, distance_km: 5, source: "manual", source_key: prefix + id, validation_status: "user_confirmed", metadata: {}, ...extra });
+const progress = app.double.db.user_progress.find((row) => row.user_id === owner.id);
+if (progress) Object.assign(progress, { total_exp: 1840 }); else app.double.db.user_progress.push({ user_id: owner.id, total_exp: 1840 });
+}
 
 const fakeVision = `export const FilesetResolver = { forVisionTasks: async () => ({}) };
 export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ landmarks: [], worldLandmarks: [] }), close() {} }) };`;
 
-async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true } = {}) {
-  const context = await app.newContext({ user, locale, ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
+async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true, as = user } = {}) {
+  const context = await app.newContext({ user: as, locale, ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
   await fakeCdnModule(context, /^https:\/\/cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/vision_bundle\.mjs/, fakeVision);
   await context.grantPermissions(["camera"], { origin: app.origin });
   const page = await context.newPage();
@@ -48,13 +58,22 @@ async function shoot(name, path, { mobile = true, locale = "de-CH", action, full
 const openCapture = async (page) => { await page.getByRole("button", { name: /Aktivität erfassen|Log activity/ }).first().click(); await page.getByRole("heading", { name: /Aktivität erfassen|Log an activity/ }).last().waitFor(); };
 
 try {
+  const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
+  const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
+  for (const mobile of [true, false]) {
+    await shoot("01-home", "/", { mobile });
+    await shoot("01b-home-female", "/", { mobile, as: female });
+    await shoot("02-activities", "/activities", { mobile });
+    await shoot("03-activity-detail", "/activities", { mobile, full: false, action: detail });
+    await shoot("04-capture", "/activities", { mobile, full: false, action: capture });
+    await shoot("05-avatar", "/avatar", { mobile, action: async (page) => { await page.getByRole("tab", { name: /Aussehen|Appearance/ }).click(); } });
+  }
+  if (!coreOnly) {
   const views = [
-    ["01-home", "/"], ["02-activities", "/activities"], ["05-avatar", "/avatar"], ["06-cp-coach", "/peki"], ["07-analysis", "/peki?view=analysis"],
+    ["06-cp-coach", "/peki"], ["07-analysis", "/peki?view=analysis"],
     ["08-feed", "/feed"], ["09-ranking", "/ranking"], ["10-menu", "/menu"], ["11-faq", "/faq"], ["12-progress", "/progress"], ["13-import", "/import"], ["14-settings", "/settings"],
   ];
   for (const [name, path] of views) { await shoot(name, path); await shoot(name, path, { mobile: false }); }
-  await shoot("03-activity-detail", "/activities", { full: false, action: async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); } });
-  await shoot("04-capture", "/activities", { full: false, action: async (page) => { await openCapture(page); await page.waitForTimeout(800); } });
   await shoot("04b-camera", "/activities", { full: false, action: async (page) => {
     await openCapture(page);
     await page.getByRole("button", { name: /Liegestütze mit Kamera|Push-ups with camera/ }).click();
@@ -68,6 +87,7 @@ try {
   await shoot("16-week-feedback", "/peki", { action: async (page) => { await page.locator("#peki-week-view").scrollIntoViewIfNeeded(); } });
   await shoot("06-cp-coach-en", "/peki", { locale: "en" });
   await shoot("01-home-en", "/", { locale: "en" });
+  }
 } finally {
   await app.close();
 }

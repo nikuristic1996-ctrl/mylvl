@@ -121,7 +121,7 @@ export function ProgressPage({
                 <h3>{t("EXP by activity type")}</h3>
                 {Object.entries(progressionStats.xpByActivityType).length ? (
                   Object.entries(progressionStats.xpByActivityType).sort((a, b) => b[1] - a[1]).map(([type, xp]) => (
-                    <div className="activity-exp-row" key={type}><span>{t(type as TranslationKey)}</span><b>{formatLocaleNumber(xp)} XP</b></div>
+                    <div className="activity-exp-row" key={type}><span>{t(type as TranslationKey)}</span><b>{formatLocaleNumber(xp)} EXP</b></div>
                   ))
                 ) : <p>{t("No activity EXP transactions yet.")}</p>}
               </section>
@@ -214,7 +214,7 @@ export function ProgressPage({
                 <b>{transaction.type === "step_settlement" ? t("Daily steps") : t("Activity reward")}</b>
                 <small>{formatLocaleDate(transaction.createdAt, { day: "numeric", month: "short", year: "numeric" })}</small>
               </span>
-              <strong>+{formatLocaleNumber(transaction.amount)} XP</strong>
+              <strong>+{formatLocaleNumber(transaction.amount)} EXP</strong>
             </div>
           ))}
         </div>
@@ -236,7 +236,7 @@ export function ProgressPage({
                 <b>{item.name} · {item.progress.rank}</b>
                 <small>{formatLocaleDate(item.startsAt)} – {formatLocaleDate(item.endsAt)}</small>
               </span>
-              <strong>{formatLocaleNumber(item.progress.totalXp)} XP · Lv {item.progress.level}</strong>
+              <strong>{`${formatLocaleNumber(item.progress.totalXp)} EXP · ${tFormat("Lvl {level}", { level: formatLocaleNumber(item.progress.level) })}`}</strong>
             </div>
           ))}
         </div>
@@ -264,7 +264,7 @@ function TrendCard({ title, subtitle, points }: { title: string; subtitle: strin
       {points.length ? (
         <div className="progress-trend-bars">
           {points.map((point) => (
-            <div className="progress-trend-point" key={point.period} title={`${point.activities} activities · ${point.xp} XP`}>
+            <div className="progress-trend-point" key={point.period} title={`${point.activities} activities · ${point.xp} EXP`}>
               <span className="progress-trend-value">{point.activities || ""}</span>
               <div className="progress-trend-track"><i style={{ height: `${point.activities ? Math.max(6, (point.activities / maximum) * 100) : 3}%` }} /></div>
               <small>{point.period.length > 7 ? point.period.slice(5) : point.period.slice(5)}</small>

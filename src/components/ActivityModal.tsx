@@ -1,6 +1,7 @@
-import { Bike, Check, Dumbbell, Footprints, Hand, Leaf, MoreHorizontal, PersonStanding, Timer, TrendingUp, Video, Waves, X, Zap } from "lucide-react";
+import { Check, Hand, Video, X, Zap } from "lucide-react";
 import { type FormEvent, type ReactNode, Suspense, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
+import { activityIcon } from "../features/activities/activityFormat";
 import { activityTypes, activityXpPreview } from "../features/activities/activityXp";
 import type { ExerciseKind } from "../features/camera/poseRecognition";
 import { importChunk } from "../app/importChunk";
@@ -29,16 +30,12 @@ function CounterFrame({ onClose, children }: { onClose: () => void; children: Re
   );
 }
 
-const cameraExercises: Array<{ kind: ExerciseKind; label: TranslationKey; icon: ReactNode }> = [
-  { kind: "pushups", label: "Push-ups", icon: <Dumbbell size={20} /> },
-  { kind: "squats", label: "Squats", icon: <PersonStanding size={20} /> },
-  { kind: "situps", label: "Sit-ups", icon: <Zap size={20} /> },
-  { kind: "plank", label: "Plank", icon: <Timer size={20} /> },
+const cameraExercises: Array<{ kind: ExerciseKind; label: ActivityType }> = [
+  { kind: "pushups", label: "Push-ups" },
+  { kind: "squats", label: "Squats" },
+  { kind: "situps", label: "Sit-ups" },
+  { kind: "plank", label: "Plank" },
 ];
-const typeIcons: Partial<Record<ActivityType, ReactNode>> = {
-  Running: <TrendingUp size={18} />, Walking: <Footprints size={18} />, Cycling: <Bike size={18} />, Swimming: <Waves size={18} />,
-  Strength: <Dumbbell size={18} />, Bodyweight: <PersonStanding size={18} />, Yoga: <Leaf size={18} />, Pilates: <Leaf size={18} />, Other: <MoreHorizontal size={18} />,
-};
 
 /**
  * "Aktivität erfassen" (Phase 8.2, Stitch "Aktivität erfassen"): camera tracking for the four supported
@@ -127,17 +124,17 @@ export function ActivityModal({
                   onFocus={() => void ExerciseCamera.preload()}
                   onClick={() => setCameraExercise(item.kind)}
                 >
-                  <span className="cp-icon-tile">{item.icon}</span>
-                  {t(item.label)}
+                  <span className="cp-icon-tile">{activityIcon(item.label, 18)}</span>
+                  <span className="cp-capture-label">{t(item.label)}</span>
                 </button>
               ))}
             </div>
           ) : (
             <p className="cp-muted" style={{ fontSize: 13 }}>{t("Sign in to record exercises with the camera.")}</p>
           )}
-          <button type="button" className="cp-capture-tile nose-counter-entry-button" style={{ width: "100%", marginTop: 8, minHeight: 64, gridAutoFlow: "column", justifyContent: "start" }} onPointerEnter={() => void NoseCounter.preload()} onFocus={() => void NoseCounter.preload()} onClick={() => setNoseCounterMode(true)}>
-            <span className="cp-icon-tile is-coral"><Hand size={18} /></span>
-            {t("Push-ups · Nose counter (no camera)")}
+          <button type="button" className="cp-capture-tile is-wide nose-counter-entry-button" onPointerEnter={() => void NoseCounter.preload()} onFocus={() => void NoseCounter.preload()} onClick={() => setNoseCounterMode(true)}>
+            <span className="cp-icon-tile is-coral"><Hand size={18} aria-hidden="true" /></span>
+            <span className="cp-capture-label">{t("Push-ups · Nose counter (no camera)")}</span>
           </button>
         </section>
         <section className="cp-capture-group" aria-labelledby="capture-manual-title">
@@ -145,8 +142,8 @@ export function ActivityModal({
           <div className="cp-capture-grid is-small" role="group" aria-labelledby="capture-manual-title">
             {activityTypes.map((item) => (
               <button type="button" key={item} className="cp-capture-tile" aria-pressed={type === item} onClick={() => setType(item)}>
-                <span className="cp-icon-tile">{typeIcons[item]}</span>
-                {t(item as TranslationKey)}
+                <span className="cp-icon-tile">{activityIcon(item, 18)}</span>
+                <span className="cp-capture-label">{t(item as TranslationKey)}</span>
               </button>
             ))}
           </div>
@@ -225,7 +222,7 @@ export function ActivityModal({
               duration: Number(duration) || 0,
               distance: Number(distance) || undefined,
               source: "manual",
-            })} XP
+            })} EXP
           </strong>
         </div>
         <button className="primary-button modal-submit" type="submit">

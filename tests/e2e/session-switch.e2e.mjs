@@ -74,6 +74,9 @@ async function showsOnly(page, b) {
   await page.getByText("Cloud sync active").first().waitFor();
   await page.locator(".sidebar").getByRole("link", { name: "Activities" }).click();
   await page.getByText("Your next chapter starts here.").waitFor();
+  // The list opens on the current week; the full history must not show A's (older) activity either.
+  await page.getByLabel("Period").selectOption("all");
+  await page.getByText("Your next chapter starts here.").waitFor();
   const text = await page.locator("body").innerText();
   assert.ok(!text.includes("Alpha Runner"), "A's name is not shown");
   assert.ok(!text.includes("Alpha private note"), "A's activities are not shown");
@@ -94,6 +97,7 @@ test("1 · a late profile answer of A after sign-out and B's sign-in is dropped"
 test("2 · an activity saved by A just before B signs in never shows up for B", { skip: skipReason }, async () => {
   const { a, b } = accounts();
   const { context, page } = await firstTab(a, "/activities");
+  await page.getByLabel("Period").selectOption("all"); // A's activity is from yesterday; the list opens on this week
   await page.getByText("Alpha private note").waitFor();
   app.double.config.responseDelays = { "/functions/v1/award-activity": [LATE] };
   await page.getByRole("button", { name: "Log activity" }).first().click();
@@ -205,6 +209,7 @@ test("6 · a new session of the same account drops the answer of the old session
 test("7 · of two loads for the same account, an older answer arriving last does not replace the newer one", { skip: skipReason }, async () => {
   const { a } = accounts();
   const { page } = await firstTab(a, "/activities");
+  await page.getByLabel("Period").selectOption("all"); // A's activity is from yesterday; the list opens on this week
   await page.getByText("Alpha private note").waitFor();
   app.double.config.responseDelays = { "/rest/v1/activities": [LATE, 0] };
   const before = requestedBy("/rest/v1/activities", a).length;

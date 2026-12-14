@@ -99,7 +99,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        // webp: the approved CP character art (Phase 8.4a), so Home and the avatar editor show them offline.
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
         navigateFallback: "index.html",
         clientsClaim: true,
         cleanupOutdatedCaches: true,

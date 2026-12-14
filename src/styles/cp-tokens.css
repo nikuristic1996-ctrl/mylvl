@@ -36,7 +36,7 @@
   /* Typography */
   --cp-font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --cp-font-body: "Rubik Variable", "Rubik", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --cp-font-mono: "Fira Code Variable", "Fira Code", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --cp-font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* Spacing (4/8 grid) */
   --cp-space-xs: 4px;
   --cp-space-sm: 8px;

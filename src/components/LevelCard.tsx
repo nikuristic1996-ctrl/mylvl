@@ -22,7 +22,7 @@ export function LevelCard({
         <span className="cp-pill"><Zap size={12} /> {formatLocaleNumber(totalXp)} {t("total XP")}</span>
       </div>
       <div className="cp-progress-row">
-        <span><b>{formatLocaleNumber(level.current)}</b> / {formatLocaleNumber(level.needed)} XP</span>
+        <span><b>{formatLocaleNumber(level.current)}</b> / {formatLocaleNumber(level.needed)} EXP</span>
         <span className="cp-muted">{t("XP to level {level}").replace("{level}", String(level.level + 1))}</span>
       </div>
       <CpProgress value={level.current} max={level.needed} label={tFormat("Progress {percent}% complete", { percent: formatLocaleNumber(Math.round(progress)) })} />

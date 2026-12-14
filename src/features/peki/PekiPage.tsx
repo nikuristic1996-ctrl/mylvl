@@ -239,7 +239,7 @@ export function PekiPage({ scope, activities }: Props) {
         <CpProgress value={currentSummary.completedSessions} max={Math.max(1, currentSummary.plannedSessions)} label={t("Weekly goal")} />
       </CpCard>
       <CpCard className={"cp-coach-message" + (latestAdjustment ? " is-adjusted" : "")} aria-label={t("Coach Peki")} data-testid="cp-coach-message">
-        <CoachPeki size={56} />
+        <CoachPeki size={52} variant="portrait" />
         <div>
           <b>{latestAdjustment ? t("Coach Peki · plan adjusted") : t("Coach Peki")}</b>
           <p>{latestAdjustment ? localizeEngine(latestAdjustment.change, locale) : localizeEngine(readiness?.category ?? c.noData, locale)}</p>

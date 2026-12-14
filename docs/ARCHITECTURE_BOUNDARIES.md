@@ -21,7 +21,7 @@ src/                         # React-App (Browser)
   app/                       # AppShell (Rahmen, Sidebar, Topbar, mobile Navigation), navigation.ts (Menü-Konfiguration)
   pages/                     # Dashboard (Home), AvatarPage, ActivitiesPage, ProgressPage, ImportPage, SettingsPage,
                              # MenuPage, FaqPage, ConceptPages (Feed/Ranking als Konzept)
-  components/                # wiederverwendbar: AvatarFace, LevelCard, ActivityList, ActivityModal, PageErrorBoundary;
+  components/                # wiederverwendbar: cp/Character (statische Figuren), LevelCard, ActivityList, ActivityModal, PageErrorBoundary;
                              # cp/ (CP-Designsystem: CpLogo, CoachPeki, ui.tsx-Primitiven)
   styles/                    # CP-Tokens (cp-tokens.css), lokale Schriften (cp-fonts.css), CP-Stile (cp.css)
   hooks/                     # useAuthSession, useCloudProfile (Cloud-Zustand + Sync), useActivityActions,
@@ -229,7 +229,7 @@ anschliessen können:
 | Künftiger Bereich | Ansatzpunkt |
 |---|---|
 | Neue Navigation | `src/app/navigation.ts` (eine Konfiguration für Desktop und Mobil) und `src/app/AppShell.tsx` |
-| Animierter Avatar / Editor, Maskottchen-Emotionen | `src/components/AvatarFace.tsx`, `src/pages/AvatarPage.tsx`; Zustand über `useCloudProfile`/`useActivityActions` |
+| Animierter Avatar / Editor, Maskottchen-Emotionen | `src/components/cp/Character.tsx` (seit 8.4a statische WebP-Figuren), `src/pages/AvatarPage.tsx`; Zustand über `useCloudProfile`/`useActivityActions` |
 | Tagesbegrüssung, Coach-Hinweise | Dashboard-Seite + PEKI-Zustand aus `usePekiCoachState`; Regeln gehören nach `shared/domain/peki` |
 | Benachrichtigungen, Challenges | eigener Hook unter `src/hooks/`, Overlays über den `overlays`-Slot der `AppShell` |
 | Feed, Leaderboard, Freunde | neue Seiten unter `src/pages/` bzw. `src/features/<bereich>/`, Datenzugriff in `src/services/` |
@@ -242,7 +242,7 @@ Startpaket nicht belasten und werden wie die bestehenden Seiten angebunden:
 
 | CP-Teil | Vorgesehene Einbindung |
 |---|---|
-| Animierter Avatar, animiertes Maskottchen Coach Peki | eigenes Modul unter `src/features/coach/`, per `lazyRoute(() => import(...))` geladen; im Startpaket höchstens ein statischer Platzhalter (heutiges `AvatarFace`) |
+| Animierter Avatar, animiertes Maskottchen Coach Peki | eigenes Modul unter `src/features/coach/`, per `lazyRoute(() => import(...))` geladen; im Startpaket höchstens die statischen Figuren (seit 8.4a `CharacterFigure`, Bilder als eigene Assets) |
 | Avatar-Editor und Kleidung | eigene Seite/Chunk wie `AvatarPage`; Kleidungs-Kataloge als JSON/Module im Feature-Ordner, nicht in `src/i18n` |
 | Grössere Bild-/Animationsassets | unter `public/` oder als `import url from "...?url"` im Feature-Chunk; nur referenziert, wenn der Teil angezeigt wird. Bei sehr grossen Dateien `workbox.globPatterns`/`globIgnores` bewusst entscheiden (Precache-Kosten jedes Erstbesuchs, siehe `docs/PERFORMANCE_BASELINE.md`) |
 | Feed, Ranking, FAQ | je eine Seite unter `src/pages/` bzw. `src/features/<bereich>/` als `lazyRoute`; Texte, die nur dort gebraucht werden, im Feature (wie `pekiCopy.ts`) statt in den globalen Katalogen |

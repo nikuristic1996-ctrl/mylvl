@@ -1,7 +1,7 @@
 import { Bell, ChevronRight, Flame, X, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { AvatarFace } from "../components/AvatarFace";
+import { CharacterThumb } from "../components/cp/Character";
 import { CpLogo, PawIcon } from "../components/cp/CpLogo";
 import { formatLocaleDate, t, tFormat, tSafe } from "../i18n/i18n";
 import type { SeasonSnapshot } from "../services/supabaseData";
@@ -78,7 +78,7 @@ export function AppShell({ avatar, level, season, seasonLoading, updateAvailable
             <ChevronRight size={16} />
           </Link>
           <Link to="/menu" className="profile-mini">
-            <AvatarFace avatar={avatar} small />
+            <CharacterThumb avatar={avatar} size={36} />
             <span>
               <b>{avatar.name}</b>
               <small>{tFormat("Level {level}", { level: level.level })}</small>

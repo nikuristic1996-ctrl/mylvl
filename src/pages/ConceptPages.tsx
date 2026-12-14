@@ -1,7 +1,7 @@
 import { Lock, Trophy, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
-import { AvatarFace } from "../components/AvatarFace";
+import { CharacterThumb } from "../components/cp/Character";
 import { CoachPeki } from "../components/cp/CoachPeki";
 import { CpCard, CpConceptBadge, CpPageTitle, CpTabs } from "../components/cp/ui";
 import { formatLocaleNumber, t, tFormat } from "../i18n/i18n";
@@ -15,7 +15,7 @@ import type { Avatar } from "../state/appData.ts";
 function ConceptNotice({ text }: { text: string }) {
   return (
     <CpCard className="cp-concept-intro" aria-label={t("Not available yet")}>
-      <CoachPeki size={64} />
+      <CoachPeki size={64} variant="portrait" />
       <div>
         <b style={{ fontFamily: "var(--cp-font-display)" }}>{t("Coming later")}</b>
         <p className="cp-muted" style={{ margin: "4px 0 0", fontSize: 14 }}>{text}</p>
@@ -82,7 +82,7 @@ export function RankingPage({ avatar, totalXp, level }: { avatar: Avatar; totalX
         </div>
         <div className="cp-ranking-self" aria-label={t("Your own values")}>
           <b aria-label={t("No rank yet")}>–</b>
-          <AvatarFace avatar={avatar} small />
+          <CharacterThumb avatar={avatar} size={40} />
           <div>
             <b>{tFormat("{name} (you)", { name: avatar.name || t("Your avatar") })}</b>
             <small style={{ display: "block" }}>{tFormat("Level {level}", { level: formatLocaleNumber(level.level) })}</small>

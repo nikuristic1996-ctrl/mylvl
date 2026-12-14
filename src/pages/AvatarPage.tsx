@@ -1,11 +1,11 @@
 import { Check, Lock } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
-import { AvatarFace } from "../components/AvatarFace";
-import { CpCard, CpSubHeader, CpTabs } from "../components/cp/ui";
+import { avatarCharacter, CharacterFigure } from "../components/cp/Character";
+import { CpCard, CpConceptBadge, CpSubHeader, CpTabs } from "../components/cp/ui";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
 import type { CosmeticRewardSnapshot } from "../services/supabaseData";
-import type { Avatar } from "../state/appData.ts";
+import type { Avatar, AvatarCharacter } from "../state/appData.ts";
 
 type Tab = "profile" | "look" | "extras";
 const HAIR = ["#b7f56a", "#a893ff", "#ec8caa", "#f5ba69", "#e8e9eb", "#6cbbed"];
@@ -13,8 +13,11 @@ const SKIN = ["#f0c8a8", "#d89b73", "#a96f51", "#80543f", "#603e37"];
 const OUTFIT = ["#a893ff", "#b7f56a", "#6cbbed", "#ec8caa", "#f5ba69"];
 
 /**
- * Avatar editor (Phase 8.2, Stitch "Avatar-Editor"): preview card with name and level, tabs for profile
- * details, appearance and season extras, and one save button. The fields, colour choices, validation limits
+ * Avatar editor (Phase 8.2, Stitch "Avatar-Editor"; characters since Phase 8.4a): preview with the approved
+ * full-body figure, name and level, tabs for profile details, appearance and season extras, and one save
+ * button. The figure choice (male/female) is saved in the existing avatar configuration. Hair, skin and
+ * outfit colours stay stored unchanged but are not drawn on the static artwork yet, so they are shown as
+ * read-only and marked as a concept (Character Engine, see docs/BACKLOG.md). The fields, validation limits
  * and the save/sync path are unchanged. No coins, shop or new unlock rules exist; "Extras" shows only the
  * cosmetic season rewards the account already has (read-only, same data as the progress page).
  */
@@ -40,24 +43,24 @@ export function AvatarPage({
     event.preventDefault();
     update(draft);
   };
-  const swatches = (label: string, field: "hair" | "skin" | "outfit", colors: string[], aria: (color: string) => string) => (
-    <div className="field-label">
+  const swatches = (label: string, field: "hair" | "skin" | "outfit", colors: string[]) => (
+    <div className="field-label cp-swatch-field">
       {label}
-      <div className="swatch-row cp-swatch-row">
+      <div className="swatch-row cp-swatch-row" aria-disabled="true">
         {colors.map((color) => (
-          <button
-            type="button"
-            aria-label={aria(color)}
-            aria-pressed={draft[field] === color}
-            className={`swatch${draft[field] === color ? " selected" : ""}`}
+          <span
+            role="img"
+            aria-label={draft[field] === color ? tFormat("{label}: saved choice", { label }) : label}
+            className={`swatch is-static${draft[field] === color ? " selected" : ""}`}
             style={{ backgroundColor: color }}
-            onClick={() => setDraft({ ...draft, [field]: color })}
             key={color}
           />
         ))}
       </div>
     </div>
   );
+  const figures: Array<{ value: AvatarCharacter; label: string }> = [{ value: "male", label: t("Male figure") }, { value: "female", label: t("Female figure") }];
+  const figure = avatarCharacter(draft);
   return (
     <>
       <CpSubHeader title={t("Avatar editor")} back="/" backLabel={t("Back to home")} />
@@ -69,8 +72,8 @@ export function AvatarPage({
             </div>
             <span className="cp-pill">{tFormat("Level {level}", { level: formatLocaleNumber(level.level) })}</span>
           </div>
-          <div className="cp-avatar-stage cp-avatar-idle"><AvatarFace avatar={draft} /></div>
-          <p className="cp-muted" style={{ margin: 0, fontSize: 13 }}>{tFormat("{exp} total EXP", { exp: formatLocaleNumber(totalXp) })} · {t("Provisional character art; the final CP characters follow.")}</p>
+          <div className="cp-avatar-stage"><CharacterFigure kind={figure} height={300} alt={draft.name || t("Your avatar")} eager /></div>
+          <p className="cp-muted" style={{ margin: 0, fontSize: 13 }}>{tFormat("{exp} total EXP", { exp: formatLocaleNumber(totalXp) })}</p>
         </CpCard>
         <div style={{ marginTop: 12 }}>
           <CpTabs idPrefix="avatar" label={t("Avatar editor")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("Profile") }, { value: "look", label: t("Appearance") }, { value: "extras", label: t("Extras") }]} />
@@ -103,10 +106,24 @@ export function AvatarPage({
               <p className="field-hint">{t("Profile body details are optional context only; they do not predict performance or injury risk.")}</p>
             </div>
             <div hidden={tab !== "look"}>
-              {swatches(t("Hair color"), "hair", HAIR, (color) => `Hair color ${color}`)}
-              {swatches(t("Skin tone"), "skin", SKIN, (color) => `Skin tone ${color}`)}
-              {swatches(t("Outfit color"), "outfit", OUTFIT, (color) => `Outfit ${color}`)}
-              <p className="field-hint">{t("New clothing, accessories and animations follow with the final character design.")}</p>
+              <div className="field-label">
+                <span id="avatar-figure-label">{t("Figure")}</span>
+                <div className="cp-figure-choice" role="group" aria-labelledby="avatar-figure-label">
+                  {figures.map((option) => (
+                    <button type="button" key={option.value} aria-pressed={figure === option.value} className={`cp-figure-option${figure === option.value ? " is-selected" : ""}`} onClick={() => setDraft({ ...draft, character: option.value })}>
+                      <CharacterFigure kind={option.value} height={120} />
+                      <span>{option.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="cp-concept-group">
+                <div className="cp-progress-row"><b>{t("Colours, clothing and accessories")}</b><CpConceptBadge /></div>
+                <p className="field-hint">{t("Your saved colours are kept but not drawn on the character yet. Customisation follows with the Character Engine.")}</p>
+                {swatches(t("Hair color"), "hair", HAIR)}
+                {swatches(t("Skin tone"), "skin", SKIN)}
+                {swatches(t("Outfit color"), "outfit", OUTFIT)}
+              </div>
             </div>
             <div hidden={tab !== "extras"}>
               <p className="cp-muted" style={{ marginTop: 0, fontSize: 13 }}>{t("Cosmetic season rewards you unlock stay in your account permanently.")}</p>

@@ -197,7 +197,7 @@ test("a page chunk that fails to load shows a contained notice; retry and other 
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto("/peki");
   const notice = page.getByTestId("chunk-load-error");
-  await notice.getByText("This part of MYLVL could not be loaded.").waitFor();
+  await notice.getByText("This part of CP could not be loaded.").waitFor();
   assert.equal(await notice.getAttribute("role"), "alert");
   // The shell keeps working: another lazy page opens.
   await page.locator("nav.side-nav").getByRole("link", { name: "Activities" }).click();
@@ -228,7 +228,7 @@ test("a stale chunk after a deploy (404) offers a reload that loads the current 
   await page.locator("nav.side-nav").getByRole("link", { name: "Import" }).click();
   const notice = page.getByTestId("chunk-load-error");
   await notice.waitFor();
-  await notice.getByRole("button", { name: "Reload MYLVL" }).click();
+  await notice.getByRole("button", { name: "Reload CP" }).click();
   await page.waitForLoadState("load");
   await page.locator(".content-wrap h1").waitFor();
   assert.equal(new URL(page.url()).pathname, "/import", "the reload stays on the chosen page");

@@ -111,7 +111,7 @@ test("Vercel caches hashed assets immutably and never answers a missing asset wi
 
 test("the service worker precaches every chunk and is registered after the first screen", () => {
   const vite = source("vite.config.ts");
-  assert.match(vite, /globPatterns: \["\*\*\/\*\.\{js,css,html,svg,png,woff2\}"\]/, "all chunks incl. lazy pages and both languages work offline");
+  assert.match(vite, /globPatterns: \["\*\*\/\*\.\{js,css,html,svg,png,webp,woff2\}"\]/, "all chunks incl. lazy pages, both languages and the character art work offline");
   assert.doesNotMatch(vite, /supabase\.co|\/rest\/v1|\/auth\/v1|\/functions\/v1/, "no runtime caching of API answers");
   const main = source("src/main.tsx");
   assert.match(main, /registerSW\(\{\s*immediate:\s*true/);

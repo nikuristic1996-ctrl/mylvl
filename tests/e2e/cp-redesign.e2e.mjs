@@ -180,30 +180,45 @@ test("Home shows real values only and every next-training state", { skip: skipRe
   await errorPage.getByText("Your training plan could not be loaded.").waitFor();
 });
 
-test("activities: week navigation, filters, full history and the detail dialog", { skip: skipReason }, async () => {
+test("activities: current week first, week navigation, filters, full history and the detail dialog", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "e2e-cp-activities@example.test" });
   addRun(user, "e2e-cp-run-now", 0, { notes: "synthetic note" });
   addRun(user, "e2e-cp-run-old", -21, { distance_km: 12 });
+  app.double.db.activities.push({ user_id: user.id, id: "e2e-cp-pushups", activity_type: "pushups", activity_date: localDay(0) + "T08:00:00.000Z",
+    duration: 0, duration_minutes: 0, repetitions: 24, source: "nose_counter", source_key: "e2e-cp-pushups", validation_status: "user_confirmed", metadata: {} });
   const context = await trackedContext({ user, ...PHONE });
   const page = await context.newPage();
   await page.goto("/activities");
   const rows = page.locator(".activity-row");
   await rows.first().waitFor();
-  assert.equal(await rows.count(), 2, "the full history, as before the redesign");
+  assert.equal(await page.getByLabel("Period").inputValue(), "week", "the list opens on the current calendar week");
+  await waitFor(async () => (await rows.count()) === 2, { message: "only this week's activities" });
+  // Type-specific primary values; no empty kcal field.
+  const pushRow = rows.filter({ hasText: "Push-ups" });
+  assert.match(await pushRow.locator(".activity-metric b").innerText(), /^24 reps$/);
+  assert.match(await rows.filter({ hasText: "synthetic note" }).locator(".activity-metric b").innerText(), /^5 km$/);
+  assert.equal(await page.locator(".activity-list").getByText(/kcal/).count(), 0, "no kcal values that were never recorded");
   assert.equal(await page.getByRole("button", { name: "Next week" }).isDisabled(), true, "no future weeks");
-  await page.getByLabel("Period").selectOption("week");
-  await waitFor(async () => (await rows.count()) === 1, { message: "current calendar week" });
   for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Previous week" }).click();
   await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("12"), { message: "older week" });
   await page.getByLabel("Period").selectOption("all");
-  await waitFor(async () => (await rows.count()) === 2, { message: "full history" });
+  await waitFor(async () => (await rows.count()) === 3, { message: "full history" });
   await page.getByLabel("Source").selectOption("Garmin");
   await waitFor(async () => (await rows.count()) === 0, { message: "source filter" });
   await page.getByLabel("Source").selectOption("all");
   await page.getByRole("button", { name: /^Details: / }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
-  await dialog.getByText("Heart-rate zones, splits and routes are not available", { exact: false }).waitFor();
+  const last = dialog.getByText("Heart-rate zones, splits and routes are not available", { exact: false });
+  await last.waitFor();
+  // The whole sheet sits above the bottom navigation: its last line is on screen and not covered.
+  await last.scrollIntoViewIfNeeded();
+  const covered = await last.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.bottom - 2);
+    return { inside: Boolean(hit && element.closest('[role="dialog"]')?.contains(hit)), bottom: box.bottom, height: window.innerHeight };
+  });
+  assert.ok(covered.inside && covered.bottom <= covered.height, `detail sheet not covered by the navigation (${JSON.stringify(covered)})`);
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "detached" });
   assert.ok(await overflow(page) <= 1);
@@ -234,13 +249,44 @@ test("avatar editor tabs keep every field and save through the existing path", {
   for (const label of ["Avatar name", "Height for step estimates (cm, optional)", "Weight (kg, optional)", "Date of birth (optional)"]) await page.getByLabel(label).first().waitFor();
   await page.getByRole("tab", { name: "Appearance" }).click();
   assert.equal(await page.getByLabel("Avatar name").isVisible(), false, "other tabs are hidden, not removed");
-  assert.ok(await page.locator('button[aria-pressed]').count() >= 6, "hair, skin and outfit colours");
-  await page.locator('button[aria-pressed="false"]').first().click();
+  // The figure choice works; colours stay stored but are shown read-only as a concept.
+  const male = page.getByRole("button", { name: "Male figure", exact: true });
+  const female = page.getByRole("button", { name: "Female figure", exact: true });
+  assert.equal(await male.getAttribute("aria-pressed"), "true", "profiles without a choice show the default figure");
+  await female.click();
+  assert.equal(await female.getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator('form button[aria-pressed]').count(), 2, "only the working figure choice is a control");
+  assert.ok(await page.locator(".cp-swatch-row .swatch").count() >= 6, "saved hair, skin and outfit colours are still shown");
+  assert.ok(await page.locator(".cp-concept-group .cp-concept-badge").count() === 1, "colours are marked as a concept");
   await page.getByRole("tab", { name: "Extras" }).click();
   await page.getByRole("tab", { name: "Profile" }).click();
   await page.getByLabel("Avatar name").fill("Tab Hero");
   await page.getByRole("button", { name: "Save changes" }).click();
   await waitFor(async () => (await page.evaluate(() => localStorage.getItem("mylvl-v1")))?.includes("Tab Hero"), { message: "local save" });
+  const saved = JSON.parse(await page.evaluate(() => localStorage.getItem("mylvl-v1")));
+  assert.equal(saved.avatar.character, "female", "the figure is saved with the avatar");
+  assert.ok(saved.avatar.hair && saved.avatar.skin && saved.avatar.outfit, "stored colours are kept");
+  await page.goto("/");
+  assert.match(await page.locator(".cp-hero .cp-character-female").getAttribute("src"), /avatar-female/, "Home shows the chosen figure");
+  assert.equal(await page.locator(".cp-hero .cp-character-coach").count(), 1, "Coach Peki stands next to the avatar");
+});
+
+test("the figure choice is saved in the cloud profile without touching the other avatar values", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-figure@example.test", username: "Figure Hero" });
+  const context = await trackedContext({ user, ...PHONE });
+  const page = await context.newPage();
+  await page.goto("/avatar");
+  await page.getByRole("heading", { name: "Figure Hero" }).waitFor();
+  await page.getByRole("tab", { name: "Appearance" }).click();
+  await page.getByRole("button", { name: "Female figure", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await waitFor(() => app.double.db.profiles.find((row) => row.id === user.id)?.avatar_configuration?.character === "female", { message: "cloud save" });
+  const config = app.double.db.profiles.find((row) => row.id === user.id).avatar_configuration;
+  assert.deepEqual({ hair: config.hair, skin: config.skin, outfit: config.outfit, heightCm: config.heightCm }, { hair: "#b7f56a", skin: "#d89b73", outfit: "#a893ff", heightCm: 178 });
+  const fresh = await (await trackedContext({ user, ...PHONE })).newPage();
+  await fresh.goto("/");
+  await fresh.getByRole("heading", { level: 1, name: "Figure Hero" }).waitFor();
+  await waitFor(async () => (await fresh.locator(".cp-hero .cp-character-female").count()) === 1, { message: "female figure after reload" });
 });
 
 test("CP: coach summary from the saved plan, analysis tab, adaptive coach mounted once", { skip: skipReason }, async () => {

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { ActivityList } from "../components/ActivityList";
-import { CpChips, CpPageTitle, CpStat } from "../components/cp/ui";
+import { CpChips, CpPageTitle } from "../components/cp/ui";
 import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey } from "../i18n/i18n";
 import { activitiesInWeek, activityOrigins, isoWeek, weekStart } from "../features/activities/activityWeek";
 
@@ -14,8 +14,9 @@ const DAY = 86_400_000;
 
 /**
  * Activities (Phase 8.2, Stitch "Aktivitäten-Übersicht"): compact calendar week with week navigation and
- * weekly totals, plus the full history with the existing type, source and period filters. The list opens on
- * the full history as before; the week arrows (or the period "Calendar week") narrow it to one week. Capture opens the existing activity dialog; screenshot import keeps its own page (/import).
+ * weekly totals, plus the full history with the existing type, source and period filters. Since Phase 8.4a
+ * the list opens on the current calendar week; the period filter reaches 7/30 days and the full history.
+ * Capture opens the existing activity dialog; screenshot import keeps its own page (/import).
  */
 export function ActivitiesPage({
   activities,
@@ -28,7 +29,7 @@ export function ActivitiesPage({
 }) {
   const [filter, setFilter] = useState<"all" | ActivityType>("all");
   const [sourceFilter, setSourceFilter] = useState("all");
-  const [range, setRange] = useState<Range>("all");
+  const [range, setRange] = useState<Range>("week");
   const [weekOffset, setWeekOffset] = useState(0);
   const currentStart = weekStart(new Date());
   const shownStart = new Date(currentStart.getFullYear(), currentStart.getMonth(), currentStart.getDate() + weekOffset * 7);
@@ -54,11 +55,11 @@ export function ActivitiesPage({
           </div>
         }
       />
-      <div className="cp-stats" aria-label={t("Week totals")}>
-        <CpStat label={t("Distance")} value={`${formatMeasure(Math.round(weekKm * 10) / 10)} km`} />
-        <CpStat label={t("Time")} value={formatDurationClock(weekMinutes, "0:00")} />
-        <CpStat label={t("EXP week")} value={`+${formatLocaleNumber(weekXp)}`} tone="mint" />
-      </div>
+      <dl className="cp-week-figures is-card" role="group" aria-label={t("Week totals")}>
+        <div><dt>{t("Distance")}</dt><dd>{`${formatMeasure(Math.round(weekKm * 10) / 10)} km`}</dd></div>
+        <div><dt>{t("Time")}</dt><dd>{formatDurationClock(weekMinutes, "0:00")}</dd></div>
+        <div><dt>{t("EXP week")}</dt><dd className="is-mint">{`+${formatLocaleNumber(weekXp)}`}</dd></div>
+      </dl>
       <div className="cp-action-row">
         <button type="button" className="cp-cta is-mint" onClick={onAdd} aria-label={t("Log activity")}><PlusCircle size={19} /> {t("Capture")}</button>
         <Link to="/import" className="cp-ghost"><ScanLine size={18} /> {t("Screenshot import")}</Link>

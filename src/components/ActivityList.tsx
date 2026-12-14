@@ -61,15 +61,17 @@ function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose: () =>
         </div>
         <div className="cp-detail-source">
           <span className="activity-origin-badges">{activityOrigins(item).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{tSafe(origin)}</small>)}</span>
-          {item.validationStatus && <small className="cp-muted">{tSafe(activityValidationLabel(item.validationStatus))}</small>}
+          {validationText(item) && <small className="cp-muted">{validationText(item)}</small>}
         </div>
         <div className="cp-detail-grid">
           {item.distance !== undefined && <CpStat label={t("Distance")} value={`${formatMeasure(item.distance)} km`} />}
-          <CpStat label={t("Duration")} value={formatDurationClock(item.duration)} />
+          {item.reps !== undefined && item.reps > 0 && <CpStat label={t("Repetitions")} value={formatLocaleNumber(item.reps)} tone="mint" />}
+          {item.holdSeconds !== undefined && item.holdSeconds > 0 && <CpStat label={t("Hold time")} value={formatActivitySeconds(item.holdSeconds)} tone="mint" />}
+          {item.duration > 0 && <CpStat label={t("Duration")} value={formatDurationClock(item.duration)} />}
           {details?.paceSecondsPerKm ? <CpStat label={t("Average pace")} value={formatActivityPace(details.paceSecondsPerKm)} tone="mint" /> : null}
           {details?.averageHeartRateBpm ? <CpStat label={t("Average HR")} value={`${formatMeasure(details.averageHeartRateBpm)} bpm`} tone="coral" /> : null}
-          {item.calories !== undefined && <CpStat label={t("Calories")} value={`${formatMeasure(item.calories)} kcal`} />}
-          {item.steps !== undefined && <CpStat label={t("Steps")} value={formatLocaleNumber(item.steps)} />}
+          {item.calories !== undefined && item.calories > 0 && <CpStat label={t("Calories")} value={`${formatMeasure(item.calories)} kcal`} />}
+          {item.steps !== undefined && item.steps > 0 && <CpStat label={t("Steps")} value={formatLocaleNumber(item.steps)} />}
         </div>
         {item.notes && <p className="cp-note is-mint"><span>{item.notes}</span></p>}
         <GarminDetails item={item} />
@@ -79,7 +81,38 @@ function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose: () =>
   );
 }
 
-export function ActivityList({ activities, detail = false }: { activities: Activity[]; detail?: boolean }) {
+/** Compact duration for list rows: "34 min" or "1 h 05 min" (the detail sheet keeps the clock format). */
+export function formatShortDuration(minutes: number) {
+  const total = Math.round(minutes);
+  if (total < 60) return `${formatLocaleNumber(total)} min`;
+  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, "0")} min`;
+}
+
+/** Only known validation states get a label; unknown values (e.g. older import states) show nothing. */
+const validationText = (item: Activity) => {
+  if (!item.validationStatus) return null;
+  const label = activityValidationLabel(item.validationStatus);
+  return label && label !== "—" ? label : null;
+};
+
+/** The values a row shows first: what the activity type is measured in (never an empty kcal field). */
+export function activityMetrics(item: Activity): { primary: string; secondary: string[] } {
+  const duration = item.duration > 0 ? formatShortDuration(item.duration) : null;
+  const steps = item.steps !== undefined && item.steps > 0 ? tFormat("{count} steps", { count: formatLocaleNumber(item.steps) }) : null;
+  const primary =
+    item.distance !== undefined && item.distance > 0 ? `${formatMeasure(item.distance)} km`
+    : item.reps !== undefined && item.reps > 0 ? tFormat("{count} reps", { count: formatLocaleNumber(item.reps) })
+    : item.holdSeconds !== undefined && item.holdSeconds > 0 ? tFormat("{time} hold", { time: formatActivitySeconds(item.holdSeconds) })
+    : steps;
+  const secondary = [
+    primary ? duration : null,
+    primary !== steps ? steps : null,
+    item.calories !== undefined && item.calories > 0 ? `${formatMeasure(item.calories)} kcal` : null,
+  ].filter((value): value is string => Boolean(value));
+  return { primary: primary ?? duration ?? "—", secondary };
+}
+
+export function ActivityList({ activities, detail = false, compact = false }: { activities: Activity[]; detail?: boolean; compact?: boolean }) {
   const [open, setOpen] = useState<Activity | null>(null);
   if (!activities.length)
     return (
@@ -93,42 +126,42 @@ export function ActivityList({ activities, detail = false }: { activities: Activ
     );
   return (
     <>
-      <div className="panel activity-list">
-        {activities.map((item) => (
-          <div className="activity-row" key={item.id}>
-            <div className={`activity-icon ${item.type.toLowerCase()}`}>
-              {activityIcon(item.type)}
+      <div className={`panel activity-list${compact ? " is-compact" : ""}`}>
+        {activities.map((item) => {
+          const metrics = activityMetrics(item);
+          const origins = activityOrigins(item);
+          return (
+            <div className="activity-row" key={item.id}>
+              <div className={`activity-icon ${item.type.toLowerCase()}`}>
+                {activityIcon(item.type)}
+              </div>
+              <div className="activity-info">
+                <b>{tSafe(item.type)}</b>
+                <span className="activity-sub">
+                  {formatLocaleDate(item.date, compact || new Date(item.date).getFullYear() === new Date().getFullYear() ? { weekday: "short", day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" })}
+                  {metrics.secondary.length ? ` · ${metrics.secondary.join(" · ")}` : ""}
+                </span>
+                {!compact && (item.notes || validationText(item)) && (
+                  <span className="activity-note">
+                    {[item.notes, validationText(item)].filter(Boolean).join(" · ")}
+                  </span>
+                )}
+                {!compact && <span className="activity-origin-badges">{origins.map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{tSafe(origin)}</small>)}</span>}
+                {!compact && <GarminDetails item={item} />}
+              </div>
+              <div className="activity-metric">
+                <b>{metrics.primary}</b>
+                {compact && origins[0] ? <span className="activity-source">{tSafe(origins[0])}</span> : null}
+              </div>
+              <div className="activity-xp">
+                {item.source === "provider" && item.xp === 0 ? <small>{t("History · no EXP")}</small> : <>+{formatLocaleNumber(item.xp)} <small>EXP</small></>}
+              </div>
+              {detail ? (
+                <button type="button" className="activity-detail-button" aria-label={tFormat("Details: {type}", { type: tSafe(item.type) })} onClick={() => setOpen(item)}><ChevronRight size={18} /></button>
+              ) : null}
             </div>
-            <div className="activity-info">
-              <b>{tSafe(item.type)}</b>
-              <span>
-                {formatLocaleDate(item.date, { day: "numeric", month: "short", year: "numeric" })}
-                {item.notes ? ` · ${item.notes}` : ""}
-                {item.validationStatus ? ` · ${tSafe(activityValidationLabel(item.validationStatus))}` : ""}
-              </span>
-              <span className="activity-origin-badges">{activityOrigins(item).map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{tSafe(origin)}</small>)}</span>
-              <GarminDetails item={item} />
-            </div>
-            <div className="activity-metric">
-              <b>
-                {formatDurationClock(item.duration)}
-              </b>
-              <span>
-                {item.distance
-                  ? `${formatMeasure(item.distance)} km`
-                  : `${formatMeasure(item.calories)} kcal`}
-              </span>
-            </div>
-            <div className="activity-xp">
-              {item.source === "provider" && item.xp === 0 ? <small>{t("History · no EXP")}</small> : <>+{formatLocaleNumber(item.xp)} <small>EXP</small></>}
-            </div>
-            {detail ? (
-              <button type="button" className="activity-detail-button" aria-label={tFormat("Details: {type}", { type: tSafe(item.type) })} onClick={() => setOpen(item)}><ChevronRight size={18} /></button>
-            ) : (
-              <ChevronRight className="activity-chevron" size={16} />
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
       {open && <ActivityDetailSheet item={open} onClose={() => setOpen(null)} />}
     </>

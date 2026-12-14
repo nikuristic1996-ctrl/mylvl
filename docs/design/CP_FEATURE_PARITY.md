@@ -1,9 +1,10 @@
-# CP – Coach Peki: Funktionsparität (Phase 8.2)
+# CP – Coach Peki: Funktionsparität (Phase 8.2, ergänzt in Phase 8.4a)
 
 Stand: Phase 8.2, erstes vollständiges Redesign. Basis `main` @ `ce10721`. Diese Matrix belegt, dass jede vor
 Phase 8.2 vorhandene Funktion nach dem Redesign erreichbar bleibt. Die produktive Fachlogik (EXP, OCR, Kamera,
 Garmin, PEKI, Saisons, Session-Sicherheit) wurde nicht verändert; geändert wurden Darstellung, Navigation und
-Seitenaufteilung.
+Seitenaufteilung. Phase 8.4a (Charakterintegration, Home & Aktivitäten) ergänzt die Matrix; Änderungen sind
+mit **8.4a** markiert und in Abschnitt 14 zusammengefasst.
 
 **Legende Status:** ✅ umgesetzt im CP-Stil · ♻️ unverändert übernommen, nur durch CP-Tokens umgefärbt ·
 🧩 neue Teilansicht (fehlte in Stitch) · 💡 Konzept, sichtbar als „Konzept / noch nicht verfügbar“ markiert.
@@ -29,38 +30,38 @@ Seitenaufteilung.
 
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
-| Dashboard Begrüssung | Name, Level | Home Hero | Hero: Avatar + Coach Peki, Name, „Lvl“, Gesamt-EXP | ✅ | cp-redesign |
-| `LevelCard` | Levelfortschritt | EXP-Balken | Fortschrittsbalken mit verbleibenden EXP, Link „Fortschritt ansehen“ | ✅ | cp-redesign |
-| Wochenziel 5 aktive Tage | Wochenziel | Wochenpunkte | Wochenpunkte + „x/5 aktive Tage“ (unveränderte Regel) | ✅ | cp-redesign |
-| Heute-Zeile | heutige EXP/Dauer/Anzahl | – | unverändert | ✅ | Manuell |
-| Letzte Aktivitäten | Liste | „Letzte Aktivität“ | letzte 3 Aktivitäten, Link zur Übersicht | ✅ | E2E:cloud-load |
+| Dashboard Begrüssung | Name, Level | Home Hero | **8.4a:** Hero-Bühne mit freigegebener Ganzkörperfigur (männlich/weiblich) neben Coach Peki; Name, „Lvl“, Gesamt-EXP gross daneben | ✅ | cp-redesign |
+| `LevelCard` | Levelfortschritt | EXP-Balken | Fortschrittsbalken, „x / y EXP“ und „Noch n EXP bis Level z“, Link „Fortschritt ansehen“ | ✅ | cp-redesign |
+| Wochenziel 5 aktive Tage | Wochenziel | Wochenpunkte | **8.4a:** kompakter Wochenstreifen: Punkte, Distanz, EXP der Woche, „x/5 aktive Tage“, Balken (unveränderte Regel) | ✅ | cp-redesign |
+| Heute-Zeile | heutige EXP/Dauer/Anzahl | – | im Wochenstreifen („Heute: +EXP · Dauer · Anzahl“) | ✅ | Manuell |
+| Letzte Aktivitäten | Liste | „Letzte Aktivität“ | **8.4a:** letzte 3 Aktivitäten als kompakte Zeilen (Hauptwert, Quelle, EXP), Link zur Übersicht | ✅ | E2E:cloud-load |
 | Aktivität erfassen | Dialog | FAB / Button | Button „Aktivität erfassen“ | ✅ | E2E:activity-exp |
 | – | Nächstes geplantes Training | „Nächstes Training“ | Karte aus gespeichertem PEKI-Plan (read-only), Zustände: abgemeldet, lädt, kein Plan, kein weiteres Training, Fehler | 🧩 | cp-redesign |
-| – | Wochenstatistik | Stat-Kacheln | km, Einheiten, EXP der Kalenderwoche (echte Daten) | ✅ | cp-redesign |
+| – | Wochenstatistik | Stat-Kacheln | **8.4a:** im Wochenstreifen: km, Anzahl Aktivitäten, EXP der Kalenderwoche (echte Daten) | ✅ | cp-redesign |
 | Fake-Diagramm, Zitat (alt) | Dekoration | – | entfernt (zeigten keine echten Daten) | – | – |
-| – | Tages-Challenge, Streaks | Challenge-Karte | nur als „Konzept“ markiert | 💡 | cp-redesign |
+| – | Tages-Challenge, Streaks | Challenge-Karte | Tages-Challenge als „Konzept“ markiert; **8.4a:** Sammelzeile „Freunde-Ranking, Serien, Schrittziele“ entfernt (Feed/Ranking bleiben über die Navigation als Konzept erreichbar) | 💡 | cp-redesign |
 
 ## 3. Avatar (`/avatar`)
 
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
 | AvatarPage Formular | Name, Grösse, Gewicht, Geburtsdatum | Tab „Profil“ | Avatar-Editor → Profil | ✅ | E2E:cloud-load, cp-redesign |
-| Farbwahl | Haare, Haut, Outfit | Tab „Aussehen“ | Avatar-Editor → Aussehen (gleiche Labels, `aria-pressed`) | ✅ | cp-redesign |
+| Farbwahl | Haare, Haut, Outfit | Tab „Aussehen“ | **8.4a:** gespeicherte Werte bleiben unverändert erhalten und werden angezeigt, aber nur lesend und als „Konzept“ markiert, weil die statische Figur sie noch nicht darstellt (Character Engine, Backlog) | 💡 | cp-redesign |
 | Speichern + Cloud-Sync | Speichern | „Speichern“ | Button „Änderungen speichern“ (gleicher Handler) | ✅ | E2E:cloud-load |
 | Saison-Belohnungen | kosmetische Belohnungen | Tab „Extras“ | Avatar-Editor → Extras (nur Anzeige, keine Münzen/Shop) | ✅ | cp-redesign |
 | Fake „4 days streak“, „Trailblazer“ | Dekoration | – | entfernt | – | – |
-| – | Figur | Charakter-Art | vorläufige lokale SVG-Figur, als vorläufig gekennzeichnet | 🧩 | Manuell |
+| – | Figur | Charakter-Art | **8.4a:** freigegebene Ganzkörperfiguren (männlich/weiblich) als transparente WebP; Wahl im Tab „Aussehen“, gespeichert in `profiles.avatar_configuration.character` (bestehende jsonb-Spalte, keine Migration) | ✅ | cp-redesign |
 
 ## 4. Aktivitäten (`/activities`)
 
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
-| ActivitiesPage Liste | vollständiger Verlauf | Wochenansicht | Wochennavigation (KW, vor/zurück) + Zeitraum „Alle“ | ✅ | cp-redesign |
+| ActivitiesPage Liste | vollständiger Verlauf | Wochenansicht | **8.4a:** startet in der aktuellen Kalenderwoche; Wochennavigation (KW, vor/zurück), Zeitraum 7 T/30 T/„Alle“ = vollständiger Verlauf | ✅ | cp-redesign, session-switch |
 | Filter | Typ, Quelle | Chips | Typ-Chips (alle 12 Regeln + Garmin-Typen), Quelle, Zeitraum (Woche/7 T/30 T/Alle) | ✅ | cp-redesign, E2E:cloud-load |
-| ActivityList | Metriken, Quellen-Badges, Validierung | Karten | unverändert; neu Detail-Dialog | ✅ | Unit:displayFormat, cp-redesign |
+| ActivityList | Metriken, Quellen-Badges, Validierung | Karten | **8.4a:** kompakte Karten mit typgerechtem Hauptwert (Distanz, Wiederholungen, Haltezeit, Schritte, sonst Dauer); kcal nur wenn erfasst; EXP und Quelle sichtbar; Notizen/Validierung umbrechen statt abschneiden | ✅ | Unit:displayFormat, cp-redesign |
 | Garmin-Details | Timer, Puls, Kadenz … | Detailansicht | aufklappbar + Detail-Dialog (nur erfasste Werte) | ✅ | Unit:displayFormat |
-| – | Aktivitätsdetail | „Aktivitätsdetail“ | Dialog „Details: Typ“; keine erfundenen Zonen/Splits/Routen | 🧩 | cp-redesign |
-| ActivityModal | manuelle Erfassung, EXP-Vorschau | „Aktivität erfassen“ | Kachelraster + gleiche Felder/Validierung | ✅ | E2E:activity-exp |
+| – | Aktivitätsdetail | „Aktivitätsdetail“ | Dialog „Details: Typ“; keine erfundenen Zonen/Splits/Routen; **8.4a:** Wiederholungen/Haltezeit ergänzt, Dialog liegt vollständig über der unteren Navigation | 🧩 | cp-redesign |
+| ActivityModal | manuelle Erfassung, EXP-Vorschau | „Aktivität erfassen“ | **8.4a:** kompakteres, einheitliches Kachelraster mit eigenem Symbol je Typ; gleiche Felder/Validierung | ✅ | E2E:activity-exp, cp-redesign |
 | ActivityModal | Kamera | Kamerakacheln | 4 Kacheln (Liegestütze, Kniebeugen, Sit-ups, Plank) → `ExerciseCamera` mit Vorauswahl | ✅ | E2E:activity-exp |
 | ActivityModal | Nasenzähler | – | Kachel „Liegestütze · Nasenzähler (ohne Kamera)“ | ✅ | E2E:activity-exp, lazy-loading |
 | Ladezustand, Fehler, leer | Zustände | – | unverändert + „Alle Aktivitäten anzeigen“ bei leerer Woche | ✅ | E2E:app-resilience, cp-redesign |
@@ -175,3 +176,22 @@ codierte Serie „4 day streak“ und „Trailblazer/EVERYDAY HERO“ (keine ech
 heutige EXP, Dauer und Anzahl (Home, Zeile „Heute“), Wochenziel inkl. „Noch n Tage bis zum Ziel“, Typfilter
 „Alle“. Die Seitentexte von Import, Fortschritt, Einstellungen und PEKI („Your effort, imported.“ usw.) stehen
 weiterhin im jeweiligen Seitenkopf.
+
+## 14. Phase 8.4a – Charakterintegration, Home & Aktivitäten
+
+- **Figuren:** Die drei freigegebenen Designs (männlicher Avatar, weiblicher Avatar, Coach Peki im schwarzen
+  Trainingsanzug mit Mint-Streifen) sind unverändert übernommen, Hintergrund lokal freigestellt
+  (`rembg`/isnet, Alpha-Matting) und als transparente WebP in zwei Grössen unter `src/assets/characters/`
+  gespeichert. Sie ersetzen alle provisorischen SVG-Figuren (`AvatarFace`, SVG-Katze); keine Animation, keine
+  Emotionen, keine 3D-Engine, keine Outfits oder Freischaltungen.
+- **Verwendung:** Home-Hero (Avatar + Coach Peki), Avatar-Editor (Vorschau + Figurenwahl), runde Porträts in
+  Sidebar, Menü, Ranking, CP-Coach-Nachrichten.
+- **Gespeicherte Werte:** Name, Grösse, Gewicht, Geburtsdatum und Haar-/Haut-/Outfitfarbe bleiben unverändert
+  gespeichert. Neu ist nur der optionale Wert `character` (`male`/`female`) in der bestehenden jsonb-Spalte
+  `avatar_configuration`. Profile ohne Wahl zeigen die männliche Standardfigur (offene PO-Entscheidung).
+- **Nicht als funktionsfähig dargestellt:** Farben, Kleidung und Accessoires (nur lesend, „Konzept“).
+- **Aktivitäten:** Standard ist die aktuelle Kalenderwoche; Verlauf, Wochenwechsel und alle Filter bleiben.
+- **Allgemein:** sichtbare Produktnamen „MYLVL/mylvl“ in den Übersetzungswerten (DE-CH/EN) durch „CP“ ersetzt;
+  sichtbare „XP“ durch „EXP“. Übersetzungsschlüssel, interne Kennungen (`mylvl-v1`, Events, Tabellennamen) und
+  Server-Meldungen der Edge Functions bleiben unverändert (kein Edge-Deploy). Fira Code ist durch den
+  System-Monospace-Stack ersetzt (Paket entfernt). Dialoge liegen über der unteren Navigation (`z-index` 40).

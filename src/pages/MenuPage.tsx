@@ -2,7 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { BookOpen, ChevronRight, Cloud, Download, Globe, LogOut, Settings, Shield, Sparkles, TrendingUp, Upload, Watch, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
-import { AvatarFace } from "../components/AvatarFace";
+import { CharacterThumb } from "../components/cp/Character";
 import { CpCard, CpConceptBadge, CpPageTitle } from "../components/cp/ui";
 import { formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
 import { useLanguage } from "../i18n/i18nProvider";
@@ -43,7 +43,7 @@ export function MenuPage({
     <>
       <CpPageTitle title={t("Menu")} />
       <CpCard className="cp-menu-profile" aria-label={t("Profile")}>
-        <AvatarFace avatar={avatar} small />
+        <CharacterThumb avatar={avatar} size={48} />
         <div>
           <b>{tFormat("{name} · Level {level}", { name: avatar.name || t("Your avatar"), level: formatLocaleNumber(level.level) })}</b>
           <small>{season ? `${tSafe(season.name)} · ` : ""}{tFormat("{exp} total EXP", { exp: formatLocaleNumber(totalXp) })}</small>
