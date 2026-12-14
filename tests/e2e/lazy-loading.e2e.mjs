@@ -153,6 +153,37 @@ test("a language that cannot be loaded keeps the current language and can be ret
   assert.equal(await page.getByRole("alert").filter({ hasText: /could not be loaded/ }).count(), 0, "the notice is gone");
 });
 
+test("fast repeated language switches: one download, the last choice wins everywhere, nothing half-switched", { skip: skipReason }, async () => {
+  // Phase 7.2d (review P3): switches that overlap a catalog download and quick alternations afterwards.
+  const context = await trackedContext({ locale: "de" });
+  const held = await holdChunk(context, "catalog.en");
+  const page = await context.newPage();
+  const chunks = trackChunks(page);
+  await page.goto("/settings");
+  await page.getByRole("heading", { name: "App-Sprache" }).waitFor();
+  await page.locator("#mylvl-language").selectOption("en");
+  await waitFor(() => held.wasRequested(), "English catalog requested");
+  await page.locator("#mylvl-language").selectOption("en"); // impatient second click while it loads
+  assert.equal(await page.locator("#mylvl-language").getAttribute("aria-busy"), "true");
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "de-CH", "German until English is ready");
+  // Leaving the settings page does not cancel the switch (the provider lives above the routes).
+  await page.locator(".mobile-nav, .side-nav").first().getByRole("link", { name: "Fortschritt" }).click();
+  held.release();
+  await waitFor(async () => (await page.evaluate(() => document.documentElement.lang)) === "en", "English applied");
+  assert.ok((await page.locator(".mobile-nav, .side-nav").first().innerText()).includes("Settings"));
+  assert.deepEqual(chunks.filter((name) => name === "catalog.en"), ["catalog.en"], "one download for both clicks");
+  await page.goto("/settings");
+  await page.getByRole("heading", { name: "App language" }).waitFor();
+  // Both catalogs are in memory now: four quick switches without waiting end on the last one.
+  const select = page.locator("#mylvl-language");
+  for (const next of ["de-CH", "en", "de-CH", "en", "de-CH"]) await select.selectOption(next);
+  await page.getByRole("heading", { name: "App-Sprache" }).waitFor();
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.lang, localStorage.getItem("mylvl.locale")]), ["de-CH", "de-CH"]);
+  assert.equal(await select.inputValue(), "de-CH");
+  assert.notEqual(await select.getAttribute("aria-busy"), "true");
+  assert.equal(await page.getByRole("alert").count(), 0, "no failure notice");
+});
+
 test("a page chunk that fails to load shows a contained notice; retry and other pages work", { skip: skipReason }, async () => {
   const context = await trackedContext({ locale: "en" });
   let block = true;

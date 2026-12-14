@@ -1,4 +1,4 @@
-# MYLVL – Architektur und Modulgrenzen (Stand Phase 7.2c)
+# MYLVL – Architektur und Modulgrenzen (Stand Phase 7.2d)
 
 Phase 7.2a hatte die Kopplung zwischen Browser-App und Edge Functions inventarisiert (Audit-Befund P1-6):
 9 Kanten Edge Function → `src/`, 5 Kanten `src/` → `supabase/functions/_shared/`, ein Zyklus
@@ -80,6 +80,33 @@ Prüfung lokal: `deno check supabase/functions/<name>/index.ts` sowie
 `DENO=<pfad> node tests/tools/edge-bundle-report.mjs [--json]` (Module je Bereich, Bundle-Grösse roh/gzip).
 Ergebnis 7.2b: alle drei Functions typprüfen auch in einer isolierten Kopie aus nur `supabase/` + `shared/`;
 Bundle-Grössen unverändert (Zahlen in `docs/PERFORMANCE_BASELINE.md`).
+
+## Datenbank-Migrationen und Backend-Sicherheit (Phase 7.2d)
+
+- **Migrationen in Produktion:**
+  - Nur einzeln und nach ausdrücklicher Freigabe über Supabase MCP anwenden. Kein `supabase db push`: Die
+    historischen Versionsabweichungen würden angewendete Dateien als offen erscheinen lassen.
+  - Danach die tatsächliche Produktionsversion in `supabase/production-migrations.json` eintragen (geprüft von
+    `tests/productionMigrationMapping.test.mjs`). Neue Dateien möglichst unter genau dieser Version ablegen.
+  - Die vollständige Zuordnung steht in [SUPABASE_AUDIT_7_2D.md](SUPABASE_AUDIT_7_2D.md).
+- **Vorschläge, die nicht angewendet sind,** liegen unter `supabase/proposals/` und nie unter
+  `supabase/migrations/`.
+- **Fehlercodes in RPCs:**
+  - Dauerhafte fachliche Konflikte melden einen eigenen Code wie `MP409`, nie einen der Klasse 40 (`40001`,
+    `40P01`). PostgREST wiederholt Transaktionen mit Klasse-40-Fehlern automatisch und ohne Obergrenze (Vorfall
+    [13.12.2026](INCIDENT_2026-12-13_PEKI_RETRY_LOOP.md)).
+  - Geprüft von `tests/postgrestRetrySafety.test.mjs`.
+- **Rechte (Stand Audit):**
+  - `anon` hat nichts.
+  - `authenticated` liest unter RLS. Schreiben darf es nur spaltenweise (Profil, PEKI-Zustand,
+    Prognose-Snapshots), über zwei SECURITY-DEFINER-RPCs (`archive_my_ended_seasons`,
+    `peki_complete_linked_workout`) und über `peki_save_coach_state` (SECURITY INVOKER).
+  - EXP, Saisons und Garmin werden nur über die Edge Functions mit JWT-Prüfung geschrieben.
+- **Cloud-Laden** (`src/services/supabaseData.ts`, `src/services/cloudColumns.ts`):
+  - Explizite Spaltenlisten statt `*`.
+  - Aus `activities.metadata` wird nur `metadata->demo` gelesen; Buchungen ohne `metadata`.
+  - `archive_my_ended_seasons` läuft nur, wenn es nötig ist (`src/services/seasonArchive.ts`): beim ersten Laden
+    einer Anmeldung und nach dem Ende der aktuellen oder geplanten Saison. Nicht vor jeder Aktualisierung.
 
 ## Fehlerbehandlung im Browser
 

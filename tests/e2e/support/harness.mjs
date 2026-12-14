@@ -64,6 +64,8 @@ export async function startApp() {
     await context.addInitScript(({ key, session, locale: appLocale }) => {
       // Seed once per browser context (not per tab): a second tab must see what the first tab stored,
       // e.g. a sign-out or another account's sign-in.
+      // New tabs start on about:blank (opaque origin, no localStorage); seed only the app's own origin.
+      if (location.protocol !== "http:") return;
       if (localStorage.getItem("__e2e_seeded")) return;
       localStorage.setItem("__e2e_seeded", "1");
       localStorage.setItem("mylvl.locale", appLocale);

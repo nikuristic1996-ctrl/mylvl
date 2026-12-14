@@ -1,4 +1,4 @@
-# MYLVL – Teststrategie (Stand Phase 7.2c)
+# MYLVL – Teststrategie (Stand Phase 7.2d)
 
 Alle Tests verwenden ausschliesslich synthetische Daten. Keine Produktionsdaten, Screenshots, OCR-Rohdaten,
 Kameraaufnahmen oder Secrets im Repository oder in CI-Logs.
@@ -35,8 +35,10 @@ Testbild (`--use-fake-device-for-media-stream`). Laufzeit lokal ca. 1 Minute ink
 | `garmin-pwa.e2e.mjs` | Garmin-Status gültig/frisch, Fehler, unvollständig, nach 60 s veraltet → Sync gesperrt; beim Öffnen nur `status`-Requests; echter Service-Worker-Update-Hinweis und Anwendung |
 | `session-switch.e2e.mjs` (7.2b, Codex-Review P1) | Kontowechsel und verspätete Antworten (zweiter Tab meldet ab/an, das Double hält Antworten zurück): Profil-Laden A → Abmelden → B; Aktivität von A → B (Speicherung landet bei A, B unverändert, kein Dialog/Toast); PEKI-Speichern A → B (B's Plan auf Seite und Server unverändert); Cloud-/Garmin-Refresh A → B inkl. sofort geleerter Ansicht während B lädt; Abmelden während laufender Requests (nichts von A sichtbar oder im lokalen Speicher); neue Sitzung desselben Kontos (über Abmelden und direkt per neuer `session_id`); zwei Ladungen desselben Kontos in umgekehrter Reihenfolge; späte Fehler und `finally`-Pfade von A (kein Fehler-Toast, Ladezustand von B bleibt, PEKI-Seite von B nicht busy). 6 der 8 Tests schlagen gegen den Stand vor der Korrektur (`592cd2e`) fehl; 1 und 5 sichern bereits vorher korrekte Pfade ab. |
 | `session-security.e2e.mjs` (7.2b, zweites Codex-Review) | Jeder Request bleibt bei seiner Anmeldung. „Gehaltener Wechsel“: der erste Tab hält die Auth-Nachricht von supabase-js kurz zurück, sodass B schon im Speicher steht, während der Tab noch A zeigt (reales, sonst sehr kurzes Fenster). Fälle: 1 für A vorbereitetes PEKI-`evaluate` → B (kein Request mit B-Token, B's und A's Plan unverändert); 2 automatische Anpassung von A, Antwort nach B's Anmeldung (Änderung nur bei A, nichts auf B's Seite; beide Schalter an); 3a/3b PEKI-Undo vorbereitet bzw. gesendet; 4a Garmin-Sync während der Status-Nachprüfung, 4b Garmin-Vergabe vorbereitet bzw. gesendet; 5 Garmin-Status/Importzeilen (MutationObserver: nie Zeilen von A zusammen mit B im DOM); 6 Prognose-Verlauf nach Snapshot-Speicherung; 7 Abmelden + neue Anmeldung derselben Benutzer-ID (neue `session_id`); 8 Token-Refresh (gleiche `session_id`, laufende Antwort wird angezeigt, kein Neuladen); 9 späte Fehler und `finally` von A (Garmin-Vorschau, PEKI-Simulation); 10 vor dem Wechsel gesendeter Sync (läuft mit A's Token). Geprüft werden die Identität (Benutzer und `session_id`) des Authorization-Headers jedes Requests, die simulierten Server-Schreibvorgänge und die sichtbare UI. 6 der 12 Tests (1, 3a, 4a, 4b, 6, 7) schlagen gegen `d3768a1` fehl und reproduzieren damit die Befunde. |
-| `app-resilience.e2e.mjs` (7.2b) | Seitenfehler bleibt eingegrenzt (`PageErrorBoundary`: Hinweis, Navigation und andere Seiten funktionieren, keine Fehlerdetails/Seitendaten in Oberfläche oder Konsole); lokaler Demo-Modus speichert und übersteht Neuladen ohne Cloud-Schreibzugriff; fehlgeschlagenes Cloud-Laden → Sync-Meldung, App bleibt bedienbar; `mylvl:refresh-cloud-data` lädt Aktivitäten neu; Fortschritts-Leerzustand; PEKI-Speichern gegen einen anderswo geänderten Plan wird abgelehnt (409) und überschreibt ihn nicht |
-| `lazy-loading.e2e.mjs` (7.2c) | Code-Splitting: die Übersicht lädt keinen Seiten-, Kamera- oder Zweitsprachen-Chunk; jeder Deep Link (6 Seiten, mobil) öffnet direkt und lädt nur seinen Seiten-Chunk; Platzhalter beim Deep Link; Navigation während ein Chunk lädt (aktuelle Seite bleibt, letzter Klick gewinnt); Deutsch lädt nur den deutschen Katalog, Umschalten lädt Englisch einmal, nach Neuladen nur Englisch; Katalog nicht ladbar → Sprache bleibt, Hinweis, erneuter Versuch klappt; Seiten-Chunk nicht ladbar → eingegrenzter Hinweis, andere Seiten gehen, „Erneut versuchen“ lädt; veralteter Chunk nach Deployment (404, nie HTML) → „MYLVL neu laden“; Nasenzähler-Chunk erst beim Öffnen, Ladefehler bleibt im Dialog; offline nach dem ersten Besuch alle Seiten und die andere Sprache aus dem Precache, auch ein neuer Tab; offener Tab öffnet bei wartender neuer Version weiter Seiten aus seinem Precache; Kontowechsel während eine Seite lädt → nur das neue Konto sichtbar, kein Request für A |
+| `app-resilience.e2e.mjs` (7.2b) | Seitenfehler bleibt eingegrenzt (`PageErrorBoundary`: Hinweis, Navigation und andere Seiten funktionieren, keine Fehlerdetails/Seitendaten in Oberfläche oder Konsole); lokaler Demo-Modus speichert und übersteht Neuladen ohne Cloud-Schreibzugriff; fehlgeschlagenes Cloud-Laden → Sync-Meldung, App bleibt bedienbar; `mylvl:refresh-cloud-data` lädt Aktivitäten neu; Fortschritts-Leerzustand; PEKI-Speichern gegen einen anderswo geänderten Plan wird abgelehnt (seit 7.2d wie in Produktion HTTP 400 mit `MP409`) und überschreibt ihn nicht |
+| `lazy-loading.e2e.mjs` (7.2c) | Code-Splitting: die Übersicht lädt keinen Seiten-, Kamera- oder Zweitsprachen-Chunk; jeder Deep Link (6 Seiten, mobil) öffnet direkt und lädt nur seinen Seiten-Chunk; Platzhalter beim Deep Link; Navigation während ein Chunk lädt (aktuelle Seite bleibt, letzter Klick gewinnt); Deutsch lädt nur den deutschen Katalog, Umschalten lädt Englisch einmal, nach Neuladen nur Englisch; Katalog nicht ladbar → Sprache bleibt, Hinweis, erneuter Versuch klappt; Seiten-Chunk nicht ladbar → eingegrenzter Hinweis, andere Seiten gehen, „Erneut versuchen“ lädt; veralteter Chunk nach Deployment (404, nie HTML) → „MYLVL neu laden“; Nasenzähler-Chunk erst beim Öffnen, Ladefehler bleibt im Dialog; offline nach dem ersten Besuch alle Seiten und die andere Sprache aus dem Precache, auch ein neuer Tab; offener Tab öffnet bei wartender neuer Version weiter Seiten aus seinem Precache; Kontowechsel während eine Seite lädt → nur das neue Konto sichtbar, kein Request für A; (7.2d) schnelle Sprachwechsel: wiederholte Wahl während des Downloads und Verlassen der Seite → ein Download, Sprache überall angewendet, danach fünf Wechsel ohne Warten → letzte Wahl gilt, `lang`/Speicher konsistent, kein Hinweis |
+| `cloud-load.e2e.mjs` (7.2d) | Cloud-Laden mit expliziten Spalten (Aktivitäten ohne `metadata`/`user_id`, nur `metadata->demo`; Buchungen ohne `metadata`), Demo-Kennzeichen kommt an; Saison-Archivierung nur beim ersten Laden je Anmeldung und nicht bei Aktualisierungen, nach Neuladen wieder; an der Saisongrenze archiviert die Aktualisierung vor dem Lesen von `season_history`; zweites Konto archiviert für sich |
+| `prod-smoke-dry-run.e2e.mjs` (7.2d) | Probelauf des deaktivierten Produktions-Smoke-Tests gegen das Double (21 Tests, Cross-Origin: App `localhost`, Supabase `127.0.0.1`): falsche Supabase-/App-URLs ohne Anfrage abgewiesen; Redirects nicht verfolgt bzw. blockiert; Tokenrotation, fehlgeschlagene Erneuerung und anderswo beendete Sitzung; paginierte und widersprüchliche Prüfsummen-Lesevorgänge; Testkonto 15/15 ohne Schreibzugriff, kein `OPTIONS` beim Double, Saison-Archivierung nur lokal beantwortet, Logout nachgewiesen, keine E-Mail/ID/Tokens im Log; fehlende/ungültige ID ohne Anfrage abgewiesen; fremde ID mit Markierung und richtige ID ohne Markierung abgewiesen (mit Logout); PEKI-Prüfung blockiert; serverseitige Änderung per Prüfsumme erkannt; Netzwerkfehler, Browser-Startfehler, Zeitlimit, SIGTERM und fehlgeschlagener Logout machen den Lauf rot (mit Logout); Secret-Key abgelehnt; ohne Freischaltung nichts |
 
 ### Behobene Defekte mit Regressionstests (Phase 7.2a, Fehlerkorrektur)
 
@@ -102,6 +104,54 @@ Boundary gibt es zusätzlich Verhaltenstests in `app-resilience.e2e.mjs`. Die Ar
 - Messwerkzeug: `node tests/tools/perf-compare.mjs [--root=<checkout>] [--runs=7] [--cache=immutable|revalidate]`
   (Ergebnisse in `docs/PERFORMANCE_BASELINE.md`); `tests/tools/bundle-composition.mjs` zeigt die Modulgrössen je Chunk.
 
+## Phase 7.2d: Backend-Feinschliff und Abschluss
+
+- **Neue Unit-/Vertragstests:**
+  - `cloudDataLoad.test.mjs`: Die ausgewählten Spalten existieren im Schema. Die Ansicht deckt alle Felder ab, die
+    `activityFromDatabaseRow` liest; die Abbildung ist gleichwertig mit dem vollen Datensatz. Regeln der
+    Saison-Archivierung.
+  - `postgrestRetrySafety.test.mjs`: Keine SQL-Funktion löst einen Fehlercode der Klasse 40 aus (Vorfall
+    13.12.2026). `peki_save_coach_state` unterscheidet sich vom Original nur im Code `MP409`.
+  - `productionMigrationMapping.test.mjs`: Alle 22 Produktionsmigrationen sind zugeordnet; der Hotfix trägt seine
+    Produktionsversion. Der RLS-Vorschlag ist keine Migration und betrifft nur die 7 Advisor-Policies.
+  - `productionSmokeTemplate.test.mjs`: Die Smoke-Vorlage bleibt inaktiv, und das Skript behält seine
+    Schutzmechanismen (erwartete Auth-ID, kein `process.exit`, Logout nach jedem Lauf).
+  - `productionSmokeGuard.test.mjs`: alle Regeln des Smoke-Request-Wächters (Standard-Sperre; EXP-, Garmin-, PEKI-,
+    Tabellen- und Auth-Schreibzugriffe blockiert; Archivierung lokal beantwortet; enge CORS-Preflight-Regel positiv und
+    negativ; zwei verschiedene Ursprünge Pflicht; nur Methode und Pfad im Log).
+  - `productionSmokeConfig.test.mjs`: Das Smoke-Passwort geht nur an `https://frkkkzzippiaklonpkuw.supabase.co`
+    (falsche Domain, Subdomain, Port, Benutzerinfo, Pfad, Lookalikes → abgewiesen); lokaler Modus nur per Argument und
+    Loopback.
+  - `supabaseDoubleAuth.test.mjs`: Refresh-Token-Rotation des Doubles wie GoTrue (gleichzeitige Erneuerung,
+    Wiederverwendung widerruft die Sitzung, Logout, fremd beendete Sitzung).
+  - `codeSplitting.test.mjs`: Beide Messwerkzeuge zählen den vorgeladenen Sprachkatalog automatisch mit.
+- **Bindung von Anfragen an die Sitzung, robuster geprüft** (`pwaUpdate.test.mjs` plus
+  `findUnpinnedSupabaseCalls` in `tests/support/appSource.mjs`):
+  - Erkannt werden `.from`, `.rpc`, `.schema` und `functions.invoke`, mit beliebiger Anführung, Variablen oder
+    Typargument.
+  - Die Aufrufkette wird mit Klammer- und String-Erkennung bis zum Ende des Ausdrucks gelesen; vorher endete sie am
+    ersten Semikolon.
+  - Direkte `/rest/v1`- und `/functions/v1`-URLs werden gemeldet. `requestForScope` allein gilt nicht als
+    gebunden.
+  - Ein Selbsttest mit 10 ungebundenen und 5 gebundenen Beispielen prüft den Checker.
+- **Sitzungswechsel ohne unbehandelte Ablehnungen:**
+  - `session-switch.e2e.mjs` und `session-security.e2e.mjs` sammeln `pageerror` in allen Tabs und verlangen nach
+    jedem Test eine leere Liste. Unbehandelte Promise-Ablehnungen (z. B. `SessionChangedError`) fallen so auf.
+  - Der Harness legt Anmeldedaten nur noch auf dem App-Ursprung ab; auf neuen `about:blank`-Tabs warf er vorher
+    selbst Fehler.
+- **Test-Double:**
+  - `peki_save_coach_state`-Konflikt wie in Produktion (HTTP 400, `MP409`).
+  - PostgREST-Projektion (`select` mit Alias und `->`-Pfad liefert nur die gewählten Spalten).
+  - Passwort-Grant für synthetische Konten, Logout mit Widerruf der Sitzung, simulierte Verbindungsabbrüche
+    (`networkErrors`) und 5 weitere eigene Tabellen für die Smoke-Prüfsumme (nur für den Smoke-Probelauf).
+  - Refresh-Token-Rotation wie GoTrue (Wiederverwendungsfenster, Widerruf bei Wiederverwendung), CORS-Header,
+    `limit`/`offset`, `Prefer: count=exact` mit `Content-Range`, `max-rows`, mehrspaltige Sortierung, simulierte
+    Redirects.
+- **Werkzeug:** `node --experimental-strip-types tests/tools/request-profile.mjs [--json out.json]` misst Anfragen
+  und Bytes je Schritt gegen das Double (nach `npm run test:e2e`-Build). Ergebnisse in `PERFORMANCE_BASELINE.md`.
+- Der Produktions-Smoke-Test selbst (`tests/prod-smoke/production-smoke.mjs`) gehört nicht zu `npm test`; Konzept in
+  [PRODUCTION_SMOKE_TESTS.md](PRODUCTION_SMOKE_TESTS.md).
+
 ## Verhältnis zu den Regex-Tests
 
 Keine Regex-Tests wurden entfernt oder abgeschwächt. Für folgende Bereiche existiert jetzt mindestens gleichwertiger
@@ -113,7 +163,7 @@ Verhaltensschutz; die Regex-Tests bleiben bis zu einer bewussten Ablösung in Ph
 | `i18n.test.mjs` (Verdrahtung) | `auth-navigation.e2e.mjs` – Umschaltung, `lang`, Persistenz |
 | `pekiPlanFinalization.test.mjs` (UI-Teil) | `peki.e2e.mjs` – Verpasst/Rückgängig über die Oberfläche |
 | `pekiWorkoutMatching.test.mjs` (UI-Teil) | `peki.e2e.mjs` – Reflexion, Pflichtauswahl, Verknüpfung |
-| `pekiPlanFinalization.test.mjs` (Versionsprüfung `p_expected_state`) | `app-resilience.e2e.mjs` – Konflikt 409 lässt den fremden Plan unverändert |
+| `pekiPlanFinalization.test.mjs` (Versionsprüfung `p_expected_state`) | `app-resilience.e2e.mjs` – Konflikt (`MP409`) lässt den fremden Plan unverändert |
 | `seasonLifecycle.test.mjs` (Leerzustand Fortschritt) | `app-resilience.e2e.mjs` – „No activities yet …“ |
 
 Nicht ersetzt (weiterhin nur Quelltextprüfung): `seasonLifecycle.test.mjs` (Season-UI), `screenshotDuplicateGuard`
@@ -129,3 +179,4 @@ Nicht ersetzt (weiterhin nur Quelltextprüfung): `seasonLifecycle.test.mjs` (Sea
   echte Mobilgeräte.
 - Keine Coverage-Messung (Zeilen/Branches) für `src/`.
 - Fehler im Aktivitätsdialog (inkl. Kamera) oder in der Shell selbst liegen ausserhalb der Seiten-Error-Boundary.
+- Kein automatischer angemeldeter Test gegen Produktion (Konzept und Vorlage fertig, Aktivierung braucht Nutzeraktionen; Backlog B-2).

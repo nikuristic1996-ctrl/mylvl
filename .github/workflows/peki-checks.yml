@@ -63,6 +63,8 @@ jobs:
       - name: Test PEKI adaptation safety migration (revert protection, plan identity, activity basis and limit)
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261210120000_peki_adaptation_safety.sql
+          # Phase 7.2d hotfix (production version 20261213205420, applied 2026-12-13): stale saves use the non-retryable SQLSTATE MP409.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261213205420_peki_save_conflict_not_retryable.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-adaptation-safety-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-automation-acceptance.sql
           node tests/fixtures/peki-adaptation-safety-concurrency.mjs

@@ -42,3 +42,10 @@ aber **keine pauschale Freigabe** für beliebige zukünftige Aufgaben.
   installierte Versionen: CI und Vercel installieren mit `npm ci`, Node 22 (`.nvmrc`, `engines`).
   Abhängigkeiten nur mit `npm install <paket>@<version>` gezielt ändern, die Lockfile-Änderung im PR prüfen
   und keine unbeabsichtigten Upgrades mitcommitten.
+- Supabase-Migrationen: nur einzeln nach Freigabe anwenden, nie `supabase db push` gegen Produktion (historische
+  Versionsabweichungen). Danach die Produktionsversion in `supabase/production-migrations.json` eintragen; nicht
+  angewendete Vorschläge liegen unter `supabase/proposals/`. Zuordnung: `docs/SUPABASE_AUDIT_7_2D.md`.
+- SQL-Funktionen dürfen dauerhafte Konflikte nie mit SQLSTATE-Klasse 40 (`40001`, `40P01`) melden: PostgREST
+  wiederholt diese endlos (Vorfall 13.12.2026). Eigener Code wie `MP409`; geprüft von `tests/postgrestRetrySafety.test.mjs`.
+- Produktions-Smoke-Test (`tests/prod-smoke/`, Vorlage `docs/templates/`) bleibt inaktiv bis zur Freigabe
+  (Konzept: `docs/PRODUCTION_SMOKE_TESTS.md`).

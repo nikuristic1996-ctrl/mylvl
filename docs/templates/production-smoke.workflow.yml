@@ -1,0 +1,52 @@
+# DISABLED TEMPLATE (Phase 7.2d) – this file is NOT in .github/workflows and therefore never runs.
+# Activation requires the binding activation checklist in docs/PRODUCTION_SMOKE_TESTS.md (test account,
+# GitHub environment "production-smoke" with required reviewers and branch restriction, expected Auth user ID,
+# environment secrets/variables) and an explicit approval. Then copy it to
+# .github/workflows/production-smoke.yml in a reviewed PR.
+# NOTE: this YAML alone guarantees none of the environment protections. `environment: production-smoke` only
+# names the environment; reviewers, branch rules and the separation of secrets/variables exist only if they are
+# configured in the repository settings (manual, checked by the person activating it – see the checklist).
+name: Production smoke (read-only, manual)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Authenticated read-only smoke test against production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Defense in depth only: the branch restriction of the environment is the real protection.
+    if: github.ref == 'refs/heads/main'
+    # Secrets and variables are read from this environment. Whether a reviewer must approve each run depends on
+    # the environment's protection rules in the repository settings (manual prerequisite, not enforced here).
+    environment: production-smoke
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Read-only smoke test (no traces, screenshots or artifacts)
+        env:
+          PROD_SMOKE_ENABLED: "1"
+          # App and Supabase origins are fixed in tests/prod-smoke/config.mjs (exact production origins); they are
+          # deliberately not configurable here. The local dry-run mode needs a command-line flag this step never passes.
+          PROD_SMOKE_PUBLISHABLE_KEY: ${{ vars.PROD_SMOKE_PUBLISHABLE_KEY }}
+          # Exact Supabase Auth user ID of the dedicated test account (environment variable, no default).
+          PROD_SMOKE_EXPECTED_USER_ID: ${{ vars.PROD_SMOKE_EXPECTED_USER_ID }}
+          PROD_SMOKE_TIMEOUT_MS: "180000"
+          PROD_SMOKE_EMAIL: ${{ secrets.PROD_SMOKE_EMAIL }}
+          PROD_SMOKE_PASSWORD: ${{ secrets.PROD_SMOKE_PASSWORD }}
+        run: node tests/prod-smoke/production-smoke.mjs

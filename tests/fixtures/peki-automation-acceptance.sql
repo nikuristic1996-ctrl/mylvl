@@ -71,11 +71,11 @@ BEGIN
   PERFORM public.peki_save_coach_state(v_s1, v_s0);                 -- device A wins
   v_failed := false;
   BEGIN PERFORM public.peki_save_coach_state(v_s2, v_s0);            -- device B, stale version
-  EXCEPTION WHEN SQLSTATE '40001' THEN v_failed := true; END;
+  EXCEPTION WHEN SQLSTATE 'MP409' THEN v_failed := true; END;
   IF NOT v_failed THEN RAISE EXCEPTION 'stale second device was not rejected'; END IF;
   v_failed := false;
   BEGIN PERFORM public.peki_save_coach_state(v_s1, v_s0);            -- same confirmation sent twice
-  EXCEPTION WHEN SQLSTATE '40001' THEN v_failed := true; END;
+  EXCEPTION WHEN SQLSTATE 'MP409' THEN v_failed := true; END;
   IF NOT v_failed THEN RAISE EXCEPTION 'repeated confirmation was not rejected'; END IF;
   RESET ROLE;
   IF (SELECT state FROM public.peki_coach_state WHERE user_id = v_uid) IS DISTINCT FROM v_s1 THEN

@@ -178,3 +178,60 @@ Prefetching wurde verworfen: es würde dieselben Dateien vor bzw. neben dem Serv
 Ein zusätzlicher Lauf des alten Standes mit der neuen Cache-Regel (`--cache=immutable`, gleiche Bedingungen) ergab
 für den warmen Besuch langsam FCP 584 ms statt 876 ms (revalidate) – die Cache-Regel allein spart dort ≈ 1/3, weil
 keine 304-Rundreisen mehr nötig sind; für den kalten Besuch ändert sie nichts (FCP 2’684 ms in beiden Fällen).
+
+## Phase 7.2d – Backend-Abfragen (vorher/nachher)
+
+Gemessen mit `node --experimental-strip-types tests/tools/request-profile.mjs --json <datei>` gegen das
+Supabase-Test-Double, im e2e-Produktionsbuild und angemeldet.
+
+- **Synthetisches Konto:** 100 Aktivitäten mit Metadaten wie in Produktion, 300 EXP-Buchungen,
+  200 Garmin-Importe, ein PEKI-Plan.
+- **Ablauf:** Kaltstart `/`, dann der Reihe nach alle Seiten, danach zwei Cloud-Aktualisierungen (wie nach einer
+  EXP-Vergabe) und ein Neuladen.
+- **Gezählt:** Bytes = Antwortkörper (unkomprimiert).
+- **Vorher:** `main` `8c6f353`. **Nachher:** Branch `claude/phase-7-2d-backend-polish`.
+
+| Schritt | vorher | nachher | Δ |
+|---|---|---|---|
+| Kaltstart: Anfragen / Bytes | 12 / 265.9 KB | 12 / 184.2 KB | **−31 %** |
+| davon `activities` | 78.1 KB | 35.9 KB | −54 % (Spaltenliste, nur `metadata->demo`) |
+| davon `experience_transactions` | 88.3 KB | 48.7 KB | −45 % (ohne `metadata`) |
+| davon `garmin_activity_imports` (Timeline) | 99.4 KB | 99.4 KB | unverändert (Backlog B-4) |
+| jede Cloud-Aktualisierung | 12 / 265.9 KB, Archiv-RPC vorgeschaltet | 11 / 184.2 KB, ohne vorgeschaltete Stufe | −1 Anfrage, −31 % |
+| `/peki` (erstes Öffnen) | 5 / 14.4 KB | 5 / 14.4 KB | unverändert |
+| `/settings` (Garmin-Status, Importliste) | 2 / 4.8 KB | 2 / 4.8 KB | unverändert |
+| übrige Seiten | 0 | 0 | |
+| ganze Sitzung | 43 / 817 KB | 41 / 571.7 KB | **−30 %** |
+
+- **Keine doppelten Anfragen:** In keinem Schritt wurde gleichzeitig dieselbe Anfrage zweimal gestellt.
+- **Typische Zeilengrössen in Produktion** (Durchschnitt, nur lesend ermittelt): Aktivität ≈ 1’080 B, davon
+  `metadata` ≈ 283 B; Buchung ≈ 775 B, davon `metadata` ≈ 415 B.
+- **Gleichwertigkeit:** Die Abbildung der schmalen Zeilen entspricht der des vollen Datensatzes; das sichert
+  `tests/cloudDataLoad.test.mjs`.
+- **Bewusst nicht geändert** (Backlog):
+  - Garmin-Timeline (bis 1000 Zeilen pro Laden);
+  - erneutes Lesen statischer Daten bei jeder Aktualisierung (4 kleine Anfragen);
+  - PEKI-Planhistorie im Zustandsdokument.
+
+### Frontend unverändert schnell (7.2c-Gewinne erhalten)
+
+`node tests/tools/perf-compare.mjs --cache=immutable --runs=5`, direkt nacheinander auf derselben Maschine
+(13.12.2026, Median [min–max]). Verglichen wurden der Produktionsstand `main` `8c6f353` (7.2c) und Branch 7.2d.
+Seit 7.2d zählen beide Messwerkzeuge den vorgeladenen Sprachkatalog automatisch mit.
+
+| Messgrösse | Produktion 7.2c | 7.2d | Δ |
+|---|---|---|---|
+| Start-JS gzip (inkl. Katalog de-CH) | 205.6 KB | 205.9 KB | +0.3 KB (`seasonArchive`, `cloudColumns`) |
+| JS gesamt gzip / Precache gzip | 367.8 / 420.3 KB | 368.1 / 420.6 KB | +0.3 KB |
+| Kalt `/`, langsam: FCP | 2’008 [1’924–2’128] ms | 1’920 [1’864–2’064] ms | im Rauschen |
+| Kalt `/`, langsam: LCP / ready | 2’112 / 2’191 ms | 2’056 / 2’191 ms | im Rauschen |
+| Warm `/`, langsam: FCP | 552 ms | 552 ms | gleich |
+| Deep Link `/import`, langsam: ready | 2’349 ms | 2’298 ms | im Rauschen |
+| Deep Link `/peki`, langsam: ready | 2’393 ms | 2’438 ms | im Rauschen |
+| Kalt `/`, schnell: FCP | 168 ms | 184 ms | im Rauschen |
+
+- **Absolutwerte:** In diesem Lauf lagen beide Stände etwa 5–7 % über der 7.2c-Messung (andere Maschinenlast). Die
+  Messung vergleicht die Stände deshalb nur untereinander. Die Ziele aus 7.2c (Start-JS ≤ 220 KB gzip, FCP langsam
+  ≈ 2 s) bleiben erreicht.
+- **Backend-Teil:** Er ist in dieser Frontend-Messung nicht enthalten (abgemeldet). Er steht in der Tabelle
+  „Backend-Abfragen“ oben.

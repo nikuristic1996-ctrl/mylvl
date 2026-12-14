@@ -1,6 +1,34 @@
 # MYLVL – Technischer Backlog
 
-**Stand:** 6. Dezember 2026. Prioritäten sind Vorschläge, sofern nicht ausdrücklich als bestätigte Anforderung markiert. Die vollständige Begründung, Roadmap und Produktionsquelle steht im [Master-Projektdokument](MYLVL_MASTER_PLAN.md).
+**Stand:** 13. Dezember 2026 (konsolidiert in Phase 7.2d; ältere Abschnitte unten unverändert). Prioritäten sind Vorschläge, sofern nicht ausdrücklich als bestätigte Anforderung markiert. Die vollständige Begründung, Roadmap und Produktionsquelle steht im [Master-Projektdokument](MYLVL_MASTER_PLAN.md).
+
+## Konsolidierter technischer Backlog nach Phase 7 (Stand 7.2d)
+
+Bewertung: Priorität P1 (bald) bis P3 (bei Gelegenheit); Risiko = Risiko der Umsetzung; Nutzen = erwarteter
+Gewinn. „Freigabe“ = braucht nach CLAUDE.md eine separate Nutzerfreigabe.
+
+| Nr. | Thema | Prio | Risiko | Nutzen | Vorschlag Phase | Begründung / Hinweis |
+|---|---|---|---|---|---|---|
+| B-1 | RLS-Policies `(select auth.uid())` (Advisor `auth_rls_initplan`, 7 Policies) | P2 | gering | gering–mittel | 8.0, mit der nächsten Migration | Vorschlag geprüft und bereit: `supabase/proposals/rls_auth_uid_initplan.sql` – **Freigabe** (Migration) |
+| B-2 | Aktivierung Produktions-Smoke-Test | P2 | gering | hoch (Rollout-Sicherheit) | 8.0 | Konzept, Vorlage und Probelauf bereit, Codex-Befunde behoben ([PRODUCTION_SMOKE_TESTS.md](PRODUCTION_SMOKE_TESTS.md)); verbindliche Aktivierungs-Checkliste (Testkonto, Environment mit Prüfern und Branch-Regel, erwartete Auth-ID, Secrets/Variablen) – **Freigabe** |
+| B-3 | PEKI-Planhistorie in eigene Tabelle | P2 | mittel | mittel (kleinere Speichervorgänge, saubere Historie) | 8.x | bewusst nicht in 7.2d; braucht Migration und Datenübernahme – **Freigabe** |
+| B-4 | Garmin-Timeline beim Cloud-Laden (bis 1000 Zeilen, synthetisch 99 KB bei 200 Importen, bei jeder Aktualisierung) | P2 | mittel | mittel bei wachsender Historie | 8.x | auf Zeitraum oder Bedarf (Aktivitätsseite/PEKI) begrenzen; berührt Timeline-Zusammenführung und PEKI-Datenbasis, deshalb nicht in 7.2d |
+| B-5 | Statische Daten (Profil, Belohnungskatalog, Saisons) werden bei jeder Aktualisierung neu gelesen (4 kleine Anfragen) | P3 | gering–mittel | gering | 8.x | pro Sitzung zwischenspeichern; Nutzen heute klein, Frische-Garantien müssten neu getestet werden |
+| B-6 | 14 Fremdschlüssel ohne Index (Advisor INFO) | P3 | gering | gering | bei Bedarf | Tabellen klein, Abfragen laufen über `user_id`-Indizes; erst bei Wachstum – **Freigabe** (Migration) |
+| B-7 | Schutz vor geleakten Passwörtern (Advisor WARN) | P3 | gering | gering | nur bei Planwechsel | nur im Pro-Plan (kostenpflichtig); App nutzt E-Mail-Code. Persönliches Konto hat ein Passwort gesetzt – falls unbeabsichtigt, im Dashboard durch langes Zufallspasswort ersetzen (Nutzeraktion) |
+| B-8 | Altlast-Tabelle `integrations` (0 Zeilen, ungenutzt, volles CRUD auf eigene Zeilen) | P3 | gering | gering (Aufräumen) | 8.x | entfernen oder Rechte entziehen – **Freigabe** (destruktiv/Rechte) |
+| B-9 | Gesundheits-Check (Rollback-Rate, dauerhaft aktive PostgREST-Backends, „idle in transaction“) | P2 | gering | hoch (hätte den Vorfall 7.2d früher gezeigt) | 8.0 | als lesender Schritt im Rollout-Bericht; später ggf. im Smoke-Workflow (nur mit eigener lesender DB-Rolle, **Freigabe**) |
+| B-10 | Vercel cacht 404 fehlender `/assets/*` als `immutable` | P3 | gering | gering | bei Gelegenheit | `vercel.json`-Header kennen keine Statusbedingung; Folgen nur bei Rollback auf eine alte Version (Browser hält das 404 der alten Hash-URL); offene Tabs nutzen ihren Precache. Lösung nur mit Middleware/Funktion – Kosten/Komplexität prüfen |
+| B-11 | Alte Seite bleibt während des Nachladens einer Seite ohne Ladehinweis sichtbar | P3 | gering | gering–mittel (Rückmeldung bei langsamer Verbindung) | 8.x (mit Redesign) | gewolltes Transition-Verhalten (kein leerer Bildschirm, getestet); dezenter Ladehinweis gehört zum UI-Redesign, daher kein UI-Eingriff in 7.2d |
+| B-12 | Sprachauswahl zeigt während des Katalog-Downloads die bisherige Sprache | P3 | gering | gering | 8.x (mit Redesign) | Verhalten getestet (ein Download, letzte Wahl gewinnt, nichts halb umgeschaltet); sichtbarer Zwischenzustand ist eine UI-Entscheidung |
+| B-13 | Grenzen der Error Boundary: Shell, Overlays/Kamera, asynchrone Fehler ausserhalb des Renderns | P3 | mittel | mittel | 8.x | dokumentiert in [ARCHITECTURE_BOUNDARIES.md](ARCHITECTURE_BOUNDARIES.md); mit der neuen Shell (CP) eigene Grenzen für Overlays einplanen |
+| B-14 | `supabase db push` gegen Produktion unbrauchbar (15 historische Versionsabweichungen) | P3 | hoch, falls „repariert“ | gering | – | bewusst so belassen: Historie nicht umschreiben; Migrationen nur einzeln mit Freigabe anwenden; Zuordnung in `supabase/production-migrations.json` |
+| B-15 | Physische Abnahmen: Kamera 6.23 (WAITING), Android-PWA | P1 | – | hoch | laufend | Nutzeraktion auf echtem Gerät; nicht automatisierbar |
+
+Erledigt in 7.2d (aus den offenen P2/P3-Befunden): robuste Quelltextprüfung der Request-Bindung (alle
+Aufrufarten, mit Selbsttest), keine unbehandelten Ablehnungen beim Sitzungswechsel (in allen 20
+Sitzungs-Browsertests geprüft), Sprachkatalog automatisch in der Performance-Messung, schnelle Sprachwechsel
+(Browsertest), PostgREST-Endlosschleife (Hotfix), schlankerer Cloud-Load.
 
 ## P0-Vorschlag – externe Blockade
 
@@ -58,7 +86,9 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 
 ## Bekannte Migrationshistorie-Abweichungen
 
-Die Produktions-Migrationsledger-Zeitstempel können von Repository-Dateinamen abweichen. Die folgenden bestätigten Garmin-Abweichungen sind dokumentiert; die tatsächliche Liste der früheren Season-, Screenshot-, Kamera- und PEKI-Abweichungen steht im Masterdokument und muss vor weiterer Normalisierung neu gegen den Live-Ledger geprüft werden.
+Die vollständige, am 13.12.2026 gegen den Live-Ledger geprüfte Zuordnung aller 22 Produktionsmigrationen steht in
+[SUPABASE_AUDIT_7_2D.md](SUPABASE_AUDIT_7_2D.md) und maschinenlesbar in `supabase/production-migrations.json`
+(Test: `tests/productionMigrationMapping.test.mjs`). Auszug der Garmin-Abweichungen:
 
 | Migration | Repository-Version | Produktionsversion |
 |---|---|---|

@@ -1,39 +1,18 @@
-import type { Activity, ActivityValidationStatus } from "../../shared/domain/activity/activity.ts";
+import type { Activity } from "../../shared/domain/activity/activity.ts";
 import type { AppData, Avatar } from "../state/appData.ts";
 import { seasonProgressForXp, type SeasonProgress } from "../../shared/domain/exp/gameEngine.ts";
 import { normalizeProgressionStats, type ProgressionStats } from "../../shared/domain/exp/progressionStats.ts";
 import { supabase } from "./supabase";
+import { ACTIVITY_VIEW_COLUMNS, activityFromViewRow, type ActivityViewRow, TRANSACTION_VIEW_COLUMNS } from "./cloudColumns.ts";
 import { SessionChangedError } from "../state/sessionScope.ts";
-import { activityFromDatabaseRow } from "../../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../shared/domain/activity/activityTimeline.ts";
 
-type DatabaseActivity = {
-  id: string;
-  activity_type: string;
-  activity_date: string;
-  duration: number;
-  duration_minutes: number;
-  distance: number | null;
-  distance_km: number | null;
-  distance_meters: number | null;
-  steps: number | null;
-  calories: number | null;
-  active_calories: number | null;
-  repetitions: number | null;
-  hold_seconds: number | null;
-  notes: string | null;
-  source: string;
-  source_key: string | null;
-  validation_status: ActivityValidationStatus;
-  metadata: Record<string, unknown>;
-};
 type DatabaseTransaction = {
   id: string;
   activity_id: string | null;
   exp_amount: number;
   transaction_type: string;
   created_at: string;
-  metadata: Record<string, unknown>;
 };
 type DatabaseAvatar = Partial<Avatar>;
 export type RecentExperienceTransaction = {
@@ -75,7 +54,8 @@ function requireSupabase() {
  * sign-in the load belongs to, see ../state/sessionScope.ts); `stillCurrent` is checked before each further
  * stage, so a load of a sign-in that is no longer active sends nothing more (`SessionChangedError`).
  */
-export async function loadCloudData(userId: string, authorization: string, stillCurrent: () => boolean): Promise<{
+export async function loadCloudData(userId: string, authorization: string, stillCurrent: () => boolean,
+  { archiveEndedSeasons = true }: { archiveEndedSeasons?: boolean } = {}): Promise<{
   data: AppData;
   totalXp: number;
   season: SeasonSnapshot | null;
@@ -85,6 +65,8 @@ export async function loadCloudData(userId: string, authorization: string, still
   progressionStats: ProgressionStats;
   cosmeticRewards: CosmeticRewardSnapshot[];
   timelineActivities: Activity[];
+  /** `archive_my_ended_seasons` was called (and succeeded) by this load. */
+  archived: boolean;
 }> {
   const client = requireSupabase();
   /** Sends `query` with the pinned token instead of whatever session supabase-js holds by then. */
@@ -94,15 +76,18 @@ export async function loadCloudData(userId: string, authorization: string, still
   };
   const nextStage = () => { if (!stillCurrent()) throw new SessionChangedError(); };
   nextStage();
-  const { error: archiveError } = await pinned(client.rpc("archive_my_ended_seasons"));
-  if (archiveError) throw archiveError;
-  nextStage();
+  // Phase 7.2d: only when due (first load of a sign-in or after a season boundary, see ./seasonArchive.ts).
+  if (archiveEndedSeasons) {
+    const { error: archiveError } = await pinned(client.rpc("archive_my_ended_seasons"));
+    if (archiveError) throw archiveError;
+    nextStage();
+  }
   const now = new Date().toISOString();
   const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery, garminImports] = await Promise.all([
     pinned(client.from("profiles").select("username, avatar_configuration").eq("id", userId).maybeSingle()),
-    pinned(client.from("activities").select("*").eq("user_id", userId).order("activity_date", { ascending: false }).limit(100)),
+    pinned(client.from("activities").select(ACTIVITY_VIEW_COLUMNS).eq("user_id", userId).order("activity_date", { ascending: false }).limit(100)),
     pinned(client.from("experience_transactions")
-      .select("id, activity_id, exp_amount, transaction_type, created_at, metadata")
+      .select(TRANSACTION_VIEW_COLUMNS)
       .eq("user_id", userId).order("created_at", { ascending: false }).limit(1000)),
     pinned(client.from("user_progress").select("total_exp").eq("user_id", userId).maybeSingle()),
     pinned(client.from("seasons").select("id, season_key, name, starts_at, ends_at")
@@ -129,7 +114,8 @@ export async function loadCloudData(userId: string, authorization: string, still
     : null;
   if (seasonProgressQuery?.error) throw seasonProgressQuery.error;
 
-  const activityRows = (activities.data ?? []) as DatabaseActivity[];
+  // The select list is a runtime constant (JSON path alias), so supabase-js cannot infer the row type.
+  const activityRows = (activities.data ?? []) as unknown as ActivityViewRow[];
   const transactionRows = (transactions.data ?? []) as DatabaseTransaction[];
   const xpByActivity = new Map<string, number>();
   for (const transaction of transactionRows) {
@@ -147,7 +133,7 @@ export async function loadCloudData(userId: string, authorization: string, still
   };
   const data: AppData = {
     avatar,
-    activities: activityRows.map((item) => activityFromDatabaseRow(item, xpByActivity.get(item.id) ?? 0)),
+    activities: activityRows.map((item) => activityFromViewRow(item, xpByActivity.get(item.id) ?? 0)),
   };
   const timelineActivities = buildActivityTimeline(data.activities, (garminImports.data ?? []) as GarminTimelineImport[]);
   const season: SeasonSnapshot | null = currentSeason
@@ -197,6 +183,7 @@ export async function loadCloudData(userId: string, authorization: string, still
     progressionStats: normalizeProgressionStats(statsQuery.data),
     cosmeticRewards,
     timelineActivities,
+    archived: archiveEndedSeasons,
   };
 }
 
