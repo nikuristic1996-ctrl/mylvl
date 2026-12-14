@@ -2,9 +2,9 @@ import { useEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
-/** Visible, focusable descendants of a container, in DOM order. */
-export function focusableWithin(container: HTMLElement): HTMLElement[] {
-  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)]
+/** Visible, focusable descendants of an element, in DOM order. */
+export function focusableWithin(scope: HTMLElement): HTMLElement[] {
+  return [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)]
     .filter((element) => !element.closest("[inert]") && element.getClientRects().length > 0);
 }
 
