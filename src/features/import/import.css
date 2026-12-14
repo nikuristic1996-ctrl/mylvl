@@ -1,0 +1,162 @@
+/*
+ * Phase 8.4c: screenshot import in the CP design – steps, compact cards, recognised values as large figures and
+ * highlighted uncertain fields. Loaded with the lazily downloaded import page only. Layout only: OCR, review
+ * confirmation, duplicate checks and EXP stay in their modules.
+ */
+.cp-import-steps {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 1050px;
+}
+.cp-import-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-full);
+  background: var(--cp-card);
+  color: var(--cp-on-surface-variant);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.cp-import-steps li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-import-step-icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cp-card-high);
+}
+.cp-import-steps li.is-current { border-color: var(--cp-secondary); color: var(--cp-on-surface); }
+.cp-import-steps li.is-current .cp-import-step-icon { background: var(--cp-secondary); color: var(--cp-on-secondary); }
+.cp-import-steps li.is-done .cp-import-step-icon { background: var(--cp-primary-container); color: var(--cp-primary); }
+
+.import-panel.cp-import-card { display: grid; gap: 12px; padding: 18px; border-radius: var(--cp-radius-xl); }
+.cp-import .upload-zone.cp-upload-zone {
+  height: auto;
+  min-height: 200px;
+  padding: 24px 16px;
+  border: 1.5px dashed var(--cp-outline-variant);
+  border-radius: var(--cp-radius-xl);
+  background: rgba(78, 229, 178, 0.04);
+  text-align: center;
+}
+.cp-import .upload-zone.cp-upload-zone:hover,
+.cp-import .upload-zone.cp-upload-zone:focus-within { border-color: var(--cp-primary); }
+.cp-import .cp-upload-zone .upload-circle {
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--cp-primary-container);
+  color: var(--cp-primary);
+}
+.cp-import .cp-upload-zone span i { color: var(--cp-primary); }
+.cp-import .cp-upload-zone > small { font-size: 12px; color: var(--cp-on-surface-variant); }
+.cp-import .selected-file.cp-selected-file {
+  border-color: var(--cp-outline-variant);
+  background: var(--cp-card-high);
+  border-radius: var(--cp-radius-lg);
+  padding: 10px;
+}
+.cp-import .cp-selected-file .preview-image { width: 64px; height: 64px; border-radius: var(--cp-radius-md); }
+.cp-import .analyzed-note { color: var(--cp-primary); font-size: 13px; }
+.cp-import .analyzed-note.is-partial { color: #f4c057; }
+.cp-import .analyze-button { margin: 0; min-height: 50px; border-radius: var(--cp-radius-full); justify-content: center; }
+
+.cp-ocr-progress { display: grid; gap: 8px; }
+.cp-ocr-progress .ocr-progress { height: 10px; border-radius: var(--cp-radius-full); }
+.cp-ocr-progress-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.cp-ocr-progress-row .ocr-phase { padding: 0; border: 0; background: none; font-size: 13px; color: var(--cp-on-surface-variant); }
+.cp-ocr-progress-row b { font-family: var(--cp-font-display); font-variant-numeric: tabular-nums; color: var(--cp-primary); }
+.cp-ocr-progress .cancel-ocr { justify-content: center; min-height: 44px; border-radius: var(--cp-radius-full); margin: 0; }
+
+.ocr-failure.cp-ocr-failure {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  border-color: rgba(255, 107, 107, 0.5);
+  background: var(--cp-error-container);
+  border-radius: var(--cp-radius-lg);
+}
+.cp-ocr-failure > svg { margin-top: 2px; }
+.cp-ocr-failure .secondary-button { grid-column: 1 / -1; min-height: 44px; border-radius: var(--cp-radius-full); }
+
+.cp-import-done {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid rgba(78, 229, 178, 0.45);
+  border-radius: var(--cp-radius-xl);
+  background: rgba(78, 229, 178, 0.06);
+}
+.cp-import-done > div:nth-child(2) { display: grid; gap: 4px; }
+.cp-import-done b { font-family: var(--cp-font-display); font-size: 17px; }
+.cp-import-done span { color: var(--cp-on-surface-variant); font-size: 13px; }
+.cp-import-done-link { grid-column: 1 / -1; min-height: 46px; border-radius: var(--cp-radius-full); justify-content: center; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+
+.cp-import-form { display: grid; gap: 12px; margin: 0; }
+.cp-import-preview {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-xl);
+  background: var(--cp-card-high);
+}
+.cp-import-preview-head { display: flex; align-items: center; gap: 10px; }
+.cp-import-preview-head > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cp-import-preview-head b { font-family: var(--cp-font-display); font-size: 16px; }
+.cp-import-preview-head small { color: var(--cp-on-surface-variant); font-size: 12.5px; }
+.cp-import-figures { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cp-import-figures > div {
+  padding: 10px 12px;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-lg);
+  background: var(--cp-card);
+}
+.cp-import-figures dt { font-size: 11.5px; color: var(--cp-on-surface-variant); }
+.cp-import-figures dd { margin: 2px 0 0; font-family: var(--cp-font-display); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cp-import-figures dd small { font-size: 12px; font-weight: 600; color: var(--cp-on-surface-variant); }
+.cp-import-figures > div.is-uncertain { border-color: #f4c057; background: rgba(244, 192, 87, 0.08); }
+.cp-import-figures > div.is-uncertain dt::after { content: " ⚠"; color: #f4c057; }
+.cp-import-warning { display: flex; gap: 8px; align-items: flex-start; margin: 0; }
+.cp-import-warning svg { flex: none; margin-top: 2px; }
+.cp-import .form-grid .field-label.is-uncertain input,
+.cp-import .form-grid .field-label.is-uncertain select { border-color: #f4c057; box-shadow: 0 0 0 1px rgba(244, 192, 87, 0.35); }
+.cp-import .form-grid .field-label.is-uncertain { color: #f4c057; }
+.cp-import-actions { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+.cp-import-actions > button { min-height: 50px; border-radius: var(--cp-radius-full); justify-content: center; margin: 0; }
+.cp-import .confirm-import { width: 100%; }
+.cp-import .review-confirmation { margin: 0; }
+
+.cp-providers { display: grid; gap: 0; border-radius: var(--cp-radius-xl); }
+.cp-providers h3 { margin: 0 0 6px; font-family: var(--cp-font-display); font-size: 16px; }
+.cp-providers .provider-row { gap: 10px; border-top-color: var(--cp-outline-variant); }
+.cp-providers .provider-row small { font-size: 12.5px; color: var(--cp-on-surface-variant); }
+.cp-providers .cp-icon-tile { width: 38px; height: 38px; }
+.cp-providers a.provider-row { color: inherit; text-decoration: none; }
+.cp-providers a.provider-row:hover b { color: var(--cp-primary); }
+.cp-providers .soon-pill { border-radius: var(--cp-radius-full); padding: 4px 8px; font-size: 10.5px; }
+.cp-providers-note { display: flex; gap: 8px; margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cp-on-surface-variant); }
+.cp-providers-note svg { flex: none; margin-top: 2px; color: var(--cp-tertiary); }
+
+.cp-providers .provider-row b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cp-import .form-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.cp-import .form-heading > div { display: grid; gap: 2px; flex: 1 1 200px; min-width: 0; }
+.cp-import .form-heading > div span { font-size: 12.5px; color: var(--cp-on-surface-variant); }
+.cp-import .form-heading .xp-preview { flex: none; white-space: nowrap; }
+@media (max-width: 420px) {
+  .cp-import-steps li { flex-direction: column; gap: 4px; padding: 8px 4px; border-radius: var(--cp-radius-lg); text-align: center; font-size: 11px; }
+  .cp-import-steps li > span:last-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+  .cp-import-actions { grid-template-columns: 1fr; }
+}

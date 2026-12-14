@@ -1802,3 +1802,25 @@ h1, h2, h3, h4,
   .cp-next-session .cp-cta { max-width: 360px; }
   .peki-forecast-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ---------- Phase 8.4c: navigation – menu button in the header, five bottom entries ---------- */
+.cp-menu-button { text-decoration: none; }
+.cp-menu-button.active {
+  background: var(--cp-secondary-container);
+  border-color: var(--cp-secondary);
+  color: var(--cp-secondary);
+}
+.cp-menu-button:focus-visible,
+.cp-bottom-nav .mobile-nav-link:focus-visible {
+  outline: 2px solid var(--cp-primary);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .cp-header.topbar { padding-right: max(var(--cp-page-margin), env(safe-area-inset-right)); padding-left: max(var(--cp-page-margin), env(safe-area-inset-left)); }
+  .cp-menu-button { width: 40px; height: 40px; }
+  .cp-bottom-nav.mobile-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+  }
+}

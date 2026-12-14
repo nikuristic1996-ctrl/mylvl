@@ -491,7 +491,7 @@ try {
   await englishSeasonHeading.waitFor({ state: "visible" });
   assert.equal((await englishSeasonHeading.textContent())?.trim(), "CURRENT SEASON");
   await mobilePage.goto(`${appUrl}/import`);
-  await mobilePage.getByText("Your effort, imported.", { exact: true }).waitFor();
+  await mobilePage.getByText("Drop a screenshot here", { exact: true }).waitFor();
   const englishImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(englishImportLayout.content <= englishImportLayout.viewport + 2, `English mobile import overflow: ${JSON.stringify(englishImportLayout)}`);
   await mobilePage.goto(`${appUrl}/peki`);

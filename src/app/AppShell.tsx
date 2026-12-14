@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Flame, X, Zap } from "lucide-react";
+import { Bell, ChevronRight, Flame, Menu, X, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { CharacterThumb } from "../components/cp/Character";
@@ -6,7 +6,7 @@ import { CpLogo, PawIcon } from "../components/cp/CpLogo";
 import { formatLocaleDate, t, tFormat, tSafe } from "../i18n/i18n";
 import type { SeasonSnapshot } from "../services/supabaseData";
 import type { Avatar } from "../state/appData.ts";
-import { isNavActive, mobileNav, nav, pageTitleKey, secondaryNav } from "./navigation";
+import { isNavActive, menuNav, mobileNav, nav, pageTitleKey, secondaryNav } from "./navigation";
 
 type AppShellProps = {
   avatar: Avatar;
@@ -24,8 +24,9 @@ type AppShellProps = {
 };
 
 /**
- * Global frame of CP – Coach Peki (Phase 8.2): PWA update notice, compact header (brand, date, status
- * symbols), desktop sidebar, page area and the six-entry bottom navigation with the raised CP entry.
+ * Global frame of CP – Coach Peki (Phase 8.2, navigation 8.4c): PWA update notice, compact header (brand, date,
+ * status symbols, menu button right of the bell), desktop sidebar, page area and the five-entry bottom navigation
+ * with the raised CP entry in the exact centre.
  * Streaks and notifications are not implemented yet: their header symbols are marked as concepts and never
  * show numbers.
  */
@@ -33,6 +34,7 @@ export function AppShell({ avatar, level, season, seasonLoading, updateAvailable
   const location = useLocation();
   const pageTitle = t(pageTitleKey(location.pathname));
   const today = formatLocaleDate(new Date(), { weekday: "short", day: "numeric", month: "short" });
+  const menuActive = isNavActive(menuNav, location.pathname);
   return (
     <div className="app-shell cp-shell">
       {updateAvailable && (
@@ -104,6 +106,9 @@ export function AppShell({ avatar, level, season, seasonLoading, updateAvailable
             <button type="button" className="cp-icon-button is-concept" disabled aria-label={t("Notifications (not available yet)")} title={t("Notifications (not available yet)")}>
               <Bell size={18} />
             </button>
+            <Link to={menuNav.to} className={`cp-icon-button cp-menu-button${menuActive ? " active" : ""}`} aria-label={t("Menu")} title={t("Menu")} aria-current={menuActive ? "page" : undefined}>
+              <Menu size={20} strokeWidth={2} />
+            </Link>
           </div>
         </header>
         <div className="content-wrap">

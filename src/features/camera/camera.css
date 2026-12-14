@@ -1,0 +1,437 @@
+/*
+ * Phase 8.4c: camera training and Nose Counter in the CP design (Stitch "Fullscreen-Kamera" / "Kamera-Ergebnis").
+ * Loaded only with the lazily downloaded camera chunks, so the start CSS stays unchanged. Layout only: recognition,
+ * timing and validation live in the TypeScript modules and are untouched.
+ */
+
+/* ---------- Full-screen frame ---------- */
+.modal-scrim.cp-camera-scrim {
+  z-index: 80;
+  padding: 0;
+  place-items: stretch;
+  background: rgba(8, 11, 20, 0.92);
+}
+.activity-modal.cp-camera {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  background: var(--cp-surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cp-camera [hidden] { display: none !important; }
+@media (min-width: 761px) {
+  .modal-scrim.cp-camera-scrim { place-items: center; padding: 20px; }
+  .activity-modal.cp-camera {
+    width: min(820px, 100%);
+    height: min(900px, calc(100dvh - 40px));
+    max-height: calc(100dvh - 40px);
+    border: 1px solid var(--cp-outline-variant);
+    border-radius: var(--cp-radius-2xl);
+    padding: 18px 22px 22px;
+  }
+}
+
+/* ---------- Top bar: close · title · help ---------- */
+.cp-camera-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.cp-camera-heading { flex: 1; min-width: 0; text-align: center; }
+.cp-camera-heading h2 {
+  margin: 0;
+  font-family: var(--cp-font-display);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--cp-on-surface);
+}
+.cp-camera-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cp-on-surface-variant);
+}
+.cp-camera-diag-badge {
+  padding: 2px 8px;
+  border-radius: var(--cp-radius-full);
+  background: var(--cp-tertiary-container);
+  color: var(--cp-tertiary);
+  font-size: 11px;
+}
+.cp-camera-round {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--cp-radius-full);
+  border: 1px solid var(--cp-outline-variant);
+  background: var(--cp-card);
+  color: var(--cp-on-surface);
+  cursor: pointer;
+}
+.cp-camera-round.is-small { width: 34px; height: 34px; }
+.cp-camera-round.is-active { border-color: var(--cp-primary); color: var(--cp-primary); }
+.cp-camera-round:focus-visible,
+.cp-camera-exercises button:focus-visible,
+.cp-camera-stop:focus-visible,
+.cp-camera-cancel:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; }
+
+/* ---------- Help sheet ---------- */
+.cp-camera-help {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  max-height: 82%;
+  overflow-y: auto;
+  padding: 18px max(18px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  border-top: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-2xl) var(--cp-radius-2xl) 0 0;
+  background: var(--cp-card);
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+}
+.cp-camera-help-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cp-camera-help-head h3 { margin: 0; font-family: var(--cp-font-display); font-size: 17px; }
+.cp-camera-tips { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.cp-camera-tips li { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--cp-on-surface-variant); }
+.cp-camera-tips svg { flex: none; color: var(--cp-primary); margin-top: 1px; }
+.cp-camera-help .camera-limits,
+.cp-camera-help .camera-runtime { margin-top: 8px; }
+
+/* ---------- Exercise picker ---------- */
+.camera-exercise-tabs.cp-camera-exercises {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  flex: none;
+}
+.cp-camera-exercises button {
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-lg);
+  background: var(--cp-card);
+  color: var(--cp-on-surface-variant);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cp-camera-exercises button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-camera-exercises button.active {
+  border-color: var(--cp-secondary);
+  background: var(--cp-secondary-container);
+  color: var(--cp-secondary);
+}
+
+/* ---------- Camera preview ---------- */
+.camera-preview-wrap.cp-camera-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  aspect-ratio: auto;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-xl);
+  background: #0a0e19;
+  overflow: hidden;
+}
+.cp-camera-stage .camera-preview { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.cp-camera-stage .camera-placeholder { color: var(--cp-on-surface-variant); font-size: 14px; }
+.cp-camera-stage .camera-guide-overlay { inset: 46px 12px 64px; }
+.cp-camera-chips {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+.cp-camera-chips .camera-status-pill {
+  position: static;
+  border-color: var(--cp-outline-variant);
+  background: rgba(15, 20, 35, 0.82);
+  font-variant-numeric: tabular-nums;
+}
+.cp-camera-chips .camera-status-pill.is-recording::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--cp-secondary);
+  vertical-align: 1px;
+}
+.cp-camera-chip {
+  padding: 6px 10px;
+  border-radius: var(--cp-radius-full);
+  border: 1px solid rgba(78, 229, 178, 0.5);
+  background: rgba(15, 20, 35, 0.82);
+  color: var(--cp-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cp-camera-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font-family: var(--cp-font-display);
+  font-size: clamp(72px, 24vw, 140px);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+}
+.camera-position.cp-camera-position {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--cp-radius-full);
+  border-color: rgba(244, 192, 87, 0.55);
+  background: rgba(15, 20, 35, 0.86);
+  font-size: 12.5px;
+  line-height: 1.35;
+  align-items: center;
+}
+.cp-camera-stage .cp-camera-position {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  z-index: 3;
+}
+.camera-position.cp-camera-position.ready { border-color: rgba(78, 229, 178, 0.6); }
+.cp-camera-position .camera-state-dot { margin-top: 0; }
+.cp-camera-position.is-idle { flex: none; border-radius: var(--cp-radius-lg); color: var(--cp-on-surface-variant); }
+.camera-recording-guidance.cp-camera-live {
+  margin: 0;
+  flex: none;
+  padding: 10px 12px;
+  border-color: rgba(78, 229, 178, 0.45);
+  border-radius: var(--cp-radius-lg);
+  background: rgba(78, 229, 178, 0.06);
+  font-size: 13px;
+}
+.cp-camera-live small { color: var(--cp-on-surface-variant); font-size: 11.5px; }
+
+/* ---------- Controls ---------- */
+.camera-controls.cp-camera-controls { margin: 0; flex: none; gap: 10px; }
+.camera-controls.cp-camera-controls.is-recording { position: static; padding: 0; border: 0; background: none; }
+.cp-camera-setup-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px; }
+.cp-camera-facing {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-full);
+  background: var(--cp-card);
+  color: var(--cp-on-surface-variant);
+}
+.cp-camera-facing select {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--cp-on-surface);
+  padding: 0 !important;
+  font-size: 14px;
+}
+.cp-camera-controls .primary-button,
+.cp-camera-controls .secondary-button { min-height: 48px; border-radius: var(--cp-radius-full); justify-content: center; }
+.cp-camera-start { min-height: 56px !important; font-size: 16px; }
+.cp-camera-record-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.cp-camera-stop {
+  grid-column: 2;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--cp-on-surface);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cp-camera-stop-icon {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 4px solid var(--cp-on-surface);
+  background: rgba(15, 20, 35, 0.8);
+}
+.cp-camera-stop-icon::after {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: var(--cp-secondary);
+}
+.cp-camera-cancel {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--cp-on-surface-variant);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cp-camera-cancel svg {
+  width: 44px;
+  height: 44px;
+  padding: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--cp-outline-variant);
+  background: var(--cp-card);
+}
+.cp-camera-engine { grid-column: 3; grid-row: 1; justify-self: end; text-align: right; font-size: 11px; color: var(--cp-on-surface-variant); }
+.cp-camera-error { display: flex; gap: 8px; align-items: flex-start; padding: 12px; border: 1px solid rgba(255, 107, 107, 0.45); border-radius: var(--cp-radius-lg); background: var(--cp-error-container); }
+
+/* ---------- Self-report and result ---------- */
+.cp-camera:not(.has-preview) .cp-camera-controls { flex: 1 0 auto; align-content: center; }
+.cp-camera-result { display: grid; gap: 12px; width: min(520px, 100%); margin: 0 auto; }
+.cp-camera-result-head { display: flex; align-items: center; gap: 12px; }
+.cp-camera-result-head > div { display: grid; gap: 2px; }
+.cp-camera-result-head b { font-family: var(--cp-font-display); font-size: 18px; }
+.cp-camera-result-head small { color: var(--cp-on-surface-variant); font-size: 13px; }
+.cp-camera-estimate { font-size: 14px; line-height: 1.45; }
+.cp-camera-estimate input {
+  margin-top: 8px;
+  min-height: 72px;
+  text-align: center;
+  font-family: var(--cp-font-display);
+  font-size: 40px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.cp-camera-figures { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cp-camera-figures > div {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 10px;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-xl);
+  background: var(--cp-card);
+}
+.cp-camera-figures span { font-size: 12px; color: var(--cp-on-surface-variant); }
+.cp-camera-figures b { font-family: var(--cp-font-display); font-size: 40px; font-weight: 800; color: var(--cp-primary); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.cp-camera-figures > div + div b { color: var(--cp-on-surface); }
+.cp-camera-figures small { font-size: 12px; color: var(--cp-on-surface); }
+.cp-camera-exp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--cp-radius-xl);
+  background: var(--cp-secondary-container);
+  color: var(--cp-on-secondary-container);
+  font-weight: 700;
+}
+.cp-camera-exp span { flex: 1; }
+.cp-camera-exp b { font-family: var(--cp-font-display); font-size: 22px; color: var(--cp-secondary); font-variant-numeric: tabular-nums; }
+.cp-camera-details summary { cursor: pointer; color: var(--cp-on-surface-variant); font-size: 13px; font-weight: 600; }
+.cp-camera-details .camera-result { margin-top: 8px; }
+.cp-camera .camera-result { background: var(--cp-card); border-color: var(--cp-outline-variant); border-radius: var(--cp-radius-lg); }
+.cp-camera .camera-replay { width: min(520px, 100%); margin: 0 auto; }
+
+/* Phones in landscape and short screens: keep the controls visible. */
+@media (max-height: 560px) {
+  .camera-preview-wrap.cp-camera-stage { min-height: 180px; }
+  .cp-camera-exercises button { min-height: 48px; flex-direction: row; }
+}
+
+/* ---------- Nose Counter ---------- */
+.activity-modal.nose-counter-modal.cp-nose {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cp-nose .nose-counter-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-lg);
+  background: var(--cp-card);
+  color: var(--cp-on-surface-variant);
+  font-size: 13px;
+}
+.cp-nose .nose-counter-status svg { flex: none; color: var(--cp-primary); }
+.cp-nose .nose-counter-reading {
+  padding: 10px 12px 14px;
+  border-radius: var(--cp-radius-2xl);
+  background: var(--cp-card);
+  border: 1px solid var(--cp-outline-variant);
+}
+.cp-nose .nose-counter-reading strong { color: var(--cp-primary); font-family: var(--cp-font-display); letter-spacing: -2px; }
+.cp-nose .nose-counter-reading .cp-nose-time { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; color: var(--cp-on-surface-variant); font-size: 14px; }
+.cp-nose .nose-counter-push {
+  border-radius: var(--cp-radius-2xl);
+  border-color: var(--cp-primary);
+  background: linear-gradient(145deg, #5fe8ba, var(--cp-primary));
+  color: var(--cp-on-primary);
+  font-family: var(--cp-font-display);
+}
+.cp-nose .nose-counter-push.waiting,
+.cp-nose .nose-counter-push.waiting:disabled { background: var(--cp-secondary); border-color: var(--cp-secondary); color: var(--cp-on-secondary); }
+.cp-nose .nose-counter-actions { margin: 0; }
+.cp-nose .primary-button,
+.cp-nose .secondary-button { min-height: 48px; border-radius: var(--cp-radius-full); justify-content: center; }
+.cp-nose .modal-submit { margin: 0; }
+.cp-nose .modal-reward { margin: 0; }
+.cp-nose-help summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--cp-on-surface-variant); font-size: 13px; font-weight: 600; }
+.cp-nose-help p { margin: 8px 0 0; color: var(--cp-on-surface-variant); font-size: 13px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .modal-scrim.cp-nose-scrim { padding: 0; place-items: stretch; }
+  .activity-modal.nose-counter-modal.cp-nose {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+  .cp-nose .nose-counter-push { flex: 1 1 auto; min-height: 200px; }
+}
+.cp-nose-title { display: flex; align-items: center; gap: 12px; }
+.cp-nose .modal-head { margin: 0; }

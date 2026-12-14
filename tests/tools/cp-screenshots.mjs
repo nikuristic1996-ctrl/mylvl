@@ -4,11 +4,16 @@
 // "core" limits the run to Home (male and female figure), avatar editor, activities, activity detail and capture.
 // "cp" (Phase 8.4b) shoots every CP area on mobile and desktop: with and without a plan, with missing and with
 // available forecast data, and with automation off and on.
+// "capture" (Phase 8.4c) shoots the new navigation, the camera screen (setup, tips, recording, self-report, results,
+// diagnostics), the Nose Counter and the complete screenshot import (upload, progress, review, failure, done) with a
+// synthetic pose sequence and a synthetic OCR result.
 // The images contain no production data; do not commit real-account screenshots.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { localDay, startApp, waitFor, fakeCdnModule } from "../e2e/support/harness.mjs";
+import { TESSERACT_PATTERN, fakeTesseract, syntheticPng } from "../e2e/support/fakeOcr.mjs";
+import { VISION_PATTERN, fakeSquatFrameCount, fakeSquatVision } from "../e2e/support/fakePose.mjs";
 
 const out = process.argv[2] ?? "cp-screenshots";
 const mode = process.argv[3] ?? "all";
@@ -44,9 +49,11 @@ if (progress) Object.assign(progress, { total_exp: 1840 }); else app.double.db.u
 const fakeVision = `export const FilesetResolver = { forVisionTasks: async () => ({}) };
 export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ landmarks: [], worldLandmarks: [] }), close() {} }) };`;
 
-async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true, as = user } = {}) {
+async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true, as = user, vision = fakeVision, ocr } = {}) {
   const context = await app.newContext({ user: as, locale, ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
-  await fakeCdnModule(context, /^https:\/\/cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/vision_bundle\.mjs/, fakeVision);
+  await fakeCdnModule(context, /^https:\/\/cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/vision_bundle\.mjs/, vision);
+  if (ocr === "offline") await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tesseract/, (route) => route.abort("internetdisconnected"));
+  else await fakeCdnModule(context, TESSERACT_PATTERN, fakeTesseract(ocr ?? {}));
   await context.grantPermissions(["camera"], { origin: app.origin });
   const page = await context.newPage();
   await page.goto(path);
@@ -72,6 +79,92 @@ app.double.setCoachState(withResult, { schemaVersion: 1, plan: resultPlan, histo
 seed(withResult);
 
 try {
+  if (mode === "capture") {
+    const de = (en, deText) => new RegExp(`${deText}|${en}`);
+    const openCamera = (exercise) => async (page) => {
+      await openCapture(page);
+      await page.getByRole("button", { name: de(`${exercise[0]} with camera`, `${exercise[1]} mit Kamera`) }).click();
+      await page.locator(".cp-camera").waitFor();
+      await page.waitForTimeout(300);
+    };
+    const enable = async (page) => {
+      await page.getByRole("button", { name: /Kamera aktivieren|Enable camera/ }).click();
+      await page.getByRole("button", { name: /Start · 3-Sekunden|Start · 3-second/ }).waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(600);
+    };
+    const record = async (page, reps = 5) => {
+      await enable(page);
+      await page.getByRole("button", { name: /Start · 3-Sekunden|Start · 3-second/ }).click();
+      await page.getByRole("button", { name: /beenden und analysieren|Finish set & analyze/ }).waitFor({ timeout: 20_000 });
+      await page.evaluate(() => { window.__posePlay = 0; });
+      await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(reps)), { timeout: 40_000, message: "synthetic squats" });
+    };
+    const finish = async (page) => { await page.getByRole("button", { name: /beenden und analysieren|Finish set & analyze/ }).click(); await page.locator(".cp-camera-estimate input").waitFor(); };
+    const report = async (page, value) => { await page.locator(".cp-camera-estimate input").fill(String(value)); await page.getByRole("button", { name: /Vergleichen|Compare and validate/ }).click(); await page.locator(".cp-camera-figures").waitFor(); };
+    const squats = ["Squats", "Kniebeugen"];
+    const vision = fakeSquatVision(5);
+    const png = async (page) => syntheticPng(page);
+    const pick = async (page) => { await page.locator('input[type="file"]').setInputFiles({ name: "synthetischer-lauf.png", mimeType: "image/png", buffer: await png(page) }); };
+    for (const mobile of [true, false]) {
+      // Navigation
+      await shoot("n1-nav-home", "/", { mobile, full: false });
+      await shoot("n2-nav-menu", "/menu", { mobile, full: false });
+      // Camera
+      await shoot("c1-camera-setup", "/activities", { mobile, full: false, vision, action: async (page) => { await openCamera(squats)(page); await enable(page); } });
+      await shoot("c2-camera-tips", "/activities", { mobile, full: false, vision, action: async (page) => { await openCamera(squats)(page); await page.getByRole("button", { name: /Aufnahmehinweise|Recording tips/ }).click(); } });
+      await shoot("c3-camera-recording", "/activities", { mobile, full: false, vision, action: async (page) => { await openCamera(squats)(page); await record(page); } });
+      await shoot("c4-camera-self-report", "/activities", { mobile, full: false, vision, action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await page.locator(".cp-camera-estimate input").fill("5"); } });
+      await shoot("c5-camera-result-validated", "/activities", { mobile, full: false, vision, action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await report(page, 5); } });
+      await shoot("c6-camera-result-not-validated", "/activities", { mobile, full: false, vision, action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await report(page, 9); } });
+      await shoot("c7-camera-diagnostic", "/activities", { mobile, full: false, vision, action: async (page) => {
+        await openCamera(squats)(page);
+        await page.getByRole("button", { name: /Aufnahmehinweise|Recording tips/ }).click();
+        await page.locator(".camera-diagnostic-toggle input").check();
+        await page.getByRole("button", { name: /Hinweise schliessen|Close tips/ }).click();
+        await record(page);
+        await page.getByRole("button", { name: /beenden und analysieren|Finish set & analyze/ }).click();
+        await page.locator(".camera-diagnostic").waitFor();
+      } });
+      await shoot("c8-camera-error", "/activities", { mobile, full: false, vision, action: async (page) => {
+        await openCamera(squats)(page);
+        await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("denied", "NotAllowedError"); }; });
+        await page.getByRole("button", { name: /Kamera aktivieren|Enable camera/ }).click();
+        await page.locator(".cp-camera-error").waitFor();
+      } });
+      // Nose Counter
+      const nose = async (page) => { await openCapture(page); await page.getByRole("button", { name: /Nose Counter|Nose counter/ }).click(); await page.locator(".cp-nose").waitFor(); };
+      await shoot("d1-nose-ready", "/activities", { mobile, full: false, action: nose });
+      await shoot("d2-nose-counting", "/activities", { mobile, full: false, action: async (page) => {
+        await nose(page);
+        await page.getByRole("button", { name: /Einheit starten|Start set/ }).click();
+        for (let i = 0; i < 3; i += 1) { await page.waitForFunction(() => !document.querySelector("button.nose-counter-push")?.disabled, null, { timeout: 5000 }); await page.locator("button.nose-counter-push").click(); }
+        await page.waitForFunction(() => !document.querySelector("button.nose-counter-push")?.disabled, null, { timeout: 5000 });
+      } });
+      await shoot("d3-nose-review", "/activities", { mobile, full: false, action: async (page) => {
+        await nose(page);
+        await page.getByRole("button", { name: /Einheit starten|Start set/ }).click();
+        for (let i = 0; i < 3; i += 1) { await page.waitForFunction(() => !document.querySelector("button.nose-counter-push")?.disabled, null, { timeout: 5000 }); await page.locator("button.nose-counter-push").click(); }
+        await page.getByRole("button", { name: /^Einheit beenden$|^Finish set$/ }).click();
+      } });
+      // Screenshot import / OCR
+      await shoot("o1-import-upload", "/import", { mobile });
+      await shoot("o2-import-selected", "/import", { mobile, action: pick });
+      await shoot("o3-import-progress", "/import", { mobile, ocr: { delayMs: 4000 }, action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.getByRole("progressbar").waitFor(); await page.waitForTimeout(1500); } });
+      await shoot("o4-import-review", "/import", { mobile, action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-import-preview").waitFor({ timeout: 30_000 }); } });
+      await shoot("o5-import-failure", "/import", { mobile, ocr: "offline", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-ocr-failure").waitFor({ timeout: 30_000 }); } });
+      await shoot("o6-import-manual", "/import", { mobile, ocr: "offline", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-ocr-failure button.secondary-button").click({ timeout: 30_000 }); } });
+      await shoot("o7-import-done", "/import", { mobile, as: mobile ? user : female, action: async (page) => {
+        await pick(page); await page.locator("button.analyze-button").click();
+        await page.locator('input[name="review-confirmation"]').check({ timeout: 30_000 });
+        await page.locator("button.confirm-import").click();
+        await page.locator(".cp-import-done").waitFor();
+        await page.waitForTimeout(500);
+      } });
+    }
+    await shoot("n1-nav-home-en", "/", { locale: "en", full: false });
+    await shoot("c5-camera-result-validated-en", "/activities", { locale: "en", full: false, vision, action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await report(page, 5); } });
+    await shoot("o4-import-review-en", "/import", { locale: "en", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-import-preview").waitFor({ timeout: 30_000 }); } });
+  }
   if (mode === "cp") {
     const areas = [["a-overview", ""], ["b-plan", "?view=plan"], ["c-analysis", "?view=analysis"], ["d-forecast", "?view=forecast"], ["e-adaptive", "?view=adaptive"]];
     for (const mobile of [true, false]) {
@@ -89,7 +182,7 @@ try {
     await shoot("cp-d-forecast-en", "/peki?view=forecast", { locale: "en", as: withResult });
     await shoot("cp-home", "/", { full: false });
   }
-  if (mode !== "cp") {
+  if (mode !== "cp" && mode !== "capture") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {

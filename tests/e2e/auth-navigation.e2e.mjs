@@ -62,11 +62,12 @@ test("an existing session restores the profile without a new sign-in", { skip: s
   }
 });
 
-// Phase 8.2 (CP – Coach Peki): Home, Aktivität, CP (centre), Feed, Ranking, Menü. The earlier pages stay
-// reachable as deep links (OLD_PATHS) and from Menü/Aktivität (tests/e2e/cp-redesign.e2e.mjs).
-const NAV = [["/", "Home"], ["/activities", "Activity"], ["/peki", "CP"], ["/feed", "Feed"], ["/ranking", "Ranking"], ["/menu", "Menu"]];
-const NAV_DE = { "/": "Start", "/activities": "Aktivität", "/peki": "CP", "/feed": "Feed", "/ranking": "Ranking", "/menu": "Menü" };
-const OLD_PATHS = ["/avatar", "/import", "/settings", "/progress"];
+// Phase 8.4c (CP – Coach Peki): Start, Aktivität, CP (centre), Feed, Ranking at the bottom; the menu is the
+// hamburger in the header, right of the bell. The earlier pages stay reachable as deep links (OLD_PATHS) and
+// from the menu/Aktivität (tests/e2e/cp-redesign.e2e.mjs).
+const NAV = [["/", "Home"], ["/activities", "Activity"], ["/peki", "CP"], ["/feed", "Feed"], ["/ranking", "Ranking"]];
+const NAV_DE = { "/": "Start", "/activities": "Aktivität", "/peki": "CP", "/feed": "Feed", "/ranking": "Ranking" };
+const OLD_PATHS = ["/menu", "/avatar", "/import", "/settings", "/progress"];
 
 test("mobile navigation reaches every main page without horizontal overflow", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "e2e-mobile@example.test" });
@@ -84,6 +85,11 @@ test("mobile navigation reaches every main page without horizontal overflow", { 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(overflow <= 1, `${path} has no horizontal overflow on 390 px (got ${overflow}px)`);
   }
+  // The menu lives in the header; while it is open no bottom entry is active.
+  await page.locator("header.topbar a.cp-menu-button").click();
+  await page.waitForURL((url) => url.pathname === "/menu");
+  await page.locator('header.topbar a.cp-menu-button[aria-current="page"]').waitFor();
+  assert.equal(await nav.locator("a.active").count(), 0, "no bottom entry is active on the menu");
 });
 
 // Regression (found in Phase 7.2a): "Home"/"Profile" were missing from the i18n catalogs, so two
@@ -100,9 +106,12 @@ test("every mobile navigation link has a visible, translated label and accessibl
     }
   };
   await check(NAV, "en");
+  const menu = page.locator("header.topbar").getByRole("link", { name: "Menu", exact: true });
+  assert.equal(await menu.getAttribute("href"), "/menu", "header menu button (en)");
   await page.evaluate(() => localStorage.setItem("mylvl.locale", "de-CH"));
   await page.reload();
   await check(NAV.map(([path]) => [path, NAV_DE[path]]), "de-CH");
+  assert.equal(await page.locator("header.topbar").getByRole("link", { name: "Menü", exact: true }).getAttribute("href"), "/menu", "header menu button (de-CH)");
 });
 
 test("desktop layout hides the mobile navigation and routes deep links", { skip: skipReason }, async () => {

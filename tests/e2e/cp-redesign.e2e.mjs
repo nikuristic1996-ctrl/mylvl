@@ -34,20 +34,31 @@ function addRun(user, id, dayOffset, extra = {}) {
     duration: 30, duration_minutes: 30, distance_km: 5, source: "manual", source_key: id, validation_status: "user_confirmed", metadata: {}, ...extra });
 }
 
-test("phone: the six-item CP navigation and every earlier page stay reachable", { skip: skipReason }, async () => {
+test("phone: the five-item CP navigation, the header menu and every earlier page stay reachable", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "e2e-cp-nav@example.test", username: "Nav Runner" });
   const context = await trackedContext({ user, ...PHONE });
   const page = await context.newPage();
   await page.goto("/");
   const nav = page.locator("nav.mobile-nav");
   await nav.waitFor();
-  assert.deepEqual(await nav.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), ["/", "/activities", "/peki", "/feed", "/ranking", "/menu"]);
+  assert.deepEqual(await nav.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), ["/", "/activities", "/peki", "/feed", "/ranking"]);
   assert.equal(await nav.locator('a[href="/peki"]').getAttribute("class").then((value) => value.includes("is-cp")), true, "CP is the highlighted centre entry");
+  // Five equal columns with CP exactly in the middle of the screen.
+  const boxes = await nav.locator("a").evaluateAll((links) => links.map((link) => { const box = link.getBoundingClientRect(); return { left: box.left, width: box.width }; }));
+  const viewport = page.viewportSize().width;
+  assert.ok(Math.max(...boxes.map((box) => box.width)) - Math.min(...boxes.map((box) => box.width)) <= 1, "equal widths");
+  assert.ok(Math.abs(boxes[2].left + boxes[2].width / 2 - viewport / 2) <= 1, "CP is centred");
+  // The hamburger sits in the header directly right of the bell.
+  const menuButton = page.locator("header.topbar a.cp-menu-button");
+  const bell = page.locator("header.topbar button.cp-icon-button");
+  const [bellBox, menuBox] = [await bell.boundingBox(), await menuButton.boundingBox()];
+  assert.ok(menuBox.x > bellBox.x + bellBox.width - 1 && menuBox.x - (bellBox.x + bellBox.width) < 16, "menu button right next to the bell");
+  assert.ok(menuBox.x + menuBox.width <= viewport, "menu button inside the screen");
 
   // Home → avatar editor and progress.
   await page.getByRole("link", { name: "Edit avatar" }).click();
   await page.waitForURL("**/avatar");
-  await nav.locator('a[href="/menu"][aria-current="page"]').waitFor();
+  await menuButton.and(page.locator('[aria-current="page"]')).waitFor();
   await page.goto("/");
   await page.getByRole("link", { name: "View progress" }).click();
   await page.waitForURL("**/progress");
@@ -62,12 +73,13 @@ test("phone: the six-item CP navigation and every earlier page stay reachable", 
   const viaMenu = [["Progress & seasons", "/progress"], ["Profile & avatar", "/avatar"], ["Screenshot import", "/import"], ["Language", "/settings"],
     ["Experience system", "/settings"], ["Install app", "/settings"], ["Account, data & privacy", "/settings"], ["All settings", "/settings"], ["FAQ & knowledge library", "/faq"], ["Garmin Connect", "/settings"]];
   for (const [label, path] of viaMenu) {
-    await nav.locator('a[href="/menu"]').click();
+    await menuButton.click();
     await page.waitForURL("**/menu");
     await page.locator(".content-wrap").getByRole("link", { name: label }).first().click();
     await page.waitForURL((url) => url.pathname === path);
-    await nav.locator('a[href="/menu"][aria-current="page"]').waitFor();
-    assert.equal(await nav.locator("a.active").count(), 1, `${path}: exactly one active entry`);
+    if (path === "/import") await nav.locator('a[href="/activities"][aria-current="page"]').waitFor();
+    else await menuButton.and(page.locator('[aria-current="page"]')).waitFor();
+    assert.equal(await page.locator('nav.mobile-nav a.active, header.topbar a.cp-menu-button.active').count(), 1, `${path}: exactly one active entry`);
     assert.ok(await overflow(page) <= 1, `${path} has no horizontal overflow on 390 px`);
   }
   // Hash targets of the menu exist on the settings page.
@@ -326,7 +338,8 @@ test("menu and navigation are translated in Swiss German", { skip: skipReason },
   await page.getByRole("heading", { name: "Menü" }).waitFor();
   for (const label of ["Fortschritt & Saisons", "Profil & Avatar", "Konto, Daten & Datenschutz", "Alle Einstellungen"]) await page.getByRole("link", { name: label }).waitFor();
   const nav = page.locator("nav.mobile-nav");
-  assert.deepEqual((await nav.locator(".cp-nav-label").allInnerTexts()).map((text) => text.trim()), ["Start", "Aktivität", "CP", "Feed", "Ranking", "Menü"]);
+  assert.deepEqual((await nav.locator(".cp-nav-label").allInnerTexts()).map((text) => text.trim()), ["Start", "Aktivität", "CP", "Feed", "Ranking"]);
+  assert.equal(await page.locator("header.topbar").getByRole("link", { name: "Menü", exact: true }).getAttribute("aria-current"), "page");
   await page.goto("/activities");
   await page.getByText(/^KW \d+/).first().waitFor();
 });
