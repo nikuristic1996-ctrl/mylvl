@@ -20,7 +20,15 @@ test("PWA keeps offline support and prompts safely for new versions", () => {
   assert.match(mainEntry, /registration\?\.update\(\)/);
   assert.ok(mainEntry.includes("mylvl:pwa-update-apply"));
   assert.ok(appSource.includes("mylvl:pwa-update-ready"));
-  assert.ok(appSource.includes("A new MYLVL version is available"));
+  // Phase 9.1a (Codex P2): the visible product name is "CP – Coach Peki" in both languages, also in the key
+  // (the key is the English fallback text).
+  const shell = readFileSync(new URL("../src/app/AppShell.tsx", import.meta.url), "utf8");
+  assert.ok(shell.includes('t("A new version of CP – Coach Peki is available.")'));
+  assert.doesNotMatch(shell, /MYLVL|mylvl version/i);
+  const catalogs = ["en", "de-CH"].map((locale) => readFileSync(new URL(`../src/i18n/catalog.${locale}.ts`, import.meta.url), "utf8"));
+  assert.ok(catalogs[0].includes('"A new version of CP – Coach Peki is available.": "A new version of CP – Coach Peki is available."'));
+  assert.ok(catalogs[1].includes('"A new version of CP – Coach Peki is available.": "Eine neue Version von CP – Coach Peki ist verfügbar."'));
+  for (const catalog of catalogs) assert.doesNotMatch(catalog, /A new MYLVL version/);
 });
 
 test("Vercel revalidates the app shell and service worker scripts", () => {

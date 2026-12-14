@@ -1,203 +1,137 @@
-import { ArrowRight, Footprints, Plus, Target, Zap } from "lucide-react";
+import { ArrowRight, Pencil, Plus, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
-import { ActivityList } from "../components/ActivityList";
-import { AvatarFace } from "../components/AvatarFace";
-import { LevelCard } from "../components/LevelCard";
-import { PageHeading } from "../components/PageHeading";
-import { formatDurationClock, formatLocaleDate, formatLocaleNumber, getActiveLocale, t } from "../i18n/i18n";
+import { ActivityList, formatShortDuration } from "../components/ActivityList";
+import { avatarCharacter, CharacterFigure } from "../components/cp/Character";
+import { CoachPeki } from "../components/cp/CoachPeki";
+import { CpCard, CpConceptBadge, CpProgress, CpSectionTitle, CpWeekDots, type WeekDot } from "../components/cp/ui";
+import { activitiesInWeek, weekStart } from "../features/activities/activityWeek";
+import { useHomePlanSummary } from "../hooks/useHomePlanSummary";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, getActiveLocale, t, tFormat, tSafe } from "../i18n/i18n";
 import type { AppData } from "../state/appData.ts";
+import type { SessionScope } from "../state/sessionScope.ts";
 
-const weekdayInitials = () => Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB", { weekday: "narrow", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, index + 1))));
-const chartBars = [38, 64, 45, 80, 56, 93, 68];
+const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const weekdayShort = (date: Date) => new Intl.DateTimeFormat(getActiveLocale() === "de-CH" ? "de-CH" : "en-GB", { weekday: "short" }).format(date).replace(/\.$/, "");
+
+/**
+ * Home (Phase 8.4a): the start page of a fitness RPG. The avatar and Coach Peki stand side by side as the
+ * main visual; name, level, total EXP, the level bar and the EXP still missing sit right next to them. Below:
+ * a compact week strip (real values only), the next planned CP workout and the latest three activities.
+ * Concepts that do not exist yet (daily challenge) are labelled as such and show no numbers.
+ */
 export function Dashboard({
   data,
   totalXp,
   level,
   onAdd,
+  scope,
 }: {
   data: AppData;
   totalXp: number;
   level: ReturnType<typeof levelForXp>;
   onAdd: () => void;
+  scope: SessionScope;
 }) {
-  const today = new Date().toDateString();
-  const todayLabel = formatLocaleDate(new Date(), { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
-  const todayItems = data.activities.filter(
-    (item) => new Date(item.date).toDateString() === today,
-  );
+  const now = new Date();
+  const start = weekStart(now);
+  const week = activitiesInWeek(data.activities, start);
+  const weekKm = week.reduce((sum, item) => sum + (item.distance ?? 0), 0);
+  const weekXp = week.reduce((sum, item) => sum + item.xp, 0);
+  const todayItems = data.activities.filter((item) => sameDay(new Date(item.date), now));
   const todayXp = todayItems.reduce((sum, item) => sum + item.xp, 0);
-  const activeDays = new Set(
-    data.activities
-      .filter(
-        (item) => Date.now() - new Date(item.date).getTime() < 7 * 86400000,
-      )
-      .map((item) => new Date(item.date).getDay()),
-  ).size;
+  const activeDays = new Set(week.map((item) => new Date(item.date).toDateString())).size;
+  const dots: WeekDot[] = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index);
+    const done = week.some((item) => sameDay(new Date(item.date), day));
+    const isToday = sameDay(day, now);
+    return {
+      key: day.toDateString(),
+      label: weekdayShort(day),
+      state: done ? "done" : isToday ? "today" : "empty",
+      title: `${formatLocaleDate(day, { weekday: "long", day: "numeric", month: "long" })}: ${done ? t("activity logged") : isToday ? t("today") : t("no activity")}`,
+    };
+  });
+  const nextLevel = level.level + 1;
+  const remaining = Math.max(0, level.needed - level.current);
+  const plan = useHomePlanSummary(scope);
+  const next = plan.summary?.next ?? null;
+  const name = data.avatar.name || t("Your avatar");
   return (
-    <>
-      <PageHeading
-        eyebrow={todayLabel}
-        title={
-          <>
-            {t("A little better,")}
-            <br className="mobile-break" /> {t("every day")}
-            <span className="heading-period">.</span>
-          </>
-        }
-        detail={t("Your real life is your greatest adventure.")}
-        action={
-          <button className="primary-button" onClick={onAdd}>
-            <Plus size={17} /> {t("Log activity")}
-          </button>
-        }
-      />
-      <div className="dashboard-grid">
-        <div className="dashboard-main">
-          <section className="welcome-card">
-            <div className="welcome-copy">
-              <div className="online-label">
-                <span /> {t("YOUR ADVENTURE IS IN PROGRESS")}
-              </div>
-              <h2>
-                {t("Hey,")} {data.avatar.name}
-                <span className="wave">✳</span>
-              </h2>
-              <p>{t("Show up for yourself today. The rest follows.")}</p>
-              <Link className="text-link" to="/avatar">
-                {t("View your avatar")} <ArrowRight size={15} />
-              </Link>
-            </div>
-            <div className="welcome-avatar">
-              <div className="avatar-orbit orbit-one" />
-              <div className="avatar-orbit orbit-two" />
-              <AvatarFace avatar={data.avatar} />
-              <div className="level-float">
-                <span>{t("LEVEL")}</span>
-                <b>{level.level}</b>
-              </div>
-              <div className="sparkle-float">✦</div>
-            </div>
-            <div className="welcome-glow" />
-          </section>
-          <div className="section-heading">
-            <div>
-              <h2>{t("Today at a glance")}</h2>
-              <p>{t("Small wins, big momentum.")}</p>
-            </div>
-            <span className="muted-date">{t("TODAY")}</span>
-          </div>
-          <div className="stats-grid">
-            <StatCard
-              icon={<Zap size={16} />}
-              label={t("XP earned")}
-              value={`+${todayXp}`}
-              suffix="XP"
-              note={todayXp > 0 ? t("Keep that momentum") : t("Start with one move")}
-              accent="lime"
-            />
-            <StatCard
-              icon={<Footprints size={16} />}
-              label={t("Active minutes")}
-              value={formatDurationClock(todayItems.reduce((s, a) => s + a.duration, 0), "00:00:00")}
-              suffix=""
-              note={t("{count} activities logged").replace("{count}", String(todayItems.length))}
-              accent="purple"
-            />
-            <StatCard
-              icon={<Target size={16} />}
-              label={t("Weekly goal")}
-              value={`${activeDays}/5`}
-              suffix={t("days")}
-              note={
-                activeDays >= 5
-                  ? t("Goal complete")
-                  : t("{count} days to your goal").replace("{count}", formatLocaleNumber(5 - Math.min(activeDays, 5)))
-              }
-              accent="blue"
-            />
-          </div>
-          <div className="section-heading activity-section-title">
-            <div>
-              <h2>{t("Recent activity")}</h2>
-              <p>{t("Your effort, all in one place.")}</p>
-            </div>
-            <Link to="/activities" className="subtle-link">
-              {t("See all")} <ArrowRight size={14} />
-            </Link>
-          </div>
-          <ActivityList activities={data.activities.slice(0, 3)} />
+    <div className="cp-home">
+      <CpCard className="cp-hero" aria-labelledby="home-avatar-name">
+        <div className="cp-hero-stage">
+          <CharacterFigure kind={avatarCharacter(data.avatar)} height={300} className="cp-hero-figure" alt={name} eager />
+          <CoachPeki size={236} label={t("Coach Peki")} eager
+            bubble={next ? tFormat("Ready for {load}?", { load: next.load || tSafe(next.title) }) : t("Let's move today!")} />
+          <Link to="/avatar" className="cp-icon-button cp-hero-edit" aria-label={t("Edit avatar")}><Pencil size={17} /></Link>
         </div>
-        <aside className="dashboard-side">
-          <LevelCard totalXp={totalXp} level={level} />
-          <section className="panel week-card">
-            <div className="card-heading">
-              <div>
-                <div className="eyebrow">{t("YOUR CONSISTENCY")}</div>
-                <h3>{t("This week")}</h3>
-              </div>
-              <button className="dots-button" aria-label={t("More options")}>
-                ···
-              </button>
+        <div className="cp-hero-info">
+          <div className="cp-hero-name">
+            <h1 id="home-avatar-name">{name}</h1>
+            <span className="cp-pill">{tFormat("Lvl {level}", { level: formatLocaleNumber(level.level) })}</span>
+          </div>
+          <p className="cp-hero-total"><Zap size={16} aria-hidden="true" /> <b>{formatLocaleNumber(totalXp)}</b> {t("total EXP")}</p>
+          <CpProgress value={level.current} max={level.needed} label={tFormat("{current} of {needed} EXP to level {level}", { current: formatLocaleNumber(level.current), needed: formatLocaleNumber(level.needed), level: formatLocaleNumber(nextLevel) })} />
+          <div className="cp-progress-row">
+            <span>{formatLocaleNumber(level.current)} / {formatLocaleNumber(level.needed)} EXP</span>
+            <b className="cp-hero-remaining">{tFormat("{exp} EXP to level {level}", { exp: formatLocaleNumber(remaining), level: formatLocaleNumber(nextLevel) })}</b>
+          </div>
+          <div className="cp-hero-actions">
+            <button type="button" className="cp-cta is-mint" onClick={onAdd}><Plus size={18} /> {t("Log activity")}</button>
+            <Link to="/progress" className="text-link">{t("View progress")} <ArrowRight size={13} /></Link>
+          </div>
+        </div>
+      </CpCard>
+
+      <CpCard className="cp-week-strip" aria-labelledby="home-week-title">
+        <div className="cp-week-strip-head">
+          <h2 id="home-week-title">{t("This week")}</h2>
+          <span className="cp-muted">{week.length === 1 ? t("1 activity this week") : tFormat("{count} activities this week", { count: formatLocaleNumber(week.length) })}</span>
+        </div>
+        <CpWeekDots days={dots} label={t("Active days this week")} />
+        <dl className="cp-week-figures">
+          <div><dt>{t("Distance")}</dt><dd>{`${formatMeasure(Math.round(weekKm * 10) / 10)} km`}</dd></div>
+          <div><dt>{t("EXP this week")}</dt><dd className="is-mint">{`+${formatLocaleNumber(weekXp)}`}</dd></div>
+          <div><dt>{t("Weekly goal")}</dt><dd>{tFormat("{active}/5 active days", { active: formatLocaleNumber(Math.min(activeDays, 7)) })}</dd></div>
+        </dl>
+        <CpProgress value={Math.min(activeDays, 5)} max={5} label={t("Weekly goal")} />
+        <p className="cp-week-today">
+          {t("Today")}: <b>{`+${formatLocaleNumber(todayXp)} EXP`}</b> · {formatShortDuration(todayItems.reduce((sum, item) => sum + item.duration, 0))} · {todayItems.length === 1 ? t("1 activity logged") : tFormat("{count} activities logged", { count: formatLocaleNumber(todayItems.length) })}
+        </p>
+        <div className="cp-progress-row cp-week-strip-foot">
+          <small className="cp-muted">{activeDays >= 5 ? t("Goal complete") : tFormat("{count} days to your goal", { count: formatLocaleNumber(5 - Math.min(activeDays, 5)) })}</small>
+          <span className="cp-week-concept">{t("Daily challenge")} <CpConceptBadge /></span>
+        </div>
+      </CpCard>
+
+      <CpCard aria-labelledby="home-next-title" data-testid="home-next-workout" className="cp-next-card">
+        <CpSectionTitle id="home-next-title" title={t("Next training")} action={<Link to="/peki" className="text-link">{t("Open CP")} <ArrowRight size={13} /></Link>} />
+        {plan.status === "signed-out" ? (
+          <p className="cp-muted">{t("Sign in to see your CP training plan.")}</p>
+        ) : plan.status === "loading" ? (
+          <p className="cp-muted" role="status">{t("Loading your training plan…")}</p>
+        ) : plan.status === "error" ? (
+          <p className="cp-muted" role="alert">{t("Your training plan could not be loaded.")}</p>
+        ) : !plan.summary ? (
+          <p className="cp-muted">{t("No training plan yet. Coach Peki builds one with you in three steps.")}</p>
+        ) : !next ? (
+          <p className="cp-muted">{tFormat("No further workout planned for {event}.", { event: tSafe(plan.summary.eventName) })}</p>
+        ) : (
+          <div className="cp-next-row">
+            <div className="cp-list-main">
+              <b>{formatLocaleDate(next.date + "T12:00:00Z", { weekday: "short" })} · {next.title}</b>
+              <small>{tSafe(plan.summary.eventName)} · {tFormat("Week {week} of {weeks}", { week: next.weekNumber, weeks: next.weekCount })}{next.phase ? ` · ${next.phase}` : ""}</small>
             </div>
-            <div className="week-chart">
-              {chartBars.map((height, i) => (
-                <div className="week-day" key={i}>
-                  <div className="week-bar-track">
-                    <span
-                      className={i === 3 ? "today-bar" : ""}
-                      style={{ height: `${height}%` }}
-                    />
-                  </div>
-                  <small>{weekdayInitials()[i]}</small>
-                </div>
-              ))}
-            </div>
-            <div className="week-legend">
-              <span>
-                <i /> {t("Active")}
-              </span>
-              <b>{activeDays} {t("active days")}</b>
-            </div>
-          </section>
-          <section className="quote-card">
-            <span className="quote-mark">“</span>
-            <p>
-              {t("We are what we repeatedly do. Excellence, then, is not an act, but a habit.")}
-            </p>
-            <span className="quote-credit">
-              {t("ARISTOTLE")} <i />
-            </span>
-          </section>
-        </aside>
-      </div>
-    </>
-  );
-}
-function StatCard({
-  icon,
-  label,
-  value,
-  suffix,
-  note,
-  accent,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-  suffix: string;
-  note: string;
-  accent: string;
-}) {
-  return (
-    <div className="panel stat-card">
-      <div className={`stat-icon ${accent}`}>{icon}</div>
-      <span className="stat-label">{label}</span>
-      <div className="stat-value">
-        {value}
-        <span>{suffix}</span>
-      </div>
-      <small>{note}</small>
+            <Link to="/peki" className="cp-cta cp-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</Link>
+          </div>
+        )}
+      </CpCard>
+
+      <section className="cp-home-recent" aria-labelledby="home-recent-title">
+        <CpSectionTitle id="home-recent-title" title={t("Recent activity")} action={<Link to="/activities" className="text-link">{t("See all")} <ArrowRight size={13} /></Link>} />
+        <ActivityList activities={data.activities.slice(0, 3)} compact />
+      </section>
     </div>
   );
 }

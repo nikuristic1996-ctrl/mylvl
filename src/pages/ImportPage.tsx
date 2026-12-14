@@ -1,9 +1,12 @@
-import { Check, Copy, ImagePlus, Shield, Sparkles, Upload, X } from "lucide-react";
+import { Check, ChevronRight, Copy, ImagePlus, Link2, ListChecks, PartyPopper, PencilLine, RotateCcw, ScanText, Shield, Sparkles, TriangleAlert, Upload, Watch, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { type FormEvent, useEffect, useReducer, useRef, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { estimateRunningSteps } from "../../shared/domain/activity/stepEstimation.ts";
-import { PageHeading } from "../components/PageHeading";
+import { CpSubHeader } from "../components/cp/ui";
+import { activityIcon } from "../features/activities/activityFormat";
 import { activityTypes } from "../features/activities/activityXp";
+import "../features/import/import.css";
 import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, type ReviewedValues, reviewFieldsNeedingConfirmation } from "../features/import/importReview";
 import { monotonicPercent, ocrProgressDisplay } from "../features/import/ocrProgress";
 import { findPossibleScreenshotDuplicate, fingerprintScreenshot, OcrCancelledError, parseLocalizedNumber, recognizeScreenshot, type ScreenshotDraft, screenshotFileError, type ScreenshotOcrDiagnostics, type ScreenshotParseReport } from "../features/import/screenshotOcr";
@@ -30,6 +33,21 @@ function validateAndPick(file: File | undefined, pick: (file?: File) => void, se
   }
   pick(file);
 }
+/** Phase 8.4d: readable names for technical OCR phases (display only; the phase values themselves are unchanged). */
+function ocrPhaseLabel(phase: string): string {
+  const pass = /^Recognizing screenshot \((\d+)\/(\d+)\)$/.exec(phase);
+  if (pass) return tFormat("Reading text · pass {pass} of {total}", { pass: pass[1], total: pass[2] });
+  const known: Record<string, TranslationKey> = {
+    "Preparing screenshot": "Preparing screenshot",
+    "Loading OCR engine": "Loading OCR engine",
+    "Starting OCR worker": "Starting text recognition",
+    "Matching labels and values": "Matching labels and values",
+    "Reading text": "Reading text",
+  };
+  if (known[phase]) return t(known[phase]);
+  return /tesseract|api|lang|initializ|load/i.test(phase) ? t("Preparing text recognition") : /recogniz/i.test(phase) ? t("Reading text") : tSafe(phase);
+}
+
 export function ImportPage({
   addActivity,
   userId,
@@ -274,29 +292,69 @@ export function ImportPage({
       setOcrCopyStatus(t("Could not copy automatically. You can select and copy the diagnostics text below."));
     }
   };
+  const removeImage = () => {
+    cancelOcr();
+    setFile(null);
+    setDraft(null);
+    setOcrState("idle");
+    setOcrError("");
+    setOcrPhase("");
+    setOcrConfidence(null);
+    setOcrRawText("");
+    setOcrLanguages("");
+    setOcrReport(null);
+    setOcrImageDiagnostics(null);
+    setOcrCopyStatus("");
+    URL.revokeObjectURL(preview);
+    setPreview("");
+  };
+  const saved = !file && status === t("Activity confirmed and sent securely. MYLVL has refreshed your progression.");
+  const step = draft ? 3 : file ? 2 : saved ? 4 : 1;
+  const uncertain = new Set(draft?.uncertain ?? []);
+  const fieldClass = (field: string) => `field-label${uncertain.has(field) ? " is-uncertain" : ""}`;
+  const missing = t("Missing");
+  const previewFigures: Array<{ key: string; label: string; value: string; unit?: string }> = draft ? [
+    { key: "distance", label: t("Distance"), value: draft.distance ? formatMeasure(parseLocalizedNumber(draft.distance) ?? Number.NaN, draft.distance) : missing, unit: draft.distance ? "km" : undefined },
+    { key: "duration", label: t("Duration"), value: draft.duration || missing, unit: draft.duration ? "min" : undefined },
+    { key: "pace", label: t("Average pace"), value: draft.pace || "—" },
+    { key: "heartRate", label: t("Heart rate"), value: draft.heartRate || "—", unit: draft.heartRate ? "bpm" : undefined },
+  ] : [];
+  const steps: Array<{ label: string; icon: typeof ImagePlus }> = [
+    { label: t("Screenshot"), icon: ImagePlus },
+    { label: t("Recognize"), icon: ScanText },
+    { label: t("Check & confirm"), icon: ListChecks },
+  ];
   return (
     <>
-      <PageHeading
-        eyebrow={t("BRING IT ALL TOGETHER")}
-        title={t("Your effort, imported.")}
-        detail={t("Connect a fitness app or bring in a screenshot.")}
-      />
-      <div className="import-layout">
+      <CpSubHeader title={t("Screenshot import")} detail={<span>{t("We’ll help read the details. You’re always in control.")}</span>} back="/activities" backLabel={t("Back to activities")} />
+      <ol className="cp-import-steps" aria-label={t("Import steps")}>
+        {steps.map((item, index) => {
+          const number = index + 1;
+          const state = step > number ? "done" : step === number ? "current" : "next";
+          return (
+            <li key={item.label} className={`is-${state}`} aria-current={state === "current" ? "step" : undefined}>
+              <span className="cp-import-step-icon">{state === "done" ? <Check size={16} /> : <item.icon size={16} />}</span>
+              <span>{item.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="import-layout cp-import">
         <div className="import-main">
-          <section className="panel import-panel">
-            <div className="import-panel-heading">
-              <div>
-                <div className="eyebrow">{t("SCREENSHOT IMPORT")}</div>
-                <h2>{t("From screenshot to XP.")}</h2>
-                <p>{t("We’ll help read the details. You’re always in control.")}</p>
+          <section className="panel import-panel cp-import-card" aria-label={t("Screenshot import")}>
+            {saved && (
+              <div className="cp-import-done" role="status">
+                <span className="cp-icon-tile"><PartyPopper size={22} /></span>
+                <div>
+                  <b>{t("Activity imported")}</b>
+                  <span>{tSafe(status)}</span>
+                </div>
+                <Link to="/activities" className="secondary-button cp-import-done-link">{t("View activities")} <ChevronRight size={16} /></Link>
               </div>
-              <div className="upload-ornament">
-                <ImagePlus size={22} />
-              </div>
-            </div>
-            {!file ? (
+            )}
+            {!file && (
               <label
-                className="upload-zone"
+                className="upload-zone cp-upload-zone"
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
                   event.preventDefault();
@@ -305,11 +363,13 @@ export function ImportPage({
               >
                 <input
                   type="file"
+                  className="cp-file-input"
+                  aria-label={t("Choose screenshot")}
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(event) => validateAndPick(event.target.files?.[0], pickFile, setStatus)}
                 />
                 <div className="upload-circle">
-                  <Upload size={19} />
+                  <Upload size={22} />
                 </div>
                 <b>{t("Drop a screenshot here")}</b>
                 <span>
@@ -317,8 +377,9 @@ export function ImportPage({
                 </span>
                 <small>{t("PNG, JPG, JPEG or WEBP · max. 15 MB")}</small>
               </label>
-            ) : (
-              <div className="selected-file">
+            )}
+            {file && (
+              <div className="selected-file cp-selected-file">
                 <div className="preview-image">
                   {preview && (
                     <img src={preview} alt={t("Uploaded activity screenshot")} />
@@ -330,8 +391,8 @@ export function ImportPage({
                     {formatLocaleNumber(file.size / 1024 / 1024, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB · {t("Ready to review")}
                   </span>
                   {draft && (
-                    <div className="analyzed-note">
-                      <Check size={13} /> {ocrState === "manual"
+                    <div className={`analyzed-note${ocrState === "success" ? "" : " is-partial"}`}>
+                      {ocrState === "success" ? <Check size={13} /> : <TriangleAlert size={13} />} {ocrState === "manual"
                         ? t("Manual entry mode — enter the activity details below.")
                         : ocrState === "success"
                           ? t("Extraction successful — review every field before confirming.")
@@ -340,24 +401,10 @@ export function ImportPage({
                   )}
                 </div>
                 <button
+                  type="button"
                   className="icon-button"
                   aria-label={t("Remove image")}
-                  onClick={() => {
-                    cancelOcr();
-                    setFile(null);
-                    setDraft(null);
-                    setOcrState("idle");
-                    setOcrError("");
-                    setOcrPhase("");
-                    setOcrConfidence(null);
-                    setOcrRawText("");
-                    setOcrLanguages("");
-                    setOcrReport(null);
-                    setOcrImageDiagnostics(null);
-                    setOcrCopyStatus("");
-                    URL.revokeObjectURL(preview);
-                    setPreview("");
-                  }}
+                  onClick={removeImage}
                 >
                   <X size={16} />
                 </button>
@@ -371,36 +418,43 @@ export function ImportPage({
               >
                 {analyzing ? (
                   <>
-                    <span className="spinner" /> {ocrPhase || t("Loading OCR engine")}…{ocrPercent !== null ? ` ${ocrPercent}%` : ""}
+                    <span className="spinner" /> {ocrState === "recognizing" ? t("Recognizing screenshot…") : t("Loading OCR engine…")}
                   </>
                 ) : (
                   <>
-                    <Sparkles size={16} /> {ocrState === "failed" ? t("Retry OCR") : t("Analyze screenshot")}
+                    {ocrState === "failed" ? <RotateCcw size={16} /> : <ScanText size={16} />} {ocrState === "failed" ? t("Retry OCR") : t("Analyze screenshot")}
                   </>
                 )}
               </button>
             )}
             {analyzing && (
-              <div
-                className={ocrPercent === null ? "ocr-progress indeterminate" : "ocr-progress"}
-                role="progressbar"
-                aria-label={t("OCR progress")}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={ocrPercent ?? undefined}
-                aria-valuetext={ocrPercent === null ? tSafe(ocrPhase || t("Loading OCR engine")) : `${ocrPercent}%`}
-              >
-                <span style={ocrPercent === null ? undefined : { width: `${ocrPercent}%` }} />
+              <div className="cp-ocr-progress">
+                <div
+                  className={ocrPercent === null ? "ocr-progress indeterminate" : "ocr-progress"}
+                  role="progressbar"
+                  aria-label={t("OCR progress")}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={ocrPercent ?? undefined}
+                  aria-valuetext={ocrPercent === null ? tSafe(ocrPhase || t("Loading OCR engine")) : `${ocrPercent}%`}
+                >
+                  <span style={ocrPercent === null ? undefined : { width: `${ocrPercent}%` }} />
+                </div>
+                <div className="cp-ocr-progress-row">
+                  <span className="ocr-phase" role="status">{ocrState === "recognizing" ? t("Recognizing screenshot…") : t("Loading OCR engine…")}</span>
+                  <b>{ocrPercent !== null ? `${ocrPercent}%` : ""}</b>
+                </div>
+                <button className="secondary-button cancel-ocr" type="button" onClick={cancelOcr}>
+                  <X size={16} /> {t("Cancel OCR")}
+                </button>
               </div>
             )}
-            {analyzing && (
-              <button className="secondary-button cancel-ocr" type="button" onClick={cancelOcr}>
-                <X size={16} /> {t("Cancel OCR")}
-              </button>
-            )}
             {ocrState === "failed" && (
-              <div className="ocr-failure" role="alert">
-                <b>{t("OCR failed.")}</b> {tSafe(ocrError || t("The screenshot could not be analyzed."))}
+              <div className="ocr-failure cp-ocr-failure" role="alert">
+                <TriangleAlert size={18} aria-hidden="true" />
+                <div>
+                  <b>{t("OCR failed.")}</b> {tSafe(ocrError || t("The screenshot could not be analyzed."))}
+                </div>
                 {file && !draft && (
                   <button className="secondary-button" type="button" onClick={() => {
                     setDraft({ type: "Other", date: "", time: "", duration: "", distance: "", pace: "", heartRate: "", calories: "", elevation: "", steps: "", sourceApp: "Unknown", notes: "", uncertain: ["type", "date", "time", "duration", "distance", "sourceApp"] });
@@ -409,66 +463,49 @@ export function ImportPage({
                     setOcrState("manual");
                     setOcrError("");
                   }}>
-                    {t("Enter details manually")}
+                    <PencilLine size={16} /> {t("Enter details manually")}
                   </button>
                 )}
               </div>
             )}
-            {ocrState === "loading" && <p className="ocr-phase" role="status">{t("Loading OCR engine…")}</p>}
-            {ocrState === "recognizing" && <p className="ocr-phase" role="status">{t("Recognizing screenshot…")}</p>}
-            {ocrState === "partial" && <p className="ocr-partial" role="status">{t("Partial extraction — review the fields below. Missing values have not been filled in.")}</p>}
-            {ocrState === "success" && <p className="ocr-success" role="status">{t("Extraction successful. Review every field before confirming.")}</p>}
-            {file && (
-              <details className="ocr-diagnostics">
-                <summary>{tFormat("Mobile OCR diagnostics · {status}", { status: tSafe(ocrState === "failed" ? "failed" : ocrReport?.languageEstimate ?? t("not analyzed")) })}</summary>
-                <div className="ocr-diagnostics-content">
-                  <p><b>{t("App version / commit:")}</b> {MYLVL_APP_VERSION} / {__MYLVL_BUILD_COMMIT__}</p>
-                  <p><b>{t("Browser / platform:")}</b> {(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || t("Unknown")}</p>
-                  <p><b>{t("User agent:")}</b> {navigator.userAgent || "Unavailable"}</p>
-                  <p><b>{t("Installed PWA:")}</b> {window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) ? t("Yes") : t("No")}</p>
-                  <p><b>{t("OCR initialization / status:")}</b> {ocrState === "failed" ? tFormat("failed · {phase}", { phase: tSafe(ocrPhase || t("unknown phase")) }) : ocrLanguages ? t("worker ready") : tSafe(ocrPhase || t("not started"))}</p>
-                  <p><b>{t("OCR languages:")}</b> {ocrLanguages || t("English (eng) + German (deu), not loaded yet")}</p>
-                  <p><b>{t("Image dimensions:")}</b> {t("source")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.sourceDimensions.width} × ${ocrImageDiagnostics.sourceDimensions.height}` : t("not decoded")}; {t("processed")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.processedDimensions.width} × ${ocrImageDiagnostics.processedDimensions.height}` : t("not prepared")}</p>
-                  <p><b>{t("Preprocessing:")}</b> {ocrImageDiagnostics?.preprocessing || t("not completed")}</p>
-                  <p><b>{t("High-resolution OCR regions:")}</b> {ocrImageDiagnostics?.ocrTileDimensions.length ? ocrImageDiagnostics.ocrTileDimensions.map(({ width, height }) => `${width} × ${height}`).join(", ") : t("not used")}</p>
-                  <ul className="ocr-confidence-list">
-                    {([
-                      [t("Date"), draft?.date || t("Missing; manual review required")],
-                      [t("Distance"), draft?.distance ? `${formatMeasure(Number(draft.distance), draft.distance)} km` : t("Missing; manual review required")],
-                      [effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : t("Steps"), displayedSteps || t("Unavailable")],
-                    ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
-                  </ul>
-                  {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{localizeOcrMessage(warning)}</li>)}</ul></> : null}
-                  {effectiveStepSource === "estimated" && ocrReport?.draft.uncertain.includes("distance") && <p className="ocr-warning">{t("Estimated steps use an uncertain distance; review the distance and estimate.")}</p>}
-                  {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {tSafe(ocrError)}</p>}
-                  <b>{t("Raw recognized text")}</b>
-                  <pre>{ocrRawText || t("No text recognized yet.")}</pre>
-                  <button className="secondary-button diagnostics-copy" type="button" onClick={() => void copyOcrDiagnostics()}><Copy size={15} /> {t("Copy diagnostics")}</button>
-                  {ocrCopyStatus && <p role="status">{tSafe(ocrCopyStatus)}</p>}
-                </div>
-              </details>
-            )}
-            {status && (
-              <p
-                className={`inline-status${status.startsWith(tSafe("Activity confirmed and sent securely. MYLVL has refreshed your progression.")) ? " success" : ""}`}
-              >
+            {status && !saved && !analyzing && (
+              <p className="inline-status" role="status">
                 {tSafe(status)}
               </p>
             )}
             {draft && (
-              <form className="import-form" onSubmit={saveImport}>
+              <form className="import-form cp-import-form" onSubmit={saveImport}>
+                {ocrState !== "manual" && (
+                  <div className="cp-import-preview" aria-label={t("Recognized values")}>
+                    <div className="cp-import-preview-head">
+                      <span className="cp-icon-tile">{activityIcon(draft.type, 20)}</span>
+                      <div>
+                        <b>{t(draft.type as TranslationKey)}</b>
+                        <small>{draft.date ? `${formatLocaleDate(`${draft.date}T12:00:00`)}${draft.time ? ` · ${draft.time}` : ""}` : t("Date missing")}{draft.sourceApp && draft.sourceApp !== "Unknown" ? ` · ${draft.sourceApp}` : ""}</small>
+                      </div>
+                      {ocrConfidence !== null && <span className={`cp-pill${ocrConfidence >= 60 ? "" : " is-coral"}`}>{tFormat("OCR {percent}%", { percent: Math.round(ocrConfidence) })}</span>}
+                    </div>
+                    <dl className="cp-import-figures">
+                      {previewFigures.map((figure) => (
+                        <div key={figure.key} className={uncertain.has(figure.key) ? "is-uncertain" : undefined}>
+                          <dt>{figure.label}</dt>
+                          <dd>{figure.value}{figure.unit ? <small> {figure.unit}</small> : null}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+                {draft.uncertain.length > 0 && <p className="ocr-warning cp-import-warning"><TriangleAlert size={15} aria-hidden="true" /> {tFormat("Review warnings: {warnings}", { warnings: draft.uncertain.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}</p>}
+                {possibleDuplicate && <p className="ocr-warning cp-import-warning" role="alert"><Copy size={15} aria-hidden="true" /> {tFormat("Similar saved activity: {type}, {distance} km, {date}. Duplicate import is blocked.", { type: tSafe(possibleDuplicate.type), distance: possibleDuplicate.distance === undefined ? "?" : formatMeasure(possibleDuplicate.distance), date: formatLocaleDate(possibleDuplicate.date) })}</p>}
                 <div className="form-heading">
                   <div>
-                    <b>{t("Review the details")}</b>
-                    <span>{t("Make any edits before confirming.")}</span>
+                    <b>{ocrState === "manual" ? t("Enter the details") : t("Correct if needed")}</b>
+                    {ocrConfidence !== null && <span>{tFormat("Local OCR confidence: {percent}% · Screenshot stays on this device.", { percent: Math.round(ocrConfidence) })}</span>}
                   </div>
                   <span className="xp-preview">{t("Server calculates XP")}</span>
                 </div>
-                {draft.uncertain.length > 0 && <p className="ocr-warning">{tFormat("Review warnings: {warnings}", { warnings: draft.uncertain.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}</p>}
-                {ocrConfidence !== null && <p className="ocr-confidence">{tFormat("Local OCR confidence: {percent}% · Screenshot stays on this device.", { percent: Math.round(ocrConfidence) })}</p>}
-                {possibleDuplicate && <p className="ocr-warning">{tFormat("Similar saved activity: {type}, {distance} km, {date}. Duplicate import is blocked.", { type: tSafe(possibleDuplicate.type), distance: possibleDuplicate.distance === undefined ? "?" : formatMeasure(possibleDuplicate.distance), date: formatLocaleDate(possibleDuplicate.date) })}</p>}
                 <div className="form-grid">
-                  <label className="field-label">
+                  <label className={fieldClass("type")}>
                     {t("Activity")}
                     <select
                       value={draft.type}
@@ -479,7 +516,7 @@ export function ImportPage({
                       ))}
                     </select>
                   </label>
-                  <label className="field-label">
+                  <label className={fieldClass("date")}>
                     {t("Date")}
                     <input
                       type="date"
@@ -488,11 +525,11 @@ export function ImportPage({
                       onChange={(e) => update("date", e.target.value)}
                     />
                   </label>
-                  <label className="field-label">
+                  <label className={fieldClass("time")}>
                     {t("Start time")}
                     <input type="time" required value={draft.time} onChange={(e) => update("time", e.target.value)} />
                   </label>
-                  <label className="field-label">
+                  <label className={fieldClass("duration")}>
                     {t("Duration (min)")}
                     <input
                       type="number"
@@ -502,7 +539,7 @@ export function ImportPage({
                       onChange={(e) => update("duration", e.target.value)}
                     />
                   </label>
-                  <label className="field-label">
+                  <label className={fieldClass("distance")}>
                     {t("Distance (km)")}
                     <input
                       type="text"
@@ -523,7 +560,7 @@ export function ImportPage({
                     />
                   </label>
                   <label className="field-label">
-                    {effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : "Steps"}
+                    {effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : t("Steps")}
                     <input
                       type="number"
                       min="0"
@@ -536,15 +573,15 @@ export function ImportPage({
                     {effectiveStepSource === "estimated" && <small>{tFormat("Estimated steps are informational only and add no EXP. Method: {method}{length}", { method: tSafe(stepEstimate?.method === "cadence" ? t("cadence × moving time") : stepEstimate?.method === "personalized" ? t("your verified runs") : t("distance ÷ estimated step length")), length: stepEstimate?.stepLengthMeters ? ` · ${formatLocaleNumber(stepEstimate.stepLengthMeters, { maximumFractionDigits: 2 })} m per step` : "" })}</small>}
                     {effectiveStepSource === "manual" && <small>{t("Entered or adjusted manually; running steps add no walking EXP.")}</small>}
                   </label>
-                  <label className="field-label">
+                  <label className={fieldClass("pace")}>
                     {t("Average pace")}
                     <input value={draft.pace} onChange={(e) => update("pace", e.target.value)} placeholder={t("6:30 min/km")} />
                   </label>
-                  <label className="field-label">
+                  <label className={fieldClass("heartRate")}>
                     {t("Average heart rate (bpm)")}
                     <input type="number" min="30" max="240" value={draft.heartRate} onChange={(e) => update("heartRate", e.target.value)} />
                   </label>
-                  <label className="field-label">
+                  <label className={fieldClass("sourceApp")}>
                     {t("Screenshot app")}
                     <select value={draft.sourceApp} onChange={(e) => update("sourceApp", e.target.value)}>
                       {["Unknown", "Garmin", "Strava", "Runna", t("Apple Fitness / Health"), "Other"].map((source) => <option key={source}>{source}</option>)}
@@ -566,10 +603,45 @@ export function ImportPage({
                     {tFormat("I checked these uncertain values against the screenshot: {fields}", { fields: expReviewFields.map((field) => tSafe(fieldLabels[field] ?? field)).join(", ") })}
                   </label>
                 )}
-                <button className="primary-button confirm-import" type="submit" disabled={!userId || !reviewSatisfied}>
-                  <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
-                </button>
+                <div className="cp-import-actions">
+                  <button className="primary-button confirm-import" type="submit" disabled={!userId || !reviewSatisfied}>
+                    <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
+                  </button>
+                  <button className="secondary-button" type="button" onClick={removeImage}>
+                    <X size={16} /> {t("Cancel import")}
+                  </button>
+                </div>
               </form>
+            )}
+            {file && (
+              <details className="ocr-diagnostics">
+                <summary>{tFormat("Mobile OCR diagnostics · {status}", { status: tSafe(ocrState === "failed" ? "failed" : ocrReport?.languageEstimate ?? t("not analyzed")) })}</summary>
+                <div className="ocr-diagnostics-content">
+                  <p><b>{t("App version / commit:")}</b> {MYLVL_APP_VERSION} / {__MYLVL_BUILD_COMMIT__}</p>
+                  <p><b>{t("Browser / platform:")}</b> {(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || t("Unknown")}</p>
+                  <p><b>{t("User agent:")}</b> {navigator.userAgent || "Unavailable"}</p>
+                  <p><b>{t("Installed PWA:")}</b> {window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) ? t("Yes") : t("No")}</p>
+                  <p><b>{t("OCR initialization / status:")}</b> {ocrState === "failed" ? tFormat("failed · {phase}", { phase: ocrPhase ? ocrPhaseLabel(ocrPhase) : t("unknown phase") }) : ocrLanguages ? t("Text recognition ready") : ocrPhase ? ocrPhaseLabel(ocrPhase) : t("not started")}</p>
+                  <p><b>{t("OCR languages:")}</b> {ocrLanguages || t("English (eng) + German (deu), not loaded yet")}</p>
+                  <p><b>{t("Image dimensions:")}</b> {t("source")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.sourceDimensions.width} × ${ocrImageDiagnostics.sourceDimensions.height}` : t("not decoded")}; {t("processed")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.processedDimensions.width} × ${ocrImageDiagnostics.processedDimensions.height}` : t("not prepared")}</p>
+                  <p><b>{t("Preprocessing:")}</b> {ocrImageDiagnostics?.preprocessing || t("not completed")}</p>
+                  <p><b>{t("High-resolution OCR regions:")}</b> {ocrImageDiagnostics?.ocrTileDimensions.length ? ocrImageDiagnostics.ocrTileDimensions.map(({ width, height }) => `${width} × ${height}`).join(", ") : t("not used")}</p>
+                  <ul className="ocr-confidence-list">
+                    {([
+                      [t("Date"), draft?.date || t("Missing; manual review required")],
+                      [t("Distance"), draft?.distance ? `${formatMeasure(Number(draft.distance), draft.distance)} km` : t("Missing; manual review required")],
+                      [effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : t("Steps"), displayedSteps || t("Unavailable")],
+                    ] as const).map(([label, value]) => <li key={label}><span>{label}</span><span>{value}</span></li>)}
+                  </ul>
+                  {ocrReport?.warnings.length ? <><b>{t("Warnings")}</b><ul>{ocrReport.warnings.map((warning) => <li key={warning}>{localizeOcrMessage(warning)}</li>)}</ul></> : null}
+                  {effectiveStepSource === "estimated" && ocrReport?.draft.uncertain.includes("distance") && <p className="ocr-warning">{t("Estimated steps use an uncertain distance; review the distance and estimate.")}</p>}
+                  {ocrError && <p role="alert"><b>{t("OCR error:")}</b> {tSafe(ocrError)}</p>}
+                  <b>{t("Raw recognized text")}</b>
+                  <pre>{ocrRawText || t("No text recognized yet.")}</pre>
+                  <button className="secondary-button diagnostics-copy" type="button" onClick={() => void copyOcrDiagnostics()}><Copy size={15} /> {t("Copy diagnostics")}</button>
+                  {ocrCopyStatus && <p role="status">{tSafe(ocrCopyStatus)}</p>}
+                </div>
+              </details>
             )}
           </section>
           <div className="privacy-note">
@@ -580,27 +652,22 @@ export function ImportPage({
           </div>
         </div>
         <aside className="import-side">
-          <section className="panel providers-card">
-            <div className="eyebrow">{t("CONNECTED APPS")}</div>
-            <h3>{t("Your fitness toolkit")}</h3>
-            <p>
-              {t("Direct connections are on the roadmap. They’re not active yet.")}
-            </p>
+          <section className="panel providers-card cp-providers" aria-labelledby="import-providers-title">
+            <h3 id="import-providers-title">{t("Connected apps")}</h3>
+            <Link to="/settings#garmin" className="provider-row is-available">
+              <span className="cp-icon-tile"><Watch size={18} /></span>
+              <span>
+                <b>{t("Garmin Connect")} <span className="cp-pill">{t("Available")}</span></b>
+                <small>{t("Personal connection · sync and import in Settings")}</small>
+              </span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </Link>
             {[
-              {
-                name: t("Apple Health"),
-                mark: "♥",
-                sub: t("iOS native bridge · planned"),
-              },
-              { name: "Strava", mark: "⌁", sub: "Activity sync · planned" },
-              {
-                name: t("Garmin Connect"),
-                mark: "◌",
-                sub: t("Health API · planned"),
-              },
+              { name: t("Apple Health"), sub: t("iOS native bridge · planned") },
+              { name: "Strava", sub: t("Activity sync · planned") },
             ].map((provider) => (
               <div className="provider-row" key={provider.name}>
-                <span className="provider-mark">{provider.mark}</span>
+                <span className="cp-icon-tile is-indigo"><Link2 size={18} /></span>
                 <span>
                   <b>{provider.name}</b>
                   <small>{provider.sub}</small>
@@ -608,14 +675,7 @@ export function ImportPage({
                 <span className="soon-pill">{t("COMING SOON")}</span>
               </div>
             ))}
-          </section>
-          <section className="import-tip">
-            <Sparkles size={16} />
-            <p>
-              <b>{t("Good to know")}</b>
-              <br />
-              {t("Browser apps can’t read HealthKit or Health Connect directly. A native companion can bridge that gap later.")}
-            </p>
+            <p className="cp-providers-note"><Sparkles size={14} aria-hidden="true" /> {t("Browser apps can’t read HealthKit or Health Connect directly. A native companion can bridge that gap later.")}</p>
           </section>
         </aside>
       </div>

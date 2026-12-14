@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, RotateCcw, Undo2, X, Zap } from "lucide-react";
+import { CameraOff, Check, Hand, RotateCcw, Timer, Undo2, X, Zap } from "lucide-react";
+import "./camera.css";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { t, tSafe, tFormat, formatLocaleNumber } from "../../i18n/i18n";
 import { NOSE_COUNTER_COOLDOWN_MS, noseCounterWaitRemainingMs } from "./noseCounter";
@@ -16,7 +17,7 @@ function formatElapsed(seconds: number) {
   return `${minutes}:${remainder}`;
 }
 
-/** Camera-free, explicitly self-reported push-up counter. */
+/** Camera-free, explicitly self-reported push-up counter (CP design since Phase 8.4c; counting rules unchanged). */
 export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
   const [stage, setStage] = useState<CounterStage>("ready");
   const [count, setCount] = useState(0);
@@ -91,12 +92,15 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
   };
 
   return (
-    <div className="modal-scrim camera-scrim">
-      <section className="activity-modal nose-counter-modal" role="dialog" aria-modal="true" aria-labelledby="nose-counter-title">
+    <div className="modal-scrim camera-scrim cp-nose-scrim">
+      <section className="activity-modal nose-counter-modal cp-nose" role="dialog" aria-modal="true" aria-labelledby="nose-counter-title">
         <div className="modal-head">
-          <div>
-            <div className="eyebrow">{t("PUSH-UPS · NO CAMERA")}</div>
-            <h2 id="nose-counter-title">{t("Nose counter")}</h2>
+          <div className="cp-nose-title">
+            <span className="cp-icon-tile is-coral"><Hand size={20} aria-hidden="true" /></span>
+            <div>
+              <div className="eyebrow">{t("PUSH-UPS · NO CAMERA")}</div>
+              <h2 id="nose-counter-title">{t("Nose counter")}</h2>
+            </div>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label={t("Close")}>
             <X size={18} />
@@ -110,6 +114,7 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
               : t("Review your self-reported set before saving it.")}
         </p>
         <div className="nose-counter-status" role="status">
+          {stage === "ready" ? <CameraOff size={17} aria-hidden="true" /> : <Timer size={17} aria-hidden="true" />}
           {stage === "ready"
             ? t("No camera or video is used. EXP is calculated by MYLVL when you save.")
             : stage === "counting"
@@ -119,6 +124,7 @@ export function NoseCounter({ onClose, onSave }: NoseCounterProps) {
         <div className="nose-counter-reading" aria-live="polite">
           <strong>{count}</strong>
           <span>{tFormat(stage === "review" ? "{count} push-ups to save" : "{count} push-ups counted", { count: formatLocaleNumber(count) })}</span>
+          {stage !== "ready" && <span className="cp-nose-time">{formatElapsed(elapsedSeconds)}</span>}
         </div>
         {stage === "ready" && (
           <button type="button" className="primary-button modal-submit" onClick={start}>{t("Start set")}</button>

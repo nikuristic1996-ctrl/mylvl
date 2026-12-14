@@ -381,6 +381,8 @@ try {
   }));
   assert.ok(browserSessionPresent, "The authenticated browser session must survive until Activities navigation.");
   await page.goto(`${appUrl}/activities`);
+  // Phase 8.4a: the list opens on the current week; the Garmin history rows are older, so show the full history.
+  await page.getByLabel(/^(Period|Zeitraum)$/).selectOption("all");
   await page.waitForFunction(() => {
     const alert = document.querySelector('[role="alert"]');
     const loading = document.querySelector('[role="status"]');
@@ -407,7 +409,8 @@ try {
   await garminOriginBadge.waitFor({ state: "visible" });
   assert.equal((await garminOriginBadge.textContent())?.trim(), "Garmin", "The Garmin source badge must be visibly rendered.");
   await page.getByText("History · no EXP", { exact: true }).waitFor();
-  await page.getByText(/\+500/).waitFor();
+  // Phase 8.2: the week totals also show "+500"; the award is checked on the activity row itself.
+  await page.locator(".activity-row").getByText(/\+500/).waitFor();
   const browserStorage = await page.evaluate(() => JSON.stringify(Object.values(localStorage)));
   assert.ok(!browserStorage.includes(adminKey), "Service-role key must never reach browser storage.");
 
@@ -443,6 +446,7 @@ try {
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
   await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
+  await mobilePage.getByLabel("Zeitraum", { exact: true }).selectOption("all");
   await mobilePage.waitForFunction(() => {
     const alert = document.querySelector('[role="alert"]');
     const loading = document.querySelector('[role="status"]');
@@ -467,7 +471,7 @@ try {
   await germanSeasonHeading.waitFor({ state: "visible" });
   assert.equal((await germanSeasonHeading.textContent())?.trim(), "AKTUELLE SAISON");
   await mobilePage.goto(`${appUrl}/import`);
-  await mobilePage.getByText("Dein Einsatz wurde importiert.", { exact: true }).waitFor();
+  await mobilePage.getByText("Screenshot hier ablegen", { exact: true }).waitFor();
   assert.match(await mobilePage.locator('input[type="file"]').getAttribute("accept"), /image\/png/);
   const germanImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(germanImportLayout.content <= germanImportLayout.viewport + 2, `German mobile import overflow: ${JSON.stringify(germanImportLayout)}`);
@@ -480,13 +484,14 @@ try {
   await mobileLanguage.selectOption("en");
   await mobilePage.waitForFunction(() => document.documentElement.lang === "en");
   await mobilePage.goto(`${appUrl}/activities`);
+  await mobilePage.getByLabel(/^(Period|Zeitraum)$/).selectOption("all");
   await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
   await mobilePage.goto(`${appUrl}/progress`);
   const englishSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");
   await englishSeasonHeading.waitFor({ state: "visible" });
   assert.equal((await englishSeasonHeading.textContent())?.trim(), "CURRENT SEASON");
   await mobilePage.goto(`${appUrl}/import`);
-  await mobilePage.getByText("Your effort, imported.", { exact: true }).waitFor();
+  await mobilePage.getByText("Drop a screenshot here", { exact: true }).waitFor();
   const englishImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(englishImportLayout.content <= englishImportLayout.viewport + 2, `English mobile import overflow: ${JSON.stringify(englishImportLayout)}`);
   await mobilePage.goto(`${appUrl}/peki`);

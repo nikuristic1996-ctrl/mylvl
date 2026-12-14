@@ -235,3 +235,171 @@ Seit 7.2d zählen beide Messwerkzeuge den vorgeladenen Sprachkatalog automatisch
   ≈ 2 s) bleiben erreicht.
 - **Backend-Teil:** Er ist in dieser Frontend-Messung nicht enthalten (abgemeldet). Er steht in der Tabelle
   „Backend-Abfragen“ oben.
+
+## Phase 8.2 – CP – Coach Peki Redesign (Vergleich mit `main` @ `ce10721`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs --runs=5` auf derselben Maschine direkt nacheinander (Median,
+Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`).
+
+| Messgrösse | `main` | Phase 8.2 | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 205.9 KB | 214.2 KB | +8.3 KB (neue Shell, Home, CP-Primitiven, Navigation) |
+| Start-CSS gzip | 17.5 KB | 22.7 KB | +5.2 KB (CP-Tokens und -Stile) |
+| JS gesamt gzip / Chunks | 368.1 KB / 17 | 390.1 KB / 25 | neue Lazy-Seiten Menü, FAQ, Feed/Ranking, Home-Planzusammenfassung |
+| Precache Einträge / gzip | 30 / 420.6 KB | 41 / 544.4 KB | +3 lokale Schriften (Latin-Subset, ≈ 98 KB woff2) und neue Chunks |
+| Kalt `/`, Transfer / Requests | 228.9 KB / 7 | 304.2 KB / 9 | 2 Schriftdateien (`font-display: swap`, blockieren das Rendern nicht) |
+| Kalt `/`, langsam: FCP / LCP / ready | 1’868 / 1’956 / 2’035 ms | 1’968 / 2’060 / 2’176 ms | +5 % (+8 KB JS, +5 KB CSS) |
+| Kalt `/`, schnell: FCP | 124 ms | 116 ms | im Rauschen |
+| Deep Link `/peki`, langsam: ready | 2’632 ms | 2’720 ms | +3 % |
+| Deep Link `/import`, langsam: ready | 2’146 ms | 2’331 ms | +9 % (Schriften) |
+| Navigation mit Service Worker, langsam | 56–119 ms | 59–173 ms | `/activities` +54 ms (Wochenansicht, Detaildialog) |
+| JS-Heap | 3.9 MB | 4.1 MB | +0.2 MB |
+
+- Keine Laufzeit-CDNs: Schriften liegen als lokale Assets im Build (`src/styles/cp-fonts.css`) und im Precache.
+- Das Ziel aus 7.2c (Start-JS ≤ 220 KB gzip) bleibt erreicht; FCP langsam bleibt ≈ 2 s.
+- Möglicher Folgeschritt: Fira Code (nur Ziffern/Code) erst bei Bedarf laden oder auf System-Monospace wechseln.
+
+## Phase 8.4a – Charakterintegration (Vergleich mit Phase 8.2 @ `ff4459e`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs --runs=5` auf derselben Maschine direkt nacheinander (Median,
+Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`). Der Stand 8.4a enthält bereits
+`fetchPriority="high"` für die Hero-Figuren.
+
+**Neue Bild-Assets** (`src/assets/characters/`, transparente WebP, q82, zwei Grössen für `srcset`):
+
+| Datei | Pixel | Grösse |
+|---|---|---|
+| `avatar-male.webp` / `-sm` | 299×900 / 159×480 | 49.9 / 21.2 KB |
+| `avatar-female.webp` / `-sm` | 294×900 / 157×480 | 56.2 / 23.0 KB |
+| `coach-peki.webp` / `-sm` | 428×900 / 228×480 | 77.9 / 31.2 KB |
+| **Summe** | | **≈ 259 KB** |
+
+| Messgrösse | Phase 8.2 | Phase 8.4a | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 214.2 KB | 214.6 KB | +0.4 KB (Figurenkomponente; SVG-Figur entfernt) |
+| Start-CSS gzip | 22.7 KB | 23.5 KB | +0.8 KB (Hero, kompakte Zeilen) |
+| JS gesamt gzip | 390.3 KB | 391.2 KB | +0.9 KB |
+| Precache roh / gzip | 1’548 / 544.7 KB | 1’780 / 770.5 KB | Figuren (WebP, nicht weiter komprimierbar) im Precache für Offline-Home; Fira Code (≈ 27 KB) entfällt |
+| Kalt `/`, Requests | 9 | 11 | 2 Figurenbilder (Avatar + Coach) |
+| Kalt `/`, langsam: FCP / ready | 1’940 / 2’139 ms | 1’904 / 2’083 ms | unverändert (Rauschen) |
+| Kalt `/`, langsam: LCP | 2’048 ms | 2’320 ms | +272 ms: LCP-Element ist jetzt das Figurenbild statt Text |
+| Warm `/`, langsam: LCP | 588 ms | 620 ms | +32 ms |
+| Kalt `/`, schnell: FCP / LCP | 144 / 152 ms | 128 / 156 ms | im Rauschen |
+
+- Erster Inhalt (FCP) und Bedienbarkeit (ready) bleiben gleich; nur das grösste Element (die Figur) erscheint
+  bei langsamer Verbindung rund 0.3 s später. Die Figuren laden ohne Layoutverschiebung (feste `width`/`height`).
+- Mögliche Folgeschritte (nicht umgesetzt): kleinere Hero-Variante (≈ 640 px Höhe) für Telefone mit DPR 2,
+  AVIF-Variante, oder nur die `-sm`-Bilder precachen.
+
+## Phase 8.4b – CP-Trainingscoach (Vergleich mit Phase 8.4a @ `d854b62`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs` auf derselben Maschine, beide Stände direkt nacheinander
+(Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`). Zwei vollständige Durchläufe (5 und 7 Läufe,
+in umgekehrter Reihenfolge) und ein dritter Durchlauf nur mit dem langsamen Profil (9 Läufe). Die ersten beiden
+Durchläufe zeigten beim kalten Home-Aufruf (langsam) einmal +430 ms und einmal +340 ms FCP bei nur +1.3 KB
+Übertragung; der dritte Durchlauf mit mehr Läufen zeigte keinen Unterschied (Streuung bis 3.0 s). Die Tabelle
+nennt für das langsame Profil den dritten Durchlauf, für das schnelle Profil den zweiten.
+
+| Messgrösse | Phase 8.4a | Phase 8.4b | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 214.6 KB | 214.9 KB | +0.3 KB (Tab-Symbole, Bereichsnavigation) |
+| Start-CSS roh / gzip | 116.8 / 23.5 KB | 123.2 / 24.5 KB | +1.0 KB gzip (Übersicht, Prognosekarten, Navigation) |
+| JS gesamt gzip | 391.2 KB | 392.9 KB | +1.7 KB (v. a. `PekiPage`-Chunk) |
+| `PekiPage`-Chunk roh / gzip (lazy) | 167.2 / 53.9 KB | 172.7 / 55.3 KB | +1.4 KB gzip (Übersicht, Bereiche, Prognosekarten) |
+| Precache roh / gzip | 1’780 / 770.5 KB | 1’793 / 773.2 KB | +2.7 KB |
+| Kalt `/`, langsam: FCP / LCP / ready | 2’236 / 2’572 / 2’583 ms | 2’208 / 2’604 / 2’579 ms | im Rauschen |
+| Deep Link `/peki`, langsam: FCP / LCP / ready | 2’016 / 2’388 / 2’456 ms | 2’008 / 2’428 / 2’550 ms | +94 ms ready (grössere Seite; Streuung ±150 ms) |
+| Navigation zu `/peki`, langsam | 726 ms | 730 ms | unverändert |
+| Deep Link `/peki`, schnell: FCP / LCP / ready | 124 / 156 / 174 ms | 124 / 152 / 169 ms | unverändert |
+| Requests kalt `/` | 11 | 11 | unverändert |
+
+- Keine neuen Abhängigkeiten, Bilder oder Schriften. Alle fünf CP-Bereiche liegen im bestehenden
+  `PekiPage`-Chunk; ein Bereichswechsel lädt nichts nach und sendet keine Anfrage (E2E `cp-areas`).
+
+## Phase 8.4c – Navigation, Kamera, Nose Counter, Screenshot-Import (Vergleich mit Phase 8.4b @ `d8f63f3`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs` auf derselben Maschine, beide Stände direkt nacheinander
+(Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`): ein vollständiger Durchlauf mit 7 Läufen
+(schnell + langsam) und ein zweiter Durchlauf nur mit dem langsamen Profil (9 Läufe, umgekehrte Reihenfolge).
+Langsame Werte: erster / zweiter Durchlauf.
+
+| Messgrösse | Phase 8.4b | Phase 8.4c | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 214.9 KB | 215.1 KB | +0.2 KB (Menü-Knopf im Header, Navigation) |
+| Start-CSS roh / gzip | 123.2 / 24.5 KB | 123.9 / 24.6 KB | +0.1 KB (Menü-Knopf, Safe Areas, 5er-Navigation) |
+| JS gesamt gzip | 392.9 KB | 397.1 KB | +4.2 KB (Kamera, Import, Nose Counter, Symbole) |
+| `ExerciseCamera`-Chunk gzip (lazy) | 22.0 KB | 23.6 KB | +1.6 KB (Vollbild-Aufbau, Hilfe, Ergebnisansicht) |
+| `NoseCounter`-Chunk gzip (lazy) | 2.2 KB | 2.5 KB | +0.3 KB |
+| `ImportPage`-Chunk gzip (lazy) | 29.7 KB | 31.1 KB | +1.4 KB (Schritte, Vorschau, Abschlusskarte) |
+| Neue CSS-Chunks gzip (lazy) | – | 2.6 KB `camera` + 1.7 KB `ImportPage` | nur beim Öffnen von Kamera/Nose Counter bzw. Import |
+| Precache Einträge / gzip | 46 / 773.2 KB | 50 / 781.7 KB | +4 Dateien (2 CSS, 2 Symbol-Chunks), +8.5 KB |
+| Kalt `/`, langsam: FCP / LCP / ready | 2’004 / 2’516 / 2’230 · 1’984 / 2’512 / 2’266 ms | 1’996 / 2’488 / 2’238 · 2’028 / 2’524 / 2’269 ms | im Rauschen |
+| Deep Link `/peki`, langsam: ready | 2’511 · 2’786 ms | 2’751 · 2’383 ms | Rauschen (Richtung wechselt; `PekiPage` unverändert) |
+| Deep Link `/import`, langsam: FCP / ready | 1’916 / 2’390 · 1’876 / 2’302 ms | 1’864 / 2’463 · 1’876 / 2’513 ms | +73 / +211 ms ready: 4 zusätzliche Anfragen |
+| Navigation zu `/import`, langsam | 425 · 418 ms | 456 · 470 ms | +31 / +52 ms (6 statt 2 Anfragen, +5.2 KB) |
+| Navigation zu `/import` mit Service Worker, langsam | 132 · 68 ms | 113 · 110 ms | aus dem Precache, keine Übertragung |
+| Deep Link `/import`, schnell: FCP / ready | 136 / 189 ms | 108 / 152 ms | im Rauschen |
+| Requests kalt `/` | 11 | 11 | unverändert |
+
+- Start-Bundle und Startseite bleiben praktisch unverändert; Kamera- und Import-Styles liegen in eigenen
+  CSS-Dateien, die nur mit den bereits verzögert geladenen Chunks kommen.
+- Einzige messbare Verschlechterung: Der Import lädt seit 8.4c sein eigenes CSS und vier sehr kleine
+  Symbol-Chunks (`triangle-alert`, `rotate-ccw`, `shield`, `watch`, je ≈ 0.3 KB), die Vite abtrennt, weil
+  Kamera und Import sie gemeinsam nutzen. Das kostet im langsamen Profil 4 Roundtrips (+0.1–0.2 s bis
+  bedienbar), mit Service Worker nichts Spürbares. Möglicher Folgeschritt (nicht umgesetzt, betrifft die
+  gesamte Chunk-Aufteilung): `build.rollupOptions.output.experimentalMinChunkSize` oder die Symbole im
+  Start-Bundle belassen.
+- Keine neuen Abhängigkeiten, Bilder oder Schriften.
+
+## Phase 8.4d – Design-Feinschliff und Textreduktion (Vergleich mit Phase 8.4c @ `d6e1dc8`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs` auf derselben Maschine (Telefon-Viewport 390×844, abgemeldet,
+Caching wie `vercel.json`): je ein Durchlauf mit 7 Läufen (schnell + langsam) und ein zweiter Durchlauf nur mit dem
+langsamen Profil (9 Läufe). Langsame Werte: erster · zweiter Durchlauf.
+
+| Messgrösse | Phase 8.4c | Phase 8.4d | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 215.1 KB | 216.6 KB | +1.5 KB (neue Übersetzungen im DE-Katalog, `CpInfo`/`CpSwitch`, Pfeiltasten in `CpTabs`) |
+| Start-CSS roh / gzip | 123.9 / 24.6 KB | 123.9 / 24.6 KB | unverändert: neue Regeln liegen in lazy CSS |
+| JS gesamt gzip / Chunks | 397.1 KB / 27 | 401.1 KB / 27 | +4.0 KB (`PekiPage` +1.2, Kataloge +1.8) |
+| CSS gesamt gzip | 28.8 KB | 32.1 KB | neues `PekiPage.css` (nur mit dem CP-Coach) |
+| Precache Einträge / gzip | 50 / 781.7 KB | 51 / 788.9 KB | +1 Datei (`PekiPage.css`) |
+| Kalt `/`, langsam: FCP / LCP / ready | 1’964 / 2’488 / 2’149 · 1’856 / 2’288 / 2’017 ms | 1’860 / 2’296 / 1’987 · 1’876 / 2’296 / 2’017 ms | im Rauschen |
+| Deep Link `/peki`, langsam: LCP / ready | 2’372 / 2’779 · 2’400 / 2’679 ms | 2’520 / 2’559 · 2’524 / 2’567 ms | LCP +125–150 ms (zusätzliche CSS-Anfrage, 12 statt 11 Anfragen); bedienbar 110–220 ms früher |
+| Navigation zu `/peki`, langsam / mit Service Worker | 627 / 133 ms | 634 / 100 ms | +1 Anfrage (CSS), im Rauschen |
+| Deep Link `/import`, langsam: ready | 2’432 · 2’367 ms | 2’383 · 2’378 ms | unverändert (Import-CSS war bereits eigene Datei) |
+| Deep Link `/peki`, schnell: FCP / ready | 112 / 150 ms | 88 / 127 ms | im Rauschen |
+| Requests kalt `/` | 11 | 11 | unverändert |
+
+- Die 8.4d-Regeln für den CP-Coach liegen in `src/features/peki/peki.css` (wird mit dem lazy `PekiPage`-Chunk
+  geladen), Dateiauswahl und Kamera-Hinweise in `import.css` bzw. `camera.css`. Eine erste Fassung im globalen
+  `cp.css` hätte das Start-CSS um +15.7 KB roh / +2.3 KB gzip vergrössert und wurde deshalb verschoben.
+- Das Symbol „ChevronLeft“ hätte einen eigenen 0.3-KB-Chunk erzeugt (auch in `ActivitiesPage` genutzt); der
+  Wochen-Zurück-Knopf nutzt deshalb das bereits geladene „ChevronRight“ gespiegelt.
+- Einzige messbare Verschlechterung: Deep Link `/peki` im langsamen Profil, LCP +0.1–0.15 s durch die eigene
+  CSS-Datei; mit Service Worker aus dem Precache. Keine neuen Abhängigkeiten, Bilder oder Schriften.
+
+## Phase 8.5 – Wissensbibliothek (Vergleich mit Phase 8.4d @ `77c2eb9`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs --runs=7 --profiles=fast,slow` auf derselben Maschine
+(Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`).
+
+| Messgrösse | Phase 8.4d | Phase 8.5 | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 216.6 KB | 217.5 KB | +0.9 KB (neue Übersetzungen im DE-Katalog, Menütext) |
+| Start-CSS roh / gzip | 123.9 / 24.6 KB | 123.9 / 24.6 KB | unverändert: Bibliotheks-CSS ist lazy |
+| JS gesamt gzip / Chunks | 401.1 KB / 27 | 426.4 KB / 28 | `FaqPage` 1.3 → 24.7 KB (Inhalte DE/EN); `pekiKnowledge` (9.7 KB) als eigener Chunk, `PekiPage` −9.5 KB |
+| CSS gesamt gzip | 32.1 KB | 33.6 KB | neues `FaqPage.css` (1.5 KB, nur mit der Bibliothek) |
+| Precache Einträge / gzip | 51 / 788.9 KB | 53 / 815.8 KB | +2 Dateien (`FaqPage.css`, `pekiKnowledge`) |
+| Kalt `/`, langsam: FCP / LCP / ready | 1’968 / 2’428 / 2’148 ms | 1’948 / 2’480 / 2’102 ms | im Rauschen; Requests 11 → 11 |
+| Deep Link `/peki`, langsam: LCP / ready | 2’548 / 2’628 ms | 2’596 / 2’665 ms | +1 parallele Anfrage (13 statt 12), gleiche Bytes; im Rauschen |
+| Navigation zu `/peki`, langsam / mit Service Worker | 662 / 134 ms | 654 / 136 ms | 4 statt 3 Anfragen, unverändert |
+| Deep Link `/import`, langsam: ready | 2’463 ms | 2’445 ms | unverändert, 15 Anfragen |
+
+- Die Quellen der Bibliothek kommen aus dem bestehenden Register `pekiKnowledge.ts` (keine Kopie). Weil CP-Coach und
+  Bibliothek es nun beide nutzen, liegt es in einem eigenen Chunk; der CP-Coach lädt dieselben Bytes in einer
+  zusätzlichen, parallel vorgeladenen Datei.
+- Eine erste Fassung nutzte Kategoriesymbole, die auch andere lazy Seiten verwenden (Trophy, ScanText, Camera,
+  Timer); das erzeugte 4 Mini-Chunks und eine zusätzliche Anfrage für `/import`. Die Bibliothek nutzt deshalb
+  eigene Symbole.
+- Startseite und Start-CSS bleiben praktisch unverändert; keine neuen Abhängigkeiten, Bilder oder Schriften.

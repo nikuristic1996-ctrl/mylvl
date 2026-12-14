@@ -130,6 +130,7 @@ export async function loadCloudData(userId: string, authorization: string, still
     heightCm: avatarConfig.heightCm,
     weightKg: avatarConfig.weightKg,
     birthDate: avatarConfig.birthDate,
+    character: avatarConfig.character === "female" || avatarConfig.character === "male" ? avatarConfig.character : undefined,
   };
   const data: AppData = {
     avatar,
@@ -191,7 +192,7 @@ export async function loadCloudData(userId: string, authorization: string, still
 export async function saveCloudAvatar(userId: string, avatar: Avatar, authorization: string) {
   const { error } = await requireSupabase().from("profiles").update({
     username: avatar.name || "Adventurer",
-    avatar_configuration: { hair: avatar.hair, skin: avatar.skin, outfit: avatar.outfit, heightCm: avatar.heightCm, weightKg: avatar.weightKg, birthDate: avatar.birthDate },
+    avatar_configuration: { hair: avatar.hair, skin: avatar.skin, outfit: avatar.outfit, heightCm: avatar.heightCm, weightKg: avatar.weightKg, birthDate: avatar.birthDate, character: avatar.character },
   }).eq("id", userId).setHeader("Authorization", authorization);
   if (error) throw error;
 }

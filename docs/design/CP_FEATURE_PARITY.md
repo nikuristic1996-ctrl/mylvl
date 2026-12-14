@@ -1,0 +1,422 @@
+# CP – Coach Peki: Funktionsparität (Phase 8.2, ergänzt in Phase 8.4a, 8.4b und 8.4c)
+
+Stand: Phase 8.2, erstes vollständiges Redesign. Basis `main` @ `ce10721`. Diese Matrix belegt, dass jede vor
+Phase 8.2 vorhandene Funktion nach dem Redesign erreichbar bleibt. Die produktive Fachlogik (EXP, OCR, Kamera,
+Garmin, PEKI, Saisons, Session-Sicherheit) wurde nicht verändert; geändert wurden Darstellung, Navigation und
+Seitenaufteilung. Phase 8.4a (Charakterintegration, Home & Aktivitäten) ergänzt die Matrix; Änderungen sind
+mit **8.4a** markiert und in Abschnitt 14 zusammengefasst. Phase 8.4b (CP-Trainingscoach: Übersicht und vier
+Bereiche) ersetzt die Zugriffswege der Abschnitte 8 und 9; die vollständige Zuordnung steht in Abschnitt 15.
+Phase 8.4c (Navigation, Kamera, Nose Counter, Screenshot-Import) ersetzt die Darstellung der Abschnitte 1, 5 und 6;
+Zuordnung in Abschnitt 16.
+
+**Legende Status:** ✅ umgesetzt im CP-Stil · ♻️ unverändert übernommen, nur durch CP-Tokens umgefärbt ·
+🧩 neue Teilansicht (fehlte in Stitch) · 💡 Konzept, sichtbar als „Konzept / noch nicht verfügbar“ markiert.
+
+**Legende Prüfung:** `E2E:<Datei>` = Browser-Verhaltenstest mit Supabase-Testdouble (`tests/e2e/`),
+`Unit:<Datei>` = Node-Test (`tests/`), `Manuell` = Sichtprüfung über die Screenshots (synthetische Testdaten).
+`cp-redesign` steht für `tests/e2e/cp-redesign.e2e.mjs` (neu in Phase 8.2).
+
+## 1. Navigation, Rahmen, Routen
+
+> **8.4c:** Menü als Hamburger in der Kopfzeile, unten fünf Einträge, siehe Abschnitt 16.
+
+| Bisher (Seite/Komponente) | Funktion | Stitch-Entsprechung | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| `AppShell` Sidebar | Hauptnavigation Desktop | Bottom-Nav aller Screens | Sidebar: Home, Aktivität, CP – Coach Peki, Feed, Ranking, Menü; darunter Avatar, Fortschritt, Import, FAQ & Wissen, Einstellungen | ✅ | E2E:auth-navigation, cp-redesign |
+| `AppShell` mobile Nav (6 Punkte) | Mobile Navigation | Bottom-Nav mit erhöhtem CP-Button | Home · Aktivität · **CP** (Mitte, coral) · Feed · Ranking · Menü | ✅ | E2E:auth-navigation, cp-redesign (390 px) |
+| `AppShell` Topbar | Seitentitel, Branding | Header „CP“ + Datum + Status | Header mit CP-Logo, Datum; Serie und Glocke nur als Konzept (deaktiviert, „–“) | ✅ 💡 | cp-redesign |
+| `AppShell` Saisonkarte | Saison-Kurzinfo | – | Sidebar-Karte, Link auf `/progress` | ✅ | Manuell |
+| `AppShell` PWA-Update-Hinweis | Neue Version laden | – | unverändert oben im Rahmen | ♻️ | E2E:garmin-pwa |
+| Routen `/`, `/avatar`, `/activities`, `/progress`, `/import`, `/peki`, `/settings` | Deep Links | – | alle unverändert; neu `/menu`, `/faq`, `/feed`, `/ranking` | ✅ | E2E:lazy-loading, cp-redesign |
+| `PageErrorBoundary`, `lazyRoute`, `importChunk` | Fehlergrenzen, Code-Splitting | – | unverändert; neue Seiten ebenfalls lazy | ♻️ | E2E:lazy-loading, app-resilience; Unit:codeSplitting |
+| Sprache DE-CH/EN | Umschalten | Menü → Sprache | Menü → „Sprache“ → `/settings#language` | ✅ | E2E:auth-navigation, cp-redesign |
+
+## 2. Home (`/`, vorher `Dashboard`)
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| Dashboard Begrüssung | Name, Level | Home Hero | **8.4a:** Hero-Bühne mit freigegebener Ganzkörperfigur (männlich/weiblich) neben Coach Peki; Name, „Lvl“, Gesamt-EXP gross daneben | ✅ | cp-redesign |
+| `LevelCard` | Levelfortschritt | EXP-Balken | Fortschrittsbalken, „x / y EXP“ und „Noch n EXP bis Level z“, Link „Fortschritt ansehen“ | ✅ | cp-redesign |
+| Wochenziel 5 aktive Tage | Wochenziel | Wochenpunkte | **8.4a:** kompakter Wochenstreifen: Punkte, Distanz, EXP der Woche, „x/5 aktive Tage“, Balken (unveränderte Regel) | ✅ | cp-redesign |
+| Heute-Zeile | heutige EXP/Dauer/Anzahl | – | im Wochenstreifen („Heute: +EXP · Dauer · Anzahl“) | ✅ | Manuell |
+| Letzte Aktivitäten | Liste | „Letzte Aktivität“ | **8.4a:** letzte 3 Aktivitäten als kompakte Zeilen (Hauptwert, Quelle, EXP), Link zur Übersicht | ✅ | E2E:cloud-load |
+| Aktivität erfassen | Dialog | FAB / Button | Button „Aktivität erfassen“ | ✅ | E2E:activity-exp |
+| – | Nächstes geplantes Training | „Nächstes Training“ | Karte aus gespeichertem PEKI-Plan (read-only), Zustände: abgemeldet, lädt, kein Plan, kein weiteres Training, Fehler | 🧩 | cp-redesign |
+| – | Wochenstatistik | Stat-Kacheln | **8.4a:** im Wochenstreifen: km, Anzahl Aktivitäten, EXP der Kalenderwoche (echte Daten) | ✅ | cp-redesign |
+| Fake-Diagramm, Zitat (alt) | Dekoration | – | entfernt (zeigten keine echten Daten) | – | – |
+| – | Tages-Challenge, Streaks | Challenge-Karte | Tages-Challenge als „Konzept“ markiert; **8.4a:** Sammelzeile „Freunde-Ranking, Serien, Schrittziele“ entfernt (Feed/Ranking bleiben über die Navigation als Konzept erreichbar) | 💡 | cp-redesign |
+
+## 3. Avatar (`/avatar`)
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| AvatarPage Formular | Name, Grösse, Gewicht, Geburtsdatum | Tab „Profil“ | Avatar-Editor → Profil | ✅ | E2E:cloud-load, cp-redesign |
+| Farbwahl | Haare, Haut, Outfit | Tab „Aussehen“ | **8.4a:** gespeicherte Werte bleiben unverändert erhalten und werden angezeigt, aber nur lesend und als „Konzept“ markiert, weil die statische Figur sie noch nicht darstellt (Character Engine, Backlog) | 💡 | cp-redesign |
+| Speichern + Cloud-Sync | Speichern | „Speichern“ | Button „Änderungen speichern“ (gleicher Handler) | ✅ | E2E:cloud-load |
+| Saison-Belohnungen | kosmetische Belohnungen | Tab „Extras“ | Avatar-Editor → Extras (nur Anzeige, keine Münzen/Shop) | ✅ | cp-redesign |
+| Fake „4 days streak“, „Trailblazer“ | Dekoration | – | entfernt | – | – |
+| – | Figur | Charakter-Art | **8.4a:** freigegebene Ganzkörperfiguren (männlich/weiblich) als transparente WebP; Wahl im Tab „Aussehen“, gespeichert in `profiles.avatar_configuration.character` (bestehende jsonb-Spalte, keine Migration) | ✅ | cp-redesign |
+
+## 4. Aktivitäten (`/activities`)
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| ActivitiesPage Liste | vollständiger Verlauf | Wochenansicht | **8.4a:** startet in der aktuellen Kalenderwoche; Wochennavigation (KW, vor/zurück), Zeitraum 7 T/30 T/„Alle“ = vollständiger Verlauf | ✅ | cp-redesign, session-switch |
+| Filter | Typ, Quelle | Chips | Typ-Chips (alle 12 Regeln + Garmin-Typen), Quelle, Zeitraum (Woche/7 T/30 T/Alle) | ✅ | cp-redesign, E2E:cloud-load |
+| ActivityList | Metriken, Quellen-Badges, Validierung | Karten | **8.4a:** kompakte Karten mit typgerechtem Hauptwert (Distanz, Wiederholungen, Haltezeit, Schritte, sonst Dauer); kcal nur wenn erfasst; EXP und Quelle sichtbar; Notizen/Validierung umbrechen statt abschneiden | ✅ | Unit:displayFormat, cp-redesign |
+| Garmin-Details | Timer, Puls, Kadenz … | Detailansicht | aufklappbar + Detail-Dialog (nur erfasste Werte) | ✅ | Unit:displayFormat |
+| – | Aktivitätsdetail | „Aktivitätsdetail“ | Dialog „Details: Typ“; keine erfundenen Zonen/Splits/Routen; **8.4a:** Wiederholungen/Haltezeit ergänzt, Dialog liegt vollständig über der unteren Navigation | 🧩 | cp-redesign |
+| ActivityModal | manuelle Erfassung, EXP-Vorschau | „Aktivität erfassen“ | **8.4a:** kompakteres, einheitliches Kachelraster mit eigenem Symbol je Typ; gleiche Felder/Validierung | ✅ | E2E:activity-exp, cp-redesign |
+| ActivityModal | Kamera | Kamerakacheln | 4 Kacheln (Liegestütze, Kniebeugen, Sit-ups, Plank) → `ExerciseCamera` mit Vorauswahl | ✅ | E2E:activity-exp |
+| ActivityModal | Nasenzähler | – | Kachel „Liegestütze · Nasenzähler (ohne Kamera)“ | ✅ | E2E:activity-exp, lazy-loading |
+| Ladezustand, Fehler, leer | Zustände | – | unverändert + „Alle Aktivitäten anzeigen“ bei leerer Woche | ✅ | E2E:app-resilience, cp-redesign |
+| EXP-Regeln, Tageslimits, Duplikate | Server | – | unverändert (keine Änderung an `shared/domain`, Edge Functions) | ♻️ | Unit:exp*, E2E:activity-exp |
+
+## 5. Screenshot-Import / OCR (`/import`)
+
+> **8.4c:** neue Darstellung (Schritte, Vorschau, Korrektur, Ergebnis), siehe Abschnitt 16.
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| ImportPage | Upload, Vorschau, Formate/Limits | – (fehlt in Stitch) | Aktivität → „Screenshot-Import“, Menü → Import, `/import` | 🧩 ♻️ | E2E:activity-exp |
+| ImportPage | OCR-Fortschritt, Abbrechen, Wiederholen | – | unverändert, CP-Karten/Buttons | ♻️ | E2E:activity-exp |
+| ImportPage | erkannte Werte, Korrektur, Quelle | – | unverändert | ♻️ | E2E:activity-exp |
+| ImportPage | Bestätigung, EXP-Vorschau, Validierung, Duplikat, Garmin-Abgleich | – | unverändert | ♻️ | E2E:activity-exp |
+| ImportPage | OCR-Diagnose + Kopieren | – | unverändert | ♻️ | Unit:ocr* |
+
+Parser und OCR-Logik: unverändert.
+
+## 6. Kamera (Dialog)
+
+> **8.4c:** bildschirmfüllende Kameraansicht, Hilfe-Sheet und neue Ergebnisansicht, siehe Abschnitt 16.
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| ExerciseCamera | Übungswahl | Kamerakacheln | Kachel wählt Übung vor (`initialExercise`); Wechsel im Dialog bleibt möglich | ✅ | E2E:activity-exp |
+| ExerciseCamera | Berechtigung, Start, Stopp, Abbrechen | „Fullscreen-Kamera“ | unverändert, CP-Farben | ♻️ | E2E:activity-exp |
+| ExerciseCamera | Perspektive, Hinweise, Körpererkennung, Fehler | Hinweisleiste | unverändert | ♻️ | Unit:camera* |
+| ExerciseCamera | Selbsteingabe, 10 %-Prüfung, EXP, Wiederholen | „Kamera-Ergebnis“ | unverändert; kein Live-Zähler ergänzt | ♻️ | Unit:camera*, E2E:activity-exp |
+| ExerciseCamera | Diagnosemodus, JSON-Export | – | unverändert | ♻️ | E2E:activity-exp |
+| NoseCounter | Nasenzähler | – | unverändert | ♻️ | E2E:activity-exp |
+
+Kamera-Abnahme 6.23 bleibt **WAITING**. Algorithmus V3 und Schwellen unverändert.
+
+## 7. Fortschritt & Saisons (`/progress`)
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| ProgressPage | permanentes Level, EXP, Fortschritt | – (fehlt) | Home → „Fortschritt ansehen“, Menü → Fortschritt & Saisons, Sidebar-Saisonkarte | 🧩 ♻️ | E2E:lazy-loading, cp-redesign |
+| ProgressPage | aktuelle/kommende Saison, Rang, Countdown | – | unverändert | ♻️ | Unit:season* |
+| ProgressPage | Saisonhistorie, höchster Rang, Inventar, Meilensteine | – | unverändert | ♻️ | Unit:season* |
+| ProgressPage | Wochen-/Monatstrend, EXP nach Art, Transaktionen, Laufschritte | – | unverändert | ♻️ | Unit:progress* |
+
+## 8. CP – Coach Peki (`/peki`)
+
+> **8.4b:** Zugriffswege dieser Tabelle sind durch Abschnitt 15 ersetzt (Übersicht + Plan/Analyse/Prognosen/Adaptiv).
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| PekiPage Kopf | Wettkampf, Datum | „CP Trainingscoach“-Kopf | „Woche X von N · Wettkampf · Distanz · Datum“, Phase als Titel, Tage bis Wettkampf | ✅ | cp-redesign |
+| – | Wochenzusammenfassung | Stat-Kacheln, Wochenpunkte | km erledigt/geplant, Einheiten, Wochenpunkte, Wochenziel | ✅ | cp-redesign |
+| – | Coach-Peki-Erklärung | Sprechblase | letzte **echte** Planänderung aus `plan.adjustments`, sonst Bereitschaftstext | ✅ | cp-redesign |
+| – | geplante Einheiten + nächstes Training | Liste + CTA | Liste der aktuellen Woche, CTA springt zur Wochenansicht | ✅ | cp-redesign |
+| Planerstellung (3 Schritte) | alle Profil-/Planparameter | – | unverändert im Coach-Tab | ♻️ | E2E:peki |
+| Plan-Vorschau, Warnungen, Bestätigung, Historie | – | – | unverändert | ♻️ | E2E:peki |
+| Wochenwechsel, Trainingsdetails, RPE, Pace-Bänder | – | Wochenansicht | unverändert (`#peki-week-view`) | ♻️ | E2E:peki |
+| Feedback, Schmerz, Erholung | – | – | unverändert | ♻️ | E2E:peki |
+| Garmin-Verknüpfung, Laufauswahl | – | – | unverändert | ♻️ | E2E:peki |
+| Verpasst markieren + Rückgängig | – | – | unverändert | ♻️ | E2E:peki |
+| Persönlicher Automatik-Schalter, Serverstatus | – | – | unverändert, Coach-Tab | ♻️ | E2E:peki |
+| Simulation, Anpassungsvorschau, Historie, Rückgängig | – | – | `PekiAdaptivePreview` bleibt genau einmal im Coach-Tab gemountet (gleiche Auslöser) | ♻️ | E2E:peki, cp-redesign |
+| Sicherheits- und Sperrmechanismen | Versionsprüfung, Session-Scope | – | unverändert | ♻️ | E2E:peki, session-security |
+
+Engine unverändert. Beide produktiven PEKI-Schalter unverändert. Keine künstlichen Anpassungsereignisse.
+
+## 9. Trainingsanalyse & Prognose (`/peki?view=analysis`)
+
+> **8.4b:** Analyse (`?view=analysis`) und Prognosen (`?view=forecast`) sind getrennte Bereiche, siehe Abschnitt 15.
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| PekiTrainingAnalysis | 8 abgeschlossene Wochen, aktive Wochen | „Trainingsanalyse & Prognose“ | Tab „Analyse & Prognose“ (Deep Link `?view=analysis`) | ✅ | cp-redesign |
+| PekiTrainingAnalysis | genutzte/ausgeschlossene Läufe, Quellen, Datenqualität | – | unverändert | ♻️ | E2E:peki |
+| PekiTrainingAnalysis | beobachtete Paces, Pace-Bänder, RPE | – | unverändert | ♻️ | Unit:peki* |
+| PekiRaceForecastPanel | Prognosen 5/10/21,1/42,2 km inkl. vorläufig, fehlende Daten, Unsicherheit, Historie | Prognosekarten | unverändert | ♻️ | Unit:pekiForecast*, E2E:peki |
+
+Kein VO₂max. Beide Tabs bleiben gemountet (`hidden`), damit Abrufe und Auslöser unverändert bleiben.
+
+## 10. Feed und Ranking (`/feed`, `/ranking`)
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| – | Feed | „Feed-Konzept“ | Navigation „Feed“: Konzept-Badge, Platzhalter-Skelette, deaktivierte Aktionen | 💡 | cp-redesign |
+| – | Ranking | „Leaderboard-Konzept“ | Navigation „Ranking“: Konzept-Badge, nur eigenes Level/EXP, Rang „–“ | 💡 | cp-redesign |
+
+Keine Profile, Ränge, Aktivitäten Dritter; keine Datenbank, Likes, Benachrichtigungen oder Berechtigungen.
+
+## 11. Menü und Einstellungen (`/menu`, `/settings`)
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| Settings Profil | Profil & Avatar | Profilkarte | Menü → Profilkarte → `/avatar` | ✅ | cp-redesign |
+| ProgressPage | Fortschritt & Saisons | – | Menü → Fortschritt & Saisons | ✅ | cp-redesign |
+| GarminSettingsCard | Verbindung, Sync, Import-Verwaltung | „App-Sync“ | Menü → App-Sync → `/settings#garmin` | ✅ ♻️ | E2E:garmin-pwa |
+| Settings Cloud-Status | Sync-Status | – | Menü-Profilkarte + Einstellungen | ♻️ | E2E:cloud-load |
+| Settings Sprache | DE-CH/EN | Sprache | Menü → Sprache → `/settings#language` | ✅ | E2E:auth-navigation |
+| Settings EXP-System | Regeln | – | Menü → EXP-System → `/settings#experience` | ✅ | Manuell |
+| Settings Konto/Daten | Konto, lokale Daten zurücksetzen | Konto & Daten | Menü → Konto → `/settings#account` | ✅ | E2E:auth-navigation |
+| Settings Anmeldung/Abmeldung | Auth | Abmelden | Menü → Abmelden (gleicher Aufruf) bzw. Anmelden | ✅ | E2E:auth-navigation, session-security |
+| PWA-Installation + Hilfe | Installieren | – | Menü → App installieren → `/settings#install` | ✅ | E2E:garmin-pwa |
+| Bestätigungsdialoge | – | – | unverändert | ♻️ | E2E:garmin-pwa |
+| – | Benachrichtigungen, Datenschutz-Einstellungen | Menüeinträge | als „noch nicht verfügbar“ markiert | 💡 | cp-redesign |
+
+## 12. FAQ (`/faq`)
+
+| Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
+|---|---|---|---|---|---|
+| – | Suche, Kategorien, FAQ, Artikel mit Quellen | „FAQ & Wissensbibliothek“ | Menü → FAQ & Wissen; Deep Links `/faq?cat=…`, `?faq=…`, `?article=…`, `?q=…` | ✅ (8.5) | knowledge, cp-redesign, knowledgeLibrary.test |
+
+Phase 8.2: neun dokumentierte Antworten. Seit Phase 8.5 vollständige Wissensbibliothek (§ 18,
+[docs/KNOWLEDGE_LIBRARY.md](../KNOWLEDGE_LIBRARY.md)). Weiterhin keine erfundenen Boni, Challenges, ACWR oder
+Prognosemethoden; alle neun früheren Antworten sind inhaltlich in den neuen FAQ enthalten.
+
+## 13. Entfernte Texte und Dekorationen (geprüft)
+
+Per Abgleich aller `t()`-Schlüssel zwischen `main` und Phase 8.2 entfallen nur Texte ohne Funktion: Dekor- und
+Motivationstexte der alten Startseite (u. a. Aristoteles-Zitat, „Today at a glance“, „Your journey“), die fest
+codierte Serie „4 day streak“ und „Trailblazer/EVERYDAY HERO“ (keine echten Daten), die funktionslosen Buttons
+„Help“ und „More options“ sowie der alte Breadcrumb „My space“. Die zugehörigen Werte bleiben erhalten:
+heutige EXP, Dauer und Anzahl (Home, Zeile „Heute“), Wochenziel inkl. „Noch n Tage bis zum Ziel“, Typfilter
+„Alle“. Die Seitentexte von Import, Fortschritt, Einstellungen und PEKI („Your effort, imported.“ usw.) stehen
+weiterhin im jeweiligen Seitenkopf.
+
+## 14. Phase 8.4a – Charakterintegration, Home & Aktivitäten
+
+- **Figuren:** Die drei freigegebenen Designs (männlicher Avatar, weiblicher Avatar, Coach Peki im schwarzen
+  Trainingsanzug mit Mint-Streifen) sind unverändert übernommen, Hintergrund lokal freigestellt
+  (`rembg`/isnet, Alpha-Matting) und als transparente WebP in zwei Grössen unter `src/assets/characters/`
+  gespeichert. Sie ersetzen alle provisorischen SVG-Figuren (`AvatarFace`, SVG-Katze); keine Animation, keine
+  Emotionen, keine 3D-Engine, keine Outfits oder Freischaltungen.
+- **Verwendung:** Home-Hero (Avatar + Coach Peki), Avatar-Editor (Vorschau + Figurenwahl), runde Porträts in
+  Sidebar, Menü, Ranking, CP-Coach-Nachrichten.
+- **Gespeicherte Werte:** Name, Grösse, Gewicht, Geburtsdatum und Haar-/Haut-/Outfitfarbe bleiben unverändert
+  gespeichert. Neu ist nur der optionale Wert `character` (`male`/`female`) in der bestehenden jsonb-Spalte
+  `avatar_configuration`. Profile ohne Wahl zeigen die männliche Standardfigur (offene PO-Entscheidung).
+- **Nicht als funktionsfähig dargestellt:** Farben, Kleidung und Accessoires (nur lesend, „Konzept“).
+- **Aktivitäten:** Standard ist die aktuelle Kalenderwoche; Verlauf, Wochenwechsel und alle Filter bleiben.
+- **Allgemein:** sichtbare Produktnamen „MYLVL/mylvl“ in den Übersetzungswerten (DE-CH/EN) durch „CP“ ersetzt;
+  sichtbare „XP“ durch „EXP“. Übersetzungsschlüssel, interne Kennungen (`mylvl-v1`, Events, Tabellennamen) und
+  Server-Meldungen der Edge Functions bleiben unverändert (kein Edge-Deploy). Fira Code ist durch den
+  System-Monospace-Stack ersetzt (Paket entfernt). Dialoge liegen über der unteren Navigation (`z-index` 40).
+
+## 15. Phase 8.4b – CP-Trainingscoach: Übersicht und vier Bereiche
+
+Basis: PR-Head `d854b62` (Phase 8.4a). Inventar aller CP/PEKI-Funktionen aus `PekiPage`, `PekiTrainingAnalysis`,
+`PekiTrainingPaces`, `PekiRaceForecastPanel`, `PekiBenchmarkForm`, `PekiAdaptivePreview`, `PekiServerSimulation`,
+`PekiMethodology` und `usePekiCoachState`, abgeglichen mit den Abschnitten 8 und 9. **Keine Funktion entfällt.**
+Trainingsalgorithmen, Prognosemodelle, EXP, Garmin, OCR, Kamera, Datenbank, Edge Functions und beide
+produktiven PEKI-Automatik-Schalter sind unverändert.
+
+**Navigation:** `CpTabs` mit fünf Einträgen (Symbol + Text, WAI-ARIA-Tabs): Übersicht (`/peki`), Plan
+(`?view=plan`), Analyse (`?view=analysis`, bisheriger Deep Link bleibt gültig), Prognosen (`?view=forecast`),
+Adaptiv (`?view=adaptive`). Unbekannte Werte fallen auf die Übersicht zurück. **Alle Bereiche bleiben gemountet**
+und werden nur mit `hidden` ausgeblendet: `PekiAdaptivePreview` (Statusabfrage, automatische Prüfung,
+Simulation) und der Prognose-Snapshot von `PekiRaceForecastPanel` existieren genau einmal; ein Bereichswechsel
+löst keine Abfrage, keine Prüfung und kein Speichern aus. Neu: Der adaptive Coach bleibt auch beim Bearbeiten
+des Plans gemountet (vorher wurde er dabei ab- und wieder angehängt).
+
+| Bisher (8.2/8.4a) | Funktion | Neuer Ort (8.4b) | Status | Prüfung |
+|---|---|---|---|---|
+| Kopf | Woche X von N · Wettkampf · Distanz · Datum, Phase, Tage | Kopf unverändert; Tage-Pill ausserhalb der Übersicht (dort Countdown) | ✅ | cp-redesign |
+| – | Wettkampfziel, Datum, Countdown | Übersicht · Karte „Wettkampfziel“ (`cp-race-card`, `cp-race-countdown`) | 🧩 | E2E:cp-areas |
+| peki-hero | Zielzeit, Zielpace | Übersicht · nur wenn gespeichert (keine erfundenen Werte); Zielpace auch im Plan | ✅ | E2E:cp-areas |
+| peki-hero | Phase, Planwoche | Übersicht · Phase, „Planwoche X/N“, Fortschrittsbalken über die Planwochen | ✅ | E2E:cp-areas |
+| Coach-Tab | Wochenfortschritt, Wochenpunkte, km, Einheiten | Übersicht · Karte „Diese Woche“ (Punkte, Einheiten, km, Wochenziel, Liste) | ✅ | cp-redesign, E2E:cp-areas |
+| peki-next / CTA | nächste Einheit | Übersicht · `cp-next-session` (Tag, Datum, Typ, Umfang, RPE, Zweck); CTA öffnet die Woche im Plan | ✅ | E2E:cp-areas |
+| Coach-Nachricht | letzte echte Anpassung, sonst Bereitschaft | Übersicht · unverändert, bei Anpassung zusätzlich Bereitschaftskategorie | ✅ | E2E:peki, cp-redesign |
+| – | Hinweise mit Handlungsbedarf | Übersicht · „Braucht deine Aufmerksamkeit“: Läufe zum Verknüpfen, mehr gelaufen als geplant, Sicherheitshinweise; springt zum Abschnitt im Plan | 🧩 | E2E:cp-areas |
+| peki-hero | Spitzenumfang, Planwochen | Plan · Planübersicht | ✅ | Manuell |
+| Sicherheits- und weitere Planhinweise | – | Plan | ♻️ | Manuell |
+| Volumenprüfung (`peki-volume-check`) | – | Plan | ♻️ | Unit:pekiPlanFinalization |
+| Lauf-Vorschläge (`peki-match-suggestions`) | – | Plan | ♻️ | E2E:cp-areas |
+| Wochenansicht | Wechsel, aktuelle Woche, alle Tage inkl. Ruhetage, Typ, Distanz/Dauer, RPE, Pace, Details | Plan (`#peki-week-view`); Ruhetage auf dem Handy einzeilig | ♻️ | E2E:peki |
+| – | Rückmeldung zu abgeschlossenen Einheiten | Plan · in den Details: Anstrengung, Schmerz, Erholung (`peki-workout-feedback`) | 🧩 | E2E:cp-areas |
+| Reflexion, Laufverknüpfung (Garmin/CP), Auswahl- und Bestätigungsdialog | – | Plan; Dialog liegt ausserhalb der Bereiche | ♻️ | E2E:peki |
+| Verpasst markieren + Rückgängig | – | Plan | ♻️ | E2E:peki, session-switch |
+| Event ändern / Ersatz vorschauen, Planerstellung, Vorschau, Bestätigung, Historie | – | ohne Plan: Übersicht; mit Plan: Plan | ♻️ | E2E:peki, cp-areas |
+| Renntag-Hinweis | – | Plan | ♻️ | Manuell |
+| Analyse | 8 abgeschlossene Wochen grafisch, laufende Woche getrennt | Analyse (zuerst) | ♻️ | E2E:cp-areas |
+| Analyse | genutzte/ausgeschlossene Läufe mit Grund, Volumen, aktive Wochen, beobachtete Pace | Analyse | ♻️ | Unit:peki* |
+| Analyse | individuelle Paces und Voraussetzungen, RPE, Schmerz, Müdigkeit, Erholung, Trends | Analyse | ♻️ | Unit:pekiDisplay |
+| Methodik | wissenschaftliche Grundlagen | Analyse (Schalter); Link auch aus Prognosen | ♻️ | E2E:cp-areas |
+| Prognose-Tabelle | 5 km, 10 km, Halbmarathon, Marathon | Prognosen · je eine Karte; aktuelle Schätzung und Rennprognose getrennt, Wettkampfdistanz markiert | ✅ | E2E:cp-areas |
+| Prognose | fehlende Voraussetzungen, vorläufige Marathon-Hochrechnung | Prognosen · in der Karte | ♻️ | Unit:pekiPlanFinalization |
+| Prognose | Modelle, Volumenbasis, Unsicherheit, Ergebnisdefinition | Prognosen · aufklappbar „Modelle, Daten und Grenzen“ | ✅ | E2E:cp-areas |
+| Prognose | optionaler 5-km-Zeitlauf, Ergebnis erfassen, Prognoseverlauf | Prognosen | ♻️ | E2E:cp-areas, session-security |
+| Adaptiver Coach | Serverschalter, persönliche Einstellung, letzte Statusabfrage, automatische Anpassungen, Simulation, Vorschau, Gründe, Historie, Rückgängig, Sperren, Fehler-/Lade-/Aus-Zustände | Adaptiv (genau einmal gemountet) | ♻️ | E2E:peki, session-security, cp-areas |
+
+**Weitere 8.4a-Korrekturen in 8.4b:** Sprechblase von Coach Peki steht über seinem Kopf und verdeckt kein Gesicht;
+Coach Peki ist kleiner als der Avatar; „Aktivität erfassen“ liegt im Home-Hero (vorher unter der Liste);
+„EXP total“ → „EXP gesamt“; Zeitangaben in Wochensummen und Fortschritt einheitlich als „34 min“/„1 h 05 min“;
+aktive Navigation: Balken oben und fetter Text (mobil), fetter Text und Seitenbalken (Desktop), CP-Taste nur
+aktiv farbig.
+
+**Offen:** Charakter-Engine, Animationen und Outfits (Backlog); Kamera/OCR-Redesign (8.4c); Wissensbibliothek (8.5).
+
+## 16. Phase 8.4c – Navigation, Kamera-Training, Nose Counter und Screenshot-Import
+
+Basis: PR-Head `d8f63f3` (Phase 8.4b). Inventar aus `AppShell`, `navigation.ts`, `MenuPage`, `ExerciseCamera`,
+`NoseCounter`, `ActivityModal`, `ImportPage` und `GarminSettingsCard`, abgeglichen mit den Abschnitten 1, 4, 5, 6
+und 11. **Keine Funktion entfällt.** Unverändert: Pose-Erkennung, Kameramodell, Wiederholungs- und
+Plank-Algorithmen, Schwellenwerte, 10-%-Validierung, EXP-Regeln, OCR-Parser, Tesseract, Importalgorithmus,
+Duplikatprüfung, Garmin, Datenbank, Edge Functions und beide PEKI-Automatik-Schalter. Kein Live-Wiederholungszähler.
+Neue Stile liegen in `src/features/camera/camera.css` und `src/features/import/import.css` und werden nur mit den
+lazy geladenen Kamera- bzw. Import-Chunks geladen.
+
+### Navigation (verbindlicher Designentscheid 8.4c)
+
+| Bisher (8.2–8.4b) | Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|---|
+| Bottom-Nav 6 Punkte inkl. „Menü“ | Hauptnavigation mobil | 5 gleich breite Punkte: Start · Aktivität · **CP** (exakt Mitte) · Feed · Ranking; Safe Areas links/rechts/unten | ✅ | Unit:navigation, E2E:auth-navigation, cp-redesign |
+| Bottom-Nav „Menü“ | Menü, Einstellungen, FAQ, Avatar, Fortschritt | Hamburger-Knopf oben rechts direkt neben der Glocke (`cp-menu-button`, `aria-label` „Menü“, `aria-current` und Akzentfarbe auf allen Menüseiten) | ✅ | E2E:auth-navigation, cp-redesign |
+| aktiver Zustand | genau ein aktiver Eintrag | genau ein aktiver Eintrag über Bottom-Nav **und** Hamburger; `/import` bleibt bei „Aktivität“ | ✅ | Unit:navigation, cp-redesign |
+| Desktop-Seitenleiste | Hauptpunkte + Unterseiten | 5 Hauptpunkte wie mobil, darunter „Mehr“: Menü, Avatar, Fortschritt, Import, FAQ, Einstellungen; Hamburger auch in der Desktop-Kopfzeile | ✅ | cp-redesign |
+| MenuPage | alle Menüfunktionen | unverändert, erreichbar über Hamburger, Seitenleiste und `/menu` | ♻️ | cp-redesign |
+
+### Kamera-Training (`ExerciseCamera`)
+
+| Bisher | Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|---|
+| Dialog mit Fliesstext | Rahmen | bildschirmfüllend auf dem Handy (Safe Areas), zentriertes Panel auf dem Desktop; Kopf: Schliessen · Titel + Übung · Hilfe | ✅ | E2E:capture-import |
+| Textknöpfe | Übungswahl (4) | 4 Kacheln mit Icons, `aria-pressed`; Vorauswahl aus der Erfassen-Kachel | ✅ | E2E:capture-import, activity-exp |
+| Vorschau 4:3 | Kameravorschau, Führungsrahmen | Vorschau füllt den freien Platz; Status-Chips (Aufnahme mit Zeit, Countdown, erkannte Perspektive) und kompakte Körper-Statuszeile über dem Bild | ✅ | E2E:capture-import, Manuell |
+| Hinweisblöcke | Aufstellung, Abstand, Licht, Datenschutz, Grenzen, Pose-Engine | Hilfe-Symbol öffnet „Aufnahmehinweise“ (Bottom-Sheet) mit allen bisherigen Texten | ✅ | E2E:activity-exp, capture-import |
+| Kontrollkästchen | Diagnose- & Replay-Modus | im Hilfe-Sheet; aktiver Modus als Badge „Diagnose · keine EXP“ im Kopf | ✅ | E2E:activity-exp |
+| Knöpfe | Kamera wählen, aktivieren, neu laden, Start mit Countdown, Countdown abbrechen | Kamerawahl kompakt, grosser Startknopf, grosse Countdown-Zahl | ✅ | E2E:activity-exp |
+| Knöpfe | Satz beenden, Sitzung abbrechen | runder Stopp-Knopf in der Mitte, Abbrechen links | ✅ | E2E:activity-exp |
+| Live-Hinweis | Bewegungsstatus, Plank-Status, „Gerät zu langsam“ | kompakte Statuskarte während der Aufnahme; **keine Zahl** (geprüft) | ✅ | E2E:activity-exp |
+| Fehlermeldungen | Berechtigung, Kamera belegt, Hintergrund, Engine-Fehler | weiterhin sofort sichtbar (`role="alert"`), Wiederholen-Knopf | ✅ | E2E:capture-import |
+| Selbsteingabe | Schätzung vor dem Ergebnis, Grenzen 1–500 bzw. 0,1–90 s | „Satz beendet“ mit grossem Zahlenfeld; erkannter Wert bleibt bis zum Vergleich verborgen | ✅ | E2E:activity-exp |
+| Ergebnis | erkannt vs. Angabe, 10-%-Prüfung, Warnungen, EXP-Vorschau, Bestätigen, Wiederholen | Status-Kopf (bestätigt/nicht bestätigt), zwei Zahlenkarten, EXP-Banner, Bestätigen; Konfidenz, Tracking-Qualität und Plank-Hinweise unter „Erkennungsdetails“ | ✅ | E2E:activity-exp |
+| Diagnose | Ergebnis ohne EXP, Perspektive, 3D-Anteil, Export mit Zustimmung, Replay | unverändert vorhanden, CP-Karten | ♻️ | E2E:activity-exp, Manuell |
+
+### Nose Counter
+
+| Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|
+| Start, Nasentipp mit Sperrzeit, Rückgängig, Zurücksetzen, Beenden, Prüfen, Weiterzählen, Speichern, EXP-Regeln | CP-Karten, Icon-Kopf, Zeit unter der Zahl, bildschirmfüllend auf dem Handy | ✅ | E2E:capture-import, activity-exp |
+
+### Screenshot-Import / OCR
+
+| Bisher | Funktion | Neu (8.4c) | Status | Prüfung |
+|---|---|---|---|---|
+| – | Ablauf | Schrittanzeige Screenshot · Erkennen · Prüfen & bestätigen (`aria-current="step"`) | 🧩 | E2E:capture-import |
+| Upload-Feld | Auswahl, Ziehen, Formate, 15 MB | grösseres Upload-Feld; nach dem Speichern sofort wieder verfügbar | ✅ | E2E:capture-import, Unit:importReviewUi |
+| Dateikarte | Vorschau, Name, Grösse, Entfernen | unverändert, CP-Karte | ♻️ | Unit:importReviewUi |
+| Analyseknopf + Balken | Fortschritt, Abbrechen | Fortschrittsbalken mit Phase und Prozent, Abbrechen | ✅ | E2E:capture-import |
+| Formular | erkannte Werte | neue Vorschau „Erkannte Werte“: Typ, Datum, Quelle, OCR-Konfidenz, Distanz, Dauer, Pace, Puls als Zahlen; unsichere Werte markiert | 🧩 | E2E:capture-import |
+| Formular | Korrektur aller Felder, Schrittquelle | unverändert; unsichere Felder gelb hervorgehoben | ✅ | E2E:capture-import, Unit:importReviewUi |
+| Bestätigung | Prüfbestätigung, Duplikatsperre, Zukunftsdatum, Pflichtfelder | unverändert | ♻️ | Unit:importReviewUi, screenshotDuplicateGuard, E2E:activity-exp |
+| – | Import abbrechen | Knopf „Import abbrechen“ neben „Aktivität bestätigen“ | 🧩 | E2E:capture-import |
+| Statuszeile | Ergebnis | Ergebniskarte „Aktivität importiert“ + Link zu den Aktivitäten; EXP wie bisher als Server-Toast | ✅ | E2E:capture-import |
+| Fehlerbox | OCR-Fehler, erneut versuchen, manuelle Eingabe | Fehlerkarte mit Icon; „OCR erneut versuchen“; „Angaben manuell eingeben“ | ✅ | E2E:capture-import, Unit:importReviewUi |
+| Diagnose | OCR-Diagnose + Kopieren | unverändert (aufklappbar) | ♻️ | Unit:ocr* |
+| Seitenleiste „Verbundene Apps“ | Garmin Connect als „Health API · geplant / BALD“ (**irreführend**) | Garmin Connect „Verfügbar“ als persönliche Verbindung, Link `/settings#garmin`; Apple Health und Strava weiter „geplant“ | ✅ | E2E:capture-import |
+
+**Entfernte Texte (geprüft, ohne Funktion):** Import-Eyebrows und Slogans („BRING IT ALL TOGETHER“, „Your effort,
+imported.“, „From screenshot to XP.“, „Your fitness toolkit“), der Satz „Direct connections are on the roadmap“
+(falsch für Garmin) und der Kamera-Eyebrow „ON-DEVICE EXERCISE RECOGNITION“.
+
+**Offen:** In der Einrichtungsphase der Kamera wird die Pose noch nicht ausgewertet (die Analyse-Schleife startet
+erst mit der Aufnahme, Code seit Phase 6.1). Die Statuszeile zeigt vor dem Start deshalb nur den Ausgangstext,
+und die Perspektiven-Anzeige erscheint nicht. Behebung betrifft die Kameraschleife und wurde gemäss Auftrag nicht
+vorgenommen. OCR-Phasennamen im Diagnosebereich bleiben englisch (Parser-Ausgabe). Kamera-Abnahme 6.23 bleibt
+**WAITING**.
+
+## 17. Phase 8.4d – Design-Feinschliff und Textreduktion
+
+Basis: PR-Head `d6e1dc8` (Phase 8.4c). Reiner UI/UX-Feinschliff. **Keine Funktion entfällt.** Unverändert:
+EXP- und Levelsystem, Plangenerierung und Trainingsalgorithmen, adaptive Änderungen samt Sicherheitsmechanismen,
+Prognosemodelle und Voraussetzungen (alle Schwellen unverändert, nur kürzer formuliert), Garmin, Kamera- und
+OCR-Logik, Nutzer- und Trainingsdaten, Sitzungs- und Kontosicherheit, beide PEKI-Automatik-Schalter. Keine
+Migrationen, Edge-Deployments oder neuen Abhängigkeiten.
+
+### Messung Text und Seitenhöhe (Marathonplan, 390 px, DE)
+
+Synthetischer 20-Wochen-Plan „Zürich Marathon“ (Woche 7, 100 Tage bis zum Rennen, Läufe mit Rückmeldung),
+gemessen mit `tests/tools/cp-screenshots.mjs … polish` (sichtbarer Text und `scrollHeight` des aktiven Bereichs;
+aufgeklappte Info-Texte zählen nicht).
+
+| Bereich | Zeichen vorher → nachher | Wörter | Höhe (px) |
+|---|---|---|---|
+| Übersicht | 946 → 792 (−16 %) | 170 → 145 | 1’643 → 1’422 (−13 %) |
+| Plan (Woche 7) | 996 → 757 (−24 %) | 169 → 121 | 2’632 → 1’636 (−38 %) |
+| Analyse | 1’492 → 1’026 (−31 %) | 228 → 174 | 2’384 → 1’986 (−17 %) |
+| Prognosen ohne Ergebnis | 1’324 → 1’166 (−12 %) | 170 → 175 | 1’818 → 1’647 (−9 %) |
+| Prognosen mit Ergebnissen | 887 → 752 (−15 %) | 109 → 91 | 1’480 → 1’333 (−10 %) |
+| Adaptiv, Automatik aus | 594 → 459 (−23 %) | 69 → 52 | 1’021 → 912 (−11 %) |
+| Adaptiv, Automatik ein | 658 → 438 (−33 %) | 73 → 46 | 1’074 → 912 (−15 %) |
+| **Summe 5 Bereiche** | **5’352 → 4’200 (−22 %)** | 806 → 667 | **9’498 → 7’603 (−20 %)** |
+
+### Gemeinsame Bausteine (`src/components/cp/ui.tsx`)
+
+| Baustein | Funktion | Prüfung |
+|---|---|---|
+| `CpTabs` | Pfeiltasten links/rechts (mit Umlauf), Pos1/Ende, „roving tabindex“ (nur der aktive Reiter ist in der Tab-Reihenfolge) | E2E:cp-areas (8.4d) |
+| `CpInfo` | Info-Symbol (`details`/`summary`, beschriftet) für Methodik- und Erklärtexte | E2E:cp-areas |
+| `CpSwitch` | zugänglicher Schalter (`input type=checkbox role=switch`) mit Beschriftung; ersetzt die Checkbox im adaptiven Coach | E2E:cp-areas, peki |
+
+### CP-Coach (Marathonplan)
+
+| Bereich | Vorher (8.4c) | Neu (8.4d) | Status | Prüfung |
+|---|---|---|---|---|
+| Übersicht | Rennkarte mit Ziel, Countdown, 4 Kennzahlen; nächste Einheit mit Zwecksatz; Wochenkarte „Woche x von y“ + Datumszeilen; Coach-Text ungekürzt | Rennkarte: Zielzeit/Zielpace nur wenn gesetzt, Phase + Planwoche in einer Zeile, Fortschritt; nächste Einheit mit Tag/Datum, Last und RPE; Woche mit Datumsbereich, Punkten, Einheiten- und km-Summe, kompakter Liste; Coach Peki: höchstens 2 Sätze sichtbar, Rest unter „Mehr“ | ✅ | E2E:cp-areas |
+| Plan | Tageskarten mit Phase, Beschreibung, Knöpfen untereinander; Ruhetage gleich gross; Zusammenfassung als Fliesstext | Plankennzahlen als Chips; Wochenkopf „Woche N“ + „Jetzt“, Pfeilknöpfe und „Aktuelle Woche“; Wochenfokus hinter Info; Tageskarten einzeilig (Punkt, Titel, Distanz, RPE/Pace, Status ✓/✕); Ruhetage einzeilig; Beschreibung eingeklappt („Details“); Rückmeldung, Garmin-Verknüpfung, „Verpasst“ und Rückgängig unverändert | ✅ | E2E:cp-areas, peki |
+| Analyse | Erklärtext vor den Zahlen | Kennzahlen (Läufe, ausgeschlossen, aktive Wochen, längster Lauf) und Wochenbalken zuerst; Trends als Pfeile; Zählregeln hinter Info; Pace-Voraussetzungen als Checkliste mit Zähler | ✅ | E2E:cp-areas, Unit:pekiDisplay |
+| Prognosen | lange Voraussetzungstexte pro Karte | 4 Karten mit grosser Zeit; je Karte kurzer Status „{Grund} · {n} offen“; eine gemeinsame Checkliste (✓/✗, Fortschritt, „Hinzufügen“ öffnet das Ergebnisformular); Legende Aktuelle Schätzung / Rennprognose / Zielzeit getrennt | ✅ | E2E:cp-areas (8.4d), Unit:pekiPlanFinalization |
+| Adaptiv | Fliesstext + Checkbox | Statuszeilen Serverfreigabe und persönliche Einstellung getrennt (Punkt + Ein/Aus); CP-Schalter; Erklärung hinter Info; Simulation, Verlauf, Gründe und Rückgängig unverändert | ✅ | E2E:cp-areas, peki |
+
+### Kamera und Import
+
+| Vorher | Neu (8.4d) | Status | Prüfung |
+|---|---|---|---|
+| „Nicht bestätigt · review“ | „Nicht bestätigt“ | ✅ | E2E:activity-exp |
+| „Voraussichtliche Belohnung“ | „Geschätzte EXP“ | ✅ | – |
+| „Satz beenden und analysieren“ | „Satz beenden“ (Nose Counter einheitlich „Satz starten/beenden“) | ✅ | E2E:activity-exp |
+| langer Hinweis während der Aufnahme | „Dein Ergebnis bleibt verborgen, bis du deine Schätzung eingibst.“ | ✅ | – |
+| 6 lange Aufnahmetipps + Grenzen + Diagnose | 5 Kurztipps; Details, Grenzen, Datenschutz, Diagnosemodus und Engine-Status unter „Details, Grenzen und Datenschutz“ | ✅ | E2E:activity-exp |
+| „No reliable pose was detected“ vor Beginn der Auswertung | „Bring dich in Position. Die Prüfung startet mit dem Countdown.“ (nur Anzeige; Kameraschleife unverändert) | ✅ | E2E:activity-exp |
+| nativer Dateiknopf „Choose File“ (Replay) / per Tastatur nicht erreichbares Upload-Feld (Import) | lokalisierter Knopf „Datei auswählen“ + Dateiname; Eingabefeld visuell versteckt, aber fokussierbar und beschriftet; Fokusrahmen | ✅ | E2E:capture-import |
+| englische OCR-Phasen („Starting OCR worker“, „worker ready“) | übersetzte Phasen („Texterkennung wird gestartet“, „Text wird gelesen · Durchgang 1 von 3“, „Texterkennung bereit“) – nur Anzeige | ✅ | – |
+| „Pose-Engine“ | „Bewegungserkennung“ | ✅ | – |
+
+### Allgemein
+
+- Sichtbare MYLVL-Namen im PEKI-Reflexionsdialog durch CP ersetzt; englische Wochenziele (z. B. „Development“) übersetzt.
+- Alte Stilregeln aus `style.css` (Wochenkopf, Zusammenfassung) überschrieben; einheitliche Überschriften- und
+  Aufklapp-Schrift im CP-Coach; kein horizontales Scrollen (E2E prüft beide Sprachen).
+- Navigation (5 Einträge unten, Menü neben der Glocke) unverändert.
+
+**Offen:** Kamera-Abnahme 6.23 bleibt **WAITING**. Die Pose wird in der Einrichtungsphase weiterhin nicht
+ausgewertet (Kameraschleife unverändert); die irreführende Meldung ist entfernt.
+
+## 18. Phase 8.5 – FAQ und wissenschaftliche Wissensbibliothek
+
+| Funktion | Umsetzung | Status | Prüfung |
+|---|---|---|---|
+| Zugang | Menü → „FAQ & Wissensbibliothek“, Seitenleiste „FAQ & Wissen“; Methodik im CP-Coach verlinkt zusätzlich auf `/faq?cat=training` | ✅ | knowledge, cp-areas |
+| Startseite | Suche, 7 Kategorie-Karten mit Symbol und Anzahl, 4 empfohlene Artikel, Hinweis Wissenschaft/CP-Regel; keine Antworttexte | ✅ | knowledge |
+| Suche | Fragen, Antworten, Titel, Artikeltext; mehrere Wörter; akzent- und bindestrichunabhängig; Löschen-Knopf; als `?q=` teilbar | ✅ | knowledge |
+| Kategorien | Artikel + kompakte FAQ (aufklappbar), einzelne Antwort per `?faq=` geöffnet | ✅ | knowledge |
+| Artikel | Zusammenfassung, aufklappbare Abschnitte (erster offen), Quellen mit DOI/PMID, passende Fragen, Kennzeichnung Wissenschaft/CP-Regel | ✅ | knowledge |
+| EXP-Tabelle, Level-Stufen | aus `gameEngine.ts` erzeugt (12 Aktivitäten, Version 1.0.0) | ✅ | knowledge, knowledgeLibrary.test |
+| DE/EN | alle Inhalte zweisprachig; Sprachwechsel wirkt sofort | ✅ | knowledge, knowledgeLibrary.test |
+| Tastatur | Suche, Links und Aufklapper (Enter/Leertaste) ohne Maus bedienbar; sichtbarer Fokus | ✅ | knowledge |
+| Layout | mobil einspaltig, ab 720 px zwei Spalten; kein horizontales Scrollen | ✅ | knowledge |
+| Ladeverhalten | Inhalte und CSS nur im lazy `FaqPage`-Chunk; kein Backend-Aufruf | ✅ | knowledge, lazy-loading |
+
+Umfang: 7 Kategorien, 50 FAQ (7/8/7/7/8/7/6), 15 Artikel (10 Wissenschaft & CP-Regel, 5 reine CP-Regel),
+25 zitierte Quellen (alle aus dem geprüften PEKI-Register, keine neuen). Der Sprechtest ist als Praxishilfe ohne
+geprüfte Quelle markiert. Unverändert: EXP, Level, Trainings- und Prognosemodelle, adaptiver Coach,
+Kameraerkennung, OCR, Garmin, Nutzerdaten, Sicherheitsmechanismen.
+

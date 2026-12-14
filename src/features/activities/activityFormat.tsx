@@ -1,4 +1,5 @@
-import { Bike, Dumbbell, Footprints, Leaf, TrendingUp, Waves } from "lucide-react";
+import { Accessibility, ArrowUpFromLine, BicepsFlexed, Bike, ChevronsDown, Dumbbell, Flower2, Footprints, Hourglass, MoreHorizontal, StretchHorizontal, TrendingUp, Waves } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { Activity, ActivityType } from "../../../shared/domain/activity/activity.ts";
 import { t, tSafe } from "../../i18n/i18n";
 
@@ -27,13 +28,13 @@ export function activityValidationLabel(status: NonNullable<Activity["validation
   };
   return tSafe(labels[status]);
 }
-export function activityIcon(type: ActivityType) {
-  const common = { size: 17, strokeWidth: 1.8 };
-  if (type === "Running") return <TrendingUp {...common} />;
-  if (type === "Cycling") return <Bike {...common} />;
-  if (type === "Strength" || type === "Bodyweight")
-    return <Dumbbell {...common} />;
-  if (type === "Swimming") return <Waves {...common} />;
-  if (type === "Yoga" || type === "Pilates") return <Leaf {...common} />;
-  return <Footprints {...common} />;
+/** One distinct icon per activity type (Phase 8.4a), shared by the activity list and the capture dialog. */
+const ACTIVITY_ICONS: Record<ActivityType, LucideIcon> = {
+  Running: TrendingUp, Walking: Footprints, Cycling: Bike, Swimming: Waves,
+  Strength: Dumbbell, Bodyweight: Accessibility, Yoga: Flower2, Pilates: StretchHorizontal, Other: MoreHorizontal,
+  "Push-ups": BicepsFlexed, Squats: ChevronsDown, "Sit-ups": ArrowUpFromLine, Plank: Hourglass, "Pull-ups": ArrowUpFromLine,
+};
+export function activityIcon(type: ActivityType, size = 17) {
+  const Icon = ACTIVITY_ICONS[type] ?? Footprints;
+  return <Icon size={size} strokeWidth={1.8} aria-hidden="true" />;
 }

@@ -35,8 +35,8 @@ export function PekiBenchmarkForm({ state, onPersist, today }: Props) {
       setTime(""); setDate("");
     } catch { /* the page shows the save error */ } finally { setSaving(false); }
   }
-  return <details className="peki-benchmark-form" open={results.length === 0}>
-    <summary>{t("Add race or test result")}</summary>
+  return <details className="peki-benchmark-form" id="peki-benchmark-form">
+    <summary>{t("Add race or test result")}{results.length > 0 ? <span className="cp-pill">{results.length}</span> : null}</summary>
     {results.length > 0 && <ul className="peki-benchmark-list">{[...results].sort((a, b) => a.distanceKm - b.distanceKm).map((item) => <li key={item.distanceKm}>
       <strong>{distanceLabel(item.distanceKm)}</strong> {formatDurationSeconds(item.timeMinutes * 60)} · {item.date ? formatLocaleDate(item.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" }) : t("Undated")} · {t(item.kind === "training_test" ? "Training test" : "Race best")}
     </li>)}</ul>}

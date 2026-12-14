@@ -1,10 +1,11 @@
+import { formatShortDuration } from "../components/ActivityList";
 import { ArrowUpRight, Check, Clock3, Flame, Heart, Zap } from "lucide-react";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
 import { highestHistoricalSeasonRank, type ProgressionStats, seasonCountdown, seasonRankProgress } from "../../shared/domain/exp/progressionStats.ts";
 import { LevelCard } from "../components/LevelCard";
-import { PageHeading } from "../components/PageHeading";
-import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
+import { CpSubHeader } from "../components/cp/ui";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
 import type { ArchivedSeasonSnapshot, CosmeticRewardSnapshot, RecentExperienceTransaction, ScheduledSeasonSnapshot, SeasonSnapshot } from "../services/supabaseData";
 
 export function ProgressPage({
@@ -36,11 +37,7 @@ export function ProgressPage({
   const highestRank = highestHistoricalSeasonRank(seasonHistory.map((item) => item.progress.rank));
   return (
     <>
-      <PageHeading
-        eyebrow={t("YOUR PROGRESS")}
-        title={t("Look how far you’ve come.")}
-        detail={t("Consistency is the real superpower.")}
-      />
+      <CpSubHeader title={t("Progress & seasons")} eyebrow={t("YOUR PROGRESS")} detail={<><b>{t("Look how far you’ve come.")}</b> <span>{t("Consistency is the real superpower.")}</span></>} back="/menu" backLabel={t("Back to menu")} />
       <div className="progress-overview">
         <LevelCard totalXp={totalXp} level={level} />
         <div className="panel progress-total">
@@ -125,7 +122,7 @@ export function ProgressPage({
                 <h3>{t("EXP by activity type")}</h3>
                 {Object.entries(progressionStats.xpByActivityType).length ? (
                   Object.entries(progressionStats.xpByActivityType).sort((a, b) => b[1] - a[1]).map(([type, xp]) => (
-                    <div className="activity-exp-row" key={type}><span>{t(type as TranslationKey)}</span><b>{formatLocaleNumber(xp)} XP</b></div>
+                    <div className="activity-exp-row" key={type}><span>{t(type as TranslationKey)}</span><b>{formatLocaleNumber(xp)} EXP</b></div>
                   ))
                 ) : <p>{t("No activity EXP transactions yet.")}</p>}
               </section>
@@ -134,7 +131,7 @@ export function ProgressPage({
                 {activities.slice(0, 5).map((activity) => (
                   <div className="activity-exp-row" key={activity.id}>
                     <span><b>{tSafe(activity.type)}</b><small>{formatLocaleDate(activity.date)}{activity.distance !== undefined ? ` · ${formatMeasure(activity.distance)} km` : ""}</small></span>
-                    <b>{formatDurationClock(activity.duration)}</b>
+                    <b>{formatShortDuration(activity.duration)}</b>
                   </div>
                 ))}
               </section>
@@ -218,7 +215,7 @@ export function ProgressPage({
                 <b>{transaction.type === "step_settlement" ? t("Daily steps") : t("Activity reward")}</b>
                 <small>{formatLocaleDate(transaction.createdAt, { day: "numeric", month: "short", year: "numeric" })}</small>
               </span>
-              <strong>+{formatLocaleNumber(transaction.amount)} XP</strong>
+              <strong>+{formatLocaleNumber(transaction.amount)} EXP</strong>
             </div>
           ))}
         </div>
@@ -240,7 +237,7 @@ export function ProgressPage({
                 <b>{item.name} · {item.progress.rank}</b>
                 <small>{formatLocaleDate(item.startsAt)} – {formatLocaleDate(item.endsAt)}</small>
               </span>
-              <strong>{formatLocaleNumber(item.progress.totalXp)} XP · Lv {item.progress.level}</strong>
+              <strong>{`${formatLocaleNumber(item.progress.totalXp)} EXP · ${tFormat("Lvl {level}", { level: formatLocaleNumber(item.progress.level) })}`}</strong>
             </div>
           ))}
         </div>
@@ -268,7 +265,7 @@ function TrendCard({ title, subtitle, points }: { title: string; subtitle: strin
       {points.length ? (
         <div className="progress-trend-bars">
           {points.map((point) => (
-            <div className="progress-trend-point" key={point.period} title={`${point.activities} activities · ${point.xp} XP`}>
+            <div className="progress-trend-point" key={point.period} title={`${point.activities} activities · ${point.xp} EXP`}>
               <span className="progress-trend-value">{point.activities || ""}</span>
               <div className="progress-trend-track"><i style={{ height: `${point.activities ? Math.max(6, (point.activities / maximum) * 100) : 3}%` }} /></div>
               <small>{point.period.length > 7 ? point.period.slice(5) : point.period.slice(5)}</small>

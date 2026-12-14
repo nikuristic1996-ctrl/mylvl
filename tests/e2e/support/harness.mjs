@@ -56,8 +56,8 @@ export async function startApp() {
   const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
   const contexts = [];
 
-  async function newContext({ user = null, locale = "en", viewport = { width: 1280, height: 900 }, serviceWorkers = "block", isMobile = false, hasTouch = false } = {}) {
-    const context = await browser.newContext({ baseURL: E2E_ORIGIN, viewport, serviceWorkers, isMobile, hasTouch, locale: locale === "en" ? "en-GB" : "de-CH" });
+  async function newContext({ user = null, locale = "en", viewport = { width: 1280, height: 900 }, serviceWorkers = "block", isMobile = false, hasTouch = false, timezoneId } = {}) {
+    const context = await browser.newContext({ baseURL: E2E_ORIGIN, viewport, serviceWorkers, isMobile, hasTouch, locale: locale === "en" ? "en-GB" : "de-CH", ...(timezoneId ? { timezoneId } : {}) });
     contexts.push(context);
     // Nothing may leave the machine: only the local origin is reachable.
     await context.route((url) => url.origin !== E2E_ORIGIN, (route) => route.abort("blockedbyclient"));

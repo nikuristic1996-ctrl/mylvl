@@ -84,6 +84,19 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Phase 6.11: app-weites Mobile-first-Redesign, nicht nur PEKI.
 - Phase 7: Avatar/RPG-Ausbau; Ganzkörper-Avatar, permanente und saisonale Entwicklung, Kosmetik. Achievements/Quests bleiben unverbindliche Ideen bis Freigabe.
 
+### Character Engine (geplant, nach Phase 8.4a)
+
+Seit Phase 8.4a zeigt CP die freigegebenen Figuren als **statische** WebP-Grafiken (`src/components/cp/Character.tsx`).
+Eine spätere Character Engine soll – nur nach separater Freigabe von Umfang, Kosten und Performance-Budget – folgende
+Punkte abdecken:
+
+- Darstellung der bereits gespeicherten Haar-, Haut- und Outfitfarben auf der Figur (heute nur lesend, „Konzept“).
+- Kleidung, Accessoires und kosmetische Saison-Belohnungen als Ebenen statt fester Bilder.
+- Zustände/Emotionen von Coach Peki (z. B. Plan angepasst, Ziel erreicht) und dezente Animationen mit
+  `prefers-reduced-motion`-Unterstützung.
+- Optional 2.5D/3D-Darstellung; nur lazy geladen, nie im Startpaket.
+- Offene Entscheidung: Standardfigur für Profile ohne Wahl (heute männlich) bzw. Auswahl beim Onboarding.
+
 ## Bekannte Migrationshistorie-Abweichungen
 
 Die vollständige, am 13.12.2026 gegen den Live-Ledger geprüfte Zuordnung aller 22 Produktionsmigrationen steht in

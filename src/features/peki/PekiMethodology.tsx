@@ -2,6 +2,7 @@ import { PEKI_CLAIMS, PEKI_SOURCES, PEKI_KNOWLEDGE_VERSION, type KnowledgeTopic,
 import { PEKI_ENGINE_VERSION } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { PekiTrainingAnalysis } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import type { PekiPaceRecommendations } from "../../../shared/domain/peki/pekiPace.ts";
+import { Link } from "react-router-dom";
 import { t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { paceWarningLabels } from "./PekiTrainingPaces";
 
@@ -49,6 +50,7 @@ export function PekiMethodology({ analysis, paces }: Props) {
     <h2 id="peki-methodology-title">{t("Scientific foundations & methodology")}</h2>
     <p>{t("This register summarizes sourced evidence on training, load, and recovery. It does not yet directly change the training plan.")}</p>
     <p>{t("Only currently available and explicitly labelled data are considered. Missing, estimated, or stale values are never treated as measurements; Garmin and health data may be unavailable.")}</p>
+    <p><Link to="/faq?cat=training" data-testid="peki-knowledge-link">{t("Explained step by step in the knowledge library")}</Link></p>
 
     <details open>
       <summary>{t("Plan calculation")}</summary>

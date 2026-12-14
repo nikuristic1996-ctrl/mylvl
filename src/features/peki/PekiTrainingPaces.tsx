@@ -1,5 +1,6 @@
 import type { PekiPaceRecommendations } from "../../../shared/domain/peki/pekiPace.ts";
 import type { ObservedPaceResult } from "../../../shared/domain/peki/pekiObservedPace.ts";
+import { CpInfo } from "../../components/cp/ui";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
 import { formatPaceSeconds, paceRequirements, type PaceRequirement } from "./pekiDisplay";
 
@@ -41,11 +42,12 @@ export const paceWarningLabels: Record<string, string> = {
   "recent-pain-or-high-fatigue-feedback": "Recent pain or high fatigue was reported",
   "performance-model-outside-supported-range": "Performance result is invalid or implausible",
 };
+/** Phase 8.4d: short checklist labels; every threshold of the requirement stays in the label. */
 const requirementLabels: Record<PaceRequirement["key"], string> = {
-  benchmark: "Most recent dated race or test result: 1.5 km to half marathon, at most 60 days old",
-  history: "At least 4 confirmed runs across 3 weeks, one of them in the last 21 days",
-  load: "Recorded and reported weekly running volume broadly match",
-  recovery: "No recent pain or very high fatigue in workout feedback",
+  benchmark: "Race or test result, 1.5 km–half marathon, max. 60 days",
+  history: "4 confirmed runs in 3 weeks, 1 in the last 21 days",
+  load: "Recorded ≈ reported weekly volume",
+  recovery: "No recent pain or very high fatigue",
 };
 /** Only warnings that change how a runner uses the numbers stay visible; model caveats live in the methodology. */
 const visibleWarnings = new Set(["goal-is-faster-than-current-same-distance-performance", "goal-distance-not-matched-to-performance-anchor", "other-sport-load-is-not-converted-to-running-load"]);
@@ -55,8 +57,8 @@ export function PekiTrainingPaces({ result, observed }: Props) {
   const tier = estimated ? 3 : observed?.status === "observed" ? 2 : 1;
   const zones = result.zones.filter((zone) => zone.pace);
   return <section className="peki-pace-panel" data-testid="peki-training-paces" aria-labelledby="peki-paces-title">
-    <div className="peki-builder-head">
-      <div><div className="eyebrow">{t("TRAINING PACE ZONES")}</div><h3 id="peki-paces-title">{t("Individual training paces")}</h3></div>
+    <div className="peki-area-head">
+      <h3 id="peki-paces-title">{t("Individual training paces")}</h3>
       <span className="peki-step-chip" data-testid="peki-pace-tier">{t(tier === 3 ? "Pace quality estimated" : tier === 2 ? "Observed paces" : "Effort-based guidance")}</span>
     </div>
     {estimated ? <>
@@ -83,20 +85,21 @@ export function PekiTrainingPaces({ result, observed }: Props) {
             {observed.general ? <tr data-testid="peki-observed-general">
               <th scope="row">{t("General running pace")}</th>
               <td><span>{formatPaceSeconds(observed.general.band.minSecondsPerKm)}–{formatPaceSeconds(observed.general.band.maxSecondsPerKm)}</span></td>
-              <td>{tFormat("{count} runs observed", { count: observed.general.runCount })} · {t("Intensity unknown, not a target")}</td>
+              <td>{tFormat("{count} runs observed", { count: observed.general.runCount })} · {t("not a target")}</td>
             </tr> : null}
             <tr><th scope="row">{t("Tempo and intervals")}</th><td><span className="peki-muted">{t("RPE")}</span></td><td>{t("Needs a race or test result")}</td></tr>
           </tbody>
         </table>
-        <small className="peki-muted">{t("Easy range only from runs linked to planned easy workouts; other runs are shown as general running pace without an intensity. Observed, not a target. Effort and the talk test stay in charge.")}</small>
-      </div> : <p>{tSafe(reasonLabels[result.reason] ?? "Recent running history is insufficient")} · {t("Until then, every run uses RPE and the talk test.")}</p>}
+        <div className="peki-pace-note"><small className="peki-muted">{t("Observed, not a target. Effort and the talk test stay in charge.")}</small>
+          <CpInfo label={t("How observed paces work")}><p>{t("Easy range only from runs linked to planned easy workouts; other runs are shown as general running pace without an intensity. Observed, not a target. Effort and the talk test stay in charge.")}</p></CpInfo></div>
+      </div> : <p className="peki-pace-fallback">{tSafe(reasonLabels[result.reason] ?? "Recent running history is insufficient")} · {t("Until then, every run uses RPE and the talk test.")}</p>}
       {tier === 1 && observed && observed.reason !== "ready" && observed.suitableRunCount > 0 ? <small className="peki-muted">{tSafe(observedReasonLabels[observed.reason])}</small> : null}
-      <details className="peki-pace-requirements" open={tier === 1}><summary>{t("What PEKI needs for calculated target paces")}</summary>
+      <details className="peki-pace-requirements" open={tier === 1}><summary>{t("What PEKI needs for calculated target paces")} <span className="cp-pill">{paceRequirements(result).filter((item) => item.met === true).length}/{paceRequirements(result).length}</span></summary>
       <ul className="peki-checklist" aria-label={t("What PEKI needs for pace ranges")}>
         {paceRequirements(result).map((item) => <li key={item.key} className={item.met === true ? "is-met" : item.met === false ? "is-missing" : "is-pending"}>
           <span aria-hidden="true">{item.met === true ? "✓" : item.met === false ? "✗" : "…"}</span>
           <span>{tSafe(requirementLabels[item.key])}</span>
-          <small>{t(item.met === true ? "Met" : item.met === false ? "Missing" : "Checked once a result is saved")}</small>
+          <small className={item.met === null ? undefined : "sr-only"}>{t(item.met === true ? "Met" : item.met === false ? "Missing" : "Checked once a result is saved")}</small>
         </li>)}
       </ul></details>
       {result.recentRunCount > 0 && <small className="peki-muted">{tFormat("Recent running history: {count} confirmed runs across {weeks} weeks", { count: result.recentRunCount, weeks: result.recentRunWeeks })}</small>}

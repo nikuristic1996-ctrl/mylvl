@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { calculateActivityXp } from "../../shared/domain/exp/gameEngine.ts";
 import { callsTo, fakeCdnModule, skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { VISION_PATTERN, fakeSquatFrameCount, fakeSquatVision } from "./support/fakePose.mjs";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
@@ -154,15 +155,95 @@ test("camera diagnostic mode analyses a set locally and never requests EXP", { s
   await context.grantPermissions(["camera"], { origin: app.origin });
   const before = awardCalls().length;
   await openLogActivity(page);
-  await page.getByRole("button", { name: "Record push-ups, squats, sit-ups or plank with camera" }).click();
+  await page.getByRole("button", { name: "Push-ups with camera" }).click();
+  // Phase 8.4c: tips and the diagnostic switch sit behind the help symbol.
+  await page.getByRole("button", { name: "Recording tips" }).click();
+  // Phase 8.4d: limits, privacy and the diagnostic switch sit in a collapsed details block.
+  await page.getByText("Details, limits and privacy").click();
   await page.getByLabel("Diagnostic & replay mode (no EXP)").check();
+  await page.getByRole("button", { name: "Close tips" }).click();
+  await page.getByText("Diagnostic · no EXP").waitFor();
   await page.getByRole("button", { name: "Enable camera" }).click();
-  await page.getByText("No reliable pose was detected.").waitFor({ timeout: 20_000 });
+  // Phase 8.4d: pose evaluation starts with the countdown, so setup shows no misleading "not detected" status.
+  await page.getByText("Get into position. The check starts with the countdown.").waitFor({ timeout: 20_000 });
+  assert.equal(await page.getByText("No reliable pose was detected.").count(), 0);
   await page.getByRole("button", { name: "Start · 3-second countdown" }).click();
-  await page.getByRole("button", { name: "Finish set & analyze" }).waitFor({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Finish set & analyze" }).click();
+  await page.getByRole("button", { name: "Finish set", exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Finish set", exact: true }).click();
   await page.getByText("Diagnostic result · no EXP").waitFor();
   await page.getByText("Detected 0 repetitions").first().waitFor();
   assert.equal(awardCalls().length, before, "diagnostic mode sends no award request");
   assert.equal(await page.locator(".camera-controls button", { hasText: /save/i }).count(), 0, "no save action is offered");
+});
+
+// Phase 8.4c: the redesigned camera flow end to end with the real recognizer and synthetic squats. No live count
+// is shown while recording; the self-report comes first, then the comparison, the EXP preview and one award.
+test("camera squats: no live count, self-report, validated result and a single award", { skip: skipReason }, async () => {
+  const { context, page } = await signedInPage("e2e-camera-squats@example.test");
+  await fakeCdnModule(context, VISION_PATTERN, fakeSquatVision(5));
+  await context.grantPermissions(["camera"], { origin: app.origin });
+  const before = awardCalls().length;
+  await openLogActivity(page);
+  await page.getByRole("button", { name: "Squats with camera" }).click();
+  const dialog = page.getByRole("dialog", { name: "Camera workout" });
+  await dialog.getByRole("button", { name: "Squats", pressed: true }).waitFor(); // the chosen exercise is preselected
+  // Tips stay behind the help symbol until requested.
+  assert.equal(await page.locator("#camera-help").isVisible(), false);
+  await dialog.getByRole("button", { name: "Recording tips" }).click();
+  await page.locator("#camera-help").getByText("Good light, free space around you.").waitFor();
+  await dialog.getByRole("button", { name: "Close tips" }).click();
+  await dialog.getByRole("button", { name: "Enable camera" }).click();
+  await dialog.getByRole("button", { name: "Start · 3-second countdown" }).waitFor({ timeout: 20_000 });
+  await dialog.locator(".cp-camera-stage .cp-camera-position[role=status]").waitFor(); // compact status over the preview
+  await dialog.getByRole("button", { name: "Start · 3-second countdown" }).click();
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).waitFor({ timeout: 20_000 });
+  await page.evaluate(() => { window.__posePlay = 0; });
+  await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(5)), { timeout: 40_000, message: "synthetic squats played" });
+  // While recording: status only, never a repetition number.
+  const live = await dialog.locator(".cp-camera-live").innerText();
+  assert.doesNotMatch(live, /\d/, `no live count while recording: ${live}`);
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).click();
+  await dialog.getByText("Set finished").waitFor();
+  assert.equal(await dialog.getByText(/^Detected/).count(), 0, "the detected total stays hidden before the self-report");
+  const estimate = dialog.getByLabel(/How many repetitions did you complete/);
+  const compare = dialog.getByRole("button", { name: "Compare and validate" });
+  assert.equal(await compare.isDisabled(), true, "no comparison without an entry");
+  await estimate.fill("5");
+  await compare.click();
+  await dialog.getByText(/^Validated · /).waitFor();
+  const figures = await dialog.locator(".cp-camera-figures").innerText();
+  assert.match(figures, /Detected\s*5\s*repetitions/);
+  assert.match(figures, /You reported\s*5\s*repetitions/);
+  const xp = Number((await dialog.locator(".cp-camera-exp b").innerText()).replace(/[^0-9]/g, ""));
+  assert.ok(xp > 0, "an EXP preview is shown");
+  await dialog.getByRole("button", { name: "Confirm activity" }).click();
+  await waitFor(() => awardCalls().length > before, { message: "award request" });
+  const calls = awardCalls().slice(before);
+  assert.equal(calls.length, 1, "one award request");
+  assert.equal(calls[0].body.activity.source, "camera");
+  assert.equal(calls[0].body.activity.exerciseSession.reportedReps, 5);
+  assert.equal(calls[0].body.activity.exerciseSession.detectedReps, 5);
+});
+
+test("camera: an estimate more than 10 % off is not validated and offers no confirmation", { skip: skipReason }, async () => {
+  const { context, page } = await signedInPage("e2e-camera-off@example.test");
+  await fakeCdnModule(context, VISION_PATTERN, fakeSquatVision(5));
+  await context.grantPermissions(["camera"], { origin: app.origin });
+  const before = awardCalls().length;
+  await openLogActivity(page);
+  await page.getByRole("button", { name: "Squats with camera" }).click();
+  const dialog = page.getByRole("dialog", { name: "Camera workout" });
+  await dialog.getByRole("button", { name: "Enable camera" }).click();
+  await dialog.getByRole("button", { name: "Start · 3-second countdown" }).click({ timeout: 20_000 });
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).waitFor({ timeout: 20_000 });
+  await page.evaluate(() => { window.__posePlay = 0; });
+  await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(5)), { timeout: 40_000, message: "synthetic squats played" });
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).click();
+  await dialog.getByLabel(/How many repetitions did you complete/).fill("9");
+  await dialog.getByRole("button", { name: "Compare and validate" }).click();
+  await dialog.getByText("Not validated", { exact: true }).waitFor();
+  await dialog.getByText("No EXP is awarded. Retry with a clear camera view and a complete movement cycle.").waitFor();
+  assert.equal(await dialog.getByRole("button", { name: "Confirm activity" }).count(), 0);
+  assert.equal(await dialog.getByRole("button", { name: "Retry" }).count(), 1);
+  assert.equal(awardCalls().length, before, "no award request");
 });

@@ -78,7 +78,7 @@ test("a new service worker shows the update notice and applies it on request", {
     await page.evaluate(() => window.dispatchEvent(new Event("focus"))); // the app checks for updates on focus
     const banner = page.locator(".pwa-update-banner");
     await banner.waitFor({ timeout: 20_000 });
-    await banner.getByText("A new MYLVL version is available.").waitFor();
+    await banner.getByText("A new version of CP – Coach Peki is available.").waitFor();
     const reloaded = page.waitForEvent("framenavigated", { timeout: 20_000 });
     await banner.getByRole("button", { name: "Update", exact: true }).click();
     await reloaded;
