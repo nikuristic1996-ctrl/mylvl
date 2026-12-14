@@ -1,7 +1,7 @@
 // Simulated browser tests (Supabase test double, no network) for the Phase 8.2 CP – Coach Peki redesign:
 // the new navigation and every earlier access path, Menü, FAQ, the Feed/Ranking concepts (no invented
 // people or ranks), Home with real data only, the activities week view and detail dialog, the avatar editor
-// tabs, the CP coach/analysis tabs (the adaptive coach stays mounted once), DE/EN and layout on phone and
+// tabs, the CP overview and area tabs (the adaptive coach stays mounted once; Phase 8.4b details in cp-areas), DE/EN and layout on phone and
 // desktop. All data is synthetic; production switches and data are not involved.
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
@@ -92,7 +92,7 @@ test("desktop: sidebar reaches all main and sub pages; deep links keep working",
   assert.equal(await page.locator("nav.mobile-nav").isVisible(), false);
   const response = await page.goto("/peki?view=analysis");
   assert.equal(response.status(), 200);
-  await page.getByRole("tab", { name: "Analysis & forecast", selected: true }).waitFor();
+  await page.getByRole("tab", { name: "Analysis", exact: true, selected: true }).waitFor();
 });
 
 test("Feed and Ranking are labelled concepts with no invented people, ranks or requests", { skip: skipReason }, async () => {
@@ -289,26 +289,30 @@ test("the figure choice is saved in the cloud profile without touching the other
   await waitFor(async () => (await fresh.locator(".cp-hero .cp-character-female").count()) === 1, { message: "female figure after reload" });
 });
 
-test("CP: coach summary from the saved plan, analysis tab, adaptive coach mounted once", { skip: skipReason }, async () => {
+test("CP: overview from the saved plan, area tabs, adaptive coach mounted once", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "e2e-cp-coach@example.test" });
   app.double.setCoachState(user, seededState());
   app.double.config.pekiServerEnabled = true;
   const context = await trackedContext({ user, ...PHONE });
   const page = await context.newPage();
   await page.goto("/peki");
-  await page.getByText(/Week \d+ of \d+ · E2E 10K/).waitFor();
+  await page.getByText(/^Week \d+ of \d+ · \w+/).first().waitFor();
+  await page.getByRole("heading", { level: 1, name: "E2E 10K" }).waitFor();
+  await page.getByTestId("cp-race-card").waitFor();
+  await page.getByTestId("cp-next-session").waitFor();
   await page.getByTestId("cp-coach-message").waitFor();
   await page.getByLabel("Planned sessions").waitFor();
   assert.equal(await page.getByTestId("peki-adaptive-preview").count(), 1, "one adaptive coach");
   await waitFor(() => callsTo(app.double, "/functions/v1/peki-adaptive").length > 0, { message: "status/evaluate" });
+  await page.waitForTimeout(300);
   const adaptiveCalls = callsTo(app.double, "/functions/v1/peki-adaptive").length;
-  await page.getByRole("tab", { name: "Analysis & forecast" }).click();
+  await page.getByRole("tab", { name: "Analysis", exact: true }).click();
   assert.match(page.url(), /view=analysis/);
   await page.getByTestId("peki-analysis-view").waitFor();
-  assert.equal(await page.getByTestId("peki-coach-view").isVisible(), false);
+  assert.equal(await page.getByTestId("peki-overview").isVisible(), false);
   assert.equal(await page.getByTestId("peki-adaptive-preview").count(), 1, "the adaptive coach stays mounted (no extra triggers)");
-  await page.getByRole("tab", { name: "Coach" }).click();
-  await page.getByTestId("peki-coach-view").waitFor();
+  await page.getByRole("tab", { name: "Overview", exact: true }).click();
+  await page.getByTestId("peki-overview").waitFor();
   await page.waitForTimeout(300);
   assert.equal(callsTo(app.double, "/functions/v1/peki-adaptive").length, adaptiveCalls, "switching tabs sends no adaptive request");
   assert.equal(callsTo(app.double, "/rest/v1/rpc/peki_save_coach_state").length, 0, "opening CP saves nothing");

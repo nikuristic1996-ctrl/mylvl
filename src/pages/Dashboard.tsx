@@ -62,7 +62,7 @@ export function Dashboard({
       <CpCard className="cp-hero" aria-labelledby="home-avatar-name">
         <div className="cp-hero-stage">
           <CharacterFigure kind={avatarCharacter(data.avatar)} height={300} className="cp-hero-figure" alt={name} eager />
-          <CoachPeki size={280} label={t("Coach Peki")} eager
+          <CoachPeki size={236} label={t("Coach Peki")} eager
             bubble={next ? tFormat("Ready for {load}?", { load: next.load || tSafe(next.title) }) : t("Let's move today!")} />
           <Link to="/avatar" className="cp-icon-button cp-hero-edit" aria-label={t("Edit avatar")}><Pencil size={17} /></Link>
         </div>
@@ -77,7 +77,10 @@ export function Dashboard({
             <span>{formatLocaleNumber(level.current)} / {formatLocaleNumber(level.needed)} EXP</span>
             <b className="cp-hero-remaining">{tFormat("{exp} EXP to level {level}", { exp: formatLocaleNumber(remaining), level: formatLocaleNumber(nextLevel) })}</b>
           </div>
-          <Link to="/progress" className="text-link">{t("View progress")} <ArrowRight size={13} /></Link>
+          <div className="cp-hero-actions">
+            <button type="button" className="cp-cta is-mint" onClick={onAdd}><Plus size={18} /> {t("Log activity")}</button>
+            <Link to="/progress" className="text-link">{t("View progress")} <ArrowRight size={13} /></Link>
+          </div>
         </div>
       </CpCard>
 
@@ -128,7 +131,6 @@ export function Dashboard({
       <section className="cp-home-recent" aria-labelledby="home-recent-title">
         <CpSectionTitle id="home-recent-title" title={t("Recent activity")} action={<Link to="/activities" className="text-link">{t("See all")} <ArrowRight size={13} /></Link>} />
         <ActivityList activities={data.activities.slice(0, 3)} compact />
-        <button type="button" className="cp-cta is-mint" onClick={onAdd}><Plus size={18} /> {t("Log activity")}</button>
       </section>
     </div>
   );

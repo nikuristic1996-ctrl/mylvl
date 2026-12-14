@@ -1,10 +1,11 @@
+import { formatShortDuration } from "../components/ActivityList";
 import { ArrowUpRight, Check, Clock3, Flame, Heart, Zap } from "lucide-react";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
 import { highestHistoricalSeasonRank, type ProgressionStats, seasonCountdown, seasonRankProgress } from "../../shared/domain/exp/progressionStats.ts";
 import { LevelCard } from "../components/LevelCard";
 import { CpSubHeader } from "../components/cp/ui";
-import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
 import type { ArchivedSeasonSnapshot, CosmeticRewardSnapshot, RecentExperienceTransaction, ScheduledSeasonSnapshot, SeasonSnapshot } from "../services/supabaseData";
 
 export function ProgressPage({
@@ -130,7 +131,7 @@ export function ProgressPage({
                 {activities.slice(0, 5).map((activity) => (
                   <div className="activity-exp-row" key={activity.id}>
                     <span><b>{tSafe(activity.type)}</b><small>{formatLocaleDate(activity.date)}{activity.distance !== undefined ? ` · ${formatMeasure(activity.distance)} km` : ""}</small></span>
-                    <b>{formatDurationClock(activity.duration)}</b>
+                    <b>{formatShortDuration(activity.duration)}</b>
                   </div>
                 ))}
               </section>

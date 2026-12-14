@@ -101,9 +101,9 @@ export function CpChips<T extends string>({ value, options, onChange, label }: {
 }
 
 /** Segmented tabs (Stitch tabs-horizontal) with the WAI-ARIA tab pattern. */
-export function CpTabs<T extends string>({ value, options, onChange, label, idPrefix }: { value: T; options: Array<{ value: T; label: string; disabled?: boolean }>; onChange: (value: T) => void; label: string; idPrefix: string }) {
+export function CpTabs<T extends string>({ value, options, onChange, label, idPrefix, className }: { value: T; options: Array<{ value: T; label: string; disabled?: boolean; icon?: ReactNode }>; onChange: (value: T) => void; label: string; idPrefix: string; className?: string }) {
   return (
-    <div className="cp-tabs" role="tablist" aria-label={label}>
+    <div className={"cp-tabs" + (className ? " " + className : "")} role="tablist" aria-label={label}>
       {options.map((option) => (
         <button
           type="button"
@@ -116,7 +116,8 @@ export function CpTabs<T extends string>({ value, options, onChange, label, idPr
           className={option.value === value ? "is-on" : undefined}
           onClick={() => onChange(option.value)}
         >
-          {option.label}
+          {option.icon ? <span className="cp-tab-icon" aria-hidden="true">{option.icon}</span> : null}
+          <span className="cp-tab-label">{option.label}</span>
         </button>
       ))}
     </div>

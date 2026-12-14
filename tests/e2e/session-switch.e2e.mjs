@@ -127,7 +127,7 @@ test("3 · a PEKI save of A answered after B signed in keeps B's plan on screen 
   app.double.setCoachState(a, plan("E2E Alpha Plan"));
   const bPlan = plan("E2E Bravo Plan");
   app.double.setCoachState(b, bPlan);
-  const { context, page } = await firstTab(a, "/peki");
+  const { context, page } = await firstTab(a, "/peki?view=plan");
   await page.getByRole("heading", { name: "E2E Alpha Plan" }).waitFor();
   app.double.config.responseDelays = { "/rest/v1/rpc/peki_save_coach_state": [LATE] };
   await page.getByRole("button", { name: "Mark missed" }).first().click();
@@ -248,7 +248,7 @@ test("8 · late errors and finally-callbacks of A change neither B's loading sta
   app.double.setCoachState(c.a, plan("E2E Alpha Plan"));
   const bPlan = plan("E2E Bravo Plan");
   app.double.setCoachState(c.b, bPlan);
-  const second = await firstTab(c.a, "/peki");
+  const second = await firstTab(c.a, "/peki?view=plan");
   await second.page.getByRole("heading", { name: "E2E Alpha Plan" }).waitFor();
   app.double.setCoachState(c.a, plan("E2E Alpha Plan changed elsewhere"));
   app.double.config.responseDelays = { "/rest/v1/rpc/peki_save_coach_state": [LATE] };

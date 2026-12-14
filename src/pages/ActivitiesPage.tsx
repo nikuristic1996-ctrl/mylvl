@@ -2,9 +2,9 @@ import { Activity as ActivityIcon, ChevronDown, ChevronLeft, ChevronRight, Clock
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
-import { ActivityList } from "../components/ActivityList";
+import { ActivityList, formatShortDuration } from "../components/ActivityList";
 import { CpChips, CpPageTitle } from "../components/cp/ui";
-import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey } from "../i18n/i18n";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey } from "../i18n/i18n";
 import { activitiesInWeek, activityOrigins, isoWeek, weekStart } from "../features/activities/activityWeek";
 
 /** Every activity type of the shared model (manual, screenshot, Garmin and camera). */
@@ -57,7 +57,7 @@ export function ActivitiesPage({
       />
       <dl className="cp-week-figures is-card" role="group" aria-label={t("Week totals")}>
         <div><dt>{t("Distance")}</dt><dd>{`${formatMeasure(Math.round(weekKm * 10) / 10)} km`}</dd></div>
-        <div><dt>{t("Time")}</dt><dd>{formatDurationClock(weekMinutes, "0:00")}</dd></div>
+        <div><dt>{t("Time")}</dt><dd>{formatShortDuration(weekMinutes)}</dd></div>
         <div><dt>{t("EXP week")}</dt><dd className="is-mint">{`+${formatLocaleNumber(weekXp)}`}</dd></div>
       </dl>
       <div className="cp-action-row">

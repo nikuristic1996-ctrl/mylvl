@@ -1,26 +1,12 @@
-import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
-import type { Activity } from "../../../shared/domain/activity/activity.ts";
-import type { PekiPlan } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { PekiTrainingAnalysis as Analysis, PekiRunLogEntry, TrendDirection } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import type { PekiRunExclusion } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 import type { ObservedPaceResult } from "../../../shared/domain/peki/pekiObservedPace.ts";
 import type { PekiPaceRecommendations } from "../../../shared/domain/peki/pekiPace.ts";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
 import { PekiTrainingPaces } from "./PekiTrainingPaces";
-import { PekiRaceForecastPanel } from "./PekiRaceForecastPanel";
-import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
-import { PekiBenchmarkForm } from "./PekiBenchmarkForm";
-import type { SessionScope } from "../../state/sessionScope.ts";
 
-type Props = {
-  activities: Activity[]; plan?: PekiPlan | null;
-  analysis: Analysis; paces: PekiPaceRecommendations; observed: ObservedPaceResult; today: string;
-  scope: SessionScope; state?: SavedPekiState | null;
-  onPersist?: (next: SavedPekiState) => Promise<void>;
-  onStateUpdated?: (next: SavedPekiState) => void;
-  /** Phase 8.2: the CP page renders the adaptive coach in its main view; the analysis then omits it. */
-  includeAdaptive?: boolean;
-};
+/** Phase 8.4b: the training analysis area. Race forecasts and the adaptive coach are separate CP areas. */
+type Props = { analysis: Analysis; paces: PekiPaceRecommendations; observed: ObservedPaceResult };
 export const exclusionLabels: Record<PekiRunExclusion, string> = {
   rejected_or_demo: "Rejected or demo entry",
   invalid_data: "Incomplete or implausible data",
@@ -40,7 +26,7 @@ function trendWord(direction: TrendDirection, pace: boolean) {
   return pace ? t(direction === "up" ? "slower" : "faster") : t(direction === "up" ? "higher" : "lower");
 }
 
-export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observed, today, scope, state, onPersist, onStateUpdated, includeAdaptive = true }: Props) {
+export function PekiTrainingAnalysis({ analysis, paces, observed }: Props) {
   const maxKm = Math.max(1, analysis.currentWeek.distanceKm ?? 0, ...analysis.weeks.map((week) => week.distanceKm ?? 0));
   const usedCount = analysis.runLog.filter((entry) => entry.used).length;
   const excludedCount = analysis.runLog.length - usedCount;
@@ -48,13 +34,8 @@ export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observ
     <span>{label}: <b>{trendWord(value.direction, pace)}{value.changePercent !== null && value.direction !== "insufficient" ? ` (${number(value.changePercent)} %)` : ""}</b></span>;
   return <section className="panel peki-box peki-analysis" aria-labelledby="peki-analysis-title" data-testid="peki-training-analysis">
     <div className="peki-builder-head">
-      <div><div className="eyebrow">{t("TRAINING ANALYSIS")}</div><h2 id="peki-analysis-title">{t("Paces, forecast and recorded training")}</h2></div>
+      <div><div className="eyebrow">{t("TRAINING ANALYSIS")}</div><h2 id="peki-analysis-title">{t("Recorded training and paces")}</h2></div>
     </div>
-    <PekiTrainingPaces result={paces} observed={observed} />
-    <PekiRaceForecastPanel profile={plan?.profile ?? null} analysis={analysis} scope={scope}>
-      {state && onPersist ? <PekiBenchmarkForm state={state} onPersist={onPersist} today={today} /> : null}
-    </PekiRaceForecastPanel>
-    {includeAdaptive ? <PekiAdaptivePreview activities={activities} analysis={analysis} plan={plan} scope={scope} state={state} onPersist={onPersist} onStateUpdated={onStateUpdated} /> : null}
     <div className="peki-analysis-compact">
       <h3>{t("Recorded running · last 8 weeks")}</h3>
       <div className="peki-kpis" aria-label={t("Data quality summary")} data-testid="peki-history-kpis">
@@ -102,5 +83,6 @@ export function PekiTrainingAnalysis({ activities, plan, analysis, paces, observ
       </div>
       {analysis.goal ? <small className="peki-muted">{tFormat("{distance} km · {days} days remaining", { distance: number(analysis.goal.distanceKm), days: analysis.goal.daysRemaining })}</small> : null}
     </div>
+    <PekiTrainingPaces result={paces} observed={observed} />
   </section>;
 }

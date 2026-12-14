@@ -166,11 +166,11 @@ export function PekiRaceForecastPanel({ profile, analysis, scope, children }: Pr
         anyNumeric ? tFormat("Estimates available · {distance}: no race forecast yet", { distance: distanceLabel(target) }) : t("Forecast unavailable")}</span>
     </div>
     {!anyNumeric && <p>{tSafe(reasonText(forecast))}</p>}
-    <table className="peki-compact-table peki-forecast-table">
-      <thead><tr><th scope="col">{t("Distance")}</th><th scope="col">{t("Current estimate")}</th><th scope="col">{t("Race-day reference")}</th></tr></thead>
-      <tbody>{rows.map((row) => <tr key={row.distanceKm} className={row.isTarget ? "is-target" : undefined}>
-        <th scope="row">{distanceLabel(row.distanceKm)}{row.isTarget ? <small> · {t("Your race")}</small> : null}</th>
-        <td>{(() => {
+    <div className="peki-forecast-cards">{rows.map((row) => <article key={row.distanceKm} className={"peki-forecast-card" + (row.isTarget ? " is-target" : "")} data-testid="peki-forecast-card" aria-label={distanceLabel(row.distanceKm)}>
+      <header><b>{distanceLabel(row.distanceKm)}</b>{row.isTarget ? <span className="cp-pill">{t("Your race")}</span> : null}</header>
+      <div className="peki-forecast-value">
+        <small>{t("Current estimate")}</small>
+        {(() => {
           if (row.forecast.currentAbility) return <strong>{rangeText(row.forecast.currentAbility.lowSeconds, row.forecast.currentAbility.highSeconds)}</strong>;
           const missing = missingText(forecastRequirements(profile, row.distanceKm, analysis));
           return <>
@@ -178,28 +178,34 @@ export function PekiRaceForecastPanel({ profile, analysis, scope, children }: Pr
             {missing ? <small className="peki-forecast-missing" data-testid="peki-forecast-missing">{t("Missing")}: {missing}</small> :
               <span className="peki-muted">{tSafe(shortReason[row.forecast.reason])}</span>}
           </>;
-        })()}</td>
-        <td>{row.isTarget && row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> :
-          <span className="peki-muted">{row.isTarget ? t("Not yet; see missing prerequisites") : t("Only for your race")}</span>}</td>
-      </tr>)}</tbody>
-    </table>
+        })()}
+      </div>
+      <div className="peki-forecast-value is-race">
+        <small>{t("Race-day reference")}</small>
+        {row.isTarget && row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> :
+          <span className="peki-muted">{row.isTarget ? t("Not yet; see missing prerequisites") : t("Only for your race")}</span>}
+      </div>
+    </article>)}</div>
     <p className="peki-forecast-meta" data-testid="peki-forecast-legend">{t("Current estimate: what the models suggest you could run today. Race-day reference: only for your race distance, once its prerequisites are met. Goal time: your personal target, not a forecast.")}</p>
     {forecast.goalTimeMinutes ? <p className="peki-forecast-meta">{t("Your goal time")}: <strong>{timeText(forecast.goalTimeMinutes * 60)}</strong> · {t(forecast.goalComparison === "faster_than_range" ? "Goal is faster than the current model range" :
       forecast.goalComparison === "within_range" ? "Goal falls within the current model range" :
       forecast.goalComparison === "slower_than_range" ? "Goal is slower than the current model range" : "Goal time is separate from the estimate")}</p> : null}
-    {anyNumeric && <p className="peki-forecast-meta">
-      {t("Model ranges from your dated results, not a promise. Race-day reference assumes no further improvement.")}
-      {forecast.modelNames.length > 0 ? " " + tFormat("Models used: {models}", { models: forecast.modelNames.map(modelLabel).join(", ") }) : ""}
-    </p>}
-    {provisional.status === "available" ? <p className="peki-forecast-meta" data-testid="peki-provisional-basis">{t("Provisional marathon extrapolation from your 10 km or half-marathon result and weekly volume. It stays unreliable while the regular forecast's prerequisites above are missing; it is not saved and not compared with your goal.")}
-      {provisional.volumeBasis ? <>{" "}{tFormat("Volume basis: ⌀ {km} km per week over the {weeks} completed calendar weeks {from}–{to} ({active} with runs, {zero} without; weeks without runs count as 0 km).", {
-        km: formatLocaleNumber(provisional.volumeBasis.meanWeeklyKm, { maximumFractionDigits: 1 }), weeks: provisional.volumeBasis.weekCount,
-        from: formatLocaleDate(provisional.volumeBasis.windowStart + "T12:00:00Z", { day: "numeric", month: "short" }),
-        to: formatLocaleDate(provisional.volumeBasis.windowEnd + "T12:00:00Z", { day: "numeric", month: "short" }),
-        active: provisional.volumeBasis.activeWeekCount, zero: provisional.volumeBasis.zeroWeekCount })}
-        {provisional.volumeBasis.trailingZeroWeekCount > 0 ? " " + tFormat("The last {count} completed weeks had no runs; fitness lost during a break is not modelled.", { count: provisional.volumeBasis.trailingZeroWeekCount }) : ""}
-        {" "}{t("Uncertainty: population-based models, volume from only eight weeks, recorded marathon preparation still incomplete.")}</> : null}</p> : null}
-    <p className="peki-forecast-meta">{t("Race or test result: a dated official race time, or a solo all-out time trial over 5 km, 10 km, half or full marathon. Ordinary training runs do not count.")}</p>
+    <details className="peki-forecast-more" data-testid="peki-forecast-notes">
+      <summary>{t("Models, data and limitations")}</summary>
+      {anyNumeric && <p className="peki-forecast-meta">
+        {t("Model ranges from your dated results, not a promise. Race-day reference assumes no further improvement.")}
+        {forecast.modelNames.length > 0 ? " " + tFormat("Models used: {models}", { models: forecast.modelNames.map(modelLabel).join(", ") }) : ""}
+      </p>}
+      {provisional.status === "available" ? <p className="peki-forecast-meta" data-testid="peki-provisional-basis">{t("Provisional marathon extrapolation from your 10 km or half-marathon result and weekly volume. It stays unreliable while the regular forecast's prerequisites above are missing; it is not saved and not compared with your goal.")}
+        {provisional.volumeBasis ? <>{" "}{tFormat("Volume basis: ⌀ {km} km per week over the {weeks} completed calendar weeks {from}–{to} ({active} with runs, {zero} without; weeks without runs count as 0 km).", {
+          km: formatLocaleNumber(provisional.volumeBasis.meanWeeklyKm, { maximumFractionDigits: 1 }), weeks: provisional.volumeBasis.weekCount,
+          from: formatLocaleDate(provisional.volumeBasis.windowStart + "T12:00:00Z", { day: "numeric", month: "short" }),
+          to: formatLocaleDate(provisional.volumeBasis.windowEnd + "T12:00:00Z", { day: "numeric", month: "short" }),
+          active: provisional.volumeBasis.activeWeekCount, zero: provisional.volumeBasis.zeroWeekCount })}
+          {provisional.volumeBasis.trailingZeroWeekCount > 0 ? " " + tFormat("The last {count} completed weeks had no runs; fitness lost during a break is not modelled.", { count: provisional.volumeBasis.trailingZeroWeekCount }) : ""}
+          {" "}{t("Uncertainty: population-based models, volume from only eight weeks, recorded marathon preparation still incomplete.")}</> : null}</p> : null}
+      <p className="peki-forecast-meta">{t("Race or test result: a dated official race time, or a solo all-out time trial over 5 km, 10 km, half or full marathon. Ordinary training runs do not count.")}</p>
+    </details>
     <details className="peki-test-protocol" data-testid="peki-5k-test">
       <summary>{t("Optional: 5 km time trial")}</summary>
       <ol>

@@ -198,7 +198,7 @@ test("3a · an undo prepared by A is not sent with B's token", { skip: skipReaso
   app.double.setCoachState(a, plan("E2E Alpha Plan"));
   app.double.setCoachState(b, plan("E2E Bravo Plan"));
   adaptationEvent(a, `alpha-event-${counter}`);
-  const { context, page } = await firstTab(a, "/peki");
+  const { context, page } = await firstTab(a, "/peki?view=adaptive");
   const section = page.getByTestId("peki-adaptive-preview");
   await section.getByText("Recent PEKI adjustments").click();
   await section.getByRole("button", { name: "Undo adjustment" }).waitFor();
@@ -221,7 +221,7 @@ test("3b · an undo A already sent is applied to A; its late answer does not rea
   app.double.setCoachState(b, bPlan);
   adaptationEvent(a, `alpha-undo-${counter}`);
   app.double.config.responseDelays = { "/functions/v1/peki-adaptive:revert": lateFor(a) };
-  const { context, page } = await firstTab(a, "/peki");
+  const { context, page } = await firstTab(a, "/peki?view=adaptive");
   const section = page.getByTestId("peki-adaptive-preview");
   await section.getByText("Recent PEKI adjustments").click();
   await section.getByRole("button", { name: "Undo adjustment" }).click();
@@ -400,6 +400,7 @@ test("9 · late errors and finished requests of A leave B's Garmin card and PEKI
   await card.getByRole("button", { name: "Preparing preview…" }).first().waitFor();
   await page.locator(".sidebar").getByRole("link", { name: "CP – Coach Peki", exact: true }).click();
   await page.getByRole("heading", { name: "E2E Alpha Plan" }).waitFor();
+  await page.getByRole("tab", { name: "Adaptive", exact: true }).click(); // Phase 8.4b: simulation lives in the adaptive area
   const simulation = page.getByTestId("peki-server-simulation");
   await simulation.locator("summary").click();
   await simulation.getByRole("button", { name: "Run simulation" }).click();

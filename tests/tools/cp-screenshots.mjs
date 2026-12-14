@@ -1,7 +1,9 @@
 // Phase 8.2/8.4a: screenshots of the CP – Coach Peki views with the e2e Supabase double and synthetic data only.
 // Usage: build the e2e app once (`npm run test:e2e`), then:
-//   node --experimental-strip-types --no-warnings tests/tools/cp-screenshots.mjs <outDir> [core]
+//   node --experimental-strip-types --no-warnings tests/tools/cp-screenshots.mjs <outDir> [core|cp]
 // "core" limits the run to Home (male and female figure), avatar editor, activities, activity detail and capture.
+// "cp" (Phase 8.4b) shoots every CP area on mobile and desktop: with and without a plan, with missing and with
+// available forecast data, and with automation off and on.
 // The images contain no production data; do not commit real-account screenshots.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -9,7 +11,8 @@ import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { localDay, startApp, waitFor, fakeCdnModule } from "../e2e/support/harness.mjs";
 
 const out = process.argv[2] ?? "cp-screenshots";
-const coreOnly = process.argv[3] === "core";
+const mode = process.argv[3] ?? "all";
+const coreOnly = mode === "core";
 mkdirSync(out, { recursive: true });
 const app = await startApp();
 const user = app.double.addUser({ email: "screens@example.test", username: "Mia Muster" });
@@ -57,7 +60,36 @@ async function shoot(name, path, { mobile = true, locale = "de-CH", action, full
 }
 const openCapture = async (page) => { await page.getByRole("button", { name: /Aktivität erfassen|Log activity/ }).first().click(); await page.getByRole("heading", { name: /Aktivität erfassen|Log an activity/ }).last().waitFor(); };
 
+// Phase 8.4b CP states (synthetic only): no plan; a plan with a dated 10 km result (numeric forecasts) and the
+// personal automation setting on.
+const noPlan = app.double.addUser({ email: "screens-new@example.test", username: "Noa Neu" });
+seed(noPlan);
+const withResult = app.double.addUser({ email: "screens-result@example.test", username: "Ben Beispiel" });
+const resultPlan = generatePekiPlan({ eventName: "Halbmarathon Zürich", eventDate: localDay(84), distanceKm: 21.0975, goalTimeMinutes: 115, currentWeeklyKm: 28, recentLongestKm: 14,
+  experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [{ distanceKm: 10, timeMinutes: 52, date: localDay(-30), kind: "race_best", source: "self_reported" }],
+  automaticAdaptationEnabled: true, today: localDay(-22) });
+app.double.setCoachState(withResult, { schemaVersion: 1, plan: resultPlan, history: [] });
+seed(withResult);
+
 try {
+  if (mode === "cp") {
+    const areas = [["a-overview", ""], ["b-plan", "?view=plan"], ["c-analysis", "?view=analysis"], ["d-forecast", "?view=forecast"], ["e-adaptive", "?view=adaptive"]];
+    for (const mobile of [true, false]) {
+      for (const [name, query] of areas) await shoot(`cp-${name}`, "/peki" + query, { mobile });
+      await shoot("cp-f-no-plan", "/peki", { mobile, as: noPlan });
+      await shoot("cp-g-no-plan-plan-tab", "/peki?view=plan", { mobile, as: noPlan });
+      await shoot("cp-h-forecast-with-result", "/peki?view=forecast", { mobile, as: withResult });
+      await shoot("cp-i-overview-goal-time", "/peki", { mobile, as: withResult });
+      app.double.config.pekiServerEnabled = true;
+      await shoot("cp-j-adaptive-automation-on", "/peki?view=adaptive", { mobile, as: withResult });
+      app.double.config.pekiServerEnabled = false;
+      await shoot("cp-k-adaptive-automation-off", "/peki?view=adaptive", { mobile, as: withResult });
+    }
+    await shoot("cp-a-overview-en", "/peki", { locale: "en" });
+    await shoot("cp-d-forecast-en", "/peki?view=forecast", { locale: "en", as: withResult });
+    await shoot("cp-home", "/", { full: false });
+  }
+  if (mode !== "cp") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {
@@ -87,6 +119,7 @@ try {
   await shoot("16-week-feedback", "/peki", { action: async (page) => { await page.locator("#peki-week-view").scrollIntoViewIfNeeded(); } });
   await shoot("06-cp-coach-en", "/peki", { locale: "en" });
   await shoot("01-home-en", "/", { locale: "en" });
+  }
   }
 } finally {
   await app.close();

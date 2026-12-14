@@ -1,10 +1,11 @@
-# CP – Coach Peki: Funktionsparität (Phase 8.2, ergänzt in Phase 8.4a)
+# CP – Coach Peki: Funktionsparität (Phase 8.2, ergänzt in Phase 8.4a und 8.4b)
 
 Stand: Phase 8.2, erstes vollständiges Redesign. Basis `main` @ `ce10721`. Diese Matrix belegt, dass jede vor
 Phase 8.2 vorhandene Funktion nach dem Redesign erreichbar bleibt. Die produktive Fachlogik (EXP, OCR, Kamera,
 Garmin, PEKI, Saisons, Session-Sicherheit) wurde nicht verändert; geändert wurden Darstellung, Navigation und
 Seitenaufteilung. Phase 8.4a (Charakterintegration, Home & Aktivitäten) ergänzt die Matrix; Änderungen sind
-mit **8.4a** markiert und in Abschnitt 14 zusammengefasst.
+mit **8.4a** markiert und in Abschnitt 14 zusammengefasst. Phase 8.4b (CP-Trainingscoach: Übersicht und vier
+Bereiche) ersetzt die Zugriffswege der Abschnitte 8 und 9; die vollständige Zuordnung steht in Abschnitt 15.
 
 **Legende Status:** ✅ umgesetzt im CP-Stil · ♻️ unverändert übernommen, nur durch CP-Tokens umgefärbt ·
 🧩 neue Teilansicht (fehlte in Stitch) · 💡 Konzept, sichtbar als „Konzept / noch nicht verfügbar“ markiert.
@@ -103,6 +104,8 @@ Kamera-Abnahme 6.23 bleibt **WAITING**. Algorithmus V3 und Schwellen unveränder
 
 ## 8. CP – Coach Peki (`/peki`)
 
+> **8.4b:** Zugriffswege dieser Tabelle sind durch Abschnitt 15 ersetzt (Übersicht + Plan/Analyse/Prognosen/Adaptiv).
+
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
 | PekiPage Kopf | Wettkampf, Datum | „CP Trainingscoach“-Kopf | „Woche X von N · Wettkampf · Distanz · Datum“, Phase als Titel, Tage bis Wettkampf | ✅ | cp-redesign |
@@ -122,6 +125,8 @@ Kamera-Abnahme 6.23 bleibt **WAITING**. Algorithmus V3 und Schwellen unveränder
 Engine unverändert. Beide produktiven PEKI-Schalter unverändert. Keine künstlichen Anpassungsereignisse.
 
 ## 9. Trainingsanalyse & Prognose (`/peki?view=analysis`)
+
+> **8.4b:** Analyse (`?view=analysis`) und Prognosen (`?view=forecast`) sind getrennte Bereiche, siehe Abschnitt 15.
 
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
@@ -195,3 +200,57 @@ weiterhin im jeweiligen Seitenkopf.
   sichtbare „XP“ durch „EXP“. Übersetzungsschlüssel, interne Kennungen (`mylvl-v1`, Events, Tabellennamen) und
   Server-Meldungen der Edge Functions bleiben unverändert (kein Edge-Deploy). Fira Code ist durch den
   System-Monospace-Stack ersetzt (Paket entfernt). Dialoge liegen über der unteren Navigation (`z-index` 40).
+
+## 15. Phase 8.4b – CP-Trainingscoach: Übersicht und vier Bereiche
+
+Basis: PR-Head `d854b62` (Phase 8.4a). Inventar aller CP/PEKI-Funktionen aus `PekiPage`, `PekiTrainingAnalysis`,
+`PekiTrainingPaces`, `PekiRaceForecastPanel`, `PekiBenchmarkForm`, `PekiAdaptivePreview`, `PekiServerSimulation`,
+`PekiMethodology` und `usePekiCoachState`, abgeglichen mit den Abschnitten 8 und 9. **Keine Funktion entfällt.**
+Trainingsalgorithmen, Prognosemodelle, EXP, Garmin, OCR, Kamera, Datenbank, Edge Functions und beide
+produktiven PEKI-Automatik-Schalter sind unverändert.
+
+**Navigation:** `CpTabs` mit fünf Einträgen (Symbol + Text, WAI-ARIA-Tabs): Übersicht (`/peki`), Plan
+(`?view=plan`), Analyse (`?view=analysis`, bisheriger Deep Link bleibt gültig), Prognosen (`?view=forecast`),
+Adaptiv (`?view=adaptive`). Unbekannte Werte fallen auf die Übersicht zurück. **Alle Bereiche bleiben gemountet**
+und werden nur mit `hidden` ausgeblendet: `PekiAdaptivePreview` (Statusabfrage, automatische Prüfung,
+Simulation) und der Prognose-Snapshot von `PekiRaceForecastPanel` existieren genau einmal; ein Bereichswechsel
+löst keine Abfrage, keine Prüfung und kein Speichern aus. Neu: Der adaptive Coach bleibt auch beim Bearbeiten
+des Plans gemountet (vorher wurde er dabei ab- und wieder angehängt).
+
+| Bisher (8.2/8.4a) | Funktion | Neuer Ort (8.4b) | Status | Prüfung |
+|---|---|---|---|---|
+| Kopf | Woche X von N · Wettkampf · Distanz · Datum, Phase, Tage | Kopf unverändert; Tage-Pill ausserhalb der Übersicht (dort Countdown) | ✅ | cp-redesign |
+| – | Wettkampfziel, Datum, Countdown | Übersicht · Karte „Wettkampfziel“ (`cp-race-card`, `cp-race-countdown`) | 🧩 | E2E:cp-areas |
+| peki-hero | Zielzeit, Zielpace | Übersicht · nur wenn gespeichert (keine erfundenen Werte); Zielpace auch im Plan | ✅ | E2E:cp-areas |
+| peki-hero | Phase, Planwoche | Übersicht · Phase, „Planwoche X/N“, Fortschrittsbalken über die Planwochen | ✅ | E2E:cp-areas |
+| Coach-Tab | Wochenfortschritt, Wochenpunkte, km, Einheiten | Übersicht · Karte „Diese Woche“ (Punkte, Einheiten, km, Wochenziel, Liste) | ✅ | cp-redesign, E2E:cp-areas |
+| peki-next / CTA | nächste Einheit | Übersicht · `cp-next-session` (Tag, Datum, Typ, Umfang, RPE, Zweck); CTA öffnet die Woche im Plan | ✅ | E2E:cp-areas |
+| Coach-Nachricht | letzte echte Anpassung, sonst Bereitschaft | Übersicht · unverändert, bei Anpassung zusätzlich Bereitschaftskategorie | ✅ | E2E:peki, cp-redesign |
+| – | Hinweise mit Handlungsbedarf | Übersicht · „Braucht deine Aufmerksamkeit“: Läufe zum Verknüpfen, mehr gelaufen als geplant, Sicherheitshinweise; springt zum Abschnitt im Plan | 🧩 | E2E:cp-areas |
+| peki-hero | Spitzenumfang, Planwochen | Plan · Planübersicht | ✅ | Manuell |
+| Sicherheits- und weitere Planhinweise | – | Plan | ♻️ | Manuell |
+| Volumenprüfung (`peki-volume-check`) | – | Plan | ♻️ | Unit:pekiPlanFinalization |
+| Lauf-Vorschläge (`peki-match-suggestions`) | – | Plan | ♻️ | E2E:cp-areas |
+| Wochenansicht | Wechsel, aktuelle Woche, alle Tage inkl. Ruhetage, Typ, Distanz/Dauer, RPE, Pace, Details | Plan (`#peki-week-view`); Ruhetage auf dem Handy einzeilig | ♻️ | E2E:peki |
+| – | Rückmeldung zu abgeschlossenen Einheiten | Plan · in den Details: Anstrengung, Schmerz, Erholung (`peki-workout-feedback`) | 🧩 | E2E:cp-areas |
+| Reflexion, Laufverknüpfung (Garmin/CP), Auswahl- und Bestätigungsdialog | – | Plan; Dialog liegt ausserhalb der Bereiche | ♻️ | E2E:peki |
+| Verpasst markieren + Rückgängig | – | Plan | ♻️ | E2E:peki, session-switch |
+| Event ändern / Ersatz vorschauen, Planerstellung, Vorschau, Bestätigung, Historie | – | ohne Plan: Übersicht; mit Plan: Plan | ♻️ | E2E:peki, cp-areas |
+| Renntag-Hinweis | – | Plan | ♻️ | Manuell |
+| Analyse | 8 abgeschlossene Wochen grafisch, laufende Woche getrennt | Analyse (zuerst) | ♻️ | E2E:cp-areas |
+| Analyse | genutzte/ausgeschlossene Läufe mit Grund, Volumen, aktive Wochen, beobachtete Pace | Analyse | ♻️ | Unit:peki* |
+| Analyse | individuelle Paces und Voraussetzungen, RPE, Schmerz, Müdigkeit, Erholung, Trends | Analyse | ♻️ | Unit:pekiDisplay |
+| Methodik | wissenschaftliche Grundlagen | Analyse (Schalter); Link auch aus Prognosen | ♻️ | E2E:cp-areas |
+| Prognose-Tabelle | 5 km, 10 km, Halbmarathon, Marathon | Prognosen · je eine Karte; aktuelle Schätzung und Rennprognose getrennt, Wettkampfdistanz markiert | ✅ | E2E:cp-areas |
+| Prognose | fehlende Voraussetzungen, vorläufige Marathon-Hochrechnung | Prognosen · in der Karte | ♻️ | Unit:pekiPlanFinalization |
+| Prognose | Modelle, Volumenbasis, Unsicherheit, Ergebnisdefinition | Prognosen · aufklappbar „Modelle, Daten und Grenzen“ | ✅ | E2E:cp-areas |
+| Prognose | optionaler 5-km-Zeitlauf, Ergebnis erfassen, Prognoseverlauf | Prognosen | ♻️ | E2E:cp-areas, session-security |
+| Adaptiver Coach | Serverschalter, persönliche Einstellung, letzte Statusabfrage, automatische Anpassungen, Simulation, Vorschau, Gründe, Historie, Rückgängig, Sperren, Fehler-/Lade-/Aus-Zustände | Adaptiv (genau einmal gemountet) | ♻️ | E2E:peki, session-security, cp-areas |
+
+**Weitere 8.4a-Korrekturen in 8.4b:** Sprechblase von Coach Peki steht über seinem Kopf und verdeckt kein Gesicht;
+Coach Peki ist kleiner als der Avatar; „Aktivität erfassen“ liegt im Home-Hero (vorher unter der Liste);
+„EXP total“ → „EXP gesamt“; Zeitangaben in Wochensummen und Fortschritt einheitlich als „34 min“/„1 h 05 min“;
+aktive Navigation: Balken oben und fetter Text (mobil), fetter Text und Seitenbalken (Desktop), CP-Taste nur
+aktiv farbig.
+
+**Offen:** Charakter-Engine, Animationen und Outfits (Backlog); Kamera/OCR-Redesign (8.4c); Wissensbibliothek (8.5).

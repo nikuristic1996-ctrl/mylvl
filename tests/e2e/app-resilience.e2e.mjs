@@ -101,7 +101,7 @@ test("a PEKI save against a plan changed elsewhere is rejected and keeps the sto
   app.double.setCoachState(user, seeded("E2E Original"));
   const context = await trackedContext({ user });
   const page = await context.newPage();
-  await page.goto("/peki");
+  await page.goto("/peki?view=plan");
   const markMissed = page.getByRole("button", { name: "Mark missed" }).first();
   await markMissed.waitFor();
   // Another device saves a different plan meanwhile.

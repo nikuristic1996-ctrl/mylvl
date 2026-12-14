@@ -28,13 +28,13 @@ const allWorkouts = (state) => state.plan.weeks.flatMap((week) => week.workouts)
 const openContexts = [];
 async function trackedContext(user) { const context = await app.newContext({ user }); openContexts.push(context); return context; }
 afterEach(async () => { await Promise.all(openContexts.splice(0).map((context) => context.close())); });
-async function pekiPage(email, { state = null, activities = [] } = {}) {
+async function pekiPage(email, { state = null, activities = [], path = "/peki" } = {}) {
   const user = app.double.addUser({ email });
   if (state) app.double.setCoachState(user, state);
   for (const row of activities) app.double.db.activities.push({ user_id: user.id, ...row });
   const context = await trackedContext(user);
   const page = await context.newPage();
-  await page.goto("/peki");
+  await page.goto(path);
   return { user, context, page };
 }
 
@@ -58,8 +58,12 @@ test("the plan builder creates a preview and saves the confirmed plan with a ver
   const stored = app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state;
   assert.ok(allWorkouts(stored).length > 0);
 
-  // After a reload the saved plan is shown, not the builder.
+  // After a reload the saved plan is shown, not the builder: the overview shows the race goal and the plan area
+  // offers editing (Phase 8.4b).
   await page.reload();
+  await page.getByTestId("cp-race-card").waitFor();
+  assert.equal(await page.locator(".peki-builder").count(), 0, "no builder once a plan is saved");
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
   await page.getByRole("button", { name: "Edit event / preview a replacement" }).waitFor();
 });
 
@@ -70,7 +74,7 @@ test("a planned workout can be linked to a saved run through the locked server f
   assert.ok(workout, "the seeded plan has a past workout");
   const run = { id: "e2e-run-1", activity_type: "running", activity_date: workout.date + "T07:00:00.000Z", duration: 40, duration_minutes: 40, distance_km: workout.distanceKm || 6,
     source: "screenshot", source_key: "e2e-run-1", validation_status: "user_confirmed", metadata: {} };
-  const { user, page } = await pekiPage("e2e-peki-link@example.test", { state, activities: [run] });
+  const { user, page } = await pekiPage("e2e-peki-link@example.test", { state, activities: [run], path: "/peki?view=plan" });
   const card = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Start reflection" }) }).last();
   await card.getByRole("button", { name: "Start reflection" }).click();
   // Pick the run explicitly if this card belongs to another day.
@@ -95,7 +99,7 @@ test("a planned workout can be linked to a saved run through the locked server f
 });
 
 test("a past workout can be marked missed and restored with undo", { skip: skipReason }, async () => {
-  const { user, page } = await pekiPage("e2e-peki-missed@example.test", { state: seededState() });
+  const { user, page } = await pekiPage("e2e-peki-missed@example.test", { state: seededState(), path: "/peki?view=plan" });
   const before = saveCalls().length;
   await page.getByRole("button", { name: "Mark missed" }).first().click();
   const undo = page.getByTestId("peki-undo-missed").first();
@@ -113,7 +117,7 @@ test("a past workout can be marked missed and restored with undo", { skip: skipR
 
 test("adaptive coach stays preview-only while the server switch is off", { skip: skipReason }, async () => {
   app.double.config.pekiServerEnabled = false;
-  const { page } = await pekiPage("e2e-peki-off@example.test", { state: seededState() });
+  const { page } = await pekiPage("e2e-peki-off@example.test", { state: seededState(), path: "/peki?view=adaptive" });
   const section = page.getByTestId("peki-adaptive-preview");
   await section.getByText("PEKI automation is off on the server.").first().waitFor();
   assert.equal(await section.getByLabel("Automatic plan adjustments").isDisabled(), true, "the user switch cannot be turned on");
@@ -125,7 +129,7 @@ test("adaptive coach fails closed when the server status is unavailable", { skip
   app.double.config.pekiStatusError = true;
   try {
     const before = adaptiveCalls("evaluate").length;
-    const { page } = await pekiPage("e2e-peki-error@example.test", { state: seededState({ automaticAdaptationEnabled: true }) });
+    const { page } = await pekiPage("e2e-peki-error@example.test", { state: seededState({ automaticAdaptationEnabled: true }), path: "/peki?view=adaptive" });
     const section = page.getByTestId("peki-adaptive-preview");
     await section.getByText("Status unavailable; automatic changes are paused.").first().waitFor();
     assert.equal(adaptiveCalls("evaluate").length, before, "no review without a valid status");
@@ -149,10 +153,15 @@ test("with both switches on (test double only) an applied adjustment is shown, a
     await page.goto("/");
     await waitFor(() => callsTo(app.double, "/rest/v1/garmin_activity_imports").length > 0, { message: "cloud data" });
     await page.locator('nav.mobile-nav a[href="/peki"], aside a[href="/peki"]').first().click();
+    // The overview opens first; Coach Peki quotes the real adjustment, then the adaptive area shows the details.
+    await page.getByTestId("cp-coach-message").getByText("Coach Peki · plan adjusted").waitFor();
+    const reviews = adaptiveCalls("evaluate").length;
+    await page.getByRole("tab", { name: "Adaptive", exact: true }).click();
     const section = page.getByTestId("peki-adaptive-preview");
     await section.getByText("A future workout was adjusted automatically.").waitFor();
     const evaluate = adaptiveCalls("evaluate").at(-1);
     assert.equal(evaluate.body.trigger, "app_open");
+    assert.equal(adaptiveCalls("evaluate").length, reviews, "opening the adaptive area starts no further review");
 
     await section.getByText("Recent PEKI adjustments").click();
     await section.getByRole("button", { name: "Undo adjustment" }).click();
@@ -174,7 +183,7 @@ test("undo of an adjustment reports a stale plan instead of overwriting it", { s
       before_snapshot: { distanceKm: 8 }, after_snapshot: { distanceKm: 6 }, data_basis_keys: [], heuristic_keys: [], evidence_claim_ids: [], reverted_at: null });
     const context = await trackedContext(user);
     const page = await context.newPage();
-    await page.goto("/peki");
+    await page.goto("/peki?view=adaptive");
     const section = page.getByTestId("peki-adaptive-preview");
     await section.getByText("Recent PEKI adjustments").click();
     await section.getByRole("button", { name: "Undo adjustment" }).click();
@@ -196,6 +205,16 @@ function adjustedCopy(state, title) {
   future.title = title;
   next.plan.adjustments = [...next.plan.adjustments, { id: "adj-" + title, createdAt: new Date().toISOString(), reason: "e2e", change: title }];
   return next;
+}
+/** The adopted server plan is visible without a reload: in the plan area's week or, when it lies in the next
+ * calendar week, as the next session on the overview. Switching areas only toggles hidden panels. */
+async function expectShown(page, title, timeout = 8000) {
+  await waitFor(async () => (await page.getByText(title).count()) > 0, { message: title + " adopted", timeout });
+  for (const tab of ["Plan", "Overview"]) {
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    if (await page.getByText(title).filter({ visible: true }).count()) return;
+  }
+  assert.fail(title + " is shown in the plan area or as the next session");
 }
 const evaluatesOf = (user) => adaptiveCalls("evaluate").filter((call) => call.userId === user.id);
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -220,16 +239,17 @@ test("an automatic adjustment is shown even when activities finish loading durin
   await withPekiConfig({ pekiServerEnabled: true, pekiEvaluateState: adjusted,
     delays: { "/functions/v1/peki-adaptive:evaluate": 1500, "/rest/v1/garmin_activity_imports": 600 } }, async () => {
     // No activities: the reloaded list is a new, empty array, so the review key does not change.
-    const { user, page } = await pekiPage("e2e-peki-race@example.test", { state });
+    const { user, page } = await pekiPage("e2e-peki-race@example.test", { state, path: "/peki?view=adaptive" });
     const section = page.getByTestId("peki-adaptive-preview");
     await section.getByText("A future workout was adjusted automatically.").waitFor({ timeout: 8000 });
     await assertSettled(section);
-    // The plan saved by the server is shown without a reload.
-    await page.getByText("E2E adjusted easy run").first().waitFor();
+    // The plan saved by the server is shown without a reload, in the plan area (switching areas remounts nothing).
+    await expectShown(page, "E2E adjusted easy run");
     await pause(500);
     assert.equal(evaluatesOf(user).length, 1, "the re-render does not send a second review");
     // The adopted document is the base of the next local save (no conflict with the server copy).
     const before = saveCalls().length;
+    await page.getByRole("tab", { name: "Plan", exact: true }).click();
     await page.getByRole("button", { name: "Mark missed" }).first().click();
     await page.getByTestId("peki-undo-missed").first().waitFor();
     assert.deepEqual(saveCalls()[before].body.p_expected_state, JSON.parse(JSON.stringify(adjusted)));
@@ -244,12 +264,13 @@ test("a review superseded by new activities still adopts the saved adjustment an
   // First review (empty list) is slow and adjusts the plan; the second (after the run appears) finds nothing to change.
   await withPekiConfig({ pekiServerEnabled: true, pekiEvaluateState: [adjusted, null],
     delays: { "/functions/v1/peki-adaptive:evaluate": [2500, 200], "/rest/v1/garmin_activity_imports": 1000 } }, async () => {
-    const { user, page } = await pekiPage("e2e-peki-superseded@example.test", { state, activities: [run] });
+    const { user, page } = await pekiPage("e2e-peki-superseded@example.test", { state, activities: [run], path: "/peki?view=adaptive" });
     const section = page.getByTestId("peki-adaptive-preview");
     await waitFor(() => evaluatesOf(user).length === 2, { message: "second review after the activities loaded", timeout: 8000 });
-    await page.getByText("E2E adjusted after new run").first().waitFor({ timeout: 8000 });
+    await waitFor(async () => (await page.getByText("E2E adjusted after new run").count()) > 0, { message: "adjusted plan adopted", timeout: 8000 });
     await assertSettled(section);
     await section.getByText("No plan changes were needed.").waitFor();
+    await expectShown(page, "E2E adjusted after new run");
     await pause(800);
     assert.deepEqual(evaluatesOf(user).map((call) => call.body.trigger), ["app_open", "activity_saved"], "one review per content change, no repeats");
   });
@@ -266,12 +287,12 @@ test("a late, older review response does not overwrite a newer plan", { skip: sk
     delays: { "/functions/v1/peki-adaptive:evaluate": [3000, 200], "/rest/v1/garmin_activity_imports": 1000 } }, async () => {
     const { user, page } = await pekiPage("e2e-peki-late@example.test", { state, activities: [run] });
     const section = page.getByTestId("peki-adaptive-preview");
-    await page.getByText("E2E newer review result").first().waitFor({ timeout: 8000 });
+    await waitFor(async () => (await page.getByText("E2E newer review result").count()) > 0, { message: "newer plan adopted", timeout: 8000 });
     await waitFor(() => evaluatesOf(user).length === 2, { message: "both reviews sent" });
     await pause(3000); // the older response has arrived by now
     await assertSettled(section);
     assert.equal(await page.getByText("E2E older review result").count(), 0, "the older document is ignored");
-    await page.getByText("E2E newer review result").first().waitFor();
+    await expectShown(page, "E2E newer review result");
   });
 });
 
@@ -279,7 +300,7 @@ test("a failed review during an activity update ends in the fail-closed message,
   const state = seededState({ automaticAdaptationEnabled: true });
   await withPekiConfig({ pekiServerEnabled: true, pekiEvaluateError: true,
     delays: { "/functions/v1/peki-adaptive:evaluate": 1500, "/rest/v1/garmin_activity_imports": 600 } }, async () => {
-    const { user, page } = await pekiPage("e2e-peki-evaluate-error@example.test", { state });
+    const { user, page } = await pekiPage("e2e-peki-evaluate-error@example.test", { state, path: "/peki?view=adaptive" });
     const section = page.getByTestId("peki-adaptive-preview");
     await waitFor(() => evaluatesOf(user).length === 1, { message: "review started" });
     await section.locator(".peki-adaptive-status", { hasText: "Status unavailable; automatic changes are paused." }).waitFor({ timeout: 8000 });
