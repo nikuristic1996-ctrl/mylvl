@@ -7,7 +7,7 @@
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Phase 8.2–8.4d – CP-Redesign (Draft-PR #65, nicht gemergt, nicht deployt)
+## Phase 8.2–8.5 – CP-Redesign und Wissensbibliothek (Draft-PR #65, nicht gemergt, nicht deployt)
 
 Branch `claude/phase-8-2-cp-redesign`. 8.2 Designsystem und Seiten, 8.4a Charaktere, 8.4b CP-Trainingscoach,
 8.4c Navigation/Kamera/Import, **8.4d Design-Feinschliff und Textreduktion** (kompakter Marathonplan,
@@ -16,6 +16,13 @@ Importtexte, lokalisierte Dateiauswahl). Reine UI/UX-Arbeit: keine Migrationen, 
 Abhängigkeiten oder Änderungen an EXP, Plan-, Prognose-, Kamera- und OCR-Logik. Funktionsparität:
 [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) (§ 13–17); Performance:
 [docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md). Kamera-Abnahme 6.23 bleibt **WAITING**.
+
+**8.5 FAQ und wissenschaftliche Wissensbibliothek:** `/faq` ist jetzt eine statische, zweisprachige Bibliothek
+(7 Kategorien, 50 FAQ, 15 Artikel, 25 Quellen aus dem bestehenden PEKI-Register) mit Suche, Deep Links und
+Kennzeichnung Wissenschaft/CP-Regel; EXP-Tabelle und Level-Stufen kommen direkt aus dem Code. Keine
+Migrationen, Edge-Deployments, neuen Abhängigkeiten oder Logikänderungen. Details:
+[docs/KNOWLEDGE_LIBRARY.md](docs/KNOWLEDGE_LIBRARY.md), Parität § 18. Character Engine und Standardfigur bleiben
+separat offen.
 
 ## Phase 7.2d – Backend-Feinschliff und technischer Abschluss (Draft-PR #64, nicht gemergt, nicht deployt)
 

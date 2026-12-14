@@ -174,11 +174,11 @@ Keine Profile, Ränge, Aktivitäten Dritter; keine Datenbank, Likes, Benachricht
 
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
-| – | Suche, Themen, Antworten | „FAQ & Wissensbibliothek“ | Menü → FAQ & Wissen | 🧩 | cp-redesign |
+| – | Suche, Kategorien, FAQ, Artikel mit Quellen | „FAQ & Wissensbibliothek“ | Menü → FAQ & Wissen; Deep Links `/faq?cat=…`, `?faq=…`, `?article=…`, `?q=…` | ✅ (8.5) | knowledge, cp-redesign, knowledgeLibrary.test |
 
-Nur dokumentierte Regeln (EXP-Berechnung und Tageslimits, manuelle Einträge ohne EXP, Saisons, Kamera,
-Selbsteingabe 10 %, Coach-Anpassung, Prognose, Screenshots lokal, Garmin-Historie ohne EXP). Keine erfundenen
-Boni, Challenges, ACWR oder Prognosemethoden. Die wissenschaftliche Bibliothek ist als „folgt später“ markiert.
+Phase 8.2: neun dokumentierte Antworten. Seit Phase 8.5 vollständige Wissensbibliothek (§ 18,
+[docs/KNOWLEDGE_LIBRARY.md](../KNOWLEDGE_LIBRARY.md)). Weiterhin keine erfundenen Boni, Challenges, ACWR oder
+Prognosemethoden; alle neun früheren Antworten sind inhaltlich in den neuen FAQ enthalten.
 
 ## 13. Entfernte Texte und Dekorationen (geprüft)
 
@@ -399,3 +399,24 @@ aufgeklappte Info-Texte zählen nicht).
 
 **Offen:** Kamera-Abnahme 6.23 bleibt **WAITING**. Die Pose wird in der Einrichtungsphase weiterhin nicht
 ausgewertet (Kameraschleife unverändert); die irreführende Meldung ist entfernt.
+
+## 18. Phase 8.5 – FAQ und wissenschaftliche Wissensbibliothek
+
+| Funktion | Umsetzung | Status | Prüfung |
+|---|---|---|---|
+| Zugang | Menü → „FAQ & Wissensbibliothek“, Seitenleiste „FAQ & Wissen“; Methodik im CP-Coach verlinkt zusätzlich auf `/faq?cat=training` | ✅ | knowledge, cp-areas |
+| Startseite | Suche, 7 Kategorie-Karten mit Symbol und Anzahl, 4 empfohlene Artikel, Hinweis Wissenschaft/CP-Regel; keine Antworttexte | ✅ | knowledge |
+| Suche | Fragen, Antworten, Titel, Artikeltext; mehrere Wörter; akzent- und bindestrichunabhängig; Löschen-Knopf; als `?q=` teilbar | ✅ | knowledge |
+| Kategorien | Artikel + kompakte FAQ (aufklappbar), einzelne Antwort per `?faq=` geöffnet | ✅ | knowledge |
+| Artikel | Zusammenfassung, aufklappbare Abschnitte (erster offen), Quellen mit DOI/PMID, passende Fragen, Kennzeichnung Wissenschaft/CP-Regel | ✅ | knowledge |
+| EXP-Tabelle, Level-Stufen | aus `gameEngine.ts` erzeugt (12 Aktivitäten, Version 1.0.0) | ✅ | knowledge, knowledgeLibrary.test |
+| DE/EN | alle Inhalte zweisprachig; Sprachwechsel wirkt sofort | ✅ | knowledge, knowledgeLibrary.test |
+| Tastatur | Suche, Links und Aufklapper (Enter/Leertaste) ohne Maus bedienbar; sichtbarer Fokus | ✅ | knowledge |
+| Layout | mobil einspaltig, ab 720 px zwei Spalten; kein horizontales Scrollen | ✅ | knowledge |
+| Ladeverhalten | Inhalte und CSS nur im lazy `FaqPage`-Chunk; kein Backend-Aufruf | ✅ | knowledge, lazy-loading |
+
+Umfang: 7 Kategorien, 50 FAQ (7/8/7/7/8/7/6), 15 Artikel (10 Wissenschaft & CP-Regel, 5 reine CP-Regel),
+25 zitierte Quellen (alle aus dem geprüften PEKI-Register, keine neuen). Der Sprechtest ist als Praxishilfe ohne
+geprüfte Quelle markiert. Unverändert: EXP, Level, Trainings- und Prognosemodelle, adaptiver Coach,
+Kameraerkennung, OCR, Garmin, Nutzerdaten, Sicherheitsmechanismen.
+

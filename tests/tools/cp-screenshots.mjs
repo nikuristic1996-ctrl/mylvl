@@ -10,6 +10,7 @@
 // "polish" (Phase 8.4d) shoots every CP area with a synthetic 20-week marathon plan (with and without enough data for
 // forecasts, automation on and off), the camera and Home, and writes text length and page height per CP area to
 // metrics.json for the before/after comparison.
+// "knowledge" (Phase 8.5) shoots the knowledge library: start, category, search, an open answer and articles.
 // The images contain no production data; do not commit real-account screenshots.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -227,6 +228,22 @@ try {
     writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
     console.log(JSON.stringify(metrics));
   }
+  if (mode === "knowledge") {
+    // Phase 8.5: knowledge library (start, category, search, FAQ answer, scientific and CP-rule articles).
+    const openAll = async (page) => { for (const summary of await page.locator(".kb-section:not([open]) summary").all()) await summary.click(); };
+    for (const mobile of [true, false]) {
+      await shoot("k1-library", "/faq", { mobile });
+      await shoot("k2-category-forecast", "/faq?cat=forecast", { mobile });
+      await shoot("k3-search-taper", "/faq?q=Taper", { mobile });
+      await shoot("k4-faq-open-camera", "/faq?cat=camera&faq=camera-ten", { mobile, full: false });
+      await shoot("k5-article-forecast", "/faq?article=forecast-models", { mobile });
+      await shoot("k6-article-forecast-sources", "/faq?article=forecast-models", { mobile, action: openAll });
+      await shoot("k7-article-exp-table", "/faq?article=exp-rules", { mobile });
+      await shoot("k8-article-intensity", "/faq?article=training-intensity", { mobile, action: openAll });
+    }
+    await shoot("k1-library-en", "/faq", { locale: "en", mobile: true });
+    await shoot("k5-article-forecast-en", "/faq?article=forecast-models", { locale: "en", mobile: true });
+  }
   if (mode === "cp") {
     const areas = [["a-overview", ""], ["b-plan", "?view=plan"], ["c-analysis", "?view=analysis"], ["d-forecast", "?view=forecast"], ["e-adaptive", "?view=adaptive"]];
     for (const mobile of [true, false]) {
@@ -244,7 +261,7 @@ try {
     await shoot("cp-d-forecast-en", "/peki?view=forecast", { locale: "en", as: withResult });
     await shoot("cp-home", "/", { full: false });
   }
-  if (mode !== "cp" && mode !== "capture" && mode !== "polish") {
+  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "knowledge") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {

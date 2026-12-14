@@ -1,5 +1,5 @@
 // Simulated browser tests (Supabase test double, no network) for the Phase 8.2 CP – Coach Peki redesign:
-// the new navigation and every earlier access path, Menü, FAQ, the Feed/Ranking concepts (no invented
+// the new navigation and every earlier access path, Menü, FAQ (library details: knowledge.e2e.mjs), the Feed/Ranking concepts (no invented
 // people or ranks), Home with real data only, the activities week view and detail dialog, the avatar editor
 // tabs, the CP overview and area tabs (the adaptive coach stays mounted once; Phase 8.4b details in cp-areas), DE/EN and layout on phone and
 // desktop. All data is synthetic; production switches and data are not involved.
@@ -127,28 +127,20 @@ test("Feed and Ranking are labelled concepts with no invented people, ranks or r
   for (const path of paths) assert.ok(!/feed|rank|friend|follow|like|notification/i.test(path), `no social backend request (${path})`);
 });
 
-test("FAQ search and topics filter the documented answers; DE texts are complete", { skip: skipReason }, async () => {
+test("FAQ & knowledge: the library replaces the 8.2 FAQ and keeps its title in both languages", { skip: skipReason }, async () => {
+  // Detailed library behaviour (search, categories, articles, deep links, keyboard) lives in knowledge.e2e.mjs.
   const context = await trackedContext({});
   const page = await context.newPage();
   await page.goto("/faq");
-  const questions = page.locator(".cp-faq details");
-  await questions.first().waitFor();
-  assert.equal(await questions.count(), 9);
-  await page.getByRole("searchbox").fill("OCR");
-  await waitFor(async () => (await questions.count()) === 1, { message: "search result" });
-  await page.getByRole("searchbox").fill("zzz-no-match");
-  await page.getByText("No matching answer found.").waitFor();
-  await page.getByRole("searchbox").fill("");
-  await page.getByRole("button", { name: "Camera", exact: true }).click();
-  await waitFor(async () => (await questions.count()) === 2, { message: "camera topic" });
-  await questions.first().locator("summary").click();
-  await page.getByText("no video is uploaded", { exact: false }).waitFor();
-  assert.equal(await page.getByText(/faq\./).count(), 0, "no raw translation key is shown");
+  await page.getByRole("heading", { name: "FAQ & knowledge", level: 1 }).waitFor();
+  assert.equal(await page.locator(".kb-category").count(), 7);
+  await page.getByRole("searchbox").fill("10 %");
+  await page.getByTestId("kb-faq-camera-ten").locator("summary").click();
+  await page.getByText("differ by more than 10 %", { exact: false }).first().waitFor();
   await page.evaluate(() => localStorage.setItem("mylvl.locale", "de-CH"));
   await page.reload();
-  await page.getByRole("heading", { name: "FAQ & Wissen" }).waitFor();
-  await page.getByRole("searchbox").fill("10 %");
-  await questions.first().locator("summary").click();
+  await page.getByRole("heading", { name: "FAQ & Wissen", level: 1 }).waitFor();
+  await page.getByTestId("kb-faq-camera-ten").locator("summary").click();
   await page.getByText("Weichen beide Werte um mehr als 10 % ab", { exact: false }).waitFor();
 });
 

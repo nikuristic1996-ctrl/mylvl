@@ -168,6 +168,10 @@ test("forecast cards: a dated result gives numeric estimates; the race card and 
   await page.getByRole("button", { name: "Scientific foundations & methodology →" }).click();
   await expectArea(page, "analysis");
   await page.locator("#peki-methodology").waitFor();
+  // Phase 8.5: the methodology stays and links into the knowledge library (deep link to the training category).
+  await page.getByTestId("peki-knowledge-link").click();
+  await page.waitForURL(/\/faq\?cat=training$/);
+  await page.getByTestId("knowledge-library").and(page.locator('[data-view="category"]')).waitFor();
 });
 
 test("attention links on the overview open the matching section in the plan area", { skip: skipReason }, async () => {

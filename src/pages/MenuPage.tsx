@@ -65,7 +65,7 @@ export function MenuPage({
 
       <Link to="/faq" className="cp-menu-feature" style={{ marginTop: 12 }}>
         <span className="cp-icon-tile is-coral"><BookOpen size={20} /></span>
-        <span style={{ flex: 1 }}><b>{t("FAQ & knowledge library")}</b><small>{t("EXP system, camera, Coach Peki")}</small></span>
+        <span style={{ flex: 1 }}><b>{t("FAQ & knowledge library")}</b><small>{t("Coach Peki, training science, EXP, camera")}</small></span>
         <ChevronRight size={18} color="var(--cp-secondary)" />
       </Link>
 
