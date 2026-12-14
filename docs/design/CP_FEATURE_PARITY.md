@@ -332,3 +332,70 @@ erst mit der Aufnahme, Code seit Phase 6.1). Die Statuszeile zeigt vor dem Start
 und die Perspektiven-Anzeige erscheint nicht. Behebung betrifft die Kameraschleife und wurde gemäss Auftrag nicht
 vorgenommen. OCR-Phasennamen im Diagnosebereich bleiben englisch (Parser-Ausgabe). Kamera-Abnahme 6.23 bleibt
 **WAITING**.
+
+## 17. Phase 8.4d – Design-Feinschliff und Textreduktion
+
+Basis: PR-Head `d6e1dc8` (Phase 8.4c). Reiner UI/UX-Feinschliff. **Keine Funktion entfällt.** Unverändert:
+EXP- und Levelsystem, Plangenerierung und Trainingsalgorithmen, adaptive Änderungen samt Sicherheitsmechanismen,
+Prognosemodelle und Voraussetzungen (alle Schwellen unverändert, nur kürzer formuliert), Garmin, Kamera- und
+OCR-Logik, Nutzer- und Trainingsdaten, Sitzungs- und Kontosicherheit, beide PEKI-Automatik-Schalter. Keine
+Migrationen, Edge-Deployments oder neuen Abhängigkeiten.
+
+### Messung Text und Seitenhöhe (Marathonplan, 390 px, DE)
+
+Synthetischer 20-Wochen-Plan „Zürich Marathon“ (Woche 7, 100 Tage bis zum Rennen, Läufe mit Rückmeldung),
+gemessen mit `tests/tools/cp-screenshots.mjs … polish` (sichtbarer Text und `scrollHeight` des aktiven Bereichs;
+aufgeklappte Info-Texte zählen nicht).
+
+| Bereich | Zeichen vorher → nachher | Wörter | Höhe (px) |
+|---|---|---|---|
+| Übersicht | 946 → 792 (−16 %) | 170 → 145 | 1’643 → 1’422 (−13 %) |
+| Plan (Woche 7) | 996 → 757 (−24 %) | 169 → 121 | 2’632 → 1’636 (−38 %) |
+| Analyse | 1’492 → 1’026 (−31 %) | 228 → 174 | 2’384 → 1’986 (−17 %) |
+| Prognosen ohne Ergebnis | 1’324 → 1’166 (−12 %) | 170 → 175 | 1’818 → 1’647 (−9 %) |
+| Prognosen mit Ergebnissen | 887 → 752 (−15 %) | 109 → 91 | 1’480 → 1’333 (−10 %) |
+| Adaptiv, Automatik aus | 594 → 459 (−23 %) | 69 → 52 | 1’021 → 912 (−11 %) |
+| Adaptiv, Automatik ein | 658 → 438 (−33 %) | 73 → 46 | 1’074 → 912 (−15 %) |
+| **Summe 5 Bereiche** | **5’352 → 4’200 (−22 %)** | 806 → 667 | **9’498 → 7’603 (−20 %)** |
+
+### Gemeinsame Bausteine (`src/components/cp/ui.tsx`)
+
+| Baustein | Funktion | Prüfung |
+|---|---|---|
+| `CpTabs` | Pfeiltasten links/rechts (mit Umlauf), Pos1/Ende, „roving tabindex“ (nur der aktive Reiter ist in der Tab-Reihenfolge) | E2E:cp-areas (8.4d) |
+| `CpInfo` | Info-Symbol (`details`/`summary`, beschriftet) für Methodik- und Erklärtexte | E2E:cp-areas |
+| `CpSwitch` | zugänglicher Schalter (`input type=checkbox role=switch`) mit Beschriftung; ersetzt die Checkbox im adaptiven Coach | E2E:cp-areas, peki |
+
+### CP-Coach (Marathonplan)
+
+| Bereich | Vorher (8.4c) | Neu (8.4d) | Status | Prüfung |
+|---|---|---|---|---|
+| Übersicht | Rennkarte mit Ziel, Countdown, 4 Kennzahlen; nächste Einheit mit Zwecksatz; Wochenkarte „Woche x von y“ + Datumszeilen; Coach-Text ungekürzt | Rennkarte: Zielzeit/Zielpace nur wenn gesetzt, Phase + Planwoche in einer Zeile, Fortschritt; nächste Einheit mit Tag/Datum, Last und RPE; Woche mit Datumsbereich, Punkten, Einheiten- und km-Summe, kompakter Liste; Coach Peki: höchstens 2 Sätze sichtbar, Rest unter „Mehr“ | ✅ | E2E:cp-areas |
+| Plan | Tageskarten mit Phase, Beschreibung, Knöpfen untereinander; Ruhetage gleich gross; Zusammenfassung als Fliesstext | Plankennzahlen als Chips; Wochenkopf „Woche N“ + „Jetzt“, Pfeilknöpfe und „Aktuelle Woche“; Wochenfokus hinter Info; Tageskarten einzeilig (Punkt, Titel, Distanz, RPE/Pace, Status ✓/✕); Ruhetage einzeilig; Beschreibung eingeklappt („Details“); Rückmeldung, Garmin-Verknüpfung, „Verpasst“ und Rückgängig unverändert | ✅ | E2E:cp-areas, peki |
+| Analyse | Erklärtext vor den Zahlen | Kennzahlen (Läufe, ausgeschlossen, aktive Wochen, längster Lauf) und Wochenbalken zuerst; Trends als Pfeile; Zählregeln hinter Info; Pace-Voraussetzungen als Checkliste mit Zähler | ✅ | E2E:cp-areas, Unit:pekiDisplay |
+| Prognosen | lange Voraussetzungstexte pro Karte | 4 Karten mit grosser Zeit; je Karte kurzer Status „{Grund} · {n} offen“; eine gemeinsame Checkliste (✓/✗, Fortschritt, „Hinzufügen“ öffnet das Ergebnisformular); Legende Aktuelle Schätzung / Rennprognose / Zielzeit getrennt | ✅ | E2E:cp-areas (8.4d), Unit:pekiPlanFinalization |
+| Adaptiv | Fliesstext + Checkbox | Statuszeilen Serverfreigabe und persönliche Einstellung getrennt (Punkt + Ein/Aus); CP-Schalter; Erklärung hinter Info; Simulation, Verlauf, Gründe und Rückgängig unverändert | ✅ | E2E:cp-areas, peki |
+
+### Kamera und Import
+
+| Vorher | Neu (8.4d) | Status | Prüfung |
+|---|---|---|---|
+| „Nicht bestätigt · review“ | „Nicht bestätigt“ | ✅ | E2E:activity-exp |
+| „Voraussichtliche Belohnung“ | „Geschätzte EXP“ | ✅ | – |
+| „Satz beenden und analysieren“ | „Satz beenden“ (Nose Counter einheitlich „Satz starten/beenden“) | ✅ | E2E:activity-exp |
+| langer Hinweis während der Aufnahme | „Dein Ergebnis bleibt verborgen, bis du deine Schätzung eingibst.“ | ✅ | – |
+| 6 lange Aufnahmetipps + Grenzen + Diagnose | 5 Kurztipps; Details, Grenzen, Datenschutz, Diagnosemodus und Engine-Status unter „Details, Grenzen und Datenschutz“ | ✅ | E2E:activity-exp |
+| „No reliable pose was detected“ vor Beginn der Auswertung | „Bring dich in Position. Die Prüfung startet mit dem Countdown.“ (nur Anzeige; Kameraschleife unverändert) | ✅ | E2E:activity-exp |
+| nativer Dateiknopf „Choose File“ (Replay) / per Tastatur nicht erreichbares Upload-Feld (Import) | lokalisierter Knopf „Datei auswählen“ + Dateiname; Eingabefeld visuell versteckt, aber fokussierbar und beschriftet; Fokusrahmen | ✅ | E2E:capture-import |
+| englische OCR-Phasen („Starting OCR worker“, „worker ready“) | übersetzte Phasen („Texterkennung wird gestartet“, „Text wird gelesen · Durchgang 1 von 3“, „Texterkennung bereit“) – nur Anzeige | ✅ | – |
+| „Pose-Engine“ | „Bewegungserkennung“ | ✅ | – |
+
+### Allgemein
+
+- Sichtbare MYLVL-Namen im PEKI-Reflexionsdialog durch CP ersetzt; englische Wochenziele (z. B. „Development“) übersetzt.
+- Alte Stilregeln aus `style.css` (Wochenkopf, Zusammenfassung) überschrieben; einheitliche Überschriften- und
+  Aufklapp-Schrift im CP-Coach; kein horizontales Scrollen (E2E prüft beide Sprachen).
+- Navigation (5 Einträge unten, Menü neben der Glocke) unverändert.
+
+**Offen:** Kamera-Abnahme 6.23 bleibt **WAITING**. Die Pose wird in der Einrichtungsphase weiterhin nicht
+ausgewertet (Kameraschleife unverändert); die irreführende Meldung ist entfernt.

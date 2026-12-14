@@ -8,6 +8,8 @@ import type { PekiPlan } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { pekiPlanIdentity } from "../../../shared/domain/peki/pekiPlanActions.ts";
+import { Server, UserRound } from "lucide-react";
+import { CpInfo, CpSwitch } from "../../components/cp/ui";
 import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
 import { localizePekiWorkoutText } from "../../i18n/pekiCopy";
 import { useLanguage } from "../../i18n/i18nProvider";
@@ -270,22 +272,34 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
     }
   }
 
+  const active = preference && serverEnabled === true;
+  const serverState = serverEnabled === null ? "unknown" : serverEnabled ? "on" : "off";
   return <section className="peki-adaptive panel" data-testid="peki-adaptive-preview" aria-labelledby="peki-adaptive-title">
-    <div className="peki-builder-head">
-      <div><div className="eyebrow">{t("ADAPTIVE COACH")}</div><h3 id="peki-adaptive-title">{t("Adaptive training review")}</h3></div>
-      <span className="peki-step-chip">{preference && serverEnabled ? t("Automatic adaptation") : t("Preview only")}</span>
+    <div className="peki-area-head">
+      <h3 id="peki-adaptive-title">{t("Adaptive training review")}</h3>
+      <span className={"peki-step-chip" + (active ? " is-on" : "")}>{active ? t("Automatic adaptation") : t("Preview only")}</span>
+      <CpInfo label={t("How the adaptive coach works")}>
+        <p>{t("PEKI reviews future sessions and applies eligible changes only when both automation switches are on.")}</p>
+        <p>{t("PEKI may adjust future planned sessions after fresh server-side checks.")}</p>
+      </CpInfo>
     </div>
-    <p className="peki-adaptive-intro">{t("PEKI reviews future sessions and applies eligible changes only when both automation switches are on.")}</p>
     {state && onPersist ? <div className="peki-adaptive-preference">
       <dl className="peki-switch-status">
-        <div><dt>{t("Server release")}</dt><dd>{serverEnabled === null ? busy ? t("Checking…") : t("Unknown") : serverEnabled ? t("On") : t("Off")}</dd></div>
-        <div><dt>{t("Your setting")}</dt><dd>{preference ? t("On") : t("Off")}</dd></div>
+        <div className={"peki-auto-row is-" + serverState}>
+          <Server size={18} aria-hidden="true" />
+          <dt>{t("Server release")}</dt>
+          <dd><span className="peki-auto-dot" aria-hidden="true" />{serverEnabled === null ? busy ? t("Checking…") : t("Unknown") : serverEnabled ? t("On") : t("Off")}</dd>
+        </div>
+        <div className={"peki-auto-row is-" + (preference ? "on" : "off")}>
+          <UserRound size={18} aria-hidden="true" />
+          <dt>{t("Your setting")}</dt>
+          <dd><span className="peki-auto-dot" aria-hidden="true" />{preference ? t("On") : t("Off")}</dd>
+        </div>
       </dl>
-      <label><input type="checkbox" checked={preference} disabled={busy || (!preference && serverEnabled !== true)} onChange={(event) => void savePreference(event.currentTarget.checked)} /> {t("Automatic plan adjustments")}</label>
-      {!preference && serverEnabled !== true && !busy ? <small>{t("You can switch this on once the server release is on. Until then PEKI only shows suggestions.")}</small> :
-        <small>{t("PEKI may adjust future planned sessions after fresh server-side checks.")}</small>}
-      <p role="status">{preferenceStatus}</p>
-      {statusAt ? <small>{t("Last successful status check")}: {formatLocaleDate(statusAt, { dateStyle: "medium", timeStyle: "short" })}</small> : null}
+      <CpSwitch checked={preference} disabled={busy || (!preference && serverEnabled !== true)} onChange={(value) => void savePreference(value)} label={t("Automatic plan adjustments")} />
+      {!preference && serverEnabled !== true && !busy ? <small>{t("You can switch this on once the server release is on. Until then PEKI only shows suggestions.")}</small> : null}
+      <p role="status" className="peki-auto-summary">{preferenceStatus}</p>
+      {statusAt ? <small className="peki-muted">{t("Last successful status check")}: {formatLocaleDate(statusAt, { dateStyle: "short", timeStyle: "short" })}</small> : null}
     </div> : null}
     {(runtimeMessage || tSafe(preview.reasonKey)) !== preferenceStatus ? <p className="peki-adaptive-status" role="status">{runtimeMessage || tSafe(preview.reasonKey)}</p> : null}
     {reviewing ? <p role="status">{t("Automatic review is running…")}</p> : null}

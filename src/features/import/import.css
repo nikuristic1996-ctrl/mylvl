@@ -160,3 +160,8 @@
   .cp-import-steps li > span:last-child { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
   .cp-import-actions { grid-template-columns: 1fr; }
 }
+
+/* Phase 8.4d: keyboard-reachable, labelled file input (visually hidden; the zone is its visible control). */
+.cp-file-input, .upload-zone input.cp-file-input { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
+.upload-zone { position: relative; }
+.upload-zone:focus-within, .cp-file-picker:focus-within .secondary-button { outline: 2px solid var(--cp-primary); outline-offset: 2px; }

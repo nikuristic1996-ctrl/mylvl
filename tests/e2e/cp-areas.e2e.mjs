@@ -215,3 +215,50 @@ for (const locale of ["en", "de-CH"]) {
     }
   });
 }
+
+test("Phase 8.4d: CP tabs work with arrow keys; compact plan, forecast checklist and the automation switch stay operable", { skip: skipReason }, async () => {
+  const { page } = await openCp("e2e-areas-84d@example.test", { state: seededState() });
+  await expectArea(page, "overview");
+  // Roving tab index: only the selected tab is in the tab order.
+  const tabs = page.getByRole("tab");
+  assert.equal(await tabs.count(), 5);
+  assert.deepEqual(await tabs.evaluateAll((items) => items.map((item) => item.tabIndex)), [0, -1, -1, -1, -1]);
+  await page.getByRole("tab", { name: "Overview", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expectArea(page, "plan");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Plan");
+  await page.keyboard.press("End");
+  await expectArea(page, "adaptive");
+  await page.keyboard.press("ArrowRight"); // wraps around
+  await expectArea(page, "overview");
+  await page.keyboard.press("ArrowLeft");
+  await expectArea(page, "adaptive");
+  await page.keyboard.press("Home");
+  await expectArea(page, "overview");
+  assert.equal(await page.getByRole("tab", { name: "Overview", exact: true }).getAttribute("tabindex"), "0");
+
+  // Plan: descriptions are collapsed by default; the week focus sits behind an info button.
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  const details = page.locator(".peki-day-workout .peki-workout-details");
+  assert.ok(await details.count() > 0);
+  assert.equal(await details.evaluateAll((items) => items.filter((item) => item.open).length), 0, "workout descriptions start collapsed");
+  await page.getByRole("button", { name: "Previous week" }).waitFor();
+  await page.getByRole("button", { name: "Next week" }).waitFor();
+
+  // Forecasts: one shared checklist; "Add" opens the benchmark form.
+  await page.getByRole("tab", { name: "Forecasts", exact: true }).click();
+  const checklist = page.getByTestId("peki-forecast-checklist");
+  await checklist.waitFor();
+  assert.equal(await checklist.evaluate((item) => item.open), true, "open while no numeric forecast exists");
+  assert.equal(await page.locator("#peki-benchmark-form").evaluate((item) => item.open), false);
+  await checklist.getByRole("button", { name: "Add" }).click();
+  await waitFor(async () => page.locator("#peki-benchmark-form").evaluate((item) => item.open));
+
+  // Adaptive: the automation setting is an accessible switch (still off without server release).
+  await page.getByRole("tab", { name: "Adaptive", exact: true }).click();
+  const toggle = page.getByRole("switch", { name: "Automatic plan adjustments" });
+  await toggle.waitFor();
+  assert.equal(await toggle.isChecked(), false);
+  assert.equal(await overflow(page), 0);
+  assert.equal(saveCalls().length, 0, "navigating and expanding never saves");
+});

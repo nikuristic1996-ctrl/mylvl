@@ -34,6 +34,10 @@ const currentStep = (page) => page.locator('.cp-import-steps li[aria-current="st
 test("import: steps, progress, recognised values with uncertain fields, correction and cancel", { skip: skipReason }, async () => {
   const { page } = await importPage("e2e-import-steps@example.test", { ocr: { delayMs: 400 } });
   assert.equal((await currentStep(page)).trim(), "Screenshot");
+  // Phase 8.4d: the file input is labelled, keyboard-focusable (visually hidden, not display:none) and shows no native "Choose File".
+  const picker = page.getByLabel("Choose screenshot");
+  await picker.focus();
+  assert.equal(await picker.evaluate((input) => document.activeElement === input && getComputedStyle(input).display !== "none"), true);
   await page.locator('input[type="file"]').setInputFiles({ name: "synthetic-run.png", mimeType: "image/png", buffer: await syntheticPng(page) });
   assert.equal((await currentStep(page)).trim(), "Recognize");
   await page.locator("button.analyze-button").click();

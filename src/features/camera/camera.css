@@ -435,3 +435,15 @@
 }
 .cp-nose-title { display: flex; align-items: center; gap: 12px; }
 .cp-nose .modal-head { margin: 0; }
+
+/* Phase 8.4d: result and estimate views start at the top instead of floating in the middle of the screen. */
+.cp-camera:not(.has-preview) .cp-camera-controls { flex: none; align-content: start; padding-top: 8px; }
+
+/* Phase 8.4d: localized file picker (replay) and collapsible tip details. */
+.cp-file-input, .upload-zone input.cp-file-input { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); border: 0; white-space: nowrap; }
+.cp-file-picker { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 6px; cursor: pointer; }
+.cp-file-picker .secondary-button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; pointer-events: none; }
+.cp-file-name { font-size: 13px; color: var(--cp-on-surface-variant); overflow-wrap: anywhere; }
+.cp-camera-help-more { margin-top: 8px; font-size: 13px; color: var(--cp-on-surface-variant); }
+.cp-camera-help-more > summary { cursor: pointer; font-weight: 600; color: var(--cp-on-surface); min-height: 36px; display: flex; align-items: center; }
+.cp-camera-help-more p { margin: 6px 0; line-height: 1.45; }

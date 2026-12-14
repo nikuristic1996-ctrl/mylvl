@@ -7,8 +7,11 @@
 // "capture" (Phase 8.4c) shoots the new navigation, the camera screen (setup, tips, recording, self-report, results,
 // diagnostics), the Nose Counter and the complete screenshot import (upload, progress, review, failure, done) with a
 // synthetic pose sequence and a synthetic OCR result.
+// "polish" (Phase 8.4d) shoots every CP area with a synthetic 20-week marathon plan (with and without enough data for
+// forecasts, automation on and off), the camera and Home, and writes text length and page height per CP area to
+// metrics.json for the before/after comparison.
 // The images contain no production data; do not commit real-account screenshots.
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { localDay, startApp, waitFor, fakeCdnModule } from "../e2e/support/harness.mjs";
@@ -78,6 +81,48 @@ const resultPlan = generatePekiPlan({ eventName: "Halbmarathon Zürich", eventDa
 app.double.setCoachState(withResult, { schemaVersion: 1, plan: resultPlan, history: [] });
 seed(withResult);
 
+// Phase 8.4d: two synthetic marathon runners, 6 weeks into a 20-week plan. "marathon" has too little data for numeric
+// forecasts; "marathonData" has dated 10 km and half-marathon results and the personal automation setting on.
+function marathonUser(email, name, extra) {
+  const owner = app.double.addUser({ email, username: name });
+  const start = localDay(-40);
+  const marathon = generatePekiPlan({ eventName: "Zürich Marathon", eventDate: localDay(100), distanceKm: 42.195, goalTimeMinutes: 225, currentWeeklyKm: 38, recentLongestKm: 21,
+    experience: "experienced", trainingDays: [1, 3, 5, 6], longRunDay: 6, footballDays: [], otherSportDays: [], performanceResults: [], today: start, ...extra });
+  const today = localDay(0);
+  let n = 0;
+  for (const week of marathon.weeks) for (const workout of week.workouts) {
+    if (workout.date >= today || workout.kind === "race") continue;
+    n += 1;
+    if (n % 9 === 4) { workout.status = "missed"; continue; }
+    workout.status = "completed";
+    workout.feedback = { rpe: 4 + (n % 4), recovery: n % 3 ? "normal" : "fresh", pain: "none", savedAt: workout.date + "T18:00:00.000Z" };
+    const id = `${owner.id}-run-${n}`;
+    const distance = workout.distanceKm || 8;
+    app.double.db.activities.push({ user_id: owner.id, id, activity_type: "running", activity_date: workout.date + "T07:00:00.000Z", duration: Math.round(distance * 5.9), duration_minutes: Math.round(distance * 5.9),
+      distance_km: distance, source: "screenshot", source_key: id, validation_status: "user_confirmed", metadata: {} });
+  }
+  // The generator does not copy the setting; the app stores it in the profile when the user switches it on.
+  if (extra.automaticAdaptationEnabled) marathon.profile.automaticAdaptationEnabled = true;
+  marathon.adjustments = [...marathon.adjustments, { id: "adj-easy", createdAt: localDay(-3) + "T19:00:00.000Z", reason: "keep_plan", change: "Gut erledigt. Auch wenn der Lauf schneller war, bleibt der lockere Zweck wichtig; PEKI ändert Trainingsbereiche nicht nach einer einzelnen Einheit." }];
+  app.double.setCoachState(owner, { schemaVersion: 1, plan: marathon, history: [] });
+  return owner;
+}
+const marathon = marathonUser("screens-marathon@example.test", "Mara Thon", {});
+const marathonData = marathonUser("screens-marathon-data@example.test", "Dani Daten", { automaticAdaptationEnabled: true, performanceResults: [
+  { distanceKm: 10, timeMinutes: 49, date: localDay(-45), kind: "race_best", source: "self_reported" },
+  { distanceKm: 21.0975, timeMinutes: 108, date: localDay(-70), kind: "race_best", source: "self_reported" }] });
+app.double.db.peki_adaptation_events.push({ id: "screens-event-1", user_id: marathonData.id, action: "reduce_effort", reason_key: "Reduce next hard session", applied_at: localDay(-2) + "T06:00:00.000Z",
+  before_snapshot: { distanceKm: 10 }, after_snapshot: { distanceKm: 8 }, data_basis_keys: [], heuristic_keys: [], evidence_claim_ids: [], reverted_at: null });
+const metrics = [];
+async function measure(page, name) {
+  const value = await page.evaluate(() => {
+    const panel = document.querySelector("#peki-view-panel");
+    const text = (panel?.innerText ?? "").replace(/\s+/g, " ").trim();
+    return { chars: text.length, words: text ? text.split(" ").length : 0, height: document.documentElement.scrollHeight };
+  });
+  metrics.push({ name, ...value });
+}
+
 try {
   if (mode === "capture") {
     const de = (en, deText) => new RegExp(`${deText}|${en}`);
@@ -95,11 +140,11 @@ try {
     const record = async (page, reps = 5) => {
       await enable(page);
       await page.getByRole("button", { name: /Start · 3-Sekunden|Start · 3-second/ }).click();
-      await page.getByRole("button", { name: /beenden und analysieren|Finish set & analyze/ }).waitFor({ timeout: 20_000 });
+      await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).waitFor({ timeout: 20_000 });
       await page.evaluate(() => { window.__posePlay = 0; });
       await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(reps)), { timeout: 40_000, message: "synthetic squats" });
     };
-    const finish = async (page) => { await page.getByRole("button", { name: /beenden und analysieren|Finish set & analyze/ }).click(); await page.locator(".cp-camera-estimate input").waitFor(); };
+    const finish = async (page) => { await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).click(); await page.locator(".cp-camera-estimate input").waitFor(); };
     const report = async (page, value) => { await page.locator(".cp-camera-estimate input").fill(String(value)); await page.getByRole("button", { name: /Vergleichen|Compare and validate/ }).click(); await page.locator(".cp-camera-figures").waitFor(); };
     const squats = ["Squats", "Kniebeugen"];
     const vision = fakeSquatVision(5);
@@ -119,10 +164,11 @@ try {
       await shoot("c7-camera-diagnostic", "/activities", { mobile, full: false, vision, action: async (page) => {
         await openCamera(squats)(page);
         await page.getByRole("button", { name: /Aufnahmehinweise|Recording tips/ }).click();
+        await page.locator(".cp-camera-help-more > summary").click();
         await page.locator(".camera-diagnostic-toggle input").check();
         await page.getByRole("button", { name: /Hinweise schliessen|Close tips/ }).click();
         await record(page);
-        await page.getByRole("button", { name: /beenden und analysieren|Finish set & analyze/ }).click();
+        await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).click();
         await page.locator(".camera-diagnostic").waitFor();
       } });
       await shoot("c8-camera-error", "/activities", { mobile, full: false, vision, action: async (page) => {
@@ -136,15 +182,15 @@ try {
       await shoot("d1-nose-ready", "/activities", { mobile, full: false, action: nose });
       await shoot("d2-nose-counting", "/activities", { mobile, full: false, action: async (page) => {
         await nose(page);
-        await page.getByRole("button", { name: /Einheit starten|Start set/ }).click();
+        await page.getByRole("button", { name: /Satz starten|Start set/ }).click();
         for (let i = 0; i < 3; i += 1) { await page.waitForFunction(() => !document.querySelector("button.nose-counter-push")?.disabled, null, { timeout: 5000 }); await page.locator("button.nose-counter-push").click(); }
         await page.waitForFunction(() => !document.querySelector("button.nose-counter-push")?.disabled, null, { timeout: 5000 });
       } });
       await shoot("d3-nose-review", "/activities", { mobile, full: false, action: async (page) => {
         await nose(page);
-        await page.getByRole("button", { name: /Einheit starten|Start set/ }).click();
+        await page.getByRole("button", { name: /Satz starten|Start set/ }).click();
         for (let i = 0; i < 3; i += 1) { await page.waitForFunction(() => !document.querySelector("button.nose-counter-push")?.disabled, null, { timeout: 5000 }); await page.locator("button.nose-counter-push").click(); }
-        await page.getByRole("button", { name: /^Einheit beenden$|^Finish set$/ }).click();
+        await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).click();
       } });
       // Screenshot import / OCR
       await shoot("o1-import-upload", "/import", { mobile });
@@ -165,6 +211,22 @@ try {
     await shoot("c5-camera-result-validated-en", "/activities", { locale: "en", full: false, vision, action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await report(page, 5); } });
     await shoot("o4-import-review-en", "/import", { locale: "en", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-import-preview").waitFor({ timeout: 30_000 }); } });
   }
+  if (mode === "polish") {
+    const areas = [["a-overview", ""], ["b-plan", "?view=plan"], ["c-analysis", "?view=analysis"], ["d-forecast", "?view=forecast"], ["e-adaptive", "?view=adaptive"]];
+    for (const mobile of [true, false]) {
+      for (const [name, query] of areas) await shoot(`m-${name}`, "/peki" + query, { mobile, as: marathon, action: mobile ? (page) => measure(page, `${name}`) : undefined });
+      await shoot("m-d-forecast-data", "/peki?view=forecast", { mobile, as: marathonData, action: mobile ? (page) => measure(page, "d-forecast-data") : undefined });
+      app.double.config.pekiServerEnabled = true;
+      await shoot("m-e-adaptive-on", "/peki?view=adaptive", { mobile, as: marathonData, action: mobile ? (page) => measure(page, "e-adaptive-on") : undefined });
+      app.double.config.pekiServerEnabled = false;
+      await shoot("m-e-adaptive-off", "/peki?view=adaptive", { mobile, as: marathon, action: mobile ? (page) => measure(page, "e-adaptive-off") : undefined });
+      await shoot("m-home", "/", { mobile, as: marathon, full: false });
+    }
+    await shoot("m-a-overview-en", "/peki", { locale: "en", as: marathon });
+    await shoot("m-b-plan-en", "/peki?view=plan", { locale: "en", as: marathon });
+    writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
+    console.log(JSON.stringify(metrics));
+  }
   if (mode === "cp") {
     const areas = [["a-overview", ""], ["b-plan", "?view=plan"], ["c-analysis", "?view=analysis"], ["d-forecast", "?view=forecast"], ["e-adaptive", "?view=adaptive"]];
     for (const mobile of [true, false]) {
@@ -182,7 +244,7 @@ try {
     await shoot("cp-d-forecast-en", "/peki?view=forecast", { locale: "en", as: withResult });
     await shoot("cp-home", "/", { full: false });
   }
-  if (mode !== "cp" && mode !== "capture") {
+  if (mode !== "cp" && mode !== "capture" && mode !== "polish") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {

@@ -33,6 +33,21 @@ function validateAndPick(file: File | undefined, pick: (file?: File) => void, se
   }
   pick(file);
 }
+/** Phase 8.4d: readable names for technical OCR phases (display only; the phase values themselves are unchanged). */
+function ocrPhaseLabel(phase: string): string {
+  const pass = /^Recognizing screenshot \((\d+)\/(\d+)\)$/.exec(phase);
+  if (pass) return tFormat("Reading text · pass {pass} of {total}", { pass: pass[1], total: pass[2] });
+  const known: Record<string, TranslationKey> = {
+    "Preparing screenshot": "Preparing screenshot",
+    "Loading OCR engine": "Loading OCR engine",
+    "Starting OCR worker": "Starting text recognition",
+    "Matching labels and values": "Matching labels and values",
+    "Reading text": "Reading text",
+  };
+  if (known[phase]) return t(known[phase]);
+  return /tesseract|api|lang|initializ|load/i.test(phase) ? t("Preparing text recognition") : /recogniz/i.test(phase) ? t("Reading text") : tSafe(phase);
+}
+
 export function ImportPage({
   addActivity,
   userId,
@@ -348,6 +363,8 @@ export function ImportPage({
               >
                 <input
                   type="file"
+                  className="cp-file-input"
+                  aria-label={t("Choose screenshot")}
                   accept="image/png,image/jpeg,image/webp"
                   onChange={(event) => validateAndPick(event.target.files?.[0], pickFile, setStatus)}
                 />
@@ -604,7 +621,7 @@ export function ImportPage({
                   <p><b>{t("Browser / platform:")}</b> {(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || t("Unknown")}</p>
                   <p><b>{t("User agent:")}</b> {navigator.userAgent || "Unavailable"}</p>
                   <p><b>{t("Installed PWA:")}</b> {window.matchMedia("(display-mode: standalone)").matches || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)) ? t("Yes") : t("No")}</p>
-                  <p><b>{t("OCR initialization / status:")}</b> {ocrState === "failed" ? tFormat("failed · {phase}", { phase: tSafe(ocrPhase || t("unknown phase")) }) : ocrLanguages ? t("worker ready") : tSafe(ocrPhase || t("not started"))}</p>
+                  <p><b>{t("OCR initialization / status:")}</b> {ocrState === "failed" ? tFormat("failed · {phase}", { phase: ocrPhase ? ocrPhaseLabel(ocrPhase) : t("unknown phase") }) : ocrLanguages ? t("Text recognition ready") : ocrPhase ? ocrPhaseLabel(ocrPhase) : t("not started")}</p>
                   <p><b>{t("OCR languages:")}</b> {ocrLanguages || t("English (eng) + German (deu), not loaded yet")}</p>
                   <p><b>{t("Image dimensions:")}</b> {t("source")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.sourceDimensions.width} × ${ocrImageDiagnostics.sourceDimensions.height}` : t("not decoded")}; {t("processed")} {ocrImageDiagnostics ? `${ocrImageDiagnostics.processedDimensions.width} × ${ocrImageDiagnostics.processedDimensions.height}` : t("not prepared")}</p>
                   <p><b>{t("Preprocessing:")}</b> {ocrImageDiagnostics?.preprocessing || t("not completed")}</p>

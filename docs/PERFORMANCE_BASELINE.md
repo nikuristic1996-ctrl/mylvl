@@ -350,3 +350,31 @@ Langsame Werte: erster / zweiter Durchlauf.
   gesamte Chunk-Aufteilung): `build.rollupOptions.output.experimentalMinChunkSize` oder die Symbole im
   Start-Bundle belassen.
 - Keine neuen Abhängigkeiten, Bilder oder Schriften.
+
+## Phase 8.4d – Design-Feinschliff und Textreduktion (Vergleich mit Phase 8.4c @ `d6e1dc8`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs` auf derselben Maschine (Telefon-Viewport 390×844, abgemeldet,
+Caching wie `vercel.json`): je ein Durchlauf mit 7 Läufen (schnell + langsam) und ein zweiter Durchlauf nur mit dem
+langsamen Profil (9 Läufe). Langsame Werte: erster · zweiter Durchlauf.
+
+| Messgrösse | Phase 8.4c | Phase 8.4d | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 215.1 KB | 216.6 KB | +1.5 KB (neue Übersetzungen im DE-Katalog, `CpInfo`/`CpSwitch`, Pfeiltasten in `CpTabs`) |
+| Start-CSS roh / gzip | 123.9 / 24.6 KB | 123.9 / 24.6 KB | unverändert: neue Regeln liegen in lazy CSS |
+| JS gesamt gzip / Chunks | 397.1 KB / 27 | 401.1 KB / 27 | +4.0 KB (`PekiPage` +1.2, Kataloge +1.8) |
+| CSS gesamt gzip | 28.8 KB | 32.1 KB | neues `PekiPage.css` (nur mit dem CP-Coach) |
+| Precache Einträge / gzip | 50 / 781.7 KB | 51 / 788.9 KB | +1 Datei (`PekiPage.css`) |
+| Kalt `/`, langsam: FCP / LCP / ready | 1’964 / 2’488 / 2’149 · 1’856 / 2’288 / 2’017 ms | 1’860 / 2’296 / 1’987 · 1’876 / 2’296 / 2’017 ms | im Rauschen |
+| Deep Link `/peki`, langsam: LCP / ready | 2’372 / 2’779 · 2’400 / 2’679 ms | 2’520 / 2’559 · 2’524 / 2’567 ms | LCP +125–150 ms (zusätzliche CSS-Anfrage, 12 statt 11 Anfragen); bedienbar 110–220 ms früher |
+| Navigation zu `/peki`, langsam / mit Service Worker | 627 / 133 ms | 634 / 100 ms | +1 Anfrage (CSS), im Rauschen |
+| Deep Link `/import`, langsam: ready | 2’432 · 2’367 ms | 2’383 · 2’378 ms | unverändert (Import-CSS war bereits eigene Datei) |
+| Deep Link `/peki`, schnell: FCP / ready | 112 / 150 ms | 88 / 127 ms | im Rauschen |
+| Requests kalt `/` | 11 | 11 | unverändert |
+
+- Die 8.4d-Regeln für den CP-Coach liegen in `src/features/peki/peki.css` (wird mit dem lazy `PekiPage`-Chunk
+  geladen), Dateiauswahl und Kamera-Hinweise in `import.css` bzw. `camera.css`. Eine erste Fassung im globalen
+  `cp.css` hätte das Start-CSS um +15.7 KB roh / +2.3 KB gzip vergrössert und wurde deshalb verschoben.
+- Das Symbol „ChevronLeft“ hätte einen eigenen 0.3-KB-Chunk erzeugt (auch in `ActivitiesPage` genutzt); der
+  Wochen-Zurück-Knopf nutzt deshalb das bereits geladene „ChevronRight“ gespiegelt.
+- Einzige messbare Verschlechterung: Deep Link `/peki` im langsamen Profil, LCP +0.1–0.15 s durch die eigene
+  CSS-Datei; mit Service Worker aus dem Precache. Keine neuen Abhängigkeiten, Bilder oder Schriften.

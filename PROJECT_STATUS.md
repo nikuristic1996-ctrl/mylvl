@@ -7,6 +7,16 @@
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Phase 8.2–8.4d – CP-Redesign (Draft-PR #65, nicht gemergt, nicht deployt)
+
+Branch `claude/phase-8-2-cp-redesign`. 8.2 Designsystem und Seiten, 8.4a Charaktere, 8.4b CP-Trainingscoach,
+8.4c Navigation/Kamera/Import, **8.4d Design-Feinschliff und Textreduktion** (kompakter Marathonplan,
+Info-Symbole statt Erklärtexten, Prognose-Checkliste, CP-Schalter, Pfeiltasten in den CP-Reitern, Kamera- und
+Importtexte, lokalisierte Dateiauswahl). Reine UI/UX-Arbeit: keine Migrationen, Edge-Deployments, neuen
+Abhängigkeiten oder Änderungen an EXP, Plan-, Prognose-, Kamera- und OCR-Logik. Funktionsparität:
+[docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) (§ 13–17); Performance:
+[docs/PERFORMANCE_BASELINE.md](docs/PERFORMANCE_BASELINE.md). Kamera-Abnahme 6.23 bleibt **WAITING**.
+
 ## Phase 7.2d – Backend-Feinschliff und technischer Abschluss (Draft-PR #64, nicht gemergt, nicht deployt)
 
 - **Vorfall gefunden und behoben** ([Bericht](docs/INCIDENT_2026-12-13_PEKI_RETRY_LOOP.md)):

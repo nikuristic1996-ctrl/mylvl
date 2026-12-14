@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { BarChart3, CalendarDays, Gauge, LayoutDashboard, Sparkles } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronRight, Gauge, LayoutDashboard, Sparkles } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { CoachPeki } from "../../components/cp/CoachPeki";
-import { CpCard, CpProgress, CpTabs, CpWeekDots, type WeekDot } from "../../components/cp/ui";
+import { CpCard, CpInfo, CpProgress, CpTabs, CpWeekDots, type WeekDot } from "../../components/cp/ui";
 import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
+import "./peki.css";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
@@ -68,6 +69,22 @@ const localDay = () => {
 const dayLabel = (day: number, locale: Locale) => new Intl.DateTimeFormat(locale === "de" ? "de-CH" : "en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 7 + day)));
 
 const dateText = (date: string, _locale: Locale) => formatLocaleDate(date + "T00:00:00Z", { day: "numeric", month: "short", year: "numeric" });
+/** Phase 8.4d: day of month for the compact day rows ("14.12." / "14/12"). */
+const dayNumber = (date: string) => formatLocaleDate(date + "T00:00:00Z", { day: "numeric", month: "numeric", timeZone: "UTC" });
+/** Phase 8.4d: day and month only, for dates inside the current plan year (week rows, next session). */
+const shortDate = (date: string) => formatLocaleDate(date + "T00:00:00Z", { day: "numeric", month: "short", timeZone: "UTC" });
+/**
+ * Phase 8.4d: Coach Peki speaks in at most two sentences. A longer message keeps every sentence: the rest opens
+ * with "More" (nothing is dropped or reworded).
+ */
+function CoachText({ text }: { text: string }) {
+  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g)?.map((item) => item.trim()).filter(Boolean) ?? [text];
+  if (sentences.length <= 2) return <p>{text}</p>;
+  return <>
+    <p>{sentences.slice(0, 2).join(" ")}</p>
+    <details className="cp-more"><summary>{t("More")}</summary><p>{sentences.slice(2).join(" ")}</p></details>
+  </>;
+}
 
 export function PekiPage({ scope, activities }: Props) {
   const uid = scope.userId ?? undefined;
@@ -334,45 +351,46 @@ export function PekiPage({ scope, activities }: Props) {
               daysToRace === 0 ? <b className="is-today">{t("Race day")}</b> : <span>{t("Race date passed")}</span>}
           </div>
         </div>
-        <dl className="cp-race-figures">
+        {goalTime || goalPace ? <dl className="cp-race-figures is-goal">
           {goalTime ? <div><dt>{t("Goal time")}</dt><dd>{goalTime}</dd></div> : null}
           {goalPace ? <div><dt>{c.goalPace}</dt><dd>{goalPace}</dd></div> : null}
+        </dl> : null}
+        <dl className="cp-race-phase">
           <div><dt>{t("Phase")}</dt><dd>{current ? phaseName(current.phase, locale) : "—"}</dd></div>
           <div><dt>{t("Plan week")}</dt><dd>{current ? `${current.number}/${weeks.length}` : "—"}</dd></div>
         </dl>
         {current ? <CpProgress value={current.number} max={Math.max(1, weeks.length)} label={tFormat("Week {week} of {weeks}", { week: current.number, weeks: weeks.length })} /> : null}
       </CpCard>
       {next ? <CpCard className="cp-next-session" aria-label={t("Next session")} data-testid="cp-next-session">
-        <small className="cp-eyebrow">{t("Next session")} · {dayLabel(new Date(next.date + "T00:00:00Z").getUTCDay(), locale)} {dateText(next.date, locale)}</small>
+        <small className="cp-eyebrow">{t("Next session")} · {dayLabel(new Date(next.date + "T00:00:00Z").getUTCDay(), locale)} {shortDate(next.date)}</small>
         <div className="cp-next-session-main">
           <span className={"peki-kind-dot kind-" + next.kind} aria-hidden="true" />
-          <div><b>{localizeWorkoutText(next.title, locale)}</b><small className="cp-muted">{workoutLoadText(next)}{nextGuide?.rpe ? " · " + nextGuide.rpe : ""}</small></div>
+          <b>{localizeWorkoutText(next.title, locale)}</b>
+          <span className="cp-next-figures"><b>{workoutLoadText(next)}</b>{nextGuide?.rpe ? <small>{nextGuide.rpe}</small> : null}</span>
         </div>
-        <p className="cp-muted">{localizeWorkoutText(next.purpose, locale)}</p>
         <button type="button" className="cp-cta" onClick={() => showWeek(next)}>{tFormat("Let's go · {load}", { load: workoutLoadText(next) })}</button>
       </CpCard> : <CpCard aria-label={t("Next session")} data-testid="cp-next-session"><p className="cp-muted">{tFormat("No further workout planned for {event}.", { event: tSafe(saved.plan.profile.eventName) })}</p></CpCard>}
       {current && currentSummary ? <CpCard aria-label={t("Week progress")} className="cp-week-card">
-        <div className="cp-week-strip-head"><h2>{t("This week")}</h2><span className="cp-muted">{tFormat("Week {week} of {weeks}", { week: current.number, weeks: weeks.length })}</span></div>
+        <div className="cp-week-strip-head"><h2>{t("This week")}</h2><span className="cp-muted">{shortDate(current.startsOn)} – {shortDate(current.endsOn)}</span></div>
         <CpWeekDots days={weekDots} label={t("Training days this week")} />
-        <dl className="cp-week-figures">
-          <div><dt>{t("Sessions")}</dt><dd>{`${currentSummary.completedSessions}/${currentSummary.plannedSessions}`}</dd></div>
-          <div><dt>{t("Week")}</dt><dd className="is-mint">{currentSummary.plannedKm > 0 ? `${km(shownWeekKm(current.workouts, current, true))} / ${km(shownWeekKm(current.workouts, current))}` : `${currentSummary.completedMinutes}/${currentSummary.plannedMinutes} ${t("min")}`}</dd></div>
-        </dl>
-        <div className="cp-progress-row"><span>{t("Weekly goal")}</span><b>{currentSummary.completedSessions}/{currentSummary.plannedSessions} {c.complete}</b></div>
+        <div className="cp-week-totals">
+          <span><b>{currentSummary.completedSessions}/{currentSummary.plannedSessions}</b> {t("Sessions")}</span>
+          <span className="is-mint">{currentSummary.plannedKm > 0 ? <><b>{km(shownWeekKm(current.workouts, current, true))}</b> / {km(shownWeekKm(current.workouts, current))}</> : <><b>{currentSummary.completedMinutes}</b> / {currentSummary.plannedMinutes} {t("min")}</>}</span>
+        </div>
         <CpProgress value={currentSummary.completedSessions} max={Math.max(1, currentSummary.plannedSessions)} label={t("Weekly goal")} />
-        <ul className="cp-list" aria-label={t("Planned sessions")}>{current.workouts.map((workout) => <li className="cp-list-row" key={workout.id}>
+        <ul className="cp-list cp-week-sessions" aria-label={t("Planned sessions")}>{current.workouts.map((workout) => <li className={"cp-list-row is-" + workout.status + (next?.id === workout.id ? " is-next" : "")} key={workout.id}>
           <span className={"cp-ring" + (workout.status === "completed" ? " is-done" : next?.id === workout.id ? " is-next" : "")} aria-hidden="true" />
-          <small className="cp-muted" style={{ width: 28 }}>{dayLabel(new Date(workout.date + "T00:00:00Z").getUTCDay(), locale)}</small>
-          <span className="cp-list-main"><b>{localizeWorkoutText(workout.title, locale)}</b><small>{workout.status === "completed" ? t("Completed") : workout.status === "missed" ? t("Marked as missed") : dateText(workout.date, locale)}</small></span>
-          <span className="cp-list-value" style={next?.id === workout.id ? { color: "var(--cp-secondary)" } : undefined}>{workoutLoadText(workout)}</span>
+          <small className="cp-week-day">{dayLabel(new Date(workout.date + "T00:00:00Z").getUTCDay(), locale)}</small>
+          <span className="cp-list-main"><b>{localizeWorkoutText(workout.title, locale)}</b>{workout.status !== "planned" ? <small>{workout.status === "completed" ? t("Completed") : t("Marked as missed")}</small> : null}</span>
+          <span className="cp-list-value">{workoutLoadText(workout)}</span>
         </li>)}</ul>
       </CpCard> : null}
       <CpCard className={"cp-coach-message" + (latestAdjustment ? " is-adjusted" : "")} aria-label={t("Coach Peki")} data-testid="cp-coach-message">
-        <CoachPeki size={52} variant="portrait" />
+        <CoachPeki size={44} variant="portrait" />
         <div>
-          <b>{latestAdjustment ? t("Coach Peki · plan adjusted") : t("Coach Peki")}</b>
-          <p>{latestAdjustment ? localizeEngine(latestAdjustment.change, locale) : localizeEngine(readiness?.category ?? c.noData, locale)}</p>
-          {latestAdjustment ? <small className="cp-muted">{dateText(latestAdjustment.createdAt.slice(0, 10), locale)}{readiness?.category ? " · " + localizeEngine(readiness.category, locale) : ""}</small> : readiness?.detail ? <small className="cp-muted">{localizeEngine(readiness.detail, locale)}</small> : null}
+          <b>{latestAdjustment ? t("Coach Peki · plan adjusted") : readiness?.category ? t("Coach Peki") + " · " + localizeEngine(readiness.category, locale) : t("Coach Peki")}</b>
+          <CoachText text={latestAdjustment ? localizeEngine(latestAdjustment.change, locale) : readiness?.detail ? localizeEngine(readiness.detail, locale) : localizeEngine(readiness?.category ?? c.noData, locale)} />
+          {latestAdjustment ? <small className="cp-muted">{shortDate(latestAdjustment.createdAt.slice(0, 10))}{readiness?.category ? " · " + localizeEngine(readiness.category, locale) : ""}</small> : null}
         </div>
       </CpCard>
       {attention.length > 0 ? <CpCard className="cp-attention" aria-label={t("Needs your attention")} data-testid="cp-attention">
@@ -388,11 +406,11 @@ export function PekiPage({ scope, activities }: Props) {
     </CpCard>}
     {saved && builderBlock}
     {saved && !editing && <>
-      <CpCard aria-label={t("Plan summary")}>
-        <dl className="cp-race-figures">
+      <CpCard aria-label={t("Plan summary")} className="cp-plan-summary">
+        <dl className="cp-plan-chips">
           <div><dt>{c.goalPace}</dt><dd>{goalPace ?? t("Not set")}</dd></div>
           <div><dt>{t("Peak volume")}</dt><dd>{peakKm ? `${km(peakKm)} ${t("per week")}` : c.timeBasedPlan}</dd></div>
-          <div><dt>{t("Plan weeks")}</dt><dd>{current ? `${current.number}/${weeks.length}` : String(weeks.length)}</dd></div>
+          <div><dt>{t("Plan weeks")}</dt><dd>{weeks.length}</dd></div>
         </dl>
       </CpCard>
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
@@ -404,7 +422,7 @@ export function PekiPage({ scope, activities }: Props) {
           <small className="peki-muted">{t("PEKI does not change your plan because of this. If you feel unusually tired or notice pain, tell PEKI; otherwise keep the next runs easy as planned.")}</small>
           {!item.hasFeedback && item.askWorkoutId ? <div className="peki-actions"><button type="button" className="secondary-button" onClick={() => openReflection(item.askWorkoutId!)}>{t("Report fatigue or pain")}</button></div> : null}
         </div>)}
-        <small className="peki-muted">{t("Shown above 25 % over plan, the same product heuristic PEKI uses for single runs; not a scientific limit.")}</small>
+        <CpInfo label={t("How is this checked?")}><p>{t("Shown above 25 % over plan, the same product heuristic PEKI uses for single runs; not a scientific limit.")}</p></CpInfo>
       </section>}
       {(matches.suggestions.length > 0 || matches.heldBackDuplicates > 0) && <section className="panel peki-match" id="peki-match-suggestions" data-testid="peki-match-suggestions">
         <div className="eyebrow">{t("Link completed runs")}</div>
@@ -416,24 +434,42 @@ export function PekiPage({ scope, activities }: Props) {
         </div>)}
         {matches.heldBackDuplicates > 0 ? <small className="peki-muted">{t("{count} run(s) are held back until a possible duplicate is resolved.").replace("{count}", String(matches.heldBackDuplicates))}</small> : null}
       </section>}
-      {selected && selectedSummary && <section className="panel peki-week-view" id="peki-week-view">
-        <div className="peki-week-head"><div><div className="eyebrow">{c.thisWeek} · {phaseName(selected.phase, locale)}</div><h2>{c.currentWeek} {selected.number}</h2><p>{dateText(selected.startsOn, locale)} – {dateText(selected.endsOn, locale)} · {weeklyLoadText(selected)}</p></div>
-          <div className="peki-week-nav"><button className="secondary-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}>←</button><button className="secondary-button" onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button><button className="secondary-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}>→</button></div>
+      {selected && selectedSummary && <section className="panel peki-week-view" id="peki-week-view" aria-labelledby="peki-week-title">
+        <div className="peki-week-head">
+          <div>
+            <h2 id="peki-week-title">{c.currentWeek} {selected.number}{selected.number === current?.number ? <span className="cp-pill is-mint">{t("Now")}</span> : null}</h2>
+            <p>{phaseName(selected.phase, locale)} · {shortDate(selected.startsOn)} – {shortDate(selected.endsOn)} · {weeklyLoadText(selected)}</p>
+          </div>
+          <div className="peki-week-nav">
+            <button className="cp-icon-button" aria-label={c.prev} disabled={selected.number === 1} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, -1); if (target) setSelectedWeekNumber(target.number); }}><ChevronRight size={18} aria-hidden="true" className="is-flipped" /></button>
+            <button className="cp-week-today" disabled={selected.number === current?.number} onClick={() => setSelectedWeekNumber(current?.number ?? 1)}>{c.todayWeek}</button>
+            <button className="cp-icon-button" aria-label={c.nextWeek} disabled={selected.number === weeks.length} onClick={() => { const target = adjacentCalendarWeek(weeks, selected.number, 1); if (target) setSelectedWeekNumber(target.number); }}><ChevronRight size={18} aria-hidden="true" /></button>
+          </div>
         </div>
-        <p className="peki-week-objective">{localizeEngine(selected.objective, locale)}</p>
-        <div className="peki-week-summary"><strong>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</strong><span>{c.complete} · {selectedSummary.plannedKm > 0 ? km(shownWeekKm(selected.workouts, selected, true)) + " / " + km(shownWeekKm(selected.workouts, selected)) : selectedSummary.completedMinutes + " / " + selectedSummary.plannedMinutes + " " + t("min") + " · " + selectedSummary.plannedSessions + " " + t("Time-based sessions")}</span><small>{c.noCatchup}</small></div>
-        <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "")} key={day.date}>
-          <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dateText(day.date, locale)}</span></div>
-          {day.workouts.length === 0 ? (!day.inPlan ? <div className="peki-rest"><span aria-hidden="true">·</span>{day.boundary === "before" ? c.beforePlan : c.afterEvent}</div> : <div className="peki-rest"><span aria-hidden="true">·</span>{c.rests}</div>) : day.workouts.map((workout) => <div className={"peki-day-workout is-" + workout.status} key={workout.id}>
-            <div className="peki-workout-top"><span className={"peki-kind-dot kind-" + workout.kind} /><div><strong>{localizeWorkoutText(workout.title, locale)}</strong><span>{workoutLoadText(workout)} · {phaseName(selected.phase, locale)}</span>{guideView(workout)}</div><b>{workout.status === "completed" ? "✓" : ""}</b></div>
-            <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p>{workout.feedback ? <p data-testid="peki-workout-feedback"><b>{t("Your feedback")}:</b> {c.rpe} {workout.feedback.rpe}/10 · {c.painLabel}: {painText[workout.feedback.pain]} · {c.recoveryLabel}: {recoveryText[workout.feedback.recovery]}</p> : null}</details>
+        <div className="peki-week-summary">
+          <span><b>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</b> {c.complete}</span>
+          <span className="is-mint">{selectedSummary.plannedKm > 0 ? <><b>{km(shownWeekKm(selected.workouts, selected, true))}</b> / {km(shownWeekKm(selected.workouts, selected))}</> : <><b>{selectedSummary.completedMinutes}</b> / {selectedSummary.plannedMinutes} {t("min")} · {selectedSummary.plannedSessions} {t("Time-based sessions")}</>}</span>
+          <CpInfo label={t("Week focus")} className="peki-week-focus"><p>{localizeEngine(selected.objective, locale)}</p><p>{c.noCatchup}</p></CpInfo>
+        </div>
+        <CpProgress value={selectedSummary.completedSessions} max={Math.max(1, selectedSummary.plannedSessions)} label={t("Weekly goal")} striped={false} />
+        <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.rest ? " is-rest" : "") + (day.date === today ? " is-today" : "")} key={day.date}>
+          <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dayNumber(day.date)}</span></div>
+          {day.workouts.length === 0 ? <div className="peki-rest">{!day.inPlan ? (day.boundary === "before" ? c.beforePlan : c.afterEvent) : c.rests}</div> : <div className="peki-day-workouts">{day.workouts.map((workout) => <div className={"peki-day-workout is-" + workout.status} key={workout.id}>
+            <div className="peki-workout-top">
+              <span className={"peki-kind-dot kind-" + workout.kind} aria-hidden="true" />
+              <div className="peki-workout-main"><strong>{localizeWorkoutText(workout.title, locale)}</strong><span className="peki-workout-load">{workoutLoadText(workout)}</span>{guideView(workout)}</div>
+              {workout.status === "completed" ? <b className="peki-workout-state is-done" title={t("Completed")}>✓<span className="sr-only">{t("Completed")}</span></b> : workout.status === "missed" ? <b className="peki-workout-state is-missed" title={t("Marked as missed")}>✕<span className="sr-only">{t("Marked as missed")}</span></b> : null}
+            </div>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
-            {workout.status === "planned" && <div className="peki-actions"><button className="secondary-button" onClick={() => openReflection(workout.id)}>{c.run}</button>{canMarkMissed(workout, today) ? <button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button> : null}</div>}
-            {workout.status === "missed" && canUndoMissed(workout) && <div className="peki-actions"><small className="peki-muted">{t("Marked as missed")}</small><button className="text-link" data-testid="peki-undo-missed" disabled={saving} onClick={() => void undoMissed(workout)}>{t("Undo missed")}</button></div>}
-          </div>)}
+            <div className="peki-workout-foot">
+              <details className="peki-workout-details"><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p>{workout.feedback ? <p data-testid="peki-workout-feedback"><b>{t("Your feedback")}:</b> {c.rpe} {workout.feedback.rpe}/10 · {c.painLabel}: {painText[workout.feedback.pain]} · {c.recoveryLabel}: {recoveryText[workout.feedback.recovery]}</p> : null}</details>
+              {workout.status === "planned" && <div className="peki-actions"><button className="cp-mini-button" onClick={() => openReflection(workout.id)}>{c.run}</button>{canMarkMissed(workout, today) ? <button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button> : null}</div>}
+              {workout.status === "missed" && canUndoMissed(workout) && <div className="peki-actions"><small className="peki-muted">{t("Marked as missed")}</small><button className="text-link" data-testid="peki-undo-missed" disabled={saving} onClick={() => void undoMissed(workout)}>{t("Undo missed")}</button></div>}
+            </div>
+          </div>)}</div>}
         </article>)}</div>
       </section>}
-      <section className="panel peki-race-day"><div className="eyebrow">{c.raceDay}</div><p>{c.raceReminder}</p></section>
+      <p className="peki-race-day"><b>{c.raceDay}:</b> {c.raceReminder}</p>
       <div className="cp-plan-actions">
         <button className="secondary-button" onClick={() => { setEditing(true); setStep(0); setPendingPlan(null); }}>{c.edit}</button>
         <p className="peki-disclaimer">{saved.history?.length ?? 0} {c.history}</p>

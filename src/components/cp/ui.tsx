@@ -1,5 +1,5 @@
-import { ArrowLeft, Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { ArrowLeft, Check, Info } from "lucide-react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { t } from "../../i18n/i18n";
 
@@ -100,10 +100,24 @@ export function CpChips<T extends string>({ value, options, onChange, label }: {
   );
 }
 
-/** Segmented tabs (Stitch tabs-horizontal) with the WAI-ARIA tab pattern. */
+/**
+ * Segmented tabs (Stitch tabs-horizontal) with the WAI-ARIA tab pattern: only the selected tab is in the tab order;
+ * Arrow Left/Right (wrapping), Home and End move the focus and select the tab (automatic activation, Phase 8.4d).
+ */
 export function CpTabs<T extends string>({ value, options, onChange, label, idPrefix, className }: { value: T; options: Array<{ value: T; label: string; disabled?: boolean; icon?: ReactNode }>; onChange: (value: T) => void; label: string; idPrefix: string; className?: string }) {
+  const enabled = options.filter((option) => !option.disabled);
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const index = enabled.findIndex((option) => option.value === value);
+    const target = event.key === "ArrowRight" ? enabled[(index + 1) % enabled.length]
+      : event.key === "ArrowLeft" ? enabled[(index - 1 + enabled.length) % enabled.length]
+      : event.key === "Home" ? enabled[0] : event.key === "End" ? enabled[enabled.length - 1] : undefined;
+    if (!target) return;
+    event.preventDefault();
+    onChange(target.value);
+    event.currentTarget.querySelector<HTMLButtonElement>(`#${CSS.escape(`${idPrefix}-tab-${target.value}`)}`)?.focus();
+  }
   return (
-    <div className={"cp-tabs" + (className ? " " + className : "")} role="tablist" aria-label={label}>
+    <div className={"cp-tabs" + (className ? " " + className : "")} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
       {options.map((option) => (
         <button
           type="button"
@@ -112,6 +126,7 @@ export function CpTabs<T extends string>({ value, options, onChange, label, idPr
           aria-controls={`${idPrefix}-panel`}
           key={option.value}
           aria-selected={option.value === value}
+          tabIndex={option.value === value ? 0 : -1}
           disabled={option.disabled}
           className={option.value === value ? "is-on" : undefined}
           onClick={() => onChange(option.value)}
@@ -121,5 +136,32 @@ export function CpTabs<T extends string>({ value, options, onChange, label, idPr
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * Phase 8.4d: explanations, methods and limits behind a small info disclosure. Safety notes and important limits
+ * are never put in here; they stay visible.
+ */
+export function CpInfo({ label, children, className, showLabel = false, testId }: { label: string; children: ReactNode; className?: string; showLabel?: boolean; testId?: string }) {
+  return (
+    <details className={"cp-info" + (className ? " " + className : "")} data-testid={testId}>
+      <summary aria-label={showLabel ? undefined : label} title={label}>
+        <Info size={15} aria-hidden="true" />
+        {showLabel ? <span>{label}</span> : null}
+      </summary>
+      <div className="cp-info-body">{children}</div>
+    </details>
+  );
+}
+
+/** Phase 8.4d: an on/off switch. A native checkbox with role="switch", so labels, keyboard and forms keep working. */
+export function CpSwitch({ checked, onChange, label, disabled, id }: { checked: boolean; onChange: (value: boolean) => void; label: ReactNode; disabled?: boolean; id?: string }) {
+  return (
+    <label className={"cp-switch" + (disabled ? " is-disabled" : "")}>
+      <input type="checkbox" role="switch" id={id} checked={checked} disabled={disabled} onChange={(event) => onChange(event.currentTarget.checked)} />
+      <span className="cp-switch-track" aria-hidden="true"><span className="cp-switch-thumb" /></span>
+      <span className="cp-switch-label">{label}</span>
+    </label>
   );
 }

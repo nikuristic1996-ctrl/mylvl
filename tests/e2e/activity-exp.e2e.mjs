@@ -158,14 +158,18 @@ test("camera diagnostic mode analyses a set locally and never requests EXP", { s
   await page.getByRole("button", { name: "Push-ups with camera" }).click();
   // Phase 8.4c: tips and the diagnostic switch sit behind the help symbol.
   await page.getByRole("button", { name: "Recording tips" }).click();
+  // Phase 8.4d: limits, privacy and the diagnostic switch sit in a collapsed details block.
+  await page.getByText("Details, limits and privacy").click();
   await page.getByLabel("Diagnostic & replay mode (no EXP)").check();
   await page.getByRole("button", { name: "Close tips" }).click();
   await page.getByText("Diagnostic · no EXP").waitFor();
   await page.getByRole("button", { name: "Enable camera" }).click();
-  await page.getByText("No reliable pose was detected.").waitFor({ timeout: 20_000 });
+  // Phase 8.4d: pose evaluation starts with the countdown, so setup shows no misleading "not detected" status.
+  await page.getByText("Get into position. The check starts with the countdown.").waitFor({ timeout: 20_000 });
+  assert.equal(await page.getByText("No reliable pose was detected.").count(), 0);
   await page.getByRole("button", { name: "Start · 3-second countdown" }).click();
-  await page.getByRole("button", { name: "Finish set & analyze" }).waitFor({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Finish set & analyze" }).click();
+  await page.getByRole("button", { name: "Finish set", exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Finish set", exact: true }).click();
   await page.getByText("Diagnostic result · no EXP").waitFor();
   await page.getByText("Detected 0 repetitions").first().waitFor();
   assert.equal(awardCalls().length, before, "diagnostic mode sends no award request");
@@ -186,19 +190,19 @@ test("camera squats: no live count, self-report, validated result and a single a
   // Tips stay behind the help symbol until requested.
   assert.equal(await page.locator("#camera-help").isVisible(), false);
   await dialog.getByRole("button", { name: "Recording tips" }).click();
-  await page.locator("#camera-help").getByText("Use good light and leave space around you.").waitFor();
+  await page.locator("#camera-help").getByText("Good light, free space around you.").waitFor();
   await dialog.getByRole("button", { name: "Close tips" }).click();
   await dialog.getByRole("button", { name: "Enable camera" }).click();
   await dialog.getByRole("button", { name: "Start · 3-second countdown" }).waitFor({ timeout: 20_000 });
   await dialog.locator(".cp-camera-stage .cp-camera-position[role=status]").waitFor(); // compact status over the preview
   await dialog.getByRole("button", { name: "Start · 3-second countdown" }).click();
-  await dialog.getByRole("button", { name: "Finish set & analyze" }).waitFor({ timeout: 20_000 });
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).waitFor({ timeout: 20_000 });
   await page.evaluate(() => { window.__posePlay = 0; });
   await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(5)), { timeout: 40_000, message: "synthetic squats played" });
   // While recording: status only, never a repetition number.
   const live = await dialog.locator(".cp-camera-live").innerText();
   assert.doesNotMatch(live, /\d/, `no live count while recording: ${live}`);
-  await dialog.getByRole("button", { name: "Finish set & analyze" }).click();
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).click();
   await dialog.getByText("Set finished").waitFor();
   assert.equal(await dialog.getByText(/^Detected/).count(), 0, "the detected total stays hidden before the self-report");
   const estimate = dialog.getByLabel(/How many repetitions did you complete/);
@@ -231,13 +235,13 @@ test("camera: an estimate more than 10 % off is not validated and offers no conf
   const dialog = page.getByRole("dialog", { name: "Camera workout" });
   await dialog.getByRole("button", { name: "Enable camera" }).click();
   await dialog.getByRole("button", { name: "Start · 3-second countdown" }).click({ timeout: 20_000 });
-  await dialog.getByRole("button", { name: "Finish set & analyze" }).waitFor({ timeout: 20_000 });
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).waitFor({ timeout: 20_000 });
   await page.evaluate(() => { window.__posePlay = 0; });
   await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(5)), { timeout: 40_000, message: "synthetic squats played" });
-  await dialog.getByRole("button", { name: "Finish set & analyze" }).click();
+  await dialog.getByRole("button", { name: "Finish set", exact: true }).click();
   await dialog.getByLabel(/How many repetitions did you complete/).fill("9");
   await dialog.getByRole("button", { name: "Compare and validate" }).click();
-  await dialog.getByText(/^Not validated · /).waitFor();
+  await dialog.getByText("Not validated", { exact: true }).waitFor();
   await dialog.getByText("No EXP is awarded. Retry with a clear camera view and a complete movement cycle.").waitFor();
   assert.equal(await dialog.getByRole("button", { name: "Confirm activity" }).count(), 0);
   assert.equal(await dialog.getByRole("button", { name: "Retry" }).count(), 1);

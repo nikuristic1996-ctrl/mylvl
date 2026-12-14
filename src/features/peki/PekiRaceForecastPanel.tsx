@@ -74,10 +74,14 @@ const requirementLabels: Record<ForecastRequirement["key"], string> = {
   marathon_long_run: "Long run of at least 25 km",
   recovery_ok: "No recent pain or very high fatigue",
 };
-function missingText(items: ForecastRequirement[]): string {
-  return items.filter((item) => !item.met).map((item) => tSafe(requirementLabels[item.key]) +
-    (item.current !== null && item.needed !== null && item.key !== "fresh_benchmark" ? ` (${formatLocaleNumber(item.current, { maximumFractionDigits: 1 })}/${formatLocaleNumber(item.needed, { maximumFractionDigits: 1 })})` : "")).join(" · ");
-}
+/** Phase 8.4d: which forecast distances a requirement applies to (one shared checklist instead of one per card). */
+const requirementScope: Record<ForecastRequirement["key"], string> = {
+  fresh_benchmark: "All distances", consistent_training: "5 km · 10 km · half marathon",
+  marathon_runs: "Marathon", marathon_weeks: "Marathon", marathon_long_run: "Marathon", recovery_ok: "All distances",
+};
+const requirementOrder: ForecastRequirement["key"][] = ["fresh_benchmark", "consistent_training", "marathon_runs", "marathon_weeks", "marathon_long_run", "recovery_ok"];
+const progressText = (item: ForecastRequirement) => !item.met && item.current !== null && item.needed !== null && item.key !== "fresh_benchmark"
+  ? `${formatLocaleNumber(item.current, { maximumFractionDigits: 1 })}/${formatLocaleNumber(item.needed, { maximumFractionDigits: 1 })}` : "";
 const distanceLabel = (distanceKm: number) => distanceKm === 21.0975 ? t("Half marathon") : distanceKm === 42.195 ? t("Marathon") : distanceKm === 10 ? t("10 km") : t("5 km");
 function modelLabel(model: string): string {
   const labels: Record<string, string> = {
@@ -159,37 +163,60 @@ export function PekiRaceForecastPanel({ profile, analysis, scope, children }: Pr
   }, [scope.generation, userId, snapshot?.forecast_key, target, Boolean(profile)]);
 
   const chart = history.length >= 2 ? historyChart(history) : null;
+  const openBenchmarkForm = () => {
+    const form = document.getElementById("peki-benchmark-form");
+    if (form instanceof HTMLDetailsElement) { form.open = true; form.scrollIntoView({ behavior: "smooth", block: "start" }); form.querySelector("input")?.focus({ preventScroll: true }); }
+  };
+  const requirementsByDistance = new Map(rows.map((row) => [row.distanceKm, forecastRequirements(profile, row.distanceKm, analysis)]));
+  const checklist = requirementOrder.map((key) => [...requirementsByDistance.values()].flat().find((item) => item.key === key)).filter((item): item is ForecastRequirement => item !== undefined);
+  const goalText = forecast.goalComparison === "faster_than_range" ? "Goal is faster than the current model range" :
+    forecast.goalComparison === "within_range" ? "Goal falls within the current model range" :
+    forecast.goalComparison === "slower_than_range" ? "Goal is slower than the current model range" : "Goal time is separate from the estimate";
   return <section className="peki-forecast" data-testid="peki-race-forecast" aria-labelledby="peki-race-forecast-title">
-    <div className="peki-builder-head">
-      <div><div className="eyebrow">{t("RACE FORECAST")}</div><h3 id="peki-race-forecast-title">{t("PEKI race forecast")}</h3></div>
+    <div className="peki-area-head">
+      <h3 id="peki-race-forecast-title">{t("Race forecast")}</h3>
       <span className="peki-step-chip" data-testid="peki-forecast-status">{forecast.status === "ready" ? t(forecast.quality === "moderate" ? "Forecast quality: moderate" : "Forecast quality: limited") :
         anyNumeric ? tFormat("Estimates available · {distance}: no race forecast yet", { distance: distanceLabel(target) }) : t("Forecast unavailable")}</span>
     </div>
-    {!anyNumeric && <p>{tSafe(reasonText(forecast))}</p>}
-    <div className="peki-forecast-cards">{rows.map((row) => <article key={row.distanceKm} className={"peki-forecast-card" + (row.isTarget ? " is-target" : "")} data-testid="peki-forecast-card" aria-label={distanceLabel(row.distanceKm)}>
-      <header><b>{distanceLabel(row.distanceKm)}</b>{row.isTarget ? <span className="cp-pill">{t("Your race")}</span> : null}</header>
-      <div className="peki-forecast-value">
-        <small>{t("Current estimate")}</small>
-        {(() => {
-          if (row.forecast.currentAbility) return <strong>{rangeText(row.forecast.currentAbility.lowSeconds, row.forecast.currentAbility.highSeconds)}</strong>;
-          const missing = missingText(forecastRequirements(profile, row.distanceKm, analysis));
-          return <>
-            {row.distanceKm === 42.195 && provisional.status === "available" ? <span data-testid="peki-provisional-marathon"><strong>≈ {rangeText(provisional.lowSeconds!, provisional.highSeconds!)}</strong> <small>{t("provisional")}</small></span> : null}
-            {missing ? <small className="peki-forecast-missing" data-testid="peki-forecast-missing">{t("Missing")}: {missing}</small> :
+    {!anyNumeric && <p className="peki-forecast-reason">{tSafe(reasonText(forecast))}</p>}
+    <div className="peki-forecast-cards">{rows.map((row) => {
+      const missing = (requirementsByDistance.get(row.distanceKm) ?? []).filter((item) => !item.met);
+      return <article key={row.distanceKm} className={"peki-forecast-card" + (row.isTarget ? " is-target" : "") + (row.forecast.currentAbility ? " has-value" : "")} data-testid="peki-forecast-card" aria-label={distanceLabel(row.distanceKm)}>
+        <header><b>{distanceLabel(row.distanceKm)}</b>{row.isTarget ? <span className="cp-pill">{t("Your race")}</span> : null}</header>
+        <div className="peki-forecast-value">
+          <small>{t("Current estimate")}</small>
+          {row.forecast.currentAbility ? <strong>{rangeText(row.forecast.currentAbility.lowSeconds, row.forecast.currentAbility.highSeconds)}</strong> : <>
+            {row.distanceKm === 42.195 && provisional.status === "available" ? <span data-testid="peki-provisional-marathon"><strong>≈ {rangeText(provisional.lowSeconds!, provisional.highSeconds!)}</strong> <small>{t("provisional")}</small></span> : <strong className="is-empty" aria-hidden="true">–</strong>}
+            {missing.length ? <span className="peki-forecast-missing" data-testid="peki-forecast-missing">{tSafe(shortReason[row.forecast.reason])} · {tFormat("{count} missing", { count: missing.length })}</span> :
               <span className="peki-muted">{tSafe(shortReason[row.forecast.reason])}</span>}
-          </>;
-        })()}
-      </div>
-      <div className="peki-forecast-value is-race">
-        <small>{t("Race-day reference")}</small>
-        {row.isTarget && row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> :
-          <span className="peki-muted">{row.isTarget ? t("Not yet; see missing prerequisites") : t("Only for your race")}</span>}
-      </div>
-    </article>)}</div>
-    <p className="peki-forecast-meta" data-testid="peki-forecast-legend">{t("Current estimate: what the models suggest you could run today. Race-day reference: only for your race distance, once its prerequisites are met. Goal time: your personal target, not a forecast.")}</p>
-    {forecast.goalTimeMinutes ? <p className="peki-forecast-meta">{t("Your goal time")}: <strong>{timeText(forecast.goalTimeMinutes * 60)}</strong> · {t(forecast.goalComparison === "faster_than_range" ? "Goal is faster than the current model range" :
-      forecast.goalComparison === "within_range" ? "Goal falls within the current model range" :
-      forecast.goalComparison === "slower_than_range" ? "Goal is slower than the current model range" : "Goal time is separate from the estimate")}</p> : null}
+          </>}
+        </div>
+        {row.isTarget ? <div className="peki-forecast-value is-race">
+          <small>{t("Race-day reference")}</small>
+          {row.forecast.raceDayReference ? <strong>{rangeText(row.forecast.raceDayReference.lowSeconds, row.forecast.raceDayReference.highSeconds)}</strong> :
+            <span className="peki-muted">{t("Not yet; see missing prerequisites")}</span>}
+        </div> : null}
+        {row.isTarget && forecast.goalTimeMinutes ? <div className="peki-forecast-value is-goal">
+          <small>{t("Your goal time")}</small>
+          <strong>{timeText(forecast.goalTimeMinutes * 60)}</strong>
+          <span className="peki-muted">{t(goalText)}</span>
+        </div> : null}
+      </article>;
+    })}</div>
+    <ul className="peki-forecast-meta peki-forecast-legend" data-testid="peki-forecast-legend" aria-label={t("Forecast terms")}>
+      <li><b>{t("Current estimate")}</b> {t("what the models suggest today")}</li>
+      <li><b>{t("Race-day reference")}</b> {t("only for your race distance, once its prerequisites are met")}</li>
+      <li><b>{t("Goal time")}</b> {t("your target, not a forecast")}</li>
+    </ul>
+    {checklist.some((item) => !item.met) ? <details className="peki-forecast-checklist" data-testid="peki-forecast-checklist" open={!anyNumeric}>
+      <summary>{t("Prerequisites")} <span className="cp-pill">{checklist.filter((item) => item.met).length}/{checklist.length}</span></summary>
+      <ul className="peki-checklist">{checklist.map((item) => <li key={item.key} className={item.met ? "is-met" : "is-missing"}>
+        <span aria-hidden="true">{item.met ? "✓" : "✗"}</span>
+        <span>{tSafe(requirementLabels[item.key])}{progressText(item) ? <b> {progressText(item)}</b> : null}<small> · {tSafe(requirementScope[item.key])}</small></span>
+        <small className="sr-only">{t(item.met ? "Met" : "Missing")}</small>
+        {item.key === "fresh_benchmark" && !item.met && children ? <button type="button" className="cp-mini-button" onClick={openBenchmarkForm}>{t("Add")}</button> : null}
+      </li>)}</ul>
+    </details> : null}
     <details className="peki-forecast-more" data-testid="peki-forecast-notes">
       <summary>{t("Models, data and limitations")}</summary>
       {anyNumeric && <p className="peki-forecast-meta">
