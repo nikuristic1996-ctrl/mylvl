@@ -230,7 +230,7 @@ try {
   }
   if (mode === "knowledge") {
     // Phase 8.5: knowledge library (start, category, search, FAQ answer, scientific and CP-rule articles).
-    const openAll = async (page) => { for (const summary of await page.locator(".kb-section:not([open]) summary").all()) await summary.click(); };
+    const openAll = (page) => page.evaluate(() => { for (const section of document.querySelectorAll(".kb-section")) section.open = true; });
     for (const mobile of [true, false]) {
       await shoot("k1-library", "/faq", { mobile });
       await shoot("k2-category-forecast", "/faq?cat=forecast", { mobile });

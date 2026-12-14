@@ -378,3 +378,28 @@ langsamen Profil (9 Läufe). Langsame Werte: erster · zweiter Durchlauf.
   Wochen-Zurück-Knopf nutzt deshalb das bereits geladene „ChevronRight“ gespiegelt.
 - Einzige messbare Verschlechterung: Deep Link `/peki` im langsamen Profil, LCP +0.1–0.15 s durch die eigene
   CSS-Datei; mit Service Worker aus dem Precache. Keine neuen Abhängigkeiten, Bilder oder Schriften.
+
+## Phase 8.5 – Wissensbibliothek (Vergleich mit Phase 8.4d @ `77c2eb9`)
+
+Gemessen mit `node tests/tools/perf-compare.mjs --runs=7 --profiles=fast,slow` auf derselben Maschine
+(Telefon-Viewport 390×844, abgemeldet, Caching wie `vercel.json`).
+
+| Messgrösse | Phase 8.4d | Phase 8.5 | Δ / Ursache |
+|---|---|---|---|
+| Start-JS gzip | 216.6 KB | 217.5 KB | +0.9 KB (neue Übersetzungen im DE-Katalog, Menütext) |
+| Start-CSS roh / gzip | 123.9 / 24.6 KB | 123.9 / 24.6 KB | unverändert: Bibliotheks-CSS ist lazy |
+| JS gesamt gzip / Chunks | 401.1 KB / 27 | 426.4 KB / 28 | `FaqPage` 1.3 → 24.7 KB (Inhalte DE/EN); `pekiKnowledge` (9.7 KB) als eigener Chunk, `PekiPage` −9.5 KB |
+| CSS gesamt gzip | 32.1 KB | 33.6 KB | neues `FaqPage.css` (1.5 KB, nur mit der Bibliothek) |
+| Precache Einträge / gzip | 51 / 788.9 KB | 53 / 815.8 KB | +2 Dateien (`FaqPage.css`, `pekiKnowledge`) |
+| Kalt `/`, langsam: FCP / LCP / ready | 1’968 / 2’428 / 2’148 ms | 1’948 / 2’480 / 2’102 ms | im Rauschen; Requests 11 → 11 |
+| Deep Link `/peki`, langsam: LCP / ready | 2’548 / 2’628 ms | 2’596 / 2’665 ms | +1 parallele Anfrage (13 statt 12), gleiche Bytes; im Rauschen |
+| Navigation zu `/peki`, langsam / mit Service Worker | 662 / 134 ms | 654 / 136 ms | 4 statt 3 Anfragen, unverändert |
+| Deep Link `/import`, langsam: ready | 2’463 ms | 2’445 ms | unverändert, 15 Anfragen |
+
+- Die Quellen der Bibliothek kommen aus dem bestehenden Register `pekiKnowledge.ts` (keine Kopie). Weil CP-Coach und
+  Bibliothek es nun beide nutzen, liegt es in einem eigenen Chunk; der CP-Coach lädt dieselben Bytes in einer
+  zusätzlichen, parallel vorgeladenen Datei.
+- Eine erste Fassung nutzte Kategoriesymbole, die auch andere lazy Seiten verwenden (Trophy, ScanText, Camera,
+  Timer); das erzeugte 4 Mini-Chunks und eine zusätzliche Anfrage für `/import`. Die Bibliothek nutzt deshalb
+  eigene Symbole.
+- Startseite und Start-CSS bleiben praktisch unverändert; keine neuen Abhängigkeiten, Bilder oder Schriften.
