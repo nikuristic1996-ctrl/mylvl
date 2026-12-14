@@ -224,10 +224,14 @@ test("a stale chunk after a deploy (404) offers a reload that loads the current 
   const missing = await page.request.get("/assets/ImportPage-0ld0ld00.js");
   assert.equal(missing.status(), 404);
   assert.doesNotMatch(await missing.text(), /<html/i);
-  await context.route(chunkUrl("ImportPage"), (route) => route.fulfill({ status: 404, contentType: "text/plain", body: "not found" }), { times: 1 });
+  // The old deploy's chunk stays missing for every request of this tab (a modulepreload of the chunk and its
+  // import() both get the 404) until "Reload" fetches the current version.
+  let stale = true;
+  await context.route(chunkUrl("ImportPage"), (route) => (stale ? route.fulfill({ status: 404, contentType: "text/plain", body: "not found" }) : route.continue()));
   await page.locator("nav.side-nav").getByRole("link", { name: "Import" }).click();
   const notice = page.getByTestId("chunk-load-error");
   await notice.waitFor();
+  stale = false;
   await notice.getByRole("button", { name: "Reload CP" }).click();
   await page.waitForLoadState("load");
   await page.locator(".content-wrap h1").waitFor();
