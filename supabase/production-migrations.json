@@ -23,6 +23,8 @@
     { "version": "20261211165035", "name": "20261210120000_peki_adaptation_safety", "file": "20261210120000_peki_adaptation_safety.sql" },
     { "version": "20261211203317", "name": "20261212120000_camera_pose_v2_validation", "file": "20261212120000_camera_pose_v2_validation.sql" },
     { "version": "20261211232557", "name": "20261213120000_camera_pose_v3_validation", "file": "20261213120000_camera_pose_v3_validation.sql" },
-    { "version": "20261213205420", "name": "peki_save_conflict_not_retryable", "file": "20261213205420_peki_save_conflict_not_retryable.sql" }
+    { "version": "20261213205420", "name": "peki_save_conflict_not_retryable", "file": "20261213205420_peki_save_conflict_not_retryable.sql" },
+    { "version": "20261215205010", "name": "exp_award_maintenance_9_4c8", "file": "20261215205010_exp_award_maintenance_9_4c8.sql" },
+    { "version": "20261215205804", "name": "garmin_exp_awards_9_4c2", "file": "20261215205804_garmin_exp_awards_9_4c2.sql" }
   ]
 }
