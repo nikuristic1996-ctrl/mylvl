@@ -18,7 +18,14 @@ export type GarminTimelineImport = {
   exp_award_status?: string | null;
   exp_award_reason?: string | null;
   possible_duplicate_count?: number | null;
+  /** Phase 9.4c.2 (optional until the migration is applied): booking mode and provider-side change markers. */
+  exp_award_mode?: "automatic" | "confirmed" | null;
+  provider_changed_at?: string | null;
+  provider_change_fields?: string[] | null;
 };
+
+/** Booking-status columns read separately by the browser; PEKI keeps reading GARMIN_TIMELINE_COLUMNS only. */
+export const GARMIN_BOOKING_STATUS_COLUMNS = "provider_activity_id,exp_award_mode,provider_changed_at,provider_change_fields";
 
 /** Garmin import columns read for the timeline (browser and peki-adaptive Edge Function). */
 export const GARMIN_TIMELINE_COLUMNS = "provider_activity_id,activity_type,started_at,duration_seconds,elapsed_duration_seconds,moving_duration_seconds,distance_meters,average_heart_rate_bpm,maximum_heart_rate_bpm,calories_kcal,elevation_gain_meters,average_cadence_steps_per_minute,data_quality,linked_activity_id,exp_award_status,exp_award_reason,possible_duplicate_count";
@@ -38,6 +45,11 @@ export type GarminActivityDetails = {
   awardReason: string | null;
   possibleDuplicateCount: number;
   linkConfirmed?: boolean;
+  /** How an awarded Garmin booking was made; null when unknown (no booking, or before Phase 9.4c.2). */
+  awardMode?: "automatic" | "confirmed" | null;
+  /** Set when Garmin later changed values the EXP were booked from (EXP stay unchanged). */
+  providerChangedAt?: string | null;
+  providerChangeFields?: string[];
 };
 
 const displayTypes: Record<string, ActivityType> = {
@@ -115,5 +127,10 @@ function toDetails(item: GarminTimelineImport): GarminActivityDetails {
     awardStatus: item.exp_award_status ?? "history_only",
     awardReason: item.exp_award_reason ?? null,
     possibleDuplicateCount: Math.max(0, Number(item.possible_duplicate_count ?? 0) || 0),
+    ...(item.exp_award_mode === "automatic" || item.exp_award_mode === "confirmed" ? { awardMode: item.exp_award_mode } : {}),
+    ...(typeof item.provider_changed_at === "string" ? {
+      providerChangedAt: item.provider_changed_at,
+      providerChangeFields: Array.isArray(item.provider_change_fields) ? item.provider_change_fields.filter((field) => typeof field === "string") : [],
+    } : {}),
   };
 }

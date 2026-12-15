@@ -81,3 +81,26 @@ export function activityLinkState(item: Activity): "linked" | "possible_duplicat
   if (details.possibleDuplicateCount > 0) return "possible_duplicate";
   return null;
 }
+
+/** Compact Garmin booking status of an activity (Phase 9.4c.2); null for activities without Garmin data. */
+export type GarminBookingStatus = {
+  key: "auto_booked" | "confirmed_booked" | "screenshot_paid" | "pending" | "awaiting_data" | "review" | "no_exp";
+  changed: boolean;
+};
+
+export function garminBookingStatus(item: Activity): GarminBookingStatus | null {
+  const details = item.providerDetails;
+  if (!details && item.source !== "provider") return null;
+  const changed = Boolean(details?.providerChangedAt);
+  const exp = activityExpState(item);
+  if (exp.kind === "booked") {
+    if (exp.viaLink) return { key: "screenshot_paid", changed };
+    // Bookings made before Phase 9.4c.2 have no recorded mode; they could only be owner-confirmed.
+    return { key: details?.awardMode === "automatic" ? "auto_booked" : "confirmed_booked", changed };
+  }
+  const status = details?.awardStatus ?? null;
+  if (status === "pending") return { key: "pending", changed };
+  if (status === "awaiting_data") return { key: "awaiting_data", changed };
+  if (status === "requires_review" || status === "duplicate_review") return { key: "review", changed };
+  return { key: "no_exp", changed };
+}

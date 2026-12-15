@@ -163,7 +163,9 @@ bei der Reservierung, Flags fail-closed, unveränderliche Aktivierungsgrenze, ke
 - **Bestehende Daten**: keine Umschreibung; Importe bleiben `history_only`, bis sie bestätigt oder automatisch erfasst werden.
 - **PEKI**: Eine Buchung erzeugt eine `activities`-Zeile (`source = 'garmin'`), die mit dem Import verknüpft ist; die Timeline führt beide zusammen.
   PEKI wertet vollständige Garmin-Daten bereits heute als `trusted`. Es entsteht keine Änderung an der PEKI-Logik oder an
-  `PEKI_AUTO_APPLY_ENABLED`; der Test oben sichert das Nicht-Doppelzählen ab.
+  `PEKI_AUTO_APPLY_ENABLED`; der Test oben sichert das Nicht-Doppelzählen ab. Korrektur: Die serverseitige und die
+  persönliche automatische Trainingsanpassung sind produktiv **aktiviert** und bleiben unverändert (siehe
+  [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](GARMIN_EXP_9_4C2_IMPLEMENTATION.md)).
 - **Performance/Kosten**: Die Vorschau nutzt korrelierte Unterabfragen pro Import. Für hunderte Importe ist das unkritisch;
   ab mehreren tausend wäre eine Begrenzung auf den Sync-Zeitraum sinnvoll. Pro Buchung fallen zwei RPCs an.
   Kein zusätzlicher Dienst, keine Zusatzkosten. Ein zeitgesteuerter Sync würde zusätzliche Edge-Aufrufe und

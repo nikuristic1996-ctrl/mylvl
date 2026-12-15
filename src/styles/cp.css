@@ -1956,3 +1956,43 @@ h1, h2, h3, h4,
 .cp-detail-reason { margin: 10px 0 0; font-size: 12px; }
 .cp-detail-footnote { margin: 12px 0 0; font-size: 12px; line-height: 1.45; }
 @media (min-width: 620px) { .cp-capture-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Phase 9.4c.2: Garmin EXP booking status and historical selection ---------- */
+.garmin-status-chip {
+  display: inline-flex; align-items: center; padding: 1px 7px; border-radius: var(--cp-radius-full);
+  border: 1px solid var(--cp-outline); font-size: 11px; line-height: 1.5; color: var(--cp-on-surface-variant); white-space: nowrap;
+}
+.garmin-status-chip.is-auto_booked, .garmin-status-chip.is-confirmed_booked { color: var(--cp-primary); border-color: currentColor; }
+.garmin-status-chip.is-screenshot_paid { color: var(--cp-primary); }
+.garmin-status-chip.is-pending, .garmin-status-chip.is-awaiting_data { color: var(--cp-on-surface); border-style: dashed; }
+.garmin-status-chip.is-review, .garmin-status-chip.is-changed { color: var(--cp-secondary); border-color: currentColor; }
+.cp-detail-booking { display: grid; gap: 6px; margin: 0 0 12px; }
+.cp-detail-booking-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.cp-detail-more summary { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; cursor: pointer; font-size: 12px; color: var(--cp-primary); }
+.cp-detail-more p { margin: 4px 0 0; font-size: 12px; line-height: 1.45; color: var(--cp-on-surface-variant); }
+.garmin-history-awards { display: grid; gap: 10px; min-width: 0; }
+.garmin-award-select-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.garmin-award-select-all, .garmin-award-selectable label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; min-width: 0; }
+.garmin-award-select-all input, .garmin-award-selectable input { width: 18px; height: 18px; flex: none; accent-color: var(--cp-primary); }
+.garmin-history-awards ul { list-style: none; margin: 0; padding: 0; }
+.garmin-history-awards .garmin-award-preview-list > li {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px 10px; flex-wrap: wrap;
+  padding: 6px 10px; border: 1px solid var(--cp-outline); border-radius: var(--cp-radius);
+}
+.garmin-history-awards .garmin-award-preview-list span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.garmin-history-awards .garmin-award-preview-list b { font-variant-numeric: tabular-nums; color: var(--cp-primary); white-space: nowrap; }
+.garmin-history-awards .garmin-award-preview-list small { color: var(--cp-on-surface-variant); }
+.garmin-award-estimate-note { font-size: 12px; color: var(--cp-on-surface-variant); }
+.garmin-award-confirm { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--cp-secondary); border-radius: var(--cp-radius-lg); background: var(--cp-card-high); }
+.garmin-award-confirm p { font-size: 13px; line-height: 1.45; }
+.garmin-award-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.garmin-award-result { display: grid; gap: 8px; padding: 12px; border-radius: var(--cp-radius-lg); background: var(--cp-card-high); }
+.garmin-award-result-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.garmin-award-result-grid > div { display: grid; justify-items: start; gap: 2px; padding: 8px; border-radius: var(--cp-radius); background: var(--cp-card); min-width: 0; }
+.garmin-award-result-grid small { font-size: 11px; color: var(--cp-on-surface-variant); overflow-wrap: anywhere; }
+.garmin-award-result-grid b { font-family: var(--cp-font-display); font-size: 18px; font-variant-numeric: tabular-nums; }
+.garmin-award-result-grid .is-booked { color: var(--cp-primary); }
+.garmin-award-result-grid .is-failed { color: var(--cp-error); }
+.garmin-award-result-list { display: grid; gap: 4px; margin-top: 6px !important; }
+.garmin-award-result-list li { display: grid; gap: 1px; font-size: 12px; }
+.garmin-award-result-list small { color: var(--cp-on-surface-variant); }

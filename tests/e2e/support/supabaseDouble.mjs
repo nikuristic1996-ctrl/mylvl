@@ -260,17 +260,40 @@ export function createSupabaseDouble() {
       if (config.garminStatus === "invalid") return [200, { configured: true, expAwardsEnabled: true }];
       const configured = config.garminConfigured === true;
       return [200, { configured, lastSuccessfulSyncAt: null, importedActivityCount: imported, keyExpiresAt: null,
-        expAwardsEnabled: configured, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }];
+        expAwardsEnabled: config.garminExpAwardsEnabled ?? configured, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }];
     }
     if (config.garminConfigured !== true) return [400, { error: "Garmin is not configured in the browser test double." }];
     if (body?.action === "preview_awards") {
-      return [200, { activities: [{ date: "2026-01-05", type: "running", distanceKm: 5, durationMinutes: 30, estimatedXp: 50, reason: "eligible" }],
-        summary: { eligibleCount: 1, estimatedXp: 50, historyOnly: 0, duplicates: 0 } }];
+      const activities = config.garminPreviewActivities ?? [{ providerActivityId: "e2e-run-1", selectable: true, date: "2026-01-05", type: "running", distanceKm: 5, durationMinutes: 30, estimatedXp: 50, reason: "eligible" }];
+      const eligible = activities.filter((item) => item.estimatedXp > 0);
+      const duplicates = activities.filter((item) => ["duplicate_suppressed", "duplicate_review"].includes(item.reason)).length;
+      return [200, { activities, readOnly: true, expAwardsEnabled: true,
+        summary: { eligibleCount: eligible.length, estimatedXp: eligible.reduce((sum, item) => sum + item.estimatedXp, 0), historyOnly: activities.length - eligible.length - duplicates, duplicates } }];
     }
     if (body?.action === "award_pending" || body?.action === "sync" || body?.action === "link" || body?.action === "clear") {
-      garminWrites.push({ action: body.action, userId: user.id, at: Date.now() });
-      if (body.action === "award_pending") return [200, { processed: 1, expAwarded: 0 }];
-      if (body.action === "sync") return [200, { processed: 0, expAwarded: 0, expStatus: "history_only" }];
+      garminWrites.push({ action: body.action, userId: user.id, at: Date.now(), body });
+      if (body.action === "award_pending") {
+        // Mirrors the server contract: only provider ids are read; EXP comes from the server's own preview.
+        const ids = Array.isArray(body.providerActivityIds) ? body.providerActivityIds : null;
+        if (!ids || !ids.length) return [400, { error: "Select up to 100 eligible Garmin activities to confirm.", code: "selection_required" }];
+        if (ids.length > 100) return [400, { error: "Select up to 100 eligible Garmin activities to confirm.", code: "selection_too_large" }];
+        const preview = config.garminPreviewActivities ?? [{ providerActivityId: "e2e-run-1", estimatedXp: 50, reason: "eligible" }];
+        const results = ids.map((id) => {
+          const forced = config.garminAwardOutcomes?.[id];
+          if (forced) return { providerActivityId: id, xp: 0, reason: null, ...forced };
+          const row = preview.find((item) => item.providerActivityId === id);
+          if (!row) return { providerActivityId: id, outcome: "skipped", xp: 0, reason: "not_found" };
+          if (row.reason !== "eligible" && row.reason !== "pending") return { providerActivityId: id, outcome: "skipped", xp: 0, reason: row.reason };
+          return { providerActivityId: id, outcome: "awarded", xp: row.estimatedXp, reason: null };
+        });
+        const awarded = results.filter((item) => item.outcome === "awarded");
+        const summary = { awarded: awarded.length, skipped: results.filter((item) => item.outcome === "skipped").length,
+          failed: results.filter((item) => item.outcome === "failed").length, notAttempted: results.filter((item) => item.outcome === "not_attempted").length,
+          expAwarded: awarded.reduce((sum, item) => sum + item.xp, 0) };
+        summary.status = summary.failed + summary.notAttempted === 0 ? "completed" : summary.awarded ? "partial" : "failed";
+        return [200, { success: summary.status !== "failed", results, summary, processed: results.length, expAwarded: summary.expAwarded }];
+      }
+      if (body.action === "sync") return [200, { processed: 0, expAwarded: config.garminSyncAward?.expAwarded ?? 0, expStatus: config.garminSyncAward ? "automatic_since_activation" : "disabled", award: config.garminSyncAward ?? { status: "disabled" } }];
       if (body.action === "clear") return [200, { deletedSummaries: 0 }];
       return [200, { linked: true }];
     }

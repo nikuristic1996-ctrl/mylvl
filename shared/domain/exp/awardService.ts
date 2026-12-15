@@ -126,7 +126,13 @@ export function automaticAwardActivationEpoch(enabled: unknown, activatedAt: unk
   return Number.isFinite(epoch) ? epoch : null;
 }
 
-/** Auto-award only current-sync IDs whose activity time is at/after the immutable server activation boundary. */
+/**
+ * Automatic award candidates at/after the immutable activation boundary (activity time, not import time):
+ * - eligible rows and unfinished `pending` reservations are retried on every sync, also when an earlier
+ *   sync imported them and its award step failed;
+ * - `awaiting_data` rows are re-checked only when this sync delivered them again (fresh measurements).
+ * The database re-checks the boundary and every eligibility rule again when reserving.
+ */
 export function selectAutomaticGarminAwardCandidates<T extends {
   provider_activity_id: string;
   started_at: string;
@@ -139,11 +145,114 @@ export function selectAutomaticGarminAwardCandidates<T extends {
 ): T[] {
   if (activatedAtEpoch === null || !Number.isFinite(activatedAtEpoch)) return [];
   return rows.filter((row) => {
-    if (!currentSyncProviderIds.has(row.provider_activity_id)
-      || (row.reason !== "eligible" && row.reason !== "awaiting_data")) return false;
+    const retryable = row.reason === "eligible" || row.reason === "pending";
+    const refreshed = row.reason === "awaiting_data" && currentSyncProviderIds.has(row.provider_activity_id);
+    if (!retryable && !refreshed) return false;
     const startedAt = Date.parse(row.started_at);
     return Number.isFinite(startedAt) && startedAt >= activatedAtEpoch && startedAt <= nowEpoch;
   });
+}
+
+export const MAX_CONFIRMED_AWARDS_PER_REQUEST = 100;
+const PROVIDER_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+
+/** Validates the owner's explicit selection. Unknown fields (e.g. client EXP values) are never read. */
+export function parseConfirmedAwardSelection(value: unknown):
+  { ok: true; ids: string[] } | { ok: false; code: "selection_required" | "selection_too_large" | "invalid_selection" } {
+  if (!Array.isArray(value) || value.length === 0) return { ok: false, code: "selection_required" };
+  if (value.length > MAX_CONFIRMED_AWARDS_PER_REQUEST) return { ok: false, code: "selection_too_large" };
+  if (!value.every((id) => typeof id === "string" && PROVIDER_ID.test(id))) return { ok: false, code: "invalid_selection" };
+  return { ok: true, ids: [...new Set(value as string[])] };
+}
+
+export type AwardPlanItem = { providerActivityId: string; action: "reserve" | "skip"; reason: string };
+
+/** Only the owner's own imports that the fresh server preview marks eligible (or unfinished) are reserved. */
+export function planConfirmedAwards(
+  previewRows: ReadonlyArray<{ provider_activity_id: string; reason: string }>,
+  ids: readonly string[],
+): AwardPlanItem[] {
+  const byId = new Map(previewRows.map((row) => [row.provider_activity_id, row]));
+  return ids.map((providerActivityId) => {
+    const row = byId.get(providerActivityId);
+    if (!row) return { providerActivityId, action: "skip", reason: "not_found" };
+    if (row.reason === "eligible" || row.reason === "pending") return { providerActivityId, action: "reserve", reason: row.reason };
+    return { providerActivityId, action: "skip", reason: row.reason === "awarded" ? "already_awarded" : row.reason };
+  });
+}
+
+export type AwardOutcome = "awarded" | "skipped" | "failed" | "not_attempted";
+export type AwardItemResult = { providerActivityId: string; outcome: AwardOutcome; xp: number; reason: string | null };
+
+type ReserveFn = (providerActivityId: string) => Promise<Record<string, unknown>>;
+type FinalizeFn = (payload: FinalizePayload) => Promise<{ duplicate?: boolean; xp?: number; status?: string }>;
+
+function errorReason(error: unknown): string {
+  const code = error && typeof error === "object" ? (error as Record<string, unknown>).code : undefined;
+  return code === "55P03" ? "sync_in_progress" : "storage_error";
+}
+
+/**
+ * Books one item at a time: each item is reserved (database re-check, idempotent ledger) and finalized
+ * once per request. A failure never retries inside the request (no loops on permanent conflicts); after
+ * `maxConsecutiveFailures` the rest is reported as not attempted and can be retried safely later.
+ */
+export async function runAwardBatch(
+  ids: readonly string[],
+  reserve: ReserveFn,
+  finalize: FinalizeFn,
+  maxConsecutiveFailures = 3,
+): Promise<AwardItemResult[]> {
+  const results: AwardItemResult[] = [];
+  let consecutiveFailures = 0;
+  for (const providerActivityId of ids) {
+    if (consecutiveFailures >= maxConsecutiveFailures) {
+      results.push({ providerActivityId, outcome: "not_attempted", xp: 0, reason: "stopped_after_errors" });
+      continue;
+    }
+    try {
+      const reservation = await reserve(providerActivityId);
+      const status = typeof reservation.status === "string" ? reservation.status : "unknown";
+      if (status !== "pending" || typeof reservation.request_key !== "string" || !reservation.activity) {
+        const reason = status === "awarded" ? "already_awarded"
+          : status === "skipped" && typeof reservation.reason === "string" ? reservation.reason : status;
+        results.push({ providerActivityId, outcome: "skipped", xp: 0, reason });
+      } else {
+        const payload = prepareAward(reservation as unknown as ReservedActivity, reservation.request_key);
+        if (!payload) {
+          results.push({ providerActivityId, outcome: "skipped", xp: 0, reason: "not_awardable" });
+        } else {
+          const finalized = await finalize(payload);
+          if (finalized.duplicate) {
+            results.push({ providerActivityId, outcome: "skipped", xp: 0, reason: "already_awarded" });
+          } else if (finalized.status === "awarded") {
+            results.push({ providerActivityId, outcome: "awarded", xp: Number(finalized.xp ?? 0), reason: null });
+          } else {
+            results.push({ providerActivityId, outcome: "skipped", xp: 0, reason: finalized.status ?? payload.status });
+          }
+        }
+      }
+      consecutiveFailures = 0;
+    } catch (error) {
+      consecutiveFailures++;
+      results.push({ providerActivityId, outcome: "failed", xp: 0, reason: errorReason(error) });
+    }
+  }
+  return results;
+}
+
+export function summarizeAwardResults(results: readonly AwardItemResult[]) {
+  const count = (outcome: AwardOutcome) => results.filter((item) => item.outcome === outcome).length;
+  const failed = count("failed") + count("not_attempted");
+  const awarded = count("awarded");
+  return {
+    awarded,
+    skipped: count("skipped"),
+    failed: count("failed"),
+    notAttempted: count("not_attempted"),
+    expAwarded: results.reduce((sum, item) => sum + (item.outcome === "awarded" ? item.xp : 0), 0),
+    status: failed === 0 ? "completed" : awarded > 0 || count("skipped") > 0 ? "partial" : "failed",
+  } as const;
 }
 
 export async function finishAward(

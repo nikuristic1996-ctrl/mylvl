@@ -7,6 +7,8 @@ import { ActivityTypeIcon } from "../features/activities/activityIcons";
 import { activityOrigins } from "../features/activities/activityWeek";
 import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, tSafe, type TranslationKey } from "../i18n/i18n";
 import { useModalFocus } from "../hooks/useModalFocus";
+import { GarminStatusChips } from "../features/activities/GarminStatusChip";
+import { garminBookingStatus } from "../features/activities/activityDays";
 
 const positive = (value: number | null | undefined): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
 
@@ -22,6 +24,18 @@ const AWARD_STATUS: Record<string, TranslationKey> = {
   awarded: "EXP booked on the linked activity",
   ineligible: "Not eligible for EXP",
   requires_review: "Values need a review: no EXP yet",
+};
+const BOOKING_EXPLANATION: Record<NonNullable<ReturnType<typeof garminBookingStatus>>["key"], TranslationKey> = {
+  auto_booked: "Booked automatically by the server during a Garmin sync after the activation time.",
+  confirmed_booked: "Booked by the server after your confirmation.",
+  screenshot_paid: "EXP were booked once for the screenshot activity; Garmin only adds details.",
+  pending: "The server started this booking; it is completed on the next retry.",
+  awaiting_data: "Garmin data is incomplete; it is checked again on the next sync.",
+  review: "Values or a possible duplicate need a review; no automatic EXP.",
+  no_exp: "No EXP were booked for this Garmin activity.",
+};
+const CHANGE_FIELD: Record<string, TranslationKey> = {
+  activity_type: "activity type", started_at: "start time", duration_seconds: "duration", distance_meters: "distance",
 };
 export const awardStatusLabel = (status: string | null | undefined) => (status && AWARD_STATUS[status] ? t(AWARD_STATUS[status]) : null);
 
@@ -80,6 +94,9 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
     ? [{ label: t("Reported"), value: session.reportedReps }, { label: t("Camera counted"), value: session.detectedReps }].filter((row): row is { label: string; value: number } => typeof row.value === "number" && row.value >= 0)
     : [];
   const statusLabel = exp.kind === "none" ? awardStatusLabel(exp.status) : null;
+  const booking = garminBookingStatus(item);
+  const bookingExplanation = !booking ? "" : t(BOOKING_EXPLANATION[booking.key]);
+  const changedFields = (details?.providerChangeFields ?? []).map((field) => t(CHANGE_FIELD[field] ?? "values")).join(", ") || t("values");
   return (
     <div className="modal-scrim" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialog} tabIndex={-1} className="cp-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="activity-detail-title">
@@ -103,6 +120,16 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
             </small>
           </div>
         </div>
+        {booking && (
+          <div className="cp-detail-booking" data-testid="activity-detail-booking">
+            <span className="activity-origin-badges"><GarminStatusChips item={item} /></span>
+            <details className="cp-detail-more">
+              <summary>{t("About this booking")}</summary>
+              <p>{bookingExplanation}</p>
+              {booking.changed && <p>{tFormat("Garmin changed {fields} after the booking. The EXP stay as booked; the original values remain the booking basis.", { fields: changedFields })}</p>}
+            </details>
+          </div>
+        )}
 
         <div className="cp-detail-source" data-testid="activity-detail-source">
           <span className="cp-detail-source-label">{t("Source")}</span>

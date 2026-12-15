@@ -1,11 +1,26 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a und 9.4b im gemeinsamen Draft-PR #66 für Phase 9.4;
-Phasen 9.2/9.3 abgeschlossen)  
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1 und 9.4c.2 im gemeinsamen Draft-PR #66
+für Phase 9.4; Phasen 9.2/9.3 abgeschlossen)  
 **Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
 `dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.4c.2 – Garmin-EXP-Umsetzung (Draft-PR #66, nicht gemergt, nicht deployt)
+
+Details: [docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md). Variante C: historische
+Aktivitäten nur nach Auswahl und Bestätigung, künftige automatisch beim manuellen Sync ab einer dauerhaften
+Aktivierungszeit (Schalter bleiben aus). Server prüft und berechnet jede Buchung neu, Client sendet nur IDs.
+Migration nur als Vorschlag `supabase/proposals/garmin_exp_awards_9_4c2.sql` (Zürich-Kalender für alle EXP-Quellen,
+Saison nach Aktivitätsdatum, Änderungsmarkierung ohne EXP-Änderung). Löschungen in Garmin sind nicht zuverlässig
+erkennbar und werden nicht angezeigt. Statusanzeigen in Aktivitätenliste und Detaildialog (DE/EN).
+Reihenfolge nach Freigabe: Migration → Edge Function `garmin-personal` → Frontend → spätere Aktivierung.
+
+**PEKI-Korrektur (verbindlich):** Der Bericht zu 9.4c.1 nannte `PEKI_AUTO_APPLY_ENABLED` fälschlich ausgeschaltet.
+Letzter bestätigter Produktionszustand: serverseitige automatische Trainingsanpassung **aktiviert**, persönliche
+automatische Anpassung **aktiviert**; beide unverändert. Aussagen «bleibt ungesetzt» in den Abschnitten zu
+Phase 6.16/6.17 beschreiben den damaligen Stand vor Phase 6.19.
 
 ## Phase 9.4b – Aktivitäten-Redesign (Draft-PR #66, nicht gemergt, nicht deployt)
 
@@ -78,7 +93,7 @@ Prognosen. PEKI-Automatik unverändert; Kamera-Abnahme 6.23 bleibt **WAITING**.
 |---|---|---|
 | 9.4a | Responsive Layout, Home-Redesign | im gemeinsamen Draft-PR #66 |
 | 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails, transparente Garmin-EXP-Darstellung | im gemeinsamen Draft-PR #66 |
-| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Analyse/Konzept erledigt ([GARMIN_EXP_9_4C_CONCEPT.md](docs/GARMIN_EXP_9_4C_CONCEPT.md)); 9.4c.2 Umsetzung geplant |
+| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Analyse/Konzept erledigt ([GARMIN_EXP_9_4C_CONCEPT.md](docs/GARMIN_EXP_9_4C_CONCEPT.md)); 9.4c.2 Umsetzung im Draft-PR #66 ([GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md)), Migration/Deployment/Aktivierung offen |
 | 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | geplant |
 | 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout der Phase 9.4 | geplant |
 | 10 | Individualisierbarer Hauptavatar **und Coach Peki** (verbindlich: Peki ebenso individualisierbar wie der Hauptavatar, inkl. eigener Outfits und Accessoires), Character Engine, Outfits, Animationen | geplant |
@@ -398,7 +413,8 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
   `peki-adaptation-safety-concurrency.mjs` (parallele Speicherungen/Neuerstellungen), `peki-activity-basis-limit.mjs`
   (auto_explain: Aggregationseingang ≤ 1001 Zeilen bei 5000 Zeilen).
 - Rollout-Reihenfolge: Migration → Edge Function (`peki-adaptive` v4, JWT-Prüfung aktiv) → Merge/Vercel;
-  `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt, persönliche Automatik aus.
+  `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt, persönliche Automatik aus (damaliger Stand; seit Phase 6.19 beide
+  aktiviert, siehe Phase 9.4c.2).
 - Fachliche Entscheidung (Produktverantwortung, Freigabe des Rollouts): Eine strukturell gültige Plan-Neuerstellung
   mit unverändert archiviertem Vorgänger beginnt eine neue Planidentität und übernimmt die Undo-Sperren des alten
   Plans bewusst nicht. Innerhalb desselben Plans bleiben die Undo-Sperren verbindlich; Identitätsänderungen ausserhalb
@@ -416,7 +432,7 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
 - Technische Abnahme der Automatik mit synthetischen Daten: `tests/fixtures/peki-automation-acceptance.sql` (CI)
   und `tests/pekiAutomationAcceptance.test.mjs`. Offene, freigabepflichtige DB-Punkte: erneute Anwendung einer
   rückgängig gemachten Anpassung unter neuem Schlüssel, Aktivitäts-Fingerprint im Apply-RPC, DB-Eindeutigkeit
-  für Garmin-Verknüpfungen. `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
+  für Garmin-Verknüpfungen. `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt (damaliger Stand; seit Phase 6.19 aktiviert).
 
 ## Phase 6.16 – Intelligente Trainingszuordnung
 

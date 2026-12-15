@@ -446,3 +446,24 @@ Bewertung: Ladezeiten neutral (Abweichungen im Messrauschen). Initiales JS +2,2 
 und die Hilfen der Aktivitätenseite liegen im Startpaket, weil auch der Erfassungsdialog (Startpaket) die Symbole
 zeigt. CSS +1,3 KB gzip für Filter, Tagesleiste und Detaildialog. Die Aktivitätenseite selbst bleibt ein eigener
 Lazy-Chunk; ein gemeinsamer Hilfs-Chunk ist zwischen CP- und Import-Route verschoben (CP +1, Import −1 Anfrage).
+
+## Phase 9.4c.2 – Garmin-EXP-Umsetzung (Vergleich mit Phase 9.4c.1 @ `c77bfaa`)
+
+`node tests/tools/perf-compare.mjs --runs=7 --profiles=fast,slow`, Median, vorher/nachher, lokal (Chromium, synthetische Daten).
+
+| Messgrösse | c77bfaa | 9.4c.2 |
+|---|---|---|
+| Initiales JS (gzip) | 220.7 KB | 223.0 KB |
+| Initiales CSS (gzip) | 26.0 KB | 26.4 KB |
+| Gesamt-JS (gzip) | 431.6 KB | 436.6 KB |
+| JS-Chunks / Precache-Einträge | 28 / 53 | 28 / 53 |
+| fast coldHome FCP / LCP / bereit | 164 / 192 / 206 ms | 172 / 204 / 221 ms |
+| fast warmHome bereit | 147 ms | 165 ms |
+| slow coldHome FCP / LCP / bereit | 1988 / 2400 / 2253 ms | 2024 / 2400 / 2226 ms |
+| slow deepLinkPeki bereit | 2761 ms | 2778 ms |
+| slow deepLinkImport bereit | 2578 ms | 2579 ms |
+| Anfragen coldHome | 11 | 11 |
+
+Zuwachs durch Statusanzeigen in der Aktivitätenliste und die neuen Texte; die Garmin-Auswahl liegt im Einstellungs-Chunk.
+Die Aktivitätenseite lädt eine zusätzliche, schmale Abfrage (4 Spalten der Garmin-Importe) parallel zu den bestehenden
+Abfragen. Abweichungen im schnellen Profil liegen im Bereich der Messstreuung; im langsamen Profil keine Änderung.

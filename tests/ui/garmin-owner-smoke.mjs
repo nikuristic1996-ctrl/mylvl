@@ -249,8 +249,13 @@ try {
   console.log("Smoke checkpoint: rendered Award Preview summary passed.");
   assert.equal(await card.getByText(/ci-complete-running|ci-partial-history/).count(), 0, "Provider IDs must never appear in the preview.");
   page.on("dialog", (dialog) => dialog.accept());
-  await card.getByRole("button", { name: "Confirm and process current preview" }).click();
-  await card.getByText(/Processed 2 stored Garmin summaries\. New EXP awarded: 500\./).waitFor();
+  // Phase 9.4c.2: explicit selection, confirmation dialog, then the server re-checks and books.
+  await card.getByRole("checkbox", { name: "Select all eligible activities" }).check();
+  await card.getByText("1 selected · estimated 500 EXP").waitFor();
+  await card.getByRole("button", { name: "Book selected activities" }).click();
+  await card.getByRole("alertdialog").getByRole("button", { name: "Confirm booking" }).click();
+  await card.getByText("Booked 1 · skipped 0 · failed 0. EXP booked: 500.").waitFor();
+  assert.equal(await card.getByTestId("garmin-result-booked").innerText(), "1");
   const ownerToken = await page.evaluate(() => {
     for (const [key, value] of Object.entries(localStorage)) {
       if (!key.includes("auth-token")) continue;
@@ -262,10 +267,21 @@ try {
   const duplicateAward = await fetchWithTimeout(edgeUrl, {
     method: "POST",
     headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ action: "award_pending", confirmAward: true, xp: 999999, distance_km: 999999, providerActivityId: "client-forged-id" }),
+    body: JSON.stringify({ action: "award_pending", confirmAward: true, xp: 999999, distance_km: 999999,
+      providerActivityIds: ["ci-complete-running", "client-forged-id"] }),
   });
   assert.equal(duplicateAward.status, 200);
-  assert.equal((await duplicateAward.json()).expAwarded, 0, "A second award submission must not create additional EXP.");
+  const duplicatePayload = await duplicateAward.json();
+  assert.equal(duplicatePayload.expAwarded, 0, "A second award submission must not create additional EXP.");
+  assert.deepEqual(duplicatePayload.results.map((item) => [item.outcome, item.reason]), [["skipped", "already_awarded"], ["skipped", "not_found"]],
+    "Client EXP values are ignored; booked and foreign ids are skipped.");
+  const withoutSelection = await fetchWithTimeout(edgeUrl, {
+    method: "POST",
+    headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ action: "award_pending", confirmAward: true }),
+  });
+  assert.equal(withoutSelection.status, 400, "A confirmation without an explicit selection is rejected.");
+  assert.equal((await withoutSelection.json()).code, "selection_required");
   console.log("Smoke checkpoint: duplicate award request was idempotent.");
 
   const privateLedger = await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id`, {
@@ -323,7 +339,7 @@ try {
   const afterReimport = await fetchWithTimeout(edgeUrl, {
     method: "POST",
     headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ action: "award_pending", confirmAward: true }),
+    body: JSON.stringify({ action: "award_pending", confirmAward: true, providerActivityIds: ["ci-complete-running"] }),
   });
   assert.equal(afterReimport.status, 200);
   assert.equal((await afterReimport.json()).expAwarded, 0, "Re-import after summary deletion cannot award again.");

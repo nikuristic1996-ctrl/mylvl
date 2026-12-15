@@ -6,6 +6,7 @@ import { activityIcon, formatActivitySeconds, userNotes, validationText } from "
 import { activityOrigins } from "../features/activities/activityWeek";
 import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, tSafe } from "../i18n/i18n";
 import { ActivityDetailSheet } from "./ActivityDetailSheet";
+import { GarminStatusChips } from "../features/activities/GarminStatusChip";
 
 /** EXP shown in a row: only what was booked; Garmin activities without a booking say so (Phase 9.4b). */
 export function rowExpLabel(item: Activity): { text: string; booked: boolean } {
@@ -78,6 +79,7 @@ export function ActivityList({ activities, detail = false, compact = false, time
                   <span className="activity-origin-badges">
                     {origins.map((origin) => <small className={`activity-origin-badge origin-${origin.toLowerCase()}`} key={origin}>{tSafe(origin)}</small>)}
                     {activityLinkState(item) === "linked" && <small className="activity-origin-badge is-link" title={t("Garmin link confirmed: counted once")}><Link2 size={11} aria-hidden="true" /> {t("Linked")}</small>}
+                    <GarminStatusChips item={item} />
                   </span>
                 )}
               </div>

@@ -27,7 +27,8 @@ begin
 
   if (not has_table_privilege((select pg_catalog.pg_get_userbyid(proowner) from pg_catalog.pg_proc where oid='public.preview_garmin_activity_awards(uuid)'::regprocedure),
       'public.activities','SELECT')
-      or not has_table_privilege((select pg_catalog.pg_get_userbyid(proowner) from pg_catalog.pg_proc where oid='public.reserve_garmin_activity_award(uuid,text)'::regprocedure),
+      or not has_table_privilege((select pg_catalog.pg_get_userbyid(proowner) from pg_catalog.pg_proc where oid=coalesce(to_regprocedure('public.reserve_garmin_activity_award(uuid,text,text)'),
+        to_regprocedure('public.reserve_garmin_activity_award(uuid,text)'))),
       'public.activities','INSERT')) then
     raise exception 'SECURITY DEFINER owner lacks required activity access';
   end if;
@@ -45,7 +46,9 @@ begin
 
   foreach v_proc in array array[
     'public.preview_garmin_activity_awards(uuid)'::regprocedure,
-    'public.reserve_garmin_activity_award(uuid,text)'::regprocedure,
+    -- Phase 9.4c.2 adds an award-mode argument; the assertions hold for both signatures.
+    coalesce(to_regprocedure('public.reserve_garmin_activity_award(uuid,text,text)'),
+      to_regprocedure('public.reserve_garmin_activity_award(uuid,text)')),
     'public.activate_garmin_auto_awards(uuid)'::regprocedure
   ] loop
     if not (select prosecdef from pg_proc where oid=v_proc) then raise exception 'Garmin award RPC must be SECURITY DEFINER'; end if;

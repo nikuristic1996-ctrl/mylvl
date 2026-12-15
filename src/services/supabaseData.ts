@@ -5,7 +5,7 @@ import { normalizeProgressionStats, type ProgressionStats } from "../../shared/d
 import { supabase } from "./supabase";
 import { ACTIVITY_VIEW_COLUMNS, activityFromViewRow, type ActivityViewRow, TRANSACTION_VIEW_COLUMNS } from "./cloudColumns.ts";
 import { SessionChangedError } from "../state/sessionScope.ts";
-import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../shared/domain/activity/activityTimeline.ts";
+import { buildActivityTimeline, GARMIN_BOOKING_STATUS_COLUMNS, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../shared/domain/activity/activityTimeline.ts";
 
 type DatabaseTransaction = {
   id: string;
@@ -83,7 +83,7 @@ export async function loadCloudData(userId: string, authorization: string, still
     nextStage();
   }
   const now = new Date().toISOString();
-  const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery, garminImports] = await Promise.all([
+  const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery, garminImports, garminBookingStatus] = await Promise.all([
     pinned(client.from("profiles").select("username, avatar_configuration").eq("id", userId).maybeSingle()),
     pinned(client.from("activities").select(ACTIVITY_VIEW_COLUMNS).eq("user_id", userId).order("activity_date", { ascending: false }).limit(100)),
     pinned(client.from("experience_transactions")
@@ -101,6 +101,10 @@ export async function loadCloudData(userId: string, authorization: string, still
     pinned(client.from("user_cosmetic_rewards").select("reward_key, unlocked_at").eq("user_id", userId)),
     pinned(client.rpc("get_my_progression_stats")),
     pinned(client.from("garmin_activity_imports").select(GARMIN_TIMELINE_COLUMNS).eq("user_id", userId).order("started_at", { ascending: false }).limit(1000)),
+    // Phase 9.4c.2 booking status (mode, change markers). Optional: before the migration these columns do not
+    // exist, this request fails and the timeline simply shows no mode or change marker (no error for the user).
+    pinned(client.from("garmin_activity_imports").select(GARMIN_BOOKING_STATUS_COLUMNS)
+      .eq("user_id", userId).order("started_at", { ascending: false }).limit(1000)),
   ]);
   const error = profile.error ?? activities.error ?? transactions.error ?? progress.error ?? seasonRow.error
     ?? seasonHistoryRows.error ?? nextSeasonRow.error ?? rewardCatalog.error ?? ownedRewards.error ?? statsQuery.error ?? garminImports.error;
@@ -136,7 +140,14 @@ export async function loadCloudData(userId: string, authorization: string, still
     avatar,
     activities: activityRows.map((item) => activityFromViewRow(item, xpByActivity.get(item.id) ?? 0)),
   };
-  const timelineActivities = buildActivityTimeline(data.activities, (garminImports.data ?? []) as GarminTimelineImport[]);
+  const bookingById = new Map(((garminBookingStatus.error ? [] : garminBookingStatus.data ?? []) as Array<Partial<GarminTimelineImport> & { provider_activity_id: string }>)
+    .map((row) => [row.provider_activity_id, row]));
+  const garminRows = ((garminImports.data ?? []) as GarminTimelineImport[]).map((row) => {
+    const booking = bookingById.get(row.provider_activity_id);
+    return booking ? { ...row, exp_award_mode: booking.exp_award_mode ?? null, provider_changed_at: booking.provider_changed_at ?? null,
+      provider_change_fields: booking.provider_change_fields ?? null } : row;
+  });
+  const timelineActivities = buildActivityTimeline(data.activities, garminRows);
   const season: SeasonSnapshot | null = currentSeason
     ? {
         id: currentSeason.id,
