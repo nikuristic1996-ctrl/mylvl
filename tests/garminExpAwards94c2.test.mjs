@@ -152,7 +152,9 @@ test("disabled award switches stop every booking path before any reservation (9.
 test("the 9.4c.2 database change is a separate, unapplied proposal with safe functions", () => {
   const sql = read(PROPOSAL);
   assert.match(sql.split("\n")[0], /^-- PROPOSAL ONLY \(Phase 9\.4c\.2\) – NOT A MIGRATION, NOT APPLIED\./);
-  assert.ok(!readdirSync(join(ROOT, "supabase/migrations")).some((name) => name.includes("9_4c2") || name.includes("confirmed_automatic")));
+  // Applied in Phase 9.4d: only the recorded production copy may exist (tests/productionMigrationMapping.test.mjs).
+  assert.deepEqual(readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.includes("9_4c2") || name.includes("confirmed_automatic")),
+    ["20261215205804_garmin_exp_awards_9_4c2.sql"]);
   const code = sql.replace(/--.*$/gm, "");
   assert.doesNotMatch(code, /errcode\s*=\s*'40[0-9A-Z]{3}'/i, "no PostgREST-retryable SQLSTATE class 40");
   assert.doesNotMatch(code, /\bdelete\s+from\s+public\.(experience_transactions|activity_award_attempts|season_progress|season_history)\b/i);
@@ -222,7 +224,9 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
 test("EXP maintenance (9.4c.8): owner-only state, guards on every booking table, no automatic transition", () => {
   const sql = read(MAINTENANCE);
   assert.match(sql.split("\n")[0], /^-- PROPOSAL ONLY \(Phase 9\.4c\.8, simplified in 9\.4c\.12\) – NOT A MIGRATION, NOT APPLIED\./);
-  assert.ok(!readdirSync(join(ROOT, "supabase/migrations")).some((name) => name.includes("maintenance")));
+  // Applied in Phase 9.4d: only the recorded production copy may exist (tests/productionMigrationMapping.test.mjs).
+  assert.deepEqual(readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.includes("maintenance")),
+    ["20261215205010_exp_award_maintenance_9_4c8.sql"]);
   const code = sql.replace(/--.*$/gm, "");
   assert.doesNotMatch(code, /errcode\s*=\s*'40[0-9A-Z]{3}'/i, "no PostgREST-retryable SQLSTATE class 40");
   const topLevel = code.replace(/as \$\$[\s\S]*?\$\$;/g, "as $$ $$;");

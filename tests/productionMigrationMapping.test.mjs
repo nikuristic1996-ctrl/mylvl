@@ -11,7 +11,7 @@ const record = JSON.parse(readFileSync(join(ROOT, "supabase/production-migration
 const files = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql")).sort();
 
 test("production migration record is complete, ordered and points at existing files", () => {
-  assert.equal(record.migrations.length, 22);
+  assert.equal(record.migrations.length, 24);
   const versions = record.migrations.map((m) => m.version);
   assert.deepEqual(versions, [...versions].sort(), "production versions ascending");
   assert.equal(new Set(versions).size, versions.length);
@@ -19,10 +19,20 @@ test("production migration record is complete, ordered and points at existing fi
 });
 
 test("the PEKI MP409 hotfix file carries its production version and is marked as applied", () => {
-  const hotfix = record.migrations.at(-1);
+  const hotfix = record.migrations.find((m) => m.version === "20261213205420");
   assert.deepEqual(hotfix, { version: "20261213205420", name: "peki_save_conflict_not_retryable", file: "20261213205420_peki_save_conflict_not_retryable.sql" });
   const sql = readFileSync(join(ROOT, "supabase/migrations", hotfix.file), "utf8");
   assert.match(sql.split("\n")[0], /APPLIED TO PRODUCTION on 2026-12-13 as migration version 20261213205420/);
+});
+
+test("the Phase 9.4d migrations are exact copies of the approved proposals with their production versions", () => {
+  for (const [version, name] of [["20261215205010", "exp_award_maintenance_9_4c8"], ["20261215205804", "garmin_exp_awards_9_4c2"]]) {
+    const entry = record.migrations.find((m) => m.version === version);
+    assert.deepEqual(entry, { version, name, file: `${version}_${name}.sql` });
+    const [header, ...rest] = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8").split("\n");
+    assert.match(header, new RegExp(`^-- APPLIED TO PRODUCTION on 2026-12-15 as migration version ${version} `));
+    assert.equal(rest.join("\n"), readFileSync(join(ROOT, "supabase/proposals", `${name}.sql`), "utf8"));
+  }
 });
 
 test("the RLS initplan proposal is not a migration and only rewrites the 7 advisor policies", () => {
