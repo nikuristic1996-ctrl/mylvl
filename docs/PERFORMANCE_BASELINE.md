@@ -424,3 +424,25 @@ Gemessen mit `node tests/tools/perf-compare.mjs --runs=7 --profiles=fast,slow` a
 Bewertung: neutral. Bundle +0,2 KB gzip (Komponente «Letzter Lauf», Zürcher Wochenhilfe), gleiche Anzahl
 Chunks und Anfragen. Abweichungen der Zeiten liegen im Messrauschen (Warmstart slow +68 ms bereit, Kaltstart
 slow −44 ms). Die Figur bleibt `eager` mit `srcSet`; grösser dargestellt wird dieselbe Datei.
+
+## Phase 9.4b – Aktivitäten-Redesign (Vergleich mit Phase 9.4a @ `9e481da`)
+
+`node tests/tools/perf-compare.mjs --runs=7 --profiles=fast,slow`, Median, gleiche Maschine, gleiche Sitzung.
+
+| Messgrösse | 9.4a `9e481da` | 9.4b |
+|---|---|---|
+| Initiales JS (gzip) | 218,5 KB | 220,7 KB |
+| Initiales CSS (gzip) | 24,7 KB | 26,0 KB |
+| Gesamt-JS (gzip) / Chunks | 427,5 KB / 28 | 431,6 KB / 28 |
+| Precache (Einträge / gzip) | 53 / 816,9 KB | 53 / 822,3 KB |
+| fast Kaltstart Home FCP / LCP / bereit | 148 / 172 / 190 ms | 144 / 168 / 184 ms |
+| slow Kaltstart Home FCP / LCP / bereit | 1952 / 2364 / 2158 ms | 1952 / 2336 / 2165 ms |
+| slow Warmstart Home FCP / LCP / bereit | 580 / 660 / 760 ms | 580 / 640 / 733 ms |
+| slow Deep Link CP FCP / LCP / bereit | 1876 / 2704 / 2805 ms | 1876 / 2656 / 2723 ms |
+| slow Deep Link Import FCP / LCP / bereit | 1868 / 2280 / 2534 ms | 1824 / 2232 / 2461 ms |
+| Anfragen Home kalt / CP / Import | 11 / 13 / 15 | 11 / 14 / 14 |
+
+Bewertung: Ladezeiten neutral (Abweichungen im Messrauschen). Initiales JS +2,2 KB gzip: die eigenen SVG-Symbole
+und die Hilfen der Aktivitätenseite liegen im Startpaket, weil auch der Erfassungsdialog (Startpaket) die Symbole
+zeigt. CSS +1,3 KB gzip für Filter, Tagesleiste und Detaildialog. Die Aktivitätenseite selbst bleibt ein eigener
+Lazy-Chunk; ein gemeinsamer Hilfs-Chunk ist zwischen CP- und Import-Route verschoben (CP +1, Import −1 Anfrage).

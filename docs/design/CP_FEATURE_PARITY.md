@@ -434,3 +434,20 @@ Kameraerkennung, OCR, Garmin, Nutzerdaten, Sicherheitsmechanismen.
 
 Global: mobiler Seitenrand 12 px (vorher wirksam 32 px), Kartenpolster 12 px, Safe Areas berücksichtigt, Desktop
 weiterhin max. 1120 px. Keine Fachlogik geändert.
+
+## 20. Phase 9.4b – Aktivitäten-Redesign
+
+Ersetzt die Zugriffswege aus Abschnitt 4; alle Funktionen bleiben erreichbar.
+
+| Funktion vorher (`/activities`) | Nach 9.4b | Status | Prüfung |
+|---|---|---|---|
+| Button «Erfassen» + Link «Screenshot-Import» nebeneinander | «Aktivität erfassen», darunter «Screenshot-Import», volle Sektionsbreite (ab 620 px nebeneinander); gleicher Dialog bzw. `/import` | ✅ | E2E:activities, activity-exp, lazy-loading |
+| Typ-Chips (Einfachauswahl, horizontal) | Dropdown mit Checkboxen: mehrere Typen, «Alle Aktivitäten», «Filter zurücksetzen»; Symbol + Name je Typ | ✅ | E2E:activities, Unit:activityDays |
+| Quelle, Zeitraum | unverändert, in derselben Filtersektion, gleiche Breite | ♻️ | E2E:activities, cp-redesign, session-switch |
+| Wochennavigation im Seitenkopf | über der Wochenstatistik, gleiche Breite wie Statistik und Tagesleiste | ✅ | E2E:activities, cp-redesign |
+| Liste aller Aktivitäten der Woche | Tagesleiste Mo–So (Wochentag, Datum, Markierung, Auswahl); Liste nur des gewählten Tags, Leerzustand bei leerem Tag | ✅ | E2E:activities, cp-redesign, home |
+| Zeiträume 7 T / 30 T / Alle | unverändert als Listenansicht des ganzen Zeitraums | ♻️ | E2E:activities, app-resilience, session-switch |
+| Aufklappbare Garmin-Details in der Zeile | im Detaildialog als Kacheln und Balken (Timer/in Bewegung/verstrichen, Ø/max. Puls, Höhenmeter, Kadenz, Datenqualität) | ✅ | E2E:activities, Unit:displayFormat |
+| Detaildialog (Kennzahlen als Liste) | Kacheln, Balken, Herkunft, Verknüpfung/Duplikat, EXP-Block; nur erfasste Werte | ✅ | E2E:activities, cp-redesign |
+| EXP-Anzeige «+0 EXP» / «Historie · keine EXP» | nur gebuchte EXP: «+n EXP»; sonst «Keine EXP», bei Garmin «Historie · keine EXP» bzw. «Garmin · keine EXP»; Status in Klartext | ✅ | E2E:activities, Unit:activityDays |
+| EXP-Buchung, Garmin-Abgleich, Duplikatlogik | unverändert (nur gelesen) | ♻️ | Unit:exp*, garminActivityAwards |

@@ -1,0 +1,80 @@
+import type { Activity, ActivityType } from "../../../shared/domain/activity/activity.ts";
+import { activityOrigins, addCalendarDays, zurichDay } from "./activityWeek.ts";
+
+/*
+ * Activities page (Phase 9.4b): day selection inside a Zurich calendar week, the combined type/source filter
+ * and a read-only description of the EXP state of an activity. Everything here only reads activity data;
+ * no EXP is calculated, booked or changed.
+ */
+
+/** Filter of the activities page: an empty type list means "all activity types". */
+export type ActivityFilter = { types: readonly ActivityType[]; source: string };
+export const ALL_SOURCES = "all";
+
+export function matchesActivityFilter(item: Activity, filter: ActivityFilter): boolean {
+  if (filter.types.length && !filter.types.includes(item.type)) return false;
+  if (filter.source !== ALL_SOURCES && !activityOrigins(item).includes(filter.source)) return false;
+  return true;
+}
+export const filterActivities = (activities: readonly Activity[], filter: ActivityFilter) =>
+  activities.filter((item) => matchesActivityFilter(item, filter));
+
+/** The seven Zurich calendar days (Mon–Sun) of the week starting on `monday`. */
+export const weekDays = (monday: string) => Array.from({ length: 7 }, (_, index) => addCalendarDays(monday, index));
+
+/** Activities whose timestamp falls on the Zurich calendar day `day`, newest first. */
+export function activitiesOnZurichDay(activities: readonly Activity[], day: string): Activity[] {
+  return activities
+    .filter((item) => zurichDay(item.date) === day)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+}
+
+/** Number of activities per day of the week (same order as `weekDays`). */
+export function dayCounts(activities: readonly Activity[], monday: string): number[] {
+  const days = weekDays(monday);
+  const counts = days.map(() => 0);
+  for (const item of activities) {
+    const index = days.indexOf(zurichDay(item.date) ?? "");
+    if (index >= 0) counts[index] += 1;
+  }
+  return counts;
+}
+
+/**
+ * Day selected when a week is opened: today in the current week; in another week the latest day with an
+ * activity that matches the filter, otherwise the latest day with any activity, otherwise Monday.
+ */
+export function defaultSelectedDay(monday: string, today: string, filtered: readonly Activity[], all: readonly Activity[] = filtered): string {
+  const days = weekDays(monday);
+  if (days.includes(today)) return today;
+  for (const list of [filtered, all]) {
+    const counts = dayCounts(list, monday);
+    for (let index = 6; index >= 0; index -= 1) if (counts[index] > 0) return days[index];
+  }
+  return monday;
+}
+
+/**
+ * EXP state shown for an activity (Phase 9.4b, PO): only what was really booked. A Garmin-only activity
+ * (no MYLVL activity linked) never shows EXP; a linked activity shows the EXP of its own booking.
+ */
+export type ExpState =
+  | { kind: "booked"; xp: number; viaLink: boolean }
+  | { kind: "none"; garmin: boolean; status: string | null };
+
+export function activityExpState(item: Activity): ExpState {
+  const garminOnly = item.source === "provider";
+  if (!garminOnly && item.xp > 0) {
+    return { kind: "booked", xp: item.xp, viaLink: activityOrigins(item).includes("Garmin") };
+  }
+  return { kind: "none", garmin: garminOnly || Boolean(item.providerDetails), status: item.providerDetails?.awardStatus ?? null };
+}
+
+/** Link and duplicate information known for an activity (read-only). */
+export function activityLinkState(item: Activity): "linked" | "possible_duplicate" | null {
+  const details = item.providerDetails;
+  if (!details) return null;
+  if (details.linkConfirmed) return "linked";
+  if (details.possibleDuplicateCount > 0) return "possible_duplicate";
+  return null;
+}

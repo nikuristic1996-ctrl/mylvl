@@ -1,13 +1,52 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4a als gemeinsamer Draft-PR für Phase 9.4; Phasen
-9.2/9.3 abgeschlossen)  
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a und 9.4b im gemeinsamen Draft-PR #66 für Phase 9.4;
+Phasen 9.2/9.3 abgeschlossen)  
 **Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
 `dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Phase 9.4a – Responsive Layout und Home-Redesign (Draft-PR, nicht gemergt, nicht deployt)
+## Phase 9.4b – Aktivitäten-Redesign (Draft-PR #66, nicht gemergt, nicht deployt)
+
+Im selben Branch wie 9.4a. Reine UI/UX-Arbeit: keine Änderungen an EXP-Buchung und bestehenden EXP, Garmin-Sync,
+OCR, Kamera, PEKI/Prognosen, Datenbank, Migrationen, RLS, Auth oder Edge Functions; keine neuen Abhängigkeiten.
+
+- **Erfassen:** «Aktivität erfassen» (statt «Erfassen») und darunter «Screenshot-Import», beide über die volle
+  Sektionsbreite (ab 620 px nebeneinander). Dialoge und Importablauf unverändert.
+- **Symbole:** eigenes Symbol je Aktivitätsart (14 Typen inkl. der 12 EXP-Aktivitäten). Laufen, Schwimmen, Yoga,
+  Pilates, Liegestütze, Kniebeugen, Rumpfbeugen, Plank und Klimmzüge sind kleine eigene SVG-Figuren im
+  lucide-Raster (`src/features/activities/activityIcons.tsx`); Gehen, Rad, Kraft, Körpergewicht, Sonstiges aus
+  lucide. Der Name steht immer daneben.
+- **Filter:** Aktivitätsart als Dropdown mit Checkboxen (Mehrfachauswahl, «Alle Aktivitäten», «Filter
+  zurücksetzen», Escape/Antippen ausserhalb schliesst); Quelle und Zeitraum in derselben Sektion, alle Felder
+  gleich breit. Nur vorhandene Typen werden angeboten.
+- **Wochenstrahl:** Kalenderwochen-Navigation, Wochenstatistik und Tagesleiste (Mo–So mit Wochentag und Datum)
+  teilen dieselbe Breite. Tage mit (gefilterten) Aktivitäten tragen einen Punkt bzw. die Anzahl; heute ist
+  vorausgewählt, eine vergangene Woche öffnet auf dem letzten Tag mit Aktivität. Gelistet werden nur die
+  Aktivitäten des gewählten Tags (alle, neueste zuerst), sonst ein kurzer Leerzustand. Pfeiltasten, Pos1/Ende.
+  Europe/Zurich inkl. Sommer-/Winterzeit und ISO-Wochen (`activityDays.ts`). Die Zeiträume 7 Tage, 30 Tage und
+  «Beliebig» bleiben als Listenansicht; ein Tag im Strahl führt zurück zur Wochenansicht.
+- **Detaildialog:** Kennzahl-Kacheln (Distanz, Dauer, Pace, Ø/max. Herzfrequenz, Kalorien, Höhenmeter, Kadenz,
+  Schritte, Wiederholungen, Haltezeit – nur vorhandene Werte), Balken für tatsächlich vorhandene Zeiten (Timer,
+  in Bewegung, verstrichen), Ø- und max. Herzfrequenz als Einzelwerte (ausdrücklich kein Verlauf) und die
+  Kameraprüfung (angegeben/gezählt, verwertbare Bilder). Keine Splits, Zonen, Strecken oder Zeitreihen.
+  Herkunft (Garmin, Screenshot, Kamera, manuell), Bestätigung, Garmin-Datenqualität, bestätigte Verknüpfung und
+  mögliche Duplikate sind gekennzeichnet. Fokusfang, Escape und Fokus-Rückgabe unverändert.
+- **Garmin und EXP (nur Darstellung):** Angezeigt werden ausschliesslich gebuchte EXP. Reine Garmin-Aktivitäten
+  zeigen «Keine EXP gebucht» mit dem gespeicherten Status in Klartext (z. B. «Garmin-Historie: keine EXP
+  gebucht»); eine mit einer Screenshot-Aktivität verknüpfte Garmin-Aktivität zeigt die EXP der Screenshot-Buchung
+  einmal («Verknüpft»). Platzhalternotizen der Timeline («Garmin history · no EXP», «Unverified») erscheinen nicht
+  mehr roh. Die automatische Garmin-EXP-Vergabe und rückwirkende Gutschriften bleiben Phase 9.4c.
+- **Tests:** `tests/activityDays.test.mjs` (Tageszuordnung in 5 Zeitzonen: Mitternacht, beide Zeitumstellungen,
+  Jahreswechsel, Tag mit mehreren Aktivitäten; Vorauswahl; Filterkombinationen; EXP-Zustand; Symbole) und
+  `tests/e2e/activities.e2e.mjs` (Layout 320/375/390/430/1280 px DE/EN, Wochenstrahl, Tastatur, Leerzustände,
+  Listenzeiträume, Mehrfachfilter mit Screenreader-Zuständen, Detaildialog vollständig/lückenhaft, Garmin ohne
+  EXP, verknüpfte Aktivität mit EXP). Angepasst: Zürich-Wochentest (Montag wird gewählt), Home-Abgleich mit der
+  Aktivitätenseite, Lazy-Loading-Test (Dialog per Tastatur öffnen), Format-Quelltextprüfung (Timer jetzt als Balken).
+  Messwerkzeug: `tests/tools/activities-layout.mjs`.
+
+## Phase 9.4a – Responsive Layout und Home-Redesign (Draft-PR #66, nicht gemergt, nicht deployt)
 
 Branch `claude/phase-9-4-responsive-home`, Basis `bb7600b`. Reine UI/UX-Arbeit: keine Migrationen,
 Edge-Deployments, Secrets, neuen Abhängigkeiten oder Änderungen an EXP, Garmin-Sync, OCR, Kamera, PEKI und
@@ -36,8 +75,8 @@ Prognosen. PEKI-Automatik unverändert; Kamera-Abnahme 6.23 bleibt **WAITING**.
 
 | Phase | Inhalt | Status |
 |---|---|---|
-| 9.4a | Responsive Layout, Home-Redesign | im gemeinsamen Draft-PR |
-| 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails | geplant |
+| 9.4a | Responsive Layout, Home-Redesign | im gemeinsamen Draft-PR #66 |
+| 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails, transparente Garmin-EXP-Darstellung | im gemeinsamen Draft-PR #66 |
 | 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | geplant |
 | 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | geplant |
 | 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout der Phase 9.4 | geplant |

@@ -295,9 +295,14 @@ test("activities: calendar weeks follow Europe/Zurich on devices in other time z
     const rows = page.locator(".activity-row");
     const weekLabel = page.locator(".cp-week-nav [aria-live]");
     await waitFor(async () => (await weekLabel.innerText()).startsWith(label(monday)), { message: `current week label in ${timezoneId}` });
+    // Since 9.4b the week lists one day at a time: Monday (Zurich) carries the only marker of this week.
+    await waitFor(async () => (await page.locator(".cp-day.has-activity").count()) === 1 && (await page.locator(".cp-day").first().getAttribute("class")).includes("has-activity"), { message: `Monday marker in ${timezoneId}` });
+    await page.locator(".cp-day").first().click();
     await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("monday early zurich"), { message: `current week rows in ${timezoneId}` });
     await page.getByRole("button", { name: "Previous week" }).click();
     await waitFor(async () => (await weekLabel.innerText()).startsWith(label(previousMonday)), { message: `previous week label in ${timezoneId}` });
+    // A past week opens on its latest day with an activity: Sunday (Zurich).
+    assert.equal(await page.locator(".cp-day").last().getAttribute("aria-pressed"), "true", `Sunday preselected in ${timezoneId}`);
     await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("sunday late zurich"), { message: `previous week rows in ${timezoneId}` });
     // The full history and the source filter still show both, unchanged.
     await page.getByLabel("Period").selectOption("all");

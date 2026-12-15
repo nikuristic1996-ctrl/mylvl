@@ -153,9 +153,11 @@ test("Home: the week strip follows Europe/Zurich like the activities page, on an
     assert.equal(dots[0][0], "Mon", `weeks start on Monday in ${timezoneId}`);
     assert.equal(dots[0][1], "is-done", `Monday (Zurich) is the active day in ${timezoneId}: ${JSON.stringify(dots)}`);
     assert.equal(dots.filter(([, state]) => state === "is-done").length, 1);
-    // The activities page agrees: the same single activity in the current week.
+    // The activities page agrees: the same single activity in the current week, on Monday (Zurich).
     await page.goto("/activities");
-    await waitFor(async () => (await page.locator(".activity-row").count()) === 1, { message: `activities page week in ${timezoneId}` });
+    await waitFor(async () => (await page.locator(".cp-day.has-activity").count()) === 1 && (await page.locator(".cp-day").first().getAttribute("class")).includes("has-activity"), { message: `activities page week in ${timezoneId}` });
+    await page.locator(".cp-day").first().click();
+    await waitFor(async () => (await page.locator(".activity-row").count()) === 1, { message: `activities page Monday in ${timezoneId}` });
   }
 });
 
