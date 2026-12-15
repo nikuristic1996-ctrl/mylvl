@@ -11,7 +11,10 @@ on:
       - "supabase/**"
       - "tests/garminProvider.test.mjs"
       - "tests/fixtures/garmin-*.sql"
+      - "tests/fixtures/exp-maintenance-*.sql"
       - "supabase/migrations/20261205021012_garmin_activity_exp_awards.sql"
+      - "supabase/proposals/garmin_exp_awards_9_4c2.sql"
+      - "supabase/proposals/exp_award_maintenance_9_4c8.sql"
       - "tests/ui/garmin-*.mjs"
       - "package.json"
       - "package-lock.json"
@@ -53,6 +56,12 @@ jobs:
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/schema.sql -f supabase/migrations/20261113011810_phase_2_secure_progression.sql -f supabase/migrations/20261114090000_season_lifecycle_rewards_dashboard.sql -f supabase/migrations/20261113150000_screenshot_duplicate_guard.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-test-setup.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql -f supabase/migrations/20261201215051_garmin_sync_diagnostics.sql -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql -f supabase/migrations/20261203220429_garmin_duration_fields.sql -f supabase/migrations/20261205021012_garmin_activity_exp_awards.sql
+          # Phase 9.4c.8 maintenance and 9.4c.2 proposals (repository files only, in the rollout order): the edge function
+          # under test passes p_award_mode. Bookings are frozen for the migration and released afterwards.
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/proposals/exp_award_maintenance_9_4c8.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/exp-maintenance-freeze-for-migration.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/exp-maintenance-release.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
           eval "$(supabase status --workdir "$stack" -o env)"
           {

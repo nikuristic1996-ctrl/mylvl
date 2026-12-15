@@ -261,10 +261,12 @@ test("4b · a Garmin award A confirmed is not sent with B's token; an award alre
   const first = await firstTab(a, "/settings");
   let card = await garminCardOf(first.page, a);
   await card.getByRole("button", { name: "Preview eligible activities" }).click();
-  await card.getByRole("button", { name: "Confirm and process current preview" }).waitFor();
+  await card.getByRole("checkbox", { name: "Select all eligible activities" }).check();
+  await card.getByRole("button", { name: "Book selected activities" }).click();
+  await card.getByRole("button", { name: "Confirm booking" }).waitFor();
   await hold(first.page);
   await signInElsewhere(first.context, b);
-  await card.getByRole("button", { name: "Confirm and process current preview" }).click();
+  await card.getByRole("button", { name: "Confirm booking" }).click();
   await pause(700);
   assert.equal(garminCalls(b, "award_pending").length, 0, "no award with B's token");
   assert.equal(garminWritesOf(b).length, 0);
@@ -277,15 +279,18 @@ test("4b · a Garmin award A confirmed is not sent with B's token; an award alre
   const second = await firstTab(c, "/settings");
   card = await garminCardOf(second.page, c);
   await card.getByRole("button", { name: "Preview eligible activities" }).click();
-  await card.getByRole("button", { name: "Confirm and process current preview" }).click();
+  await card.getByRole("checkbox", { name: "Select all eligible activities" }).check();
+  await card.getByRole("button", { name: "Book selected activities" }).click();
+  await card.getByRole("button", { name: "Confirm booking" }).click();
   await waitFor(() => garminCalls(c, "award_pending").length === 1, { message: "award sent with the confirming account's token" });
   await signInElsewhere(second.context, d);
   await second.page.getByText(`Cloud profile for ${d.email}.`).waitFor();
   await pause(LATE + 700);
   assert.equal(garminWritesOf(c, "award_pending").length, 1, "the award was processed for the account that confirmed it");
   assert.equal(garminWritesOf(d).length, 0);
-  assert.equal(await card.getByText(/Processed .* stored Garmin summaries/).count(), 0, "the result is not shown to the next account");
-  assert.equal(await card.getByRole("button", { name: "Confirm and process current preview" }).count(), 0, "no preview of the previous account");
+  assert.equal(await card.getByText(/Booked \d+ · skipped/).count(), 0, "the result is not shown to the next account");
+  assert.equal(await card.getByTestId("garmin-award-result").count(), 0, "no booking result of the previous account");
+  assert.equal(await card.getByRole("button", { name: "Book selected activities" }).count(), 0, "no preview of the previous account");
 });
 
 // 5 · Garmin status and imports: shown rows always belong to the active sign-in, also in the first render.

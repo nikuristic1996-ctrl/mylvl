@@ -3,7 +3,10 @@ import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 import { calculateActivityXp, normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
-import { automaticAwardActivationEpoch, prepareAward, selectAutomaticGarminAwardCandidates } from "../../../shared/domain/exp/awardService.ts";
+import {
+  automaticAwardActivationEpoch, garminAwardSwitchStatus, parseConfirmedAwardSelection, planConfirmedAwards, runAwardBatch,
+  selectAutomaticGarminAwardCandidates, summarizeAwardResults, type AwardItemResult, type FinalizePayload,
+} from "../../../shared/domain/exp/awardService.ts";
 
 const cors = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
@@ -63,10 +66,13 @@ function buildAwardPreview(rows: GarminAwardPreviewRow[]) {
     return { row, xp: result.xp, status: result.xp > 0 ? "eligible" : result.reason ?? "ineligible" };
   });
   const publicItems = items.map(({row,xp,status}) => ({
+    providerActivityId: row.provider_activity_id,
+    selectable: status === "eligible" || status === "pending",
     date: row.started_at,
     type: normalizeActivityType(row.activity_type) ?? "Other",
     distanceKm: Number(row.distance_meters ?? 0) / 1000,
     durationMinutes: Number(row.duration_seconds ?? 0) / 60,
+    // An estimate only: the server recomputes eligibility and EXP when the owner confirms.
     estimatedXp: xp,
     reason: status,
   }));
@@ -84,6 +90,28 @@ function buildAwardPreview(rows: GarminAwardPreviewRow[]) {
       },
     },
   };
+}
+
+type AdminClient = { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> };
+async function reserveAward(admin: AdminClient, ownerId: string, providerActivityId: string, mode: "automatic" | "confirmed") {
+  const { data, error } = await admin.rpc("reserve_garmin_activity_award", {
+    p_user_id: ownerId, p_provider_activity_id: providerActivityId, p_award_mode: mode,
+  });
+  if (error) throw error;
+  return (data ?? {}) as Record<string, unknown>;
+}
+async function finalizeAward(admin: AdminClient, ownerId: string, payload: FinalizePayload) {
+  const { data, error } = await admin.rpc("finalize_activity_award", {
+    p_user_id: ownerId,
+    p_request_key: payload.requestKey,
+    p_result_status: payload.status,
+    p_exp_amount: payload.xp,
+    p_validation_status: payload.validationStatus,
+    p_rule_version: payload.ruleVersion,
+    p_result_metadata: payload.metadata,
+  });
+  if (error) throw error;
+  return (data ?? {}) as { duplicate?: boolean; xp?: number; status?: string };
 }
 
 async function requestText(url: string, init: RequestInit, stage: GarminSyncStage): Promise<string> {
@@ -154,11 +182,8 @@ Deno.serve(async (request: Request) => {
       importedActivityCount: countResult.count ?? 0,
       keyExpiresAt: Deno.env.get("GARMIN_PERSONAL_KEY_EXPIRES_AT") ?? null,
       automaticSync: false,
-      expAwardsEnabled: Deno.env.get("GARMIN_EXP_AWARDS_ENABLED") === "true",
-      automaticExpAwardsEnabled: Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true"
-        && Boolean(stateResult.data?.automatic_exp_awards_activated_at),
-      automaticExpAwardsActivationPending: Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true"
-        && !stateResult.data?.automatic_exp_awards_activated_at,
+      ...garminAwardSwitchStatus(Deno.env.get("GARMIN_EXP_AWARDS_ENABLED"), Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED"),
+        stateResult.data?.automatic_exp_awards_activated_at),
       automaticExpAwardsActivatedAt: stateResult.data?.automatic_exp_awards_activated_at ?? null,
     }, 200, origin);
   }
@@ -169,6 +194,11 @@ Deno.serve(async (request: Request) => {
     }
     if (body.action === "award_pending" && body.confirmAward !== true) {
       return json({ error: "Explicit owner confirmation is required.", code: "confirmation_required" }, 400, origin);
+    }
+    // Only provider ids are read from the client; EXP values or other fields in the body are ignored.
+    const selection = body.action === "award_pending" ? parseConfirmedAwardSelection(body.providerActivityIds) : null;
+    if (selection && !selection.ok) {
+      return json({ error: "Select up to 100 eligible Garmin activities to confirm.", code: selection.code }, 400, origin);
     }
     let awardPreviewStage = "preview_rpc";
     try {
@@ -185,35 +215,21 @@ Deno.serve(async (request: Request) => {
       if (body.action === "preview_awards") {
         return json({ ...built.publicPreview, expAwardsEnabled: awardEnabled, readOnly: true }, 200, origin);
       }
-      let processed = 0;
-      let expAwarded = 0;
-      for (const row of built.internalRows.slice(0, 1000)) {
-        const { data: reservedData, error: reserveError } = await admin.rpc("reserve_garmin_activity_award", {
-          p_user_id: ownerId, p_provider_activity_id: row.provider_activity_id,
-        });
-        if (reserveError) throw new Error("reserve_failed");
-        const reservation = reservedData as Record<string, unknown>;
-        processed++;
-        if (reservation.status !== "pending" || typeof reservation.request_key !== "string" || !reservation.activity) continue;
-        const payload = prepareAward(reservation as never, reservation.request_key);
-        if (!payload) continue;
-        const { data: finalized, error: finalizeError } = await admin.rpc("finalize_activity_award", {
-          p_user_id: ownerId,
-          p_request_key: payload.requestKey,
-          p_result_status: payload.status,
-          p_exp_amount: payload.xp,
-          p_validation_status: payload.validationStatus,
-          p_rule_version: payload.ruleVersion,
-          p_result_metadata: payload.metadata,
-        });
-        if (finalizeError) throw new Error("finalize_failed");
-        const result = finalized as { duplicate?: boolean; xp?: number; status?: string };
-        if (!result.duplicate && result.status === "awarded") expAwarded += Number(result.xp ?? 0);
-      }
+      awardPreviewStage = "award_confirmed";
+      const plan = planConfirmedAwards(rows, selection && selection.ok ? selection.ids : []);
+      const booked = await runAwardBatch(
+        plan.filter((item) => item.action === "reserve").map((item) => item.providerActivityId),
+        (providerActivityId) => reserveAward(admin, ownerId, providerActivityId, "confirmed"),
+        (payload) => finalizeAward(admin, ownerId, payload),
+      );
+      const bookedById = new Map(booked.map((item) => [item.providerActivityId, item]));
+      const results: AwardItemResult[] = plan.map((item) => bookedById.get(item.providerActivityId)
+        ?? { providerActivityId: item.providerActivityId, outcome: "skipped", xp: 0, reason: item.reason });
+      const summary = summarizeAwardResults(results);
       return json({
-        success: true, processed, expAwarded,
-        remaining: Math.max(0, built.internalRows.length-1000),
-        note: "The server rechecked imported activity data, account creation time, duplicates, and daily limits. No Garmin API request was made.",
+        success: summary.status !== "failed", results, summary,
+        processed: results.length, expAwarded: summary.expAwarded,
+        note: "The server rechecked imported activity data, account creation time, duplicates, and daily limits before each booking. No Garmin API request was made.",
       }, 200, origin);
     } catch (error) {
       const errorRecord = error && typeof error === "object" ? error as Record<string, unknown> : {};
@@ -272,7 +288,8 @@ Deno.serve(async (request: Request) => {
   let stage: GarminSyncStage = "token_request";
   let leaseFinalized = false;
   let automaticAwardsActivatedAt: string | null = null;
-  let automaticExpAwarded = 0;
+  let automaticResults: AwardItemResult[] = [];
+  let automaticAwardFailed = false;
   try {
     if (Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true") {
       stage = "database_read";
@@ -347,8 +364,8 @@ Deno.serve(async (request: Request) => {
     }
 
     if (automaticAwardsActivatedAt !== null) {
-      // Award reservations block while a sync lease is held. Finalize this import
-      // first, then award only exact provider IDs returned by this Garmin response.
+      // Award reservations block while a sync lease is held. Finalize this import first, then book eligible
+      // activities that started at/after the immutable activation time (the database re-checks the boundary).
       stage = "sync_finalize";
       const release = await admin.rpc("finish_garmin_sync", {
         p_user_id: ownerId, p_lock_token: lockToken, p_success: true, p_error_code: null,
@@ -356,44 +373,37 @@ Deno.serve(async (request: Request) => {
       if (release.error || release.data !== true) throw new Error("garmin_storage_error");
       leaseFinalized = true;
 
-      stage = "award_processing";
-      const previewResult = await admin.rpc("preview_garmin_activity_awards", { p_user_id: ownerId });
-      if (previewResult.error) throw new Error("garmin_award_storage_error");
-      const previewRows = Array.isArray(previewResult.data?.activities)
-        ? previewResult.data.activities as GarminAwardPreviewRow[] : [];
-      const eligible = selectAutomaticGarminAwardCandidates(
-        previewRows,
-        new Set(rows.map((row) => row.provider_activity_id)),
-        Date.parse(automaticAwardsActivatedAt),
-      );
-      for (const row of eligible.slice(0, 1000)) {
-        const reservationResult = await admin.rpc("reserve_garmin_activity_award", {
-          p_user_id: ownerId, p_provider_activity_id: row.provider_activity_id,
-        });
-        if (reservationResult.error) throw new Error("garmin_award_storage_error");
-        const reservation = reservationResult.data as Record<string, unknown>;
-        if (reservation.status !== "pending" || typeof reservation.request_key !== "string" || !reservation.activity) continue;
-        const payload = prepareAward(reservation as never, reservation.request_key);
-        if (!payload) continue;
-        const finalized = await admin.rpc("finalize_activity_award", {
-          p_user_id: ownerId,
-          p_request_key: payload.requestKey,
-          p_result_status: payload.status,
-          p_exp_amount: payload.xp,
-          p_validation_status: payload.validationStatus,
-          p_rule_version: payload.ruleVersion,
-          p_result_metadata: payload.metadata,
-        });
-        if (finalized.error) throw new Error("garmin_award_storage_error");
-        const result = finalized.data as { duplicate?: boolean; xp?: number; status?: string };
-        if (!result.duplicate && result.status === "awarded") automaticExpAwarded += Number(result.xp ?? 0);
+      // Import success is final here. EXP booking is reported separately and never turns a stored import into a
+      // sync error; unfinished bookings are retried safely on the next sync (durable ledger, same request key).
+      try {
+        const previewResult = await admin.rpc("preview_garmin_activity_awards", { p_user_id: ownerId });
+        if (previewResult.error) throw new Error("garmin_award_storage_error");
+        const previewRows = Array.isArray(previewResult.data?.activities)
+          ? previewResult.data.activities as GarminAwardPreviewRow[] : [];
+        const eligible = selectAutomaticGarminAwardCandidates(
+          previewRows,
+          new Set(rows.map((row) => row.provider_activity_id)),
+          Date.parse(automaticAwardsActivatedAt),
+        );
+        automaticResults = await runAwardBatch(
+          eligible.slice(0, 1000).map((row) => row.provider_activity_id),
+          (providerActivityId) => reserveAward(admin, ownerId, providerActivityId, "automatic"),
+          (payload) => finalizeAward(admin, ownerId, payload),
+        );
+      } catch {
+        console.warn(JSON.stringify(safeGarminDiagnostic("garmin_storage_error", "award_processing")));
+        automaticAwardFailed = true;
       }
     }
 
+    const awardSummary = summarizeAwardResults(automaticResults);
     return json({
       success: true, processed: rows.length, skippedUnsupported: items.length - normalizedCandidates.length, duplicateResponseItems: normalizedCandidates.length - normalized.length,
-      expAwarded: automaticExpAwarded,
+      expAwarded: awardSummary.expAwarded,
       expStatus: automaticAwardsActivatedAt === null ? "disabled" : "automatic_since_activation",
+      award: automaticAwardsActivatedAt === null ? { status: "disabled" }
+        : automaticAwardFailed ? { ...awardSummary, status: "failed", retry: "next_sync" }
+        : { ...awardSummary, results: automaticResults, retry: awardSummary.status === "completed" ? null : "next_sync" },
       note: automaticAwardsActivatedAt === null
         ? "Summaries were stored for review and PEKI use. Automatic Garmin EXP awarding is disabled."
         : "Summaries were stored. Only eligible activities returned in this sync and starting at or after the immutable server activation time were considered for EXP; the durable ledger prevents duplicate awards.",

@@ -7,7 +7,7 @@ Automatic application requires both gates:
 - The saved plan profile has `automaticAdaptationEnabled: true`. Older states without this key are treated as off.
 - The Edge Function environment variable `PEKI_AUTO_APPLY_ENABLED` is exactly `true`. A missing value is off. The UI cannot change this server gate.
 
-No production flag is set by this PR. The function requires Supabase JWT verification and calls `auth.getUser`; the authenticated user ID is the only owner ID used for queries and RPC calls. The browser submits only an action and trigger label, never an activity list, user ID, full plan, or decision proposal.
+No production flag is set by this PR. *(Historical. Current production state, confirmed: `PEKI_AUTO_APPLY_ENABLED` is set and the personal automatic adaptation is enabled since Phase 6.19.)* The function requires Supabase JWT verification and calls `auth.getUser`; the authenticated user ID is the only owner ID used for queries and RPC calls. The browser submits only an action and trigger label, never an activity list, user ID, full plan, or decision proposal.
 
 ## Re-evaluation triggers
 

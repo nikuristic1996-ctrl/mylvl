@@ -221,6 +221,14 @@ Langfristiges PEKI-Ziel: wissenschaftlich begründete, nachvollziehbare Empfehlu
 | 6.10.5+ | PEKI-Wissensbasis und folgende Zukunftsphasen | 6.10.5 im PR #37 integriert; individuelle Pace-Vorgaben, RAG/LLM und Folgephasen nicht implementiert |
 | 6.11 | App-weites Redesign | Geplant, nicht implementiert |
 | 7 | Avatar/RPG-Ausbau | Geplant, nicht begonnen |
+| 8.2–9.1a | CP-Redesign, Charaktere, CP-Trainingscoach, Wissensbibliothek, Codex-Korrekturen; produktiv seit `bb7600b` | PR #65 |
+| 9.4a | Responsive Layout und Home-Redesign (eingebetteter Avatar, letzter Lauf, Zürcher Woche) | Gemeinsamer Draft-PR Phase 9.4 (#66) |
+| 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails; Garmin-EXP nur transparent dargestellt | Gemeinsamer Draft-PR Phase 9.4 (#66) |
+| 9.4c | Garmin-EXP-Vergabe: separate Analyse und Umsetzung mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Konzept erledigt; 9.4c.2 Umsetzung, 9.4c.4 (Tageslimit-Umdatierung, fail-closed Modus) und 9.4c.6 (Rollout-Gate G1) und 9.4c.8 (kontrollierte EXP-Wartungsphase, faire Buchung offener Reservierungen, Gates G1–G5) 9.4c.10 und 9.4c.12 (Vereinfachung: Migration nur ohne offene Reservierungen) im Draft-PR #66 ([Umsetzung](GARMIN_EXP_9_4C2_IMPLEMENTATION.md)), Migration/Deployment/Aktivierung offen |
+| 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | Geplant |
+| 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout | Geplant |
+| 10 | Individualisierbarer Hauptavatar und Coach Peki, Character Engine, Outfits, Animationen. Verbindlich: Peki wird ebenso individualisierbar wie der Hauptavatar, inkl. eigener Outfits und Accessoires | Geplant |
+| – | Native iOS-/Android-Apps, Health-Integrationen | Zurückgestellt |
 
 ## 11. Produktionscheckpoint – 06.12.2026
 
@@ -345,7 +353,7 @@ The separate PR remains Draft. CI must be verified on its exact head. Vercel Pre
 
 ## Phase 6.10.9.1 – Automatic adaptive plan application (Draft)
 
-A separate draft PR based on the PR #44 cold-start branch adds a deterministic, server-recomputed adaptation apply path. The existing read-only rules remain the source of decisions. Both the per-plan `automaticAdaptationEnabled` preference (missing/old value means off) and server environment flag `PEKI_AUTO_APPLY_ENABLED === "true"` are required. The server flag is absent/off by default and is not activated by this change.
+A separate draft PR based on the PR #44 cold-start branch adds a deterministic, server-recomputed adaptation apply path. The existing read-only rules remain the source of decisions. Both the per-plan `automaticAdaptationEnabled` preference (missing/old value means off) and server environment flag `PEKI_AUTO_APPLY_ENABLED === "true"` are required. The server flag is absent/off by default and is not activated by this change. *(Historical note. Current production state, confirmed: server-side automatic adaptation and the personal automatic adaptation are both **enabled** since Phase 6.19; see PROJECT_STATUS.md, Phase 9.4c.2.)*
 
 The authenticated Edge Function validates the Supabase JWT, derives the owner only from the verified user, reads recent MYLVL and Garmin-history rows for that user, runs the existing analysis/pace/preview code on the server, re-reads plan and activity inputs, and sends one current proposal to a narrowly validating RPC. PostgreSQL locks the user plan row, compares exact prior state and updated timestamp, validates one future planned workout and one appended event, and updates atomically. A durable unique per-user idempotency key serializes duplicate and concurrent attempts. Completed/missed workouts, PEKI history, other plan fields, EXP, MYLVL activities and Garmin data are outside the mutation.
 

@@ -115,9 +115,9 @@ export default function App() {
           element={
             <Dashboard
               data={data}
+              timeline={userId ? timelineActivities : data.activities}
               totalXp={totalXp}
               level={level}
-              onAdd={() => setShowAdd(true)}
               scope={scope}
             />
           }
@@ -204,9 +204,9 @@ export default function App() {
           element={
             <Dashboard
               data={data}
+              timeline={userId ? timelineActivities : data.activities}
               totalXp={totalXp}
               level={level}
-              onAdd={() => setShowAdd(true)}
               scope={scope}
             />
           }

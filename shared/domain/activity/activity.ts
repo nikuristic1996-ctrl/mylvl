@@ -58,5 +58,9 @@ export type Activity = {
     dataQuality: "complete" | "partial"; awardStatus: string; awardReason: string | null; possibleDuplicateCount: number;
     /** Set by the timeline when the user confirmed the MYLVL ↔ Garmin link (resolved duplicate). */
     linkConfirmed?: boolean;
+    /** Phase 9.4c.2: how a Garmin booking was made and whether Garmin later changed the booked values. */
+    awardMode?: "automatic" | "confirmed" | null;
+    providerChangedAt?: string | null;
+    providerChangeFields?: string[];
   };
 };

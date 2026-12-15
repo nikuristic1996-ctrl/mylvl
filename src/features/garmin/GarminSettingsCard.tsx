@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, RefreshCw, Shield, Unlink, Eye, Zap } from "lucide-react";
+import { Activity, RefreshCw, Shield, Unlink, Eye } from "lucide-react";
 import { supabase } from "../../services/supabase";
 import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
-import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure, formatDurationClock } from "../../i18n/i18n";
+import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure } from "../../i18n/i18n";
+import { GarminHistoryAwards, chunkIds, type AwardPreview, type AwardResultItem } from "./GarminHistoryAwards";
 import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
 
 type GarminStatus = {
@@ -17,7 +18,6 @@ type GarminStatus = {
   automaticExpAwardsActivationPending: boolean;
   automaticExpAwardsActivatedAt: string | null;
 };
-type AwardPreview = { activities: Array<{ date: string; type: string; distanceKm: number; durationMinutes: number; estimatedXp: number; reason: string }>; summary: { eligibleCount: number; estimatedXp: number; historyOnly: number; duplicates: number } };
 type ImportedActivity = {
   provider_activity_id: string;
   activity_type: string;
@@ -87,6 +87,22 @@ function formatSeconds(value: number | null) {
   const seconds = whole % 60;
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
+/** Import and EXP booking are reported separately: a failed booking never turns a successful import into an error. */
+function syncAwardText(data: any): string {
+  const award = data?.award;
+  if (!award || award.status === "disabled") {
+    return data?.expStatus === "automatic_since_activation"
+      ? t("The server automatically evaluated only eligible activities recorded at or after the activation boundary.")
+      : t("This sync awarded no EXP.");
+  }
+  if (award.status === "failed" && !Number(award.awarded ?? 0)) return t("Import succeeded. Automatic EXP booking failed and is retried on the next sync.");
+  const text = tFormat("Automatic EXP: booked {booked} · skipped {skipped} · failed {failed}.", {
+    booked: formatLocaleNumber(Number(award.awarded ?? 0)),
+    skipped: formatLocaleNumber(Number(award.skipped ?? 0)),
+    failed: formatLocaleNumber(Number(award.failed ?? 0) + Number(award.notAttempted ?? 0)),
+  });
+  return award.retry === "next_sync" ? text + " " + t("Unfinished bookings are retried on the next sync.") : text;
+}
 function niceDate(value: string | null) {
   if (!value) return t("Never");
   return formatLocaleDate(value, { dateStyle: "medium", timeStyle: "short" });
@@ -105,6 +121,7 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
   const [clockNow, setClockNow] = useState(() => Date.now());
   const [activities, setActivities] = useState<ImportedActivity[]>([]);
   const [awardPreview, setAwardPreview] = useState<AwardPreview | null>(null);
+  const [previewKey, setPreviewKey] = useState(0);
   const [candidateActivities, setCandidateActivities] = useState<Record<string, ActivityCandidate>>({});
   const [period, setPeriod] = useState("90");
   const [fromDate, setFromDate] = useState(rangeStart(90));
@@ -256,29 +273,48 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
       const { data, error: invokeError } = await invokeForScope(owner, "garmin-personal", { action: "preview_awards" });
       if (invokeError || data?.error) throw new Error(data?.error ?? t("Could not create the award preview."));
       setAwardPreview(data as AwardPreview);
+      setPreviewKey((value) => value + 1);
       setMessage(t("Read-only preview created. No activities or EXP were changed."));
     } catch (e) { failed(owner, e, t("Could not create the award preview.")); }
     finally { if (owns(owner)) setBusy(false); }
   };
 
-  const awardPreviewedActivities = async () => {
-    if (!supabase || !scope.userId || !status?.expAwardsEnabled || !awardPreview) return;
+  /**
+   * Books the selected historical activities. Only provider ids are sent (max. 100 per request); the server
+   * re-checks eligibility and EXP immediately before each booking. Returns null when the sign-in changed.
+   */
+  const submitAwards = async (ids: string[]): Promise<AwardResultItem[] | null> => {
+    if (!supabase || !scope.userId || !status?.expAwardsEnabled || !ids.length) return null;
     const owner = scope;
-    const confirmed = window.confirm(tFormat("Create MYLVL activities and award the current server-calculated EXP for {count} eligible Garmin activities? The server will re-check registration time, duplicate matches and daily limits. This action cannot be undone.", { count: formatLocaleNumber(awardPreview.summary.eligibleCount) }));
-    if (!confirmed || !owns(owner)) return;
+    if (!owns(owner)) return null;
     setBusy(true); setError(""); setMessage("");
+    const collected: AwardResultItem[] = [];
     try {
-      // Sent only with the confirming sign-in's token; if another sign-in took over during the confirmation,
-      // the award is not sent at all.
-      const { data, error: invokeError } = await invokeForScope(owner, "garmin-personal", {
-        action: "award_pending", confirmAward: true,
-      });
-      if (invokeError || data?.error) throw new Error(data?.error ?? t("The Garmin award action failed."));
-      setMessage(tFormat("Processed {count} stored Garmin summaries. New EXP awarded: {xp}.", { count: formatLocaleNumber(data.processed), xp: formatLocaleNumber(data.expAwarded) }));
-      setAwardPreview(null);
+      for (const chunk of chunkIds(ids)) {
+        // Sent only with the confirming sign-in's token; after a sign-in change nothing more is sent.
+        if (!owns(owner)) return null;
+        const { data, error: invokeError } = await invokeForScope(owner, "garmin-personal", {
+          action: "award_pending", confirmAward: true, providerActivityIds: chunk,
+        });
+        if (invokeError || data?.error || !Array.isArray(data?.results)) {
+          // Earlier chunks stay booked; this chunk is reported as failed and can be retried safely.
+          collected.push(...chunk.map((providerActivityId) => ({ providerActivityId, outcome: "failed" as const, xp: 0, reason: "storage_error" })));
+          continue;
+        }
+        collected.push(...(data.results as AwardResultItem[]));
+      }
+      if (!owns(owner)) return null;
+      const booked = collected.filter((item) => item.outcome === "awarded");
+      setMessage(tFormat("Booked {booked} · skipped {skipped} · failed {failed}. EXP booked: {xp}.", {
+        booked: formatLocaleNumber(booked.length),
+        skipped: formatLocaleNumber(collected.filter((item) => item.outcome === "skipped").length),
+        failed: formatLocaleNumber(collected.filter((item) => item.outcome === "failed" || item.outcome === "not_attempted").length),
+        xp: formatLocaleNumber(booked.reduce((sum, item) => sum + Number(item.xp || 0), 0)),
+      }));
       onDataChanged?.();
       await refresh(owner);
-    } catch (e) { failed(owner, e, t("The Garmin award action failed.")); }
+      return collected;
+    } catch (e) { failed(owner, e, t("The Garmin award action failed.")); return collected.length ? collected : null; }
     finally { if (owns(owner)) setBusy(false); }
   };
 
@@ -374,9 +410,7 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
       if (invokeError || data?.error) throw new Error(await safeSyncError(data, invokeError));
       if (!owns(owner)) return;
       setMessage(tFormat("Processed {count} Garmin activity summaries. EXP awarded: {xp}.", { count: formatLocaleNumber(data.processed), xp: formatLocaleNumber(Number(data.expAwarded ?? 0)) })
-        + (data.expStatus === "automatic_since_activation"
-          ? " " + t("The server automatically evaluated only eligible activities recorded at or after the activation boundary.")
-          : " " + t("This sync awarded no EXP.")));
+        + " " + syncAwardText(data));
       onDataChanged?.();
       await refresh(owner);
     } catch (e) { failed(owner, e, t("Garmin sync failed.")); }
@@ -445,22 +479,7 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
             <button className="secondary-button" type="button" onClick={() => void previewAwards()} disabled={busy}>
               <Eye size={15} /> {busy ? t("Preparing preview…") : t("Preview eligible activities")}
             </button>
-            {awardPreview && <>
-              <p className="garmin-award-summary">
-                {tFormat("Eligible: {eligible} · Estimated EXP: {xp} · History only: {history} · Duplicate matches: {duplicates}", { eligible: formatLocaleNumber(awardPreview.summary.eligibleCount), xp: formatLocaleNumber(awardPreview.summary.estimatedXp), history: formatLocaleNumber(awardPreview.summary.historyOnly), duplicates: formatLocaleNumber(awardPreview.summary.duplicates) })}
-              </p>
-              <div className="garmin-award-preview-list">
-                {awardPreview.activities.map((item, index) => <div key={item.date + item.type + index}>
-                  <span>{formatLocaleDate(item.date)} · {tSafe(item.type)} · {formatMeasure(item.distanceKm)} km · {formatDurationClock(item.durationMinutes)}</span>
-                  <b>{item.estimatedXp} EXP</b>
-                </div>)}
-              </div>
-              {status?.expAwardsEnabled
-                ? <button className="primary-button" type="button" onClick={() => void awardPreviewedActivities()} disabled={busy || !awardPreview.summary.eligibleCount}>
-                    <Zap size={15} /> {t("Confirm and process current preview")}
-                  </button>
-                : <p className="garmin-policy-note"><Shield size={15} /><span>{t("Server-side Garmin EXP awarding is currently disabled. Preview cannot create activities or grant EXP.")}</span></p>}
-            </>}
+            {awardPreview && <GarminHistoryAwards key={previewKey} preview={awardPreview} enabled={Boolean(status?.expAwardsEnabled)} busy={busy} submit={submitAwards} />}
           </div>
           <div className="garmin-policy-note"><Unlink size={15} /><span>{t("To fully disconnect, revoke the Personal API key in Garmin Connect and remove GARMIN_PERSONAL_API_KEY from Supabase Edge Function secrets. Only then can you clear the private imported summaries below; existing MYLVL activities and EXP stay untouched.")}</span></div>
           <button className="secondary-button" type="button" onClick={() => void clearImportedData()} disabled={busy || status?.configured !== false}>

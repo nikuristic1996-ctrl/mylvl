@@ -295,9 +295,14 @@ test("activities: calendar weeks follow Europe/Zurich on devices in other time z
     const rows = page.locator(".activity-row");
     const weekLabel = page.locator(".cp-week-nav [aria-live]");
     await waitFor(async () => (await weekLabel.innerText()).startsWith(label(monday)), { message: `current week label in ${timezoneId}` });
+    // Since 9.4b the week lists one day at a time: Monday (Zurich) carries the only marker of this week.
+    await waitFor(async () => (await page.locator(".cp-day.has-activity").count()) === 1 && (await page.locator(".cp-day").first().getAttribute("class")).includes("has-activity"), { message: `Monday marker in ${timezoneId}` });
+    await page.locator(".cp-day").first().click();
     await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("monday early zurich"), { message: `current week rows in ${timezoneId}` });
     await page.getByRole("button", { name: "Previous week" }).click();
     await waitFor(async () => (await weekLabel.innerText()).startsWith(label(previousMonday)), { message: `previous week label in ${timezoneId}` });
+    // A past week opens on its latest day with an activity: Sunday (Zurich).
+    assert.equal(await page.locator(".cp-day").last().getAttribute("aria-pressed"), "true", `Sunday preselected in ${timezoneId}`);
     await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("sunday late zurich"), { message: `previous week rows in ${timezoneId}` });
     // The full history and the source filter still show both, unchanged.
     await page.getByLabel("Period").selectOption("all");
@@ -348,8 +353,8 @@ test("avatar editor tabs keep every field and save through the existing path", {
   assert.equal(saved.avatar.character, "female", "the figure is saved with the avatar");
   assert.ok(saved.avatar.hair && saved.avatar.skin && saved.avatar.outfit, "stored colours are kept");
   await page.goto("/");
-  assert.match(await page.locator(".cp-hero .cp-character-female").getAttribute("src"), /avatar-female/, "Home shows the chosen figure");
-  assert.equal(await page.locator(".cp-hero .cp-character-coach").count(), 1, "Coach Peki stands next to the avatar");
+  assert.match(await page.locator(".cp-home-avatar .cp-character-female").getAttribute("src"), /avatar-female/, "Home shows the chosen figure");
+  assert.equal(await page.locator(".cp-home-avatar .cp-character-coach").count(), 1, "Coach Peki stands next to the avatar");
 });
 
 test("the figure choice is saved in the cloud profile without touching the other avatar values", { skip: skipReason }, async () => {
@@ -367,7 +372,7 @@ test("the figure choice is saved in the cloud profile without touching the other
   const fresh = await (await trackedContext({ user, ...PHONE })).newPage();
   await fresh.goto("/");
   await fresh.getByRole("heading", { level: 1, name: "Figure Hero" }).waitFor();
-  await waitFor(async () => (await fresh.locator(".cp-hero .cp-character-female").count()) === 1, { message: "female figure after reload" });
+  await waitFor(async () => (await fresh.locator(".cp-home-avatar .cp-character-female").count()) === 1, { message: "female figure after reload" });
 });
 
 test("CP: overview from the saved plan, area tabs, adaptive coach mounted once", { skip: skipReason }, async () => {

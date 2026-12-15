@@ -1,11 +1,170 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 13. Dezember 2026 (Phase 7.2d als Draft-PR #64; Produktion auf 7.2c plus PEKI-Hotfix
-`20261213205420`)  
-**Produktiver main-Stand:** 8c6f35374f3f16b26724e3f86816dfc306ea61a5 (Phase 7.2c, PR #63, Vercel
-`dpl_7nvqyH8kYtCsZo2gvQrFTQJoapAu` READY)  
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4, 9.4c.6, 9.4c.8, 9.4c.10 und 9.4c.12 (Vereinfachung) im gemeinsamen Draft-PR #66
+für Phase 9.4; Phasen 9.2/9.3 abgeschlossen)\
+**Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
+`dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.4c.12 – Vereinfachung der Garmin-EXP-Migration (Draft-PR #66, nicht gemergt, nicht deployt)
+
+- PO-Entscheid: keine perfekte rückwirkende EXP-Berechnung. Produktion (lesend): 1 Benutzer (UTC), keine offene
+  Reservierung, Garmin hat nie EXP vergeben.
+- Entfernt: Kalenderprüfung/Halten (9.4c.8/9.4c.10) und Kamera-/Nose-Counter-Wiederherstellung; `award-activity` wieder
+  wie `main`. Erhalten: Wartungssperre, Migration nur ohne offene Reservierungen, Europe/Zurich fest, Duplikatschutz.
+- Details: [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitt 14.
+
+## Phase 9.4c.10 – Historische EXP-Aktivitäten in der Kalenderprüfung (in 9.4c.12 entfernt)
+
+- **P1:** `exp_award_attempt_calendar_shifted` berücksichtigt jetzt auch historische Aktivitäten ohne Buchungsversuch mit
+  positiver Aktivitäts-EXP-Transaktion, mit denselben Kriterien wie die Garmin-Tageslimitberechnung. Eine offene
+  Reservierung mit geänderter Tagesgrundlage wird in `draining` als `calendar_shift_review` gehalten (`MP412`); die
+  Migration bleibt bis zu einer autorisierten Behandlung blockiert.
+- Tests: `tests/fixtures/garmin-exp-9-4c10-*.sql` (echtes PostgreSQL), Unit-Test der Kriterien.
+- Details: [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitt 13. Wartungsarchitektur
+  und Gates G1–G5 unverändert; keine Produktionsänderung.
+
+## Phase 9.4c.8 – Sichere EXP-Migration mit kontrollierter Wartungsphase (Draft-PR #66, nicht gemergt, nicht deployt)
+
+- **Wartungsphase:** Owner-only Zustand `open` → `draining` → `frozen` → `open`
+  (`supabase/proposals/exp_award_maintenance_9_4c8.sql`). Trigger auf Reservierung, Finalisierung und
+  EXP-Transaktion gelten für alle Quellen und alle Edge-Versionen; keine automatische Freigabe.
+- **P1 fairer EXP:** Offene Reservierungen werden vor der Migration mit ihrem Reservierungs-Snapshot gebucht
+  (20 km + 2 × 10 km → genau 1'500); die Migration verlangt null offene Reservierungen und `frozen` und prüft das
+  selbst unter Sperren (`MP412` sonst). 9.4c.6-Neuausstellung, Snapshot-Echo und Finalisierungs-Trigger entfernt.
+- **P1 Race:** Sperren vor der Prüfung; alter Finalizer mit gehaltener Zeilensperre wird abgewiesen (`MP503`) oder
+  endet vorher; Buchungen hinter der Migrationssperre bleiben gesperrt (paralleler CI-Test).
+- **P2 Kamera/Nose Counter:** exakte Wiederholung der eigenen Reservierung auch ausserhalb des Zeitfensters,
+  sonst `MP422` bzw. unveränderter Fensterfehler; keine Lockerung für neue Aktivitäten.
+- Gates G1–G5, Rollout-Reihenfolge und Fehlerverhalten:
+  [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitte 6, 7, 12.
+  Keine produktive Wartung, Migration oder Deployment, keine Secret- oder Schalteränderung; PEKI-Automatik
+  unverändert aktiviert; Kamera-Abnahme 6.23 weiterhin WAITING.
+
+## Phase 9.4c.6 – Absicherung offener EXP-Buchungen und Rollout-Gates (in 9.4c.8 teilweise ersetzt)
+
+- **P1 veralteter Snapshot:** Die Migration stellt offene Reservierungen von Nutzern mit geändertem Kalender mit neu
+  berechnetem `daily_metric_before` neu aus (Original erhalten). Ein Trigger auf dem Finalisierungs-Statuswechsel
+  verlangt die Bestätigung des aktuellen Snapshots (`MP412` sonst, nichts geschrieben). Die Edge Functions bestätigen
+  ihn immer. Reproduktion 1'000 statt 750 EXP in CI, nach Korrektur genau 750.
+- **P2 Rollout:** Der Schutz greift auch für Finalisierungen, die während der Migration noch mit altem Funktionscode
+  laufen (paralleler CI-Test). Alte Garmin-Reservierungen werden nur nach Neuprüfung finalisiert. Die
+  Screenshot-Wiederholung liefert den eigenen Snapshot. Gate G1–G3 und Reihenfolge: `award-activity` → Migration →
+  `garmin-personal` → Frontend.
+- **P2 Gate:** Alle drei Garmin-Statusfelder werden fail-closed ausgewertet (`tests/tools/garmin-rollout-gate.mjs`).
+- **P3:** echte PostgreSQL-Tests über die RPC-Pfade, paralleler Migrations-Test und Kompatibilitätstest mit der
+  produktiven Buchungslogik.
+- Details: [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitte 6, 7, 10, 11.
+  Keine produktive Migration, kein Deployment, keine Secret- oder Schalteränderung; PEKI-Automatik unverändert
+  aktiviert; Kamera-Abnahme 6.23 weiterhin WAITING.
+
+## Phase 9.4c.4 – Korrektur der Codex-Review-Befunde (Draft-PR #66, nicht gemergt, nicht deployt)
+
+- **P1 Tageslimit beim Zeitzonenwechsel:** Der Vorschlag datiert bestehende `activity_award_attempts.local_date` in
+  derselben Transaktion auf den Zürcher Tag ihrer Aktivität um; der Originalwert bleibt in `local_date_recorded`.
+  Zeitzone fest auf Europe/Zurich (Trigger, Client-Recht `UPDATE(timezone)` entzogen – korrigiert die frühere
+  falsche Aussage, Nutzer könnten die Zeitzone nicht ändern). Keine Änderung an EXP-Beträgen, EXP-Transaktionen,
+  Aktivitäten, Level oder Saison. Tests: `garmin-exp-9-4c4-*.sql` (CI-Job `verify`).
+- **P2 Zwischenzustand:** `reserve_garmin_activity_award` ohne Standardmodus; alte 2-Argument-Aufrufe werden mit
+  `22023` ohne Schreibzugriff abgelehnt (fail-closed). Verbindliches Rollout-Gate: beide Garmin-EXP-Schalter vor der
+  Migration nachweislich aus, sonst Stopp.
+- **P3:** Whitespace bereinigt, `git diff --check` sauber.
+- Details: [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitte 6, 8, 9.
+  Keine produktive Migration, kein Deployment, keine Secret- oder Schalteränderung; PEKI-Automatik unverändert
+  aktiviert; Kamera-Abnahme 6.23 weiterhin WAITING.
+
+## Phase 9.4c.2 – Garmin-EXP-Umsetzung (Draft-PR #66, nicht gemergt, nicht deployt)
+
+Details: [docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md). Variante C: historische
+Aktivitäten nur nach Auswahl und Bestätigung, künftige automatisch beim manuellen Sync ab einer dauerhaften
+Aktivierungszeit (Schalter bleiben aus). Server prüft und berechnet jede Buchung neu, Client sendet nur IDs.
+Migration nur als Vorschlag `supabase/proposals/garmin_exp_awards_9_4c2.sql` (Zürich-Kalender für alle EXP-Quellen,
+Saison nach Aktivitätsdatum, Änderungsmarkierung ohne EXP-Änderung). Löschungen in Garmin sind nicht zuverlässig
+erkennbar und werden nicht angezeigt. Statusanzeigen in Aktivitätenliste und Detaildialog (DE/EN).
+Reihenfolge nach Freigabe: Migration → Edge Function `garmin-personal` → Frontend → spätere Aktivierung.
+
+**PEKI-Korrektur (verbindlich):** Der Bericht zu 9.4c.1 nannte `PEKI_AUTO_APPLY_ENABLED` fälschlich ausgeschaltet.
+Letzter bestätigter Produktionszustand: serverseitige automatische Trainingsanpassung **aktiviert**, persönliche
+automatische Anpassung **aktiviert**; beide unverändert. Aussagen «bleibt ungesetzt» in den Abschnitten zu
+Phase 6.16/6.17 beschreiben den damaligen Stand vor Phase 6.19.
+
+## Phase 9.4b – Aktivitäten-Redesign (Draft-PR #66, nicht gemergt, nicht deployt)
+
+Im selben Branch wie 9.4a. Reine UI/UX-Arbeit: keine Änderungen an EXP-Buchung und bestehenden EXP, Garmin-Sync,
+OCR, Kamera, PEKI/Prognosen, Datenbank, Migrationen, RLS, Auth oder Edge Functions; keine neuen Abhängigkeiten.
+
+- **Erfassen:** «Aktivität erfassen» (statt «Erfassen») und darunter «Screenshot-Import», beide über die volle
+  Sektionsbreite (ab 620 px nebeneinander). Dialoge und Importablauf unverändert.
+- **Symbole:** eigenes Symbol je Aktivitätsart (14 Typen inkl. der 12 EXP-Aktivitäten). Laufen, Schwimmen, Yoga,
+  Pilates, Liegestütze, Kniebeugen, Rumpfbeugen, Plank und Klimmzüge sind kleine eigene SVG-Figuren im
+  lucide-Raster (`src/features/activities/activityIcons.tsx`); Gehen, Rad, Kraft, Körpergewicht, Sonstiges aus
+  lucide. Der Name steht immer daneben.
+- **Filter:** Aktivitätsart als Dropdown mit Checkboxen (Mehrfachauswahl, «Alle Aktivitäten», «Filter
+  zurücksetzen», Escape/Antippen ausserhalb schliesst); Quelle und Zeitraum in derselben Sektion, alle Felder
+  gleich breit. Nur vorhandene Typen werden angeboten.
+- **Wochenstrahl:** Kalenderwochen-Navigation, Wochenstatistik und Tagesleiste (Mo–So mit Wochentag und Datum)
+  teilen dieselbe Breite. Tage mit (gefilterten) Aktivitäten tragen einen Punkt bzw. die Anzahl; heute ist
+  vorausgewählt, eine vergangene Woche öffnet auf dem letzten Tag mit Aktivität. Gelistet werden nur die
+  Aktivitäten des gewählten Tags (alle, neueste zuerst), sonst ein kurzer Leerzustand. Pfeiltasten, Pos1/Ende.
+  Europe/Zurich inkl. Sommer-/Winterzeit und ISO-Wochen (`activityDays.ts`). Die Zeiträume 7 Tage, 30 Tage und
+  «Beliebig» bleiben als Listenansicht; ein Tag im Strahl führt zurück zur Wochenansicht.
+- **Detaildialog:** Kennzahl-Kacheln (Distanz, Dauer, Pace, Ø/max. Herzfrequenz, Kalorien, Höhenmeter, Kadenz,
+  Schritte, Wiederholungen, Haltezeit – nur vorhandene Werte), Balken für tatsächlich vorhandene Zeiten (Timer,
+  in Bewegung, verstrichen), Ø- und max. Herzfrequenz als Einzelwerte (ausdrücklich kein Verlauf) und die
+  Kameraprüfung (angegeben/gezählt, verwertbare Bilder). Keine Splits, Zonen, Strecken oder Zeitreihen.
+  Herkunft (Garmin, Screenshot, Kamera, manuell), Bestätigung, Garmin-Datenqualität, bestätigte Verknüpfung und
+  mögliche Duplikate sind gekennzeichnet. Fokusfang, Escape und Fokus-Rückgabe unverändert.
+- **Garmin und EXP (nur Darstellung):** Angezeigt werden ausschliesslich gebuchte EXP. Eine durch die bestehende
+  Garmin-Vergabe erzeugte MYLVL-Aktivität zeigt ihre Buchung wie bisher. Reine Garmin-Importe ohne MYLVL-Aktivität
+  zeigen «Keine EXP gebucht» mit dem gespeicherten Status in Klartext (z. B. «Garmin-Historie: keine EXP
+  gebucht»); eine mit einer Screenshot-Aktivität verknüpfte Garmin-Aktivität zeigt die EXP der Screenshot-Buchung
+  einmal («Verknüpft»). Platzhalternotizen der Timeline («Garmin history · no EXP», «Unverified») erscheinen nicht
+  mehr roh. Die automatische Garmin-EXP-Vergabe und rückwirkende Gutschriften bleiben Phase 9.4c.
+- **Tests:** `tests/activityDays.test.mjs` (Tageszuordnung in 5 Zeitzonen: Mitternacht, beide Zeitumstellungen,
+  Jahreswechsel, Tag mit mehreren Aktivitäten; Vorauswahl; Filterkombinationen; EXP-Zustand; Symbole) und
+  `tests/e2e/activities.e2e.mjs` (Layout 320/375/390/430/1280 px DE/EN, Wochenstrahl, Tastatur, Leerzustände,
+  Listenzeiträume, Mehrfachfilter mit Screenreader-Zuständen, Detaildialog vollständig/lückenhaft, Garmin ohne
+  EXP, verknüpfte Aktivität mit EXP). Angepasst: Zürich-Wochentest (Montag wird gewählt), Home-Abgleich mit der
+  Aktivitätenseite, Lazy-Loading-Test (Dialog per Tastatur öffnen), Format-Quelltextprüfung (Timer jetzt als Balken).
+  Messwerkzeug: `tests/tools/activities-layout.mjs`.
+
+## Phase 9.4a – Responsive Layout und Home-Redesign (Draft-PR #66, nicht gemergt, nicht deployt)
+
+Branch `claude/phase-9-4-responsive-home`, Basis `bb7600b`. Reine UI/UX-Arbeit: keine Migrationen,
+Edge-Deployments, Secrets, neuen Abhängigkeiten oder Änderungen an EXP, Garmin-Sync, OCR, Kamera, PEKI und
+Prognosen. PEKI-Automatik unverändert; Kamera-Abnahme 6.23 bleibt **WAITING**.
+
+- **Layout:** Der mobile Seitenrand lag wegen einer CSS-Kaskade (Mobile-Regel vor der Basisregel) bei 32 px
+  plus 16 px Kartenpolster. Jetzt 12 px Rand (mit `env(safe-area-inset-*)`), 12 px Kartenpolster, Kennzahlen
+  in Karten ohne zweiten Rahmen. Desktop bleibt auf `--cp-content-max` (1120 px) begrenzt. Kein horizontales
+  Scrollen bei 320/375/390/430/1280/1440 px in DE/EN (behebt nebenbei 6 px Überlauf auf `/faq` bei 320 px).
+- **Home-Avatarbereich:** ohne Karte, Rahmen und Hintergrund in die Seite eingebettet, volle Breite. EXP-Summe
+  und Fortschrittsbalken über, Name und Level unter der Figur; Hauptavatar grösser (390 px: 273 → 343 px),
+  Coach Peki etwas kleiner (211 → 203 px). Grafiken und EXP-/Level-Berechnung unverändert.
+- **Home-Reihenfolge:** Avatar → letzter Lauf (nur wenn ein echter Lauf existiert: Typ Laufen, Distanz > 0,
+  keine Demo/abgelehnt; Garmin-Läufe über die bestehende Timeline ohne Duplikate) → nächstes Training →
+  diese Woche → Tagesaufgabe. Entfernt: Button «Aktivität erfassen» (Erfassen bleibt auf «Aktivitäten») und
+  die allgemeine Liste «Letzte Aktivität».
+- **Wochenziel:** sichtbar nur «1/5» (Screenreader: «1 von 5 aktiven Tagen»); Berechnung unverändert.
+- **Home-Woche nach Europe/Zurich** (`src/features/activities/homeSummary.ts`), identisch mit der
+  Aktivitätenseite; die Gerätezeit-Hilfen `weekStart`/`activitiesInWeek` sind entfernt.
+- **Tests:** `tests/homeSummary.test.mjs` (5 Zeitzonen, Mitternacht, Zeitumstellungen, Jahreswechsel,
+  Lauffilter, Pace), `tests/e2e/home.e2e.mjs` (Reihenfolge, eingebetteter Avatar, letzter Lauf inkl. Garmin,
+  Wochenziel DE/EN, Zürcher Woche in 4 Browser-Zeitzonen, kein Überlauf auf 5 Seiten × 5 Breiten × 2 Sprachen).
+  Messwerkzeug: `tests/tools/home-layout.mjs`.
+
+### Roadmap Phase 9.4 und danach (PO-Vorgabe 9.4a)
+
+| Phase | Inhalt | Status |
+|---|---|---|
+| 9.4a | Responsive Layout, Home-Redesign | im gemeinsamen Draft-PR #66 |
+| 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails, transparente Garmin-EXP-Darstellung | im gemeinsamen Draft-PR #66 |
+| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Analyse/Konzept erledigt ([GARMIN_EXP_9_4C_CONCEPT.md](docs/GARMIN_EXP_9_4C_CONCEPT.md)); 9.4c.2 Umsetzung, 9.4c.4, 9.4c.6 und 9.4c.8 Codex-Korrekturen im Draft-PR #66 ([GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md)), Migration/Deployment/Aktivierung offen |
+| 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | geplant |
+| 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout der Phase 9.4 | geplant |
+| 10 | Individualisierbarer Hauptavatar **und Coach Peki** (verbindlich: Peki ebenso individualisierbar wie der Hauptavatar, inkl. eigener Outfits und Accessoires), Character Engine, Outfits, Animationen | geplant |
+| – | Native iOS-/Android-Apps und Health-Integrationen | zurückgestellt |
 
 ## Phase 9.1a – Korrekturen nach finalem Codex-Review (Draft-PR #65)
 
@@ -19,7 +178,7 @@ Codex-Review auf `64fb08e`: **mergefähig**, keine P0/P1. Die vier P2-Befunde si
 | 4 | `activityWeek.ts`/`ActivitiesPage.tsx`: Kalenderwoche nach Gerätezeitzone | Woche Mo–So nach Europe/Zurich (Intl, CET/CEST), ISO-Woche aus dem Zürcher Kalendertag; Tests in 5 Zeitzonen inkl. Mitternacht, Zeitumstellungen, Jahreswechsel; E2E mit 4 Browser-Zeitzonen | ✅ behoben |
 
 Interne Kennungen mit „mylvl“ (Speicherschlüssel, Cache-Namen, Ereignisse, Konsolenmeldungen, Repository) bleiben
-bewusst unverändert. Home verwendet weiterhin die Wochenhilfen in Gerätezeit (ausserhalb des Befunds).
+bewusst unverändert. Home verwendete damals noch die Wochenhilfen in Gerätezeit; seit 9.4a ebenfalls Europe/Zurich.
 
 ## Phase 8.2–8.5 – CP-Redesign und Wissensbibliothek (Draft-PR #65, nicht gemergt, nicht deployt)
 
@@ -321,7 +480,8 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
   `peki-adaptation-safety-concurrency.mjs` (parallele Speicherungen/Neuerstellungen), `peki-activity-basis-limit.mjs`
   (auto_explain: Aggregationseingang ≤ 1001 Zeilen bei 5000 Zeilen).
 - Rollout-Reihenfolge: Migration → Edge Function (`peki-adaptive` v4, JWT-Prüfung aktiv) → Merge/Vercel;
-  `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt, persönliche Automatik aus.
+  `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt, persönliche Automatik aus (damaliger Stand; seit Phase 6.19 beide
+  aktiviert, siehe Phase 9.4c.2).
 - Fachliche Entscheidung (Produktverantwortung, Freigabe des Rollouts): Eine strukturell gültige Plan-Neuerstellung
   mit unverändert archiviertem Vorgänger beginnt eine neue Planidentität und übernimmt die Undo-Sperren des alten
   Plans bewusst nicht. Innerhalb desselben Plans bleiben die Undo-Sperren verbindlich; Identitätsänderungen ausserhalb
@@ -339,7 +499,7 @@ Weitere Pull-Request-Zustände werden über GitHub nachverfolgt. Die Wissensbasi
 - Technische Abnahme der Automatik mit synthetischen Daten: `tests/fixtures/peki-automation-acceptance.sql` (CI)
   und `tests/pekiAutomationAcceptance.test.mjs`. Offene, freigabepflichtige DB-Punkte: erneute Anwendung einer
   rückgängig gemachten Anpassung unter neuem Schlüssel, Aktivitäts-Fingerprint im Apply-RPC, DB-Eindeutigkeit
-  für Garmin-Verknüpfungen. `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt.
+  für Garmin-Verknüpfungen. `PEKI_AUTO_APPLY_ENABLED` bleibt ungesetzt (damaliger Stand; seit Phase 6.19 aktiviert).
 
 ## Phase 6.16 – Intelligente Trainingszuordnung
 

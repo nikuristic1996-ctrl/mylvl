@@ -96,6 +96,9 @@ Punkte abdecken:
   `prefers-reduced-motion`-Unterstützung.
 - Optional 2.5D/3D-Darstellung; nur lazy geladen, nie im Startpaket.
 - Offene Entscheidung: Standardfigur für Profile ohne Wahl (heute männlich) bzw. Auswahl beim Onboarding.
+- **Verbindliche Anforderung für Phase 10 (PO, Phase 9.4a):** Coach Peki soll zukünftig ebenso individualisierbar
+  sein wie der Hauptavatar, inklusive eigener Outfits und Accessoires. In 9.4a nur dokumentiert, nicht umgesetzt;
+  die Charaktergrafiken bleiben bis dahin unverändert.
 
 ## Bekannte Migrationshistorie-Abweichungen
 

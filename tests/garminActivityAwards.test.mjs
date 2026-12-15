@@ -122,20 +122,25 @@ test("automatic Garmin awards fail closed unless the server flag and immutable a
   assert.equal(automaticAwardActivationEpoch("true", "2026-12-04T12:00:00Z"), Date.parse("2026-12-04T12:00:00Z"));
 });
 
-test("automatic Garmin awards only select eligible IDs in the current sync after activation", () => {
+test("automatic Garmin awards select eligible or unfinished activities after activation; incomplete only when re-synced", () => {
   const activation = Date.parse("2026-12-04T12:00:00Z");
   const syncIds = new Set(["new-after-activation", "new-before-activation", "current-incomplete"]);
   const rows = [
     { provider_activity_id: "new-after-activation", started_at: "2026-12-04T12:00:00Z", reason: "eligible" },
     { provider_activity_id: "new-before-activation", started_at: "2026-12-04T11:59:59Z", reason: "eligible" },
-    { provider_activity_id: "history-from-earlier-sync", started_at: "2026-12-04T12:30:00Z", reason: "eligible" },
+    // Imported by an earlier sync whose award step failed (Phase 9.4c.2 retry): still after activation.
+    { provider_activity_id: "earlier-sync-after-activation", started_at: "2026-12-04T12:30:00Z", reason: "eligible" },
+    { provider_activity_id: "unfinished-reservation", started_at: "2026-12-04T12:40:00Z", reason: "pending" },
+    { provider_activity_id: "old-incomplete", started_at: "2026-12-04T12:45:00Z", reason: "awaiting_data" },
     { provider_activity_id: "current-duplicate", started_at: "2026-12-04T12:30:00Z", reason: "duplicate_suppressed" },
+    { provider_activity_id: "current-review", started_at: "2026-12-04T12:31:00Z", reason: "duplicate_review" },
+    { provider_activity_id: "current-implausible", started_at: "2026-12-04T12:32:00Z", reason: "requires_review" },
     { provider_activity_id: "current-incomplete", started_at: "2026-12-04T12:30:00Z", reason: "awaiting_data" },
     { provider_activity_id: "current-future", started_at: "2026-12-05T12:00:00Z", reason: "eligible" },
   ];
   const selected = selectAutomaticGarminAwardCandidates(rows, syncIds, activation, Date.parse("2026-12-04T13:00:00Z"));
-  // An awaiting_data ledger row from this exact sync is re-reserved so the
-  // database can re-check updated measurements; an incomplete row remains unawarded.
-  assert.deepEqual(selected.map((row) => row.provider_activity_id), ["new-after-activation", "current-incomplete"]);
+  // awaiting_data from this exact sync is re-reserved so the database re-checks fresh measurements.
+  assert.deepEqual(selected.map((row) => row.provider_activity_id),
+    ["new-after-activation", "earlier-sync-after-activation", "unfinished-reservation", "current-incomplete"]);
   assert.deepEqual(selectAutomaticGarminAwardCandidates(rows, syncIds, null), []);
 });

@@ -36,5 +36,7 @@ test("activity cards and Garmin details no longer print raw minutes or unrounded
   assert.ok(!/formatLocaleNumber\(item\.duration\)/.test(app));
   assert.ok(!/formatLocaleNumber\(activity\.duration\)/.test(app));
   assert.ok(!/averageCadenceStepsPerMinute \?\? "—"/.test(app));
-  assert.ok(/formatActivitySeconds\(item\.providerDetails\.timerDurationSeconds\)/.test(app), "Garmin timer detail keeps its existing format");
+  // Since Phase 9.4b the Garmin times (timer, moving, elapsed) are bars in the detail dialog; their values still
+  // go through formatActivitySeconds (h:mm:ss / m:ss), never raw seconds.
+  assert.ok(/value: details\?\.timerDurationSeconds[\s\S]{0,8000}<Bars title=\{t\("Recorded times"\)\} rows=\{durations\} format=\{\(value\) => formatActivitySeconds\(value\)\}/.test(app), "Garmin timer detail keeps its existing format");
 });

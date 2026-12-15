@@ -249,8 +249,13 @@ try {
   console.log("Smoke checkpoint: rendered Award Preview summary passed.");
   assert.equal(await card.getByText(/ci-complete-running|ci-partial-history/).count(), 0, "Provider IDs must never appear in the preview.");
   page.on("dialog", (dialog) => dialog.accept());
-  await card.getByRole("button", { name: "Confirm and process current preview" }).click();
-  await card.getByText(/Processed 2 stored Garmin summaries\. New EXP awarded: 500\./).waitFor();
+  // Phase 9.4c.2: explicit selection, confirmation dialog, then the server re-checks and books.
+  await card.getByRole("checkbox", { name: "Select all eligible activities" }).check();
+  await card.getByText("1 selected · estimated 500 EXP").waitFor();
+  await card.getByRole("button", { name: "Book selected activities" }).click();
+  await card.getByRole("alertdialog").getByRole("button", { name: "Confirm booking" }).click();
+  await card.getByText("Booked 1 · skipped 0 · failed 0. EXP booked: 500.").waitFor();
+  assert.equal(await card.getByTestId("garmin-result-booked").innerText(), "1");
   const ownerToken = await page.evaluate(() => {
     for (const [key, value] of Object.entries(localStorage)) {
       if (!key.includes("auth-token")) continue;
@@ -262,10 +267,21 @@ try {
   const duplicateAward = await fetchWithTimeout(edgeUrl, {
     method: "POST",
     headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ action: "award_pending", confirmAward: true, xp: 999999, distance_km: 999999, providerActivityId: "client-forged-id" }),
+    body: JSON.stringify({ action: "award_pending", confirmAward: true, xp: 999999, distance_km: 999999,
+      providerActivityIds: ["ci-complete-running", "client-forged-id"] }),
   });
   assert.equal(duplicateAward.status, 200);
-  assert.equal((await duplicateAward.json()).expAwarded, 0, "A second award submission must not create additional EXP.");
+  const duplicatePayload = await duplicateAward.json();
+  assert.equal(duplicatePayload.expAwarded, 0, "A second award submission must not create additional EXP.");
+  assert.deepEqual(duplicatePayload.results.map((item) => [item.outcome, item.reason]), [["skipped", "already_awarded"], ["skipped", "not_found"]],
+    "Client EXP values are ignored; booked and foreign ids are skipped.");
+  const withoutSelection = await fetchWithTimeout(edgeUrl, {
+    method: "POST",
+    headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
+    body: JSON.stringify({ action: "award_pending", confirmAward: true }),
+  });
+  assert.equal(withoutSelection.status, 400, "A confirmation without an explicit selection is rejected.");
+  assert.equal((await withoutSelection.json()).code, "selection_required");
   console.log("Smoke checkpoint: duplicate award request was idempotent.");
 
   const privateLedger = await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id`, {
@@ -323,7 +339,7 @@ try {
   const afterReimport = await fetchWithTimeout(edgeUrl, {
     method: "POST",
     headers: { Origin: appUrl, apikey: anonKey, authorization: `Bearer ${ownerToken}`, "content-type": "application/json" },
-    body: JSON.stringify({ action: "award_pending", confirmAward: true }),
+    body: JSON.stringify({ action: "award_pending", confirmAward: true, providerActivityIds: ["ci-complete-running"] }),
   });
   assert.equal(afterReimport.status, 200);
   assert.equal((await afterReimport.json()).expAwarded, 0, "Re-import after summary deletion cannot award again.");
@@ -337,6 +353,26 @@ try {
   assert.equal(transactions.length, 1, "The provider activity has exactly one EXP transaction.");
   assert.equal(transactions[0].exp_amount, 500, "Only the server-calculated stored activity earns EXP.");
   console.log("Smoke checkpoint: delete/reimport preserved link and permanent award ledger.");
+
+  // Phase 9.4c.4 (P2): the exact RPC call of an older garmin-personal deployment (no award mode) is refused by the
+  // new database version without any write; the current Edge Function always sends an explicit mode.
+  const ledgerBefore = await (await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id&user_id=eq.${ownerId}`, { headers: adminHeaders })).json();
+  const oldCaller = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/reserve_garmin_activity_award`, {
+    method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ p_user_id: ownerId, p_provider_activity_id: "ci-partial-history" }),
+  });
+  assert.ok(oldCaller.status >= 400, `An RPC call without award mode must be refused (HTTP ${oldCaller.status}).`);
+  assert.equal((await oldCaller.json()).code, "22023", "The refusal is the explicit fail-closed award-mode error.");
+  for (const mode of [null, "CONFIRMED"]) {
+    const invalidMode = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/reserve_garmin_activity_award`, {
+      method: "POST", headers: adminHeaders,
+      body: JSON.stringify({ p_user_id: ownerId, p_provider_activity_id: "ci-partial-history", p_award_mode: mode }),
+    });
+    assert.ok(invalidMode.status >= 400, `Award mode ${mode} must be refused.`);
+  }
+  const ledgerAfter = await (await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id&user_id=eq.${ownerId}`, { headers: adminHeaders })).json();
+  assert.equal(ledgerAfter.length, ledgerBefore.length, "Refused calls must not write ledger rows.");
+  console.log("Smoke checkpoint: old Edge call shape and invalid modes are refused without writes.");
 
   // Verify owner-scoped RLS exposes the rows after delete/reimport before testing
   // the app's combined MYLVL + Garmin timeline.
@@ -499,7 +535,7 @@ try {
   const englishPekiLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, clippedButtons: [...document.querySelectorAll("button")].filter((button) => button.offsetParent && button.scrollWidth > button.clientWidth + 8).map((button) => (button.innerText || button.getAttribute("aria-label") || "").slice(0, 80)) }));
   assert.ok(englishPekiLayout.content <= englishPekiLayout.viewport + 2, `English mobile PEKI overflow: ${JSON.stringify(englishPekiLayout)}`);
   assert.deepEqual(englishPekiLayout.clippedButtons, [], `English PEKI buttons must not clip: ${JSON.stringify(englishPekiLayout)}`);
-  await mobilePage.goto(`${appUrl}/`);
+  await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.getByRole("button", { name: "Log activity" }).first().click();
   const englishActivityForm = mobilePage.locator("form.activity-modal");
   await englishActivityForm.waitFor({ timeout: 10000 });
@@ -509,7 +545,7 @@ try {
   await mobilePage.goto(`${appUrl}/settings`);
   await mobileLanguage.selectOption("de-CH");
   await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
-  await mobilePage.goto(`${appUrl}/`);
+  await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.getByRole("button", { name: "Aktivität erfassen" }).first().click();
   const germanActivityForm = mobilePage.locator("form.activity-modal");
   await germanActivityForm.waitFor({ timeout: 10000 });
