@@ -1,4 +1,4 @@
-# Phase 9.4c.2 – Garmin-EXP-Umsetzung (Draft-PR #66, nicht gemergt, nicht deployt)
+# Phase 9.4c.2 – Garmin-EXP-Umsetzung (PR #66, produktiv seit Rollout 9.4d am 15.12.2026)
 
 Grundlage: [GARMIN_EXP_9_4C_CONCEPT.md](GARMIN_EXP_9_4C_CONCEPT.md) (9.4c.1), PO-Entscheide vom 15.12.2026
 (Variante C). Alles in dieser Phase ist Repository-Code und isoliert getestet. Keine produktive Migration, kein
@@ -361,3 +361,33 @@ Finalisierung und EXP-Transaktion (Sperre aller Quellen, auch alter Edge-Version
 offenen Reservierungen unter Sperren (sonst Abbruch ohne Änderung); Zeitzone Europe/Zurich als Standard, für bestehende
 und neue Profile per Trigger fest, Client-Recht entzogen; Umdatierung der Tageslimit-Tage bestehender Versuche
 (Originalwert erhalten); Screenshot-Wiederholung mit eigenem Snapshot; Garmin-Gate G1; Duplikatschutz.
+
+## 15. Rollout 9.4d und Aktivierung (Phase 9.4e)
+
+**Stand nach Rollout 9.4d (15.12.2026):** Beide Migrationen angewendet (`20261215205010`, `20261215205804`),
+`garmin-personal` v14, Wartung `open`, manuelle Abnahme bestanden. Die Garmin-EXP-Schalter sind **nicht gesetzt**:
+`expAwardsEnabled`, `automaticExpAwardsEnabled` und `automaticExpAwardsActivationPending` sind `false`.
+
+**Schalter (Supabase → Edge Functions → Secrets).** Nur der exakte Wert `true` aktiviert (`=== "true"`); jeder andere
+Wert oder ein fehlendes Secret bedeutet aus. Secrets wirken ohne erneutes Deployment beim nächsten Aufruf.
+
+| Secret | Wert | Wirkung |
+|---|---|---|
+| `GARMIN_EXP_AWARDS_ENABLED` | `true` | Bestätigte Buchung ausgewählter Aktivitäten aus der Vorschau (`award_pending`). Ohne Bestätigung wird nichts gebucht. |
+| `GARMIN_EXP_AUTO_AWARDS_ENABLED` | `true` | Beim **nächsten manuellen Sync** wird die Aktivierungszeit einmalig und unveränderlich auf diesen Zeitpunkt gesetzt (`activate_garmin_auto_awards`). Ab dann bucht jeder manuelle Sync berechtigte Aktivitäten, deren **Start** nach der Aktivierungszeit liegt. Frühere Aktivitäten nur über die Bestätigung. Es gibt keinen geplanten Sync. |
+
+**Empfohlene Reihenfolge**
+1. `GARMIN_EXP_AWARDS_ENABLED = true` setzen. Einstellungen → Garmin: «Manuelle EXP: Aktiviert».
+2. «Berechtigte Aktivitäten vorschauen», Auswahl prüfen, «Ausgewählte Aktivitäten buchen» und bestätigen. Der Server
+   prüft Berechtigung, Registrierungszeit, Duplikate und Tageslimits neu und berechnet die EXP selbst (max. 100 pro
+   Anfrage). Ergebnis prüfen; fehlgeschlagene bleiben auswählbar.
+3. `GARMIN_EXP_AUTO_AWARDS_ENABLED = true` setzen. Status: «Aktivierung ausstehend: Ja».
+4. «Garmin jetzt synchronisieren». Status: «Automatische EXP: Aktiviert», «Aktiviert seit» = Zeitpunkt dieses Syncs.
+5. Nächste echte Garmin-Aktivität: nach dem manuellen Sync automatisch gebucht.
+
+Aktivitäten, die zwischen Schritt 2 und 4 starten, liegen vor der Aktivierungszeit und bleiben in der Vorschau
+bestätigbar, solange `GARMIN_EXP_AWARDS_ENABLED` gesetzt ist. Die automatische Buchung prüft nur
+`GARMIN_EXP_AUTO_AWARDS_ENABLED`; empfohlen ist, beide Schalter gemeinsam gesetzt zu lassen.
+
+**Deaktivieren:** Secret löschen oder auf `false` setzen. Gebuchte EXP bleiben bestehen; die Aktivierungszeit bleibt
+gespeichert (write-once) und gilt bei erneuter Aktivierung weiter.

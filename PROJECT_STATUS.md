@@ -1,11 +1,31 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4, 9.4c.6, 9.4c.8, 9.4c.10 und 9.4c.12 (Vereinfachung) im gemeinsamen Draft-PR #66
-für Phase 9.4; Phasen 9.2/9.3 abgeschlossen)\
-**Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
-`dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)\
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4 produktiv seit Rollout 9.4d, manuelle Abnahme bestanden;
+9.4e: Garmin-EXP-Aktivierung vorbereitet, Schalter weiterhin aus)\
+**Produktiver main-Stand:** a82c47a83f8c0623364d777e8c133d666cad4944 (PR #66, Vercel
+`dpl_VxuXdH9UTkoQ56DfaUzNbPGaHY38` READY; `garmin-personal` v14)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.4e – Garmin-EXP-Aktivierung vorbereitet (keine Schalter aktiviert)
+
+- Manuelle Abnahme von Rollout 9.4d **bestanden** (PO, 15.12.2026). Europe/Zurich wird in den Einstellungen nicht
+  angezeigt; eine Anzeige ist laut PO nicht erforderlich.
+- Produktionsmigrationen 20261215205010 und 20261215205804 im Repository erfasst (PR #67, keine erneute Anwendung).
+- Aktivierungsanleitung (Secrets, Reihenfolge, Verhalten beim manuellen Sync):
+  [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitt 15. Die Aktivierung selbst
+  ist ein separater PO-Schritt; `GARMIN_EXP_AWARDS_ENABLED` und `GARMIN_EXP_AUTO_AWARDS_ENABLED` sind nicht gesetzt.
+- Kamera-Abnahme 6.23 bleibt WAITING.
+
+## Phase 9.4d – Kontrollierter Produktionsrollout (abgeschlossen)
+
+- Squash-Merge PR #66 als `a82c47a8` (Tree identisch mit dem freigegebenen Head `b8da8a6`).
+- Migrationen in Produktion: `20261215205010` (EXP-Wartung) und `20261215205804` (Garmin-EXP/Europe/Zurich), Gates
+  G1–G5 erfüllt; Wartungszustand wieder `open`.
+- `garmin-personal` v13 → v14 (Workflow `garmin-edge-deploy.yml`), `award-activity` v13 und `peki-adaptive` v5
+  unverändert; ein Vercel-Deployment READY.
+- Bestehende Aktivitäten, EXP, Level, Saison und Garmin-Importe unverändert (Prüfsummenvergleich im Rollout-Bericht).
+- Manuelle Abnahme bestanden (siehe 9.4e).
 
 ## Phase 9.4c.12 – Vereinfachung der Garmin-EXP-Migration (Draft-PR #66, nicht gemergt, nicht deployt)
 
