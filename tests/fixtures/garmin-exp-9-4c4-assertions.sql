@@ -19,7 +19,7 @@ begin
        '2025-01-14<-=',            -- L1 before Zurich midnight: unchanged, nothing recorded
        '2025-01-15<-2025-01-14',   -- L2 after Zurich midnight
        '2025-01-15<-2025-01-14',   -- L13 manual
-       '2025-02-02<-2025-02-01',   -- L8 open reservation
+       '2025-02-02<-2025-02-01',   -- L8 (open until the maintenance phase)
        '2025-03-30<-2025-03-29',   -- L6 spring DST day
        '2025-04-05<-2025-04-04',   -- L9 exhausted day
        '2025-07-10<-=',            -- L4 summer, before Zurich midnight
@@ -39,8 +39,9 @@ begin
               where coalesce(aa.local_date_recorded, aa.local_date)::text <> s.value) then
     raise exception 'ci944: original local_date values were not preserved';
   end if;
-  if (select status from public.activity_award_attempts where request_key = 'c9440000-0000-4000-8000-0000000000a8') <> 'pending' then
-    raise exception 'ci944: the open reservation changed status';
+  -- 9.4c.8: L8 was still open when the maintenance phase started and was booked while draining (before the migration).
+  if (select status from public.activity_award_attempts where request_key = 'c9440000-0000-4000-8000-0000000000a8') <> 'awarded' then
+    raise exception 'ci944: the reservation open before the maintenance phase was not booked while draining';
   end if;
 end $$;
 
@@ -57,9 +58,8 @@ begin
        union all select 'progress', up.user_id::text, concat_ws('|', up.total_exp, up.current_level) from public.user_progress up
        union all select 'season', sp.user_id::text || ':' || sp.season_id::text, concat_ws('|', sp.season_exp, sp.season_level) from public.season_progress sp
        union all select 'activity', a.id::text, concat_ws('|', a.user_id, a.activity_type, a.activity_date, a.distance_km, a.source) from public.activities a
-       -- 9.4c.6: an open reservation may be re-issued with a recomputed snapshot; its original snapshot must survive.
        union all select 'attempt', aa.id::text, concat_ws('|', aa.user_id, aa.activity_id, aa.request_key, aa.status, aa.metric_amount,
-         coalesce(aa.daily_metric_before_recorded, aa.daily_metric_before), aa.result_xp, aa.counts_toward_cap, aa.season_id,
+         aa.daily_metric_before, aa.result_xp, aa.counts_toward_cap, aa.season_id,
          aa.transaction_id) from public.activity_award_attempts aa) now_state)
   ) changed;
   if v_diff <> 0 then raise exception 'ci944: % snapshot rows changed or disappeared during the migration', v_diff; end if;
@@ -96,7 +96,7 @@ begin
       ('ci944-g-dec31', 0, 200),             -- L5 left 31 Dec
       ('ci944-g-mar30', 7, 200),             -- spring DST day
       ('ci944-g-oct26', 9, 200),             -- autumn DST day
-      ('ci944-g-feb02', 12, 200),            -- open reservation L8 counts
+      ('ci944-g-feb02', 12, 200),            -- L8 (booked while draining) counts
       ('ci944-g-apr05', 30, 500)             -- day already exhausted by L9: reduced rate only
     ) as t(id, before, xp)
   loop

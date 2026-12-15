@@ -128,21 +128,39 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261213120000_camera_pose_v3_validation.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/camera-pose-v3-migration-assertions.sql
-      - name: Apply prepared Garmin EXP 9.4c.2 proposal (twice) and verify bookings
-        # Repository proposal only (supabase/proposals); never applied to production by CI.
+      - name: Apply prepared EXP maintenance (9.4c.8) and Garmin EXP 9.4c.2 proposals (twice) and verify bookings
+        # Repository proposals only (supabase/proposals); never applied to production by CI.
         run: |
           set -euo pipefail
-          # 9.4c.6: open reservations and in-flight bookings of all sources through the deployed RPCs (incl. the
-          # reproduction of the stale-snapshot finding without the correction, rolled back).
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-pre-migration.sql
           # 9.4c.4: legacy attempts written while profiles still used UTC (all limit-relevant sources).
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-pre-migration.sql
+          # 9.4c.8: open reservations of every source before the maintenance phase (incl. the Codex P1 reproduction).
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-pre-maintenance.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/exp_award_maintenance_9_4c8.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/exp_award_maintenance_9_4c8.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-draining.sql
+          # The migration refuses to run while bookings are only draining ...
+          if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-948-m1.log 2>&1; then
+            echo "the migration ran while bookings were draining"; exit 1
+          fi
+          grep -q "EXP bookings must be frozen before this migration (state: draining)" /tmp/garmin-948-m1.log
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-frozen.sql
+          # ... and while reservations are still open (frozen). Both aborts leave the state frozen (no automatic release).
+          if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-948-m2.log 2>&1; then
+            echo "the migration ran with open reservations"; exit 1
+          fi
+          grep -q "Open EXP reservations exist" /tmp/garmin-948-m2.log
+          test "$(psql "$DATABASE_URL" -qAt -c "select public.exp_award_maintenance_state()")" = "frozen"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.set_exp_award_maintenance('draining', 'ci948: resolve open reservations')"
+          node --experimental-strip-types tests/tools/drain-open-reservations.mjs
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-pre-migration.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-assertions.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c2-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-post-release.sql
       - name: Race two Garmin bookings on a re-dated Zurich day (9.4c.4)
         run: |
           set -euo pipefail
@@ -163,10 +181,10 @@ jobs:
           wait "$first"
           wait "$second"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c2-race-assertions.sql
-      - name: Run the 9.4c.6 migration while bookings are in flight, deployed Edge compatibility (fresh database)
+      - name: Run the 9.4c.8 maintenance phase and migration while bookings are in flight, deployed Edge compatibility (fresh database)
         run: |
           set -euo pipefail
-          docker run --rm -d --name pg946 -e POSTGRES_PASSWORD=postgres -p 5434:5432 postgres:17
+          docker run --rm -d --name pg948 -e POSTGRES_PASSWORD=postgres -p 5434:5432 postgres:17
           race="postgresql://postgres:postgres@localhost:5434/postgres"
           for attempt in $(seq 1 30); do pg_isready -h localhost -p 5434 -U postgres && break; sleep 2; done
           psql "$race" -v ON_ERROR_STOP=1 -c "select 1" > /dev/null
@@ -180,33 +198,63 @@ jobs:
             supabase/migrations/20261203220429_garmin_duration_fields.sql \
             supabase/migrations/20261202193000_garmin_activity_match_rpc.sql \
             supabase/migrations/20261205021012_garmin_activity_exp_awards.sql \
-            tests/fixtures/garmin-exp-9-4c6-race-setup.sql; do
+            supabase/migrations/20261212120000_camera_pose_v2_validation.sql \
+            supabase/migrations/20261213120000_camera_pose_v3_validation.sql \
+            supabase/proposals/exp_award_maintenance_9_4c8.sql \
+            tests/fixtures/garmin-exp-9-4c8-race-setup.sql; do
             psql "$race" -v ON_ERROR_STOP=1 -q -f "$file" > /dev/null
           done
-          # hold: in-flight booking (open 6 s); migrate: the proposal, waits for it; stale: deployed Edge finalizes a
-          # re-issued reservation with its old snapshot (must wait, then MP412); reserve: new booking on the same day.
-          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-hold.sql > /tmp/garmin-946-hold.log 2>&1 &
-          hold=$!
+          log() { psql "$race" -qAt -v ON_ERROR_STOP=1 -c "insert into public.ci948r_log(event) values ('$1')"; }
+          state() { psql "$race" -qAt -v ON_ERROR_STOP=1 -c "select public.set_exp_award_maintenance('$1', 'ci948r: $2') is not null" > /dev/null; }
+          # Phase 1: a reservation that passed the state check before draining and commits late, and an old finalizer that
+          # holds its row lock from before the freeze. Bookings are frozen, the migration starts while both are open: it waits
+          # for both, the old finalizer's write is refused (MP503), and the migration sees the late reservation and aborts.
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-race-p1-reserve.sql > /tmp/garmin-948-p1-reserve.log 2>&1 &
+          p1_reserve=$!
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-race-p1-finalizer.sql > /tmp/garmin-948-p1-finalizer.log 2>&1 &
+          p1_finalizer=$!
           sleep 1
-          psql "$race" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-946-migrate.log 2>&1 &
-          migrate=$!
-          sleep 2
-          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-stale.sql > /tmp/garmin-946-stale.log 2>&1 &
-          stale=$!
-          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-reserve.sql > /tmp/garmin-946-reserve.log 2>&1 &
-          reserve=$!
+          state draining "phase 1"
+          state frozen "phase 1"
+          log p1_migration_started
+          if psql "$race" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-948-p1-migrate.log 2>&1; then
+            echo "phase 1: the migration ran with open reservations"; exit 1
+          fi
+          log p1_migration_ended
+          wait "$p1_reserve"
+          wait "$p1_finalizer"
+          grep -q "Open EXP reservations exist (2)" /tmp/garmin-948-p1-migrate.log
+          grep -q "old finalizer refused (MP503)" /tmp/garmin-948-p1-finalizer.log
+          # Phase 2: resolve the late reservation while draining, then a finalization that is still running when bookings
+          # are frozen and the migration starts; a session behind the migration (old finalizer, new bookings of every source).
+          state draining "phase 2"
+          psql "$race" -qAt -v ON_ERROR_STOP=1 -c "select public.ci948r_book('c9480000-0000-4000-8000-0000000000f1', 'c9480000-0000-4000-8000-0000000000a2')" > /dev/null
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-race-p2-finalizer.sql > /tmp/garmin-948-p2-finalizer.log 2>&1 &
+          p2_finalizer=$!
+          sleep 1
+          state frozen "phase 2"
+          # Gate evidence while the finalization still runs: not safe (open reservation / session writing).
+          test "$(psql "$race" -qAt -c "select (public.exp_award_maintenance_status()->>'safe_for_timezone_migration')")" = "false"
+          log p2_migration_started
+          psql "$race" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-948-p2-migrate.log 2>&1 &
+          p2_migrate=$!
+          sleep 1
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-race-p2-behind.sql > /tmp/garmin-948-p2-behind.log 2>&1 &
+          p2_behind=$!
           status=0
-          for pid in "$hold" "$migrate" "$stale" "$reserve"; do wait "$pid" || status=1; done
-          if [ "$status" -ne 0 ]; then tail -n 20 /tmp/garmin-946-*.log; exit 1; fi
-          grep -q "stale finalization refused (MP412)" /tmp/garmin-946-stale.log
-          # Booking logic of the currently deployed Edge Functions (production main) against the corrected database.
+          wait "$p2_finalizer" || status=1
+          wait "$p2_migrate" || status=1
+          log p2_migration_ended
+          wait "$p2_behind" || status=1
+          if [ "$status" -ne 0 ]; then tail -n 20 /tmp/garmin-948-*.log; exit 1; fi
+          # Booking logic of the currently deployed Edge Functions (production main) and of this branch, frozen and released.
           git fetch --no-tags --depth=1 origin main
           deployed="$RUNNER_TEMP/deployed-main"
           mkdir -p "$deployed"
           git archive FETCH_HEAD shared | tar -x -C "$deployed"
           DATABASE_URL="$race" node --experimental-strip-types tests/tools/deployed-edge-compat.mjs --deployed="$deployed"
-          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-assertions.sql
-          docker stop pg946
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-race-assertions.sql
+          docker stop pg948
       - name: Existing Garmin award fixtures on a fresh database with the 9.4c.2 proposal
         run: |
           set -euo pipefail
@@ -232,7 +280,10 @@ jobs:
             supabase/migrations/20261203220429_garmin_duration_fields.sql \
             supabase/migrations/20261202193000_garmin_activity_match_rpc.sql \
             supabase/migrations/20261205021012_garmin_activity_exp_awards.sql \
+            supabase/proposals/exp_award_maintenance_9_4c8.sql \
+            tests/fixtures/exp-maintenance-freeze-for-migration.sql \
             supabase/proposals/garmin_exp_awards_9_4c2.sql \
+            tests/fixtures/exp-maintenance-release.sql \
             tests/fixtures/garmin-award-security-assertions.sql \
             "$compat/garmin-award-test-seed.sql" \
             "$compat/garmin-award-eligibility-assertions.sql" \

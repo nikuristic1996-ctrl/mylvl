@@ -11,6 +11,7 @@ import {
 const ROOT = new URL("..", import.meta.url).pathname;
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const PROPOSAL = "supabase/proposals/garmin_exp_awards_9_4c2.sql";
+const MAINTENANCE = "supabase/proposals/exp_award_maintenance_9_4c8.sql";
 
 const garminActivity = (km, overrides = {}) => ({
   activity_type: "Running", source: "garmin", distance_km: km, duration_minutes: km * 5, metadata: {}, ...overrides,
@@ -159,21 +160,37 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
   const topLevel = code.replace(/as \$\$[\s\S]*?\$\$;/g, "as $$ $$;");
   assert.doesNotMatch(topLevel, /\bupdate\s+public\.(experience_transactions|season_progress|season_history|user_progress|activities)\b/i);
   assert.doesNotMatch(topLevel, /\binsert\s+into\s+public\.(experience_transactions|season_progress|season_history|user_progress|activities|activity_award_attempts)\b/i);
+  // 9.4c.4: the only data change on attempts re-dates local_date to the Zurich day and keeps the original value.
   const attemptUpdates = [...topLevel.matchAll(/\bupdate\s+public\.activity_award_attempts\b([\s\S]*?);/gi)];
-  assert.equal(attemptUpdates.length, 2);
-  // 9.4c.4: re-date local_date to the Zurich day and keep the original value.
+  assert.equal(attemptUpdates.length, 1);
   assert.match(attemptUpdates[0][1], /^\s*aa\s+set local_date_recorded = coalesce\(aa\.local_date_recorded, aa\.local_date\),\s+local_date = \(a\.activity_date at time zone 'Europe\/Zurich'\)::date\s/);
   assert.match(attemptUpdates[0][1], /aa\.local_date is distinct from \(a\.activity_date at time zone 'Europe\/Zurich'\)::date/);
-  // 9.4c.6: re-issue open reservations only – snapshot recomputed, original kept, never awarded/finalized rows.
-  assert.match(attemptUpdates[1][1], /^\s*aa\s+set daily_metric_before_recorded = coalesce\(aa\.daily_metric_before_recorded, aa\.daily_metric_before\),\s+daily_metric_before = b\.daily_before,\s+basis_reissued_at = now\(\)\s/);
-  assert.match(attemptUpdates[1][1], /aa\.status = 'pending'/);
-  assert.match(attemptUpdates[1][1], /aa\.daily_metric_before is distinct from b\.daily_before/);
-  for (const [, body] of attemptUpdates) {
-    const setClause = body.split(/\bfrom\b/i)[0];
-    assert.doesNotMatch(setClause, /\b(exp_amount|result_xp|status|metric_amount|counts_toward_cap|activity_type|metric_type|transaction_id|season_id)\s*=(?!=)/);
+  assert.doesNotMatch(attemptUpdates[0][1].split(/\bfrom\b/i)[0],
+    /\b(exp_amount|result_xp|status|metric_amount|daily_metric_before|counts_toward_cap|activity_type|metric_type|transaction_id|season_id)\s*=(?!=)/);
+  // 9.4c.8: no open reservation is migrated – no snapshot re-issue, no finalization guard of 9.4c.6.
+  assert.doesNotMatch(code, /daily_metric_before_recorded|basis_reissued_at|activity_award_attempts_finalize_guard|award_calendar_changed_users/);
+  assert.doesNotMatch(code, /function public\.(finalize_activity_award|reserve_screenshot_activity_award)\(/);
+  // 9.4c.8 preconditions: locks first, then the checks in the same transaction, before any change.
+  const preconditions = topLevel.slice(0, topLevel.indexOf("alter table public.profiles"));
+  const order = ["set local lock_timeout = '15s';",
+    "lock table public.exp_award_maintenance in share mode;",
+    "lock table public.profiles in access exclusive mode;",
+    "lock table public.activity_award_attempts in access exclusive mode;",
+    "lock table public.experience_transactions in exclusive mode;",
+    "lock table public.garmin_activity_award_ledger in access exclusive mode;",
+    "lock table public.garmin_activity_imports in access exclusive mode;",
+    "do $$"];
+  let last = -1;
+  for (const step of order) {
+    const at = preconditions.indexOf(step);
+    assert.ok(at > last, `${step} in order before the first change`);
+    last = at;
   }
-  assert.match(topLevel, /lock table public\.activity_award_attempts in exclusive mode;/);
-  assert.match(topLevel, /and aa\.user_id in \(select c\.user_id from award_calendar_changed_users c\)/);
+  const check = code.match(/do \$\$\s*declare\s+v_state text;[\s\S]*?end \$\$;/)[0];
+  assert.match(check, /if v_state is distinct from 'frozen' then/);
+  assert.match(check, /from public\.activity_award_attempts where status = 'pending'/);
+  assert.match(check, /from public\.garmin_activity_award_ledger where status = 'pending'/);
+  assert.equal((check.match(/using errcode = 'MP412'/g) ?? []).length, 3);
   const functions = [...code.matchAll(/create or replace function public\.([a-z_0-9]+)\(([\s\S]*?)\)\s*returns[\s\S]*?as \$\$/g)];
   assert.ok(functions.length >= 7);
   for (const [definition, name] of functions) {
@@ -195,7 +212,6 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
   assert.doesNotMatch(stub[0].replace(/'[^']*'/g, "''"), /\b(insert|update|delete)\b/i, "the stub writes nothing");
   assert.match(code, /revoke all on function public\.reserve_garmin_activity_award\(uuid,text\) from public, anon, authenticated, service_role;/);
   // 9.4c.4 (P1): the limit day cannot drift again – timezone pinned, client grant revoked.
-  assert.match(code, /lock table public\.profiles in access exclusive mode;/);
   assert.match(code, /revoke update \(timezone\) on public\.profiles from anon, authenticated;/);
   assert.match(code, /create trigger profiles_pin_zurich_timezone\s+before insert or update of timezone on public\.profiles/);
   assert.match(code, /add column if not exists local_date_recorded date;/);
@@ -203,58 +219,106 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
   assert.match(code, /s\.starts_at<=v_import\.started_at and v_import\.started_at<s\.ends_at and now\(\)<s\.ends_at/);
 });
 
-test("finalization guard: Phase 2 finalize body untouched, snapshot checks enforced by a status trigger (9.4c.6)", () => {
-  const code = read(PROPOSAL).replace(/--.*$/gm, "");
-  // The booking function itself is not redefined; the guard also applies to calls still running the old body.
-  assert.doesNotMatch(code, /function public\.finalize_activity_award\(/);
-  const guard = code.match(/create or replace function public\.activity_award_attempts_finalize_guard\(\)[\s\S]*?\n\$\$;/)[0];
-  assert.match(guard, /returns trigger/);
-  assert.match(guard, /security definer/);
-  assert.match(guard, /set search_path = ''/);
-  assert.doesNotMatch(guard.replace(/'[^']*'/g, "''"), /\b(insert|update|delete)\b/i, "the guard writes nothing");
-  assert.equal((guard.match(/using errcode = 'MP412'/g) ?? []).length, 3);
-  assert.match(guard, /\(new\.result_metadata->>'daily_metric_before'\)::numeric\(12,3\) is distinct from old\.daily_metric_before/);
-  assert.match(guard, /elsif old\.basis_reissued_at is not null then/);
-  assert.match(guard, /l\.status='pending' and l\.award_mode is null/);
-  assert.match(code, /revoke all on function public\.activity_award_attempts_finalize_guard\(\) from public, anon, authenticated, service_role;/);
-  assert.match(code, /create trigger activity_award_attempts_finalize_guard\s+before update of status on public\.activity_award_attempts\s+for each row when \(old\.status = 'pending' and new\.status is distinct from 'pending'\)/);
-  // Only finalize_activity_award changes an attempt status, so the trigger sees every finalization and nothing else.
+test("EXP maintenance (9.4c.8): owner-only state, guards on every booking table, no automatic transition", () => {
+  const sql = read(MAINTENANCE);
+  assert.match(sql.split("\n")[0], /^-- PROPOSAL ONLY \(Phase 9\.4c\.8\) – NOT A MIGRATION, NOT APPLIED\./);
+  assert.ok(!readdirSync(join(ROOT, "supabase/migrations")).some((name) => name.includes("maintenance")));
+  const code = sql.replace(/--.*$/gm, "");
+  assert.doesNotMatch(code, /errcode\s*=\s*'40[0-9A-Z]{3}'/i, "no PostgREST-retryable SQLSTATE class 40");
+  const topLevel = code.replace(/as \$\$[\s\S]*?\$\$;/g, "as $$ $$;");
+  // Applying it writes no booking data; the state starts open (no effect until the owner changes it).
+  assert.doesNotMatch(topLevel, /\b(update|delete\s+from|insert\s+into)\s+public\.(experience_transactions|activity_award_attempts|activities|user_progress|season_progress|garmin_activity_award_ledger)\b/i);
+  assert.match(topLevel, /insert into public\.exp_award_maintenance\(id, state, reason\) values \(true, 'open', 'initial'\) on conflict \(id\) do nothing;/);
+  assert.match(topLevel, /revoke all on public\.exp_award_maintenance from public, anon, authenticated, service_role;/);
+  const functions = [...code.matchAll(/create or replace function public\.([a-z_0-9]+)\(([\s\S]*?)\)\s*returns[\s\S]*?as \$\$/g)];
+  assert.equal(functions.length, 10);
+  for (const [definition, name] of functions) {
+    assert.match(definition, /security definer/, `${name} is security definer`);
+    assert.match(definition, /set search_path = ''/, `${name} pins search_path`);
+    assert.match(code, new RegExp(`revoke all on function public\\.${name}\\(`), `${name} revokes default grants`);
+  }
+  for (const name of ["set_exp_award_maintenance(text, text)", "exp_award_maintenance_status()", "exp_award_maintenance_state()",
+    "exp_award_attempt_calendar_shifted(uuid)"]) {
+    assert.ok(code.includes(`revoke all on function public.${name} from public, anon, authenticated, service_role;`), name);
+    assert.ok(!new RegExp(`grant execute on function public\\.${name.split("(")[0]}`).test(code), `${name} is owner-only`);
+  }
+  // Explicit transitions only; nothing moves the state on its own.
+  const setter = code.match(/create or replace function public\.set_exp_award_maintenance[\s\S]*?\n\$\$;/)[0];
+  assert.match(setter, /\(v_current = 'open' and p_state = 'draining'\)\s+or \(v_current = 'draining' and p_state in \('frozen','open'\)\)\s+or \(v_current = 'frozen' and p_state in \('draining','open'\)\)/);
+  assert.equal((code.match(/update public\.exp_award_maintenance set state/g) ?? []).length, 1, "only the owner-called setter changes the state");
+  // Guards: every reservation (attempt insert), every finalization (pending -> final) and every EXP transaction.
+  assert.match(code, /create trigger exp_award_maintenance_reserve_guard\s+before insert on public\.activity_award_attempts/);
+  assert.match(code, /create trigger exp_award_maintenance_finalize_guard\s+before update of status on public\.activity_award_attempts\s+for each row when \(old\.status = 'pending' and new\.status is distinct from 'pending'\)/);
+  assert.match(code, /create trigger exp_award_maintenance_transaction_guard\s+before insert on public\.experience_transactions/);
+  const guards = code.match(/create or replace function public\.exp_award_maintenance_reserve_guard[\s\S]*?create trigger exp_award_maintenance_transaction_guard/)[0];
+  for (const [, body] of guards.matchAll(/as \$\$([\s\S]*?)\$\$;/g)) {
+    assert.doesNotMatch(body.replace(/'[^']*'/g, "''"), /\b(insert|update|delete)\b/i, "the guards write nothing");
+  }
+  assert.match(guards, /if v_state <> 'open' then\s+raise exception '[^']*'[^;]*using errcode = 'MP503'/);
+  assert.match(guards, /if v_state = 'frozen' then\s+raise exception '[^']*'[^;]*using errcode = 'MP503'/);
+  assert.match(guards, /v_state = 'draining' and public\.exp_award_attempt_calendar_shifted\(old\.id\)/);
+  // A missing state row is treated as frozen (fail-closed).
+  assert.match(code, /select coalesce\(\(select m\.state from public\.exp_award_maintenance m where m\.id\), 'frozen'\)/);
+  // Only finalize_activity_award changes an attempt status, so the finalize guard sees every finalization.
   const statusWriters = readdirSync(join(ROOT, "supabase/migrations")).filter((name) =>
     /update public\.activity_award_attempts set\s+status=/.test(read(`supabase/migrations/${name}`)));
   assert.deepEqual(statusWriters, ["20261113011810_phase_2_secure_progression.sql"]);
-  assert.doesNotMatch(code, /update public\.activity_award_attempts set\s+status/);
+  // The only EXP transaction writer is finalize_activity_award (the step settlement table has no writer).
+  const txWriters = readdirSync(join(ROOT, "supabase/migrations")).filter((name) =>
+    /insert into public\.experience_transactions/.test(read(`supabase/migrations/${name}`)));
+  assert.deepEqual(txWriters, ["20261113011810_phase_2_secure_progression.sql"]);
+  assert.ok(!readdirSync(join(ROOT, "supabase/migrations")).some((name) => /insert into public\.daily_step_settlements/.test(read(`supabase/migrations/${name}`))));
 });
 
-test("a retry of an own open screenshot reservation returns its current snapshot (9.4c.6)", () => {
-  const extract = (text) => text.replace(/--.*$/gm, "").match(/create or replace function public\.reserve_screenshot_activity_award\([\s\S]*?\n\$\$;/)[0];
-  const original = extract(read("supabase/migrations/20261205021012_garmin_activity_exp_awards.sql"));
-  const proposed = extract(read(PROPOSAL));
-  const early = "  if exists (select 1 from public.activity_award_attempts where user_id=p_user_id and request_key=p_request_key) then\n    return public.reserve_activity_award(p_user_id,p_request_key,p_activity);\n  end if;\n";
-  assert.ok(proposed.includes(early));
+test("retries after the maintenance phase: screenshot snapshot, camera and Nose Counter only for the original session (9.4c.8)", () => {
+  const extract = (text, name) => text.replace(/--.*$/gm, "").match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))[0];
   const normalize = (text) => text.replace(/\s+/g, " ").trim();
-  assert.equal(normalize(proposed.replace(early, "")), normalize(original));
-  assert.match(read(PROPOSAL), /grant execute on function public\.reserve_screenshot_activity_award\(uuid,uuid,jsonb\) to service_role;/);
-});
-
-test("finalization confirms the exact snapshot the EXP were computed from (9.4c.6)", () => {
-  // Reproduction: 25 km already awarded on the same Zurich day, 10 km reserved with a stale UTC snapshot of 0 km.
-  const stale = prepareAward(pending("stale", 10, 0), "req-stale");
-  const current = prepareAward(pending("current", 10, 25), "req-current");
-  assert.equal(stale.xp, 1000);
-  assert.equal(current.xp, 750);
-  assert.equal(stale.metadata.daily_metric_before, 0);
-  assert.equal(current.metadata.daily_metric_before, 25);
-  assert.equal(prepareAward(pending("fraction", 10, 12.5), "req-fraction").metadata.daily_metric_before, 12.5);
-  // A missing snapshot is computed and confirmed as 0; the database rejects it if the reservation holds another value.
-  const missing = pending("missing", 10, 0);
-  delete missing.daily_metric_before;
-  assert.equal(prepareAward(missing, "req-missing").metadata.daily_metric_before, 0);
-  for (const file of ["supabase/functions/award-activity/index.ts", "supabase/functions/garmin-personal/index.ts"]) {
-    assert.match(read(file), /p_result_metadata: (result|payload)\.metadata/, `${file} sends the metadata (with the snapshot) to finalize`);
+  const proposal = read(MAINTENANCE);
+  // Screenshot / manual: deployed body plus the early return for the caller's own request key.
+  const early = "  if exists (select 1 from public.activity_award_attempts where user_id=p_user_id and request_key=p_request_key) then\n    return public.reserve_activity_award(p_user_id,p_request_key,p_activity);\n  end if;\n";
+  const shot = extract(proposal, "reserve_screenshot_activity_award");
+  assert.ok(shot.includes(early));
+  assert.equal(normalize(shot.replace(early, "")), normalize(extract(read("supabase/migrations/20261205021012_garmin_activity_exp_awards.sql"), "reserve_screenshot_activity_award")));
+  // Camera (deployed v3) and Nose Counter: deployed body plus exactly one retry branch after the window.
+  for (const [name, migration, window, checks] of [
+    ["reserve_camera_exercise_award", "20261213120000_camera_pose_v3_validation.sql", 900,
+      ["v_activity.source is distinct from 'camera'", "v_activity.source_key is distinct from v_session::text",
+        "v_activity.request_key is distinct from p_request_key", "v_activity.activity_date is distinct from v_date",
+        "v_activity.activity_type is distinct from v_type", "v_activity.metadata -> 'exercise_validation' is distinct from v_validation"]],
+    ["reserve_nose_counter_award", "20261123190000_nose_counter_pushup_self_report.sql", 10800,
+      ["v_activity.source is distinct from 'nose_counter'", "v_source_key is distinct from p_request_key::text",
+        "v_activity.request_key is distinct from p_request_key", "v_activity.activity_date is distinct from v_date",
+        "v_activity.repetitions is distinct from v_repetitions", "v_activity.duration_minutes is distinct from round(v_duration,2)"]],
+  ]) {
+    const proposed = extract(proposal, name);
+    const branch = proposed.match(new RegExp(`  if v_date is not null and abs\\(extract\\(epoch from \\(now\\(\\) - v_date\\)\\)\\) > ${window} then[\\s\\S]*?\\n  end if;\\n`))[0];
+    assert.equal(normalize(proposed.replace(branch, "")), normalize(extract(read(`supabase/migrations/${migration}`), name)), `${name}: only the retry branch is added`);
+    assert.match(branch, /where user_id = p_user_id and request_key = p_request_key;/);
+    assert.match(branch, /where id = v_attempt\.activity_id and user_id = p_user_id;/);
+    for (const condition of checks) assert.ok(branch.includes(condition), `${name}: ${condition}`);
+    assert.match(branch, /using errcode = 'MP422'/);
+    assert.doesNotMatch(branch.replace(/'[^']*'/g, "''"), /\b(insert|update|delete)\b/i, `${name}: the retry branch writes nothing`);
+    assert.match(proposal, new RegExp(`grant execute on function public\\.${name}\\(uuid,uuid,jsonb\\) to service_role;`));
   }
+  // The Edge Function lets only such retries reach the database after the window and keeps the original error otherwise.
+  const edge = read("supabase/functions/award-activity/index.ts");
+  assert.match(edge, /if \(Math\.abs\(Date\.now\(\) - sessionDate\.getTime\(\)\) > 3 \* 60 \* 60_000\) retryOnlyError = NOSE_COUNTER_TIME_ERROR;/);
+  assert.match(edge, /if \(Math\.abs\(Date\.now\(\) - sessionDate\.getTime\(\)\) > 15 \* 60_000\) retryOnlyError = CAMERA_TIME_ERROR;/);
+  assert.match(edge, /if \(reserveError\) \{\s+if \(retryOnlyError\) return json\(\{ error: retryOnlyError \}, 400, origin\);/);
 });
 
-test("Garmin switch status mirrors the effective switches and the rollout gate fails closed (9.4c.6)", () => {
+test("fair EXP across the maintenance phase: each reservation keeps its own snapshot (Codex P1, 9.4c.8)", () => {
+  // 20 km awarded, two 10 km runs reserved one after the other: snapshots 20 and 30 -> 1000 + 500 = 1500.
+  assert.equal(prepareAward(pending("a1", 10, 20), "req-a1").xp + prepareAward(pending("a2", 10, 30), "req-a2").xp, 1500);
+  // The 9.4c.6 rule (every other open or awarded attempt) gave both 30 -> 500 + 500.
+  assert.equal(prepareAward(pending("b1", 10, 30), "req-b1").xp + prepareAward(pending("b2", 10, 30), "req-b2").xp, 1000);
+  // 25 km awarded on the same Zurich day, then 10 km -> 750.
+  assert.equal(prepareAward(pending("c", 10, 25), "req-c").xp, 750);
+  // The booking metadata carries no snapshot protocol any more (deployed and updated Edge Functions book identically).
+  assert.equal("daily_metric_before" in prepareAward(pending("d", 10, 25), "req-d").metadata, false);
+});
+
+test("Garmin switch status mirrors the effective switches and the rollout gate G1 fails closed (9.4c.6/9.4c.8)", () => {
   const at = "2026-12-01T10:00:00.000Z";
   // Both switches off (also unset or not exactly "true", which the Edge Function treats as off).
   for (const [awards, automatic] of [[undefined, undefined], ["false", "false"], ["TRUE", "1"], ["", " true"]]) {

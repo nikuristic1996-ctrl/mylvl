@@ -66,10 +66,6 @@ export function prepareAward(
       metadata: { reason: "invalid_camera_validation_metadata" } };
   }
   const camera = source === "camera" && cameraSubmission?.ok ? cameraSubmission.value : null;
-  // The exact daily-limit snapshot the EXP are computed from. It is echoed to finalize_activity_award, which refuses the
-  // booking (MP412) when the reservation's snapshot changed meanwhile (e.g. re-issued by a migration), so a stale
-  // snapshot can never be booked; a retry reserves again and computes with the current one.
-  const dailyMetricBefore = numeric(reservation.daily_metric_before) ?? 0;
 
   const result = calculateActivityXp({
     type,
@@ -82,7 +78,7 @@ export function prepareAward(
       && (row.metadata as Record<string, unknown> | undefined)?.nose_counter_confirmed === true,
     exerciseValidation: camera ? { detectedAmount: camera.detectedAmount, userEstimate: camera.reportedAmount,
       confidence: camera.confidence, minimumConfidence: 0.60, maximumDeviationPercent: 10 } : undefined,
-    dailyMetricBefore,
+    dailyMetricBefore: numeric(reservation.daily_metric_before) ?? 0,
     dailyStepsReconciled: false,
     metrics: {
       distanceKm: numeric(row.distance_km),
@@ -116,7 +112,6 @@ export function prepareAward(
         ? "nose_touch_self_report" : result.validation === "user-confirmed"
           ? "screenshot_user_confirmation" : result.validation === "pose-validated" ? "local_pose_landmarks" : "not_verified",
       ...(camera ? { exercise_validation: camera } : {}),
-      daily_metric_before: dailyMetricBefore,
     },
   };
 }

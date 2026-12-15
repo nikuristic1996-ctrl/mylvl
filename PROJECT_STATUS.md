@@ -1,13 +1,30 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4 und 9.4c.6 (Codex-Korrekturen) im gemeinsamen Draft-PR #66
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4, 9.4c.6 und 9.4c.8 (Codex-Korrekturen) im gemeinsamen Draft-PR #66
 für Phase 9.4; Phasen 9.2/9.3 abgeschlossen)\
 **Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
 `dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Phase 9.4c.6 – Absicherung offener EXP-Buchungen und Rollout-Gates (Draft-PR #66, nicht gemergt, nicht deployt)
+## Phase 9.4c.8 – Sichere EXP-Migration mit kontrollierter Wartungsphase (Draft-PR #66, nicht gemergt, nicht deployt)
+
+- **Wartungsphase:** Owner-only Zustand `open` → `draining` → `frozen` → `open`
+  (`supabase/proposals/exp_award_maintenance_9_4c8.sql`). Trigger auf Reservierung, Finalisierung und
+  EXP-Transaktion gelten für alle Quellen und alle Edge-Versionen; keine automatische Freigabe.
+- **P1 fairer EXP:** Offene Reservierungen werden vor der Migration mit ihrem Reservierungs-Snapshot gebucht
+  (20 km + 2 × 10 km → genau 1'500); die Migration verlangt null offene Reservierungen und `frozen` und prüft das
+  selbst unter Sperren (`MP412` sonst). 9.4c.6-Neuausstellung, Snapshot-Echo und Finalisierungs-Trigger entfernt.
+- **P1 Race:** Sperren vor der Prüfung; alter Finalizer mit gehaltener Zeilensperre wird abgewiesen (`MP503`) oder
+  endet vorher; Buchungen hinter der Migrationssperre bleiben gesperrt (paralleler CI-Test).
+- **P2 Kamera/Nose Counter:** exakte Wiederholung der eigenen Reservierung auch ausserhalb des Zeitfensters,
+  sonst `MP422` bzw. unveränderter Fensterfehler; keine Lockerung für neue Aktivitäten.
+- Gates G1–G5, Rollout-Reihenfolge und Fehlerverhalten:
+  [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitte 6, 7, 12.
+  Keine produktive Wartung, Migration oder Deployment, keine Secret- oder Schalteränderung; PEKI-Automatik
+  unverändert aktiviert; Kamera-Abnahme 6.23 weiterhin WAITING.
+
+## Phase 9.4c.6 – Absicherung offener EXP-Buchungen und Rollout-Gates (in 9.4c.8 teilweise ersetzt)
 
 - **P1 veralteter Snapshot:** Die Migration stellt offene Reservierungen von Nutzern mit geändertem Kalender mit neu
   berechnetem `daily_metric_before` neu aus (Original erhalten). Ein Trigger auf dem Finalisierungs-Statuswechsel
@@ -125,7 +142,7 @@ Prognosen. PEKI-Automatik unverändert; Kamera-Abnahme 6.23 bleibt **WAITING**.
 |---|---|---|
 | 9.4a | Responsive Layout, Home-Redesign | im gemeinsamen Draft-PR #66 |
 | 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails, transparente Garmin-EXP-Darstellung | im gemeinsamen Draft-PR #66 |
-| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Analyse/Konzept erledigt ([GARMIN_EXP_9_4C_CONCEPT.md](docs/GARMIN_EXP_9_4C_CONCEPT.md)); 9.4c.2 Umsetzung, 9.4c.4 und 9.4c.6 Codex-Korrekturen im Draft-PR #66 ([GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md)), Migration/Deployment/Aktivierung offen |
+| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Analyse/Konzept erledigt ([GARMIN_EXP_9_4C_CONCEPT.md](docs/GARMIN_EXP_9_4C_CONCEPT.md)); 9.4c.2 Umsetzung, 9.4c.4, 9.4c.6 und 9.4c.8 Codex-Korrekturen im Draft-PR #66 ([GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md)), Migration/Deployment/Aktivierung offen |
 | 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | geplant |
 | 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout der Phase 9.4 | geplant |
 | 10 | Individualisierbarer Hauptavatar **und Coach Peki** (verbindlich: Peki ebenso individualisierbar wie der Hauptavatar, inkl. eigener Outfits und Accessoires), Character Engine, Outfits, Animationen | geplant |
