@@ -245,9 +245,9 @@ test("a camera counter is downloaded only when it is opened; a failed download s
   await context.route(chunkUrl("NoseCounter"), (route) => (block ? route.abort("internetdisconnected") : route.continue()));
   const page = await context.newPage();
   const chunks = trackChunks(page);
-  await page.goto("/");
+  await page.goto("/activities"); // Phase 9.4a: logging lives on the activities page
   await page.locator(".content-wrap h1").waitFor();
-  await page.getByRole("button", { name: /Log activity|Add activity|Log/ }).first().click();
+  await page.getByRole("button", { name: "Log activity" }).first().click();
   const entry = page.getByRole("button", { name: "Push-ups · Nose counter (no camera)" });
   await entry.waitFor();
   assert.ok(!chunks.some((name) => /NoseCounter|ExerciseCamera/.test(name)), "not loaded with the dialog");

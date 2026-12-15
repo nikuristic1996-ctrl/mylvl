@@ -29,7 +29,6 @@ const coreDeCH = {
   "Today at a glance": "Dein heutiger Überblick",
   "Small wins, big momentum.": "Kleine Schritte, grosse Wirkung.",
   "TODAY": "HEUTE",
-  "Recent activity": "Letzte Aktivität",
   "Your effort, all in one place.": "Dein Einsatz an einem Ort.",
   "See all": "Alle ansehen",
   "YOUR CONSISTENCY": "DEINE KONTINUITÄT",
@@ -1685,7 +1684,6 @@ const extraCpRedesignDeCH = {
   "activity logged": "Aktivität erfasst",
   "no activity": "keine Aktivität",
   "today": "heute",
-  "{active}/5 active days": "{active}/5 aktive Tage",
   "1 activity this week": "1 Aktivität diese Woche",
   "1 activity logged": "1 Aktivität erfasst",
   "{count} activities this week": "{count} Aktivitäten diese Woche",
@@ -1862,6 +1860,9 @@ const extraCpRedesignDeCH = {
   "{count} articles": "{count} Artikel",
   "1 result for “{query}”": "1 Treffer für «{query}»",
   "A new version of CP – Coach Peki is available.": "Eine neue Version von CP – Coach Peki ist verfügbar.",
+  "Last run": "Letzter Lauf",
+  "Pace": "Pace",
+  "{active} of {goal} active days": "{active} von {goal} aktiven Tagen",
 };
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH, ...extraCameraV2DeCH, ...extraCameraV3DeCH, ...extraCpRedesignDeCH } as const;

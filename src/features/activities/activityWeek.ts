@@ -1,20 +1,9 @@
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 
 const DAY = 86_400_000;
-/** Monday 00:00 (device time) of the week containing `date`. Used by Home; the activities page uses the Zurich helpers below. */
-export function weekStart(date: Date): Date {
-  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  return start;
-}
-/** Activities of the local calendar week (Mon–Sun) that starts at `start`. */
-export function activitiesInWeek(activities: Activity[], start: Date): Activity[] {
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7).getTime();
-  return activities.filter((item) => { const time = new Date(item.date).getTime(); return time >= start.getTime() && time < end; });
-}
 /*
- * Calendar weeks in Europe/Zurich (Phase 9.1a, Codex P2) for the activities page. The helpers above work in the
- * device time zone and stay for Home. Weeks here are identified by the Zurich calendar date of their Monday
+ * Calendar weeks in Europe/Zurich (Phase 9.1a, Codex P2) for the activities page and, since Phase 9.4a, for Home
+ * (homeSummary.ts); the former device-time helpers of Home were removed. Weeks here are identified by the Zurich calendar date of their Monday
  * ("YYYY-MM-DD"); an activity belongs to the week of the Zurich calendar day of its real timestamp. Days are
  * derived with Intl (which applies CET/CEST, including both daylight-saving switches), and calendar arithmetic
  * runs on UTC dates, so the device time zone never influences the result. Activity data is only read.

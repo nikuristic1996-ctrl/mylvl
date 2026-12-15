@@ -420,3 +420,17 @@ Umfang: 7 Kategorien, 50 FAQ (7/8/7/7/8/7/6), 15 Artikel (10 Wissenschaft & CP-R
 geprüfte Quelle markiert. Unverändert: EXP, Level, Trainings- und Prognosemodelle, adaptiver Coach,
 Kameraerkennung, OCR, Garmin, Nutzerdaten, Sicherheitsmechanismen.
 
+
+## 19. Phase 9.4a – Responsive Layout und Home
+
+| Funktion vorher (Home) | Nach 9.4a | Status |
+|---|---|---|
+| Avatar-Karte mit EXP, Level, Figur, Coach Peki, Avatar bearbeiten | eingebetteter Avatarbereich ohne Karte; EXP und Balken oben, Name und Level unten; Link «Avatar bearbeiten» und «Fortschritt ansehen» bleiben | ✅ |
+| Button «Aktivität erfassen» | entfernt; Erfassen über «Aktivitäten» (Navigation unten) → «Aktivität erfassen» | ✅ erreichbar |
+| Liste «Letzte Aktivität» | ersetzt durch kompakte Karte «Letzter Lauf» (nur echte Läufe, sonst keine Karte); alle Aktivitäten unter «Alle ansehen» → `/activities` | ✅ erreichbar |
+| Nächstes Training (alle Zustände) | unverändert, Reihenfolge nach dem letzten Lauf | ♻️ |
+| Diese Woche (Tage, Wochenziel, heute) | Woche nach Europe/Zurich wie die Aktivitätenseite; Wochenziel nur «n/5» (Screenreader-Text mit Einheit) | ✅ |
+| Tagesaufgabe (Konzept) | unverändert am Ende | ♻️ |
+
+Global: mobiler Seitenrand 12 px (vorher wirksam 32 px), Kartenpolster 12 px, Safe Areas berücksichtigt, Desktop
+weiterhin max. 1120 px. Keine Fachlogik geändert.

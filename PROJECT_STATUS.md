@@ -1,11 +1,48 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 13. Dezember 2026 (Phase 7.2d als Draft-PR #64; Produktion auf 7.2c plus PEKI-Hotfix
-`20261213205420`)  
-**Produktiver main-Stand:** 8c6f35374f3f16b26724e3f86816dfc306ea61a5 (Phase 7.2c, PR #63, Vercel
-`dpl_7nvqyH8kYtCsZo2gvQrFTQJoapAu` READY)  
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4a als gemeinsamer Draft-PR für Phase 9.4; Phasen
+9.2/9.3 abgeschlossen)  
+**Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
+`dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)  
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.4a – Responsive Layout und Home-Redesign (Draft-PR, nicht gemergt, nicht deployt)
+
+Branch `claude/phase-9-4-responsive-home`, Basis `bb7600b`. Reine UI/UX-Arbeit: keine Migrationen,
+Edge-Deployments, Secrets, neuen Abhängigkeiten oder Änderungen an EXP, Garmin-Sync, OCR, Kamera, PEKI und
+Prognosen. PEKI-Automatik unverändert; Kamera-Abnahme 6.23 bleibt **WAITING**.
+
+- **Layout:** Der mobile Seitenrand lag wegen einer CSS-Kaskade (Mobile-Regel vor der Basisregel) bei 32 px
+  plus 16 px Kartenpolster. Jetzt 12 px Rand (mit `env(safe-area-inset-*)`), 12 px Kartenpolster, Kennzahlen
+  in Karten ohne zweiten Rahmen. Desktop bleibt auf `--cp-content-max` (1120 px) begrenzt. Kein horizontales
+  Scrollen bei 320/375/390/430/1280/1440 px in DE/EN (behebt nebenbei 6 px Überlauf auf `/faq` bei 320 px).
+- **Home-Avatarbereich:** ohne Karte, Rahmen und Hintergrund in die Seite eingebettet, volle Breite. EXP-Summe
+  und Fortschrittsbalken über, Name und Level unter der Figur; Hauptavatar grösser (390 px: 273 → 343 px),
+  Coach Peki etwas kleiner (211 → 203 px). Grafiken und EXP-/Level-Berechnung unverändert.
+- **Home-Reihenfolge:** Avatar → letzter Lauf (nur wenn ein echter Lauf existiert: Typ Laufen, Distanz > 0,
+  keine Demo/abgelehnt; Garmin-Läufe über die bestehende Timeline ohne Duplikate) → nächstes Training →
+  diese Woche → Tagesaufgabe. Entfernt: Button «Aktivität erfassen» (Erfassen bleibt auf «Aktivitäten») und
+  die allgemeine Liste «Letzte Aktivität».
+- **Wochenziel:** sichtbar nur «1/5» (Screenreader: «1 von 5 aktiven Tagen»); Berechnung unverändert.
+- **Home-Woche nach Europe/Zurich** (`src/features/activities/homeSummary.ts`), identisch mit der
+  Aktivitätenseite; die Gerätezeit-Hilfen `weekStart`/`activitiesInWeek` sind entfernt.
+- **Tests:** `tests/homeSummary.test.mjs` (5 Zeitzonen, Mitternacht, Zeitumstellungen, Jahreswechsel,
+  Lauffilter, Pace), `tests/e2e/home.e2e.mjs` (Reihenfolge, eingebetteter Avatar, letzter Lauf inkl. Garmin,
+  Wochenziel DE/EN, Zürcher Woche in 4 Browser-Zeitzonen, kein Überlauf auf 5 Seiten × 5 Breiten × 2 Sprachen).
+  Messwerkzeug: `tests/tools/home-layout.mjs`.
+
+### Roadmap Phase 9.4 und danach (PO-Vorgabe 9.4a)
+
+| Phase | Inhalt | Status |
+|---|---|---|
+| 9.4a | Responsive Layout, Home-Redesign | im gemeinsamen Draft-PR |
+| 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails | geplant |
+| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | geplant |
+| 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | geplant |
+| 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout der Phase 9.4 | geplant |
+| 10 | Individualisierbarer Hauptavatar **und Coach Peki** (verbindlich: Peki ebenso individualisierbar wie der Hauptavatar, inkl. eigener Outfits und Accessoires), Character Engine, Outfits, Animationen | geplant |
+| – | Native iOS-/Android-Apps und Health-Integrationen | zurückgestellt |
 
 ## Phase 9.1a – Korrekturen nach finalem Codex-Review (Draft-PR #65)
 
@@ -19,7 +56,7 @@ Codex-Review auf `64fb08e`: **mergefähig**, keine P0/P1. Die vier P2-Befunde si
 | 4 | `activityWeek.ts`/`ActivitiesPage.tsx`: Kalenderwoche nach Gerätezeitzone | Woche Mo–So nach Europe/Zurich (Intl, CET/CEST), ISO-Woche aus dem Zürcher Kalendertag; Tests in 5 Zeitzonen inkl. Mitternacht, Zeitumstellungen, Jahreswechsel; E2E mit 4 Browser-Zeitzonen | ✅ behoben |
 
 Interne Kennungen mit „mylvl“ (Speicherschlüssel, Cache-Namen, Ereignisse, Konsolenmeldungen, Repository) bleiben
-bewusst unverändert. Home verwendet weiterhin die Wochenhilfen in Gerätezeit (ausserhalb des Befunds).
+bewusst unverändert. Home verwendete damals noch die Wochenhilfen in Gerätezeit; seit 9.4a ebenfalls Europe/Zurich.
 
 ## Phase 8.2–8.5 – CP-Redesign und Wissensbibliothek (Draft-PR #65, nicht gemergt, nicht deployt)
 

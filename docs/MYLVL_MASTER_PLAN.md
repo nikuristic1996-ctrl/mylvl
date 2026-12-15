@@ -221,6 +221,14 @@ Langfristiges PEKI-Ziel: wissenschaftlich begründete, nachvollziehbare Empfehlu
 | 6.10.5+ | PEKI-Wissensbasis und folgende Zukunftsphasen | 6.10.5 im PR #37 integriert; individuelle Pace-Vorgaben, RAG/LLM und Folgephasen nicht implementiert |
 | 6.11 | App-weites Redesign | Geplant, nicht implementiert |
 | 7 | Avatar/RPG-Ausbau | Geplant, nicht begonnen |
+| 8.2–9.1a | CP-Redesign, Charaktere, CP-Trainingscoach, Wissensbibliothek, Codex-Korrekturen; produktiv seit `bb7600b` | PR #65 |
+| 9.4a | Responsive Layout und Home-Redesign (eingebetteter Avatar, letzter Lauf, Zürcher Woche) | Gemeinsamer Draft-PR Phase 9.4 |
+| 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails | Geplant |
+| 9.4c | Garmin-EXP-Vergabe: separate Analyse und Umsetzung mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | Geplant |
+| 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | Geplant |
+| 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout | Geplant |
+| 10 | Individualisierbarer Hauptavatar und Coach Peki, Character Engine, Outfits, Animationen. Verbindlich: Peki wird ebenso individualisierbar wie der Hauptavatar, inkl. eigener Outfits und Accessoires | Geplant |
+| – | Native iOS-/Android-Apps, Health-Integrationen | Zurückgestellt |
 
 ## 11. Produktionscheckpoint – 06.12.2026
 

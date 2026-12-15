@@ -29,7 +29,6 @@ const enBase = {
   "Today at a glance": "Today at a glance",
   "Small wins, big momentum.": "Small wins, big momentum.",
   "TODAY": "TODAY",
-  "Recent activity": "Recent activity",
   "Your effort, all in one place.": "Your effort, all in one place.",
   "See all": "See all",
   "YOUR CONSISTENCY": "YOUR CONSISTENCY",
@@ -1659,7 +1658,6 @@ const extraCpRedesignEn: Record<keyof DeCHSections["extraCpRedesignDeCH"], strin
   "activity logged": "activity logged",
   "no activity": "no activity",
   "today": "today",
-  "{active}/5 active days": "{active}/5 active days",
   "1 activity this week": "1 activity this week",
   "1 activity logged": "1 activity logged",
   "{count} activities this week": "{count} activities this week",
@@ -1836,6 +1834,9 @@ const extraCpRedesignEn: Record<keyof DeCHSections["extraCpRedesignDeCH"], strin
   "{count} articles": "{count} articles",
   "1 result for “{query}”": "1 result for “{query}”",
   "A new version of CP – Coach Peki is available.": "A new version of CP – Coach Peki is available.",
+  "Last run": "Last run",
+  "Pace": "Pace",
+  "{active} of {goal} active days": "{active} of {goal} active days",
 };
 
 export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn, extraPekiAnalysisEn, extraPekiAdaptiveEn, extraPekiForecastEn, extraPekiDailyEn, extraPekiDataEn, extraCameraV2En, extraCameraV3En, extraCpRedesignEn);

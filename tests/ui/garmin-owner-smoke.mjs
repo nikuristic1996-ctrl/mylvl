@@ -499,7 +499,7 @@ try {
   const englishPekiLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth, clippedButtons: [...document.querySelectorAll("button")].filter((button) => button.offsetParent && button.scrollWidth > button.clientWidth + 8).map((button) => (button.innerText || button.getAttribute("aria-label") || "").slice(0, 80)) }));
   assert.ok(englishPekiLayout.content <= englishPekiLayout.viewport + 2, `English mobile PEKI overflow: ${JSON.stringify(englishPekiLayout)}`);
   assert.deepEqual(englishPekiLayout.clippedButtons, [], `English PEKI buttons must not clip: ${JSON.stringify(englishPekiLayout)}`);
-  await mobilePage.goto(`${appUrl}/`);
+  await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.getByRole("button", { name: "Log activity" }).first().click();
   const englishActivityForm = mobilePage.locator("form.activity-modal");
   await englishActivityForm.waitFor({ timeout: 10000 });
@@ -509,7 +509,7 @@ try {
   await mobilePage.goto(`${appUrl}/settings`);
   await mobileLanguage.selectOption("de-CH");
   await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
-  await mobilePage.goto(`${appUrl}/`);
+  await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.getByRole("button", { name: "Aktivität erfassen" }).first().click();
   const germanActivityForm = mobilePage.locator("form.activity-modal");
   await germanActivityForm.waitFor({ timeout: 10000 });

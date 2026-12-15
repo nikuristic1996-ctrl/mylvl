@@ -348,8 +348,8 @@ test("avatar editor tabs keep every field and save through the existing path", {
   assert.equal(saved.avatar.character, "female", "the figure is saved with the avatar");
   assert.ok(saved.avatar.hair && saved.avatar.skin && saved.avatar.outfit, "stored colours are kept");
   await page.goto("/");
-  assert.match(await page.locator(".cp-hero .cp-character-female").getAttribute("src"), /avatar-female/, "Home shows the chosen figure");
-  assert.equal(await page.locator(".cp-hero .cp-character-coach").count(), 1, "Coach Peki stands next to the avatar");
+  assert.match(await page.locator(".cp-home-avatar .cp-character-female").getAttribute("src"), /avatar-female/, "Home shows the chosen figure");
+  assert.equal(await page.locator(".cp-home-avatar .cp-character-coach").count(), 1, "Coach Peki stands next to the avatar");
 });
 
 test("the figure choice is saved in the cloud profile without touching the other avatar values", { skip: skipReason }, async () => {
@@ -367,7 +367,7 @@ test("the figure choice is saved in the cloud profile without touching the other
   const fresh = await (await trackedContext({ user, ...PHONE })).newPage();
   await fresh.goto("/");
   await fresh.getByRole("heading", { level: 1, name: "Figure Hero" }).waitFor();
-  await waitFor(async () => (await fresh.locator(".cp-hero .cp-character-female").count()) === 1, { message: "female figure after reload" });
+  await waitFor(async () => (await fresh.locator(".cp-home-avatar .cp-character-female").count()) === 1, { message: "female figure after reload" });
 });
 
 test("CP: overview from the saved plan, area tabs, adaptive coach mounted once", { skip: skipReason }, async () => {
