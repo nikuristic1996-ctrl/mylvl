@@ -1,11 +1,20 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4 produktiv seit Rollout 9.4d, manuelle Abnahme bestanden;
-9.4e: Garmin-EXP-Aktivierung vorbereitet, Schalter weiterhin aus)\
-**Produktiver main-Stand:** a82c47a83f8c0623364d777e8c133d666cad4944 (PR #66, Vercel
-`dpl_VxuXdH9UTkoQ56DfaUzNbPGaHY38` READY; `garmin-personal` v14)\
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
+Phase 9.5a: UI/UX-Bestandsaufnahme)\
+**Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
+`dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5a – UI/UX-Bestandsaufnahme (nur Dokumentation)
+
+Vollständiges Audit aller bestehenden Ansichten gegen Stitch-Designsystem, PO-Aufträge 8.2–9.4b und Code:
+[docs/UI_UX_AUDIT_9_5A.md](docs/UI_UX_AUDIT_9_5A.md) – Tabellen pro Ansicht, PO-Anforderungen und eigene Vorschläge
+getrennt, konsolidierte offene Liste und Umsetzungsplan 9.5b–9.5h. Offen aus der PO-Roadmap 9.4a: Tagesdetails in
+der CP-Übersicht, kompakter Wochenplan, Pace-Kacheln, adaptive Einstellungen. Keine Code-, Daten- oder
+Deployment-Änderungen. Kamera-Abnahme 6.23 bleibt **WAITING**; automatische Garmin-EXP beim nächsten echten Lauf
+noch praktisch zu bestätigen.
 
 ## Phase 9.4e – Garmin-EXP-Aktivierung vorbereitet (keine Schalter aktiviert)
 
