@@ -121,6 +121,24 @@ test("the Edge Function reads only provider ids, books with an explicit mode and
   assert.match(edge, /parseConfirmedAwardSelection\(body\.providerActivityIds\)/);
   assert.doesNotMatch(edge, /body\.(xp|exp|expAmount|estimatedXp|p_exp_amount)\b/);
   assert.match(edge, /p_award_mode: mode/);
+  // 9.4c.4 (P2): every reservation passes an explicit mode; no call shape relies on a database default.
+  const reserveCalls = [...edge.matchAll(/\.rpc\("reserve_garmin_activity_award",\s*\{([^}]*)\}/g)];
+  assert.ok(reserveCalls.length >= 1);
+  for (const [, args] of reserveCalls) assert.match(args, /p_award_mode: mode/);
+  assert.match(edge, /function reserveAward\(admin: AdminClient, ownerId: string, providerActivityId: string, mode: "automatic" \| "confirmed"\)/);
+});
+
+test("disabled award switches stop every booking path before any reservation (9.4c.4 rollout gate)", () => {
+  const edge = read("supabase/functions/garmin-personal/index.ts");
+  const disabledGuard = edge.indexOf('if (body.action === "award_pending" && !awardEnabled)');
+  const confirmedReserve = edge.indexOf('reserveAward(admin, ownerId, providerActivityId, "confirmed")');
+  assert.ok(disabledGuard > 0 && confirmedReserve > disabledGuard, "confirmed bookings are refused (409) while GARMIN_EXP_AWARDS_ENABLED is off");
+  assert.match(edge, /const awardEnabled = Deno\.env\.get\("GARMIN_EXP_AWARDS_ENABLED"\) === "true";/);
+  const autoGuard = edge.indexOf('if (Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true") {');
+  const activation = edge.indexOf('admin.rpc("activate_garmin_auto_awards"');
+  const automaticReserve = edge.indexOf('reserveAward(admin, ownerId, providerActivityId, "automatic")');
+  assert.ok(autoGuard > 0 && activation > autoGuard && automaticReserve > activation, "automatic bookings need GARMIN_EXP_AUTO_AWARDS_ENABLED and a server activation");
+  assert.equal(edge.split('admin.rpc("activate_garmin_auto_awards"').length, 2, "activation is called from exactly one guarded place");
   assert.match(edge, /reserveAward\(admin, ownerId, providerActivityId, "confirmed"\)/);
   assert.match(edge, /reserveAward\(admin, ownerId, providerActivityId, "automatic"\)/);
   assert.match(edge, /award: automaticAwardsActivatedAt === null \? \{ status: "disabled" \}/);
@@ -136,7 +154,13 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
   const code = sql.replace(/--.*$/gm, "");
   assert.doesNotMatch(code, /errcode\s*=\s*'40[0-9A-Z]{3}'/i, "no PostgREST-retryable SQLSTATE class 40");
   assert.doesNotMatch(code, /\bdelete\s+from\s+public\.(experience_transactions|activity_award_attempts|season_progress|season_history)\b/i);
-  assert.doesNotMatch(code, /\bupdate\s+public\.(experience_transactions|activity_award_attempts|season_progress|season_history|user_progress)\b/i);
+  assert.doesNotMatch(code, /\bupdate\s+public\.(experience_transactions|season_progress|season_history|user_progress|activities)\b/i);
+  // 9.4c.4: the only attempt update re-dates local_date to the Zurich day and keeps the original value.
+  const attemptUpdates = [...code.matchAll(/\bupdate\s+public\.activity_award_attempts\b([\s\S]*?);/gi)];
+  assert.equal(attemptUpdates.length, 1);
+  assert.match(attemptUpdates[0][1], /^\s*aa\s+set local_date_recorded = coalesce\(aa\.local_date_recorded, aa\.local_date\),\s+local_date = \(a\.activity_date at time zone 'Europe\/Zurich'\)::date\s/);
+  assert.doesNotMatch(attemptUpdates[0][1], /\b(exp_amount|status|metric_amount|counts_toward_cap|activity_type|metric_type)\s*=/);
+  assert.match(attemptUpdates[0][1], /aa\.local_date is distinct from \(a\.activity_date at time zone 'Europe\/Zurich'\)::date/);
   const functions = [...code.matchAll(/create or replace function public\.([a-z_0-9]+)\(([\s\S]*?)\)\s*returns[\s\S]*?as \$\$/g)];
   assert.ok(functions.length >= 7);
   for (const [definition, name] of functions) {
@@ -147,6 +171,21 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
   assert.match(code, /revoke all on public\.garmin_exp_award_activation from public, anon, authenticated, service_role;/);
   assert.match(code, /drop function if exists public\.reserve_garmin_activity_award\(uuid,text\);/);
   assert.match(code, /grant execute on function public\.reserve_garmin_activity_award\(uuid,text,text\) to service_role;/);
+  // 9.4c.4 (P2): fail closed – no default mode, and the old two-argument call shape is refused.
+  assert.match(code, /create function public\.reserve_garmin_activity_award\(\s*p_user_id uuid,\s*p_provider_activity_id text,\s*p_award_mode text\s*\)/);
+  assert.doesNotMatch(code, /p_award_mode text default/i);
+  const stub = code.match(/create function public\.reserve_garmin_activity_award\(p_user_id uuid, p_provider_activity_id text\)[\s\S]*?\$\$;/);
+  assert.ok(stub, "two-argument stub exists");
+  assert.match(stub[0], /security definer/);
+  assert.match(stub[0], /set search_path = ''/);
+  assert.match(stub[0], /raise exception 'Garmin award mode is required[^']*' using errcode = '22023'/);
+  assert.doesNotMatch(stub[0].replace(/'[^']*'/g, "''"), /\b(insert|update|delete)\b/i, "the stub writes nothing");
+  assert.match(code, /revoke all on function public\.reserve_garmin_activity_award\(uuid,text\) from public, anon, authenticated, service_role;/);
+  // 9.4c.4 (P1): the limit day cannot drift again – timezone pinned, client grant revoked.
+  assert.match(code, /lock table public\.profiles in access exclusive mode;/);
+  assert.match(code, /revoke update \(timezone\) on public\.profiles from anon, authenticated;/);
+  assert.match(code, /create trigger profiles_pin_zurich_timezone\s+before insert or update of timezone on public\.profiles/);
+  assert.match(code, /add column if not exists local_date_recorded date;/);
   // Season of the activity time; ended seasons are never changed.
   assert.match(code, /s\.starts_at<=v_import\.started_at and v_import\.started_at<s\.ends_at and now\(\)<s\.ends_at/);
 });

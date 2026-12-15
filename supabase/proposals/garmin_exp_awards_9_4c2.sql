@@ -3,17 +3,65 @@
 -- Apply only after separate Product-Owner approval, then move it to supabase/migrations/ with its timestamp and record the
 -- production version in supabase/production-migrations.json. Order: this migration -> garmin-personal Edge -> frontend.
 --
--- Additive and idempotent. It does NOT rewrite existing EXP transactions, award attempts, season progress, activities or
--- imports. Data it touches: profiles.timezone 'UTC' (the unchangeable signup default) becomes 'Europe/Zurich' so that every
--- EXP source (Garmin, screenshot, manual, camera, Nose Counter) uses the same Zurich day for daily limits; an existing
--- automatic-award activation time is copied into the new durable table; award_basis is back-filled for existing Garmin
--- ledger rows from their own Garmin activity row.
+-- Transactional and idempotent (safe to run twice). It does NOT change EXP amounts, EXP transactions, activities, level or
+-- season progress, imports or the Garmin ledger status. Data it touches:
+--   * profiles.timezone becomes 'Europe/Zurich' for every profile and is no longer user-writable (section 1);
+--   * activity_award_attempts.local_date of older attempts that were dated in another time zone (e.g. UTC) is re-derived
+--     as the Zurich calendar day of the attempt's own activity; the original value is preserved unchanged in
+--     local_date_recorded (section 1b). local_date is only used to group attempts for daily limits and their locks;
+--   * an existing automatic-award activation time is copied into the new durable table;
+--   * award_basis is back-filled for existing Garmin ledger rows from their own Garmin activity row.
+-- Rollout gate: GARMIN_EXP_AWARDS_ENABLED and GARMIN_EXP_AUTO_AWARDS_ENABLED must be verified off before this runs.
 begin;
 
--- 1. One calendar for all award paths: Europe/Zurich. Users cannot set profiles.timezone (no column grant), so 'UTC'
---    is only the old default. Existing award attempts keep their stored local_date.
+-- 1. One calendar for all award paths: Europe/Zurich (PO decision 9.4c). The profile row is locked exclusively first:
+--    every reservation function (manual, screenshot, camera, Nose Counter, Garmin) reads profiles.timezone before it writes
+--    an award attempt, so in-flight reservations finish (and are re-dated in 1b) and later ones wait for this commit and
+--    then read Europe/Zurich. No attempt can be written with the old time zone after section 1b ran.
+lock table public.profiles in access exclusive mode;
+lock table public.activity_award_attempts in share row exclusive mode;
 alter table public.profiles alter column timezone set default 'Europe/Zurich';
-update public.profiles set timezone='Europe/Zurich' where timezone='UTC';
+update public.profiles set timezone='Europe/Zurich' where timezone is distinct from 'Europe/Zurich';
+-- Phase 2 granted authenticated users UPDATE(timezone). A user-chosen zone would shift the daily-limit day again, so the
+-- column is no longer client-writable and every write is pinned to Europe/Zurich.
+revoke update (timezone) on public.profiles from anon, authenticated;
+create or replace function public.profiles_pin_zurich_timezone()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  new.timezone := 'Europe/Zurich';
+  return new;
+end;
+$$;
+revoke all on function public.profiles_pin_zurich_timezone() from public, anon, authenticated, service_role;
+drop trigger if exists profiles_pin_zurich_timezone on public.profiles;
+create trigger profiles_pin_zurich_timezone
+  before insert or update of timezone on public.profiles
+  for each row execute function public.profiles_pin_zurich_timezone();
+
+-- 1b. Daily limits across the time-zone change. Every limit query (all sources) groups attempts by local_date and the
+--     reservation's local day. Attempts written while the profile used UTC carry the UTC day (23:30 UTC on 14 Jan is
+--     stored as 14 Jan, but is 15 Jan in Zurich) and would be missed by a Zurich-day limit. Each attempt references
+--     exactly one activity (activity_id not null, unique), whose activity_date is the timestamp the reservation dated;
+--     activities are not client-updatable. The Zurich day of that timestamp is the attempt's limit day.
+--     Original values stay in local_date_recorded (written once); rows already on their Zurich day are not touched, so a
+--     second run changes nothing. Pending reservations are re-dated like awarded ones; each attempt keeps exactly one day.
+alter table public.activity_award_attempts add column if not exists local_date_recorded date;
+comment on column public.activity_award_attempts.local_date_recorded is
+  'Phase 9.4c.4: local_date as originally recorded, kept when the attempt was re-dated to its Europe/Zurich day. Null: never re-dated.';
+update public.activity_award_attempts aa
+   set local_date_recorded = coalesce(aa.local_date_recorded, aa.local_date),
+       local_date = (a.activity_date at time zone 'Europe/Zurich')::date
+  from public.activities a
+ where a.id = aa.activity_id and a.user_id = aa.user_id
+   and a.activity_date is not null
+   and aa.local_date is distinct from (a.activity_date at time zone 'Europe/Zurich')::date;
+-- The existing index activity_award_daily_lock_idx (user_id, local_date, activity_type, status) keeps serving every limit
+-- query; the backfill joins activities by primary key. The Garmin daily sum also counts legacy awarded activities without
+-- an attempt by (activity_date at time zone profiles.timezone), which is now Europe/Zurich as well.
 
 -- 2. Durable, write-once activation boundary. garmin_sync_state rows are deleted by clear_garmin_data, so the boundary
 --    lives in its own private table and is mirrored back onto every (re)created sync-state row.
@@ -162,12 +210,15 @@ update public.garmin_activity_award_ledger l
    and l.status in ('pending','awarded','requires_review','ineligible');
 
 -- 4. Reservation: explicit mode, automatic activation boundary, season by activity date, Zurich fallback, booking basis.
---    The previous two-argument signature is replaced; callers that pass two arguments get mode 'confirmed'.
+--    Fail-closed for older callers: the mode has no default. The previous two-argument signature is kept only as a stub
+--    that refuses every call (22023, no writes), so an older garmin-personal deployment cannot book anything – neither a
+--    history award without confirmation semantics nor an automatic award without the activation boundary.
 drop function if exists public.reserve_garmin_activity_award(uuid,text);
-create or replace function public.reserve_garmin_activity_award(
+drop function if exists public.reserve_garmin_activity_award(uuid,text,text);
+create function public.reserve_garmin_activity_award(
   p_user_id uuid,
   p_provider_activity_id text,
-  p_award_mode text default 'confirmed'
+  p_award_mode text
 )
 returns jsonb
 language plpgsql
@@ -406,6 +457,19 @@ end;
 $$;
 revoke all on function public.reserve_garmin_activity_award(uuid,text,text) from public, anon, authenticated, service_role;
 grant execute on function public.reserve_garmin_activity_award(uuid,text,text) to service_role;
+
+create function public.reserve_garmin_activity_award(p_user_id uuid, p_provider_activity_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  raise exception 'Garmin award mode is required (automatic or confirmed); update garmin-personal' using errcode = '22023';
+end;
+$$;
+revoke all on function public.reserve_garmin_activity_award(uuid,text) from public, anon, authenticated, service_role;
+grant execute on function public.reserve_garmin_activity_award(uuid,text) to service_role;
 
 -- 5. Ledger -> import mirror now also carries the booking mode.
 create or replace function public.sync_garmin_award_ledger()

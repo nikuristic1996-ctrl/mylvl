@@ -369,8 +369,13 @@ begin
   if has_function_privilege('authenticated','public.reserve_garmin_activity_award(uuid,text,text)','EXECUTE')
      or has_function_privilege('anon','public.reserve_garmin_activity_award(uuid,text,text)','EXECUTE')
      or not has_function_privilege('service_role','public.reserve_garmin_activity_award(uuid,text,text)','EXECUTE')
-     or to_regprocedure('public.reserve_garmin_activity_award(uuid,text)') is not null then
-    raise exception 'Reserve RPC grants are wrong or the old signature still exists';
+     or has_function_privilege('authenticated','public.reserve_garmin_activity_award(uuid,text)','EXECUTE')
+     or has_function_privilege('anon','public.reserve_garmin_activity_award(uuid,text)','EXECUTE') then
+    raise exception 'Reserve RPC grants are wrong';
+  end if;
+  -- 9.4c.4: the mode has no default; the old two-argument signature only exists as a refusing stub (see 9-4c4 fixture).
+  if pg_get_function_arguments('public.reserve_garmin_activity_award(uuid,text,text)'::regprocedure) ilike '%default%' then
+    raise exception 'The award mode must not have a default';
   end if;
   if has_table_privilege('authenticated','public.garmin_exp_award_activation','SELECT')
      or has_table_privilege('service_role','public.garmin_exp_award_activation','SELECT') then

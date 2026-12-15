@@ -132,10 +132,23 @@ jobs:
         # Repository proposal only (supabase/proposals); never applied to production by CI.
         run: |
           set -euo pipefail
+          # 9.4c.4: legacy attempts written while profiles still used UTC (all limit-relevant sources).
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-pre-migration.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c2-assertions.sql
+      - name: Race two Garmin bookings on a re-dated Zurich day (9.4c.4)
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-race-a.sql > /tmp/garmin-944-one.log &
+          first=$!
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-race-b.sql > /tmp/garmin-944-two.log &
+          second=$!
+          wait "$first"
+          wait "$second"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-race-assertions.sql
       - name: Race automatic and confirmed Garmin EXP bookings (9.4c.2)
         run: |
           set -euo pipefail
@@ -154,6 +167,13 @@ jobs:
           fresh="postgresql://postgres:postgres@localhost:5433/postgres"
           for attempt in $(seq 1 30); do pg_isready -h localhost -p 5433 -U postgres && break; sleep 2; done
           psql "$fresh" -v ON_ERROR_STOP=1 -c "select 1" > /dev/null
+          # The pre-9.4c fixtures model the old two-argument reserve call, which the proposal now refuses (fail-closed,
+          # asserted in garmin-exp-9-4c4-assertions.sql). On the fresh database they run with an explicit 'confirmed' mode.
+          compat="$RUNNER_TEMP/garmin-explicit-mode"
+          mkdir -p "$compat"
+          for file in tests/fixtures/garmin-award-*.sql; do
+            perl -0pe "s/(public\.reserve_garmin_activity_award\(\s*[^()]*?)\)/\$1,'confirmed')/g" "$file" > "$compat/$(basename "$file")"
+          done
           for file in tests/fixtures/phase6-baseline.sql \
             supabase/migrations/20261113011810_phase_2_secure_progression.sql \
             supabase/migrations/20261119230337_phase_6_camera_exercise.sql \
@@ -166,16 +186,16 @@ jobs:
             supabase/migrations/20261205021012_garmin_activity_exp_awards.sql \
             supabase/proposals/garmin_exp_awards_9_4c2.sql \
             tests/fixtures/garmin-award-security-assertions.sql \
-            tests/fixtures/garmin-award-test-seed.sql \
-            tests/fixtures/garmin-award-eligibility-assertions.sql \
-            tests/fixtures/garmin-award-arrival-order-assertions.sql \
-            tests/fixtures/garmin-award-rollback-assertions.sql \
-            tests/fixtures/garmin-award-cross-source-garmin-call.sql \
-            tests/fixtures/garmin-award-cross-source-screenshot-call.sql \
-            tests/fixtures/garmin-award-cross-source-assertions.sql \
-            tests/fixtures/garmin-award-reserve-call.sql \
-            tests/fixtures/garmin-award-reserve-call.sql \
-            tests/fixtures/garmin-award-data-assertions.sql; do
+            "$compat/garmin-award-test-seed.sql" \
+            "$compat/garmin-award-eligibility-assertions.sql" \
+            "$compat/garmin-award-arrival-order-assertions.sql" \
+            "$compat/garmin-award-rollback-assertions.sql" \
+            "$compat/garmin-award-cross-source-garmin-call.sql" \
+            "$compat/garmin-award-cross-source-screenshot-call.sql" \
+            "$compat/garmin-award-cross-source-assertions.sql" \
+            "$compat/garmin-award-reserve-call.sql" \
+            "$compat/garmin-award-reserve-call.sql" \
+            "$compat/garmin-award-data-assertions.sql"; do
             psql "$fresh" -v ON_ERROR_STOP=1 -f "$file"
           done
           docker stop pg94

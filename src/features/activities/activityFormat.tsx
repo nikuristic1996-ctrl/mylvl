@@ -43,4 +43,3 @@ export const validationText = (item: Activity) => {
 
 /** Notes of an activity; the timeline's placeholder notes on Garmin import rows are replaced by the EXP label (Phase 9.4b). */
 export const userNotes = (item: Activity) => (item.id.startsWith("garmin-import:") ? null : item.notes || null);
-

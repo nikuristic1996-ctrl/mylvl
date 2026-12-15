@@ -354,6 +354,26 @@ try {
   assert.equal(transactions[0].exp_amount, 500, "Only the server-calculated stored activity earns EXP.");
   console.log("Smoke checkpoint: delete/reimport preserved link and permanent award ledger.");
 
+  // Phase 9.4c.4 (P2): the exact RPC call of an older garmin-personal deployment (no award mode) is refused by the
+  // new database version without any write; the current Edge Function always sends an explicit mode.
+  const ledgerBefore = await (await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id&user_id=eq.${ownerId}`, { headers: adminHeaders })).json();
+  const oldCaller = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/reserve_garmin_activity_award`, {
+    method: "POST", headers: adminHeaders,
+    body: JSON.stringify({ p_user_id: ownerId, p_provider_activity_id: "ci-partial-history" }),
+  });
+  assert.ok(oldCaller.status >= 400, `An RPC call without award mode must be refused (HTTP ${oldCaller.status}).`);
+  assert.equal((await oldCaller.json()).code, "22023", "The refusal is the explicit fail-closed award-mode error.");
+  for (const mode of [null, "CONFIRMED"]) {
+    const invalidMode = await fetchWithTimeout(`${supabaseUrl}/rest/v1/rpc/reserve_garmin_activity_award`, {
+      method: "POST", headers: adminHeaders,
+      body: JSON.stringify({ p_user_id: ownerId, p_provider_activity_id: "ci-partial-history", p_award_mode: mode }),
+    });
+    assert.ok(invalidMode.status >= 400, `Award mode ${mode} must be refused.`);
+  }
+  const ledgerAfter = await (await fetchWithTimeout(`${supabaseUrl}/rest/v1/garmin_activity_award_ledger?select=id&user_id=eq.${ownerId}`, { headers: adminHeaders })).json();
+  assert.equal(ledgerAfter.length, ledgerBefore.length, "Refused calls must not write ledger rows.");
+  console.log("Smoke checkpoint: old Edge call shape and invalid modes are refused without writes.");
+
   // Verify owner-scoped RLS exposes the rows after delete/reimport before testing
   // the app's combined MYLVL + Garmin timeline.
   const ownerHeaders = { apikey: anonKey, authorization: `Bearer ${ownerToken}` };
