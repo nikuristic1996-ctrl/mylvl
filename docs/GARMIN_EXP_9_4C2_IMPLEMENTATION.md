@@ -167,6 +167,8 @@ ausschliesslich durch den Owner mit `set_exp_award_maintenance(<zustand>, <grund
 - `daily_step_settlements.local_date` wird nicht umdatiert (keine Schreibfunktion vorhanden).
 - Während `draining`/`frozen` sind EXP-Buchungen für alle Nutzer pausiert (`MP503`, «try again later»); die App zeigt
   die bestehende Fehlermeldung. Bei einem Nutzer ist die Wartung kurz planbar.
+- Die Kalenderprüfung (Abschnitt 13) folgt den Datenquellen der heutigen Tageslimitberechnung; ändert sich diese
+  später, muss die Prüfung mitgeführt werden (Unit-Test vergleicht die Kriterien).
 - Offene Reservierungen, deren Snapshot vom Kalender abhängt (`calendar_shift_review`), und offene
   Garmin-Reservierungen (`garmin_requires_exp_switch`, G1 hält die Schalter aus) lassen sich nicht automatisch
   auflösen; sie blockieren den Rollout bis zu einer PO-Entscheidung (Abschnitt 12).
@@ -296,3 +298,42 @@ Behandlung, offene Ledger-Reservierungen, andere schreibende Sitzungen auf den B
   Reservierung zwischen Gate und Migration, Finalizer und Buchungen aller Quellen hinter der Migrationssperre;
   danach `tests/tools/deployed-edge-compat.mjs` mit der Buchungslogik von `main` und dieses PR.
 - `tests/tools/drain-open-reservations.mjs`: bucht offene Reservierungen in `draining` über die echte Buchungslogik.
+
+## 13. Phase 9.4c.10 – Kalenderprüfung mit historischen EXP-Aktivitäten (Codex P1)
+
+**Befund.** `exp_award_attempt_calendar_shifted` verglich nur andere Buchungsversuche. Die Garmin-Reservierung
+(`reserve_garmin_activity_award`, deployt und im Vorschlag) zählt für das Tageslimit zusätzlich historische Aktivitäten
+ohne Buchungsversuch mit positiver Aktivitäts-EXP-Transaktion. Reproduktion: 25 km am 14.01. 23:30 UTC vergütet ohne
+Versuch, Garmin 10 km am 15.01. 00:30 UTC offen (Snapshot 0). Unter UTC verschiedene, unter Europe/Zurich gleiche Tage.
+Die alte Prüfung erkannte das nicht; in `draining` wäre die Reservierung mit 1'000 statt 750 EXP gebucht worden
+(lokal gegen die alte Funktion nachgewiesen).
+
+**Korrektur** (nur `supabase/proposals/exp_award_maintenance_9_4c8.sql`). Die Prüfung verwendet genau die Datenquellen
+der Tageslimitberechnung, die den Snapshot erzeugt hat:
+
+| Quelle der offenen Reservierung | Tageslimitberechnung (Snapshot) | Kalenderprüfung |
+|---|---|---|
+| alle | andere Versuche: gleicher Nutzer, Tag (`local_date`), Typ, Metrik, `counts_toward_cap`, Status `pending`/`awarded` | dieselben Kriterien, Metrik > 0 |
+| Garmin | zusätzlich historische Aktivitäten ohne Versuch: gleicher Nutzer, `canonical_activity_type`, positive `activity`-EXP-Transaktion, Aktivitätstag in der Profil-Zeitzone (ungültig → UTC), Distanz nach Typ (Schwimmen in Metern) | dieselben Kriterien, Beitrag > 0; Aktivitäten mit Versuch nur über die erste Zeile (keine Doppelzählung) |
+| Screenshot, manuell, Kamera, Nose Counter | keine historischen Aktivitäten ohne Versuch | nicht relevant (können deren Snapshot nicht ändern) |
+
+Verschoben ist eine Reservierung, wenn eine relevante Buchung im Reservierungskalender auf ihrem Tag liegt, im Zürcher
+Kalender aber nicht, oder umgekehrt (beide Richtungen). Lässt sich der Reservierungskalender nicht reproduzieren (Zeitzone
+nach der Reservierung geändert), gilt sie als verschoben (fail-closed). `calendar_shift_review` wird in der Statusfunktion
+vor `garmin_requires_exp_switch` gemeldet. Wartungsarchitektur, Trigger, Gates G1–G5, EXP-Formeln und historische
+EXP-Buchungen bleiben unverändert. Gegenüber 9.4c.8 zählt die Prüfung Versuche mit Status `ineligible`,
+`requires_review` oder `expired` nicht mehr mit (die Tageslimitberechnung zählt sie auch nicht).
+
+**Tests (echtes PostgreSQL, CI-Job `verify`).**
+- `tests/fixtures/garmin-exp-9-4c10-calendar.sql`: Codex-Reproduktion H über die deployten RPCs (bleibt offen); Matrix
+  (vollständig zurückgerollt): Historie mit Versuch, gemischt (Snapshot 17 = 8 + 5 + 4), keine Doppelzählung
+  (Snapshot 8), ohne positive Aktivitäts-EXP, andere Nutzer und Typen, Radfahren, Schwimmen, Screenshot mit Historie,
+  Sommerzeit mit/ohne Verschiebung, Winterzeit ohne Verschiebung, Jahreswechsel, Historie verlässt den Tag,
+  Zeitumstellungstage März/Oktober, keine Verschiebung (in `draining` buchbar, 500 EXP), unvergüteter manueller Eintrag,
+  geänderte Zeitzone (fail-closed). Jede verschobene Reservierung: Finalisierung `MP412`, nichts geschrieben
+  (Versuch, Ledger, Transaktionen, Fortschritt unverändert); Status zählt sie exakt als `calendar_shift_review`.
+- CI-Schritt: Drain hält H (`--expect-held=1`), die Migration bricht in `frozen` mit «Open EXP reservations exist (1)»
+  ab, Zustand bleibt `frozen`.
+- `tests/fixtures/garmin-exp-9-4c10-resolve.sql`: dokumentierte PO-Behandlung explizit (Wartung abbrechen, H nach
+  Reservierungskalender buchen, historische 2'500 EXP unverändert, Wartung neu starten); danach Migration ×2 und alle
+  bisherigen Prüfungen (1'500, 750, Races, Wiederherstellung) unverändert grün.

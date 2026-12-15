@@ -86,9 +86,20 @@ begin
 end;
 $$;
 
--- A pending reservation whose daily-limit snapshot depends on the calendar: some other limit-relevant attempt of the same
--- user, type and metric shares its recorded day but not its Europe/Zurich day, or the other way round. Its snapshot would
--- differ after the time-zone switch, so it must not be booked while draining (any status is compared: conservative).
+-- A pending reservation whose daily-limit snapshot depends on the calendar: some other limit-relevant booking of the same
+-- user and type shares its recorded day but not its Europe/Zurich day, or the other way round. Its snapshot would differ
+-- after the time-zone switch, so it must not be booked while draining. The data sources are exactly those of the daily-limit
+-- calculation that produced the snapshot (Phase 9.4c.10):
+--   (1) every reservation function counts other attempts of the same user, local day, type and metric with
+--       counts_toward_cap and status pending or awarded (their recorded day is local_date);
+--   (2) the Garmin reservation (reserve_garmin_activity_award, deployed and proposed) additionally counts historical
+--       activities of the same user and canonical type WITHOUT any attempt that have a positive 'activity' EXP transaction,
+--       on their activity day in the profile time zone (invalid or missing time zone: UTC). Activities with an attempt are
+--       covered by (1) only, so nothing is counted twice. Screenshot, manual, camera and Nose Counter snapshots never
+--       include them, so such activities cannot change those snapshots.
+-- Only bookings that add to the daily metric are relevant (metric > 0). For (2) the recorded calendar must reproduce the
+-- reservation's own recorded day; if it does not (the time zone changed after the reservation), the result is unknown and
+-- the reservation counts as shifted (fail-closed).
 create or replace function public.exp_award_attempt_calendar_shifted(p_attempt_id uuid)
 returns boolean
 language sql
@@ -96,17 +107,44 @@ stable
 security definer
 set search_path = ''
 as $$
+  with p as (
+    select aa.id, aa.user_id, aa.activity_type, aa.metric_type, aa.local_date, pa.source, pa.activity_date,
+           (pa.activity_date at time zone 'Europe/Zurich')::date as zurich_day,
+           case when pr.timezone is not null
+                 and exists (select 1 from pg_catalog.pg_timezone_names z where z.name = pr.timezone)
+                then pr.timezone else 'UTC' end as recorded_timezone
+      from public.activity_award_attempts aa
+      join public.activities pa on pa.id = aa.activity_id and pa.user_id = aa.user_id
+      left join public.profiles pr on pr.id = aa.user_id
+     where aa.id = p_attempt_id and aa.counts_toward_cap
+  )
   select exists (
     select 1
-      from public.activity_award_attempts p
-      join public.activities pa on pa.id = p.activity_id and pa.user_id = p.user_id
+      from p
       join public.activity_award_attempts o
         on o.user_id = p.user_id and o.id <> p.id and o.activity_type = p.activity_type
-       and o.metric_type = p.metric_type and o.counts_toward_cap
+       and o.metric_type = p.metric_type and o.counts_toward_cap and o.status in ('pending','awarded')
+       and o.metric_amount > 0
       join public.activities oa on oa.id = o.activity_id and oa.user_id = o.user_id
-     where p.id = p_attempt_id and p.counts_toward_cap
-       and (o.local_date = p.local_date) is distinct from
-           ((oa.activity_date at time zone 'Europe/Zurich')::date = (pa.activity_date at time zone 'Europe/Zurich')::date)
+     where (o.local_date = p.local_date) is distinct from
+           ((oa.activity_date at time zone 'Europe/Zurich')::date = p.zurich_day)
+  ) or exists (
+    select 1
+      from p
+      join public.activities la on la.user_id = p.user_id
+       and public.canonical_activity_type(la.activity_type) = p.activity_type
+     where p.source = 'garmin'
+       and coalesce(case p.activity_type
+             when 'swimming' then coalesce(la.distance_meters, la.distance_km * 1000, la.distance * 1000)
+             else coalesce(la.distance_km, la.distance, la.distance_meters / 1000) end, 0) > 0
+       and exists (select 1 from public.experience_transactions et
+         where et.user_id = la.user_id and et.activity_id = la.id
+           and et.transaction_type = 'activity' and et.exp_amount > 0)
+       and not exists (select 1 from public.activity_award_attempts old_attempt
+         where old_attempt.user_id = la.user_id and old_attempt.activity_id = la.id)
+       and (((la.activity_date at time zone p.recorded_timezone)::date = p.local_date) is distinct from
+            ((la.activity_date at time zone 'Europe/Zurich')::date = p.zurich_day)
+            or (p.activity_date at time zone p.recorded_timezone)::date is distinct from p.local_date)
   )
 $$;
 revoke all on function public.exp_award_attempt_calendar_shifted(uuid) from public, anon, authenticated, service_role;
@@ -601,8 +639,8 @@ revoke all on function public.reserve_nose_counter_award(uuid,uuid,jsonb) from p
 grant execute on function public.reserve_nose_counter_award(uuid,uuid,jsonb) to service_role;
 -- 4. Read-only evidence for the rollout gates (G2: no unresolved open reservation, G3: safe maintenance state without
 --    running reservations or finalizations). Aggregates only; owner-only. "handling" says how an open reservation can be
---    resolved: retry (the app's retry finishes it while draining), retry_after_window (camera / Nose Counter recovery of
---    section 3), calendar_shift_review (held, Product-Owner decision), garmin_requires_exp_switch (a Garmin booking needs
+--    resolved: calendar_shift_review (held, Product-Owner decision; checked first, for every source), retry (the app's retry
+--    finishes it while draining), retry_after_window (camera / Nose Counter recovery of section 3), garmin_requires_exp_switch (a Garmin booking needs
 --    the Garmin EXP switches, which gate G1 keeps off: Product-Owner decision). Any open reservation blocks the migration.
 create or replace function public.exp_award_maintenance_status()
 returns jsonb
@@ -627,8 +665,8 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('source', x.source, 'handling', x.handling, 'count', x.n)
            order by x.source, x.handling), '[]'::jsonb) into v_by
     from (select a.source,
-                 case when a.source = 'garmin' then 'garmin_requires_exp_switch'
-                      when public.exp_award_attempt_calendar_shifted(aa.id) then 'calendar_shift_review'
+                 case when public.exp_award_attempt_calendar_shifted(aa.id) then 'calendar_shift_review'
+                      when a.source = 'garmin' then 'garmin_requires_exp_switch'
                       when a.source = 'camera' and abs(extract(epoch from (now() - a.activity_date))) > 900
                         then 'retry_after_window'
                       when a.source = 'nose_counter' and abs(extract(epoch from (now() - a.activity_date))) > 10800

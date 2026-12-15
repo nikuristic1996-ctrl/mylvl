@@ -270,6 +270,43 @@ test("EXP maintenance (9.4c.8): owner-only state, guards on every booking table,
   assert.ok(!readdirSync(join(ROOT, "supabase/migrations")).some((name) => /insert into public\.daily_step_settlements/.test(read(`supabase/migrations/${name}`))));
 });
 
+test("calendar check uses the data sources of the daily-limit calculation incl. history without attempt (9.4c.10)", () => {
+  const code = read(MAINTENANCE).replace(/--.*$/gm, "");
+  const check = code.match(/create or replace function public\.exp_award_attempt_calendar_shifted[\s\S]*?\n\$\$;/)[0];
+  const normalize = (text) => text.replace(/\s+/g, " ").trim();
+  // (1) other attempts: exactly the filter of every reservation function (status pending/awarded, cap, type, metric).
+  assert.match(normalize(check), /o\.activity_type = p\.activity_type and o\.metric_type = p\.metric_type and o\.counts_toward_cap and o\.status in \('pending','awarded'\)/);
+  // (2) history without attempt: the same criteria as the Garmin reservation (deployed and proposed).
+  const legacy = ["public.canonical_activity_type(la.activity_type) = p.activity_type",
+    "et.user_id = la.user_id and et.activity_id = la.id and et.transaction_type = 'activity' and et.exp_amount > 0",
+    "old_attempt.user_id = la.user_id and old_attempt.activity_id = la.id",
+    "when 'swimming' then coalesce(la.distance_meters, la.distance_km * 1000, la.distance * 1000) else coalesce(la.distance_km, la.distance, la.distance_meters / 1000) end"];
+  for (const condition of legacy) assert.ok(normalize(check).includes(condition), condition);
+  for (const source of ["supabase/migrations/20261205021012_garmin_activity_exp_awards.sql", PROPOSAL]) {
+    const garmin = normalize(read(source).replace(/--.*$/gm, "")).replaceAll(/\ba\./g, "la.").replaceAll("et.user_id=la.user_id", "et.user_id = la.user_id");
+    assert.ok(garmin.includes("public.canonical_activity_type(la.activity_type)=v_type"), `${source}: type criterion`);
+    assert.ok(garmin.includes("and et.transaction_type='activity' and et.exp_amount>0"), `${source}: positive activity EXP`);
+    assert.ok(garmin.includes("where old_attempt.user_id=la.user_id and old_attempt.activity_id=la.id"), `${source}: no attempt`);
+    assert.ok(garmin.includes("when 'swimming' then coalesce(la.distance_meters, la.distance_km * 1000, la.distance * 1000) else coalesce(la.distance_km, la.distance, la.distance_meters / 1000) end"), `${source}: metric`);
+  }
+  // Only the Garmin reservation counts history without attempt; the other reservation functions never do.
+  assert.match(check, /where p\.source = 'garmin'/);
+  const body = (text, name) => text.replace(/--.*$/gm, "").match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))[0];
+  for (const [file, name] of [["supabase/migrations/20261113011810_phase_2_secure_progression.sql", "reserve_activity_award"],
+    ["supabase/migrations/20261205021012_garmin_activity_exp_awards.sql", "reserve_screenshot_activity_award"],
+    [MAINTENANCE, "reserve_screenshot_activity_award"], [MAINTENANCE, "reserve_camera_exercise_award"],
+    [MAINTENANCE, "reserve_nose_counter_award"]]) {
+    const reserve = body(read(file), name);
+    assert.match(reserve, /status in \('pending','awarded'\)|reserve_activity_award\(/, `${name} counts attempts`);
+    assert.doesNotMatch(reserve, /experience_transactions|old_attempt/, `${name} never counts history without attempt`);
+  }
+  // Recorded calendar of the reservation (profile time zone, invalid -> UTC); unknown calendar -> held (fail-closed).
+  assert.match(check, /then pr\.timezone else 'UTC' end as recorded_timezone/);
+  assert.match(check, /or \(p\.activity_date at time zone p\.recorded_timezone\)::date is distinct from p\.local_date/);
+  // calendar_shift_review is reported before the Garmin switch handling, for every source.
+  assert.match(code, /case when public\.exp_award_attempt_calendar_shifted\(aa\.id\) then 'calendar_shift_review'\s+when a\.source = 'garmin' then 'garmin_requires_exp_switch'/);
+});
+
 test("retries after the maintenance phase: screenshot snapshot, camera and Nose Counter only for the original session (9.4c.8)", () => {
   const extract = (text, name) => text.replace(/--.*$/gm, "").match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))[0];
   const normalize = (text) => text.replace(/\s+/g, " ").trim();

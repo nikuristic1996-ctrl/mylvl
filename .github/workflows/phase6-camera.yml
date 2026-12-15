@@ -138,6 +138,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-pre-maintenance.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/exp_award_maintenance_9_4c8.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/exp_award_maintenance_9_4c8.sql
+          # 9.4c.10: calendar check incl. historical EXP activities without award attempt (Codex reproduction H stays open).
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c10-calendar.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-draining.sql
           # The migration refuses to run while bookings are only draining ...
           if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-948-m1.log 2>&1; then
@@ -152,7 +154,15 @@ jobs:
           grep -q "Open EXP reservations exist" /tmp/garmin-948-m2.log
           test "$(psql "$DATABASE_URL" -qAt -c "select public.exp_award_maintenance_state()")" = "frozen"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.set_exp_award_maintenance('draining', 'ci948: resolve open reservations')"
-          node --experimental-strip-types tests/tools/drain-open-reservations.mjs
+          # 9.4c.10: H is held for review (MP412) and keeps blocking the migration until an authorized handling.
+          node --experimental-strip-types tests/tools/drain-open-reservations.mjs --expect-held=1
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.set_exp_award_maintenance('frozen', 'ci94a: H unresolved')"
+          if psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-94a-m3.log 2>&1; then
+            echo "the migration ran with an unresolved calendar_shift_review reservation"; exit 1
+          fi
+          grep -q "Open EXP reservations exist (1)" /tmp/garmin-94a-m3.log
+          test "$(psql "$DATABASE_URL" -qAt -c "select public.exp_award_maintenance_state()")" = "frozen"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c10-resolve.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c8-pre-migration.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql

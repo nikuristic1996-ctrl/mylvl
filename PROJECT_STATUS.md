@@ -1,11 +1,21 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4, 9.4c.6 und 9.4c.8 (Codex-Korrekturen) im gemeinsamen Draft-PR #66
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4, 9.4c.6, 9.4c.8 und 9.4c.10 (Codex-Korrekturen) im gemeinsamen Draft-PR #66
 für Phase 9.4; Phasen 9.2/9.3 abgeschlossen)\
 **Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
 `dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.4c.10 – Historische EXP-Aktivitäten in der Kalenderprüfung (Draft-PR #66, nicht gemergt, nicht deployt)
+
+- **P1:** `exp_award_attempt_calendar_shifted` berücksichtigt jetzt auch historische Aktivitäten ohne Buchungsversuch mit
+  positiver Aktivitäts-EXP-Transaktion, mit denselben Kriterien wie die Garmin-Tageslimitberechnung. Eine offene
+  Reservierung mit geänderter Tagesgrundlage wird in `draining` als `calendar_shift_review` gehalten (`MP412`); die
+  Migration bleibt bis zu einer autorisierten Behandlung blockiert.
+- Tests: `tests/fixtures/garmin-exp-9-4c10-*.sql` (echtes PostgreSQL), Unit-Test der Kriterien.
+- Details: [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitt 13. Wartungsarchitektur
+  und Gates G1–G5 unverändert; keine Produktionsänderung.
 
 ## Phase 9.4c.8 – Sichere EXP-Migration mit kontrollierter Wartungsphase (Draft-PR #66, nicht gemergt, nicht deployt)
 
