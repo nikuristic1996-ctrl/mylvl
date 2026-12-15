@@ -120,6 +120,9 @@ test("automatic Garmin awards fail closed unless the server flag and immutable a
   assert.equal(automaticAwardActivationEpoch("true", "2026-12-04"), null);
   assert.equal(automaticAwardActivationEpoch("true", "not-a-date"), null);
   assert.equal(automaticAwardActivationEpoch("true", "2026-12-04T12:00:00Z"), Date.parse("2026-12-04T12:00:00Z"));
+  // Phase 9.4f: PostgREST serializes timestamptz with microseconds; this value made every sync fail before.
+  assert.equal(automaticAwardActivationEpoch("true", "2026-12-15T21:41:23.157947+00:00"), Date.parse("2026-12-15T21:41:23.157+00:00"));
+  assert.equal(automaticAwardActivationEpoch("true", "2026-12-15T21:41:23.1579471+00:00"), null);
 });
 
 test("automatic Garmin awards select eligible or unfinished activities after activation; incomplete only when re-synced", () => {
