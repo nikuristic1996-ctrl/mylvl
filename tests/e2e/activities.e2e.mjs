@@ -216,15 +216,20 @@ test("detail dialog: tiles and bars only for recorded values, Garmin without EXP
   addGarmin(user, linkedAt, { linked_activity_id: "e2e-ad-linked", exp_award_status: "duplicate_suppressed", exp_award_reason: "existing_activity_match", possible_duplicate_count: 1 });
   addGarmin(user, minutesAgo(90), { distance_meters: 10000, duration_seconds: 3000, elapsed_duration_seconds: 3120, moving_duration_seconds: 2990, elevation_gain_meters: null, average_cadence_steps_per_minute: null });
   addActivity(user, "e2e-ad-walk", "walking", minutesAgo(60), { distance_km: null, duration: 25, duration_minutes: 25, notes: "evening walk" });
+  // An activity created by an existing Garmin award (source Garmin) keeps showing its booked EXP.
+  const awardedAt = minutesAgo(120);
+  addActivity(user, "e2e-ad-awarded", "cycling", awardedAt, { distance_km: 31, duration: 70, duration_minutes: 70, source: "garmin", xp: 500 });
+  addGarmin(user, awardedAt, { activity_type: "cycling", distance_meters: 31000, duration_seconds: 4200, linked_activity_id: "e2e-ad-awarded", exp_award_status: "awarded" });
   for (const locale of ["en", "de-CH"]) {
     const en = locale === "en";
     const page = await openActivities(await trackedContext({ user, locale, ...phone(390) }));
-    await waitFor(async () => (await rows(page).count()) === 3, { message: `${locale}: three today (the linked Garmin run once)` });
+    await waitFor(async () => (await rows(page).count()) === 4, { message: `${locale}: four today (linked Garmin activities once)` });
     const row = (text) => rows(page).filter({ hasText: text });
     // Rows: booked EXP, Garmin history without EXP, a manual entry without EXP.
     assert.match(await row(/6[.,]2 km/).locator(".activity-xp").innerText(), /^\+620\s*EXP$/);
     assert.equal(await row(/10 km/).locator(".activity-xp").innerText(), en ? "History · no EXP" : "Historie · keine EXP");
     assert.equal(await row("evening walk").locator(".activity-xp").innerText(), en ? "No EXP" : "Keine EXP");
+    assert.match(await row(/31 km/).locator(".activity-xp").innerText(), /^\+500\s*EXP$/, "Garmin-awarded activity shows its booking");
     assert.equal(await row(/6[.,]2 km/).locator(".activity-origin-badge.is-link").innerText(), en ? "Linked" : "Verknüpft");
     assert.equal(await row(/10 km/).getByText(/Garmin history|Unverified/).count(), 0, "no raw placeholder notes on Garmin rows");
     const dialog = page.getByRole("dialog");
@@ -254,6 +259,13 @@ test("detail dialog: tiles and bars only for recorded values, Garmin without EXP
     assert.deepEqual(await tiles(), ["tile-distance", "tile-duration", "tile-pace", "tile-avg-hr", "tile-max-hr", "tile-calories"], "missing elevation and cadence are hidden");
     assert.equal(await dialog.getByTestId("activity-detail-source").getByText(/Unverified|Nicht bestätigt/).count(), 0);
     await dialog.getByRole("button", { name: en ? "Close" : "Schliessen" }).click();
+    await dialog.waitFor({ state: "detached" });
+
+    // Garmin-awarded activity: the booking is shown as booked on this activity.
+    await row(/31 km/).locator(".activity-detail-button").click();
+    await dialog.waitFor();
+    assert.match(await dialog.getByTestId("activity-detail-exp").innerText(), en ? /\+500 EXP\s+EXP booked for this activity\./ : /\+500 EXP\s+EXP für diese Aktivität gebucht\./);
+    await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
 
     // Manual walk with only a duration: one tile, no bars, no invented pace or heart rate.

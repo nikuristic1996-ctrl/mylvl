@@ -99,13 +99,18 @@ test("EXP state shows only booked EXP: Garmin without booking, linked activity w
   const garminDetails = (extra = {}) => ({ timerDurationSeconds: 1800, elapsedDurationSeconds: null, movingDurationSeconds: null, paceSecondsPerKm: 300, averageHeartRateBpm: null,
     maximumHeartRateBpm: null, caloriesKcal: null, elevationGainMeters: null, averageCadenceStepsPerMinute: null, dataQuality: "complete", awardStatus: "history_only", awardReason: null,
     possibleDuplicateCount: 0, ...extra });
-  const garminOnly = item("g", "2026-12-14T08:00:00Z", { source: "provider", xp: 0, sourceOrigins: ["Garmin"], providerDetails: garminDetails() });
+  const garminOnly = item("garmin-import:g1", "2026-12-14T08:00:00Z", { source: "provider", xp: 0, sourceOrigins: ["Garmin"], providerDetails: garminDetails() });
   assert.deepEqual(activityExpState(garminOnly), { kind: "none", garmin: true, status: "history_only" });
   // Even a stored "awarded" status never turns a Garmin-only row into booked EXP: the booking lives on the linked activity.
   assert.equal(activityExpState({ ...garminOnly, providerDetails: garminDetails({ awardStatus: "awarded" }) }).kind, "none");
   const linked = item("l", "2026-12-14T08:00:00Z", { source: "screenshot", xp: 620, sourceOrigins: ["Screenshot", "Garmin"], providerDetails: garminDetails({ awardStatus: "duplicate_suppressed", linkConfirmed: true, possibleDuplicateCount: 1 }) });
   assert.deepEqual(activityExpState(linked), { kind: "booked", xp: 620, viaLink: true });
   assert.equal(activityLinkState(linked), "linked");
+  // A MYLVL activity created by an existing Garmin award (source "provider") shows its booking.
+  const awarded = item("a", "2026-12-14T08:00:00Z", { source: "provider", xp: 500, sourceOrigins: ["Garmin"], providerDetails: garminDetails({ awardStatus: "awarded", linkConfirmed: true }) });
+  assert.deepEqual(activityExpState(awarded), { kind: "booked", xp: 500, viaLink: false });
+  // A materialised Garmin import never shows EXP, even if a value were present.
+  assert.equal(activityExpState({ ...garminOnly, xp: 500 }).kind, "none");
   assert.deepEqual(activityExpState(item("m", "2026-12-14T08:00:00Z", { xp: 0 })), { kind: "none", garmin: false, status: null });
   assert.deepEqual(activityExpState(item("c", "2026-12-14T08:00:00Z", { xp: 200, source: "camera" })), { kind: "booked", xp: 200, viaLink: false });
   assert.equal(activityLinkState({ ...garminOnly, providerDetails: garminDetails({ possibleDuplicateCount: 2 }) }), "possible_duplicate");

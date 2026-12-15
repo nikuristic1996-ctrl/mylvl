@@ -33,7 +33,8 @@ OCR, Kamera, PEKI/Prognosen, Datenbank, Migrationen, RLS, Auth oder Edge Functio
   Kameraprüfung (angegeben/gezählt, verwertbare Bilder). Keine Splits, Zonen, Strecken oder Zeitreihen.
   Herkunft (Garmin, Screenshot, Kamera, manuell), Bestätigung, Garmin-Datenqualität, bestätigte Verknüpfung und
   mögliche Duplikate sind gekennzeichnet. Fokusfang, Escape und Fokus-Rückgabe unverändert.
-- **Garmin und EXP (nur Darstellung):** Angezeigt werden ausschliesslich gebuchte EXP. Reine Garmin-Aktivitäten
+- **Garmin und EXP (nur Darstellung):** Angezeigt werden ausschliesslich gebuchte EXP. Eine durch die bestehende
+  Garmin-Vergabe erzeugte MYLVL-Aktivität zeigt ihre Buchung wie bisher. Reine Garmin-Importe ohne MYLVL-Aktivität
   zeigen «Keine EXP gebucht» mit dem gespeicherten Status in Klartext (z. B. «Garmin-Historie: keine EXP
   gebucht»); eine mit einer Screenshot-Aktivität verknüpfte Garmin-Aktivität zeigt die EXP der Screenshot-Buchung
   einmal («Verknüpft»). Platzhalternotizen der Timeline («Garmin history · no EXP», «Unverified») erscheinen nicht

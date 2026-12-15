@@ -35,12 +35,12 @@ export function activityIcon(type: ActivityType, size = 17) {
 /** Only known validation states get a label; unknown values (e.g. older import states) show nothing. */
 export const validationText = (item: Activity) => {
   if (!item.validationStatus) return null;
-  // Garmin-only rows carry the timeline's placeholder status; their EXP state is shown separately (Phase 9.4b).
-  if (item.source === "provider" && item.validationStatus === "unverified") return null;
+  // Garmin import rows carry the timeline's placeholder status; their EXP state is shown separately (Phase 9.4b).
+  if (item.id.startsWith("garmin-import:") && item.validationStatus === "unverified") return null;
   const label = activityValidationLabel(item.validationStatus);
   return label && label !== "—" ? label : null;
 };
 
-/** Notes written by the user; the timeline's Garmin placeholder notes are replaced by the EXP label (Phase 9.4b). */
-export const userNotes = (item: Activity) => (item.source === "provider" ? null : item.notes || null);
+/** Notes of an activity; the timeline's placeholder notes on Garmin import rows are replaced by the EXP label (Phase 9.4b). */
+export const userNotes = (item: Activity) => (item.id.startsWith("garmin-import:") ? null : item.notes || null);
 

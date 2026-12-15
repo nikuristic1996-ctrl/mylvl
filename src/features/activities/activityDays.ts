@@ -54,20 +54,23 @@ export function defaultSelectedDay(monday: string, today: string, filtered: read
   return monday;
 }
 
+/** Timeline rows built from a Garmin import that has no MYLVL activity (they never carry a booking). */
+export const isGarminImportOnly = (item: Activity) => item.id.startsWith("garmin-import:");
+
 /**
- * EXP state shown for an activity (Phase 9.4b, PO): only what was really booked. A Garmin-only activity
- * (no MYLVL activity linked) never shows EXP; a linked activity shows the EXP of its own booking.
+ * EXP state shown for an activity (Phase 9.4b, PO): only what was really booked. Every MYLVL activity shows
+ * the EXP of its own booking – including one created by a Garmin award (source "provider") and one linked to
+ * a Garmin import (shown once). A Garmin import without a MYLVL activity never shows EXP.
  */
 export type ExpState =
   | { kind: "booked"; xp: number; viaLink: boolean }
   | { kind: "none"; garmin: boolean; status: string | null };
 
 export function activityExpState(item: Activity): ExpState {
-  const garminOnly = item.source === "provider";
-  if (!garminOnly && item.xp > 0) {
-    return { kind: "booked", xp: item.xp, viaLink: activityOrigins(item).includes("Garmin") };
+  if (!isGarminImportOnly(item) && item.xp > 0) {
+    return { kind: "booked", xp: item.xp, viaLink: item.source !== "provider" && activityOrigins(item).includes("Garmin") };
   }
-  return { kind: "none", garmin: garminOnly || Boolean(item.providerDetails), status: item.providerDetails?.awardStatus ?? null };
+  return { kind: "none", garmin: item.source === "provider" || Boolean(item.providerDetails), status: item.providerDetails?.awardStatus ?? null };
 }
 
 /** Link and duplicate information known for an activity (read-only). */
