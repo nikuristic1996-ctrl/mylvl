@@ -4,7 +4,7 @@ import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, Gar
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 import { calculateActivityXp, normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
 import {
-  automaticAwardActivationEpoch, parseConfirmedAwardSelection, planConfirmedAwards, runAwardBatch,
+  automaticAwardActivationEpoch, garminAwardSwitchStatus, parseConfirmedAwardSelection, planConfirmedAwards, runAwardBatch,
   selectAutomaticGarminAwardCandidates, summarizeAwardResults, type AwardItemResult, type FinalizePayload,
 } from "../../../shared/domain/exp/awardService.ts";
 
@@ -182,11 +182,8 @@ Deno.serve(async (request: Request) => {
       importedActivityCount: countResult.count ?? 0,
       keyExpiresAt: Deno.env.get("GARMIN_PERSONAL_KEY_EXPIRES_AT") ?? null,
       automaticSync: false,
-      expAwardsEnabled: Deno.env.get("GARMIN_EXP_AWARDS_ENABLED") === "true",
-      automaticExpAwardsEnabled: Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true"
-        && Boolean(stateResult.data?.automatic_exp_awards_activated_at),
-      automaticExpAwardsActivationPending: Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED") === "true"
-        && !stateResult.data?.automatic_exp_awards_activated_at,
+      ...garminAwardSwitchStatus(Deno.env.get("GARMIN_EXP_AWARDS_ENABLED"), Deno.env.get("GARMIN_EXP_AUTO_AWARDS_ENABLED"),
+        stateResult.data?.automatic_exp_awards_activated_at),
       automaticExpAwardsActivatedAt: stateResult.data?.automatic_exp_awards_activated_at ?? null,
     }, 200, origin);
   }

@@ -66,6 +66,10 @@ export function prepareAward(
       metadata: { reason: "invalid_camera_validation_metadata" } };
   }
   const camera = source === "camera" && cameraSubmission?.ok ? cameraSubmission.value : null;
+  // The exact daily-limit snapshot the EXP are computed from. It is echoed to finalize_activity_award, which refuses the
+  // booking (MP412) when the reservation's snapshot changed meanwhile (e.g. re-issued by a migration), so a stale
+  // snapshot can never be booked; a retry reserves again and computes with the current one.
+  const dailyMetricBefore = numeric(reservation.daily_metric_before) ?? 0;
 
   const result = calculateActivityXp({
     type,
@@ -78,7 +82,7 @@ export function prepareAward(
       && (row.metadata as Record<string, unknown> | undefined)?.nose_counter_confirmed === true,
     exerciseValidation: camera ? { detectedAmount: camera.detectedAmount, userEstimate: camera.reportedAmount,
       confidence: camera.confidence, minimumConfidence: 0.60, maximumDeviationPercent: 10 } : undefined,
-    dailyMetricBefore: numeric(reservation.daily_metric_before) ?? 0,
+    dailyMetricBefore,
     dailyStepsReconciled: false,
     metrics: {
       distanceKm: numeric(row.distance_km),
@@ -112,8 +116,57 @@ export function prepareAward(
         ? "nose_touch_self_report" : result.validation === "user-confirmed"
           ? "screenshot_user_confirmation" : result.validation === "pose-validated" ? "local_pose_landmarks" : "not_verified",
       ...(camera ? { exercise_validation: camera } : {}),
+      daily_metric_before: dailyMetricBefore,
     },
   };
+}
+
+export type GarminAwardSwitchStatus = {
+  expAwardsEnabled: boolean;
+  automaticExpAwardsEnabled: boolean;
+  automaticExpAwardsActivationPending: boolean;
+};
+
+/**
+ * Effective state of the two Garmin EXP switches as the Edge Function applies them (only the exact string "true" turns a
+ * switch on). The automatic switch is on exactly when one of automaticExpAwardsEnabled (activation time present) or
+ * automaticExpAwardsActivationPending (activation time missing; set on the next manual sync) is true.
+ */
+export function garminAwardSwitchStatus(
+  awardsFlag: string | undefined,
+  automaticFlag: string | undefined,
+  activatedAt: string | null | undefined,
+): GarminAwardSwitchStatus {
+  const automatic = automaticFlag === "true";
+  return {
+    expAwardsEnabled: awardsFlag === "true",
+    automaticExpAwardsEnabled: automatic && Boolean(activatedAt),
+    automaticExpAwardsActivationPending: automatic && !activatedAt,
+  };
+}
+
+/**
+ * Rollout gate before the Garmin EXP migration (docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md, section 6). Open only when a
+ * status response verifiably reports all three switch fields as boolean false. Missing, non-boolean, unknown or
+ * contradictory information blocks the rollout.
+ */
+export function evaluateGarminRolloutGate(status: unknown): { open: boolean; reason: string } {
+  if (!status || typeof status !== "object" || Array.isArray(status)) return { open: false, reason: "status_missing" };
+  const value = status as Record<string, unknown>;
+  const fields = ["expAwardsEnabled", "automaticExpAwardsEnabled", "automaticExpAwardsActivationPending"] as const;
+  for (const field of fields) {
+    if (typeof value[field] !== "boolean") return { open: false, reason: `${field}_unverifiable` };
+  }
+  if (value.automaticExpAwardsEnabled === true && value.automaticExpAwardsActivationPending === true) {
+    return { open: false, reason: "contradictory_automatic_state" };
+  }
+  if (value.automaticExpAwardsEnabled === true && !value.automaticExpAwardsActivatedAt) {
+    return { open: false, reason: "contradictory_automatic_state" };
+  }
+  for (const field of fields) {
+    if (value[field] !== false) return { open: false, reason: `${field}_on` };
+  }
+  return { open: true, reason: "all_garmin_exp_switches_off" };
 }
 
 /** Parses the strict server-side auto-award gate. Missing, malformed, or disabled configuration fails closed. */

@@ -132,12 +132,16 @@ jobs:
         # Repository proposal only (supabase/proposals); never applied to production by CI.
         run: |
           set -euo pipefail
+          # 9.4c.6: open reservations and in-flight bookings of all sources through the deployed RPCs (incl. the
+          # reproduction of the stale-snapshot finding without the correction, rolled back).
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-pre-migration.sql
           # 9.4c.4: legacy attempts written while profiles still used UTC (all limit-relevant sources).
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-pre-migration.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c4-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c2-assertions.sql
       - name: Race two Garmin bookings on a re-dated Zurich day (9.4c.4)
         run: |
@@ -159,6 +163,50 @@ jobs:
           wait "$first"
           wait "$second"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c2-race-assertions.sql
+      - name: Run the 9.4c.6 migration while bookings are in flight, deployed Edge compatibility (fresh database)
+        run: |
+          set -euo pipefail
+          docker run --rm -d --name pg946 -e POSTGRES_PASSWORD=postgres -p 5434:5432 postgres:17
+          race="postgresql://postgres:postgres@localhost:5434/postgres"
+          for attempt in $(seq 1 30); do pg_isready -h localhost -p 5434 -U postgres && break; sleep 2; done
+          psql "$race" -v ON_ERROR_STOP=1 -c "select 1" > /dev/null
+          for file in tests/fixtures/phase6-baseline.sql \
+            supabase/migrations/20261113011810_phase_2_secure_progression.sql \
+            supabase/migrations/20261119230337_phase_6_camera_exercise.sql \
+            supabase/migrations/20261123190000_nose_counter_pushup_self_report.sql \
+            supabase/migrations/20261123210000_phase_6_5_camera_workouts.sql \
+            tests/fixtures/garmin-migration-test-setup.sql \
+            supabase/migrations/20261130100000_garmin_personal_provider.sql \
+            supabase/migrations/20261203220429_garmin_duration_fields.sql \
+            supabase/migrations/20261202193000_garmin_activity_match_rpc.sql \
+            supabase/migrations/20261205021012_garmin_activity_exp_awards.sql \
+            tests/fixtures/garmin-exp-9-4c6-race-setup.sql; do
+            psql "$race" -v ON_ERROR_STOP=1 -q -f "$file" > /dev/null
+          done
+          # hold: in-flight booking (open 6 s); migrate: the proposal, waits for it; stale: deployed Edge finalizes a
+          # re-issued reservation with its old snapshot (must wait, then MP412); reserve: new booking on the same day.
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-hold.sql > /tmp/garmin-946-hold.log 2>&1 &
+          hold=$!
+          sleep 1
+          psql "$race" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql > /tmp/garmin-946-migrate.log 2>&1 &
+          migrate=$!
+          sleep 2
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-stale.sql > /tmp/garmin-946-stale.log 2>&1 &
+          stale=$!
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-reserve.sql > /tmp/garmin-946-reserve.log 2>&1 &
+          reserve=$!
+          status=0
+          for pid in "$hold" "$migrate" "$stale" "$reserve"; do wait "$pid" || status=1; done
+          if [ "$status" -ne 0 ]; then tail -n 20 /tmp/garmin-946-*.log; exit 1; fi
+          grep -q "stale finalization refused (MP412)" /tmp/garmin-946-stale.log
+          # Booking logic of the currently deployed Edge Functions (production main) against the corrected database.
+          git fetch --no-tags --depth=1 origin main
+          deployed="$RUNNER_TEMP/deployed-main"
+          mkdir -p "$deployed"
+          git archive FETCH_HEAD shared | tar -x -C "$deployed"
+          DATABASE_URL="$race" node --experimental-strip-types tests/tools/deployed-edge-compat.mjs --deployed="$deployed"
+          psql "$race" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-exp-9-4c6-race-assertions.sql
+          docker stop pg946
       - name: Existing Garmin award fixtures on a fresh database with the 9.4c.2 proposal
         run: |
           set -euo pipefail

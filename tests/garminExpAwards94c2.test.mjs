@@ -4,7 +4,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import {
-  MAX_CONFIRMED_AWARDS_PER_REQUEST, parseConfirmedAwardSelection, planConfirmedAwards, runAwardBatch, summarizeAwardResults,
+  MAX_CONFIRMED_AWARDS_PER_REQUEST, evaluateGarminRolloutGate, garminAwardSwitchStatus, parseConfirmedAwardSelection,
+  planConfirmedAwards, prepareAward, runAwardBatch, summarizeAwardResults,
 } from "../shared/domain/exp/awardService.ts";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -154,13 +155,25 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
   const code = sql.replace(/--.*$/gm, "");
   assert.doesNotMatch(code, /errcode\s*=\s*'40[0-9A-Z]{3}'/i, "no PostgREST-retryable SQLSTATE class 40");
   assert.doesNotMatch(code, /\bdelete\s+from\s+public\.(experience_transactions|activity_award_attempts|season_progress|season_history)\b/i);
-  assert.doesNotMatch(code, /\bupdate\s+public\.(experience_transactions|season_progress|season_history|user_progress|activities)\b/i);
-  // 9.4c.4: the only attempt update re-dates local_date to the Zurich day and keeps the original value.
-  const attemptUpdates = [...code.matchAll(/\bupdate\s+public\.activity_award_attempts\b([\s\S]*?);/gi)];
-  assert.equal(attemptUpdates.length, 1);
+  // Data changes of the migration itself (outside function bodies). Booking logic inside functions is checked below.
+  const topLevel = code.replace(/as \$\$[\s\S]*?\$\$;/g, "as $$ $$;");
+  assert.doesNotMatch(topLevel, /\bupdate\s+public\.(experience_transactions|season_progress|season_history|user_progress|activities)\b/i);
+  assert.doesNotMatch(topLevel, /\binsert\s+into\s+public\.(experience_transactions|season_progress|season_history|user_progress|activities|activity_award_attempts)\b/i);
+  const attemptUpdates = [...topLevel.matchAll(/\bupdate\s+public\.activity_award_attempts\b([\s\S]*?);/gi)];
+  assert.equal(attemptUpdates.length, 2);
+  // 9.4c.4: re-date local_date to the Zurich day and keep the original value.
   assert.match(attemptUpdates[0][1], /^\s*aa\s+set local_date_recorded = coalesce\(aa\.local_date_recorded, aa\.local_date\),\s+local_date = \(a\.activity_date at time zone 'Europe\/Zurich'\)::date\s/);
-  assert.doesNotMatch(attemptUpdates[0][1], /\b(exp_amount|status|metric_amount|counts_toward_cap|activity_type|metric_type)\s*=/);
   assert.match(attemptUpdates[0][1], /aa\.local_date is distinct from \(a\.activity_date at time zone 'Europe\/Zurich'\)::date/);
+  // 9.4c.6: re-issue open reservations only – snapshot recomputed, original kept, never awarded/finalized rows.
+  assert.match(attemptUpdates[1][1], /^\s*aa\s+set daily_metric_before_recorded = coalesce\(aa\.daily_metric_before_recorded, aa\.daily_metric_before\),\s+daily_metric_before = b\.daily_before,\s+basis_reissued_at = now\(\)\s/);
+  assert.match(attemptUpdates[1][1], /aa\.status = 'pending'/);
+  assert.match(attemptUpdates[1][1], /aa\.daily_metric_before is distinct from b\.daily_before/);
+  for (const [, body] of attemptUpdates) {
+    const setClause = body.split(/\bfrom\b/i)[0];
+    assert.doesNotMatch(setClause, /\b(exp_amount|result_xp|status|metric_amount|counts_toward_cap|activity_type|metric_type|transaction_id|season_id)\s*=(?!=)/);
+  }
+  assert.match(topLevel, /lock table public\.activity_award_attempts in exclusive mode;/);
+  assert.match(topLevel, /and aa\.user_id in \(select c\.user_id from award_calendar_changed_users c\)/);
   const functions = [...code.matchAll(/create or replace function public\.([a-z_0-9]+)\(([\s\S]*?)\)\s*returns[\s\S]*?as \$\$/g)];
   assert.ok(functions.length >= 7);
   for (const [definition, name] of functions) {
@@ -188,4 +201,88 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
   assert.match(code, /add column if not exists local_date_recorded date;/);
   // Season of the activity time; ended seasons are never changed.
   assert.match(code, /s\.starts_at<=v_import\.started_at and v_import\.started_at<s\.ends_at and now\(\)<s\.ends_at/);
+});
+
+test("finalization guard: Phase 2 finalize body untouched, snapshot checks enforced by a status trigger (9.4c.6)", () => {
+  const code = read(PROPOSAL).replace(/--.*$/gm, "");
+  // The booking function itself is not redefined; the guard also applies to calls still running the old body.
+  assert.doesNotMatch(code, /function public\.finalize_activity_award\(/);
+  const guard = code.match(/create or replace function public\.activity_award_attempts_finalize_guard\(\)[\s\S]*?\n\$\$;/)[0];
+  assert.match(guard, /returns trigger/);
+  assert.match(guard, /security definer/);
+  assert.match(guard, /set search_path = ''/);
+  assert.doesNotMatch(guard.replace(/'[^']*'/g, "''"), /\b(insert|update|delete)\b/i, "the guard writes nothing");
+  assert.equal((guard.match(/using errcode = 'MP412'/g) ?? []).length, 3);
+  assert.match(guard, /\(new\.result_metadata->>'daily_metric_before'\)::numeric\(12,3\) is distinct from old\.daily_metric_before/);
+  assert.match(guard, /elsif old\.basis_reissued_at is not null then/);
+  assert.match(guard, /l\.status='pending' and l\.award_mode is null/);
+  assert.match(code, /revoke all on function public\.activity_award_attempts_finalize_guard\(\) from public, anon, authenticated, service_role;/);
+  assert.match(code, /create trigger activity_award_attempts_finalize_guard\s+before update of status on public\.activity_award_attempts\s+for each row when \(old\.status = 'pending' and new\.status is distinct from 'pending'\)/);
+  // Only finalize_activity_award changes an attempt status, so the trigger sees every finalization and nothing else.
+  const statusWriters = readdirSync(join(ROOT, "supabase/migrations")).filter((name) =>
+    /update public\.activity_award_attempts set\s+status=/.test(read(`supabase/migrations/${name}`)));
+  assert.deepEqual(statusWriters, ["20261113011810_phase_2_secure_progression.sql"]);
+  assert.doesNotMatch(code, /update public\.activity_award_attempts set\s+status/);
+});
+
+test("a retry of an own open screenshot reservation returns its current snapshot (9.4c.6)", () => {
+  const extract = (text) => text.replace(/--.*$/gm, "").match(/create or replace function public\.reserve_screenshot_activity_award\([\s\S]*?\n\$\$;/)[0];
+  const original = extract(read("supabase/migrations/20261205021012_garmin_activity_exp_awards.sql"));
+  const proposed = extract(read(PROPOSAL));
+  const early = "  if exists (select 1 from public.activity_award_attempts where user_id=p_user_id and request_key=p_request_key) then\n    return public.reserve_activity_award(p_user_id,p_request_key,p_activity);\n  end if;\n";
+  assert.ok(proposed.includes(early));
+  const normalize = (text) => text.replace(/\s+/g, " ").trim();
+  assert.equal(normalize(proposed.replace(early, "")), normalize(original));
+  assert.match(read(PROPOSAL), /grant execute on function public\.reserve_screenshot_activity_award\(uuid,uuid,jsonb\) to service_role;/);
+});
+
+test("finalization confirms the exact snapshot the EXP were computed from (9.4c.6)", () => {
+  // Reproduction: 25 km already awarded on the same Zurich day, 10 km reserved with a stale UTC snapshot of 0 km.
+  const stale = prepareAward(pending("stale", 10, 0), "req-stale");
+  const current = prepareAward(pending("current", 10, 25), "req-current");
+  assert.equal(stale.xp, 1000);
+  assert.equal(current.xp, 750);
+  assert.equal(stale.metadata.daily_metric_before, 0);
+  assert.equal(current.metadata.daily_metric_before, 25);
+  assert.equal(prepareAward(pending("fraction", 10, 12.5), "req-fraction").metadata.daily_metric_before, 12.5);
+  // A missing snapshot is computed and confirmed as 0; the database rejects it if the reservation holds another value.
+  const missing = pending("missing", 10, 0);
+  delete missing.daily_metric_before;
+  assert.equal(prepareAward(missing, "req-missing").metadata.daily_metric_before, 0);
+  for (const file of ["supabase/functions/award-activity/index.ts", "supabase/functions/garmin-personal/index.ts"]) {
+    assert.match(read(file), /p_result_metadata: (result|payload)\.metadata/, `${file} sends the metadata (with the snapshot) to finalize`);
+  }
+});
+
+test("Garmin switch status mirrors the effective switches and the rollout gate fails closed (9.4c.6)", () => {
+  const at = "2026-12-01T10:00:00.000Z";
+  // Both switches off (also unset or not exactly "true", which the Edge Function treats as off).
+  for (const [awards, automatic] of [[undefined, undefined], ["false", "false"], ["TRUE", "1"], ["", " true"]]) {
+    const status = garminAwardSwitchStatus(awards, automatic, at);
+    assert.deepEqual(status, { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false });
+    assert.deepEqual(evaluateGarminRolloutGate({ ...status, automaticExpAwardsActivatedAt: at }), { open: true, reason: "all_garmin_exp_switches_off" });
+  }
+  // Auto switch on, activation time missing -> pending; present -> enabled. Exactly one is true, the gate blocks.
+  const pendingStatus = garminAwardSwitchStatus("false", "true", null);
+  assert.deepEqual(pendingStatus, { expAwardsEnabled: false, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: true });
+  assert.deepEqual(evaluateGarminRolloutGate(pendingStatus), { open: false, reason: "automaticExpAwardsActivationPending_on" });
+  const enabledStatus = garminAwardSwitchStatus("false", "true", at);
+  assert.deepEqual(enabledStatus, { expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false });
+  assert.equal(evaluateGarminRolloutGate({ ...enabledStatus, automaticExpAwardsActivatedAt: at }).open, false);
+  assert.deepEqual(evaluateGarminRolloutGate(garminAwardSwitchStatus("true", undefined, null)), { open: false, reason: "expAwardsEnabled_on" });
+  // Missing, unverifiable or contradictory information blocks.
+  for (const status of [null, undefined, "ok", [], {}, { expAwardsEnabled: false, automaticExpAwardsEnabled: false },
+    { expAwardsEnabled: "false", automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false },
+    { expAwardsEnabled: false, automaticExpAwardsEnabled: null, automaticExpAwardsActivationPending: false },
+    { error: "Garmin storage is not deployed yet.", code: "configuration_missing" }]) {
+    assert.equal(evaluateGarminRolloutGate(status).open, false, JSON.stringify(status));
+  }
+  assert.deepEqual(evaluateGarminRolloutGate({ expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: true, automaticExpAwardsActivatedAt: at }),
+    { open: false, reason: "contradictory_automatic_state" });
+  assert.deepEqual(evaluateGarminRolloutGate({ expAwardsEnabled: false, automaticExpAwardsEnabled: true, automaticExpAwardsActivationPending: false }),
+    { open: false, reason: "contradictory_automatic_state" });
+  // The Edge status response is built from this function (no second, diverging derivation).
+  const edge = read("supabase/functions/garmin-personal/index.ts");
+  assert.match(edge, /\.\.\.garminAwardSwitchStatus\(Deno\.env\.get\("GARMIN_EXP_AWARDS_ENABLED"\), Deno\.env\.get\("GARMIN_EXP_AUTO_AWARDS_ENABLED"\),\s*stateResult\.data\?\.automatic_exp_awards_activated_at\)/);
+  assert.doesNotMatch(edge, /automaticExpAwardsActivationPending:/);
 });

@@ -57,8 +57,10 @@ begin
        union all select 'progress', up.user_id::text, concat_ws('|', up.total_exp, up.current_level) from public.user_progress up
        union all select 'season', sp.user_id::text || ':' || sp.season_id::text, concat_ws('|', sp.season_exp, sp.season_level) from public.season_progress sp
        union all select 'activity', a.id::text, concat_ws('|', a.user_id, a.activity_type, a.activity_date, a.distance_km, a.source) from public.activities a
+       -- 9.4c.6: an open reservation may be re-issued with a recomputed snapshot; its original snapshot must survive.
        union all select 'attempt', aa.id::text, concat_ws('|', aa.user_id, aa.activity_id, aa.request_key, aa.status, aa.metric_amount,
-         aa.daily_metric_before, aa.result_xp, aa.counts_toward_cap, aa.season_id, aa.transaction_id) from public.activity_award_attempts aa) now_state)
+         coalesce(aa.daily_metric_before_recorded, aa.daily_metric_before), aa.result_xp, aa.counts_toward_cap, aa.season_id,
+         aa.transaction_id) from public.activity_award_attempts aa) now_state)
   ) changed;
   if v_diff <> 0 then raise exception 'ci944: % snapshot rows changed or disappeared during the migration', v_diff; end if;
   if (select count(*) from public.ci944_snapshot where kind = 'attempt') <> (select count(*) from public.activity_award_attempts) then

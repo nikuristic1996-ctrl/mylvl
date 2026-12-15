@@ -1,11 +1,28 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2 und 9.4c.4 (Codex-Korrekturen) im gemeinsamen Draft-PR #66
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4 und 9.4c.6 (Codex-Korrekturen) im gemeinsamen Draft-PR #66
 für Phase 9.4; Phasen 9.2/9.3 abgeschlossen)\
 **Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
 `dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.4c.6 – Absicherung offener EXP-Buchungen und Rollout-Gates (Draft-PR #66, nicht gemergt, nicht deployt)
+
+- **P1 veralteter Snapshot:** Die Migration stellt offene Reservierungen von Nutzern mit geändertem Kalender mit neu
+  berechnetem `daily_metric_before` neu aus (Original erhalten). Ein Trigger auf dem Finalisierungs-Statuswechsel
+  verlangt die Bestätigung des aktuellen Snapshots (`MP412` sonst, nichts geschrieben). Die Edge Functions bestätigen
+  ihn immer. Reproduktion 1'000 statt 750 EXP in CI, nach Korrektur genau 750.
+- **P2 Rollout:** Der Schutz greift auch für Finalisierungen, die während der Migration noch mit altem Funktionscode
+  laufen (paralleler CI-Test). Alte Garmin-Reservierungen werden nur nach Neuprüfung finalisiert. Die
+  Screenshot-Wiederholung liefert den eigenen Snapshot. Gate G1–G3 und Reihenfolge: `award-activity` → Migration →
+  `garmin-personal` → Frontend.
+- **P2 Gate:** Alle drei Garmin-Statusfelder werden fail-closed ausgewertet (`tests/tools/garmin-rollout-gate.mjs`).
+- **P3:** echte PostgreSQL-Tests über die RPC-Pfade, paralleler Migrations-Test und Kompatibilitätstest mit der
+  produktiven Buchungslogik.
+- Details: [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitte 6, 7, 10, 11.
+  Keine produktive Migration, kein Deployment, keine Secret- oder Schalteränderung; PEKI-Automatik unverändert
+  aktiviert; Kamera-Abnahme 6.23 weiterhin WAITING.
 
 ## Phase 9.4c.4 – Korrektur der Codex-Review-Befunde (Draft-PR #66, nicht gemergt, nicht deployt)
 
@@ -108,7 +125,7 @@ Prognosen. PEKI-Automatik unverändert; Kamera-Abnahme 6.23 bleibt **WAITING**.
 |---|---|---|
 | 9.4a | Responsive Layout, Home-Redesign | im gemeinsamen Draft-PR #66 |
 | 9.4b | Aktivitäten-Redesign: Wochenleiste, Tagesauswahl, Mehrfachfilter, Aktivitätssymbole, grafische Trainingsdetails, transparente Garmin-EXP-Darstellung | im gemeinsamen Draft-PR #66 |
-| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Analyse/Konzept erledigt ([GARMIN_EXP_9_4C_CONCEPT.md](docs/GARMIN_EXP_9_4C_CONCEPT.md)); 9.4c.2 Umsetzung und 9.4c.4 Codex-Korrekturen im Draft-PR #66 ([GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md)), Migration/Deployment/Aktivierung offen |
+| 9.4c | Separate Analyse und Umsetzung der Garmin-EXP-Vergabe mit Duplikatschutz; keine rückwirkende Vergabe ohne PO-Freigabe | 9.4c.1 Analyse/Konzept erledigt ([GARMIN_EXP_9_4C_CONCEPT.md](docs/GARMIN_EXP_9_4C_CONCEPT.md)); 9.4c.2 Umsetzung, 9.4c.4 und 9.4c.6 Codex-Korrekturen im Draft-PR #66 ([GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md)), Migration/Deployment/Aktivierung offen |
 | 9.4d | CP-Redesign: Tagesdetails in der Übersicht, kompakter Wochenplan, Pace-Kacheln, reduzierte Texte, adaptive Einstellungen | geplant |
 | 9.4e | Unabhängiges Codex-Review und gemeinsamer Produktions-Rollout der Phase 9.4 | geplant |
 | 10 | Individualisierbarer Hauptavatar **und Coach Peki** (verbindlich: Peki ebenso individualisierbar wie der Hauptavatar, inkl. eigener Outfits und Accessoires), Character Engine, Outfits, Animationen | geplant |
