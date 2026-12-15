@@ -403,3 +403,24 @@ Gemessen mit `node tests/tools/perf-compare.mjs --runs=7 --profiles=fast,slow` a
   Timer); das erzeugte 4 Mini-Chunks und eine zusätzliche Anfrage für `/import`. Die Bibliothek nutzt deshalb
   eigene Symbole.
 - Startseite und Start-CSS bleiben praktisch unverändert; keine neuen Abhängigkeiten, Bilder oder Schriften.
+
+## Phase 9.4a – Responsive Layout und Home (Vergleich mit Produktion @ `bb7600b`)
+
+`node tests/tools/perf-compare.mjs --runs=7 --profiles=fast,slow`, Median, gleiche Maschine, gleiche Sitzung.
+
+| Messgrösse | `bb7600b` | 9.4a |
+|---|---|---|
+| Initiales JS (gzip) | 218,3 KB | 218,5 KB |
+| Initiales CSS (gzip) | 24,6 KB | 24,7 KB |
+| Gesamt-JS (gzip) / Chunks | 427,3 KB / 28 | 427,5 KB / 28 |
+| Precache (Einträge / gzip) | 53 / 816,6 KB | 53 / 816,9 KB |
+| fast Kaltstart Home FCP / LCP / bereit | 160 / 188 / 212 ms | 148 / 184 / 203 ms |
+| fast Warmstart Home FCP / LCP / bereit | 124 / 136 / 153 ms | 136 / 136 / 141 ms |
+| slow Kaltstart Home FCP / LCP / bereit | 2028 / 2528 / 2225 ms | 1980 / 2400 / 2181 ms |
+| slow Warmstart Home FCP / LCP / bereit | 592 / 680 / 781 ms | 620 / 716 / 848 ms |
+| slow Deep Link CP FCP / LCP | 1844 / 2644 ms | 1832 / 2612 ms |
+| Anfragen Home kalt | 11 | 11 |
+
+Bewertung: neutral. Bundle +0,2 KB gzip (Komponente «Letzter Lauf», Zürcher Wochenhilfe), gleiche Anzahl
+Chunks und Anfragen. Abweichungen der Zeiten liegen im Messrauschen (Warmstart slow +68 ms bereit, Kaltstart
+slow −44 ms). Die Figur bleibt `eager` mit `srcSet`; grösser dargestellt wird dieselbe Datei.
