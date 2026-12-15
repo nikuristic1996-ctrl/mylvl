@@ -164,10 +164,14 @@ export function evaluateGarminRolloutGate(status: unknown): { open: boolean; rea
   return { open: true, reason: "all_garmin_exp_switches_off" };
 }
 
-/** Parses the strict server-side auto-award gate. Missing, malformed, or disabled configuration fails closed. */
+/**
+ * Parses the strict server-side auto-award gate. Missing, malformed, or disabled configuration fails closed.
+ * PostgREST returns timestamptz with microseconds (e.g. "2026-12-15T21:41:23.157947+00:00"), so up to 6 fractional
+ * digits are accepted (Phase 9.4f); Date.parse keeps millisecond precision, the database re-checks the boundary exactly.
+ */
 export function automaticAwardActivationEpoch(enabled: unknown, activatedAt: unknown): number | null {
   if (enabled !== "true" || typeof activatedAt !== "string"
-    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(activatedAt)) {
+    || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(activatedAt)) {
     return null;
   }
   const epoch = Date.parse(activatedAt);
