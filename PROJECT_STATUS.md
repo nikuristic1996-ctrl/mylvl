@@ -1,13 +1,21 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4, 9.4c.6, 9.4c.8 und 9.4c.10 (Codex-Korrekturen) im gemeinsamen Draft-PR #66
+**Projektstatus aktualisiert:** 15. Dezember 2026 (Phasen 9.4a, 9.4b, 9.4c.1, 9.4c.2, 9.4c.4, 9.4c.6, 9.4c.8, 9.4c.10 und 9.4c.12 (Vereinfachung) im gemeinsamen Draft-PR #66
 für Phase 9.4; Phasen 9.2/9.3 abgeschlossen)\
 **Produktiver main-Stand:** bb7600be3d57dfcc6ab6c50c44b7fb323cf78204 (Phasen 8.2–9.1a, PR #65, Vercel
 `dpl_DDXisxdAM56nuChqHbdStEAQ8f3a` READY)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Phase 9.4c.10 – Historische EXP-Aktivitäten in der Kalenderprüfung (Draft-PR #66, nicht gemergt, nicht deployt)
+## Phase 9.4c.12 – Vereinfachung der Garmin-EXP-Migration (Draft-PR #66, nicht gemergt, nicht deployt)
+
+- PO-Entscheid: keine perfekte rückwirkende EXP-Berechnung. Produktion (lesend): 1 Benutzer (UTC), keine offene
+  Reservierung, Garmin hat nie EXP vergeben.
+- Entfernt: Kalenderprüfung/Halten (9.4c.8/9.4c.10) und Kamera-/Nose-Counter-Wiederherstellung; `award-activity` wieder
+  wie `main`. Erhalten: Wartungssperre, Migration nur ohne offene Reservierungen, Europe/Zurich fest, Duplikatschutz.
+- Details: [GARMIN_EXP_9_4C2_IMPLEMENTATION.md](docs/GARMIN_EXP_9_4C2_IMPLEMENTATION.md) Abschnitt 14.
+
+## Phase 9.4c.10 – Historische EXP-Aktivitäten in der Kalenderprüfung (in 9.4c.12 entfernt)
 
 - **P1:** `exp_award_attempt_calendar_shifted` berücksichtigt jetzt auch historische Aktivitäten ohne Buchungsversuch mit
   positiver Aktivitäts-EXP-Transaktion, mit denselben Kriterien wie die Garmin-Tageslimitberechnung. Eine offene

@@ -19,7 +19,6 @@ begin
     if has_function_privilege(v_role, 'public.set_exp_award_maintenance(text,text)', 'EXECUTE')
        or has_function_privilege(v_role, 'public.exp_award_maintenance_status()', 'EXECUTE')
        or has_function_privilege(v_role, 'public.exp_award_maintenance_state()', 'EXECUTE')
-       or has_function_privilege(v_role, 'public.exp_award_attempt_calendar_shifted(uuid)', 'EXECUTE')
        or has_table_privilege(v_role, 'public.exp_award_maintenance', 'SELECT')
        or has_table_privilege(v_role, 'public.exp_award_maintenance', 'UPDATE') then
       raise exception 'ci948: % can reach the EXP maintenance state', v_role;
@@ -37,45 +36,7 @@ begin
   perform public.ci948_expect($q$select public.set_exp_award_maintenance('draining', '  ')$q$, '22023');
 end $$;
 
--- 2. An open reservation whose daily-limit day changes with the time-zone switch (C): 25 km on 14 Jan 23:30 UTC awarded,
---    10 km on 15 Jan 00:30 UTC reserved with snapshot 0 (another UTC day, the same Zurich day). While draining it is
---    held (MP412, nothing written) and reported as calendar_shift_review: it would be booked on a snapshot that the switch
---    changes (1'000 instead of 750 EXP). Run inside a block that is rolled back afterwards.
-do $$
-declare
-  uc uuid := 'c9480000-0000-4000-8000-000000000003';
-  r jsonb;
-  v_status jsonb;
-begin
-  begin
-    perform public.ci948_book(uc, public.ci948_shot(uc, 'c9480000-0000-4000-8000-0000000003a0', '2025-01-14T23:30:00Z', 25));
-    r := public.ci948_shot(uc, 'c9480000-0000-4000-8000-0000000003a1', '2025-01-15T00:30:00Z', 10);
-    if (r->>'daily_metric_before')::numeric <> 0 then raise exception 'ci948: C snapshot %', r; end if;
-    perform public.set_exp_award_maintenance('draining', 'ci948: calendar shift check');
-    if not public.exp_award_attempt_calendar_shifted((r->>'attempt_id')::uuid) then
-      raise exception 'ci948: C is not recognized as calendar-shifted';
-    end if;
-    perform public.ci948_expect(format('select public.ci948_book(%L, %L::jsonb)', uc, r), 'MP412');
-    v_status := public.exp_award_maintenance_status();
-    if not (v_status->'open_reservations_by_handling' @> '[{"source":"screenshot","handling":"calendar_shift_review","count":1}]')
-       or (v_status->>'safe_for_timezone_migration')::boolean then
-      raise exception 'ci948: C must be reported for review and block the migration: %', v_status;
-    end if;
-    if (select status from public.activity_award_attempts where id = (r->>'attempt_id')::uuid) <> 'pending'
-       or exists (select 1 from public.experience_transactions et where et.activity_id = (r->>'activity_id')::uuid) then
-      raise exception 'ci948: the held reservation was changed';
-    end if;
-    raise exception 'ci948-rollback' using errcode = 'P0003';
-  exception when sqlstate 'P0003' then
-    null;
-  end;
-  if public.exp_award_maintenance_state() <> 'open'
-     or exists (select 1 from public.activity_award_attempts where user_id = uc) then
-    raise exception 'ci948: the calendar-shift check was not rolled back';
-  end if;
-end $$;
-
--- 3. Draining: no new reservation from any source.
+-- 2. Draining: no new reservation from any source.
 select public.set_exp_award_maintenance('draining', 'ci948: block new reservations');
 do $$
 declare
@@ -107,8 +68,8 @@ begin
   end if;
 end $$;
 
--- 4. Open reservations finish while draining. A (Codex P1): the retries return the stored snapshots 20 and 30 (screenshot
---    retry of section 3a) and book 1'000 + 500 = exactly 1'500 additional EXP.
+-- 3. Open reservations finish while draining. A (Codex P1): the retries return the stored snapshots 20 and 30 (screenshot
+--    retry, proposal section 3) and book 1'000 + 500 = exactly 1'500 additional EXP.
 do $$
 declare
   ua uuid := 'c9480000-0000-4000-8000-000000000001';
@@ -133,58 +94,14 @@ begin
   end if;
 end $$;
 
--- 5. Camera and Nose Counter reservations after their windows (P2). Only the original reservation is returned, and only
---    for the same owner, request key and originally validated session; everything else stays refused.
-do $$
-declare
-  ud uuid := 'c9480000-0000-4000-8000-000000000004';
-  uf uuid := 'c9480000-0000-4000-8000-000000000006';
-  v_camera timestamptz := (select at from public.ci948_state where key = 'camera_at');
-  v_nose timestamptz := (select at from public.ci948_state where key = 'nose_at');
-  ck uuid := 'c9480000-0000-4000-8000-0000000004a1';
-  nk uuid := 'c9480000-0000-4000-8000-0000000004a2';
-  r jsonb;
-  v_rows bigint := (select count(*) from public.activities) + (select count(*) from public.activity_award_attempts);
-begin
-  -- Another user with the same session key and payload: no reservation of their own -> the window applies (refused).
-  perform public.ci948_expect(format('select public.reserve_camera_exercise_award(%L, %L, public.ci948_camera_payload(%L, %L))',
-    uf, ck, ck, v_camera), 'P0001');
-  perform public.ci948_expect(format('select public.reserve_nose_counter_award(%L, %L, public.ci948_nose_payload(%L, %L))',
-    uf, nk, nk, v_nose), 'P0001');
-  -- The owner with a changed session (other reported count / push-ups / time): refused, nothing returned.
-  perform public.ci948_expect(format('select public.reserve_camera_exercise_award(%L, %L, public.ci948_camera_payload(%L, %L, 16))',
-    ud, ck, ck, v_camera), 'MP422');
-  perform public.ci948_expect(format('select public.reserve_camera_exercise_award(%L, %L, public.ci948_camera_payload(%L, %L))',
-    ud, ck, ck, v_camera - interval '1 minute'), 'MP422');
-  perform public.ci948_expect(format('select public.reserve_nose_counter_award(%L, %L, public.ci948_nose_payload(%L, %L, 11))',
-    ud, nk, nk, v_nose), 'MP422');
-  -- The owner with a new request key for an old session: a new reservation, so the window applies (refused).
-  perform public.ci948_expect(format('select public.reserve_camera_exercise_award(%L, %L, public.ci948_camera_payload(%L, %L))',
-    ud, 'c9480000-0000-4000-8000-0000000004b1', 'c9480000-0000-4000-8000-0000000004b1', v_camera), 'P0001');
-  perform public.ci948_expect(format('select public.reserve_nose_counter_award(%L, %L, public.ci948_nose_payload(%L, %L))',
-    ud, 'c9480000-0000-4000-8000-0000000004b2', 'c9480000-0000-4000-8000-0000000004b2', v_nose), 'P0001');
-  -- The exact retry returns the stored reservation with its snapshot; nothing new is written.
-  r := public.reserve_camera_exercise_award(ud, ck, public.ci948_camera_payload(ck, v_camera));
-  if r->>'status' <> 'pending' or (r->>'duplicate')::boolean is not true or not r ? 'daily_metric_before' then
-    raise exception 'ci948: camera recovery %', r;
-  end if;
-  r := public.reserve_nose_counter_award(ud, nk, public.ci948_nose_payload(nk, v_nose));
-  if r->>'status' <> 'pending' or (r->>'duplicate')::boolean is not true or not r ? 'daily_metric_before' then
-    raise exception 'ci948: Nose Counter recovery %', r;
-  end if;
-  if (select count(*) from public.activities) + (select count(*) from public.activity_award_attempts) <> v_rows then
-    raise exception 'ci948: a recovery or refused retry wrote data';
-  end if;
-end $$;
-
--- 6. Evidence while draining: the open reservations and how each can be resolved.
+-- 4. Evidence while draining: the remaining open reservations by source (camera, Nose Counter, Garmin); not safe.
 do $$
 declare v_status jsonb := public.exp_award_maintenance_status();
 begin
   if v_status->>'state' <> 'draining' or (v_status->>'safe_for_timezone_migration')::boolean
-     or not (v_status->'open_reservations_by_handling' @> '[{"source":"camera","handling":"retry_after_window","count":1},
-       {"source":"nose_counter","handling":"retry_after_window","count":1}]')
-     or not (v_status->'open_reservations_by_handling' @> '[{"source":"garmin","handling":"garmin_requires_exp_switch"}]')
+     or not (v_status->'open_reservations_by_source' @> '[{"source":"camera"},{"source":"nose_counter"},{"source":"garmin"}]')
+     or (select sum((e->>'count')::integer) from jsonb_array_elements(v_status->'open_reservations_by_source') e)
+        <> (v_status->>'open_reservations')::integer
      or (v_status->>'open_reservations')::integer < 3 then
     raise exception 'ci948: unexpected draining status %', v_status;
   end if;

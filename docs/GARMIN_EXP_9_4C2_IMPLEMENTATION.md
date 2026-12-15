@@ -103,8 +103,8 @@ ausschliesslich durch den Owner mit `set_exp_award_maintenance(<zustand>, <grund
   (`tests/tools/garmin-rollout-gate.mjs`, fail-closed; Abschnitt 11). Secrets nur nach Namen prüfen, nie lesen.
 - **G2 – Keine ungelösten offenen Reservierungen.** `select public.exp_award_maintenance_status()` (Owner, read-only)
   meldet `open_reservations = 0` und `open_garmin_ledger_reservations = 0`. Nur die Anzahl genügt nicht: die
-  Aufschlüsselung `open_reservations_by_handling` muss leer sein; jeder Eintrag (`retry`, `retry_after_window`,
-  `calendar_shift_review`, `garmin_requires_exp_switch`) wird vorher nach Abschnitt 12 behandelt. Zusätzlich
+  Aufschlüsselung `open_reservations_by_source` muss leer sein. Bleibt in `frozen` eine Reservierung offen, **stoppt der
+  Rollout**: Sie wird gemeldet, nicht gelöscht, storniert oder auf unklarer Grundlage finalisiert (9.4c.12). Zusätzlich
   prüft die Migration selbst unter ihren Sperren genau null offene Reservierungen.
 - **G3 – Alle EXP-Wege im sicheren Wartungszustand.** `state = 'frozen'`,
   `other_sessions_writing_booking_tables = 0`, `safe_for_timezone_migration = true`. Die Sperre liegt in Triggern auf
@@ -148,9 +148,9 @@ ausschliesslich durch den Owner mit `set_exp_award_maintenance(<zustand>, <grund
 
 | Datenbank | Wartung | `award-activity` | `garmin-personal` | Verhalten |
 |---|---|---|---|---|
-| alt | – | alt/neu | alt | heutiger Produktionszustand (neue Edge: Wiederholung ausserhalb Fenster scheitert wie heute mit derselben Meldung) |
-| + Wartung | open | alt/neu | alt | wie heute; zusätzlich exakte Kamera-/Nose-Counter-Wiederholung ausserhalb des Fensters |
-| + Wartung | draining | alt/neu | alt | neue Reservierungen aller Quellen `MP503`; offene werden mit Reservierungs-Snapshot gebucht; kalenderabhängige `MP412` |
+| alt | – | alt | alt | heutiger Produktionszustand (`award-activity` ist gegenüber `main` unverändert) |
+| + Wartung | open | alt | alt | wie heute (Screenshot-Wiederholung liefert den eigenen Snapshot) |
+| + Wartung | draining | alt/neu | alt | neue Reservierungen aller Quellen `MP503`; laufende/offene werden mit ihrem Reservierungs-Snapshot fertig gebucht |
 | + Wartung | frozen | alt/neu | alt | jede Finalisierung und EXP-Transaktion `MP503`; nichts geschrieben |
 | + Migration | frozen | alt/neu | alt/neu | weiterhin `MP503` |
 | + Migration | open | alt/neu | neu | Sollzustand; alte `award-activity` bucht identisch (CI), alte `garmin-personal` fail-closed |
@@ -169,11 +169,11 @@ ausschliesslich durch den Owner mit `set_exp_award_maintenance(<zustand>, <grund
   die bestehende Fehlermeldung. Bei einem Nutzer ist die Wartung kurz planbar.
 - Die Kalenderprüfung (Abschnitt 13) folgt den Datenquellen der heutigen Tageslimitberechnung; ändert sich diese
   später, muss die Prüfung mitgeführt werden (Unit-Test vergleicht die Kriterien).
-- Offene Reservierungen, deren Snapshot vom Kalender abhängt (`calendar_shift_review`), und offene
-  Garmin-Reservierungen (`garmin_requires_exp_switch`, G1 hält die Schalter aus) lassen sich nicht automatisch
-  auflösen; sie blockieren den Rollout bis zu einer PO-Entscheidung (Abschnitt 12).
-- Eine offene Kamera- oder Nose-Counter-Reservierung kann nur der App-Client mit dem originalen Request-Key und
-  denselben Daten wiederholen. Ist dieser Client-Zustand verloren, bleibt sie offen und blockiert den Rollout.
+- Offene Reservierungen beim Einfrieren (z. B. Kamera/Nose Counter ausserhalb ihres Zeitfensters, Garmin bei
+  ausgeschalteten Schaltern) blockieren die Migration; sie werden gemeldet und brauchen einen PO-Entscheid.
+  Produktion (lesend, 15.12.2026): keine offene Reservierung.
+- Reservierungen, die während `draining` fertig gebucht werden, verwenden ihren Snapshot nach altem Kalender (keine
+  rückwirkende Korrektur, PO-Entscheid 9.4c.12).
 - Die Zusammenfassungszeile der Vorschau zeigt den Stand der Vorschau.
 
 ## 8. Phase 9.4c.4 – Tageslimit beim Zeitzonenwechsel (Codex P1)
@@ -250,7 +250,7 @@ und daher für jede alte und neue Funktions- und Edge-Version gelten:
 | Trigger | `open` | `draining` | `frozen` |
 |---|---|---|---|
 | neue Reservierung (INSERT `activity_award_attempts`; alle Quellen inkl. manuell) | erlaubt | `MP503` | `MP503` |
-| Finalisierung (`pending` → final) | erlaubt | erlaubt, ausser kalenderabhängig → `MP412` | `MP503` |
+| Finalisierung (`pending` → final) | erlaubt | erlaubt (9.4c.12; vorher kalenderabhängig `MP412`) | `MP503` |
 | EXP-Transaktion (INSERT `experience_transactions`) | erlaubt | nur zu einer offenen Reservierung | `MP503` |
 
 `finalize_activity_award` ist der einzige Schreiber von EXP-Transaktionen und Versuchsstatus, `daily_step_settlements`
@@ -299,7 +299,7 @@ Behandlung, offene Ledger-Reservierungen, andere schreibende Sitzungen auf den B
   danach `tests/tools/deployed-edge-compat.mjs` mit der Buchungslogik von `main` und dieses PR.
 - `tests/tools/drain-open-reservations.mjs`: bucht offene Reservierungen in `draining` über die echte Buchungslogik.
 
-## 13. Phase 9.4c.10 – Kalenderprüfung mit historischen EXP-Aktivitäten (Codex P1)
+## 13. Phase 9.4c.10 – Kalenderprüfung mit historischen EXP-Aktivitäten (in 9.4c.12 entfernt)
 
 **Befund.** `exp_award_attempt_calendar_shifted` verglich nur andere Buchungsversuche. Die Garmin-Reservierung
 (`reserve_garmin_activity_award`, deployt und im Vorschlag) zählt für das Tageslimit zusätzlich historische Aktivitäten
@@ -337,3 +337,27 @@ EXP-Buchungen bleiben unverändert. Gegenüber 9.4c.8 zählt die Prüfung Versuc
 - `tests/fixtures/garmin-exp-9-4c10-resolve.sql`: dokumentierte PO-Behandlung explizit (Wartung abbrechen, H nach
   Reservierungskalender buchen, historische 2'500 EXP unverändert, Wartung neu starten); danach Migration ×2 und alle
   bisherigen Prüfungen (1'500, 750, Races, Wiederherstellung) unverändert grün.
+
+## 14. Phase 9.4c.12 – Vereinfachung (PO-Entscheid)
+
+**Entscheid.** Ein produktiver Benutzer; eine perfekte rückwirkende EXP-Berechnung ist nicht nötig. Priorität: korrekte
+EXP für zukünftige Aktivitäten und neue Benutzer, keine Doppelbuchung, Erhalt bestehender Daten.
+
+**Produktion (nur lesend, 15.12.2026, Aggregate):** 1 Benutzer, 1 Profil mit `UTC`; 0 offene Reservierungen (alle
+Quellen); Garmin-Ledger leer (0 offen); keine schreibende Sitzung auf den Buchungstabellen; 24 Garmin-Importe, alle
+`history_only`, keine Garmin-Aktivität, Automatik nicht aktiviert (Garmin hat nie EXP vergeben). Wartungs- und
+Zeitzonen-Vorschlag nicht angewendet. Die Werte der Garmin-Schalter (Secrets) sind nicht lesbar; G1 bleibt der
+`status`-Check beim Rollout.
+
+**Entfernt (nur für die einmalige Migration mit offenen Reservierungen nötig):**
+- Kalenderprüfung `exp_award_attempt_calendar_shifted` und Halten mit `MP412` in `draining` (9.4c.8/9.4c.10) samt
+  Statusaufschlüsselung nach Behandlung (jetzt `open_reservations_by_source`);
+- Kamera-/Nose-Counter-Wiederherstellung nach dem Zeitfenster (`MP422`) und die zugehörige Änderung an
+  `award-activity` (wieder identisch mit `main`);
+- Fixtures `garmin-exp-9-4c10-*.sql`, Halte-Logik im Drain-Werkzeug.
+
+**Unverändert erhalten:** Wartungszustand `open → draining → frozen → open` mit Triggern auf Reservierung,
+Finalisierung und EXP-Transaktion (Sperre aller Quellen, auch alter Edge-Versionen); Migration nur in `frozen` mit null
+offenen Reservierungen unter Sperren (sonst Abbruch ohne Änderung); Zeitzone Europe/Zurich als Standard, für bestehende
+und neue Profile per Trigger fest, Client-Recht entzogen; Umdatierung der Tageslimit-Tage bestehender Versuche
+(Originalwert erhalten); Screenshot-Wiederholung mit eigenem Snapshot; Garmin-Gate G1; Duplikatschutz.

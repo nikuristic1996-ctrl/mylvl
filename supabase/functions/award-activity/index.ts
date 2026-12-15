@@ -5,8 +5,6 @@ import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts"
 import { parseCameraExerciseSubmission, type CameraExerciseType } from "../../../shared/domain/camera/cameraValidation.ts";
 
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
-const NOSE_COUNTER_TIME_ERROR = "Nose Counter sets must have a valid duration and recent session time.";
-const CAMERA_TIME_ERROR = "Camera exercise sessions must be submitted close to their recording time.";
 const corsSettings = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
   allowLocalhost: Deno.env.get("ALLOW_LOCALHOST_ORIGINS") !== "false",
@@ -66,7 +64,6 @@ Deno.serve(async (request: Request) => {
     // Whitelist client fields. Any client-submitted XP, validation status, or level is ignored.
     const cameraResult = incoming.source === "camera" ? parseCameraExerciseSubmission(incoming.exerciseSession, activityType as CameraExerciseType) : null;
     const isNoseCounter = incoming.source === "nose_counter";
-    let retryOnlyError: string | null = null;
     if (isNoseCounter) {
       const reps = Number(incoming.reps ?? incoming.repetitions);
       const sessionDate = new Date(String(incoming.date ?? ""));
@@ -74,12 +71,9 @@ Deno.serve(async (request: Request) => {
       if (activityType !== "pushups" || incoming.noseCounterConfirmed !== true || !Number.isInteger(reps) || reps < 1 || reps > 500) {
         return json({ error: "Nose Counter submissions require a confirmed set of 1–500 push-ups." }, 400, origin);
       }
-      if (!Number.isFinite(duration) || duration < 1 || duration > 180 || !Number.isFinite(sessionDate.getTime())) {
-        return json({ error: NOSE_COUNTER_TIME_ERROR }, 400, origin);
+      if (!Number.isFinite(duration) || duration < 1 || duration > 180 || !Number.isFinite(sessionDate.getTime()) || Math.abs(Date.now() - sessionDate.getTime()) > 3 * 60 * 60_000) {
+        return json({ error: "Nose Counter sets must have a valid duration and recent session time." }, 400, origin);
       }
-      // Outside the window only the retry of an existing reservation may continue; the database accepts it only for the
-      // same owner, request key and originally validated session (Phase 9.4c.8) and refuses everything else.
-      if (Math.abs(Date.now() - sessionDate.getTime()) > 3 * 60 * 60_000) retryOnlyError = NOSE_COUNTER_TIME_ERROR;
       if (incoming.sourceKey !== requestKey) return json({ error: "The Nose Counter session and idempotency keys must match." }, 400, origin);
     }
     let cameraData = null;
@@ -92,8 +86,9 @@ Deno.serve(async (request: Request) => {
         return json({ error: "Camera session and idempotency keys must match." }, 400, origin);
       }
       const sessionDate = new Date(String(incoming.date ?? ""));
-      if (!Number.isFinite(sessionDate.getTime())) return json({ error: CAMERA_TIME_ERROR }, 400, origin);
-      if (Math.abs(Date.now() - sessionDate.getTime()) > 15 * 60_000) retryOnlyError = CAMERA_TIME_ERROR;
+      if (!Number.isFinite(sessionDate.getTime()) || Math.abs(Date.now() - sessionDate.getTime()) > 15 * 60_000) {
+        return json({ error: "Camera exercise sessions must be submitted close to their recording time." }, 400, origin);
+      }
     }
     if (incoming.source !== "manual" && incoming.source !== "screenshot" && incoming.source !== "camera" && !isNoseCounter) {
       return json({ error: "Provider activities must enter through their authenticated server integration." }, 400, origin);
@@ -140,7 +135,6 @@ Deno.serve(async (request: Request) => {
       p_activity: activity,
     });
     if (reserveError) {
-      if (retryOnlyError) return json({ error: retryOnlyError }, 400, origin);
       console.error("Activity reservation failed", reserveError.code);
       return json({ error: "Could not reserve this activity safely." }, 500, origin);
     }

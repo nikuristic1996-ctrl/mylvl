@@ -1,5 +1,5 @@
 -- Phase 9.4c.8: 'frozen' with reservations still open (after garmin-exp-9-4c8-draining.sql). No reservation, finalization
--- or EXP booking; a retry may still read its reservation. The time-zone migration must refuse to run in this state
+-- or EXP booking. The time-zone migration must refuse to run in this state
 -- (checked by the CI step right after this file). Synthetic data only.
 select set_config('request.jwt.claim.role','service_role',false);
 select public.set_exp_award_maintenance('frozen', 'ci948: freeze with open reservations');
@@ -18,10 +18,7 @@ begin
   if (select status from public.activity_award_attempts where request_key = ck) <> 'pending' then
     raise exception 'ci948: a frozen finalization changed the reservation';
   end if;
-  -- A retry still reads its reservation (no write); a new reservation or EXP booking is refused.
-  r := public.reserve_camera_exercise_award(ud, ck,
-    public.ci948_camera_payload(ck, (select at from public.ci948_state where key = 'camera_at')));
-  if r->>'status' <> 'pending' then raise exception 'ci948: frozen retry %', r; end if;
+  -- A new reservation or EXP booking is refused.
   perform public.ci948_expect(format('select public.ci948_shot(%L, %L, %L, 10)', ub,
     'c9480000-0000-4000-8000-0000000002a1', '2025-01-15T00:30:00Z'), 'MP503');
   perform public.ci948_expect(format($q$insert into public.experience_transactions(user_id, exp_amount, transaction_type,

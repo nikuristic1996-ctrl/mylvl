@@ -221,7 +221,7 @@ test("the 9.4c.2 database change is a separate, unapplied proposal with safe fun
 
 test("EXP maintenance (9.4c.8): owner-only state, guards on every booking table, no automatic transition", () => {
   const sql = read(MAINTENANCE);
-  assert.match(sql.split("\n")[0], /^-- PROPOSAL ONLY \(Phase 9\.4c\.8\) – NOT A MIGRATION, NOT APPLIED\./);
+  assert.match(sql.split("\n")[0], /^-- PROPOSAL ONLY \(Phase 9\.4c\.8, simplified in 9\.4c\.12\) – NOT A MIGRATION, NOT APPLIED\./);
   assert.ok(!readdirSync(join(ROOT, "supabase/migrations")).some((name) => name.includes("maintenance")));
   const code = sql.replace(/--.*$/gm, "");
   assert.doesNotMatch(code, /errcode\s*=\s*'40[0-9A-Z]{3}'/i, "no PostgREST-retryable SQLSTATE class 40");
@@ -231,14 +231,13 @@ test("EXP maintenance (9.4c.8): owner-only state, guards on every booking table,
   assert.match(topLevel, /insert into public\.exp_award_maintenance\(id, state, reason\) values \(true, 'open', 'initial'\) on conflict \(id\) do nothing;/);
   assert.match(topLevel, /revoke all on public\.exp_award_maintenance from public, anon, authenticated, service_role;/);
   const functions = [...code.matchAll(/create or replace function public\.([a-z_0-9]+)\(([\s\S]*?)\)\s*returns[\s\S]*?as \$\$/g)];
-  assert.equal(functions.length, 10);
+  assert.equal(functions.length, 7);
   for (const [definition, name] of functions) {
     assert.match(definition, /security definer/, `${name} is security definer`);
     assert.match(definition, /set search_path = ''/, `${name} pins search_path`);
     assert.match(code, new RegExp(`revoke all on function public\\.${name}\\(`), `${name} revokes default grants`);
   }
-  for (const name of ["set_exp_award_maintenance(text, text)", "exp_award_maintenance_status()", "exp_award_maintenance_state()",
-    "exp_award_attempt_calendar_shifted(uuid)"]) {
+  for (const name of ["set_exp_award_maintenance(text, text)", "exp_award_maintenance_status()", "exp_award_maintenance_state()"]) {
     assert.ok(code.includes(`revoke all on function public.${name} from public, anon, authenticated, service_role;`), name);
     assert.ok(!new RegExp(`grant execute on function public\\.${name.split("(")[0]}`).test(code), `${name} is owner-only`);
   }
@@ -256,7 +255,9 @@ test("EXP maintenance (9.4c.8): owner-only state, guards on every booking table,
   }
   assert.match(guards, /if v_state <> 'open' then\s+raise exception '[^']*'[^;]*using errcode = 'MP503'/);
   assert.match(guards, /if v_state = 'frozen' then\s+raise exception '[^']*'[^;]*using errcode = 'MP503'/);
-  assert.match(guards, /v_state = 'draining' and public\.exp_award_attempt_calendar_shifted\(old\.id\)/);
+  // 9.4c.12: no one-time calendar hold – draining lets running bookings finish on their stored snapshot.
+  assert.doesNotMatch(code, /calendar_shifted|calendar_shift_review|MP412'\s*;\s*\n\s*end if;\s*\n\s*return new/);
+  assert.doesNotMatch(guards, /MP412/);
   // A missing state row is treated as frozen (fail-closed).
   assert.match(code, /select coalesce\(\(select m\.state from public\.exp_award_maintenance m where m\.id\), 'frozen'\)/);
   // Only finalize_activity_award changes an attempt status, so the finalize guard sees every finalization.
@@ -270,44 +271,7 @@ test("EXP maintenance (9.4c.8): owner-only state, guards on every booking table,
   assert.ok(!readdirSync(join(ROOT, "supabase/migrations")).some((name) => /insert into public\.daily_step_settlements/.test(read(`supabase/migrations/${name}`))));
 });
 
-test("calendar check uses the data sources of the daily-limit calculation incl. history without attempt (9.4c.10)", () => {
-  const code = read(MAINTENANCE).replace(/--.*$/gm, "");
-  const check = code.match(/create or replace function public\.exp_award_attempt_calendar_shifted[\s\S]*?\n\$\$;/)[0];
-  const normalize = (text) => text.replace(/\s+/g, " ").trim();
-  // (1) other attempts: exactly the filter of every reservation function (status pending/awarded, cap, type, metric).
-  assert.match(normalize(check), /o\.activity_type = p\.activity_type and o\.metric_type = p\.metric_type and o\.counts_toward_cap and o\.status in \('pending','awarded'\)/);
-  // (2) history without attempt: the same criteria as the Garmin reservation (deployed and proposed).
-  const legacy = ["public.canonical_activity_type(la.activity_type) = p.activity_type",
-    "et.user_id = la.user_id and et.activity_id = la.id and et.transaction_type = 'activity' and et.exp_amount > 0",
-    "old_attempt.user_id = la.user_id and old_attempt.activity_id = la.id",
-    "when 'swimming' then coalesce(la.distance_meters, la.distance_km * 1000, la.distance * 1000) else coalesce(la.distance_km, la.distance, la.distance_meters / 1000) end"];
-  for (const condition of legacy) assert.ok(normalize(check).includes(condition), condition);
-  for (const source of ["supabase/migrations/20261205021012_garmin_activity_exp_awards.sql", PROPOSAL]) {
-    const garmin = normalize(read(source).replace(/--.*$/gm, "")).replaceAll(/\ba\./g, "la.").replaceAll("et.user_id=la.user_id", "et.user_id = la.user_id");
-    assert.ok(garmin.includes("public.canonical_activity_type(la.activity_type)=v_type"), `${source}: type criterion`);
-    assert.ok(garmin.includes("and et.transaction_type='activity' and et.exp_amount>0"), `${source}: positive activity EXP`);
-    assert.ok(garmin.includes("where old_attempt.user_id=la.user_id and old_attempt.activity_id=la.id"), `${source}: no attempt`);
-    assert.ok(garmin.includes("when 'swimming' then coalesce(la.distance_meters, la.distance_km * 1000, la.distance * 1000) else coalesce(la.distance_km, la.distance, la.distance_meters / 1000) end"), `${source}: metric`);
-  }
-  // Only the Garmin reservation counts history without attempt; the other reservation functions never do.
-  assert.match(check, /where p\.source = 'garmin'/);
-  const body = (text, name) => text.replace(/--.*$/gm, "").match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))[0];
-  for (const [file, name] of [["supabase/migrations/20261113011810_phase_2_secure_progression.sql", "reserve_activity_award"],
-    ["supabase/migrations/20261205021012_garmin_activity_exp_awards.sql", "reserve_screenshot_activity_award"],
-    [MAINTENANCE, "reserve_screenshot_activity_award"], [MAINTENANCE, "reserve_camera_exercise_award"],
-    [MAINTENANCE, "reserve_nose_counter_award"]]) {
-    const reserve = body(read(file), name);
-    assert.match(reserve, /status in \('pending','awarded'\)|reserve_activity_award\(/, `${name} counts attempts`);
-    assert.doesNotMatch(reserve, /experience_transactions|old_attempt/, `${name} never counts history without attempt`);
-  }
-  // Recorded calendar of the reservation (profile time zone, invalid -> UTC); unknown calendar -> held (fail-closed).
-  assert.match(check, /then pr\.timezone else 'UTC' end as recorded_timezone/);
-  assert.match(check, /or \(p\.activity_date at time zone p\.recorded_timezone\)::date is distinct from p\.local_date/);
-  // calendar_shift_review is reported before the Garmin switch handling, for every source.
-  assert.match(code, /case when public\.exp_award_attempt_calendar_shifted\(aa\.id\) then 'calendar_shift_review'\s+when a\.source = 'garmin' then 'garmin_requires_exp_switch'/);
-});
-
-test("retries after the maintenance phase: screenshot snapshot, camera and Nose Counter only for the original session (9.4c.8)", () => {
+test("screenshot retry returns its stored reservation; camera and Nose Counter stay as deployed (9.4c.8/9.4c.12)", () => {
   const extract = (text, name) => text.replace(/--.*$/gm, "").match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))[0];
   const normalize = (text) => text.replace(/\s+/g, " ").trim();
   const proposal = read(MAINTENANCE);
@@ -316,32 +280,10 @@ test("retries after the maintenance phase: screenshot snapshot, camera and Nose 
   const shot = extract(proposal, "reserve_screenshot_activity_award");
   assert.ok(shot.includes(early));
   assert.equal(normalize(shot.replace(early, "")), normalize(extract(read("supabase/migrations/20261205021012_garmin_activity_exp_awards.sql"), "reserve_screenshot_activity_award")));
-  // Camera (deployed v3) and Nose Counter: deployed body plus exactly one retry branch after the window.
-  for (const [name, migration, window, checks] of [
-    ["reserve_camera_exercise_award", "20261213120000_camera_pose_v3_validation.sql", 900,
-      ["v_activity.source is distinct from 'camera'", "v_activity.source_key is distinct from v_session::text",
-        "v_activity.request_key is distinct from p_request_key", "v_activity.activity_date is distinct from v_date",
-        "v_activity.activity_type is distinct from v_type", "v_activity.metadata -> 'exercise_validation' is distinct from v_validation"]],
-    ["reserve_nose_counter_award", "20261123190000_nose_counter_pushup_self_report.sql", 10800,
-      ["v_activity.source is distinct from 'nose_counter'", "v_source_key is distinct from p_request_key::text",
-        "v_activity.request_key is distinct from p_request_key", "v_activity.activity_date is distinct from v_date",
-        "v_activity.repetitions is distinct from v_repetitions", "v_activity.duration_minutes is distinct from round(v_duration,2)"]],
-  ]) {
-    const proposed = extract(proposal, name);
-    const branch = proposed.match(new RegExp(`  if v_date is not null and abs\\(extract\\(epoch from \\(now\\(\\) - v_date\\)\\)\\) > ${window} then[\\s\\S]*?\\n  end if;\\n`))[0];
-    assert.equal(normalize(proposed.replace(branch, "")), normalize(extract(read(`supabase/migrations/${migration}`), name)), `${name}: only the retry branch is added`);
-    assert.match(branch, /where user_id = p_user_id and request_key = p_request_key;/);
-    assert.match(branch, /where id = v_attempt\.activity_id and user_id = p_user_id;/);
-    for (const condition of checks) assert.ok(branch.includes(condition), `${name}: ${condition}`);
-    assert.match(branch, /using errcode = 'MP422'/);
-    assert.doesNotMatch(branch.replace(/'[^']*'/g, "''"), /\b(insert|update|delete)\b/i, `${name}: the retry branch writes nothing`);
-    assert.match(proposal, new RegExp(`grant execute on function public\\.${name}\\(uuid,uuid,jsonb\\) to service_role;`));
-  }
-  // The Edge Function lets only such retries reach the database after the window and keeps the original error otherwise.
-  const edge = read("supabase/functions/award-activity/index.ts");
-  assert.match(edge, /if \(Math\.abs\(Date\.now\(\) - sessionDate\.getTime\(\)\) > 3 \* 60 \* 60_000\) retryOnlyError = NOSE_COUNTER_TIME_ERROR;/);
-  assert.match(edge, /if \(Math\.abs\(Date\.now\(\) - sessionDate\.getTime\(\)\) > 15 \* 60_000\) retryOnlyError = CAMERA_TIME_ERROR;/);
-  assert.match(edge, /if \(reserveError\) \{\s+if \(retryOnlyError\) return json\(\{ error: retryOnlyError \}, 400, origin\);/);
+  // 9.4c.12: no one-time recovery after the time windows – camera, Nose Counter and award-activity are unchanged.
+  assert.doesNotMatch(proposal, /function public\.(reserve_camera_exercise_award|reserve_nose_counter_award|finalize_activity_award)\(/);
+  assert.doesNotMatch(proposal, /MP422/);
+  assert.doesNotMatch(read("supabase/functions/award-activity/index.ts"), /retryOnlyError/);
 });
 
 test("fair EXP across the maintenance phase: each reservation keeps its own snapshot (Codex P1, 9.4c.8)", () => {
