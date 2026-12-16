@@ -1,5 +1,5 @@
-import { ArrowLeft, Check, Info } from "lucide-react";
-import type { KeyboardEvent, ReactNode } from "react";
+import { ArrowLeft, Check, Info, LoaderCircle } from "lucide-react";
+import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { t } from "../../i18n/i18n";
 
@@ -7,6 +7,40 @@ import { t } from "../../i18n/i18n";
 
 export function CpCard({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "article"; "aria-labelledby"?: string; "data-testid"?: string; "data-home-section"?: string }) {
   return <Tag className={`cp-card ${className}`.trim()} {...rest}>{children}</Tag>;
+}
+
+export type CpButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type CpButtonSize = "sm" | "md" | "lg";
+
+function cpButtonClass(variant: CpButtonVariant, size: CpButtonSize, block: boolean, className: string) {
+  return ["cp-button", `cp-button--${variant}`, `cp-button--${size}`, block ? "cp-button--block" : "", className].filter(Boolean).join(" ");
+}
+
+/**
+ * Shared button (Phase 9.5b). primary = coral main action (design system: CTAs), secondary = tonal surface,
+ * ghost = text-style action, danger = destructive action. Sizes: sm 36 px, md 44 px, lg 54 px (touch targets ≥ 36 px).
+ * `loading` keeps the label for screen readers, shows a spinner, sets `aria-busy` and blocks repeated clicks. The
+ * default `type` is "button" so a button never submits a form by accident; pass `type="submit"` explicitly.
+ */
+export function CpButton({ variant = "primary", size = "md", block = false, loading = false, icon, children, className = "", disabled, type = "button", ...rest }:
+  Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & { variant?: CpButtonVariant; size?: CpButtonSize; block?: boolean; loading?: boolean; icon?: ReactNode; type?: "button" | "submit" | "reset" }) {
+  return (
+    <button {...rest} type={type} className={cpButtonClass(variant, size, block, className)} disabled={disabled || loading} aria-busy={loading || undefined}>
+      {loading ? <LoaderCircle size={18} className="cp-button-spinner" aria-hidden="true" /> : icon ? <span className="cp-button-icon" aria-hidden="true">{icon}</span> : null}
+      <span className="cp-button-label">{children}</span>
+    </button>
+  );
+}
+
+/** Navigation styled as a CpButton (a real link, so it keeps link semantics, middle-click and deep links). */
+export function CpButtonLink({ to, variant = "primary", size = "md", block = false, icon, children, className = "", ...rest }:
+  { to: string; variant?: CpButtonVariant; size?: CpButtonSize; block?: boolean; icon?: ReactNode; children: ReactNode; className?: string; "aria-label"?: string; "data-testid"?: string }) {
+  return (
+    <Link to={to} className={cpButtonClass(variant, size, block, className)} {...rest}>
+      {icon ? <span className="cp-button-icon" aria-hidden="true">{icon}</span> : null}
+      <span className="cp-button-label">{children}</span>
+    </Link>
+  );
 }
 
 export function CpStat({ label, value, tone = "default", detail }: { label: string; value: ReactNode; tone?: "default" | "mint" | "coral" | "muted"; detail?: ReactNode }) {

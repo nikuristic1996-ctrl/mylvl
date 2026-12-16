@@ -119,7 +119,7 @@ test("adaptive coach stays preview-only while the server switch is off", { skip:
   app.double.config.pekiServerEnabled = false;
   const { page } = await pekiPage("e2e-peki-off@example.test", { state: seededState(), path: "/peki?view=adaptive" });
   const section = page.getByTestId("peki-adaptive-preview");
-  await section.getByText("PEKI automation is off on the server.").first().waitFor();
+  await section.getByText("CP automation is off on the server.").first().waitFor();
   assert.equal(await section.getByLabel("Automatic plan adjustments").isDisabled(), true, "the user switch cannot be turned on");
   assert.equal(await section.locator(".peki-step-chip").first().innerText(), "Preview only");
   assert.equal(adaptiveCalls("evaluate").length, 0, "no automatic review runs");
@@ -163,7 +163,7 @@ test("with both switches on (test double only) an applied adjustment is shown, a
     assert.equal(evaluate.body.trigger, "app_open");
     assert.equal(adaptiveCalls("evaluate").length, reviews, "opening the adaptive area starts no further review");
 
-    await section.getByText("Recent PEKI adjustments").click();
+    await section.getByText("Recent Coach Peki adjustments").click();
     await section.getByRole("button", { name: "Undo adjustment" }).click();
     await section.getByText("Reverted").first().waitFor();
     assert.equal(adaptiveCalls("revert").at(-1).body.eventId, "e2e-event-1");
@@ -185,7 +185,7 @@ test("undo of an adjustment reports a stale plan instead of overwriting it", { s
     const page = await context.newPage();
     await page.goto("/peki?view=adaptive");
     const section = page.getByTestId("peki-adaptive-preview");
-    await section.getByText("Recent PEKI adjustments").click();
+    await section.getByText("Recent Coach Peki adjustments").click();
     await section.getByRole("button", { name: "Undo adjustment" }).click();
     await section.getByText("Undo is unavailable because the plan has changed since this adjustment.").waitFor();
     assert.equal(app.double.db.peki_adaptation_events.find((row) => row.id === "e2e-event-2").reverted_at, null);

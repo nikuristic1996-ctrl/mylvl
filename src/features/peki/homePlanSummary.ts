@@ -5,6 +5,7 @@
 import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { localizePekiPhase, localizePekiWorkoutText } from "../../i18n/pekiCopy";
 import { requestForScope, type SessionScope } from "../../state/sessionScope.ts";
+import { formatShortDuration } from "../../i18n/i18n";
 import { formatPlannedKm } from "./pekiDisplay";
 
 export type HomePlanSummary = {
@@ -38,7 +39,7 @@ export async function loadHomePlanSummary(scope: SessionScope, locale: "de" | "e
     next: next ? {
       date: next.date,
       title: localizePekiWorkoutText(next.title, locale),
-      load: next.distanceKm > 0 ? formatPlannedKm(next) : next.durationMinutes ? `${next.durationMinutes} min` : "",
+      load: next.distanceKm > 0 ? formatPlannedKm(next) : next.durationMinutes ? formatShortDuration(next.durationMinutes) : "",
       weekNumber: week?.number ?? next.week,
       weekCount: weeks.length,
       phase: week ? localizePekiPhase(week.phase, locale) : "",

@@ -2,15 +2,14 @@ import { ArrowRight, Pencil, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
-import { formatShortDuration } from "../components/ActivityList";
 import { avatarCharacter, CharacterFigure } from "../components/cp/Character";
 import { CoachPeki } from "../components/cp/CoachPeki";
-import { CpCard, CpConceptBadge, CpProgress, CpSectionTitle, CpWeekDots, type WeekDot } from "../components/cp/ui";
+import { CpButtonLink, CpCard, CpConceptBadge, CpProgress, CpSectionTitle, CpWeekDots, type WeekDot } from "../components/cp/ui";
 import { formatActivityPace } from "../features/activities/activityFormat";
 import { ACTIVITY_WEEK_TIME_ZONE, zurichNoon } from "../features/activities/activityWeek";
 import { homeWeek, latestRun, runPaceSecondsPerKm, WEEKLY_GOAL_DAYS } from "../features/activities/homeSummary";
 import { useHomePlanSummary } from "../hooks/useHomePlanSummary";
-import { formatLocaleDate, formatLocaleNumber, formatMeasure, getActiveLocale, t, tFormat, tSafe } from "../i18n/i18n";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, getActiveLocale, t, tFormat, tSafe, formatShortDuration } from "../i18n/i18n";
 import type { AppData } from "../state/appData.ts";
 import type { SessionScope } from "../state/sessionScope.ts";
 
@@ -100,7 +99,7 @@ export function Dashboard({
               <b>{formatLocaleDate(next.date + "T12:00:00Z", { weekday: "short" })} · {next.title}</b>
               <small>{tSafe(plan.summary.eventName)} · {tFormat("Week {week} of {weeks}", { week: next.weekNumber, weeks: next.weekCount })}{next.phase ? ` · ${next.phase}` : ""}</small>
             </div>
-            <Link to="/peki" className="cp-cta cp-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</Link>
+            <CpButtonLink to="/peki" size="lg" className="cp-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</CpButtonLink>
           </div>
         )}
       </CpCard>

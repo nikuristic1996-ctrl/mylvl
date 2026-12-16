@@ -2,7 +2,7 @@
 
 export const pekiCopy = {
   en: {
-    eyebrow: "PEKI · YOUR RUNNING COACH", title: "A plan that fits your real life.", intro: "Clear weekly guidance shaped by your running, schedule and recovery.", load: "Plan and progress",
+    eyebrow: "Coach Peki · YOUR RUNNING COACH", title: "A plan that fits your real life.", intro: "Clear weekly guidance shaped by your running, schedule and recovery.", load: "Plan and progress",
     saved: "Your current plan stays active until you review and confirm a replacement.", step: "Step", of: "of", race: "Your event", basics: "Your running", schedule: "Your schedule",
     raceIntro: "Start with the event. A goal time is optional and never treated as current fitness.", eventName: "Event name", eventDate: "Race date", distance: "Distance", goal: "Goal finish time (minutes, optional)",
     runningIntro: "Use recent, representative information. Unknown history stays unknown.", experience: "Experience", beginner: "Beginner", experienced: "Experienced", pro: "Pro",
@@ -13,14 +13,14 @@ export const pekiCopy = {
     confirm: "Confirm and save plan", cancel: "Cancel preview", savedNotice: "New plan saved. Your previous version remains in history.", estimateNote: "This is a transparent planning heuristic, not a validated safety limit or a promise of race performance.",
     yourEvent: "YOUR EVENT", goalPace: "Goal pace (arithmetic only)", currentWeek: "Week", insight: "COACH NOTE", thisWeek: "THIS WEEK", sessions: "sessions", complete: "completed", planned: "planned", noCatchup: "Missed training does not need to be caught up.",
     prev: "Previous week", nextWeek: "Next week", todayWeek: "Current week", rests: "Rest day", detail: "Workout details", purpose: "Purpose", effort: "Effort", structure: "Session",
-    run: "Start reflection", missed: "Mark missed", linked: "Linked to an existing run · no extra EXP.", remaining: "YOUR PLAN", warnings: "Review notes", raceDay: "Race day", raceReminder: "Follow the event organizer's safety guidance. PEKI cannot promise a finish time.",
+    run: "Start reflection", missed: "Mark missed", linked: "Linked to an existing run · no extra EXP.", remaining: "YOUR PLAN", warnings: "Review notes", raceDay: "Race day", raceReminder: "Follow the event organizer's safety guidance. Coach Peki cannot promise a finish time.",
     history: "previous plan version(s) kept", edit: "Edit event / preview a replacement", reflect: "Reflect on workout", reflectIntro: "Optionally link a run already saved in CP. This never creates an activity or EXP.", existingRun: "Saved running activity", self: "Self-reported", rpe: "Effort", recoveryLabel: "Recovery", painLabel: "Pain / discomfort", none: "None", mild: "Mild", affects: "Affected the workout", saveFeedback: "Save reflection", close: "Close",
-    noData: "Not enough data yet", login: "Sign in to keep your private training plan saved.", loading: "Loading your plan…", createTitle: "Create your training plan", dbError: "PEKI storage is not ready. The owner-approved additive database migration must be applied first.",
+    noData: "Not enough data yet", login: "Sign in to keep your private training plan saved.", loading: "Loading your plan…", createTitle: "Create your training plan", dbError: "CP storage is not ready. The owner-approved additive database migration must be applied first.",
     beforePlan: "Plan starts later", afterEvent: "After the event",
     phase: { base: "Foundation", build: "Build", specific: "Race-specific", peak: "Peak", taper: "Taper", race: "Race week" } as Record<string, string>,
   },
   de: {
-    eyebrow: "PEKI · DEIN LAUFCOACH", title: "Ein Plan für deinen Alltag.", intro: "Klare Wochenübersicht, abgestimmt auf deine Läufe, Zeit und Erholung.", load: "Plan und Fortschritt",
+    eyebrow: "Coach Peki · DEIN LAUFCOACH", title: "Ein Plan für deinen Alltag.", intro: "Klare Wochenübersicht, abgestimmt auf deine Läufe, Zeit und Erholung.", load: "Plan und Fortschritt",
     saved: "Dein aktueller Plan bleibt bestehen, bis du einen Ersatz prüfst und bestätigst.", step: "Schritt", of: "von", race: "Dein Event", basics: "Dein Lauftraining", schedule: "Deine Woche",
     raceIntro: "Zuerst das Event. Die Zielzeit ist optional und gilt nicht als aktuelle Fitness.", eventName: "Eventname", eventDate: "Renntag", distance: "Distanz", goal: "Zielzeit in Minuten (optional)",
     runningIntro: "Nutze aktuelle, typische Angaben. Unbekannte Trainingshistorie bleibt unbekannt.", experience: "Erfahrung", beginner: "Einsteiger/in", experienced: "Erfahren", pro: "Profi",
@@ -31,9 +31,9 @@ export const pekiCopy = {
     confirm: "Plan bestätigen und speichern", cancel: "Vorschau abbrechen", savedNotice: "Neuer Plan gespeichert. Die vorherige Version bleibt im Verlauf.", estimateNote: "Eine nachvollziehbare Planungsheuristik, keine validierte Sicherheitsgrenze und kein Leistungsversprechen.",
     yourEvent: "DEIN EVENT", goalPace: "Zielpace (nur rechnerisch)", currentWeek: "Woche", insight: "COACH-HINWEIS", thisWeek: "DIESE WOCHE", sessions: "Einheiten", complete: "erledigt", planned: "geplant", noCatchup: "Ausgefallenes Training musst du nicht nachholen.",
     prev: "Vorherige Woche", nextWeek: "Nächste Woche", todayWeek: "Aktuelle Woche", rests: "Ruhetag", detail: "Details", purpose: "Zweck", effort: "Belastung", structure: "Einheit",
-    run: "Rückmeldung", missed: "Als ausgefallen markieren", linked: "Mit vorhandenem Lauf verknüpft · keine zusätzliche EXP.", remaining: "DEIN PLAN", warnings: "Hinweise", raceDay: "Renntag", raceReminder: "Folge den Sicherheitshinweisen des Veranstalters. PEKI verspricht keine Zielzeit.",
+    run: "Rückmeldung", missed: "Als ausgefallen markieren", linked: "Mit vorhandenem Lauf verknüpft · keine zusätzliche EXP.", remaining: "DEIN PLAN", warnings: "Hinweise", raceDay: "Renntag", raceReminder: "Folge den Sicherheitshinweisen des Veranstalters. Coach Peki verspricht keine Zielzeit.",
     history: "frühere Planversion(en) gespeichert", edit: "Event ändern / Ersatz vorschauen", reflect: "Training reflektieren", reflectIntro: "Optional einen bereits in CP gespeicherten Lauf verknüpfen. Es entstehen keine Aktivität und keine EXP.", existingRun: "Gespeicherter Lauf", self: "Selbst gemeldet", rpe: "Anstrengung", recoveryLabel: "Erholung", painLabel: "Schmerz / Beschwerden", none: "Keine", mild: "Leicht", affects: "Training beeinträchtigt", saveFeedback: "Rückmeldung speichern", close: "Schliessen",
-    noData: "Noch zu wenig Daten", login: "Melde dich an, damit dein Trainingsplan privat gespeichert wird.", loading: "Dein Plan wird geladen…", createTitle: "Trainingsplan erstellen", dbError: "Der PEKI-Speicher ist noch nicht eingerichtet. Zuerst muss die freigegebene additive Datenbankmigration angewendet werden.",
+    noData: "Noch zu wenig Daten", login: "Melde dich an, damit dein Trainingsplan privat gespeichert wird.", loading: "Dein Plan wird geladen…", createTitle: "Trainingsplan erstellen", dbError: "Der CP-Speicher ist noch nicht eingerichtet. Zuerst muss die freigegebene additive Datenbankmigration angewendet werden.",
     beforePlan: "Plan beginnt später", afterEvent: "Nach dem Event",
     phase: { base: "Grundlage", build: "Aufbau", specific: "Eventspezifisch", peak: "Spitze", taper: "Taper", race: "Renntag" } as Record<string, string>,
   },
@@ -42,13 +42,13 @@ type PekiLocale = "de" | "en";
 export function localizePekiEngineText(text: string, locale: PekiLocale) {
   if (locale === "en") {
     const map: [string, string][] = [
-      ["Du hast Schmerzen angegeben, die das Training beeinflussen.", "You reported pain that affects training. Pause automatic progression and seek professional advice for persistent or worsening symptoms. PEKI does not diagnose."],
+      ["Du hast Schmerzen angegeben, die das Training beeinflussen.", "You reported pain that affects training. Pause automatic progression and seek professional advice for persistent or worsening symptoms. Coach Peki does not diagnose."],
       ["Die Einheit war außergewöhnlich belastend.", "That session felt unusually demanding. Prioritize recovery; replace the next hard session with an easy run or rest for now."],
       ["Ein verpasster Lauf wird nicht nachgeholt", "A missed run is not made up or stacked onto the next day. The rest of the plan stays unchanged for now."],
       ["Kein Nachholen nötig", "No need to make up missed training — recovery is part of the plan."],
       ["Plan wie vorgesehen fortsetzen", "Continue the plan as written."],
       ["Noch nicht genug Daten", "Not enough data yet"],
-      ["PEKI braucht mehrere aktuelle Läufe", "PEKI needs several recent runs before it can describe your preparation."],
+      ["PEKI braucht mehrere aktuelle Läufe", "Coach Peki needs several recent runs before it can describe your preparation."],
       ["Die Vorbereitung geht in die Entlastung.", "Training is tapering. Do not make up missed sessions."],
       ["Die geplanten längeren und kontrollierten Einheiten", "Planned long and controlled sessions are building event-specific preparation gradually."],
       ["Es wurde keine verlässliche aktuelle Laufbasis angegeben.", "No reliable current running base was supplied."],
@@ -59,6 +59,8 @@ export function localizePekiEngineText(text: string, locale: PekiLocale) {
     return map.find(([from]) => text.startsWith(from))?.[1] ?? text;
   }
   const map: [string, string][] = [
+    // Phase 9.5b: display name of the engine text (the engine string itself stays unchanged).
+    ["PEKI braucht mehrere aktuelle Läufe", "Coach Peki braucht mehrere aktuelle Läufe, bevor er deine Vorbereitung einordnet."],
     ["Training history is limited.", "Die Trainingshistorie ist begrenzt. Die ersten Wochen sind bewusst vorsichtig geplant."],
     ["Your longest recent run is high", "Dein längster Lauf ist im Verhältnis zum Wochenumfang hoch. Bitte prüfe beide Angaben."],
     ["Preparation time is short", "Die Vorbereitung ist für diese Distanz kurz. Fehlende Vorbereitung lässt sich nicht nachholen."],

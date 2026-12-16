@@ -164,7 +164,7 @@ test("forecast cards: a dated result gives numeric estimates; the race card and 
   await notes.locator("summary").click();
   await notes.getByText(/Models used:/).waitFor();
   await forecast.getByTestId("peki-5k-test").locator("summary").click();
-  await forecast.getByText("PEKI never adds this test to your plan automatically.").waitFor();
+  await forecast.getByText("Coach Peki never adds this test to your plan automatically.").waitFor();
   await page.getByRole("button", { name: "Scientific foundations & methodology →" }).click();
   await expectArea(page, "analysis");
   await page.locator("#peki-methodology").waitFor();

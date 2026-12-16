@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { BarChart3, CalendarDays, ChevronRight, Gauge, LayoutDashboard, Sparkles } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { CoachPeki } from "../../components/cp/CoachPeki";
-import { CpCard, CpInfo, CpProgress, CpTabs, CpWeekDots, type WeekDot } from "../../components/cp/ui";
+import { CpButton, CpCard, CpInfo, CpProgress, CpTabs, CpWeekDots, type WeekDot } from "../../components/cp/ui";
 import { PekiAdaptivePreview } from "./PekiAdaptivePreview";
 import "./peki.css";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
-import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock } from "../../i18n/i18n";
+import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration } from "../../i18n/i18n";
 import { pekiCopy as copy, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "../../i18n/pekiCopy";
 import { useLanguage } from "../../i18n/i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
@@ -55,7 +55,7 @@ function resultFor(form: PekiProfile, distanceKm: PekiProfile["distanceKm"]) {
 }
 function workoutLoadText(workout: PlannedWorkout) {
   if (workout.distanceKm > 0) return formatPlannedKm(workout);
-  return workout.durationMinutes ? workout.durationMinutes + " " + t("min") : t("Time-based session");
+  return workout.durationMinutes ? formatShortDuration(workout.durationMinutes) : t("Time-based session");
 }
 function weeklyLoadText(week: PekiPlan["weeks"][number]) {
   const shown = shownWeekKm(week.workouts, week);
@@ -368,7 +368,7 @@ export function PekiPage({ scope, activities }: Props) {
           <b>{localizeWorkoutText(next.title, locale)}</b>
           <span className="cp-next-figures"><b>{workoutLoadText(next)}</b>{nextGuide?.rpe ? <small>{nextGuide.rpe}</small> : null}</span>
         </div>
-        <button type="button" className="cp-cta" onClick={() => showWeek(next)}>{tFormat("Let's go · {load}", { load: workoutLoadText(next) })}</button>
+        <CpButton size="lg" block onClick={() => showWeek(next)}>{tFormat("Let's go · {load}", { load: workoutLoadText(next) })}</CpButton>
       </CpCard> : <CpCard aria-label={t("Next session")} data-testid="cp-next-session"><p className="cp-muted">{tFormat("No further workout planned for {event}.", { event: tSafe(saved.plan.profile.eventName) })}</p></CpCard>}
       {current && currentSummary ? <CpCard aria-label={t("Week progress")} className="cp-week-card">
         <div className="cp-week-strip-head"><h2>{t("This week")}</h2><span className="cp-muted">{shortDate(current.startsOn)} – {shortDate(current.endsOn)}</span></div>
@@ -402,7 +402,7 @@ export function PekiPage({ scope, activities }: Props) {
     <div hidden={view !== "plan"} data-testid="peki-plan-view" className="cp-area">
     {!saved && <CpCard className="cp-empty-area" aria-label={t("Training plan")}>
       <p className="cp-muted">{t("No training plan yet. Coach Peki builds one with you in three steps.")}</p>
-      <button type="button" className="cp-cta" onClick={() => setView("overview")}>{t("Create plan")}</button>
+      <CpButton size="lg" block onClick={() => setView("overview")}>{t("Create plan")}</CpButton>
     </CpCard>}
     {saved && builderBlock}
     {saved && !editing && <>

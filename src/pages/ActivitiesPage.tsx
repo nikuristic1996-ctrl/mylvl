@@ -2,9 +2,9 @@ import { Activity as ActivityIcon, CalendarDays, ChevronDown, ChevronLeft, Chevr
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
-import { ActivityList, formatShortDuration } from "../components/ActivityList";
+import { ActivityList } from "../components/ActivityList";
 import { CpPageTitle } from "../components/cp/ui";
-import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat } from "../i18n/i18n";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, formatShortDuration } from "../i18n/i18n";
 import { activitiesOnZurichDay, ALL_SOURCES, defaultSelectedDay, filterActivities, weekDays } from "../features/activities/activityDays";
 import { ActivityTypeFilter } from "../features/activities/ActivityTypeFilter";
 import { ActivityWeekStrip } from "../features/activities/ActivityWeekStrip";

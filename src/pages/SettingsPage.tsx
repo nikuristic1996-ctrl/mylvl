@@ -5,7 +5,7 @@ import { useLocation } from "react-router-dom";
 import type { AppInstallPromptEvent } from "../hooks/usePwa";
 import { CpSubHeader } from "../components/cp/ui";
 import { GarminSettingsCard } from "../features/garmin/GarminSettingsCard";
-import { t } from "../i18n/i18n";
+import { t, tFormat } from "../i18n/i18n";
 import { useLanguage } from "../i18n/i18nProvider";
 import { supabase } from "../services/supabase";
 import type { SessionScope } from "../state/sessionScope.ts";
@@ -149,7 +149,7 @@ export function SettingsPage({
           <p>
             {configured
               ? signedIn
-                ? `Cloud profile for ${session?.user.email ?? t("your account")}.`
+                ? tFormat("Cloud profile for {account}.", { account: session?.user.email ?? t("your account") })
                 : t("Sign in securely to sync your profile and activity history.")
               : t("Your progress is saved in this browser for now.")}
           </p>

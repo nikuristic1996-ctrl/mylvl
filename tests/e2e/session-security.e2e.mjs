@@ -200,7 +200,7 @@ test("3a · an undo prepared by A is not sent with B's token", { skip: skipReaso
   adaptationEvent(a, `alpha-event-${counter}`);
   const { context, page } = await firstTab(a, "/peki?view=adaptive");
   const section = page.getByTestId("peki-adaptive-preview");
-  await section.getByText("Recent PEKI adjustments").click();
+  await section.getByText("Recent Coach Peki adjustments").click();
   await section.getByRole("button", { name: "Undo adjustment" }).waitFor();
   await hold(page);
   await signInElsewhere(context, b);
@@ -223,7 +223,7 @@ test("3b · an undo A already sent is applied to A; its late answer does not rea
   app.double.config.responseDelays = { "/functions/v1/peki-adaptive:revert": lateFor(a) };
   const { context, page } = await firstTab(a, "/peki?view=adaptive");
   const section = page.getByTestId("peki-adaptive-preview");
-  await section.getByText("Recent PEKI adjustments").click();
+  await section.getByText("Recent Coach Peki adjustments").click();
   await section.getByRole("button", { name: "Undo adjustment" }).click();
   await waitFor(() => pekiCalls(a, "revert").length === 1, { message: "A's revert sent with A's token" });
   await signInElsewhere(context, b);

@@ -1,11 +1,21 @@
 # MYLVL – Projektstatus
 
 **Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
-Phase 9.5a: UI/UX-Bestandsaufnahme)\
+Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b: UI-Fundament im Draft-PR #69)\
 **Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
 `dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5b – Einheitliches UI/UX-Fundament (Draft-PR #69, nicht gemergt)
+
+- PO-Entscheide: Schweizer Zahlenformat (`6.2 km`, `1'840 EXP`), EXP in Mint, Header-Streak/Glocke ausblenden und
+  Garmin-Status im Menü (beides in 9.5c). Spezifikation: [docs/design/CP_DESIGN_SYSTEM.md](docs/design/CP_DESIGN_SYSTEM.md).
+- Typografie-Tokens (Q1), `CpButton`/`CpButtonLink` (Q3), EXP überall Mint (Q4), zentrale Dauerformate (Q6),
+  Übersetzungslücken, doppelte Katalogschlüssel und Produktbegriffe Coach Peki/CP/EXP-System (Q7, Q8, S3, S5),
+  Screenshot-Werkzeug mit Modus `audit` (Q12). Regressionstests: `tests/uiFoundation95b.test.mjs`.
+- Keine Änderungen an EXP-Berechnung, Garmin-Sync, OCR, Kamera, PEKI-Logik, Datenbank oder Secrets; kein Deployment.
+- Kamera-Abnahme 6.23 und praktische Abnahme der automatischen Garmin-EXP bleiben **WAITING**; Phase 10 zurückgestellt.
 
 ## Phase 9.5a – UI/UX-Bestandsaufnahme (nur Dokumentation)
 

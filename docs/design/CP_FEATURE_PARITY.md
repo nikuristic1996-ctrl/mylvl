@@ -451,3 +451,21 @@ Ersetzt die Zugriffswege aus Abschnitt 4; alle Funktionen bleiben erreichbar.
 | Detaildialog (Kennzahlen als Liste) | Kacheln, Balken, Herkunft, Verknüpfung/Duplikat, EXP-Block; nur erfasste Werte | ✅ | E2E:activities, cp-redesign |
 | EXP-Anzeige «+0 EXP» / «Historie · keine EXP» | nur gebuchte EXP: «+n EXP»; sonst «Keine EXP», bei Garmin «Historie · keine EXP» bzw. «Garmin · keine EXP»; Status in Klartext | ✅ | E2E:activities, Unit:activityDays |
 | EXP-Buchung, Garmin-Abgleich, Duplikatlogik | unverändert (nur gelesen) | ♻️ | Unit:exp*, garminActivityAwards |
+
+## 21. Phase 9.5b – Einheitliches UI/UX-Fundament
+
+Nur Darstellung; Funktionen, EXP-Berechnung, Garmin-Sync, OCR, Kamera und PEKI-Logik unverändert. Spezifikation:
+[`CP_DESIGN_SYSTEM.md`](CP_DESIGN_SYSTEM.md).
+
+| Funktion vorher | Nach 9.5b | Status | Prüfung |
+|---|---|---|---|
+| ~40 rohe Schriftgrössen in den CP-Stylesheets | 12 Typografie-Tokens, Zeilenhöhen- und Gewichts-Tokens | ♻️ | Unit:uiFoundation95b, E2E:home/cp-redesign (Clipping) |
+| `button.cp-cta` (CP-Übersicht «Nächste Einheit», «Plan erstellen», Home «Zur Einheit») | `CpButton` / `CpButtonLink` (primary, lg); gleiche Ziele und Handler | ♻️ | E2E:peki, cp-areas, home, cp-redesign |
+| Kamera-Ergebnis «Geschätzte EXP» in Coral, FAQ-Kategorie EXP in Gold | Mint | ✅ | Unit:uiFoundation95b |
+| Dauerformat in Listen, Plan, Fortschritt je Seite eigen | zentral `formatShortDuration` (`34 min`, `1 h 05 min`); Detail weiterhin `formatDurationClock` (HH:MM:SS) | ♻️ | Unit:uiFoundation95b, E2E:activities |
+| Garmin-Sperrgründe und EXP-Modus englisch in DE | übersetzt (DE/EN), Modus über `GARMIN_SYNC_EXP_MODE_LABELS` | ✅ | Unit:uiFoundation95b, E2E:garmin-pwa |
+| «Cloud profile for …» fest codiert | `tFormat`, übersetzt | ✅ | Unit:uiFoundation95b |
+| doppelte Katalogschlüssel (DE 153, EN 136 Zeilen) | entfernt, Laufzeitwerte identisch | ♻️ | Unit:uiFoundation95b, i18n |
+| «PEKI» sichtbar, «Erfahrungssystem» | «Coach Peki» / «CP», «EXP-System» | ✅ | Unit:uiFoundation95b, E2E:cp-areas, peki, session-security, cp-redesign |
+| Screenshot-Werkzeug `all` brach ab | Selektor korrigiert, neuer Modus `audit` (18 Ansichten DE/EN @390 px + Layoutprüfung 320/375/430/1440) | ✅ | `tests/tools/cp-screenshots.mjs audit` |
+| CP-Bereichsreiter bei 320 px: «Prognosen» 2 px abgeschnitten; Einstellungen 320 px: Garmin-EXP-Sicherheitsstatus 6 px horizontaler Überlauf (beides schon vor 9.5b, vom neuen Audit-Modus gefunden) | Reiterabstand/Laufweite unter 340 px, Kopfzeile des Sicherheitsstatus umbrechend | ✅ | `cp-screenshots.mjs audit` (0 Befunde) |

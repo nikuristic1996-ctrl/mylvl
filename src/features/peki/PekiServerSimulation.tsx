@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PekiSimulationResult } from "../../../shared/domain/peki/pekiSimulation.ts";
-import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
+import { formatLocaleDate, formatShortDuration, t, tFormat, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
 import { invokeForScope, isCurrentSessionScope, type SessionScope } from "../../state/sessionScope.ts";
 import { displayPlannedKm, formatKm } from "./pekiDisplay";
@@ -34,7 +34,7 @@ const limitLabels: Record<string, string> = {
 };
 const snapshot = (value: { date: string; distanceKm: number; durationMinutes?: number }) =>
   formatLocaleDate(value.date + "T12:00:00.000Z", { day: "numeric", month: "short" }) + " · " +
-  (value.distanceKm > 0 ? formatKm(displayPlannedKm(value.distanceKm)) : value.durationMinutes ? formatLocaleNumber(value.durationMinutes, { maximumFractionDigits: 0 }) + " " + t("min") : t("Rest"));
+  (value.distanceKm > 0 ? formatKm(displayPlannedKm(value.distanceKm)) : value.durationMinutes ? formatShortDuration(value.durationMinutes) : t("Rest"));
 
 /**
  * Calls the read-only `preview` action of peki-adaptive. Nothing is saved or changed. The call is sent with the

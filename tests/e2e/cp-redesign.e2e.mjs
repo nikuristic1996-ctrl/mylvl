@@ -72,7 +72,7 @@ test("phone: the five-item CP navigation, the header menu and every earlier page
 
   // Menü → every sub page.
   const viaMenu = [["Progress & seasons", "/progress"], ["Profile & avatar", "/avatar"], ["Screenshot import", "/import"], ["Language", "/settings"],
-    ["Experience system", "/settings"], ["Install app", "/settings"], ["Account, data & privacy", "/settings"], ["All settings", "/settings"], ["FAQ & knowledge library", "/faq"], ["Garmin Connect", "/settings"]];
+    ["EXP system", "/settings"], ["Install app", "/settings"], ["Account, data & privacy", "/settings"], ["All settings", "/settings"], ["FAQ & knowledge library", "/faq"], ["Garmin Connect", "/settings"]];
   for (const [label, path] of viaMenu) {
     await menuButton.click();
     await page.waitForURL("**/menu");

@@ -10,7 +10,7 @@ import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { pekiPlanIdentity } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { Server, UserRound } from "lucide-react";
 import { CpInfo, CpSwitch } from "../../components/cp/ui";
-import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
+import { formatLocaleDate, formatShortDuration, t, tFormat, tSafe } from "../../i18n/i18n";
 import { localizePekiWorkoutText } from "../../i18n/pekiCopy";
 import { useLanguage } from "../../i18n/i18nProvider";
 import { supabase } from "../../services/supabase";
@@ -61,7 +61,7 @@ function snapshotText(value: Record<string, unknown>, other?: Record<string, unk
     const hidden = Number.isFinite(otherDistance) && otherDistance !== distance && displayPlannedKm(otherDistance) === displayPlannedKm(distance);
     return formatKm(hidden || value.kind === "race" ? distance : displayPlannedKm(distance));
   }
-  if (Number.isFinite(duration) && duration > 0) return formatLocaleNumber(duration, { maximumFractionDigits: 0 }) + " " + t("min");
+  if (Number.isFinite(duration) && duration > 0) return formatShortDuration(duration);
   return t("Rest");
 }
 function eventKey(uid: string | undefined, state: SavedPekiState | null | undefined, activities: Activity[], preference: boolean) {

@@ -215,3 +215,17 @@ gebündeltes Produktionsdeployment in 9.5h.
 **Offene PO-Entscheide vor 9.5b:** (1) de-CH-Zahlenformat (`6.2 km`, `1'840`) bestätigen; (2) EXP-Farbe Mint oder
 xp-gold; (3) Konzept-Symbole Serie/Glocke im Header ausblenden oder als «Konzept» belassen; (4) Garmin-Sync-Knopf
 zusätzlich im Menü.
+
+## 14. Umsetzungsstand
+
+| Phase | Punkte | Stand | Nachweis |
+|---|---|---|---|
+| 9.5b | Q1 Typografie-Tokens | ✅ CP-Stylesheets vollständig; `src/style.css` (Alt) folgt mit Q2 in 9.5g/9.5h | `tests/uiFoundation95b.test.mjs` |
+| 9.5b | Q3 `CpButton` | ✅ Komponente; Coral-CTAs migriert, übrige Alt-Buttons beim Seitenumbau 9.5c–9.5g | dto., E2E peki/home |
+| 9.5b | Q4 EXP-Farbe | ✅ PO-Entscheid Mint; Kamera-Ergebnis und FAQ-Kategorie umgestellt | dto. |
+| 9.5b | Q5 Zahlenformat | ✅ PO-Entscheid de-CH (`6.2 km`, `1'840`), Designsystem-Dokument angepasst | `docs/design/CP_DESIGN_SYSTEM.md` |
+| 9.5b | Q6 Dauerformat | ✅ PO-Entscheid: Detail HH:MM:SS (sekundengenau), Zusammenfassungen `34 min` / `1 h 05 min`; eine zentrale Funktion | `tests/uiFoundation95b.test.mjs` |
+| 9.5b | Q7, S3, S5 Übersetzungen | ✅ Garmin-Sperrgründe und Modus, Cloud-Profil, doppelte Schlüssel | dto., E2E garmin-pwa |
+| 9.5b | Q8 Begriffe | ✅ Coach Peki / CP / EXP-System; «PEKI» nicht mehr sichtbar | dto. |
+| 9.5b | Q12 Screenshot-Werkzeug | ✅ `all` repariert, Modus `audit` (36 Aufnahmen, 144 Layoutprüfungen); zwei vorbestehende 320-px-Befunde (CP-Reiter, Garmin-Sicherheitsstatus) behoben | `tests/tools/cp-screenshots.mjs` |
+| 9.5c | N3–N6 inkl. PO-Entscheid Header (Streak/Glocke ausblenden) und Menü-Garmin-Status ohne Sync-Knopf | offen | – |

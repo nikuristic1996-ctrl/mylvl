@@ -4,7 +4,7 @@ import { supabase } from "../../services/supabase";
 import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure } from "../../i18n/i18n";
 import { GarminHistoryAwards, chunkIds, type AwardPreview, type AwardResultItem } from "./GarminHistoryAwards";
-import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS } from "./garminStatus";
+import { getGarminSyncBlockReason, getGarminSyncExpMode, isGarminExpSafetyStatus, GARMIN_STATUS_MAX_AGE_MS, GARMIN_SYNC_EXP_MODE_LABELS } from "./garminStatus";
 
 type GarminStatus = {
   configured: boolean;
@@ -348,7 +348,7 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
       if (cachedSafetyBlock || !status?.configured) {
-        setError(tFormat("Garmin sync is blocked: {reason}.", { reason: tSafe(cachedSafetyBlock ?? "server Garmin configuration is unavailable") }));
+        setError(tFormat("Garmin sync is blocked: {reason}.", { reason: t(cachedSafetyBlock ?? "server Garmin configuration is unavailable") }));
         return;
       }
 
@@ -379,7 +379,7 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
       if (liveSafetyBlock || !latestStatus.configured) {
-        throw new Error(tFormat("Garmin sync is blocked: {reason}.", { reason: tSafe(liveSafetyBlock ?? "server Garmin configuration is unavailable") }));
+        throw new Error(tFormat("Garmin sync is blocked: {reason}.", { reason: t(liveSafetyBlock ?? "server Garmin configuration is unavailable") }));
       }
 
       const mode = getGarminSyncExpMode(latestStatus);
@@ -396,7 +396,7 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
         maxAgeMs: GARMIN_STATUS_MAX_AGE_MS,
       });
       if (finalSafetyBlock || !latestStatus.configured) {
-        throw new Error(tFormat("Garmin sync is blocked: {reason}.", { reason: tSafe(finalSafetyBlock ?? "server Garmin configuration is unavailable") }));
+        throw new Error(tFormat("Garmin sync is blocked: {reason}.", { reason: t(finalSafetyBlock ?? "server Garmin configuration is unavailable") }));
       }
 
       const start = period === "custom" ? fromDate : rangeStart(Number(period));
@@ -456,8 +456,8 @@ export function GarminSettingsCard({ scope, onDataChanged }: { scope: SessionSco
                 ? t("Last successful status check: Never")
                 : t("Last successful status check: {date}").replace("{date}", formatLocaleDate(statusCheckedAt, { dateStyle: "medium", timeStyle: "short" }))}
             </p>
-            {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">{tFormat("Sync blocked: {reason}", { reason: tSafe(syncSafetyBlock) })}</p>}
-            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear" data-testid="garmin-sync-exp-mode">{tFormat("Server status is valid and fresh. Sync effect: {mode}.", { mode: tSafe(syncExpMode?.replaceAll("_", " ")) })}</p>}
+            {syncSafetyBlock && <p className="garmin-exp-safety-block" role="alert">{tFormat("Sync blocked: {reason}", { reason: t(syncSafetyBlock) })}</p>}
+            {status && !syncSafetyBlock && <p className="garmin-exp-safety-clear" data-testid="garmin-sync-exp-mode">{tFormat("Server status is valid and fresh. Sync effect: {mode}.", { mode: syncExpMode ? t(GARMIN_SYNC_EXP_MODE_LABELS[syncExpMode]) : "—" })}</p>}
           </div>
           <label className="garmin-period-label" htmlFor="garmin-period">{t("History period")}</label>
           <select id="garmin-period" value={period} onChange={(event) => setPeriod(event.target.value)}>

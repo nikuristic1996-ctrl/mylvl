@@ -1,0 +1,91 @@
+# CP-Designsystem – verbindliche Grundlagen (Phase 9.5b)
+
+Ergänzt das Stitch-Designsystem (`coach-peki-stitch/`). Wo dieses Dokument von Stitch abweicht, gilt dieses
+Dokument (PO-Entscheide 9.5b). Quelle der Werte ist immer `src/styles/cp-tokens.css`; dieses Dokument
+beschreibt nur ihre Bedeutung.
+
+## 1. PO-Entscheide (9.5b)
+
+| Thema | Entscheid |
+|---|---|
+| Zahlenformat | Schweizer Format über `de-CH`-Intl: `6.2 km`, `1'840 EXP`. Das Stitch-Beispiel `8,4 km` / `1.420 EXP` gilt nicht. |
+| EXP-Farbe | Mint-Emerald (`--cp-primary`) in der ganzen App. Coral (`--cp-secondary`) bleibt Primäraktionen und aktiven Zuständen vorbehalten; `--cp-xp-gold` nur für Warn- und Quellenhinweise. |
+| Header | Streak- und Glocken-Symbol ohne Funktion werden vorerst ausgeblendet (Umsetzung **9.5c**). |
+| Hamburger-Menü | Garmin zeigt Verbindungsstatus und letzten erfolgreichen Sync, ohne zusätzlichen Sync-Knopf (Umsetzung **9.5c**). |
+
+## 2. Typografie
+
+Schriften und Farben (Midnight Navy) bleiben unverändert. Alle Schriftgrössen der CP-Stylesheets laufen über
+diese Tokens; `tests/uiFoundation95b.test.mjs` lehnt rohe `font-size`- und `font-weight`-Werte in
+`src/styles/cp.css` und `src/features/*/*.css` ab (einzige Ausnahme: der bildschirmfüllende Kamera-Countdown
+`clamp(72px, 24vw, 140px)`).
+
+| Token | Grösse | Verwendung (Stitch-Stil) |
+|---|---|---|
+| `--cp-text-display-lg` | 40 px | display-lg (Desktop-Hero, Kamera-Zähler) |
+| `--cp-text-display` | 32 px | display-lg-mobile (Seitentitel mobil) |
+| `--cp-text-metric` | 28 px | mono-metric (grosse Kennzahlen) |
+| `--cp-text-headline-lg` | 24 px | headline-lg |
+| `--cp-text-headline-md` | 20 px | headline-md |
+| `--cp-text-title-lg` | 17 px | title-lg (Kartentitel) |
+| `--cp-text-body-lg` | 16 px | Eingabefelder (verhindert iOS-Zoom) |
+| `--cp-text-title-md` | 15 px | title-md |
+| `--cp-text-body-md` | 14 px | body-md, label-lg |
+| `--cp-text-mono-sm` | 13 px | mono-sm (kleine Kennzahlen) |
+| `--cp-text-body-sm` | 12 px | body-sm, label-md |
+| `--cp-text-label-sm` | 11 px | label-sm (Eyebrows, Chips) – kleinste Grösse |
+
+Zeilenhöhen: `--cp-leading-tight` 1.2 (Titel, Zahlen), `--cp-leading-snug` 1.3, `--cp-leading-normal` 1.45
+(Fliesstext). Gewichte: `--cp-weight-regular/medium/semibold/bold/heavy` = 400/500/600/700/800.
+
+Die frühere Vielfalt (10, 10.5, 11.5, 12.5, 18, 19, 22, 26, 34 px) wurde auf die nächstliegende Stufe gelegt; die
+Untergrenze für Text ist 11 px. `src/style.css` (Alt-Design) folgt in 9.5g/9.5h.
+
+## 3. Buttons – `CpButton` / `CpButtonLink`
+
+`src/components/cp/ui.tsx`. Neue Aktionen verwenden diese Komponenten; bestehende Alt-Buttons werden beim
+Umbau der jeweiligen Seite (9.5c–9.5g) migriert, nicht pauschal.
+
+| Variante | Bedeutung | Darstellung |
+|---|---|---|
+| `primary` | eine Hauptaktion je Ansicht | Coral, Pill, Schatten |
+| `secondary` | Nebenaktion | tonale Fläche mit Kontur |
+| `ghost` | Text-Aktion («Mehr», «Alle anzeigen») | transparent, Mint |
+| `danger` | destruktive Aktion (Bestätigung bleibt Pflicht) | Error-Container |
+
+Grössen `sm` 36 px, `md` 44 px, `lg` 54 px Mindesthöhe; `block` = volle Breite. Verhalten: Standard
+`type="button"` (nie versehentlich Formular senden), `loading` zeigt Spinner, setzt `aria-busy` und sperrt
+Wiederholungsklicks, `disabled` mit 55 % Deckkraft, sichtbarer Mint-Fokusring bei Tastaturbedienung,
+`prefers-reduced-motion` stoppt den Spinner. `CpButtonLink` ist ein echter Link (Deep-Links, Mittelklick).
+
+## 4. Farben
+
+- **Mint** (`--cp-primary`, `--cp-primary-container`): EXP, Fortschritt, Erfolg.
+- **Coral** (`--cp-secondary`, Schatten `--cp-secondary-strong`): Primäraktionen, aktive Navigation.
+- **Gold** (`--cp-xp-gold`): Warnungen, unbelegte Hinweise – nie EXP.
+- **Error** (`--cp-error`, `--cp-error-container`, `--cp-error-container-high`): Fehler, destruktive Aktionen.
+
+## 5. Zahlen und Dauer
+
+Zentrale Funktionen in `src/i18n/i18n.ts` – keine eigenen Formatierer in Seiten:
+
+| Funktion | Ausgabe | Verwendung |
+|---|---|---|
+| `formatLocaleNumber` | `1'840`, `6.2` | alle Zahlen (Schweizer Format) |
+| `formatShortDuration` | `34 min`, `1 h 05 min` | Listen, Home, Wochen- und Planzusammenfassungen |
+| `formatDurationClock` | `00:43:38` | Aktivitätsdetail, wo sekundengenaue Werte vorliegen |
+
+Messwerte werden nie gerundet gespeichert oder mit erfundener Genauigkeit angezeigt; die Formate ändern nur
+die Darstellung.
+
+## 6. Begriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| **Coach Peki** | die Coach-Figur in Sätzen («Coach Peki passt deinen Plan an») |
+| **CP** | der App-Bereich und Fachbegriffe («CP-Wettkampfprognose», «CP-Automatik») |
+| **EXP-System** | Erfahrungspunkte (Menü, Einstellungen, FAQ) |
+| PEKI | nur intern (Code, Engine, Datenbank) – nie sichtbar; geprüft in `tests/uiFoundation95b.test.mjs` |
+
+Texte der PEKI-Engine (`shared/domain/peki`) bleiben unverändert; die Anzeige ersetzt sie in
+`src/i18n/pekiCopy.ts`.
