@@ -469,3 +469,16 @@ Nur Darstellung; Funktionen, EXP-Berechnung, Garmin-Sync, OCR, Kamera und PEKI-L
 | «PEKI» sichtbar, «Erfahrungssystem» | «Coach Peki» / «CP», «EXP-System» | ✅ | Unit:uiFoundation95b, E2E:cp-areas, peki, session-security, cp-redesign |
 | Screenshot-Werkzeug `all` brach ab | Selektor korrigiert, neuer Modus `audit` (18 Ansichten DE/EN @390 px + Layoutprüfung 320/375/430/1440) | ✅ | `tests/tools/cp-screenshots.mjs audit` |
 | CP-Bereichsreiter bei 320 px: «Prognosen» 2 px abgeschnitten; Einstellungen 320 px: Garmin-EXP-Sicherheitsstatus 6 px horizontaler Überlauf (beides schon vor 9.5b, vom neuen Audit-Modus gefunden) | Reiterabstand/Laufweite unter 340 px, Kopfzeile des Sicherheitsstatus umbrechend | ✅ | `cp-screenshots.mjs audit` (0 Befunde) |
+
+## 22. Phase 9.5c – Header, Menü und Navigation
+
+Nur Darstellung; Navigation, Routen, Garmin-Sync, EXP und PEKI unverändert.
+
+| Funktion vorher | Nach 9.5c | Status | Prüfung |
+|---|---|---|---|
+| Header mobil: Logo «CP», Serie «–» (Konzept), Glocke deaktiviert, Menü; kein Seitentitel, Datum nur ab 391 px | Logo «CP», Seitentitel über dem Datum (alle Breiten), Menü oben rechts; Serie und Glocke vollständig ausgeblendet (PO-Entscheid); oberer Safe-Area-Abstand; unter 340 px nur das Logo als Marke | ✅ | E2E:header-menu (320/375/390/430, DE/EN), cp-redesign, Unit:navigation95c |
+| Header Desktop: Datum, Titel, Serie, Glocke, Menü | Titel über Datum, Menü | ♻️ | E2E:cp-redesign, lazy-loading (Breadcrumb) |
+| Menü-Zeile Garmin: «Verbindung, Synchronisierung und Importverwaltung» | Verbindungsstatus (Verbunden / Nicht verbunden / Letzter Sync fehlgeschlagen / Status nicht verfügbar) und letzter erfolgreicher Sync; Link wie bisher zu `/settings#garmin`, kein Sync-Knopf. Daten: eigene `garmin_sync_state`-Zeile im bestehenden Profil-Ladevorgang (RLS, optional), keine Edge-Function-Abfrage | ✅ | E2E:header-menu (kein `garmin-personal`-Aufruf), Unit:navigation95c |
+| Menü-Icons: «Benachrichtigungen» und «Alle Einstellungen» beide Zahnrad, «Anmelden» mit Abmelde-Symbol | Glocke für Benachrichtigungen, Anmelde-Symbol für «Anmelden»; jedes Symbol einmal | ✅ | E2E:header-menu, Unit:navigation95c |
+| Bottom-Navigation: 5 Einträge, CP Mitte, «Start» | unverändert; aktiver Eintrag (Coral, Markierung) jetzt per Test abgesichert, «Start»/«Home» | ♻️ | E2E:header-menu, cp-redesign, auth-navigation |
+| Uhrzeitabhängige E2E (Aktivitätsdetail, Garmin-Buchungsstatus; Datums-Tests 23–24 Uhr UTC) | feste Testzeit 12:00 Europe/Zurich (`zurichNoonAnchor`, `pinClock`), `localDay()` rechnet im Zürich-Kalendertag; keine Assertion abgeschwächt, kein Test übersprungen | ✅ | E2E:activities, garmin-exp-awards, Unit:navigation95c |

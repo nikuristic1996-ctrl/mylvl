@@ -64,6 +64,15 @@ Die beiden in Phase 7.2a gefundenen Defekte sind behoben; die früheren `todo`-T
    (`pekiEvaluateError`) und je Aufruf unterschiedliche Antworten und Verzögerungen (Arrays) liefern. Jeder PEKI-Test
    schliesst seine Browser-Kontexte, damit keine Seite eines früheren Tests weitere Anfragen sendet.
 
+## Uhrzeit in Browser-Tests (Phase 9.5c)
+
+- Die App rechnet «heute» im Kalendertag Europe/Zurich. `localDay(offset)` in `tests/e2e/support/harness.mjs`
+  liefert deshalb den Zürich-Tag, nicht das UTC-Datum (vorher schlugen Datums-Tests zwischen 23 und 24 Uhr UTC fehl).
+- Tests, deren Daten relativ zu «jetzt» liegen (z. B. «vor 3 Minuten», laufende Woche), fixieren die Browseruhr mit
+  `pinClock(context, zurichNoonAnchor())`: 12:00 Uhr Zürich des zuletzt vergangenen Mittags (sommerzeitkorrekt).
+  Testdaten werden relativ zu demselben Anker erzeugt; so liegt kein Zeitstempel über einer Mitternachtsgrenze, egal
+  wann CI läuft. Timer laufen weiter (`clock.setFixedTime`).
+
 ## Test-Double: verzögerte Antworten und Sitzungen
 
 `supabaseDouble.mjs` kann Antworten verzögern, bevor (`delays`) oder nachdem (`responseDelays`, Antwort wird bei

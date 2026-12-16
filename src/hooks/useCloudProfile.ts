@@ -5,6 +5,7 @@ import { t, tFormat, tSafe } from "../i18n/i18n";
 import { supabase } from "../services/supabase";
 import { type ArchivedSeasonSnapshot, type CosmeticRewardSnapshot, loadCloudData, type RecentExperienceTransaction, type ScheduledSeasonSnapshot, type SeasonSnapshot } from "../services/supabaseData";
 import { nextSeasonArchiveState, seasonArchiveDue, type SeasonArchiveState } from "../services/seasonArchive.ts";
+import type { GarminSyncSnapshot } from "../features/garmin/garminMenuStatus.ts";
 import { type AppData, loadData, saveData } from "../state/appData.ts";
 import { isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../state/sessionScope.ts";
 
@@ -25,6 +26,8 @@ type CloudView = {
   scheduledSeason: ScheduledSeasonSnapshot | null;
   progressionStats: ProgressionStats;
   cosmeticRewards: CosmeticRewardSnapshot[];
+  garminSync: GarminSyncSnapshot | null | undefined;
+  garminImportCount: number;
 };
 
 const fallbackAvatar = (email: string | null) => ({ name: email?.split("@")[0] ?? "Adventurer", hair: "#b7f56a", skin: "#d89b73", outfit: "#a893ff" });
@@ -33,6 +36,7 @@ function emptyView(generation: number, cloudState: CloudState, data: AppData): C
   return {
     generation, cloudState, data, timelineActivities: [], cloudTotalXp: null, cloudSeason: null, seasonHistory: [],
     recentTransactions: [], scheduledSeason: null, progressionStats: EMPTY_PROGRESSION_STATS, cosmeticRewards: [],
+    garminSync: undefined, garminImportCount: 0,
   };
 }
 
@@ -52,6 +56,7 @@ function snapshotView(generation: number, snapshot: CloudSnapshot, normalizeStat
     recentTransactions: snapshot.recentTransactions, scheduledSeason: snapshot.scheduledSeason,
     progressionStats: normalizeStats ? normalizeProgressionStats(snapshot.progressionStats) : snapshot.progressionStats,
     cosmeticRewards: snapshot.cosmeticRewards,
+    garminSync: snapshot.garminSync, garminImportCount: snapshot.garminImportCount,
   };
 }
 
@@ -166,6 +171,7 @@ export function useCloudProfile(scope: SessionScope, email: string | null, notif
     data: view.data, timelineActivities: view.timelineActivities, cloudTotalXp: view.cloudTotalXp,
     cloudSeason: view.cloudSeason, seasonHistory: view.seasonHistory, recentTransactions: view.recentTransactions,
     scheduledSeason: view.scheduledSeason, progressionStats: view.progressionStats, cosmeticRewards: view.cosmeticRewards,
+    garminSync: view.garminSync, garminImportCount: view.garminImportCount,
     cloudState: view.cloudState, reloadCloud, updateLocalData, showSavedAvatar,
   };
 }

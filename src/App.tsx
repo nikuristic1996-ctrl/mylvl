@@ -55,7 +55,7 @@ export default function App() {
   const { session, scope } = useAuthSession();
   const [toast, setToast] = useToast();
   const cloud = useCloudProfile(scope, session?.user.email ?? null, setToast);
-  const { data, timelineActivities, cloudTotalXp, cloudSeason, seasonHistory, recentTransactions, scheduledSeason, progressionStats, cosmeticRewards, cloudState } = cloud;
+  const { data, timelineActivities, cloudTotalXp, cloudSeason, seasonHistory, recentTransactions, scheduledSeason, progressionStats, cosmeticRewards, cloudState, garminSync, garminImportCount } = cloud;
   const { addActivity, updateAvatar } = useActivityActions(scope, cloud, setToast);
   const { installPrompt, appInstalled, consumeInstallPrompt } = usePwaInstall();
   const { updateAvailable, applyUpdate, dismissUpdate } = usePwaUpdate();
@@ -192,6 +192,8 @@ export default function App() {
               season={cloudSeason}
               session={session}
               cloudState={cloudState}
+              garminSync={garminSync}
+              garminImportCount={garminImportCount}
               onSignOutNotice={setSignOutNotice}
             />
           }

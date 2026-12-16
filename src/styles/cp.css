@@ -66,20 +66,33 @@ h1, h2, h3, h4,
   font-weight: var(--cp-weight-heavy);
   color: var(--cp-primary);
 }
-.cp-header-date {
-  font-size: var(--cp-text-body-sm);
-  font-weight: var(--cp-weight-semibold);
-  color: var(--cp-on-surface-variant);
+/* Phase 9.5c: page title over today's date, on every width (mobile previously showed neither). */
+.cp-header-heading {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
   padding-left: var(--cp-space-sm);
   border-left: 1px solid var(--cp-outline-variant);
-  white-space: nowrap;
 }
 .cp-header-title.breadcrumb {
+  display: block;
+  overflow: hidden;
   font-family: var(--cp-font-display);
   font-weight: var(--cp-weight-bold);
   font-size: var(--cp-text-title-md);
+  line-height: var(--cp-leading-tight);
   color: var(--cp-on-surface);
-  margin-left: var(--cp-space-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cp-header-date {
+  font-size: var(--cp-text-label-sm);
+  font-weight: var(--cp-weight-semibold);
+  line-height: var(--cp-leading-tight);
+  color: var(--cp-on-surface-variant);
+  white-space: nowrap;
 }
 .cp-header-actions {
   gap: var(--cp-space-sm);
@@ -92,21 +105,6 @@ h1, h2, h3, h4,
   background: var(--cp-primary);
   color: var(--cp-on-primary);
 }
-.cp-status-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: var(--cp-radius-full);
-  border: 1px solid var(--cp-outline-variant);
-  background: var(--cp-secondary-container);
-  color: var(--cp-on-secondary-container);
-  font-family: var(--cp-font-display);
-  font-weight: var(--cp-weight-heavy);
-  font-size: var(--cp-text-body-md);
-}
-.cp-status-chip.is-concept,
 .cp-icon-button.is-concept {
   opacity: 0.55;
   border-style: dashed;
@@ -219,9 +217,6 @@ h1, h2, h3, h4,
   }
   .cp-header-brand {
     display: inline-flex;
-  }
-  .cp-header-title.breadcrumb {
-    display: none;
   }
   .cp-bottom-nav.mobile-nav {
     position: fixed;
@@ -1378,10 +1373,12 @@ h1, h2, h3, h4,
   .cp-capture-grid.is-small {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .cp-header-date {
-    display: none;
-  }
 }
+
+/* ---------- Menu: Garmin status (Phase 9.5c) ---------- */
+.cp-menu-garmin-state { font-weight: var(--cp-weight-semibold); }
+.cp-menu-garmin-state.is-connected { color: var(--cp-primary); }
+.cp-menu-garmin-state.is-sync_failed { color: var(--cp-error); }
 
 /* ---------- CpButton (Phase 9.5b) ---------- */
 .cp-button {
@@ -1741,12 +1738,19 @@ h1, h2, h3, h4,
 }
 @media (max-width: 760px) {
   .cp-header.topbar { padding-right: max(var(--cp-page-margin), env(safe-area-inset-right)); padding-left: max(var(--cp-page-margin), env(safe-area-inset-left)); }
+  /* Phase 9.5c: installed PWA on a notched phone – the header grows by the top safe area instead of hiding under it. */
+  .cp-header.topbar { height: calc(var(--cp-header-height) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+  .cp-header-heading { flex: 1 1 auto; }
   .cp-menu-button { width: 40px; height: 40px; }
   .cp-bottom-nav.mobile-nav {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding-left: max(4px, env(safe-area-inset-left));
     padding-right: max(4px, env(safe-area-inset-right));
   }
+}
+/* Phase 9.5c: on the smallest phones the logo alone carries the brand so the page title keeps its room. */
+@media (max-width: 340px) {
+  .cp-header-brand b { display: none; }
 }
 
 /* ---------- Phase 9.4a: use the screen width ---------- */

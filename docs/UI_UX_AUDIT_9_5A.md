@@ -228,4 +228,8 @@ zusätzlich im Menü.
 | 9.5b | Q7, S3, S5 Übersetzungen | ✅ Garmin-Sperrgründe und Modus, Cloud-Profil, doppelte Schlüssel | dto., E2E garmin-pwa |
 | 9.5b | Q8 Begriffe | ✅ Coach Peki / CP / EXP-System; «PEKI» nicht mehr sichtbar | dto. |
 | 9.5b | Q12 Screenshot-Werkzeug | ✅ `all` repariert, Modus `audit` (36 Aufnahmen, 144 Layoutprüfungen); zwei vorbestehende 320-px-Befunde (CP-Reiter, Garmin-Sicherheitsstatus) behoben | `tests/tools/cp-screenshots.mjs` |
-| 9.5c | N3–N6 inkl. PO-Entscheid Header (Streak/Glocke ausblenden) und Menü-Garmin-Status ohne Sync-Knopf | offen | – |
+| 9.5c | N3 Header: Seitentitel und Datum mobil, Serie/Glocke ausgeblendet (PO-Entscheid), Safe Area | ✅ | `tests/e2e/header-menu.e2e.mjs`, `tests/navigation95c.test.mjs` |
+| 9.5c | N4 «Start» (DE) / «Home» (EN) in Bottom-Navigation, Sidebar und Seitentitel | ✅ | dto. |
+| 9.5c | N5 Menü: Garmin-Verbindungsstatus und letzter erfolgreicher Sync aus vorhandenen Profildaten, kein Sync-Knopf, keine Edge-Function-Abfrage | ✅ | dto. |
+| 9.5c | N6 eindeutige Menü-Icons (Glocke für Benachrichtigungen, Anmelden-Symbol) | ✅ | dto. |
+| 9.5c | Uhrzeitabhängige E2E (aus 9.5b) deterministisch | ✅ | `tests/e2e/activities.e2e.mjs`, `garmin-exp-awards.e2e.mjs` |

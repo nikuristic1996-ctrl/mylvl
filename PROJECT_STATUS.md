@@ -1,11 +1,24 @@
 # MYLVL – Projektstatus
 
 **Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
-Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b: UI-Fundament im Draft-PR #69)\
+Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b/9.5c: UI-Fundament, Header/Menü/Navigation im Draft-PR #69)\
 **Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
 `dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5c – Header, Menü und Navigation (Draft-PR #69, nicht gemergt)
+
+- Header: CP-Logo, Seitentitel über dem Datum auf allen Breiten, Menü oben rechts; Serie- und Glockensymbol
+  ausgeblendet (PO-Entscheid), obere Safe Area berücksichtigt.
+- Menü: Garmin-Verbindungsstatus und letzter erfolgreicher Sync aus der eigenen `garmin_sync_state`-Zeile, die im
+  bestehenden Profil-Ladevorgang mitgelesen wird (kein Edge-Function-Aufruf, kein Sync-Knopf); eindeutige Icons.
+- Bottom-Navigation unverändert (5 Einträge, CP Mitte, «Start»/«Home»), aktiver Eintrag per Test abgesichert.
+- Uhrzeitabhängige E2E-Tests deterministisch (feste Testzeit 12:00 Europe/Zurich, `localDay()` im Zürich-Kalendertag).
+- Backlog dokumentiert: **CP Admin Panel** (Phase 14) und **CP Arcade** (langfristig, nicht Web-App 1.0) –
+  [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md) §14, [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md).
+- Keine Änderungen an EXP, Garmin-Sync, OCR, Kamera, PEKI, Datenbank oder Secrets. Phase 10 bleibt **WAITING** bis zur
+  finalen UI-Abnahme; Kamera-Abnahme 6.23 und Praxisabnahme der automatischen Garmin-EXP bleiben **WAITING**.
 
 ## Phase 9.5b – Einheitliches UI/UX-Fundament (Draft-PR #69, nicht gemergt)
 

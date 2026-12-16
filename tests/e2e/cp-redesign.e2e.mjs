@@ -49,12 +49,11 @@ test("phone: the five-item CP navigation, the header menu and every earlier page
   const viewport = page.viewportSize().width;
   assert.ok(Math.max(...boxes.map((box) => box.width)) - Math.min(...boxes.map((box) => box.width)) <= 1, "equal widths");
   assert.ok(Math.abs(boxes[2].left + boxes[2].width / 2 - viewport / 2) <= 1, "CP is centred");
-  // The hamburger sits in the header directly right of the bell.
+  // Phase 9.5c: the hamburger is the only header action, at the right edge; streak and bell are not shown.
   const menuButton = page.locator("header.topbar a.cp-menu-button");
-  const bell = page.locator("header.topbar button.cp-icon-button");
-  const [bellBox, menuBox] = [await bell.boundingBox(), await menuButton.boundingBox()];
-  assert.ok(menuBox.x > bellBox.x + bellBox.width - 1 && menuBox.x - (bellBox.x + bellBox.width) < 16, "menu button right next to the bell");
-  assert.ok(menuBox.x + menuBox.width <= viewport, "menu button inside the screen");
+  const menuBox = await menuButton.boundingBox();
+  assert.equal(await page.locator("header.topbar button, header.topbar .cp-status-chip").count(), 0, "no streak or bell placeholder");
+  assert.ok(menuBox.x + menuBox.width <= viewport && viewport - (menuBox.x + menuBox.width) <= 16, "menu button at the right edge, inside the screen");
 
   // Home → avatar editor and progress.
   await page.getByRole("link", { name: "Edit avatar" }).click();
