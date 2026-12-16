@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 
+/** Phase 9.5d: the activity filters (type, source, period) are folded into one row; open them before use. */
+async function openActivityFilters(target) {
+  const toggle = target.getByTestId("activity-filter-toggle");
+  await toggle.waitFor({ timeout: 15000 });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await target.getByTestId("activity-filters").waitFor({ timeout: 15000 });
+}
+
 async function fetchWithTimeout(url, options = {}) {
   try {
     return await fetch(url, { ...options, signal: AbortSignal.timeout(15000) });
@@ -418,6 +426,7 @@ try {
   assert.ok(browserSessionPresent, "The authenticated browser session must survive until Activities navigation.");
   await page.goto(`${appUrl}/activities`);
   // Phase 8.4a: the list opens on the current week; the Garmin history rows are older, so show the full history.
+  await openActivityFilters(page);
   await page.getByLabel(/^(Period|Zeitraum)$/).selectOption("all");
   await page.waitForFunction(() => {
     const alert = document.querySelector('[role="alert"]');
@@ -482,6 +491,7 @@ try {
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
   await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
+  await openActivityFilters(mobilePage);
   await mobilePage.getByLabel("Zeitraum", { exact: true }).selectOption("all");
   await mobilePage.waitForFunction(() => {
     const alert = document.querySelector('[role="alert"]');
@@ -520,6 +530,7 @@ try {
   await mobileLanguage.selectOption("en");
   await mobilePage.waitForFunction(() => document.documentElement.lang === "en");
   await mobilePage.goto(`${appUrl}/activities`);
+  await openActivityFilters(mobilePage);
   await mobilePage.getByLabel(/^(Period|Zeitraum)$/).selectOption("all");
   await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
   await mobilePage.goto(`${appUrl}/progress`);
