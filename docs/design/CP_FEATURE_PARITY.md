@@ -482,3 +482,19 @@ Nur Darstellung; Navigation, Routen, Garmin-Sync, EXP und PEKI unverändert.
 | Menü-Icons: «Benachrichtigungen» und «Alle Einstellungen» beide Zahnrad, «Anmelden» mit Abmelde-Symbol | Glocke für Benachrichtigungen, Anmelde-Symbol für «Anmelden»; jedes Symbol einmal | ✅ | E2E:header-menu, Unit:navigation95c |
 | Bottom-Navigation: 5 Einträge, CP Mitte, «Start» | unverändert; aktiver Eintrag (Coral, Markierung) jetzt per Test abgesichert, «Start»/«Home» | ♻️ | E2E:header-menu, cp-redesign, auth-navigation |
 | Uhrzeitabhängige E2E (Aktivitätsdetail, Garmin-Buchungsstatus; Datums-Tests 23–24 Uhr UTC) | feste Testzeit 12:00 Europe/Zurich (`zurichNoonAnchor`, `pinClock`), `localDay()` rechnet im Zürich-Kalendertag; keine Assertion abgeschwächt, kein Test übersprungen | ✅ | E2E:activities, garmin-exp-awards, Unit:navigation95c |
+
+## 23. Phase 9.5d – Home und Aktivitäten
+
+Nur Darstellung und Navigation; EXP-Berechnung, Garmin-Sync, Buchungsstatus, Duplikatbehandlung, OCR, Kamera und
+PEKI-Logik unverändert. Avatarbereich (EXP-Balken oben, Name/Level unten) und Reihenfolge der Home-Bereiche bleiben.
+
+| Funktion vorher | Nach 9.5d | Status | Prüfung |
+|---|---|---|---|
+| Home-Wochenkarte: Punkte, 3 Kennzahlen, Wochenziel-Balken, Zeile «Heute: +EXP · Dauer · n Aktivitäten», Zeile «Noch n Tage bis zum Ziel», Tageschallenge (Konzept) | Punkte, 3 Kennzahlen (Wochenziel weiterhin `n/5`, bei erreichtem Ziel in Mint), heutige EXP als «+n» unter dem heutigen Punkt (Tooltip/Screenreader mit Datum und EXP), Tageschallenge (Konzept); Heute-, Restziel-Zeile und zweiter Balken entfernt | ♻️ | E2E:home-activities-95d, home, cp-redesign; Unit:homeActivities95d |
+| Home-CTA «Los geht's · Last» → `/peki` (CP-Übersicht) | → `/peki?view=plan&workout=<id>`: CP öffnet den Plan in der Woche der Einheit, hebt sie hervor (Coral-Rahmen), klappt ihre Details auf und scrollt hin; der Parameter wird danach entfernt. «CP öffnen» führt weiter zur Übersicht. Planlogik unverändert | ✅ | E2E:home-activities-95d, cp-redesign |
+| H7 «fast Level 5»-Markierung (Audit-Vorschlag P3) | nicht umgesetzt: Level-Up-Effekte bleiben laut PO Phase 10 vorbehalten | ⏸ | – |
+| Aktivitäten: drei Filterfelder (Typ, Quelle, Zeitraum) immer sichtbar über der Woche | Woche zuerst; darunter eine einklappbare Zeile «Filter» mit Anzahl aktiver Filter und Kurzfassung (z. B. «2 Aktivitätsarten · Kamera · 30 Tage»); aufgeklappt dieselben Felder, Mehrfachauswahl, Kombination, «Filter zurücksetzen» und Zeitraum-Verhalten unverändert; Tastatur (`aria-expanded`/`aria-controls`) | ♻️ | E2E:home-activities-95d, activities, cp-redesign, session-switch, app-resilience |
+| Aktivitätsdetail: Hinweis «Nur erfasste Werte … Herzfrequenzzonen, Splits und Strecken sind nicht verfügbar» bei jeder Aktivität offen | hinter Info-Element «Zu den angezeigten Werten» (aufklappbar, Tastatur); Kacheln, Balken, Herkunft, Garmin-Buchungsstatus und Dauer `HH:MM:SS` unverändert | ♻️ | E2E:home-activities-95d, activities, cp-redesign |
+| Erfassen-Dialog: Kacheln **und** Dropdown «Aktivitätstyp» mit demselben Inhalt | nur Kacheln mit eindeutigen Icons als native Radiogruppe (eine Tab-Position, Pfeiltasten, Name «Ausdauer & Kraft · Aktivitätstyp»); Dropdown entfernt; Speichern, Validierung, Kamera und Nasenzähler unverändert | ✅ | E2E:home-activities-95d, cp-redesign, activity-exp, session-switch |
+| «Nose Counter» in der deutschen Oberfläche | «Nasenzähler» (Erfassen-Dialog, Ergebnis, Wissensbibliothek) | ✅ | Unit:homeActivities95d |
+| Datumsfeld im Erfassen-Dialog: nativ, hell gerendertes Kalendersymbol | natives Feld (gleiches Eingabeverhalten, `required`) im CP-Stil: 44 px, dunkles Farbschema, Ziffern tabellarisch | ♻️ | E2E:home-activities-95d |

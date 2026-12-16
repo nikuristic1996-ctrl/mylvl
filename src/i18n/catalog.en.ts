@@ -1425,6 +1425,8 @@ const extraCpRedesignEn: Record<keyof DeCHSections["extraCpRedesignDeCH"], strin
   "Last sync failed": "Last sync failed",
   "Last sync: {date}": "Last sync: {date}",
   "Last sync: never": "No sync yet",
+  "{count} active": "{count} active",
+  "About the values shown": "About the values shown",
   "Manual historical awards": "Manual historical awards",
   "Automatic activation pending": "Automatic activation pending",
   "Automatic awards active": "Automatic awards active",

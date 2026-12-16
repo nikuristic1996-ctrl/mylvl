@@ -233,3 +233,9 @@ zusätzlich im Menü.
 | 9.5c | N5 Menü: Garmin-Verbindungsstatus und letzter erfolgreicher Sync aus vorhandenen Profildaten, kein Sync-Knopf, keine Edge-Function-Abfrage | ✅ | dto. |
 | 9.5c | N6 eindeutige Menü-Icons (Glocke für Benachrichtigungen, Anmelden-Symbol) | ✅ | dto. |
 | 9.5c | Uhrzeitabhängige E2E (aus 9.5b) deterministisch | ✅ | `tests/e2e/activities.e2e.mjs`, `garmin-exp-awards.e2e.mjs` |
+| 9.5d | H5 Home-Wochenkarte: Heute- und Restziel-Zeile entfernt, heutige EXP unter dem heutigen Punkt, Ziel `n/5` | ✅ | `tests/e2e/home-activities-95d.e2e.mjs`, `tests/homeActivities95d.test.mjs` |
+| 9.5d | H6 «Los geht's» öffnet die Einheit im CP-Plan (`/peki?view=plan&workout=<id>`) | ✅ | dto. |
+| 9.5d | H7 Level-Akzent | ⏸ Phase 10 (PO: keine neuen Level-Up-Effekte vor Phase 10) | – |
+| 9.5d | A2 Filter einklappbar, Woche zuerst, aktive Filter mit Anzahl und Kurzfassung | ✅ | dto. |
+| 9.5d | A5 Detail-Hinweis hinter Info-Element (Dauer bleibt `HH:MM:SS`) | ✅ | dto. |
+| 9.5d | A7 Erfassen-Dialog: nur Kacheln (Radiogruppe), «Nasenzähler», Datumsfeld im CP-Stil | ✅ | dto. |

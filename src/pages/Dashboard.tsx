@@ -21,6 +21,8 @@ const weekdayShort = (day: string) =>
  * in the page instead of a card), the latest real run (only when there is one), the next CP workout and this week.
  * Logging an activity lives on the activities page. The week strip follows the Zurich calendar week like the
  * activities page (homeSummary.ts); the weekly goal keeps its rule (active days out of five).
+ * Phase 9.5d: the week card drops the separate «Today» and «n days to your goal» lines (today's EXP sits under
+ * today's dot, the goal stays n/5) and «Let's go» opens the next workout in the CP plan.
  */
 export function Dashboard({
   data,
@@ -45,7 +47,10 @@ export function Dashboard({
     key: day,
     label: weekdayShort(day),
     state: done ? "done" : isToday ? "today" : "empty",
-    title: `${formatLocaleDate(zurichNoon(day), { weekday: "long", day: "numeric", month: "long" })}: ${done ? t("activity logged") : isToday ? t("today") : t("no activity")}`,
+    today: isToday,
+    // Phase 9.5d: today's EXP sits under today's dot instead of a separate «Today» line.
+    note: isToday && todayXp > 0 ? `+${formatLocaleNumber(todayXp)}` : undefined,
+    title: `${formatLocaleDate(zurichNoon(day), { weekday: "long", day: "numeric", month: "long" })}: ${done ? t("activity logged") : isToday ? t("today") : t("no activity")}${isToday && todayXp > 0 ? ` · +${formatLocaleNumber(todayXp)} EXP` : ""}`,
   }));
   const nextLevel = level.level + 1;
   const remaining = Math.max(0, level.needed - level.current);
@@ -99,7 +104,7 @@ export function Dashboard({
               <b>{formatLocaleDate(next.date + "T12:00:00Z", { weekday: "short" })} · {next.title}</b>
               <small>{tSafe(plan.summary.eventName)} · {tFormat("Week {week} of {weeks}", { week: next.weekNumber, weeks: next.weekCount })}{next.phase ? ` · ${next.phase}` : ""}</small>
             </div>
-            <CpButtonLink to="/peki" size="lg" className="cp-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</CpButtonLink>
+            <CpButtonLink to={`/peki?view=plan&workout=${encodeURIComponent(next.id)}`} size="lg" className="cp-next-cta" data-testid="home-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</CpButtonLink>
           </div>
         )}
       </CpCard>
@@ -115,20 +120,15 @@ export function Dashboard({
           <div><dt>{t("EXP this week")}</dt><dd className="is-mint">{`+${formatLocaleNumber(weekXp)}`}</dd></div>
           <div>
             <dt>{t("Weekly goal")}</dt>
-            <dd data-testid="home-weekly-goal">
+            <dd data-testid="home-weekly-goal" className={activeDays >= WEEKLY_GOAL_DAYS ? "is-mint" : undefined}>
               <span aria-hidden="true">{`${formatLocaleNumber(activeDays)}/${formatLocaleNumber(WEEKLY_GOAL_DAYS)}`}</span>
               <span className="sr-only">{tFormat("{active} of {goal} active days", { active: formatLocaleNumber(activeDays), goal: formatLocaleNumber(WEEKLY_GOAL_DAYS) })}</span>
             </dd>
           </div>
         </dl>
-        <CpProgress value={Math.min(activeDays, WEEKLY_GOAL_DAYS)} max={WEEKLY_GOAL_DAYS} label={t("Weekly goal")} />
-        <p className="cp-week-today">
-          {t("Today")}: <b>{`+${formatLocaleNumber(todayXp)} EXP`}</b> · {formatShortDuration(week.todayActivities.reduce((sum, item) => sum + item.duration, 0))} · {week.todayActivities.length === 1 ? t("1 activity logged") : tFormat("{count} activities logged", { count: formatLocaleNumber(week.todayActivities.length) })}
-        </p>
-        <div className="cp-progress-row cp-week-strip-foot">
-          <small className="cp-muted">{activeDays >= WEEKLY_GOAL_DAYS ? t("Goal complete") : tFormat("{count} days to your goal", { count: formatLocaleNumber(WEEKLY_GOAL_DAYS - Math.min(activeDays, WEEKLY_GOAL_DAYS)) })}</small>
+        <p className="cp-week-strip-foot">
           <span className="cp-week-concept">{t("Daily challenge")} <CpConceptBadge /></span>
-        </div>
+        </p>
       </CpCard>
     </div>
   );

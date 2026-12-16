@@ -89,3 +89,15 @@ die Darstellung.
 
 Texte der PEKI-Engine (`shared/domain/peki`) bleiben unverändert; die Anzeige ersetzt sie in
 `src/i18n/pekiCopy.ts`.
+
+## 7. Muster (Phase 9.5d)
+
+- **Einklappbare Filter:** eine Zeile `.cp-filter-toggle` (Button mit `aria-expanded`/`aria-controls`) zeigt
+  «Filter», die Anzahl aktiver Filter (Mint-Badge) und eine Kurzfassung; aufgeklappt folgen die Felder. Aktive Filter
+  bleiben im eingeklappten Zustand erkennbar.
+- **Auswahlkacheln:** eine Einfachauswahl aus Kacheln ist eine native Radiogruppe (`fieldset`/`legend`, Radio
+  unsichtbar über der Kachel, Fokusrahmen Mint, gewählte Kachel Coral). Keine zusätzliche Select-Liste mit demselben
+  Inhalt.
+- **Wiederkehrende Hinweise:** gleiche Erklärung bei jedem Eintrag hinter `details` mit Info-Symbol
+  (`.cp-detail-more`), nicht als dauerhaft sichtbarer Fliesstext.
+- **Datumsfelder:** natives `type="date"` (Validierung unverändert) mit `.cp-date-field`: 44 px, dunkles Farbschema.

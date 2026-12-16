@@ -524,6 +524,18 @@ h1, h2, h3, h4,
   color: var(--cp-on-surface-variant);
 }
 .cp-week-dots .is-today small { color: var(--cp-secondary); }
+/* Phase 9.5d: today keeps its marker once something is logged; today's EXP sits under the dot (Home). */
+.cp-week-dots li[data-today].is-done .cp-week-dot { box-shadow: 0 0 0 4px rgba(78, 229, 178, 0.22); }
+.cp-week-dots li[data-today] small { color: var(--cp-secondary); }
+.cp-week-dot-note {
+  margin-top: -6px;
+  font-style: normal;
+  font-size: var(--cp-text-label-sm);
+  font-weight: var(--cp-weight-bold);
+  line-height: 1;
+  color: var(--cp-primary);
+  white-space: nowrap;
+}
 .cp-concept-badge {
   display: inline-flex;
   align-items: center;
@@ -1046,10 +1058,28 @@ h1, h2, h3, h4,
   font-size: var(--cp-text-body-md);
 }
 .cp-capture-tile:hover,
-.cp-capture-tile[aria-pressed="true"] {
+.cp-capture-tile[aria-pressed="true"],
+.cp-capture-tile.is-selected {
   border-color: var(--cp-secondary);
   background: var(--cp-card-high);
 }
+/* Phase 9.5d: activity type tiles are a native radio group; the radio stays focusable but invisible. */
+.cp-capture-types { margin: 0; padding: 0; border: 0; min-width: 0; }
+.cp-capture-types legend { padding: 0; width: 100%; }
+.cp-capture-types .cp-capture-tile { position: relative; }
+.cp-capture-radio { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.cp-capture-tile.is-selected { box-shadow: inset 0 0 0 1px var(--cp-secondary); }
+.cp-capture-tile:has(.cp-capture-radio:focus-visible) { outline: 2px solid var(--cp-primary); outline-offset: 2px; }
+/* Phase 9.5d: date field in the CP style (same height and surface as the other fields; native picker kept). */
+.cp-date-field input[type="date"] {
+  color-scheme: dark;
+  box-sizing: border-box;
+  height: 44px;
+  font-family: inherit;
+  font-size: var(--cp-text-body-md);
+  font-variant-numeric: tabular-nums;
+}
+.cp-date-field input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.8; }
 .cp-capture-tile .cp-icon-tile {
   width: 40px;
   height: 40px;
@@ -1459,7 +1489,7 @@ h1, h2, h3, h4,
 .cp-week-strip-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .cp-week-strip-head h2 { font-family: var(--cp-font-display); font-size: var(--cp-text-body-lg); }
 .cp-week-strip-head span { font-size: var(--cp-text-body-sm); }
-.cp-week-strip-foot { margin: 0; align-items: center; flex-wrap: wrap; gap: 6px; }
+.cp-week-strip-foot { margin: 0; display: flex; justify-content: flex-end; }
 .cp-week-concept { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
 .cp-week-figures {
   display: grid;
@@ -1698,6 +1728,8 @@ h1, h2, h3, h4,
 .cp-plan-actions .peki-disclaimer { margin: 0; }
 .peki-day-workout.is-completed { opacity: 0.92; }
 .peki-day-workout.is-missed { opacity: 0.7; }
+/* Phase 9.5d: the workout opened from Home («Let's go»). */
+.peki-day-workout.is-focused { border-radius: var(--cp-radius-md); box-shadow: 0 0 0 2px var(--cp-secondary); scroll-margin-top: calc(var(--cp-header-height) + 16px); }
 .peki-forecast-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
 .peki-forecast-card { display: grid; gap: 8px; align-content: start; padding: 12px; border-radius: var(--cp-radius-lg); border: 1px solid var(--cp-outline-variant); background: var(--cp-card-high); min-width: 0; }
 .peki-forecast-card.is-target { border-color: var(--cp-secondary); box-shadow: inset 0 0 0 1px var(--cp-secondary); }
@@ -1871,6 +1903,36 @@ h1, h2, h3, h4,
 .cp-capture-actions .cp-cta,
 .cp-capture-actions .cp-ghost { width: 100%; height: 48px; font-size: var(--cp-text-title-md); }
 
+/* Phase 9.5d: the filters fold into one row below the week; it names the active filters and their count. */
+.cp-filter-bar { display: grid; gap: 8px; }
+.cp-filter-toggle {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--cp-radius);
+  background: var(--cp-card-low);
+  border: 1px solid var(--cp-outline-variant);
+  color: var(--cp-on-surface);
+  font: inherit;
+  font-size: var(--cp-text-body-md);
+  text-align: left;
+  cursor: pointer;
+}
+.cp-filter-toggle > svg:first-child { color: var(--cp-on-surface-variant); flex: none; }
+.cp-filter-toggle b { font-weight: var(--cp-weight-semibold); flex: none; }
+.cp-filter-toggle-count {
+  flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--cp-radius-full);
+  background: var(--cp-primary); color: var(--cp-on-primary); font-size: var(--cp-text-label-sm); font-weight: var(--cp-weight-bold); display: grid; place-items: center;
+}
+.cp-filter-toggle-summary { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.cp-filter-toggle-chevron { flex: none; margin-left: auto; color: var(--cp-on-surface-variant); transition: transform 0.15s ease; }
+.cp-filter-bar.is-open .cp-filter-toggle-chevron { transform: rotate(180deg); }
+.cp-filter-toggle:focus-visible { border-color: var(--cp-primary); box-shadow: 0 0 0 3px rgba(78, 229, 178, 0.18); outline: none; }
+
 /* Filters: one column on phones, three equal columns from 620 px; every field uses the full width. */
 .cp-activity-filters { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
 .cp-filter-field,
@@ -2006,7 +2068,8 @@ h1, h2, h3, h4,
 .cp-detail-bar-track i.is-muted { background: var(--cp-outline); }
 .cp-detail-sheet .cp-note { margin: 12px 0 0; }
 .cp-detail-reason { margin: 10px 0 0; font-size: var(--cp-text-body-sm); }
-.cp-detail-footnote { margin: 12px 0 0; font-size: var(--cp-text-body-sm); line-height: var(--cp-leading-normal); }
+.cp-detail-footnote { margin: 12px 0 0; }
+.cp-detail-more.cp-detail-footnote summary { color: var(--cp-on-surface-variant); }
 @media (min-width: 620px) { .cp-capture-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Phase 9.4c.2: Garmin EXP booking status and historical selection ---------- */

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { addCalendarDays, isoWeekOfDay, zurichWeekMonday } from "../../src/features/activities/activityWeek.ts";
-import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { callsTo, localDay, openActivityFilters, skipReason, startApp, waitFor } from "./support/harness.mjs";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
@@ -195,6 +195,7 @@ test("activities: current week first, week navigation, filters, full history and
   await page.goto("/activities");
   const rows = page.locator(".activity-row");
   await rows.first().waitFor();
+  await openActivityFilters(page);
   assert.equal(await page.getByLabel("Period").inputValue(), "week", "the list opens on the current calendar week");
   await waitFor(async () => (await rows.count()) === 2, { message: "only this week's activities" });
   // Type-specific primary values; no empty kcal field.
@@ -205,6 +206,7 @@ test("activities: current week first, week navigation, filters, full history and
   assert.equal(await page.getByRole("button", { name: "Next week" }).isDisabled(), true, "no future weeks");
   for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Previous week" }).click();
   await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("12"), { message: "older week" });
+  await openActivityFilters(page);
   await page.getByLabel("Period").selectOption("all");
   await waitFor(async () => (await rows.count()) === 3, { message: "full history" });
   await page.getByLabel("Source").selectOption("Garmin");
@@ -213,6 +215,9 @@ test("activities: current week first, week navigation, filters, full history and
   await page.getByRole("button", { name: /^Details: / }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
+  // Phase 9.5d: the recurring note sits behind an info element; it opens on request.
+  assert.equal(await dialog.getByText("Heart-rate zones, splits and routes are not available", { exact: false }).isVisible(), false, "the note is folded");
+  await dialog.getByTestId("activity-detail-info").locator("summary").click();
   const last = dialog.getByText("Heart-rate zones, splits and routes are not available", { exact: false });
   await last.waitFor();
   // The whole sheet sits above the bottom navigation: its last line is on screen and not covered.
@@ -304,6 +309,7 @@ test("activities: calendar weeks follow Europe/Zurich on devices in other time z
     assert.equal(await page.locator(".cp-day").last().getAttribute("aria-pressed"), "true", `Sunday preselected in ${timezoneId}`);
     await waitFor(async () => (await rows.count()) === 1 && (await rows.first().innerText()).includes("sunday late zurich"), { message: `previous week rows in ${timezoneId}` });
     // The full history and the source filter still show both, unchanged.
+    await openActivityFilters(page);
     await page.getByLabel("Period").selectOption("all");
     await waitFor(async () => (await rows.count()) === 2, { message: `full history in ${timezoneId}` });
   }
@@ -318,12 +324,15 @@ test("capture dialog offers all camera exercises, the nose counter and every act
   await page.getByRole("heading", { name: "Log an activity" }).waitFor();
   for (const exercise of ["Push-ups", "Squats", "Sit-ups", "Plank"]) await page.getByRole("button", { name: `${exercise} with camera` }).waitFor();
   await page.getByRole("button", { name: "Push-ups · Nose counter (no camera)" }).waitFor();
-  const tiles = page.getByRole("group", { name: "Endurance & strength" }).getByRole("button");
-  const options = await page.getByLabel("Activity type").locator("option").count();
-  assert.equal(await tiles.count(), options, "one tile per selectable activity type");
+  // Phase 9.5d: the tiles are the only type choice (a radio group); no duplicate «Activity type» select.
+  const tiles = page.getByRole("group", { name: "Endurance & strength" }).getByRole("radio");
+  assert.equal(await tiles.count(), 9, "one tile per selectable activity type");
+  const icons = await page.locator(".cp-capture-types [data-activity-icon]").evaluateAll((items) => items.map((item) => item.getAttribute("data-activity-icon")));
+  assert.equal(new Set(icons).size, 9, `each type has its own icon: ${icons}`);
+  assert.equal(await page.locator(".cp-capture select").count(), 0, "no duplicate type select");
   await tiles.nth(1).click();
-  assert.equal(await tiles.nth(1).getAttribute("aria-pressed"), "true");
-  assert.equal(await page.getByLabel("Activity type").evaluate((select) => select.selectedIndex), 1, "tile and select stay in sync");
+  assert.equal(await tiles.nth(1).isChecked(), true);
+  assert.equal(await tiles.nth(0).isChecked(), false, "one type at a time");
   assert.ok(await overflow(page) <= 1);
 });
 

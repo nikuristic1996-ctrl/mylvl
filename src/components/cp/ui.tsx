@@ -63,15 +63,16 @@ export function CpProgress({ value, max, label, striped = true, tone = "mint" }:
   );
 }
 
-export type WeekDot = { key: string; label: string; state: "done" | "today" | "planned" | "missed" | "empty"; title?: string };
+export type WeekDot = { key: string; label: string; state: "done" | "today" | "planned" | "missed" | "empty"; title?: string; today?: boolean; note?: string };
 /** Seven-day row (Mo–So) with done/today/planned markers, as in the Stitch home and coach screens. */
 export function CpWeekDots({ days, label }: { days: WeekDot[]; label: string }) {
   return (
     <ol className="cp-week-dots" aria-label={label}>
       {days.map((day) => (
-        <li key={day.key} className={`is-${day.state}`} title={day.title}>
+        <li key={day.key} className={`is-${day.state}`} title={day.title} data-today={day.today ? "" : undefined} aria-current={day.today ? "date" : undefined}>
           <span className="cp-week-dot" aria-hidden="true">{day.state === "done" ? <Check size={12} strokeWidth={3} /> : null}</span>
           <small>{day.label}</small>
+          {day.note ? <em className="cp-week-dot-note" aria-hidden="true">{day.note}</em> : null}
           <span className="sr-only">{day.title ?? day.state}</span>
         </li>
       ))}

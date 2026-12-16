@@ -12,7 +12,7 @@ export type HomePlanSummary = {
   eventName: string;
   eventDate: string;
   /** Next planned workout, or null when the plan has none left. */
-  next: { date: string; title: string; load: string; weekNumber: number; weekCount: number; phase: string } | null;
+  next: { id: string; date: string; title: string; load: string; weekNumber: number; weekCount: number; phase: string } | null;
 };
 
 const zurichDay = () => {
@@ -37,6 +37,7 @@ export async function loadHomePlanSummary(scope: SessionScope, locale: "de" | "e
     eventName: saved.plan.profile.eventName,
     eventDate: saved.plan.profile.eventDate,
     next: next ? {
+      id: next.id,
       date: next.date,
       title: localizePekiWorkoutText(next.title, locale),
       load: next.distanceKm > 0 ? formatPlannedKm(next) : next.durationMinutes ? formatShortDuration(next.durationMinutes) : "",

@@ -1,11 +1,24 @@
 # MYLVL – Projektstatus
 
 **Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
-Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b/9.5c: UI-Fundament, Header/Menü/Navigation im Draft-PR #69)\
+Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69)\
 **Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
 `dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5d – Home und Aktivitäten (Draft-PR #69, nicht gemergt)
+
+- Home: Wochenkarte kompakter (keine separate «Heute»- und «Noch n Tage»-Zeile, kein zweiter Balken; heutige EXP
+  unter dem heutigen Punkt; Wochenziel `n/5`). «Los geht's» öffnet die nächste Einheit direkt im CP-Plan
+  (`/peki?view=plan&workout=<id>`: Woche gewählt, Einheit hervorgehoben, Details offen). Avatarbereich und Reihenfolge
+  unverändert; Level-Akzent (H7) bleibt Phase 10.
+- Aktivitäten: Woche zuerst, Filter (Typ, Quelle, Zeitraum) in einer einklappbaren Zeile mit Anzahl und Kurzfassung
+  der aktiven Filter; Filterverhalten unverändert. Detail-Hinweis zu Zonen/Splits/Strecken hinter einem Info-Element.
+- Erfassen-Dialog: doppelte Typwahl entfernt (Kacheln als Radiogruppe mit Tastaturbedienung), «Nasenzähler»,
+  Datumsfeld im CP-Stil (gleiches Eingabeverhalten).
+- Keine Änderungen an EXP, Garmin-Sync, Buchungsstatus, Duplikaten, OCR, Kamera, PEKI, Datenbank oder Secrets.
+  Phase 10, Kamera-Abnahme 6.23 und Praxisabnahme der automatischen Garmin-EXP bleiben **WAITING**.
 
 ## Phase 9.5c – Header, Menü und Navigation (Draft-PR #69, nicht gemergt)
 

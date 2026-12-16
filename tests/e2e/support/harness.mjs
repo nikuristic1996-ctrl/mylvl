@@ -133,3 +133,11 @@ export async function pinClock(context, anchor) {
   await context.clock.setFixedTime(new Date(anchor));
   return context;
 }
+
+/** Phase 9.5d: opens the folded activity filters (type, source, period) once; a no-op when they are open. */
+export async function openActivityFilters(page) {
+  const toggle = page.getByTestId("activity-filter-toggle");
+  await toggle.waitFor();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await page.getByTestId("activity-filters").waitFor();
+}

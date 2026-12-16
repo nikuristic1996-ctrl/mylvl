@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
-import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { callsTo, localDay, openActivityFilters, skipReason, startApp, waitFor } from "./support/harness.mjs";
 import { fakeAccessToken, fakeRefreshToken } from "./support/supabaseDouble.mjs";
 
 let app;
@@ -75,6 +75,7 @@ async function showsOnly(page, b) {
   await page.locator(".sidebar").getByRole("link", { name: "Activities" }).click();
   await page.getByText("Your next chapter starts here.").waitFor();
   // The list opens on the current week; the full history must not show A's (older) activity either.
+  await openActivityFilters(page);
   await page.getByLabel("Period").selectOption("all");
   await page.getByText("Your next chapter starts here.").waitFor();
   const text = await page.locator("body").innerText();
@@ -97,11 +98,12 @@ test("1 · a late profile answer of A after sign-out and B's sign-in is dropped"
 test("2 · an activity saved by A just before B signs in never shows up for B", { skip: skipReason }, async () => {
   const { a, b } = accounts();
   const { context, page } = await firstTab(a, "/activities");
+  await openActivityFilters(page);
   await page.getByLabel("Period").selectOption("all"); // A's activity is from yesterday; the list opens on this week
   await page.getByText("Alpha private note").waitFor();
   app.double.config.responseDelays = { "/functions/v1/award-activity": [LATE] };
   await page.getByRole("button", { name: "Log activity" }).first().click();
-  await page.getByLabel("Activity type").selectOption("Running");
+  await page.getByRole("radio", { name: "Running", exact: true }).check();
   await page.getByLabel("Distance (km)").fill("7");
   await page.getByRole("button", { name: "Save activity" }).click();
   await waitFor(() => requestedBy("/functions/v1/award-activity", a).length === 1, { message: "A's award request sent with A's token" });
@@ -209,6 +211,7 @@ test("6 · a new session of the same account drops the answer of the old session
 test("7 · of two loads for the same account, an older answer arriving last does not replace the newer one", { skip: skipReason }, async () => {
   const { a } = accounts();
   const { page } = await firstTab(a, "/activities");
+  await openActivityFilters(page);
   await page.getByLabel("Period").selectOption("all"); // A's activity is from yesterday; the list opens on this week
   await page.getByText("Alpha private note").waitFor();
   app.double.config.responseDelays = { "/rest/v1/activities": [LATE, 0] };

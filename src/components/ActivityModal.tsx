@@ -137,30 +137,22 @@ export function ActivityModal({
             <span className="cp-capture-label">{t("Push-ups · Nose counter (no camera)")}</span>
           </button>
         </section>
-        <section className="cp-capture-group" aria-labelledby="capture-manual-title">
-          <h3 id="capture-manual-title">{t("Endurance & strength")}</h3>
-          <div className="cp-capture-grid is-small" role="group" aria-labelledby="capture-manual-title">
+        {/* Phase 9.5d: the tiles are the only type choice, a native radio group (arrow keys, one tab stop, read as
+            «Activity type» by screen readers); the duplicate «Activity type» select is gone. */}
+        <fieldset className="cp-capture-group cp-capture-types">
+          <legend><h3 id="capture-manual-title">{t("Endurance & strength")}</h3><span className="sr-only">{t("Activity type")}</span></legend>
+          <div className="cp-capture-grid is-small">
             {activityTypes.map((item) => (
-              <button type="button" key={item} className="cp-capture-tile" aria-pressed={type === item} onClick={() => setType(item)}>
+              <label key={item} className={`cp-capture-tile${type === item ? " is-selected" : ""}`}>
+                <input type="radio" name="activity-type" value={item} className="cp-capture-radio" checked={type === item} onChange={() => setType(item)} />
                 <span className="cp-icon-tile">{activityIcon(item, 18)}</span>
                 <span className="cp-capture-label">{t(item as TranslationKey)}</span>
-              </button>
+              </label>
             ))}
           </div>
-        </section>
-        <label className="field-label">
-          {t("Activity type")}
-          <select
-            value={type}
-            onChange={(e) => setType(e.target.value as ActivityType)}
-          >
-            {activityTypes.map((item) => (
-              <option key={item} value={item}>{t(item as TranslationKey)}</option>
-            ))}
-          </select>
-        </label>
+        </fieldset>
         <div className="form-grid">
-          <label className="field-label">
+          <label className="field-label cp-date-field">
             {t("Date")}
             <input
               required
