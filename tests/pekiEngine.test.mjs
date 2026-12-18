@@ -24,7 +24,7 @@ test("Belgrade goal pace remains arithmetic and never drives workout pace", () =
   assert.equal(plan.profile.eventName, reference.eventName);
   assert.ok(plan.warnings.some((warning) => warning.includes("Goal pace")));
   assert.equal(plan.weeks.at(-1)?.phase, "race");
-  assert.equal(plan.weeks.at(-1)?.workouts.find((w) => w.kind === "race")?.date, reference.eventDate);
+  assert.equal(plan.weeks.at(-1)?.workouts[0]?.date, reference.eventDate);
   assert.ok(plan.weeks.length >= 20 && plan.weeks.length <= 21);
   assert.ok(!JSON.stringify(plan.weeks).includes("6:10 min/km"));
 });
@@ -80,7 +80,7 @@ test("calendar weeks run Monday to Sunday and mark partial start and race-week b
   }
   const midweekRace = generatePekiPlan({ ...reference, eventDate: "2027-04-14" });
   const raceWeek = midweekRace.weeks.at(-1);
-  assert.equal(raceWeek?.workouts.find((w) => w.kind === "race")?.date, "2027-04-14");
+  assert.equal(raceWeek?.workouts[0]?.date, "2027-04-14");
   assert.equal(raceWeek?.planEndsOn, "2027-04-14");
   assert.deepEqual(weekCalendar(raceWeek).filter((day) => day.boundary === "after").map((day) => day.date), ["2027-04-15", "2027-04-16", "2027-04-17", "2027-04-18"]);
   assert.ok(weekCalendar(raceWeek).find((day) => day.date === "2027-04-14")?.workouts.some((item) => item.kind === "race"));

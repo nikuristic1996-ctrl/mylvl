@@ -1,14 +1,29 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 16. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
+**Projektstatus aktualisiert:** 18. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
 Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69;
-Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: PEKI Training Engine 1.2.0 im Draft-PR #69)\
+Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche PEKI-Engine 2.0.0 nach Framework S1–S6 im Draft-PR #69, inaktiv)\
 **Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
 `dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Phase 9.5d.2 – PEKI Training Engine 1.2.0 (Draft-PR #69, nicht gemergt)
+## Phase 9.5d.2 – Wissenschaftliche Coach-Peki-Engine 2.0.0 nach Framework S1–S6 (Draft-PR #69, nicht gemergt, inaktiv)
+
+- Doku: [docs/PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md](docs/PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md) (Soll-Ist S1–S6,
+  Vorher/Nachher, Tests, Grenzen, Rollout, Freigaben). Ersetzt Engine 1.2.0 ([PEKI_ENGINE_1_2_0.md](docs/PEKI_ENGINE_1_2_0.md), überholt).
+- Neuer Kern `shared/domain/peki/scientific/` (W01–W24, Basisstufen U/I/R/E/X aus beobachteter Basis, Sicherheitszustände,
+  Kalender-Resolver Fussball/Fremdsport, Phasen/Taper, Dosis- und Long-Run-Deckel, Revision mit Vorschau/CAS/Undo, AD-06–16).
+- Produktionsstandard bleibt 1.1.0. 2.0.0 nur im Testkontext (Build-Flag + Loopback-Supabase + Geräte-Flag) oder nach
+  `releaseApproval`. Alle Freigabe-Gates geschlossen; keine automatische Anwendung.
+- Tests: 44/44 A-T, TR-01–20, AD-01–20 zugeordnet; 400er-Matrix; Langzeitsimulationen; E2E Upgrade/Plan-Check über RPC.
+  **Keine klinische Validierung.**
+- RPC-Vorschlag v2 `supabase/proposals/peki_plan_upgrade_9_5d2.sql` inkl. Guard-Trigger **nicht angewendet, Freigabe nötig**;
+  serverseitige Neuberechnung (Edge, Paket D/E) offen; Redeploy `peki-adaptive` (Versions-Gate) vor Aktivierung.
+- **Vor Merge: unabhängiges Codex-Review.** Keine Produktionsdaten, Migrationen, Secrets, EXP, Garmin, OCR oder Kamera
+  verändert. 9.5e und Phase 10 nicht begonnen. 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben **WAITING**.
+
+## Phase 9.5d.2 (überholt) – PEKI Training Engine 1.2.0 (ersetzt durch 2.0.0, nicht gemergt)
 
 - Doku: [docs/PEKI_ENGINE_1_2_0.md](docs/PEKI_ENGINE_1_2_0.md) (Regeln mit Einordnung Evidenz/Trainingspraxis/Heuristik,
   Sicherheit, Vorher/Nachher, PO-Beispielplan, Grenzen).

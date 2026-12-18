@@ -1,4 +1,8 @@
-# PEKI Training Engine 1.2.0 (Phase 9.5d.2)
+# PEKI Training Engine 1.2.0 (Phase 9.5d.2) – ÜBERHOLT
+
+> **Überholt:** Engine 1.2.0 wurde durch die wissenschaftliche Engine 2.0.0 ersetzt, siehe
+> [PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md](PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md). Die Module von 1.2.0 sind entfernt;
+> dieses Dokument bleibt nur als Historie.
 
 Status: Draft-PR #69, **nicht gemergt, nicht deployt**. Vor einem Merge ist ein unabhängiges Codex-Review nötig.
 Grundlage: Analyse [PEKI_TRAINING_AUDIT_9_5D1.md](PEKI_TRAINING_AUDIT_9_5D1.md). Alle Zahlen stammen aus synthetischen

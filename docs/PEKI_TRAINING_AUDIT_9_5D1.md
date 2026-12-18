@@ -221,5 +221,6 @@ Pro Woche gilt:
 
 ## Nachtrag Phase 9.5d.2
 
-Die Befunde werden mit Engine 1.2.0 adressiert: [PEKI_ENGINE_1_2_0.md](PEKI_ENGINE_1_2_0.md). Die Charakterisierung
-`tests/pekiTrainingAudit95d1.test.mjs` wurde durch aktive Regressionstests `tests/pekiTrainingRegression95d2.test.mjs` ersetzt.
+Die Befunde werden mit der wissenschaftlichen Engine 2.0.0 adressiert: [PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md](PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md)
+(Engine 1.2.0 ist überholt). Die Charakterisierung von 1.1.0 bleibt in `tests/pekiTrainingAudit95d1.test.mjs`; Vorher/Nachher
+prüft `tests/pekiScientificMatrix.test.mjs`.

@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
--- Phase 9.5d.2: the DRAFT RPC supabase/proposals/peki_plan_upgrade_9_5d2.sql on the disposable CI database
+-- Phase 9.5d.2: the DRAFT RPC v2 supabase/proposals/peki_plan_upgrade_9_5d2.sql on the disposable CI database
 -- only (never production). Synthetic data only. Runs after the PEKI migrations and the proposal file.
 
 INSERT INTO auth.users(id) VALUES ('aabbccdd-0000-4000-8000-0000000000e1') ON CONFLICT DO NOTHING;
@@ -37,8 +37,9 @@ VALUES ('aabbccdd-0000-4000-8000-0000000000e1', 'e1e1e1e1-0000-4000-8000-0000000
 INSERT INTO fx SELECT 'good', jsonb_set(jsonb_set(jsonb_set(doc,
     '{plan,weeks,0,workouts}', jsonb_build_array(doc #> '{plan,weeks,0,workouts,0}', doc #> '{plan,weeks,0,workouts,1}',
       pg_temp.w('u120-p1', 6, 'planned', 'quality'), pg_temp.w('u120-p2', 9))),
-    '{plan,adjustments}', (doc #> '{plan,adjustments}') || jsonb_build_array(jsonb_build_object('id', 'peki-upgrade:1.1.0>1.2.0:t', 'createdAt', 't', 'reason', 'r', 'change', '{}'))),
-    '{plan,engineVersion}', '"1.2.0"') FROM fx WHERE name = 'old';
+    '{plan,adjustments}', (doc #> '{plan,adjustments}') || jsonb_build_array(jsonb_build_object('id', 'peki-upgrade:req-00000001', 'createdAt', 't', 'reason', 'r', 'change', '{}'))),
+    '{plan,engineVersion}', '"2.0.0"') FROM fx WHERE name = 'old';
+UPDATE fx SET doc = jsonb_set(doc, '{plan,scientific}', jsonb_build_object('engineVersion', '2.0.0', 'revision', 1)) WHERE name = 'good';
 -- Invalid variants.
 INSERT INTO fx SELECT 'touch_completed', jsonb_set(doc, '{plan,weeks,0,workouts,0,distanceKm}', '7') FROM fx WHERE name = 'good';
 INSERT INTO fx SELECT 'drop_linked', jsonb_set(doc, '{plan,weeks,0,workouts}', (doc #> '{plan,weeks,0,workouts}') - 0) FROM fx WHERE name = 'good';
@@ -50,25 +51,38 @@ INSERT INTO fx SELECT 'two_entries', jsonb_set(doc, '{plan,adjustments}', (doc #
 INSERT INTO fx SELECT 'no_entry', jsonb_set(g.doc, '{plan,adjustments}', o.doc #> '{plan,adjustments}') FROM fx g, fx o WHERE g.name = 'good' AND o.name = 'old';
 INSERT INTO fx SELECT 'new_identity', jsonb_set(doc, '{plan,planId}', '"99999999-2222-4333-8444-555555555555"') FROM fx WHERE name = 'good';
 INSERT INTO fx SELECT 'profile_changed', jsonb_set(doc, '{plan,profile,eventName}', '"Other"') FROM fx WHERE name = 'good';
+INSERT INTO fx SELECT 'wrong_request', jsonb_set(doc, '{plan,adjustments,1,id}', '"peki-upgrade:req-99999999"') FROM fx WHERE name = 'good';
+INSERT INTO fx SELECT 'revision_prefix', jsonb_set(doc, '{plan,adjustments,1,id}', '"peki-revision:req-00000001"') FROM fx WHERE name = 'good';
+INSERT INTO fx SELECT 'legacy_version', jsonb_set(doc, '{plan,engineVersion}', '"1.2.0"') FROM fx WHERE name = 'good';
+INSERT INTO fx SELECT 'no_science', doc #- '{plan,scientific}' FROM fx WHERE name = 'good';
+INSERT INTO fx SELECT 'plan_field', jsonb_set(doc, '{plan,goalPaceSecondsPerKm}', '300') FROM fx WHERE name = 'good';
 INSERT INTO fx SELECT 'after_event', jsonb_set(doc, '{plan,weeks,0,workouts,3,date}', to_jsonb((current_date + 41)::text)) FROM fx WHERE name = 'good';
 
 -- Unauthenticated calls are refused.
 DO $$
 BEGIN
-  PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'));
+  PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'), 'req-00000001');
   RAISE EXCEPTION 'an unauthenticated update was accepted' USING errcode = 'P0001';
 EXCEPTION WHEN insufficient_privilege THEN NULL;
 END $$;
 
 SELECT set_config('request.jwt.claim.sub', 'aabbccdd-0000-4000-8000-0000000000e1', false);
 SET ROLE authenticated;
+-- Save-path guard: the generic save path cannot change the engine or append an update/revision entry.
+DO $$
+BEGIN
+  PERFORM public.peki_save_coach_state((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'));
+  RAISE EXCEPTION 'the save path accepted an engine update' USING errcode = 'P0001';
+EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+END $$;
 DO $$
 DECLARE v_name text; v_state text;
 BEGIN
   FOREACH v_name IN ARRAY ARRAY['touch_completed','drop_linked','touch_adapted','new_in_past','new_completed','duplicate_id',
-                                'two_entries','no_entry','new_identity','profile_changed','after_event'] LOOP
+                                'two_entries','no_entry','new_identity','profile_changed','after_event','wrong_request','revision_prefix',
+                                'legacy_version','no_science','plan_field'] LOOP
     BEGIN
-      PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = v_name), (SELECT doc FROM fx WHERE name = 'old'));
+      PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = v_name), (SELECT doc FROM fx WHERE name = 'old'), 'req-00000001');
       RAISE EXCEPTION 'invalid update % was accepted', v_name USING errcode = 'P0001';
     EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
       WHEN OTHERS THEN
@@ -78,30 +92,71 @@ BEGIN
   END LOOP;
   -- A stale expected document (another device or a parallel adaptation) is a non-retryable conflict.
   BEGIN
-    PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'good'));
+    PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'good'), 'req-00000002');
     RAISE EXCEPTION 'a stale update was accepted' USING errcode = 'P0001';
   EXCEPTION WHEN SQLSTATE 'MP409' THEN NULL;
   END;
   -- The valid update is saved exactly as sent.
-  IF (public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'))->'state')
+  IF (public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'), 'req-00000001')->'state')
      IS DISTINCT FROM (SELECT doc FROM fx WHERE name = 'good') THEN
     RAISE EXCEPTION 'the valid update was not saved as sent';
   END IF;
-  -- Repeating it against the old document now conflicts (no double application).
+  -- Replaying the same request is idempotent: the stored document is returned, nothing is applied twice.
+  IF (public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'), 'req-00000001')->>'replayed') IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'a replayed request was not recognised';
+  END IF;
+  -- The same request id with a different document is a conflict.
   BEGIN
-    PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'));
+    PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'touch_completed'), (SELECT doc FROM fx WHERE name = 'old'), 'req-00000001');
+    RAISE EXCEPTION 'a reused request id was accepted' USING errcode = 'P0001';
+  EXCEPTION WHEN SQLSTATE 'MP409' THEN NULL;
+  END;
+  -- A different request against the old document conflicts (no double application).
+  BEGIN
+    PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'good'), (SELECT doc FROM fx WHERE name = 'old'), 'req-00000003');
     RAISE EXCEPTION 'a repeated update was accepted' USING errcode = 'P0001';
   EXCEPTION WHEN SQLSTATE 'MP409' THEN NULL;
   END;
+  -- A scientific plan: a revision needs the 'peki-revision:' prefix; the legacy adaptation entry is refused on the save path.
+  INSERT INTO fx SELECT 'rev', jsonb_set(doc, '{plan,adjustments}', (doc #> '{plan,adjustments}') || jsonb_build_array(jsonb_build_object('id', 'peki-revision:req-00000004', 'createdAt', 't', 'reason', 'r', 'change', '{}'))) FROM fx WHERE name = 'good';
+  INSERT INTO fx SELECT 'rev_as_upgrade', jsonb_set(doc, '{plan,adjustments}', (doc #> '{plan,adjustments}') || jsonb_build_array(jsonb_build_object('id', 'peki-upgrade:req-00000005', 'createdAt', 't', 'reason', 'r', 'change', '{}'))) FROM fx WHERE name = 'good';
+  INSERT INTO fx SELECT 'legacy_adapt', jsonb_set(doc, '{plan,adjustments}', (doc #> '{plan,adjustments}') || jsonb_build_array(jsonb_build_object('id', 'peki-adapt:6.10.9.2:reduce_effort:u120-p2:abc', 'createdAt', 't', 'reason', 'r', 'change', '{}'))) FROM fx WHERE name = 'good';
+  BEGIN
+    PERFORM public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'rev_as_upgrade'), (SELECT doc FROM fx WHERE name = 'good'), 'req-00000005');
+    RAISE EXCEPTION 'an upgrade entry was accepted on a scientific plan' USING errcode = 'P0001';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.peki_save_coach_state((SELECT doc FROM fx WHERE name = 'rev'), (SELECT doc FROM fx WHERE name = 'good'));
+    RAISE EXCEPTION 'the save path accepted a revision' USING errcode = 'P0001';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.peki_save_coach_state((SELECT doc FROM fx WHERE name = 'legacy_adapt'), (SELECT doc FROM fx WHERE name = 'good'));
+    RAISE EXCEPTION 'a legacy adaptation entry was accepted on a scientific plan' USING errcode = 'P0001';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  IF (public.peki_upgrade_plan((SELECT doc FROM fx WHERE name = 'rev'), (SELECT doc FROM fx WHERE name = 'good'), 'req-00000004')->'state')
+     IS DISTINCT FROM (SELECT doc FROM fx WHERE name = 'rev') THEN
+    RAISE EXCEPTION 'the valid revision was not saved as sent';
+  END IF;
+END $$;
+-- Ordinary saves of a scientific plan (notes, feedback, missed) stay possible on the save path.
+DO $$
+BEGIN
+  IF (public.peki_save_coach_state(jsonb_set((SELECT doc FROM fx WHERE name = 'rev'), '{plan,warnings}', '["synthetic note"]'), (SELECT doc FROM fx WHERE name = 'rev'))->'state') IS NULL THEN
+    RAISE EXCEPTION 'an ordinary save of a scientific plan was refused';
+  END IF;
+  INSERT INTO fx SELECT 'final', jsonb_set(doc, '{plan,warnings}', '["synthetic note"]') FROM fx WHERE name = 'rev';
 END $$;
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub', '', false);
 DO $$
 BEGIN
-  IF (SELECT state FROM public.peki_coach_state WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1') IS DISTINCT FROM (SELECT doc FROM fx WHERE name = 'good') THEN
+  IF (SELECT state FROM public.peki_coach_state WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1') IS DISTINCT FROM (SELECT doc FROM fx WHERE name = 'final') THEN
     RAISE EXCEPTION 'stored document differs from the confirmed update';
   END IF;
-  IF has_function_privilege('anon', 'public.peki_upgrade_plan(jsonb,jsonb)', 'EXECUTE') THEN
+  IF has_function_privilege('anon', 'public.peki_upgrade_plan(jsonb,jsonb,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon may execute the update RPC';
   END IF;
   IF (SELECT prosecdef FROM pg_proc WHERE proname = 'peki_upgrade_plan') THEN

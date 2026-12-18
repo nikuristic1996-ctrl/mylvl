@@ -3,7 +3,6 @@ import type { PekiPerformanceResult, PekiProfile, PlannedWorkout, RaceDistance }
 import type { PekiPaceRecommendations, PaceBand, TrainingPaceId } from "../../../shared/domain/peki/pekiPace.ts";
 import { forecastPekiRace, type RaceForecast } from "../../../shared/domain/peki/pekiRaceForecast.ts";
 import { formatLocaleNumber } from "../../i18n/i18n.ts";
-import { workoutPaceZone } from "../../../shared/domain/peki/pekiWorkoutLibrary.ts";
 import type { ObservedPaceResult } from "../../../shared/domain/peki/pekiObservedPace.ts";
 
 /** Display helpers for the compact PEKI page. They reuse the existing engines and never write data. */
@@ -24,12 +23,12 @@ export function forecastStandardDistances(profile: PekiProfile | null | undefine
 }
 
 export type WorkoutGuide = { rpe: string | null; zone: TrainingPaceId | null; pace: PaceBand | null; paceSource: "adaptive" | "model" | "observed" | null };
+const ZONE_BY_KIND: Partial<Record<PlannedWorkout["kind"], TrainingPaceId>> = { easy: "easy", long: "long", quality: "tempo" };
 
 /** RPE comes from the planned workout; a pace band is shown only when the pace model produced an estimate. */
 export function workoutGuide(workout: PlannedWorkout, paces: PekiPaceRecommendations | null, observed: ObservedPaceResult | null = null): WorkoutGuide {
   const rpe = /RPE\s*\d+(?:\s*[–-]\s*\d+)?/.exec(workout.effort)?.[0].replace(/\s+/g, " ") ?? null;
-  // Engine 1.2.0 sessions map to their own zone; older plans keep easy/long/tempo by kind.
-  const zone: TrainingPaceId | null = workoutPaceZone(workout);
+  const zone = ZONE_BY_KIND[workout.kind] ?? null;
   const timeBased = workout.distanceKm <= 0 || Boolean(workout.runWalkIntervals);
   if (!zone || timeBased) return { rpe, zone, pace: null, paceSource: null };
   if (workout.paceSecondsPerKm) return { rpe, zone, pace: { minSecondsPerKm: workout.paceSecondsPerKm.min, maxSecondsPerKm: workout.paceSecondsPerKm.max }, paceSource: "adaptive" };
@@ -107,9 +106,6 @@ const SAFETY_WARNING_PREFIXES = [
   "No reliable current running base", "Training history is limited", "Your longest recent run is high",
   "Preparation time is short", "Reported running volume is low", "Football and other demanding sports",
   "You entered a training limitation",
-  // Engine 1.2.0 (Phase 9.5d.2): protective and recovery-based reductions and scheduling limits stay visible.
-  "Protective plan", "Recovery is reported as often tired", "Your reported weekly distance and your recorded runs differ",
-  "Your available days leave no easy day", "Your long run is next to a football",
 ];
 /** Load and safety notes stay visible; informational caveats move to the collapsible notes. */
 export function splitPlanWarnings(warnings: string[]): { safety: string[]; other: string[] } {

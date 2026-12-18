@@ -63,11 +63,7 @@ test("one unusually fast workout does not alter paces derived from an explicit b
 
 test("ambitious goal pace is not confused with current ability", () => {
   const result = recommendPekiPaces(profile({ goalTimeMinutes: 20 }), recentRuns(), null, AS_OF);
-  const race = result.zones.find((zone) => zone.id === "race");
-  // Engine 1.2.0: race pace is the model equivalent of the current result (25 min / 5 km = 300 s/km), never the goal (240 s/km).
-  assert.equal(race?.pace?.minSecondsPerKm, 300);
-  assert.ok(race.pace.maxSecondsPerKm > 300 && race.pace.maxSecondsPerKm <= 309);
-  assert.equal(race?.basisKey, "Pace basis ambitious goal");
+  assert.equal(result.zones.find((zone) => zone.id === "race")?.pace, null);
   assert.ok(result.warnings.includes("goal-is-faster-than-current-same-distance-performance"));
 });
 
@@ -147,30 +143,4 @@ test("recommendations are read-only and never mutate plans, activities or EXP", 
   assert.equal(JSON.stringify(rows), beforeActivities);
   assert.equal(JSON.stringify(plan), beforePlan);
   assert.ok(rows.every((item) => item.xp === 0));
-});
-
-test("several dated results: the most conservative one anchors every pace and a disagreement is reported (9.5d.2)", () => {
-  const fastTen = { distanceKm: 10, timeMinutes: 45, date: "2026-11-20", kind: "race_best", source: "self_reported" };
-  const single = recommendPekiPaces(profile(), recentRuns(), null, AS_OF);
-  const both = recommendPekiPaces(profile({ performanceResults: [fastTen] }), recentRuns(), null, AS_OF);
-  assert.deepEqual(both.zones.map((zone) => zone.pace), single.zones.map((zone) => zone.pace), "the faster 10 km result does not speed up paces");
-  assert.ok(both.warnings.includes("performance-references-conflict"));
-  const slowTen = { distanceKm: 10, timeMinutes: 60, date: "2026-11-20", kind: "race_best", source: "self_reported" };
-  const slower = recommendPekiPaces(profile({ performanceResults: [slowTen] }), recentRuns(), null, AS_OF);
-  assert.ok(slower.zones.find((zone) => zone.id === "easy").pace.minSecondsPerKm > single.zones.find((zone) => zone.id === "easy").pace.minSecondsPerKm);
-  assert.equal(slower.performance.distanceKm, 10, "the anchor is named");
-  const stale = { distanceKm: 10, timeMinutes: 40, date: "2026-08-01", kind: "race_best", source: "self_reported" };
-  assert.ok(!recommendPekiPaces(profile({ performanceResults: [stale] }), recentRuns(), null, AS_OF).warnings.includes("performance-references-conflict"), "old results are ignored");
-});
-
-test("race pace for a longer event is a slower, wider model equivalent and a faster goal is only flagged (9.5d.2)", () => {
-  const result = recommendPekiPaces(profile({ distanceKm: 21.0975, goalTimeMinutes: 90 }), recentRuns(), null, AS_OF);
-  const race = result.zones.find((zone) => zone.id === "race");
-  assert.equal(race.quality, "estimated");
-  assert.ok(race.pace.minSecondsPerKm > 300, "half-marathon equivalent is slower than the 5 km pace");
-  assert.ok(race.pace.maxSecondsPerKm >= race.pace.minSecondsPerKm * 1.04);
-  assert.ok(result.warnings.includes("race-pace-equivalent-assumes-distance-specific-endurance"));
-  assert.ok(result.warnings.includes("goal-is-faster-than-model-equivalent"));
-  const relaxed = recommendPekiPaces(profile({ distanceKm: 21.0975, goalTimeMinutes: 150 }), recentRuns(), null, AS_OF);
-  assert.deepEqual(relaxed.zones.find((zone) => zone.id === "race").pace, { minSecondsPerKm: 427, maxSecondsPerKm: 427 }, "a slower goal is used as the reference");
 });

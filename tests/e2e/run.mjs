@@ -14,7 +14,9 @@ const specs = args.filter((arg) => !arg.startsWith("--"));
 
 if (!skipBuild) {
   const started = Date.now();
-  const env = { ...process.env, VITE_SUPABASE_URL: E2E_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-dummy-publishable-key" };
+  // VITE_PEKI_SCIENTIFIC_TEST_CONTEXT opens the scientific engine only together with this loopback URL and a device flag
+  // (src/features/peki/scientificContext.ts); production builds never set it.
+  const env = { ...process.env, VITE_SUPABASE_URL: E2E_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-dummy-publishable-key", VITE_PEKI_SCIENTIFIC_TEST_CONTEXT: "1" };
   delete env.VITE_SUPABASE_ANON_KEY;
   const build = spawnSync(process.execPath, [join(ROOT, "node_modules/vite/bin/vite.js"), "build", "--outDir", DIST, "--emptyOutDir", "--logLevel", "warn"], { cwd: ROOT, env, stdio: "inherit" });
   if (build.status !== 0) process.exit(build.status ?? 1);

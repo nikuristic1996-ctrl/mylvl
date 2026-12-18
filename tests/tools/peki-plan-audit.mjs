@@ -4,6 +4,10 @@
 // engine 1.1.0 numbers recorded in the 9.5d.1 audit. No production data; nothing is written.
 // Usage: node --experimental-strip-types --no-warnings tests/tools/peki-plan-audit.mjs [--json]
 import { estimatePeakWeeklyKm, generatePekiPlan, isHardWorkout, PEKI_ENGINE_VERSION } from "../../shared/domain/peki/pekiEngine.ts";
+import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
+import { SCIENTIFIC_ENGINE_VERSION, TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
+import { validatePlanInvariants } from "../../shared/domain/peki/scientific/revision.ts";
+import { pekiAddDays } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
 export const AUDIT_TODAY = "2026-12-15";
 const observed = (weeklyKm, longestKm, runCount, distinctWeeks) => ({ weeklyKm, longestKm, runCount, distinctWeeks, asOf: AUDIT_TODAY, quality: "trusted" });
@@ -88,6 +92,63 @@ export function summarizePlan(plan) {
   };
 }
 
+// ---------- Phase 9.5d.2 (S1–S6): the same scenarios with the scientific engine 2.0.0 (test context only) ----------
+export const AUDIT_NOW = AUDIT_TODAY + "T08:00:00.000Z";
+/**
+ * Synthetic activity history matching a scenario's reported/observed volume: four weeks, the long run plus evenly
+ * split easy runs at 6:00 min/km, completed before the reference day. Nothing is read from production.
+ */
+export function syntheticActivities(input) {
+  const weeklyKm = input.observedTraining?.weeklyKm ?? input.currentWeeklyKm ?? 0;
+  const longestKm = input.observedTraining?.longestKm ?? input.recentLongestKm ?? 0;
+  if (!(weeklyKm > 0)) return [];
+  const perWeek = Math.max(2, Math.min(4, input.trainingDays.length));
+  const longKm = Math.min(longestKm || weeklyKm / perWeek, weeklyKm * 0.6);
+  const otherKm = Math.max(3, (weeklyKm - longKm) / (perWeek - 1));
+  const rows = [];
+  for (let week = 0; week < 4; week += 1) {
+    const sunday = pekiAddDays(AUDIT_TODAY, -1 - week * 7);
+    const add = (offset, km) => rows.push({ id: `audit-${input.eventName}-${week}-${offset}`, type: "running", date: pekiAddDays(sunday, -offset) + "T06:00:00.000Z",
+      duration: Math.round(km * 6 * 10) / 10, distance: Math.round(km * 10) / 10, source: "screenshot", validationStatus: "user_confirmed" });
+    add(0, longKm);
+    for (let i = 1; i < perWeek; i += 1) add(i * 2, otherKm);
+  }
+  return rows;
+}
+/** A fresh check-in on the reference day that mirrors the scenario's recovery and limitation. */
+export function auditReadiness(input) {
+  return { reportedAt: AUDIT_TODAY + "T07:30:00.000Z", recovery: input.recoveryBaseline ?? "normal",
+    complaints: input.limitationNote ? "affects_running" : "none" };
+}
+export function summarizeScientific(result) {
+  if (result.status !== "planCandidate") return { status: result.status, reasons: result.reasons };
+  const plan = result.plan;
+  const workouts = plan.weeks.flatMap((week) => week.workouts).filter((w) => w.kind !== "race");
+  const templates = {};
+  for (const w of workouts) templates[w.scientific.templateId] = (templates[w.scientific.templateId] ?? 0) + 1;
+  const quality = workouts.filter((w) => w.scientific.qualityWorkSeconds > 0);
+  const longs = workouts.filter((w) => w.kind === "long").map((w) => w.scientific.durationSeconds / 60);
+  const hard = workouts.filter((w) => w.scientific.load === "demanding" || w.scientific.load === "high").map((w) => dayNumber(w.date)).sort((a, b) => a - b);
+  return {
+    status: result.status, engineVersion: plan.engineVersion, weeks: plan.weeks.length, level: plan.scientific.basis.level, safety: plan.scientific.safety,
+    templates, qualitySessions: quality.length, firstQualityWeek: quality.length ? plan.weeks.findIndex((wk) => wk.workouts.some((w) => w === quality[0])) + 1 : null,
+    weeklyMinutes: plan.weeks.map((week) => week.scientific?.plannedMinutes ?? 0),
+    peakWeekMinutes: Math.max(0, ...plan.weeks.slice(0, -1).map((week) => week.scientific?.plannedMinutes ?? 0)),
+    longRunMinutes: longs.length ? { first: longs[0], max: Math.max(...longs) } : null,
+    hardOnConsecutiveDays: hard.filter((d, i) => i > 0 && d - hard[i - 1] <= 1).length,
+    invariantViolation: validatePlanInvariants(plan, AUDIT_TODAY),
+    reasonCodes: plan.scientific.reasonCodes,
+  };
+}
+export function runScientificAudit() {
+  return AUDIT_SCENARIOS.map(({ id, label, input }) => {
+    const { today: _today, ...profile } = input;
+    const result = generateScientificPlan({ profile: { ...profile, readiness: auditReadiness(input) }, activities: syntheticActivities(input), now: AUDIT_NOW,
+      context: TEST_ONLY_CONTEXT, planId: "00000000-0000-4000-8000-000000000001" });
+    return { id, label, summary: summarizeScientific(result) };
+  });
+}
+
 export function runAudit() {
   return AUDIT_SCENARIOS.map(({ id, label, input }) => {
     const plan = generatePekiPlan(input);
@@ -99,7 +160,18 @@ export function runAudit() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const rows = runAudit();
-  if (process.argv.includes("--json")) { console.log(JSON.stringify({ engine: PEKI_ENGINE_VERSION, today: AUDIT_TODAY, rows }, null, 2)); }
+  if (process.argv.includes("--scientific")) {
+    const sci = runScientificAudit();
+    console.log(`Scientific engine ${SCIENTIFIC_ENGINE_VERSION} (TEST_ONLY) vs. engine ${PEKI_ENGINE_VERSION} · reference day ${AUDIT_TODAY}`);
+    for (const [index, { id, label, summary: s }] of sci.entries()) {
+      const before = rows[index].summary;
+      console.log(`\n## ${label} (${id})`);
+      console.log(`before ${before.engineVersion}: easy ${before.kinds.easy} · long ${before.kinds.long} · quality ${before.kinds.quality} · peak ${before.peakWeekKm} km · long max ${before.longRunKm?.max ?? "–"} km · hard consecutive ${before.hardOnConsecutiveDays}`);
+      if (s.status !== "planCandidate") { console.log(`after: ${s.status} (${s.reasons.join(", ")})`); continue; }
+      console.log(`after ${s.engineVersion}: level ${s.level} · safety ${s.safety} · quality ${s.qualitySessions} (first in week ${s.firstQualityWeek ?? "–"}) · peak ${s.peakWeekMinutes} min · long ${s.longRunMinutes ? s.longRunMinutes.first + "–" + s.longRunMinutes.max + " min" : "–"} · hard consecutive ${s.hardOnConsecutiveDays} · invariants ${s.invariantViolation ?? "ok"}`);
+      console.log(`templates ${Object.entries(s.templates).sort().map(([k, v]) => `${k}×${v}`).join(" ")}`);
+    }
+  } else if (process.argv.includes("--json")) { console.log(JSON.stringify({ engine: PEKI_ENGINE_VERSION, today: AUDIT_TODAY, rows, scientific: runScientificAudit() }, null, 2)); }
   else {
     console.log(`PEKI engine ${PEKI_ENGINE_VERSION} · reference day ${AUDIT_TODAY}`);
     for (const { id, label, summary: s } of rows) {

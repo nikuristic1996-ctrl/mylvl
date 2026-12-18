@@ -207,12 +207,23 @@ function adjustedCopy(state, title) {
   return next;
 }
 /** The adopted server plan is visible without a reload: in the plan area's week or, when it lies in the next
- * calendar week, as the next session on the overview. Switching areas only toggles hidden panels. */
+ * calendar week, as the next session on the overview or one week further in the plan area (date-independent: on a
+ * late weekday the first future workout can be next week while today's session is still the next one). Switching
+ * areas only toggles hidden panels. */
 async function expectShown(page, title, timeout = 8000) {
   await waitFor(async () => (await page.getByText(title).count()) > 0, { message: title + " adopted", timeout });
   for (const tab of ["Plan", "Overview"]) {
     await page.getByRole("tab", { name: tab, exact: true }).click();
     if (await page.getByText(title).filter({ visible: true }).count()) return;
+  }
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  const nextWeek = page.getByRole("button", { name: "Next week", exact: true });
+  if (await nextWeek.isEnabled()) {
+    await nextWeek.click();
+    if (await page.getByText(title).filter({ visible: true }).count()) {
+      await page.getByRole("button", { name: "Current week", exact: true }).click();
+      return;
+    }
   }
   assert.fail(title + " is shown in the plan area or as the next session");
 }

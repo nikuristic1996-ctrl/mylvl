@@ -3,17 +3,20 @@ import type { PekiTrainingAnalysis } from "./pekiAnalysis.ts";
 import type { PekiPaceRecommendations } from "./pekiPace.ts";
 import type { PekiPlan, PlannedWorkout, TrainingPhase } from "./pekiEngine.ts";
 import type { SavedPekiState } from "./pekiState.ts";
-import { adaptedToEasy, sessionWorkZone } from "./pekiWorkoutLibrary.ts";
 import { classifyPekiRun, pekiLocalDay, selectPekiRuns } from "./pekiRunEligibility.ts";
 
 /**
  * Phase 6.10.9 preview rules. All thresholds below are product heuristics,
  * not universal safety limits or medical advice. This module never writes a plan.
  */
-// 9.5d2.1: same actions and limits as 6.10.9.2; targets are narrowed for the session types of engine 1.2.0
-// (long-run progression only on plain long runs, pace refresh only on sessions with a structured work zone).
-export const PEKI_ADAPTATION_RULE_VERSION = "9.5d2.1";
+export const PEKI_ADAPTATION_RULE_VERSION = "6.10.9.2";
 const DAY_MS = 86_400_000;
+/**
+ * Version gate (S6 §6.2, C10): plans of the scientific engine (2.x) are never read or mutated by this legacy
+ * 6.10.9 policy. Preview returns no proposal, apply returns null. The old opt-in never applies to the new policy.
+ */
+export const isLegacyAdaptablePlan = (plan: Pick<PekiPlan, "engineVersion"> & { scientific?: unknown }) =>
+  !plan.scientific && !/^2\./.test(String(plan.engineVersion ?? ""));
 const localDay = (value: string): string | null => {
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) return null;
@@ -192,6 +195,7 @@ export function previewPekiAdaptations(
   });
   if (!today || !generatedAt) throw new Error("A valid adaptation preview timestamp is required.");
   if (!plan) return empty("insufficient_data", "No saved training plan is available.", "unusable");
+  if (!isLegacyAdaptablePlan(plan)) return empty("no_change", "This plan uses the scientific engine; the legacy adaptation does not change it.", "context_only");
   const trustedActivities = selectPekiRuns(activities, { from: analysis.windowStart, to: analysis.windowEnd < today ? analysis.windowEnd : today })
     .used.map(({ activity, day }) => ({ id: activity.id, date: day, distance: activity.distance, duration: activity.duration }))
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -330,8 +334,7 @@ export function previewPekiAdaptations(
           item.activity.distance! <= item.workout.distanceKm * 1.25))
       .sort((a, b) => b.workout.date.localeCompare(a.workout.date));
     const distinctWeeks = new Set(completedLongs.map((item) => mondayOf(item.workout.date)));
-    // Only plain long runs grow; a long run with a race-pace block keeps its planned structure.
-    const nextLong = future.find((workout) => workout.kind === "long" && (workout.session === undefined || workout.session === "long"));
+    const nextLong = future.find((workout) => workout.kind === "long");
     if (completedLongs.length >= 2 && distinctWeeks.size >= 2 && nextLong &&
         phasesAllowProgression(phaseAt(plan, nextLong)) && analysis.longRunTrend.direction !== "down") {
       const addedKm = Math.min(nextLong.distanceKm * 0.03, 0.5);
@@ -383,12 +386,8 @@ export function previewPekiAdaptations(
 
   if (!recoverySignal && proposals.length === 0 && historySufficient && analysis.calculatedPaceTrend.direction === "down" &&
       analysis.calculatedPaceTrend.quality === "trusted" && pace.status === "estimated") {
-    // Engine 1.2.0 sessions carry their work zone; fartlek and progression runs are effort-guided and are skipped.
-    // Older quality sessions keep the previous rule (specific phase: interval, otherwise tempo).
-    const workZone = (workout: PlannedWorkout) => workout.session ? sessionWorkZone(workout.session)
-      : phaseAt(plan, workout) === "specific" ? "interval" : "tempo";
-    const target = future.find((workout) => workout.kind === "quality" && workZone(workout) !== null && !adaptedToEasy(workout));
-    const zone = target ? pace.zones.find((entry) => entry.id === workZone(target)) : undefined;
+    const target = future.find((workout) => workout.kind === "quality");
+    const zone = pace.zones.find((entry) => entry.id === (target && phaseAt(plan, target) === "specific" ? "interval" : "tempo"));
     if (target && zone?.pace && !nearRace(plan, today, 21)) {
       const item = proposal({
         plan, workout: target, action: "refresh_pace",
@@ -431,6 +430,7 @@ export function preparePekiAppliedState(
   now = new Date().toISOString(),
 ): SavedPekiState | null {
   const plan = state.plan;
+  if (!isLegacyAdaptablePlan(plan)) return null;
   if (plan.profile.automaticAdaptationEnabled !== true ||
       item.ruleVersion !== PEKI_ADAPTATION_RULE_VERSION ||
       item.basePlanFingerprint !== compactHash(JSON.stringify(plan)) ||
@@ -449,9 +449,7 @@ export function preparePekiAppliedState(
           (workout.durationMinutes ?? undefined) !== item.before.durationMinutes ||
           (workout.runWalkIntervals ?? undefined) !== item.before.runWalkIntervals ||
           week.phase === "taper" || week.phase === "race") return workout;
-      if (item.action === "progress_long_run" && (workout.kind !== "long" || (week.phase !== "base" && week.phase !== "build") ||
-          (workout.session !== undefined && workout.session !== "long"))) return workout;
-      if (item.action === "refresh_pace" && (workout.kind !== "quality" || (workout.session !== undefined && sessionWorkZone(workout.session) === null))) return workout;
+      if (item.action === "progress_long_run" && (workout.kind !== "long" || (week.phase !== "base" && week.phase !== "build"))) return workout;
       const distance = item.after.distanceKm;
       const duration = item.after.durationMinutes;
       if (!Number.isFinite(distance) || distance < 0 || distance > 100 ||

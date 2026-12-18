@@ -10,6 +10,8 @@
 import { randomUUID } from "node:crypto";
 import { prepareAward } from "../../../shared/domain/exp/awardService.ts";
 import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
+import { validateScientificRevision, digestOf } from "../../../shared/domain/peki/scientific/revision.ts";
+import { pekiLocalDay } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 
 const b64url = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
@@ -341,6 +343,28 @@ export function createSupabaseDouble() {
         return [400, { code: "MP409", message: "PEKI state changed on another device; reload before saving", details: null, hint: null }];
       }
       setCoachState(user, body.p_state);
+      return [200, { state: body.p_state }];
+    }
+    if (name === "peki_upgrade_plan") {
+      // Phase 9.5d.2 (test double of supabase/proposals/peki_plan_upgrade_9_5d2.sql v2): idempotent per request id,
+      // compare-and-swap (MP409), then the shared validation (identity, profile, history, protected and linked
+      // workouts, one new 'peki-upgrade:'/'peki-revision:' entry, scientific invariants). Never class 40.
+      const requestId = String(body.p_request_id ?? "");
+      if (!requestId) return [400, { code: "22023", message: "request id required", details: null, hint: null }];
+      const done = (db.peki_upgrade_requests ??= []).find((row) => row.user_id === user.id && row.request_id === requestId);
+      if (done) {
+        if (done.digest !== digestOf(body.p_state)) return [400, { code: "MP409", message: "request id was already used for a different update", details: null, hint: null }];
+        return [200, { state: coachState(user), replayed: true }];
+      }
+      const current = coachState(user);
+      if (JSON.stringify(body.p_expected_state ?? null) !== JSON.stringify(current)) {
+        return [400, { code: "MP409", message: "PEKI state changed on another device; reload before saving", details: null, hint: null }];
+      }
+      const linked = db.peki_activity_links.filter((row) => row.user_id === user.id).map((row) => row.workout_id);
+      const violation = current ? validateScientificRevision(current, body.p_state, pekiLocalDay(new Date().toISOString()), linked) : "identity_changed";
+      if (violation) return [400, { code: "22023", message: "invalid plan update: " + violation, details: null, hint: null }];
+      setCoachState(user, body.p_state);
+      db.peki_upgrade_requests.push({ user_id: user.id, request_id: requestId, digest: digestOf(body.p_state) });
       return [200, { state: body.p_state }];
     }
     if (name === "peki_complete_linked_workout") {

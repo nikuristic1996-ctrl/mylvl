@@ -18,7 +18,8 @@
     "shared/domain/peki/pekiRunEligibility.ts",
     "shared/domain/peki/pekiSimulation.ts",
     "shared/domain/peki/pekiState.ts",
-    "shared/domain/peki/pekiVdot.ts",
-    "shared/domain/peki/pekiWorkoutLibrary.ts"
-  ]
+    "shared/domain/peki/scientific/config.ts",
+    "shared/domain/peki/scientific/types.ts"
+  ],
+  "_comment_scientific": "Phase 9.5d.2: pekiEngine.ts references the scientific plan/workout types; config.ts and types.ts are type-only in Edge bundles (no runtime code of the scientific engine runs in an Edge Function; no Edge deployment in 9.5d.2)."
 }
