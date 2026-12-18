@@ -162,12 +162,17 @@ Plan statisch und wird in der UI so erklärt.
 Abdeckung TR/AD: TR-01–TR-20 und AD-01–AD-20 sind namentlich einem Test zugeordnet. Server-Fälle (A-T35, A-T36, A-T43)
 sind zusätzlich durch die PG-Assertions und das E2E-Double abgedeckt.
 
-### Offen bzw. nur in CI
+### CI (GitHub Actions auf `f919bdc`)
 
-- PostgreSQL 17 (CI) für den Vorschlag v2: lokal nur mit PG 16 geprüft.
-- Deno-Checks der Edge-Bundles: lokal ist kein Deno installiert. Die Grenzen prüft der Architekturtest.
-- Supabase-Integrationstests: nur in CI.
-- Volle CI auf dem Push-Commit: siehe PR #69.
+Alle Workflows sind grün:
+- PEKI checks, inklusive RPC-Vorschlag v2 und Assertions auf PostgreSQL 17;
+- Browser-Verhaltenstests und Performance-Basis;
+- Supabase-Integration (Wegwerf-Stack);
+- Deno-Edge-Prüfungen und authentifizierter Browser-Smoke-Test;
+- Kamera-Checks;
+- Garmin-Verify. Der Deploy-Job wurde übersprungen, nichts wurde deployt.
+
+Nicht getestet sind die klinische und sportwissenschaftliche Gültigkeit sowie das Verhalten mit realen Nutzerverläufen.
 
 ### Während der Umsetzung gefundene und behobene Fehler
 
