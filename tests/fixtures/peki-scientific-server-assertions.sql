@@ -76,7 +76,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated, service_role;
 CREATE FUNCTION pg_temp.sci_table_privilege_violation() RETURNS text LANGUAGE plpgsql AS $$
 DECLARE v_table text; v_role text; v_priv text; v_privs text[] := array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'];
 BEGIN
-  IF current_setting('server_version_num')::integer >= 170000 THEN v_privs := v_privs || 'MAINTAIN'; END IF;
+  IF current_setting('server_version_num')::integer >= 170000 THEN v_privs := array_append(v_privs, 'MAINTAIN'); END IF;
   FOREACH v_table IN ARRAY array['peki_scientific_settings', 'peki_scientific_access', 'peki_scientific_access_log', 'peki_scientific_previews'] LOOP
     FOREACH v_role IN ARRAY array['public', 'anon', 'authenticated', 'service_role'] LOOP
       FOREACH v_priv IN ARRAY v_privs LOOP
