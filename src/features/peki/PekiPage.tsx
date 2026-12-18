@@ -10,6 +10,9 @@ import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration } from "../../i18n/i18n";
+import { segmentLines } from "./pekiSegments";
+import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
+import { PekiPlanUpgradeCard } from "./PekiPlanUpgradeCard";
 import { pekiCopy as copy, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "../../i18n/pekiCopy";
 import { useLanguage } from "../../i18n/i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
@@ -21,7 +24,7 @@ import { planActionMessages, usePekiCoachState } from "./usePekiCoachState";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { observePekiPaces } from "../../../shared/domain/peki/pekiObservedPace.ts";
-import { classifyPekiRun, pekiAddDays, pekiMondayOf, selectPekiRuns } from "../../../shared/domain/peki/pekiRunEligibility.ts";
+import { classifyPekiRun, pekiAddDays, selectPekiRuns } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 import { formatDurationSeconds, formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
 import { canLinkRun, linkedActivityIds, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
@@ -37,14 +40,6 @@ const days = [1, 2, 3, 4, 5, 6, 0];
 const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined, automaticAdaptationEnabled: false };
 const km = formatKm;
 const benchmarkDistances: PekiProfile["distanceKm"][] = [5, 10, 21.0975, 42.195];
-function deriveObservedTraining(activities: Activity[], today: string): PekiProfile["observedTraining"] {
-  // Same eligibility and deduplication as the analysis and the Edge Function.
-  const runs = selectPekiRuns(activities, { from: pekiAddDays(today, -42), to: today }).used;
-  const weeks = new Set(runs.map(({ day }) => pekiMondayOf(day)));
-  if (runs.length < 4 || weeks.size < 3) return undefined;
-  return { weeklyKm: Math.round(runs.reduce((sum, run) => sum + (run.activity.distance ?? 0), 0) / 6 * 10) / 10,
-    longestKm: Math.max(...runs.map((run) => run.activity.distance ?? 0)), runCount: runs.length, distinctWeeks: weeks.size, asOf: today, quality: "trusted" };
-}
 function resultFor(form: PekiProfile, distanceKm: PekiProfile["distanceKm"]) {
   const existing = form.performanceResults?.find((item) => item.distanceKm === distanceKm);
   if (existing) return existing;
@@ -242,6 +237,14 @@ export function PekiPage({ scope, activities }: Props) {
       {source ? <small className="peki-workout-pace-source">{tSafe(source)}</small> : null}
     </>;
   };
+  // Engine 1.2.0: the session steps are rendered in the user's language, with a pace band per step when available.
+  const structureView = (workout: PlannedWorkout) => {
+    const steps = segmentLines(workout, locale, paces);
+    if (!steps) return <p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p>;
+    if (steps.adapted) return <p data-testid="peki-workout-adapted"><b>{c.structure}:</b> {steps.note}</p>;
+    return <div className="peki-workout-steps"><b>{c.structure}:</b><ol data-testid="peki-workout-steps">{steps.lines.map((line, index) =>
+      <li key={index}>{line.text} <small>({line.rpe}){line.pace ? " · " + line.pace : ""}</small></li>)}</ol></div>;
+  };
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
   const currentSummary = current ? weeklySummary(current) : null;
@@ -427,6 +430,7 @@ export function PekiPage({ scope, activities }: Props) {
           <div><dt>{t("Plan weeks")}</dt><dd>{weeks.length}</dd></div>
         </dl>
       </CpCard>
+      {saved && <PekiPlanUpgradeCard state={saved} today={today} saving={saving} onConfirm={persist} />}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {planWarnings.other.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
       {volumeChecks.length > 0 && <section className="panel peki-volume-note" id="peki-volume-check" data-testid="peki-volume-check">
@@ -476,7 +480,7 @@ export function PekiPage({ scope, activities }: Props) {
             </div>
             {workout.linkedActivityId && <small className="peki-linked">{c.linked}</small>}
             <div className="peki-workout-foot">
-              <details className="peki-workout-details" open={focusedWorkout === workout.id || undefined}><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}<p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p>{workout.feedback ? <p data-testid="peki-workout-feedback"><b>{t("Your feedback")}:</b> {c.rpe} {workout.feedback.rpe}/10 · {c.painLabel}: {painText[workout.feedback.pain]} · {c.recoveryLabel}: {recoveryText[workout.feedback.recovery]}</p> : null}</details>
+              <details className="peki-workout-details" open={focusedWorkout === workout.id || undefined}><summary>{c.detail}</summary><p><b>{c.purpose}:</b> {localizeWorkoutText(workout.purpose, locale)}</p><p><b>{c.effort}:</b> {localizeWorkoutText(workout.effort, locale)}</p>{workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}{structureView(workout)}{workout.feedback ? <p data-testid="peki-workout-feedback"><b>{t("Your feedback")}:</b> {c.rpe} {workout.feedback.rpe}/10 · {c.painLabel}: {painText[workout.feedback.pain]} · {c.recoveryLabel}: {recoveryText[workout.feedback.recovery]}</p> : null}</details>
               {workout.status === "planned" && <div className="peki-actions"><button className="cp-mini-button" onClick={() => openReflection(workout.id)}>{c.run}</button>{canMarkMissed(workout, today) ? <button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button> : null}</div>}
               {workout.status === "missed" && canUndoMissed(workout) && <div className="peki-actions"><small className="peki-muted">{t("Marked as missed")}</small><button className="text-link" data-testid="peki-undo-missed" disabled={saving} onClick={() => void undoMissed(workout)}>{t("Undo missed")}</button></div>}
             </div>

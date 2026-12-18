@@ -1,5 +1,9 @@
 # PEKI training engine and data architecture
 
+> **Engine 1.2.0 (Phase 9.5d.2, Draft-PR #69):** confidence from observed history, workout library with structured
+> segments, cross-week hard-day rule, long-run caps, protective mode and a controlled plan update are documented in
+> [PEKI_ENGINE_1_2_0.md](PEKI_ENGINE_1_2_0.md). Sections below describe the 1.1.0 baseline where not superseded.
+
 Version: Phase 6.10.3 proposal, branch only. No production database changes are included.
 
 ## Product boundary

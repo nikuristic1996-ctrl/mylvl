@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { PainStatus, RecoveryStatus } from "../../../shared/domain/peki/pekiEngine.ts";
 import { checkStatusTransitions } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { decodePekiState, type SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
+import { isPekiPlanUpgrade, validatePekiPlanUpgrade } from "../../../shared/domain/peki/pekiPlanUpgrade.ts";
+import { pekiLocalDay } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 import { t, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
 import { isCurrentSessionScope, isSessionChange, pinnedAuthorization, requestForScope, SessionChangedError, type SessionScope } from "../../state/sessionScope.ts";
@@ -14,6 +16,7 @@ export const planActionMessages: Record<string, string> = {
   linked_or_reviewed: "Completed or linked workouts cannot be changed this way.",
   invalid_time: "The date could not be determined.",
   plan_identity_changed: "This change would turn the plan into a different plan. Create a new plan instead.",
+  upgrade_invalid: "The plan update would change completed, linked or past workouts. Reload the plan and review the update again.",
 };
 
 type Options = {
@@ -82,6 +85,10 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
     // Save-path guard (Phase 6.17): no new future "missed", no damage to completed workouts.
     const blocked = checkStatusTransitions(saved, next, new Date().toISOString());
     if (blocked) { const message = tSafe(planActionMessages[blocked]); setError(message); throw Error(message); }
+    // Phase 9.5d.2: a confirmed plan update keeps every protected workout, the history and earlier adjustments.
+    if (saved && isPekiPlanUpgrade(saved, next) && validatePekiPlanUpgrade(saved, next, pekiLocalDay(new Date().toISOString()) ?? new Date().toISOString().slice(0, 10))) {
+      const message = tSafe(planActionMessages.upgrade_invalid); setError(message); throw Error(message);
+    }
     setSaving(true); setError("");
     try {
       const authorization = await pinnedAuthorization(owner);

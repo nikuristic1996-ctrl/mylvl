@@ -17,6 +17,8 @@
     "shared/domain/peki/pekiPace.ts",
     "shared/domain/peki/pekiRunEligibility.ts",
     "shared/domain/peki/pekiSimulation.ts",
-    "shared/domain/peki/pekiState.ts"
+    "shared/domain/peki/pekiState.ts",
+    "shared/domain/peki/pekiVdot.ts",
+    "shared/domain/peki/pekiWorkoutLibrary.ts"
   ]
 }

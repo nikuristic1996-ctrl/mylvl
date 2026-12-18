@@ -218,3 +218,8 @@ Pro Woche gilt:
 - Es gibt keine Änderungen an `shared/` oder `src/` und keine Änderungen an Produktionsdaten, Plänen, Automatikeinstellungen, Migrationen oder Secrets. Es fand kein Merge, kein Deployment und kein Force-Push statt.
 - Neu sind nur das Analyseskript `tests/tools/peki-plan-audit.mjs` (wird nicht von `npm test` ausgeführt), Charakterisierungstests und Dokumentation.
 - Phase 9.5e und Phase 10 sind nicht begonnen. Die WAITING-Punkte 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben unverändert.
+
+## Nachtrag Phase 9.5d.2
+
+Die Befunde werden mit Engine 1.2.0 adressiert: [PEKI_ENGINE_1_2_0.md](PEKI_ENGINE_1_2_0.md). Die Charakterisierung
+`tests/pekiTrainingAudit95d1.test.mjs` wurde durch aktive Regressionstests `tests/pekiTrainingRegression95d2.test.mjs` ersetzt.

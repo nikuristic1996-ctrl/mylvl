@@ -1,6 +1,6 @@
 import { corsHeaders, isOriginAllowed, type CorsSettings } from "../_shared/cors.ts";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
-import { previewPekiAdaptations, preparePekiAppliedState } from "../../../shared/domain/peki/pekiAdaptation.ts";
+import { PEKI_ADAPTATION_RULE_VERSION, previewPekiAdaptations, preparePekiAppliedState } from "../../../shared/domain/peki/pekiAdaptation.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
@@ -150,7 +150,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
   if (body.action === "status") {
     try {
       const saved = await readSaved(user, userId);
-      return response({ enabled, userEnabled: saved?.state.plan.profile.automaticAdaptationEnabled === true, ruleVersion: "6.10.9.2" }, 200);
+      return response({ enabled, userEnabled: saved?.state.plan.profile.automaticAdaptationEnabled === true, ruleVersion: PEKI_ADAPTATION_RULE_VERSION }, 200);
     } catch (error) {
       return response({ error: error instanceof PekiReadError ? error.code : "status_failed" }, 503);
     }

@@ -11,8 +11,10 @@ const scenarios = [
   { eventDate: "2027-05-17", distanceKm: 42.195, experience: "experienced", currentWeeklyKm: 32, recentLongestKm: 16, recentConsistencyWeeks: 10, trainingDays: [1, 3, 5, 6] },
   { eventDate: "2027-04-18", distanceKm: 21.0975, experience: "beginner", currentWeeklyKm: 14, recentLongestKm: 7.3, recentConsistencyWeeks: 6, trainingDays: [2, 4, 6] },
 ];
-// Weekly volume and long-run chain produced by the unchanged engine 1.1.0 (identical to main at 77c5bc1).
-const GOLDEN = [{"weeks":[32,33.3,34.8,30.3,37.5,39,40.3,35,43,44.4,45.8,39.7,48.7,50,51.4,44.3,54.1,55.5,57,49,59.8,46.6,37,42.2],"long":[16,16,16,15.8,16,16,16,16,16.4,16.9,17.4,16,17.6,19,19.5,16.8,18.5,20.4,21.6,18.6,20.5,17.7,16,null]},{"weeks":[14.1,14.3,14.7,12.8,15.5,15.9,16.3,13.9,17.1,17.5,17.9,15.3,18.5,18.9,19.3,16.5,15.3,12.2,21.1],"long":[7.3,7.3,7.3,6.6,7.3,7.3,7.3,7.3,7.3,7.3,7.3,7.3,7.3,7.3,7.3,7.3,7.3,6.4,null]}];
+// Weekly volume and long-run chain of engine 1.2.0 (Phase 9.5d.2). The 1.1.0 values changed on purpose: long runs now
+// progress in at most 10 % steps under a distance/duration cap, recovery weeks shorten the long run, and no long run or
+// quality session sits within the pre-race buffer. This snapshot guards display rounding, not training content.
+const GOLDEN = [{"weeks":[31.9,33.4,34.7,29.2,37.5,39,40.3,34,43.1,44.4,45.9,38.5,48.7,50,51.3,43.1,54.2,55.6,56.9,47.9,59.8,46.5,28.9,42.2],"long":[16,16.7,17.4,16,17.6,19.4,20.2,16.9,18.6,20.5,22.6,19.3,21.2,23.3,25.6,21.5,23.7,26.1,27,23.9,26.3,21.6,null,null]},{"weeks":[14.1,14.3,14.7,12.3,15.6,16,16.2,13.6,17.1,17.4,17.8,14.9,18.6,18.9,19.3,16.2,15.1,12,27.1],"long":[7.3,7.3,7.3,6.7,7.4,7.6,7.8,7.2,7.9,8.4,8.5,7.3,8,8.8,9.3,7.8,7.3,5.6,null]}];
 
 test("display rounding is half-up to the nearest 0.5 km at every boundary", () => {
   const cases = [[12, 12], [12.24, 12], [12.249, 12], [12.25, 12.5], [12.4, 12.5], [12.5, 12.5], [12.74, 12.5], [12.75, 13], [12.99, 13],
@@ -32,10 +34,10 @@ test("display rounding is half-up to the nearest 0.5 km at every boundary", () =
   setActiveLocale("de-CH");
 });
 
-test("internal plan distances and weekly volumes are identical to the original engine", () => {
+test("internal plan distances and weekly volumes match the engine 1.2.0 snapshot", () => {
   scenarios.forEach((scenario, index) => {
     const plan = generatePekiPlan({ ...base, ...scenario });
-    assert.equal(plan.engineVersion, "1.1.0");
+    assert.equal(plan.engineVersion, "1.2.0");
     assert.deepEqual(plan.weeks.map((w) => w.plannedKm), GOLDEN[index].weeks);
     assert.deepEqual(plan.weeks.map((w) => w.workouts.find((k) => k.kind === "long")?.distanceKm ?? null), GOLDEN[index].long);
   });

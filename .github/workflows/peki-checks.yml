@@ -69,3 +69,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-automation-acceptance.sql
           node tests/fixtures/peki-adaptation-safety-concurrency.mjs
           node tests/fixtures/peki-activity-basis-limit.mjs
+      - name: Test the DRAFT plan-update RPC (Phase 9.5d.2 proposal, disposable database only, not applied in production)
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/peki_plan_upgrade_9_5d2.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-plan-upgrade-proposal-assertions.sql

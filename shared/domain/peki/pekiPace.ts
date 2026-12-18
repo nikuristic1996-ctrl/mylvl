@@ -2,6 +2,7 @@ import type { Activity } from "../activity/activity.ts";
 import type { PekiPlan, PekiProfile } from "./pekiEngine.ts";
 import { PEKI_SOURCES } from "./pekiKnowledge.ts";
 import { selectPekiRuns } from "./pekiRunEligibility.ts";
+import { equivalentTimeMinutes, paceSecondsAtFraction, selectPerformanceAnchor } from "./pekiVdot.ts";
 
 export type PaceSourceQuality = "estimated" | "context_only" | "unavailable";
 export type PaceBand = { minSecondsPerKm: number; maxSecondsPerKm: number };
@@ -90,15 +91,7 @@ function countedOtherSports(activities: Activity[], today: string): number {
   }
   return ids.size;
 }
-function paceFromFraction(vdot: number, fraction: number): number | null {
-  const target = vdot * fraction;
-  const a = 0.000104, b = 0.182258, c = -4.6 - target;
-  const discriminant = b * b - 4 * a * c;
-  if (!Number.isFinite(discriminant) || discriminant <= 0) return null;
-  const speedMetersPerMinute = (-b + Math.sqrt(discriminant)) / (2 * a);
-  if (!Number.isFinite(speedMetersPerMinute) || speedMetersPerMinute <= 0) return null;
-  return Math.round(60_000 / speedMetersPerMinute);
-}
+const paceFromFraction = paceSecondsAtFraction;
 function paceBand(vdot: number, slowFraction: number, fastFraction: number): PaceBand | null {
   const fast = paceFromFraction(vdot, fastFraction);
   const slow = paceFromFraction(vdot, slowFraction);
@@ -183,8 +176,15 @@ export function recommendPekiPaces(
   const speed = distanceKm * 1000 / timeMinutes;
   const vo2Cost = -4.6 + 0.182258 * speed + 0.000104 * speed * speed;
   const sustainableFraction = 0.8 + 0.1894393 * Math.exp(-0.012778 * timeMinutes) + 0.2989558 * Math.exp(-0.1932605 * timeMinutes);
-  const vdot = vo2Cost / sustainableFraction;
-  if (!Number.isFinite(vdot) || vdot < 20 || vdot > 90) return fallback("invalid_performance", runs, otherSports, ["performance-model-outside-supported-range"]);
+  const primaryVdot = vo2Cost / sustainableFraction;
+  if (!Number.isFinite(primaryVdot) || primaryVdot < 20 || primaryVdot > 90) return fallback("invalid_performance", runs, otherSports, ["performance-model-outside-supported-range"]);
+  // Several fresh, dated results (engine 1.2.0 profiles): the most conservative model value is used and a
+  // clear disagreement is reported, so one fast outlier never sets every training pace.
+  const references = [{ distanceKm, timeMinutes, date: performanceDate },
+    ...(profile.performanceResults ?? []).map((result) => ({ distanceKm: result.distanceKm as number, timeMinutes: result.timeMinutes, date: result.date }))];
+  const anchor = selectPerformanceAnchor(references, today, { maxAgeDays: MAX_PERFORMANCE_AGE_DAYS });
+  const vdot = anchor ? Math.min(primaryVdot, anchor.anchor.vdot) : primaryVdot;
+  const anchorReference = anchor && anchor.anchor.vdot < primaryVdot ? anchor.anchor : { distanceKm, timeMinutes, date: performanceDate };
 
   const zones: TrainingPaceZone[] = [
     { id: "recovery", pace: null, effortKey: "Pace effort recovery", basisKey: "Pace basis recovery fallback", quality: "context_only" },
@@ -197,24 +197,38 @@ export function recommendPekiPaces(
   ];
   const warnings = ["vdot-is-a-model-score-not-measured-vo2max", "pace-bands-are-estimates-use-effort-and-conditions"];
   if (otherSports > 0) warnings.push("other-sport-load-is-not-converted-to-running-load");
-  if (profile.goalTimeMinutes && profile.distanceKm === distanceKm) {
-    const goalPace = profile.goalTimeMinutes * 60 / profile.distanceKm;
-    const currentPace = timeMinutes * 60 / distanceKm;
-    const target = zones.find((zone) => zone.id === "race")!;
-    if (goalPace >= currentPace) {
+  if (anchor?.conflicting) warnings.push("performance-references-conflict");
+  // Race pace comes from the model equivalent of the current result at the event distance, never from the goal.
+  // For a much longer event the equivalent assumes distance-specific endurance, so the band is wider and slower.
+  const target = zones.find((zone) => zone.id === "race")!;
+  const eventKm = profile.distanceKm;
+  const equivalent = eventKm ? equivalentTimeMinutes(vdot, eventKm) : null;
+  if (equivalent !== null && eventKm) {
+    const pace = equivalent * 60 / eventKm;
+    const stretch = eventKm > anchorReference.distanceKm * 2 ? 1.05 : 1.03;
+    target.pace = { minSecondsPerKm: Math.round(pace), maxSecondsPerKm: Math.round(pace * stretch) };
+    target.quality = "estimated";
+    target.basisKey = "Pace basis race model equivalent";
+    if (stretch > 1.03) warnings.push("race-pace-equivalent-assumes-distance-specific-endurance");
+  }
+  if (profile.goalTimeMinutes && eventKm) {
+    const goalPace = profile.goalTimeMinutes * 60 / eventKm;
+    const sameDistance = eventKm === anchorReference.distanceKm;
+    const currentPace = sameDistance ? anchorReference.timeMinutes * 60 / anchorReference.distanceKm : target.pace?.minSecondsPerKm ?? null;
+    if (currentPace !== null && goalPace >= currentPace) {
+      // A slower goal is a sensible reference and replaces the model band.
       target.pace = { minSecondsPerKm: Math.round(goalPace), maxSecondsPerKm: Math.round(goalPace) };
       target.quality = "context_only";
       target.basisKey = "Pace basis race goal reference";
-    } else {
-      warnings.push("goal-is-faster-than-current-same-distance-performance");
+    } else if (currentPace !== null) {
+      warnings.push(sameDistance ? "goal-is-faster-than-current-same-distance-performance" : "goal-is-faster-than-model-equivalent");
       target.basisKey = "Pace basis ambitious goal";
     }
-  } else if (profile.goalTimeMinutes) {
-    warnings.push("goal-distance-not-matched-to-performance-anchor");
   }
   return {
     status: "estimated", reason: "ready",
-    performance: { distanceKm, timeMinutes, date: performanceDate, ageDays },
+    performance: { distanceKm: anchorReference.distanceKm, timeMinutes: anchorReference.timeMinutes, date: anchorReference.date,
+      ageDays: Math.floor((new Date(today + "T00:00:00Z").getTime() - new Date(anchorReference.date + "T00:00:00Z").getTime()) / DAY) },
     recentRunCount: runs.length, recentRunWeeks: weeksWithRuns.size, recentWeeklyKm,
     otherSportSessions14d: otherSports, zones, warnings, method: methodMeta(),
   };

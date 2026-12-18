@@ -32,6 +32,9 @@ export const paceWarningLabels: Record<string, string> = {
   "other-sport-load-is-not-converted-to-running-load": "Other sport load is not converted to running load.",
   "goal-is-faster-than-current-same-distance-performance": "Goal is faster than current performance.",
   "goal-distance-not-matched-to-performance-anchor": "Goal distance does not match the performance result.",
+  "goal-is-faster-than-model-equivalent": "Goal is faster than the model equivalent of your current result.",
+  "performance-references-conflict": "Your results point to different fitness levels; the more conservative one is used.",
+  "race-pace-equivalent-assumes-distance-specific-endurance": "Race pace for a longer event assumes matching endurance; treat it as a range and go by effort.",
   "race-or-test-result-missing": "Race or test result missing",
   "performance-date-required": "Performance date required",
   "performance-result-is-stale": "Performance result is too old",
@@ -50,7 +53,8 @@ const requirementLabels: Record<PaceRequirement["key"], string> = {
   recovery: "No recent pain or very high fatigue",
 };
 /** Only warnings that change how a runner uses the numbers stay visible; model caveats live in the methodology. */
-const visibleWarnings = new Set(["goal-is-faster-than-current-same-distance-performance", "goal-distance-not-matched-to-performance-anchor", "other-sport-load-is-not-converted-to-running-load"]);
+const visibleWarnings = new Set(["goal-is-faster-than-current-same-distance-performance", "goal-distance-not-matched-to-performance-anchor", "other-sport-load-is-not-converted-to-running-load",
+  "goal-is-faster-than-model-equivalent", "performance-references-conflict", "race-pace-equivalent-assumes-distance-specific-endurance"]);
 
 export function PekiTrainingPaces({ result, observed }: Props) {
   const estimated = result.status === "estimated";

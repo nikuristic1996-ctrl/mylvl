@@ -76,7 +76,14 @@ test("pace ranges appear once a fresh benchmark and enough history exist, and st
   assert.equal(guide.paceSource, "model");
   assert.ok(guide.pace.minSecondsPerKm < guide.pace.maxSecondsPerKm);
   const quality = plan.weeks.flatMap((w) => w.workouts).find((w) => w.kind === "quality");
-  if (quality) assert.equal(workoutGuide(quality, withResult).zone, "tempo");
+  if (quality) {
+    const { session: _session, segments: _segments, ...legacyQuality } = quality;
+    assert.equal(workoutGuide(legacyQuality, withResult).zone, "tempo", "1.1.0 quality sessions keep the tempo zone");
+    assert.equal(workoutGuide({ ...quality, session: "intervals" }, withResult).zone, "interval");
+    assert.equal(workoutGuide({ ...quality, session: "race_pace" }, withResult).zone, "race");
+    assert.equal(workoutGuide({ ...quality, session: "fartlek" }, withResult).zone, null, "fartlek stays effort-only");
+    assert.equal(workoutGuide({ ...quality, session: "intervals", effort: "Easy conversational effort; defer quality work." }, withResult).zone, "easy", "an adapted session is guided as easy running");
+  }
   const race = plan.weeks.flatMap((w) => w.workouts).find((w) => w.kind === "race");
   assert.equal(workoutGuide(race, withResult).pace, null, "no pace is prescribed for the race itself");
   assert.equal(workoutGuide({ ...easy, distanceKm: 0, durationMinutes: 30 }, withResult).pace, null, "time-based sessions stay effort-only");

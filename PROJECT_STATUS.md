@@ -2,16 +2,32 @@
 
 **Projektstatus aktualisiert:** 16. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
 Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69;
-Phase 9.5d.1: Analyse der PEKI-Trainingsplanung)\
+Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: PEKI Training Engine 1.2.0 im Draft-PR #69)\
 **Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
 `dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Phase 9.5d.2 – PEKI Training Engine 1.2.0 (Draft-PR #69, nicht gemergt)
+
+- Doku: [docs/PEKI_ENGINE_1_2_0.md](docs/PEKI_ENGINE_1_2_0.md) (Regeln mit Einordnung Evidenz/Trainingspraxis/Heuristik,
+  Sicherheit, Vorher/Nachher, PO-Beispielplan, Grenzen).
+- Konfidenz aus vertrauenswürdiger beobachteter Historie und Selbstangabe (nachvollziehbar, Widerspruch → vorsichtig);
+  leeres Konsistenzfeld blockiert keine Qualität mehr. Bibliothek mit 11 Einheitentypen und strukturierten Segmenten,
+  phasenabhängig, Entlastungswochen, Taper. Keine harten Tage hintereinander (auch über Wochen), Race-Puffer,
+  Long-Run-Grenzen nach Distanz und Dauer, Schutzplan bei Beschwerden/sehr müde, RPE vor Pace, Zielzeit ≠ Fitness.
+- Adaption kompatibel (Regelversion 9.5d2.1), keine erweiterten Befugnisse, Automatik-Einstellungen unverändert.
+- Kontrolliertes Plan-Update mit Vorschau und Bestätigung; nur zukünftige offene, unverknüpfte Einheiten werden ersetzt.
+  Keine automatische Neuerstellung. Draft-RPC `supabase/proposals/peki_plan_upgrade_9_5d2.sql` **nicht angewendet,
+  Freigabe nötig** (optional).
+- Nach Merge: Edge Function `peki-adaptive` neu deployen. **Vor Merge: unabhängiges Codex-Review.**
+- Keine Produktionsdaten, Pläne, Migrationen, Secrets, EXP, Garmin-Sync, OCR oder Kamera verändert. 9.5e und Phase 10
+  nicht begonnen. 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben **WAITING**.
+
 ## Phase 9.5d.1 – Prüfung der PEKI-Trainingsplanung (nur Analyse, Draft-PR #69)
 
 - Bericht: [docs/PEKI_TRAINING_AUDIT_9_5D1.md](docs/PEKI_TRAINING_AUDIT_9_5D1.md). Reproduktion mit synthetischen
-  Profilen: `tests/tools/peki-plan-audit.mjs` und `tests/pekiTrainingAudit95d1.test.mjs` (Charakterisierung Engine 1.1.0).
+  Profilen: `tests/tools/peki-plan-audit.mjs` und `tests/pekiTrainingAudit95d1.test.mjs` (Charakterisierung Engine 1.1.0; in 9.5d.2 durch aktive Regressionstests ersetzt).
 - Bestätigte Ursache für Pläne ohne intensive Einheiten: `canQuality` verlangt `load.confidence !== "limited"`, und die
   Zuverlässigkeit stammt allein aus dem optionalen Feld «Regelmässige Trainingswochen». Beobachtete Garmin-Wochen
   zählen nicht. Zusätzlich fehlen Schwellen-, Intervall- und Renntempo-Einheiten, Benchmarks und Ziel beeinflussen die

@@ -88,7 +88,7 @@ test("missing or invalid authentication is rejected before any data access", asy
 test("status with the server switch off reads the plan through the caller's JWT only", async () => {
   const result = await call({ action: "status" }, { tables: { peki_coach_state: { data: savedRow(), error: null } } });
   assert.equal(result.status, 200);
-  assert.deepEqual(result.json, { enabled: false, userEnabled: true, ruleVersion: "6.10.9.2" });
+  assert.deepEqual(result.json, { enabled: false, userEnabled: true, ruleVersion: "9.5d2.1" });
   assert.deepEqual(serviceReads(result.log), []);
   assert.ok(result.log.some((entry) => entry.role === "user" && entry.table === "peki_coach_state" && entry.op === "eq" && entry.value === USER));
 });
