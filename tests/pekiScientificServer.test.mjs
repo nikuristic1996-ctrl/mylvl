@@ -6,6 +6,8 @@ import { SCIENTIFIC_ENGINE_VERSION, TEST_ONLY_CONTEXT } from "../shared/domain/p
 import { generateScientificPlan } from "../shared/domain/peki/scientific/planner.ts";
 import { workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
 import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
+import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
+import { weekday } from "../shared/domain/peki/scientific/calendar.ts";
 import { createScientificDb, GuardError } from "./support/scientificDbFake.mjs";
 import { NOW, TODAY, day, observedBase, profile } from "./support/scientificFixtures.mjs";
 
@@ -237,6 +239,38 @@ test("upgrade of an existing 1.x plan keeps protected history and identity", asy
   assert.equal(next.plan.planId, old.plan.planId);
   for (const w of workoutsOf(old.plan).filter((x) => x.date <= TODAY)) assert.deepEqual(workoutsOf(next.plan).find((x) => x.id === w.id), w);
   assert.deepEqual(next.history, old.history);
+});
+
+// Stored 1.x plans may bucket weeks Sunday–Saturday (AGENTS.md "PEKI calendar compatibility").
+const sundayBucketed = (state) => {
+  const all = workoutsOf(state.plan);
+  const byStart = new Map();
+  for (const w of all) {
+    const start = pekiAddDays(w.date, -weekday(w.date));
+    if (!byStart.has(start)) byStart.set(start, []);
+    byStart.get(start).push(w);
+  }
+  const template = state.plan.weeks[0];
+  state.plan.weeks = [...byStart.entries()].sort(([a], [b]) => a.localeCompare(b))
+    .map(([startsOn, workouts], index) => ({ ...template, number: index + 1, startsOn, workouts }));
+  return state;
+};
+test("upgrade of a legacy plan with Sunday–Saturday weeks: valid preview, protected workouts unchanged", async () => {
+  const old = sundayBucketed(legacyState());
+  assert.ok(old.plan.weeks.every((w) => weekday(w.startsOn) === 0), "fixture uses Sunday buckets");
+  const env = setup({ state: old });
+  const requestId = rid();
+  const p = await env.call({ action: "preview", kind: "upgrade", requestId, clientEngine: V });
+  assert.equal(p.body.status, "preview", JSON.stringify(p.body).slice(0, 300));
+  const c = await env.call({ action: "confirm", requestId, clientEngine: V });
+  assert.equal(c.status, 200, JSON.stringify(c.body).slice(0, 300));
+  const next = c.body.state;
+  const after = workoutsOf(next.plan);
+  for (const w of workoutsOf(old.plan).filter((x) => x.date <= TODAY)) assert.deepEqual(after.find((x) => x.id === w.id), w, "protected " + w.id);
+  assert.equal(new Set(after.map((w) => w.id)).size, after.length, "every workout exactly once");
+  for (const week of next.plan.weeks) for (const w of week.workouts) {
+    assert.ok(w.date >= week.startsOn && w.date <= pekiAddDays(week.startsOn, 6), `${w.date} inside week ${week.startsOn}`);
+  }
 });
 
 test("concurrency: two previews from the same state – only the first confirmation wins", async () => {

@@ -22,6 +22,18 @@ Drei Zustände werden strikt getrennt:
 | Kontrollierte Aktivierung und Fachfreigaben fehlen | P2 | ✅ technisch umgesetzt / ⏸ Freigaben WAITING | Global-Modus + Kontofreigabe (nur service_role) + Opt-in; Kill-Switch; Freigabematrix (§11) |
 | P0 / P3 | – | keine | – |
 
+### Codex-Nachreview auf 7915815 (18.12.2026)
+
+| Befund | Prio | Status | Umsetzung |
+|---|---|---|---|
+| Sicherheitscheck der vier Scientific-Tabellen prüft nur 5 Privilegien | P1 | ✅ behoben | `peki-scientific-server-assertions.sql`: alle Tabellenprivilegien der Produktionsversion (`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, ab PG 17 `MAINTAIN`) für `PUBLIC`, `anon`, `authenticated`, `service_role` per `has_table_privilege`; separate Prüfung direkter PUBLIC-ACL-Einträge; Regressionstests für ein geerbtes `REFERENCES`/`TRIGGER`-Grant und direkte PUBLIC-Grants (`TRIGGER`, `MAINTAIN`); `EXECUTE` aller Scientific-Funktionen für `PUBLIC` geprüft |
+| Erstellung mit Warnzeichen/ärztlichem Stopp zeigt nur den allgemeinen Pause-Text | P1 | ✅ behoben | Server liefert `safety` als String; `blockedSafetyState` (`scientificProtocol.ts`) übernimmt ihn validiert, unbekannte Werte → `hold`; Unit- und Browser-Test (Notfalltext sichtbar, nichts gespeichert) |
+| Upgrade gespeicherter Legacy-Pläne mit Sonntag–Samstag-Wochen scheitert (`workout_outside_plan_window`) | P2 | ✅ behoben | `mergeWeeks` (`revision.ts`) baut die Wochencontainer Montag–Sonntag nach dem tatsächlichen Workout-Datum neu; Workout-Objekte (IDs, Daten, Status, Feedback, Links) bleiben exakt erhalten; Diff vergleicht nach Kalenderwoche. Repro-Test mit Sonntags-Buckets (Vorschau gültig, geschützte Workouts unverändert, jedes Workout genau einmal, jedes Workout in seiner Woche) |
+
+Zusätzlich gefunden und behoben (beide vorbestehend, nur datumsabhängig): Der SQL-Fall «workout removed» entfernte
+`weeks[0].workouts[0]`, das bei Planstart am Wochenende leer ist (Testfall war dann wirkungslos), und der Browser-Test
+des Upgrades erwartete Scientific-Segmente in der aktuellen Woche, die samstags nur noch Ruhetage enthält.
+
 Konkret geschlossene Angriffswege (je mit Test, siehe §8):
 
 - Direkter Aufruf von `peki_save_coach_state` oder PostgREST-UPDATE mit einem manipulierten 2.x-Plan

@@ -11,7 +11,7 @@ import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, r
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration } from "../../i18n/i18n";
 import { scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
-import { readinessPayload, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
+import { blockedSafetyState, readinessPayload, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
 import { PekiPilotCard } from "./PekiPilotCard";
 import { evaluateSafety } from "../../../shared/domain/peki/scientific/safety.ts";
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
@@ -152,7 +152,7 @@ export function PekiPage({ scope, activities }: Props) {
     if (body.status === "preview" && body.plan && typeof body.requestId === "string") {
       setPendingPlan(body.plan as PekiPlan); setPendingRequestId(body.requestId); return;
     }
-    if (body.status === "blocked") { setError(safetyText((body.safety as { state?: string } | undefined)?.state as Parameters<typeof safetyText>[0] ?? "hold")); return; }
+    if (body.status === "blocked") { setError(safetyText(blockedSafetyState(body.safety))); return; }
     if (body.status === "needsInput") {
       setError(Array.isArray(body.missing) && body.missing.includes("runningBase")
         ? t("Coach Peki needs a few confirmed runs or a current check-in before it can plan safely. Log recent runs or answer the check-in.")

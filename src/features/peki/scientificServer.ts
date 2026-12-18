@@ -3,7 +3,7 @@ import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientifi
 import { isRecord, newScientificRequestId, parseScientificStatus, type ScientificReply, type ScientificStatus } from "./scientificProtocol";
 import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
 
-export { readinessPayload, scientificErrorText, scientificProfilePayload } from "./scientificProtocol";
+export { blockedSafetyState, readinessPayload, scientificErrorText, scientificProfilePayload } from "./scientificProtocol";
 export type { ScientificAccessView, ScientificReply, ScientificStatus } from "./scientificProtocol";
 
 /**

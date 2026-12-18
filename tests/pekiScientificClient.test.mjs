@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseScientificStatus, readinessPayload, scientificProfilePayload, newScientificRequestId } from "../src/features/peki/scientificProtocol.ts";
+import { blockedSafetyState, parseScientificStatus, readinessPayload, scientificProfilePayload, newScientificRequestId } from "../src/features/peki/scientificProtocol.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../shared/domain/peki/scientific/config.ts";
 import { readFileSync, existsSync } from "node:fs";
 
@@ -45,4 +45,14 @@ test("readiness payload never carries a client timestamp", () => {
 
 test("request ids match the server format", () => {
   for (let i = 0; i < 20; i++) assert.match(newScientificRequestId(), /^[A-Za-z0-9_-]{8,80}$/);
+});
+
+test("blocked create reply: the server's safety string selects the specific stop text", () => {
+  assert.equal(blockedSafetyState("stopEmergency"), "stopEmergency");
+  assert.equal(blockedSafetyState("stopMedical"), "stopMedical");
+  assert.equal(blockedSafetyState("hold"), "hold");
+  assert.equal(blockedSafetyState({ state: "stopMedical" }), "stopMedical", "object form stays accepted");
+  for (const value of [undefined, null, "", "normal", "reduced", "unknown", "STOPEMERGENCY", 5, { state: "normal" }, ["stopEmergency"]]) {
+    assert.equal(blockedSafetyState(value), "hold", JSON.stringify(value));
+  }
 });

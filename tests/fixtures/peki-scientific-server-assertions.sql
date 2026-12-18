@@ -71,21 +71,70 @@ $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated, service_role;
 
 -- 1. Grants: users and the service role have no table access; clients only reach the documented functions.
+-- Effective privileges (has_table_privilege, so PUBLIC and inherited memberships count) for every table privilege
+-- of the production major version (PostgreSQL 17: including MAINTAIN), plus direct PUBLIC ACL entries.
+CREATE FUNCTION pg_temp.sci_table_privilege_violation() RETURNS text LANGUAGE plpgsql AS $$
+DECLARE v_table text; v_role text; v_priv text; v_privs text[] := array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'];
+BEGIN
+  IF current_setting('server_version_num')::integer >= 170000 THEN v_privs := v_privs || 'MAINTAIN'; END IF;
+  FOREACH v_table IN ARRAY array['peki_scientific_settings', 'peki_scientific_access', 'peki_scientific_access_log', 'peki_scientific_previews'] LOOP
+    FOREACH v_role IN ARRAY array['public', 'anon', 'authenticated', 'service_role'] LOOP
+      FOREACH v_priv IN ARRAY v_privs LOOP
+        IF has_table_privilege(v_role, 'public.' || v_table, v_priv) THEN
+          RETURN format('%s has %s on %s', v_role, v_priv, v_table);
+        END IF;
+      END LOOP;
+    END LOOP;
+    IF EXISTS (SELECT 1 FROM pg_class c, LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) acl
+               WHERE c.oid = ('public.' || v_table)::regclass AND acl.grantee = 0) THEN
+      RETURN format('PUBLIC has a direct ACL entry on %s', v_table);
+    END IF;
+  END LOOP;
+  RETURN NULL;
+END $$;
 DO $$
-DECLARE v_table text; v_role text; v_priv text;
+DECLARE v_table text; v_violation text;
 BEGIN
   FOREACH v_table IN ARRAY array['peki_scientific_settings', 'peki_scientific_access', 'peki_scientific_access_log', 'peki_scientific_previews'] LOOP
     IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = ('public.' || v_table)::regclass) THEN
       RAISE EXCEPTION 'RLS is off on %', v_table;
     END IF;
-    FOREACH v_role IN ARRAY array['anon', 'authenticated', 'service_role'] LOOP
-      FOREACH v_priv IN ARRAY array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE'] LOOP
-        IF has_table_privilege(v_role, 'public.' || v_table, v_priv) THEN
-          RAISE EXCEPTION '% has % on %', v_role, v_priv, v_table;
-        END IF;
-      END LOOP;
-    END LOOP;
   END LOOP;
+  v_violation := pg_temp.sci_table_privilege_violation();
+  IF v_violation IS NOT NULL THEN RAISE EXCEPTION 'table privileges differ from the allowlist: %', v_violation; END IF;
+END $$;
+-- Regression: a prohibited privilege inherited through a role membership, and a direct PUBLIC grant, are detected.
+CREATE ROLE peki_sci_inherited_probe NOLOGIN;
+GRANT REFERENCES, TRIGGER ON TABLE public.peki_scientific_previews TO peki_sci_inherited_probe;
+GRANT peki_sci_inherited_probe TO authenticated;
+DO $$ BEGIN
+  IF coalesce(pg_temp.sci_table_privilege_violation(), '') NOT LIKE 'authenticated has REFERENCES on peki_scientific_previews' THEN
+    RAISE EXCEPTION 'an inherited REFERENCES grant was not detected: %', pg_temp.sci_table_privilege_violation();
+  END IF;
+END $$;
+REVOKE peki_sci_inherited_probe FROM authenticated;
+REVOKE ALL ON TABLE public.peki_scientific_previews FROM peki_sci_inherited_probe;
+DROP ROLE peki_sci_inherited_probe;
+DO $$
+DECLARE v_version integer := current_setting('server_version_num')::integer;
+BEGIN
+  IF v_version >= 170000 THEN
+    EXECUTE 'GRANT MAINTAIN ON TABLE public.peki_scientific_access TO PUBLIC';
+    IF coalesce(pg_temp.sci_table_privilege_violation(), '') NOT LIKE 'public has MAINTAIN on peki_scientific_access' THEN
+      RAISE EXCEPTION 'a PUBLIC MAINTAIN grant was not detected';
+    END IF;
+    EXECUTE 'REVOKE MAINTAIN ON TABLE public.peki_scientific_access FROM PUBLIC';
+  END IF;
+  GRANT TRIGGER ON TABLE public.peki_scientific_access_log TO PUBLIC;
+  IF coalesce(pg_temp.sci_table_privilege_violation(), '') NOT LIKE 'public has TRIGGER on peki_scientific_access_log' THEN
+    RAISE EXCEPTION 'a PUBLIC TRIGGER grant was not detected';
+  END IF;
+  REVOKE TRIGGER ON TABLE public.peki_scientific_access_log FROM PUBLIC;
+  IF pg_temp.sci_table_privilege_violation() IS NOT NULL THEN
+    RAISE EXCEPTION 'probe grants were not removed: %', pg_temp.sci_table_privilege_violation();
+  END IF;
+END $$;
+DO $$ BEGIN
   IF has_function_privilege('anon', 'public.peki_scientific_status()', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.peki_scientific_status()', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.peki_scientific_set_opt_in(boolean)', 'EXECUTE')
@@ -97,6 +146,13 @@ BEGIN
      OR has_function_privilege('anon', 'public.peki_scientific_commit(uuid,text,text)', 'EXECUTE')
      OR NOT has_function_privilege('service_role', 'public.peki_scientific_commit(uuid,text,text)', 'EXECUTE')
      OR has_function_privilege('service_role', 'public.peki_scientific_set_opt_in(boolean)', 'EXECUTE')
+     OR has_function_privilege('public', 'public.peki_scientific_status()', 'EXECUTE')
+     OR has_function_privilege('public', 'public.peki_scientific_set_opt_in(boolean)', 'EXECUTE')
+     OR has_function_privilege('public', 'public.peki_scientific_set_grant(uuid,boolean,text)', 'EXECUTE')
+     OR has_function_privilege('public', 'public.peki_scientific_set_mode(text,text)', 'EXECUTE')
+     OR has_function_privilege('public', 'public.peki_scientific_store_preview(uuid,text,text,jsonb,jsonb,timestamptz,text,text,date,timestamptz)', 'EXECUTE')
+     OR has_function_privilege('public', 'public.peki_scientific_commit(uuid,text,text)', 'EXECUTE')
+     OR has_function_privilege('public', 'public.peki_scientific_document_errors(jsonb,date)', 'EXECUTE')
      OR EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'peki_upgrade_plan' AND pronamespace = 'public'::regnamespace) THEN
     RAISE EXCEPTION 'function privileges differ from the documented model';
   END IF;
@@ -246,8 +302,17 @@ SELECT pg_temp.expect($$UPDATE public.peki_coach_state SET state = jsonb_set(pg_
 SELECT pg_temp.expect($$UPDATE public.peki_coach_state SET state = jsonb_set(pg_temp.fx('plan_a'), '{plan,profile,eventName}', '"Other"')
   WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1'$$, '22023', 'profile change');
 -- A link without its link-table row is refused.
-SELECT pg_temp.expect($$UPDATE public.peki_coach_state SET state = pg_temp.fx('feedback_missed') #- '{plan,weeks,0,workouts,0}'
-  WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1'$$, '22023', 'workout removed');
+-- Removes the first workout of the first week that has one (week 0 can be empty when the plan starts late in a week).
+DO $$
+DECLARE v_week integer;
+BEGIN
+  SELECT (o.ordinality - 1)::integer INTO v_week
+    FROM jsonb_array_elements(pg_temp.fx('feedback_missed')->'plan'->'weeks') WITH ORDINALITY o(week, ordinality)
+   WHERE jsonb_array_length(o.week->'workouts') > 0 ORDER BY o.ordinality LIMIT 1;
+  IF v_week IS NULL THEN RAISE EXCEPTION 'fixture feedback_missed has no workouts'; END IF;
+  PERFORM pg_temp.expect(format($q$UPDATE public.peki_coach_state SET state = pg_temp.fx('feedback_missed') #- %L::text[]
+    WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1'$q$, array['plan', 'weeks', v_week::text, 'workouts', '0']), '22023', 'workout removed');
+END $$;
 -- Allowed: status and feedback changes (completion/feedback path).
 UPDATE public.peki_coach_state SET state = pg_temp.fx('status_missed') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1';
 UPDATE public.peki_coach_state SET state = pg_temp.fx('feedback_missed') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1';

@@ -1,4 +1,5 @@
 import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientific/config.ts";
+import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
 
 /**
  * Phase 9.5d.5: pure helpers of the client protocol for the Edge Function `peki-scientific` (no React, no Supabase
@@ -69,3 +70,11 @@ export const scientificErrorText: Record<string, string> = {
   rejected: "The server rejected the calculated plan. Your saved plan was not changed.",
   invalid_profile: "Coach Peki needs a goal distance (5 km, 10 km, half marathon or marathon), a future event date and at least one running day.",
 };
+
+const BLOCKING_SAFETY: readonly SafetyState[] = ["stopEmergency", "stopMedical", "hold"];
+/** Safety state of a `blocked` create reply. The server sends the state as a string; an unknown value falls back to
+ *  `hold`, so a stop is never shown as a plain pause unless the server said nothing usable. */
+export function blockedSafetyState(value: unknown): SafetyState {
+  const state = typeof value === "string" ? value : isRecord(value) ? value.state : undefined;
+  return BLOCKING_SAFETY.includes(state as SafetyState) ? state as SafetyState : "hold";
+}

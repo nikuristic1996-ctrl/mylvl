@@ -84,27 +84,39 @@ function keptStats(workouts: PlannedWorkout[], today: string, adapted: Set<strin
 }
 
 /** Merge kept workouts with new ones into Monday-based weeks; existing week objects keep their numbers. */
+/**
+ * Merges kept and fresh workouts into Monday–Sunday weeks by each workout's actual date. Stored 1.x plans can bucket
+ * weeks Sunday–Saturday or by arbitrary dates (AGENTS.md "PEKI calendar compatibility"); the merged plan always uses
+ * Monday buckets so every workout lies inside its week. Workout objects (ids, dates, status, feedback, links) are
+ * kept exactly; only the week containers are rebuilt.
+ */
 function mergeWeeks(old: PekiPlan, kept: PlannedWorkout[], fresh: PekiPlan): TrainingWeek[] {
   const byMonday = new Map<string, TrainingWeek>();
-  for (const week of old.weeks) byMonday.set(pekiMondayOf(week.startsOn), { ...week, workouts: [] });
   let next = Math.max(0, ...old.weeks.map((w) => w.number)) + 1;
+  for (const week of old.weeks) {
+    const monday = pekiMondayOf(week.startsOn);
+    if (!byMonday.has(monday)) byMonday.set(monday, { ...week, startsOn: monday, workouts: [] });
+  }
   for (const week of fresh.weeks) {
     const monday = pekiMondayOf(week.startsOn);
     const existing = byMonday.get(monday);
     if (existing) byMonday.set(monday, { ...existing, phase: week.phase, objective: week.objective, scientific: week.scientific });
-    else byMonday.set(monday, { ...week, number: next++, workouts: [] });
+    else byMonday.set(monday, { ...week, startsOn: monday, number: next++, workouts: [] });
   }
   const weekNumber = new Map([...byMonday.entries()].map(([monday, week]) => [monday, week.number]));
   const all = [...kept, ...workoutsOf(fresh).map((w) => ({ ...w, week: weekNumber.get(pekiMondayOf(w.date)) ?? w.week }))];
   const keptIds = new Set(kept.map((w) => w.id));
   for (const w of all) {
-    const week = byMonday.get(pekiMondayOf(w.date));
-    if (week) week.workouts.push(w);
-    else {
-      // A kept workout outside every week (should not happen): keep it in its original week object.
-      const original = old.weeks.find((wk) => wk.workouts.some((x) => x.id === w.id));
-      if (original) byMonday.set(pekiMondayOf(original.startsOn), { ...(byMonday.get(pekiMondayOf(original.startsOn)) ?? { ...original, workouts: [] }), workouts: [...(byMonday.get(pekiMondayOf(original.startsOn))?.workouts ?? []), w] });
+    const monday = pekiMondayOf(w.date);
+    let week = byMonday.get(monday);
+    if (!week) {
+      // A kept workout in a calendar week no stored bucket starts in (legacy Sunday/arbitrary buckets): a new Monday
+      // week container with the metadata of the week it was stored in.
+      const original = old.weeks.find((wk) => wk.workouts.some((x) => x.id === w.id)) ?? old.weeks[0];
+      week = { ...original, number: next++, startsOn: monday, workouts: [] };
+      byMonday.set(monday, week);
     }
+    week.workouts.push(w);
   }
   return [...byMonday.values()].map((week) => ({
     ...week,
@@ -117,7 +129,8 @@ function diffWeeks(before: PekiPlan, after: PekiPlan, today: string): DiffWeek[]
   const out: DiffWeek[] = [];
   for (const week of after.weeks) {
     const monday = pekiMondayOf(week.startsOn);
-    const old = before.weeks.filter((w) => pekiMondayOf(w.startsOn) === monday).flatMap((w) => w.workouts);
+    // Compared by each workout's calendar week, so legacy Sunday/arbitrary buckets line up with the Monday weeks.
+    const old = workoutsOf(before).filter((w) => pekiMondayOf(w.date) === monday);
     const b = old.filter((w) => w.date > today), a = week.workouts.filter((w) => w.date > today);
     if (!a.length && !b.length) continue;
     const bl = b.map(labelOf), al = a.map(labelOf);

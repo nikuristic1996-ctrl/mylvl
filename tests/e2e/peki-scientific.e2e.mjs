@@ -120,6 +120,25 @@ test("an invited account sees the pilot card, joins explicitly and only then get
   assert.equal(stored.plan.scientific.policy, "pilot");
 });
 
+test("warning signs while creating a pilot plan show the emergency stop text and save nothing", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-sci-create-stop@example.test", { activities: syntheticRuns(), path: "/peki" });
+  await page.getByLabel("Event name").fill("E2E Pilot stop");
+  await page.getByLabel("Race date").fill(localDay(70));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Current running per week (km)").fill("30");
+  await page.getByRole("button", { name: "Continue" }).click();
+  const runDays = page.locator("fieldset", { hasText: "Available running days" }).locator('input[type="checkbox"]');
+  for (const index of [1, 3, 5]) await runDays.nth(index).check();
+  await page.getByTestId("peki-builder-checkin").getByLabel("Chest pain, shortness of breath, dizziness or fainting").check();
+  await page.getByRole("button", { name: "Preview my plan" }).click();
+  await page.getByRole("alert").filter({ hasText: "seek medical help immediately" }).waitFor();
+  assert.equal(await page.getByText("Pause running for now.", { exact: false }).count(), 0, "not the generic pause text");
+  const [preview] = scientificCalls("preview").filter((call) => call.userId === user.id);
+  assert.equal(preview.body.kind, "create");
+  assert.equal(scientificCalls("confirm").filter((call) => call.userId === user.id).length, 0);
+  assert.equal(storedState(user), null, "nothing is saved");
+});
+
 test("the update previews on the server, confirms by request id and keeps history", { skip: skipReason }, async () => {
   const state = legacyState();
   const { user, page } = await pekiPage("e2e-sci-upgrade@example.test", { state, activities: syntheticRuns() });
@@ -145,7 +164,11 @@ test("the update previews on the server, confirms by request id and keeps histor
   assert.ok(completed.length > 0);
   for (const w of completed) assert.deepEqual(allWorkouts(stored).find((x) => x.id === w.id), w, "completed workouts are byte-identical");
   assert.ok(stored.plan.adjustments.at(-1).id.startsWith("peki-upgrade:"));
-  await page.getByTestId("peki-workout-steps").first().waitFor({ state: "attached" });
+  // The scientific segments are shown; late in a week the remaining days can be rest days, so look one week ahead.
+  const steps = page.getByTestId("peki-workout-steps");
+  await page.locator("#peki-week-view").waitFor();
+  if (await steps.count() === 0) await page.locator(".peki-week-nav").getByRole("button", { name: "Next week" }).click();
+  await steps.first().waitFor({ state: "attached" });
   // Replaying the confirmation is a no-op; a direct 2.x write through the save path is rejected by the guard.
   const replay = await directCall(page, "/functions/v1/peki-scientific", confirm.body);
   assert.equal(replay.status, 200);
