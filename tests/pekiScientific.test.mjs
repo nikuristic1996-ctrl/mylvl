@@ -13,7 +13,6 @@ import { digestOf, previewScientificUpgrade, previewStaleReason, validatePlanInv
 import { adaptScientificPlan, previewRevisionUndo } from "../shared/domain/peki/scientific/adapt.ts";
 import { generatePekiPlan, PEKI_ENGINE_VERSION } from "../shared/domain/peki/pekiEngine.ts";
 import { isLegacyAdaptablePlan, previewPekiAdaptations } from "../shared/domain/peki/pekiAdaptation.ts";
-import { resolveScientificContext } from "../src/features/peki/scientificContext.ts";
 import { NOW, TODAY, allWorkouts, day, freshCheckIn, observedBase, profile, run } from "./support/scientificFixtures.mjs";
 
 const plan = (p, activities = observedBase(), extra = {}) => generateScientificPlan({ profile: p, activities, now: NOW, context: TEST_ONLY_CONTEXT, planId: "11111111-2222-4333-8444-555555555555", ...extra });
@@ -42,16 +41,6 @@ test("policy: approval flags stay closed; production context never activates the
   assert.equal(adaptScientificPlan({ state: legacy(), activities: [], now: NOW, context: PRODUCTION_CONTEXT, requestId: "r" }).status, "policyUnapproved");
   assert.equal(PEKI_ENGINE_VERSION, "1.1.0", "the production default engine stays 1.1.0");
   assert.equal(SCIENTIFIC_ENGINE_VERSION, "2.0.0");
-});
-
-test("test context gate needs build flag, loopback Supabase URL and device flag together (A-T44)", () => {
-  const ok = { buildFlag: "1", supabaseUrl: "http://127.0.0.1:4799", storageFlag: "1" };
-  assert.equal(resolveScientificContext(ok).mode, "test_only");
-  assert.equal(resolveScientificContext({ ...ok, supabaseUrl: "http://localhost:54321" }).mode, "test_only");
-  for (const broken of [{ ...ok, buildFlag: undefined }, { ...ok, storageFlag: null }, { ...ok, storageFlag: "true" },
-    { ...ok, supabaseUrl: "https://abc.supabase.co" }, { ...ok, supabaseUrl: "http://127.0.0.1.evil.example" }, { ...ok, supabaseUrl: undefined }]) {
-    assert.equal(resolveScientificContext(broken).mode, "production", JSON.stringify(broken));
-  }
 });
 
 test("configuration: every H candidate is documented, numeric parameters are finite and every reason code is unique (S6 C01–C12)", () => {
@@ -292,17 +281,17 @@ test("A-T36: manipulated documents are rejected by the shared validation (dose, 
   const clone = () => structuredClone(preview.next);
   const q = (s) => allWorkouts(s.plan).find((w) => w.scientific?.qualityWorkSeconds > 0 && w.date > TODAY);
   const dose = clone(); q(dose).scientific.qualityWorkSeconds = 60 * 60;
-  assert.equal(validateScientificRevision(prev, dose, TODAY), "dose_cap");
+  assert.equal(validateScientificRevision(prev, dose, TODAY), "workout_dose", "9.5d.5: quality work must equal the template segments");
   const id = clone(); id.plan.planId = "99999999-2222-4333-8444-555555555555";
   assert.equal(validateScientificRevision(prev, id, TODAY), "identity_changed");
   const version = clone(); version.plan.engineVersion = "1.1.0";
-  assert.equal(validateScientificRevision(prev, version, TODAY), "engine_version_invalid");
+  assert.equal(validateScientificRevision(prev, version, TODAY), "engine_version");
   const prof = clone(); prof.plan.profile = { ...prof.plan.profile, eventName: "x" };
   assert.equal(validateScientificRevision(prev, prof, TODAY), "profile_changed");
   const twoEntries = clone(); twoEntries.plan.adjustments.push({ ...twoEntries.plan.adjustments.at(-1), id: "peki-upgrade:again" });
   assert.equal(validateScientificRevision(prev, twoEntries, TODAY), "adjustments_changed");
   const nan = clone(); allWorkouts(nan.plan).find((w) => w.date > TODAY).distanceKm = Number.NaN;
-  assert.equal(validateScientificRevision(prev, nan, TODAY), "invalid_number");
+  assert.equal(validateScientificRevision(prev, nan, TODAY), "workout_number");
 });
 
 test("A-T35/A-T43: a second apply against the old document is stale (compare-and-swap; server side: PG assertions, E2E double)", () => {

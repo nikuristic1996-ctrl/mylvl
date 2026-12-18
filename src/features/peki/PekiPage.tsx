@@ -11,9 +11,8 @@ import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, r
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration } from "../../i18n/i18n";
 import { scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
-import { currentScientificContext } from "./scientificContext";
-import { scientificPolicyStatus } from "../../../shared/domain/peki/scientific/config.ts";
-import { generateScientificPlan } from "../../../shared/domain/peki/scientific/planner.ts";
+import { readinessPayload, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
+import { PekiPilotCard } from "./PekiPilotCard";
 import { evaluateSafety } from "../../../shared/domain/peki/scientific/safety.ts";
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
 import { PekiPlanUpgradeCard, safetyText } from "./PekiPlanUpgradeCard";
@@ -121,43 +120,57 @@ export function PekiPage({ scope, activities }: Props) {
     const frame = requestAnimationFrame(() => { document.getElementById(scrollTarget)?.scrollIntoView({ behavior: "smooth", block: "start" }); setScrollTarget(null); });
     return () => cancelAnimationFrame(frame);
   }, [scrollTarget, view]);
-  // Phase 9.5d.2: the scientific engine runs only with release approval or in the authorised local test context.
-  const scientificContext = useMemo(() => currentScientificContext(), []);
-  const scientificActive = scientificPolicyStatus(scientificContext).active;
-  const { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout, applyRevision } = usePekiCoachState({
+  // Phase 9.5d.5: the scientific engine (2.0.0) is used only when the server says so (global pilot mode, a per-account
+  // grant and the user's opt-in). Plans are computed and stored on the server; the default stays engine 1.1.0.
+  const scientific = useScientificAccess(scope);
+  const scientificActive = scientific.active;
+  const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout, confirmScientific } = usePekiCoachState({
     scope,
     loginMessage: c.login,
     onLoaded: (row) => {
       const oldProfile = row.plan.profile;
       setForm({ ...blank, ...oldProfile, performanceResults: oldProfile.performanceResults ?? [], experience: normalizeExperience(oldProfile.experience) });
     },
-    onSaved: () => { setEditing(false); setPendingPlan(null); setNotice(c.savedNotice); },
+    onSaved: () => { setEditing(false); setPendingPlan(null); setPendingRequestId(null); setNotice(c.savedNotice); },
   });
   function toggle(field: "trainingDays" | "footballDays" | "otherSportDays", day: number, on: boolean) {
     const values = form[field] ?? [];
     setForm({ ...form, [field]: on ? [...values, day] : values.filter((value) => value !== day) });
   }
+  async function createOnServer(results: PekiPerformanceResult[]) {
+    const reply = await requestScientificPreview(scope, "create", {
+      profile: scientificProfilePayload({ ...form, performanceResults: results }),
+      ...(readinessPayload(form.readiness) ? { readiness: readinessPayload(form.readiness) } : {}),
+    });
+    const body = reply.body;
+    if (reply.status !== 200) {
+      const code = typeof body.error === "string" ? body.error : "";
+      if (code === "not_enabled") void scientific.refresh();
+      setError(tSafe(scientificErrorText[code] ?? "Could not build a plan.")); return;
+    }
+    if (body.status === "preview" && body.plan && typeof body.requestId === "string") {
+      setPendingPlan(body.plan as PekiPlan); setPendingRequestId(body.requestId); return;
+    }
+    if (body.status === "blocked") { setError(safetyText((body.safety as { state?: string } | undefined)?.state as Parameters<typeof safetyText>[0] ?? "hold")); return; }
+    if (body.status === "needsInput") {
+      setError(Array.isArray(body.missing) && body.missing.includes("runningBase")
+        ? t("Coach Peki needs a few confirmed runs or a current check-in before it can plan safely. Log recent runs or answer the check-in.")
+        : t("Coach Peki needs a goal distance (5 km, 10 km, half marathon or marathon), a future event date and at least one running day."));
+      return;
+    }
+    setError(t("Could not build a plan."));
+  }
   function create(event: FormEvent) {
-    event.preventDefault(); setError("");
+    event.preventDefault(); setError(""); setPendingRequestId(null);
     try {
       const today = localDay();
       const results = benchmarkDistances.map((distanceKm) => resultFor(form, distanceKm)).filter((item): item is PekiPerformanceResult => Boolean(item && item.timeMinutes > 0 && item.date));
       const mostRecent = [...results].sort((a, b) => b.date.localeCompare(a.date))[0];
       const observedTraining = deriveObservedTraining(activities, today);
       if (scientificActive) {
-        const now = new Date().toISOString();
-        const profile: PekiProfile = { ...form, performanceResults: results, observedTraining,
-          readiness: form.readiness?.recovery || form.readiness?.warningSigns || form.readiness?.medicalStop || (form.readiness?.complaints && form.readiness.complaints !== "none") ? { ...form.readiness, reportedAt: now } : undefined };
-        const result = generateScientificPlan({ profile, activities, now, context: scientificContext, planId: globalThis.crypto?.randomUUID?.() });
-        if (result.status === "planCandidate") { setPendingPlan(result.plan); return; }
-        if (result.status === "blocked") { setError(safetyText(result.safety)); return; }
-        if (result.status === "needsInput") {
-          setError(result.missing.includes("runningBase")
-            ? t("Coach Peki needs a few confirmed runs or a current check-in before it can plan safely. Log recent runs or answer the check-in.")
-            : t("Coach Peki needs a goal distance (5 km, 10 km, half marathon or marathon), a future event date and at least one running day."));
-          return;
-        }
-        setError(t("The new training logic is not released yet.")); return;
+        void createOnServer(results).catch(() => setError(t("Could not build a plan.")));
+        return;
       }
       setPendingPlan(generatePekiPlan({
         ...form, performanceResults: results,
@@ -171,6 +184,13 @@ export function PekiPage({ scope, activities }: Props) {
   }
   async function confirmPlan() {
     if (!pendingPlan) return;
+    if (pendingRequestId) {
+      // Server plan: confirmation commits the copy stored at preview time (only the request id is sent).
+      const code = await confirmScientific(pendingRequestId);
+      if (code && code !== "session_changed" && code !== "failed") { setPendingPlan(null); setPendingRequestId(null); }
+      if (code === "not_enabled") void scientific.refresh();
+      return;
+    }
     const next: Saved = { schemaVersion: 1, plan: pendingPlan, history: saved ? [...(saved.history ?? []), saved.plan] : [] };
     try { await persist(next); } catch { /* error displayed */ }
   }
@@ -271,7 +291,7 @@ export function PekiPage({ scope, activities }: Props) {
       {reasons.length > 0 && <p className="cp-muted" data-testid="peki-workout-reasons">{reasons.join(" · ")}</p>}</div>;
   };
   // S5 §3 / A-T14: with a stop or hold check-in, today's and future sessions are not offered as a call to action.
-  const scientificSafety = saved?.plan.scientific && scientificActive ? evaluateSafety(saved.plan.profile, activities, today, new Date().toISOString()) : null;
+  const scientificSafety = saved?.plan.scientific ? evaluateSafety(saved.plan.profile, activities, today, new Date().toISOString()) : null;
   const ctaBlocked = scientificSafety ? !["normal", "unknown", "reduced"].includes(scientificSafety.state) : false;
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
@@ -303,6 +323,8 @@ export function PekiPage({ scope, activities }: Props) {
     ...(planWarnings.safety.length > 0 ? [{ key: "safety", target: "peki-safety-notes", label: tFormat("{count} load and safety note(s)", { count: planWarnings.safety.length }) }] : []),
   ] : [];
   const builderBlock = <>
+    {scientific.status && scientific.status.access.mode === "pilot" && scientific.status.access.granted && (!saved || editing) &&
+      <PekiPilotCard optedIn={scientific.status.access.optedIn} busy={scientific.busy} onChange={(optIn) => void scientific.setOptIn(optIn)} />}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
 
     {(!saved || editing) && <section className="panel peki-box peki-builder">
@@ -357,7 +379,7 @@ export function PekiPage({ scope, activities }: Props) {
           {step > 0 && <button type="button" className="secondary-button" onClick={() => setStep(step - 1)}>{c.back}</button>}
           {step < 2 && <button type="button" className="primary-button" onClick={() => setStep(step + 1)}>{c.next}</button>}
           {step === 2 && <button type="submit" className="primary-button">{c.preview}</button>}
-          {(saved || pendingPlan) && <button type="button" className="text-link" onClick={() => { setPendingPlan(null); setEditing(false); setStep(0); }}>{c.cancel}</button>}
+          {(saved || pendingPlan) && <button type="button" className="text-link" onClick={() => { setPendingPlan(null); setPendingRequestId(null); setEditing(false); setStep(0); }}>{c.cancel}</button>}
         </div>
       </form>
     </section>}
@@ -366,7 +388,7 @@ export function PekiPage({ scope, activities }: Props) {
       <div className="peki-preview-stat"><span>{c.peak}</span><strong>{pendingPlan.loadAssessment?.calculatedPeakKm ? km(pendingPlan.loadAssessment.calculatedPeakKm) : c.timeBasedPlan}</strong><small>{c.evidence}: {pendingPlan.loadAssessment?.confidence === "strong" ? c.confidenceStrong : pendingPlan.loadAssessment?.confidence === "moderate" ? c.confidenceModerate : c.confidenceLimited}</small></div>
       <p className="peki-estimate-note">{c.estimateNote}</p>
       {warnings.length > 0 && <div className="peki-notes"><h3>{c.warnings}</h3>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</div>}
-      <div className="peki-form-actions"><button className="primary-button" disabled={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</button><button className="secondary-button" onClick={() => { setPendingPlan(null); if (saved) setEditing(false); }}>{c.cancel}</button></div>
+      <div className="peki-form-actions"><button className="primary-button" disabled={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</button><button className="secondary-button" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</button></div>
     </section>}
   </>;
   const tabs: Array<{ value: CpView; label: string; icon: ReactNode }> = [
@@ -466,7 +488,7 @@ export function PekiPage({ scope, activities }: Props) {
           <div><dt>{t("Plan weeks")}</dt><dd>{weeks.length}</dd></div>
         </dl>
       </CpCard>
-      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} activities={activities} context={scientificContext} saving={saving} onApply={applyRevision} />}
+      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} />}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {planWarnings.other.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
       {volumeChecks.length > 0 && <section className="panel peki-volume-note" id="peki-volume-check" data-testid="peki-volume-check">
@@ -525,7 +547,7 @@ export function PekiPage({ scope, activities }: Props) {
       </section>}
       <p className="peki-race-day"><b>{c.raceDay}:</b> {c.raceReminder}</p>
       <div className="cp-plan-actions">
-        <button className="secondary-button" onClick={() => { setEditing(true); setStep(0); setPendingPlan(null); }}>{c.edit}</button>
+        <button className="secondary-button" onClick={() => { setEditing(true); setStep(0); setPendingPlan(null); setPendingRequestId(null); }}>{c.edit}</button>
         <p className="peki-disclaimer">{saved.history?.length ?? 0} {c.history}</p>
       </div>
     </>}

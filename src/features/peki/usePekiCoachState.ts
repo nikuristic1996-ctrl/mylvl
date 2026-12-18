@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { PainStatus, RecoveryStatus } from "../../../shared/domain/peki/pekiEngine.ts";
 import { checkStatusTransitions } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { decodePekiState, type SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
-import { pekiLocalDay } from "../../../shared/domain/peki/pekiRunEligibility.ts";
-import { REVISION_PREFIX, UPGRADE_PREFIX, validateScientificRevision, type RevisionPreview } from "../../../shared/domain/peki/scientific/revision.ts";
+import { REVISION_PREFIX, UPGRADE_PREFIX } from "../../../shared/domain/peki/scientific/revision.ts";
+import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientific/config.ts";
+import { callScientific, scientificErrorText } from "./scientificServer";
 import { t, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
 import { isCurrentSessionScope, isSessionChange, pinnedAuthorization, requestForScope, SessionChangedError, type SessionScope } from "../../state/sessionScope.ts";
@@ -86,8 +87,9 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
     // Save-path guard (Phase 6.17): no new future "missed", no damage to completed workouts.
     const blocked = checkStatusTransitions(saved, next, new Date().toISOString());
     if (blocked) { const message = tSafe(planActionMessages[blocked]); setError(message); throw Error(message); }
-    // Phase 9.5d.2: engine updates and scientific revisions never use the save path (S6 §6.1); they go through
-    // applyRevision → peki_upgrade_plan. The server guard trigger proposed in supabase/proposals enforces the same.
+    // Phase 9.5d.2/9.5d.5: engine updates and scientific revisions never use the save path (S6 §6.1); they go through
+    // the server preview/confirm of `peki-scientific`. This is only an early hint for the user: the guard trigger of
+    // supabase/proposals/peki_scientific_server_9_5d5.sql rejects such writes on the server.
     if (isRevisionViaSavePath(saved, next)) { const message = tSafe(planActionMessages.upgrade_save_path); setError(message); throw Error(message); }
     setSaving(true); setError("");
     try {
@@ -130,40 +132,35 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
     finally { if (owns(owner)) setSaving(false); }
   }
   /**
-   * Phase 9.5d.2: applies a confirmed scientific preview (engine update or plan revision) through the RPC
-   * peki_upgrade_plan (compare-and-swap, MP409 on a concurrent change, idempotent per request id). Only reachable in
-   * the authorised test context until the RPC proposal is approved and applied (supabase/proposals/peki_plan_upgrade_9_5d2.sql).
+   * Phase 9.5d.5: confirms a server preview of the scientific engine (create, engine update, plan check, undo). Only
+   * the request id is sent; the Edge Function `peki-scientific` commits the copy it stored at preview time after
+   * re-checking access, engine version, the saved plan, the activity basis and the links (compare-and-swap,
+   * idempotent per request id). Returns the server error code, or null on success.
    */
-  async function applyRevision(preview: Extract<RevisionPreview, { ok: true }>) {
+  async function confirmScientific(requestId: string): Promise<string | null> {
     const owner = scope;
-    if (!uid || !supabase || !saved) throw Error(loginMessage);
-    const today = pekiLocalDay(new Date().toISOString()) ?? preview.today;
-    const violation = validateScientificRevision(saved, preview.next, today, linkedWorkoutIds(saved));
-    if (violation) { const message = tSafe(planActionMessages.upgrade_invalid); setError(message); throw Error(message); }
+    if (!uid || !supabase) throw Error(loginMessage);
     setSaving(true); setError("");
     try {
-      const authorization = await pinnedAuthorization(owner);
-      if (!authorization) throw new SessionChangedError();
-      const { data, error: rpcError } = await supabase.rpc("peki_upgrade_plan", { p_state: preview.next, p_expected_state: saved, p_request_id: preview.requestId })
-        .setHeader("Authorization", authorization);
+      const reply = await callScientific(owner, { action: "confirm", requestId, clientEngine: SCIENTIFIC_ENGINE_VERSION });
       if (!owns(owner)) throw new SessionChangedError();
-      if (rpcError) throw rpcError;
-      const returned = decodePekiState(data?.state ?? data);
+      if (reply.status !== 200) {
+        const code = typeof reply.body.error === "string" ? reply.body.error : "failed";
+        setError(tSafe(scientificErrorText[code] ?? "Could not save the plan."));
+        return code;
+      }
+      const returned = decodePekiState(reply.body.state);
       if (!returned) throw Error(t("The server returned an invalid PEKI state document."));
       setSavedState(returned); onSaved();
+      return null;
     } catch (rpcError) {
-      if (owns(owner) && !(rpcError instanceof SessionChangedError)) {
-        const code = (rpcError as { code?: string } | null)?.code;
-        setError(code === "MP409" ? t("The plan changed in the meantime. Reload it and review the update again.") : rpcError instanceof Error ? rpcError.message : t("Could not save the plan."));
-      }
-      throw rpcError;
+      if (isSessionChange(rpcError) || rpcError instanceof SessionChangedError) return "session_changed";
+      if (owns(owner)) setError(rpcError instanceof Error ? rpcError.message : t("Could not save the plan."));
+      return "failed";
     } finally { if (owns(owner)) setSaving(false); }
   }
-  return { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout, applyRevision };
+  return { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout, confirmScientific };
 }
-
-/** Workout ids with a linked run (the client view of the server link table). */
-const linkedWorkoutIds = (state: SavedPekiState) => state.plan.weeks.flatMap((week) => week.workouts).filter((w) => w.linkedActivityId).map((w) => w.id);
 
 /**
  * Save-path guard (Phase 9.5d.2): the same plan (same planId) may not change its engine version or receive a

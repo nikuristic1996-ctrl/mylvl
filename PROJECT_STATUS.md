@@ -2,11 +2,29 @@
 
 **Projektstatus aktualisiert:** 18. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
 Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69;
-Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche PEKI-Engine 2.0.0 nach Framework S1–S6 im Draft-PR #69, inaktiv)\
+Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche PEKI-Engine 2.0.0 nach Framework S1–S6 im Draft-PR #69, inaktiv;
+Phase 9.5d.5: Serverintegration und Sicherheitshärtung der Engine 2.0.0, vorbereitet, nicht aktiviert)\
 **Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
 `dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5d.5 – Scientific Engine 2.0.0: Serverintegration und Sicherheitshärtung (Draft-PR #69, nicht gemergt, nicht aktiviert)
+
+- Doku: [docs/PEKI_SCIENTIFIC_SERVER_INTEGRATION_9_5D5.md](docs/PEKI_SCIENTIFIC_SERVER_INTEGRATION_9_5D5.md) (Codex-Befunde,
+  Architektur, Datenfluss, Validierung, Sicherheit, Aktivierung, Tests, Risiken, Freigabematrix, Aktivierung/Rollback);
+  Beispielpläne: [docs/PEKI_SCIENTIFIC_EXAMPLE_PLANS_9_5D5.md](docs/PEKI_SCIENTIFIC_EXAMPLE_PLANS_9_5D5.md) (synthetisch).
+- Codex P1 behoben: neue Edge Function `peki-scientific` (vorbereitet, **nicht deployt**) berechnet und prüft jeden
+  2.x-Plan selbst (gemeinsamer Kern `shared/domain/peki/scientific/server.ts`, strikter Validator `planDocument.ts`);
+  der Browser sendet nie einen Plan, Bestätigung nur per Request-ID (CAS, Idempotenz, Stale-/Ablaufprüfung).
+- Proposal `supabase/proposals/peki_scientific_server_9_5d5.sql` ersetzt `peki_plan_upgrade_9_5d2.sql`: Pilot-Zugriff
+  (Modus, Grant, Opt-in, Log), Vorschauen, atomarer Commit, Guard-Trigger auf allen Schreibpfaden, SQL-Strukturprüfung.
+  **Nicht angewendet, Freigabe nötig.**
+- Codex P2 technisch umgesetzt: 1.1.0 bleibt Standard; Aktivierung nur per Serverzustand (kein Browser-Flag), Kill-Switch,
+  kein Auto-Downgrade; `peki-adaptive` lässt 2.x-Pläne unberührt (Redeploy nötig). PO-Pilot vorbereitet, nicht aktiviert.
+- Fachliche/medizinische Freigaben **WAITING** (keine externe Freigabe erfolgt). Vor Merge: Codex-Review.
+- Keine Produktionsdaten, Migrationen, Secrets, EXP, Garmin-Sync, OCR oder Kamera verändert; 9.5e/Phase 10 nicht
+  begonnen; 6.23 und weitere WAITING-Punkte unverändert.
 
 ## Phase 9.5d.2 – Wissenschaftliche Coach-Peki-Engine 2.0.0 nach Framework S1–S6 (Draft-PR #69, nicht gemergt, inaktiv)
 
@@ -14,12 +32,12 @@ Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche
   Vorher/Nachher, Tests, Grenzen, Rollout, Freigaben). Ersetzt Engine 1.2.0 ([PEKI_ENGINE_1_2_0.md](docs/PEKI_ENGINE_1_2_0.md), überholt).
 - Neuer Kern `shared/domain/peki/scientific/` (W01–W24, Basisstufen U/I/R/E/X aus beobachteter Basis, Sicherheitszustände,
   Kalender-Resolver Fussball/Fremdsport, Phasen/Taper, Dosis- und Long-Run-Deckel, Revision mit Vorschau/CAS/Undo, AD-06–16).
-- Produktionsstandard bleibt 1.1.0. 2.0.0 nur im Testkontext (Build-Flag + Loopback-Supabase + Geräte-Flag) oder nach
-  `releaseApproval`. Alle Freigabe-Gates geschlossen; keine automatische Anwendung.
+- Produktionsstandard bleibt 1.1.0. 2.0.0 ursprünglich nur im Testkontext (Build-Flag + Loopback-Supabase + Geräte-Flag;
+  in 9.5d.5 durch den Serverpilot ersetzt) oder nach `releaseApproval`. Alle Freigabe-Gates geschlossen; keine automatische Anwendung.
 - Tests: 44/44 A-T, TR-01–20, AD-01–20 zugeordnet; 400er-Matrix; Langzeitsimulationen; E2E Upgrade/Plan-Check über RPC.
   **Keine klinische Validierung.**
-- RPC-Vorschlag v2 `supabase/proposals/peki_plan_upgrade_9_5d2.sql` inkl. Guard-Trigger **nicht angewendet, Freigabe nötig**;
-  serverseitige Neuberechnung (Edge, Paket D/E) offen; Redeploy `peki-adaptive` (Versions-Gate) vor Aktivierung.
+- RPC-Vorschlag v2 `peki_plan_upgrade_9_5d2.sql` in 9.5d.5 durch `peki_scientific_server_9_5d5.sql` ersetzt
+  (serverseitige Neuberechnung über Edge `peki-scientific`); Redeploy `peki-adaptive` vor Aktivierung.
 - **Vor Merge: unabhängiges Codex-Review.** Keine Produktionsdaten, Migrationen, Secrets, EXP, Garmin, OCR oder Kamera
   verändert. 9.5e und Phase 10 nicht begonnen. 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben **WAITING**.
 
@@ -33,8 +51,8 @@ Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche
   Long-Run-Grenzen nach Distanz und Dauer, Schutzplan bei Beschwerden/sehr müde, RPE vor Pace, Zielzeit ≠ Fitness.
 - Adaption kompatibel (Regelversion 9.5d2.1), keine erweiterten Befugnisse, Automatik-Einstellungen unverändert.
 - Kontrolliertes Plan-Update mit Vorschau und Bestätigung; nur zukünftige offene, unverknüpfte Einheiten werden ersetzt.
-  Keine automatische Neuerstellung. Draft-RPC `supabase/proposals/peki_plan_upgrade_9_5d2.sql` **nicht angewendet,
-  Freigabe nötig** (optional).
+  Keine automatische Neuerstellung. Draft-RPC `peki_plan_upgrade_9_5d2.sql` (in 9.5d.5 entfernt und durch
+  `peki_scientific_server_9_5d5.sql` ersetzt).
 - Nach Merge: Edge Function `peki-adaptive` neu deployen. **Vor Merge: unabhängiges Codex-Review.**
 - Keine Produktionsdaten, Pläne, Migrationen, Secrets, EXP, Garmin-Sync, OCR oder Kamera verändert. 9.5e und Phase 10
   nicht begonnen. 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben **WAITING**.

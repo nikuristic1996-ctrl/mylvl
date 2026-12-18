@@ -4,7 +4,7 @@
 // load of a sign-in) is answered inside the browser and never sent.
 
 /** Edge Function actions that only read (checked in the handlers: no insert/update/RPC). */
-export const READ_FUNCTION_ACTIONS = Object.freeze({ "garmin-personal": "status", "peki-adaptive": "status" });
+export const READ_FUNCTION_ACTIONS = Object.freeze({ "garmin-personal": "status", "peki-adaptive": "status", "peki-scientific": "status" });
 /** Database RPCs that only read: `get_my_progression_stats` is `language sql stable security invoker`. */
 export const READ_RPCS = Object.freeze(["get_my_progression_stats"]);
 /**

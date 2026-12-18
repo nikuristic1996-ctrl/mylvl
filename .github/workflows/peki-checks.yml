@@ -41,6 +41,8 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/peki-adaptive/index.ts
+      # Phase 9.5d.5: prepared, NOT deployed – type-checked with the shared scientific core it bundles.
+      - run: deno check supabase/functions/peki-scientific/index.ts
       - run: npm run build
       - name: Test additive PEKI migration, RLS, function security, and payload validation
         run: |
@@ -69,7 +71,24 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-automation-acceptance.sql
           node tests/fixtures/peki-adaptation-safety-concurrency.mjs
           node tests/fixtures/peki-activity-basis-limit.mjs
-      - name: Test the DRAFT plan-update RPC (Phase 9.5d.2 proposal, disposable database only, not applied in production)
+      - name: Test the DRAFT scientific server proposal (Phase 9.5d.5, disposable database only, not applied in production)
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/peki_plan_upgrade_9_5d2.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/peki-plan-upgrade-proposal-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/peki_scientific_server_9_5d5.sql
+          node --experimental-strip-types tests/fixtures/peki-scientific-sql-fixtures.mjs > "$RUNNER_TEMP/peki-scientific-fixtures.sql"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/peki-scientific-fixtures.sql" -f tests/fixtures/peki-scientific-server-assertions.sql
+      - name: Legacy PEKI paths with the DRAFT proposal applied first (second disposable database)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/peki_proposal_first
+        run: |
+          psql postgresql://postgres:postgres@localhost:5432/postgres -v ON_ERROR_STOP=1 -c "create database peki_proposal_first"
+          # Roles are cluster-wide and already exist from the first database.
+          grep -v '^create role' tests/fixtures/peki-migration-baseline.sql | psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+          for f in supabase/migrations/20261129120000_peki_coach_state.sql supabase/migrations/20261129194000_peki_restrict_coach_state_grants.sql \
+                   supabase/migrations/20261207120000_peki_automatic_adaptation.sql supabase/migrations/20261207153450_peki_race_forecast_snapshots.sql \
+                   tests/fixtures/peki-adaptive-read-path-assertions.sql supabase/migrations/20261210120000_peki_adaptation_safety.sql \
+                   supabase/migrations/20261213205420_peki_save_conflict_not_retryable.sql supabase/proposals/peki_scientific_server_9_5d5.sql \
+                   tests/fixtures/peki-adaptation-safety-assertions.sql tests/fixtures/peki-automation-acceptance.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+          node tests/fixtures/peki-adaptation-safety-concurrency.mjs
+          node tests/fixtures/peki-activity-basis-limit.mjs

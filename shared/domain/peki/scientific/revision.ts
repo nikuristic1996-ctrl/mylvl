@@ -5,6 +5,7 @@ import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../peki
 import { H, SCIENTIFIC_ENGINE_VERSION, scientificPolicyStatus, type GoalKey, type ReasonCode, type ScientificContext } from "./config.ts";
 import { hardDayConflict } from "./calendar.ts";
 import { template } from "./library.ts";
+import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
 import { toleratedQuality } from "./observation.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import type { BaseLevel } from "./config.ts";
@@ -196,14 +197,18 @@ export function previewStaleReason(preview: Extract<RevisionPreview, { ok: true 
 export type RevisionViolation =
   | "identity_changed" | "profile_changed" | "history_changed" | "adjustments_changed" | "protected_workout_changed" | "linked_workout_changed"
   | "duplicate_workout_id" | "new_workout_not_open" | "workout_after_event" | "engine_version_invalid" | "plan_field_changed"
-  | "hard_day_conflict" | "quality_frequency" | "dose_cap" | "long_run_cap" | "invalid_number" | "unknown_template";
+  | "hard_day_conflict" | "quality_frequency" | "dose_cap" | "long_run_cap" | "invalid_number" | "unknown_template" | DocumentViolation;
 
 /**
- * Client/server-shared validation of a complete next state (mirrors supabase/proposals/peki_plan_upgrade_9_5d2.sql and
- * adds the scientific invariants the SQL cannot recompute: hard-day spacing, ≤ 1 quality per rolling 7 days, dose and
- * long-run caps). `linkedIds` are the workout ids of the server link table.
+ * Client/server-shared validation of a complete next state. The server core (server.ts) runs it before every stored
+ * preview; the database repeats the structural part (peki_scientific_document_errors) and freezes 2.x plans outside the
+ * commit. It adds the scientific invariants SQL cannot recompute: hard-day spacing, ≤ 1 quality per rolling 7 days,
+ * dose and long-run caps. `linkedIds` are the workout ids of the server link table.
  */
 export function validateScientificRevision(previous: SavedPekiState, next: SavedPekiState, today: string, linkedIds: Iterable<string> = []): RevisionViolation | null {
+  // 9.5d.5: strict structure first (dates, numbers, ids, kinds, status, links, template segments) – never skipped.
+  const structural = validateScientificDocument(next, today);
+  if (structural) return structural;
   const a = previous.plan, b = next.plan;
   if ((a.planId ?? null) !== (b.planId ?? null) || a.createdAt !== b.createdAt) return "identity_changed";
   if (canonical(a.profile) !== canonical(b.profile)) return "profile_changed";

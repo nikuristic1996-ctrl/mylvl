@@ -90,7 +90,8 @@ Intensität (E). Erste Planwoche und Entlastungswochen: nur Strides. Progression
 - Speichern über den bestehenden CAS-Pfad (`peki_save_coach_state`, Konflikt `MP409`), Identitäts-Trigger und
   Statusübergänge bleiben aktiv; der Client prüft zusätzlich `validatePekiPlanUpgrade`. Ein laufendes Undo einer
   Adaption wird danach durch den bestehenden Undo-Lock (`state == applied_state`) blockiert – darauf weist die Vorschau hin.
-- **Draft-RPC** `supabase/proposals/peki_plan_upgrade_9_5d2.sql` (`peki_upgrade_plan`, security invoker, Row-Lock,
+- *(Überholt: in 9.5d.5 entfernt und durch `supabase/proposals/peki_scientific_server_9_5d5.sql` ersetzt.)*
+  **Draft-RPC** `peki_plan_upgrade_9_5d2.sql` (`peki_upgrade_plan`, security invoker, Row-Lock,
   CAS, gleiche Schutzregeln serverseitig inkl. Link-Tabelle). PG-Assertions in
   `tests/fixtures/peki-plan-upgrade-proposal-assertions.sql` laufen nur gegen die Wegwerf-CI-Datenbank.
   **Nicht angewendet; Anwendung braucht separate Freigabe.** Die App funktioniert ohne diese RPC.
@@ -152,7 +153,8 @@ Trabpause (RPE 2–3), 1,5 km Auslaufen.
   Taper, Schutzplan, Fussball, Pace-Zonen, Struktur.
 - `tests/pekiPlanUpgrade.test.mjs`: alte Pläne lesbar, Update schützt Historie/Links/Feedback/Adaptionen, Manipulationen
   werden abgewiesen, keine Wiederholung, Adaption ohne neue Befugnisse, DE/EN-Labels, Segmentdarstellung.
-- `tests/fixtures/peki-plan-upgrade-proposal-assertions.sql` (CI-PG17; lokal auf PG16 bestanden).
+- `tests/fixtures/peki-plan-upgrade-proposal-assertions.sql` (CI-PG17; lokal auf PG16 bestanden; in 9.5d.5 durch
+  `tests/fixtures/peki-scientific-server-assertions.sql` ersetzt).
 - Bestehende Longitudinal-/Adaptionstests laufen unverändert mit; `plannedDistanceDisplay` Golden-Snapshot auf 1.2.0
   aktualisiert (begründet).
 

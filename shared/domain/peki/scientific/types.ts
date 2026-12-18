@@ -65,7 +65,7 @@ export type WorkoutDecision = {
 
 export type PlanScience = {
   engineVersion: string; configVersion: string; templatesVersion: string; rpeScale: string;
-  policy: "test_only" | "approved";
+  policy: "test_only" | "approved" | "pilot";
   generatedAt: string; today: string;
   /** today + 6: concrete review horizon; later workouts are provisional (C09). */
   reviewHorizonEnd: string;

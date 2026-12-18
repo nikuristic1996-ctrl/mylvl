@@ -50,7 +50,7 @@ types/shared-runtime.d.ts    # minimale Laufzeit-Deklaration (crypto.randomUUID)
 4. `shared/domain/**` benutzt keine Host-Globals (`window`, `document`, `localStorage`, `sessionStorage`,
    `navigator`, `Deno`, `process`, `Buffer`). Zusätzlich typprüft `tsconfig.shared.json` den Ordner ohne DOM-Lib.
 5. Edge-Bundles enthalten nur `supabase/functions/**` und `shared/domain/**`; die Liste der mitgebündelten
-   `shared/domain`-Module ist in `sharedModulesInEdgeBundles` dokumentiert (14 Module). Ein neues Modul im Bundle
+   `shared/domain`-Module ist in `sharedModulesInEdgeBundles` dokumentiert (26 Module seit 9.5d.5: zusätzlich der Scientific-Serverkern für die vorbereitete Edge Function `peki-scientific`). Ein neues Modul im Bundle
    lässt den Test scheitern, bis es bewusst eingetragen ist.
 6. Browser-Persistenz und UI bleiben in `src/` (z. B. `src/state/appData.ts`); Fachlogik wird nie dupliziert.
 

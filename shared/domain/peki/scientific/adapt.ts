@@ -201,7 +201,7 @@ const label = (w: PlannedWorkout) => (w.scientific ? w.scientific.templateId + "
  * Undo of a confirmed revision (AD-19, A-T37/A-T38): restores the previous workouts only when the replacements are
  * still open, unlinked and in the future, and when the restored content passes the current safety gate again.
  */
-export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId: string; activities: Activity[]; now: string; context: ScientificContext; requestId: string }):
+export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId: string; activities: Activity[]; now: string; context: ScientificContext; requestId: string; readiness?: PekiReadiness }):
   { ok: true; next: SavedPekiState } | { ok: false; reason: "policy_unapproved" | "not_found" | "linked_or_reviewed" | "safety" | "invalid" } {
   if (!scientificPolicyStatus(input.context).active) return { ok: false, reason: "policy_unapproved" };
   const plan = input.state.plan;
@@ -215,7 +215,8 @@ export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId
     const now = current.get(w.id);
     if (!now || now.status !== "planned" || now.linkedActivityId || now.feedback || now.date <= today) return { ok: false, reason: "linked_or_reviewed" };
   }
-  const safety = evaluateSafety(plan.profile, input.activities, today, input.now);
+  // The current check-in (if any) is used for the safety gate only; it is not written into the saved profile.
+  const safety = evaluateSafety(input.readiness ? { ...plan.profile, readiness: input.readiness } : plan.profile, input.activities, today, input.now);
   if (change.before.some((w) => isDemanding(w)) && !allowsDemanding(safety.state)) return { ok: false, reason: "safety" };
   const afterIds = new Set(change.after.map((w) => w.id));
   const rev = plan.scientific!.revision + 1;

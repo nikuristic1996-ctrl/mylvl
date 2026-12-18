@@ -25,8 +25,10 @@ Kamerapfade verändert.
   - Upgrade mit Vorschau.
 - **Produktionsstandard bleibt 1.1.0** (`PEKI_ENGINE_VERSION = "1.1.0"`). Die Engine 2.0.0 läuft nur, wenn
   `scientificPolicyStatus(context).active` gilt. Dafür gibt es zwei Wege:
-  - `TEST_ONLY` – Build-Flag `VITE_PEKI_SCIENTIFIC_TEST_CONTEXT=1` **und** eine Loopback-Supabase-URL **und** das
-    Geräte-Flag `localStorage["mylvl.pekiScientificTest"]="1"`;
+  - `TEST_ONLY` – in 9.5d.2 Build-Flag + Loopback-Supabase-URL + Geräte-Flag. **Seit 9.5d.5 entfernt:** kein
+    Browserpfad kann die Engine mehr aktivieren; stattdessen Serverpilot `server_pilot` (Modus + Grant + Opt-in,
+    siehe [PEKI_SCIENTIFIC_SERVER_INTEGRATION_9_5D5.md](PEKI_SCIENTIFIC_SERVER_INTEGRATION_9_5D5.md)). `TEST_ONLY` bleibt
+    nur für Unit-Tests;
   - `releaseApproval = true`, nur nach Freigabe.
 
   Ein Produktionsbuild kann die Bedingung nicht erfüllen (keine Loopback-URL).
@@ -104,8 +106,8 @@ Spalte «1.2.0» zeigt den Ausgangszustand auf `a83ce441`.
 |---|---|---|---|
 | §3 Ergebnisarten planCandidate/needsInput/blocked/policyUnapproved | ❌ | ✅ | Matrix, TR-20 |
 | §5 Einheitensummen | – | ✅ | Tests «library» |
-| §6.1 RPC `peki_upgrade_plan`: CAS, Idempotenz, Schutz der Historie | 🟡 (v1) | 🟡 Vorschlag v2: Request-ID, Idempotenz, `MP409`, Guard-Trigger gegen Umgehung über `save_coach_state` | `supabase/proposals/peki_plan_upgrade_9_5d2.sql`, PG-Assertions |
-| §6.1 serverseitige Neuberechnung der wissenschaftlichen Invarianten | ❌ | ⏸ SQL kann sie nicht neu berechnen; nötig ist eine Edge-Funktion (Paket D/E) | Freigabeliste |
+| §6.1 CAS, Idempotenz, Schutz der Historie | 🟡 (v1) | ✅ 9.5d.5: `peki_scientific_commit` (Request-ID, Idempotenz, `MP409`), Guard-Trigger auf allen Schreibpfaden | `supabase/proposals/peki_scientific_server_9_5d5.sql`, PG-Assertions |
+| §6.1 serverseitige Neuberechnung der wissenschaftlichen Invarianten | ❌ | ✅ 9.5d.5: Edge `peki-scientific` (vorbereitet, nicht deployt) + SQL-Strukturprüfung | `PEKI_SCIENTIFIC_SERVER_INTEGRATION_9_5D5.md` |
 | §6.2 Versions-Gate der Automatik | – | ✅ im Code; ⏸ Edge-Redeploy nötig | `pekiAdaptation.ts` |
 | §7 Matrix 4 Ziele × 5 Basen × 4 Kalender × 5 Signale = 400 | – | ✅ 400 Kombinationen, alle Invarianten | `pekiScientificMatrix.test.mjs` |
 | §9 Freigabe-Gates | – | ✅ alle geschlossen | Policy-Test |
@@ -187,8 +189,8 @@ Nicht getestet sind die klinische und sportwissenschaftliche Gültigkeit sowie d
 ## 5. Integration im Testkontext
 
 - **Upgrade-Button** (`PekiPlanUpgradeCard`), nur im aktiven Kontext sichtbar:
-  - Check-in → Vorschau mit Wochen-Diff, Gründen und Anzahl erhaltener Einheiten → Bestätigung → RPC
-    `peki_upgrade_plan(p_state, p_expected_state, p_request_id)`;
+  - Check-in → Vorschau mit Wochen-Diff, Gründen und Anzahl erhaltener Einheiten → Bestätigung (9.5d.2: RPC
+    `peki_upgrade_plan`; **seit 9.5d.5:** Edge `peki-scientific`, Bestätigung nur per Request-ID);
   - `MP409` erzeugt die Meldung «Plan hat sich geändert»;
   - Wiederholung mit derselben Request-ID ist idempotent (`replayed: true`).
 - **Plan-Check** für wissenschaftliche Pläne: Vorschläge mit Bestätigung, Sicherheits-Overlay; unter Stopp/Hold ist der
@@ -241,9 +243,9 @@ Nicht getestet sind die klinische und sportwissenschaftliche Gültigkeit sowie d
 | 3 | Einsteiger- und Marathonzugang, zweite Qualität für X (`experiencedSecondQuality`) | fachlich | offen |
 | 4 | Fussball-Priorisierung (Sonntagsspiel und Marathon) | Produkt (PO) | offen |
 | 5 | Evidenzklassen Malamud/Faude/Scudamore/INTERLIVE | fachlich | offen |
-| 6 | Migration: `peki_upgrade_plan` v2 und Guard-Trigger | technisch, Datenbank | offen, **nicht angewendet** |
-| 7 | Paket D/E: Edge-Funktion für serverseitige Neuberechnung | technisch | offen, nicht gebaut |
+| 6 | Migration: `peki_scientific_server_9_5d5.sql` (ersetzt `peki_upgrade_plan` v2) | technisch, Datenbank | offen, **nicht angewendet** |
+| 7 | Paket D/E: Edge-Funktion `peki-scientific` für serverseitige Neuberechnung | technisch | 9.5d.5 gebaut, **nicht deployt** |
 | 8 | Redeploy `peki-adaptive` (Versions-Gate) | technisch | offen |
-| 9 | Mechanismus für kontoweise Erprobung | technisch, Berechtigung | offen |
+| 9 | Mechanismus für kontoweise Erprobung | technisch, Berechtigung | 9.5d.5 gebaut (Modus/Grant/Opt-in), nicht aktiviert |
 | 10 | `releaseApproval` | Produkt | offen |
 | 11 | Unabhängiges Codex-Review | Prozess | offen |

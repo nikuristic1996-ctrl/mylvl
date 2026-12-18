@@ -10,8 +10,11 @@
 import { randomUUID } from "node:crypto";
 import { prepareAward } from "../../../shared/domain/exp/awardService.ts";
 import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
-import { validateScientificRevision, digestOf } from "../../../shared/domain/peki/scientific/revision.ts";
 import { pekiLocalDay } from "../../../shared/domain/peki/pekiRunEligibility.ts";
+import { handleScientificAction } from "../../../shared/domain/peki/scientific/server.ts";
+import { activityFromDatabaseRow } from "../../../shared/domain/activity/activityRow.ts";
+import { buildActivityTimeline } from "../../../shared/domain/activity/activityTimeline.ts";
+import { createScientificDb, guardStateWrite, GuardError } from "../../support/scientificDbFake.mjs";
 
 const b64url = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
@@ -75,6 +78,10 @@ export function createSupabaseDouble() {
     pekiEvaluateState: null, // state document returned by an "evaluate" call; an array answers call by call
     pekiEvaluateError: false, // evaluate answers 500 (server or network failure)
     pekiRevertResult: "reverted", // "reverted" | "stale"
+    /**
+     * Phase 9.5d.5: scientific pilot state of the simulated database (supabase/proposals/peki_scientific_server_9_5d5.sql).
+     * Default off. Tests change it only through `scientific.setMode` / `scientific.setGrant` (service-role actions).
+     */
     otpEmails: [],
     /** REST tables that answer 500 (simulated database outage), e.g. { activities: true }, or only for one user id. */
     restErrors: {},
@@ -326,6 +333,36 @@ export function createSupabaseDouble() {
     return [400, { error: "unsupported action" }];
   }
 
+  // Phase 9.5d.5: the real shared server core (`handleScientificAction`) runs against an in-memory mirror of the
+  // proposal (tests/support/scientificDbFake.mjs). Settings, grants and the access log are shared by all users;
+  // state, activities and links of each user map onto the tables of this double, so every write path sees them.
+  const scientificShared = { settings: { mode: "off" }, access: new Map(), accessLog: [] };
+  const scientificDbs = new Map();
+  function scientificDb(user) {
+    let sdb = scientificDbs.get(user.id);
+    if (sdb) return sdb;
+    sdb = createScientificDb({ userId: user.id, now: () => new Date().toISOString() });
+    Object.assign(sdb, scientificShared);
+    Object.defineProperty(sdb, "state", { get: () => coachState(user), set: (value) => setCoachState(user, value) });
+    Object.defineProperty(sdb, "activities", { get: () => buildActivityTimeline(
+      db.activities.filter((row) => row.user_id === user.id).map((row) => activityFromDatabaseRow(row)),
+      db.garmin_activity_imports.filter((row) => row.user_id === user.id)) });
+    Object.defineProperty(sdb, "links", { get: () => db.peki_activity_links.filter((row) => row.user_id === user.id) });
+    scientificDbs.set(user.id, sdb);
+    return sdb;
+  }
+  /** Service-role administration of the simulated pilot (never reachable from the browser). */
+  const scientific = {
+    setMode: (mode) => { scientificShared.settings.mode = mode; scientificShared.accessLog.push({ event: "mode:" + mode, actor: "service" }); },
+    setGrant: (userId, granted) => scientificDb({ id: userId }).setGrant(userId, granted),
+    /** Test setup shortcut for the user's own opt-in (the app does it through peki_scientific_set_opt_in). */
+    optIn: (userId) => scientificDb({ id: userId }).setOptIn(true),
+    accessOf: (userId) => scientificDb({ id: userId }).accessOf(userId),
+    previews: (userId) => [...scientificDb({ id: userId }).previews.values()],
+  };
+  const guardError = (error) => [400, { code: "22023", message: "invalid scientific write: " + error.code, details: null, hint: null }];
+  const zurichToday = () => pekiLocalDay(new Date().toISOString());
+
   const coachState = (user) => db.peki_coach_state.find((row) => row.user_id === user.id)?.state ?? null;
   function setCoachState(user, state) {
     const row = db.peki_coach_state.find((item) => item.user_id === user.id);
@@ -342,30 +379,24 @@ export function createSupabaseDouble() {
         // which PostgREST would retry endlessly inside the server).
         return [400, { code: "MP409", message: "PEKI state changed on another device; reload before saving", details: null, hint: null }];
       }
+      // The guard trigger of the 9.5d.5 proposal runs on every write of peki_coach_state.
+      try { guardStateWrite(coachState(user), body.p_state, scientificDb(user).links, zurichToday()); }
+      catch (error) { if (error instanceof GuardError) return guardError(error); throw error; }
       setCoachState(user, body.p_state);
       return [200, { state: body.p_state }];
     }
-    if (name === "peki_upgrade_plan") {
-      // Phase 9.5d.2 (test double of supabase/proposals/peki_plan_upgrade_9_5d2.sql v2): idempotent per request id,
-      // compare-and-swap (MP409), then the shared validation (identity, profile, history, protected and linked
-      // workouts, one new 'peki-upgrade:'/'peki-revision:' entry, scientific invariants). Never class 40.
-      const requestId = String(body.p_request_id ?? "");
-      if (!requestId) return [400, { code: "22023", message: "request id required", details: null, hint: null }];
-      const done = (db.peki_upgrade_requests ??= []).find((row) => row.user_id === user.id && row.request_id === requestId);
-      if (done) {
-        if (done.digest !== digestOf(body.p_state)) return [400, { code: "MP409", message: "request id was already used for a different update", details: null, hint: null }];
-        return [200, { state: coachState(user), replayed: true }];
-      }
-      const current = coachState(user);
-      if (JSON.stringify(body.p_expected_state ?? null) !== JSON.stringify(current)) {
-        return [400, { code: "MP409", message: "PEKI state changed on another device; reload before saving", details: null, hint: null }];
-      }
-      const linked = db.peki_activity_links.filter((row) => row.user_id === user.id).map((row) => row.workout_id);
-      const violation = current ? validateScientificRevision(current, body.p_state, pekiLocalDay(new Date().toISOString()), linked) : "identity_changed";
-      if (violation) return [400, { code: "22023", message: "invalid plan update: " + violation, details: null, hint: null }];
-      setCoachState(user, body.p_state);
-      db.peki_upgrade_requests.push({ user_id: user.id, request_id: requestId, digest: digestOf(body.p_state) });
-      return [200, { state: body.p_state }];
+    if (name === "peki_scientific_set_opt_in") {
+      if (typeof body.p_opt_in !== "boolean") return [400, { code: "22023", message: "opt-in must be true or false", details: null, hint: null }];
+      try { const access = scientificDb(user).setOptIn(body.p_opt_in); return [200, { mode: access.mode, granted: access.granted, opted_in: access.optedIn }]; }
+      catch (error) { if (error instanceof GuardError) return [400, { code: "MP403", message: "not_granted", details: null, hint: null }]; throw error; }
+    }
+    if (name === "peki_scientific_status") {
+      const access = scientificDb(user).accessOf(user.id);
+      return [200, { mode: access.mode, granted: access.granted, opted_in: access.optedIn }];
+    }
+    if (["peki_scientific_store_preview", "peki_scientific_commit", "peki_scientific_set_grant", "peki_scientific_set_mode"].includes(name)) {
+      // EXECUTE granted to service_role only: an authenticated browser call is refused like PostgREST does.
+      return [401, { code: "42501", message: `permission denied for function ${name}`, details: null, hint: null }];
     }
     if (name === "peki_complete_linked_workout") {
       const state = structuredClone(coachState(user));
@@ -376,6 +407,11 @@ export function createSupabaseDouble() {
         return [400, { code: "P0001", message: "Could not securely link the run.", details: "", hint: "" }];
       }
       Object.assign(workout, { status: "completed", linkedActivityId: activity.id, feedback: { ...body.p_feedback, savedAt: new Date().toISOString() } });
+      // Link row first, then the guarded state update in the same transaction (rolled back together on a guard error).
+      const link = { user_id: user.id, activity_id: activity.id, workout_id: workout.id };
+      db.peki_activity_links.push(link);
+      try { guardStateWrite(coachState(user), state, scientificDb(user).links, zurichToday()); }
+      catch (error) { db.peki_activity_links.splice(db.peki_activity_links.indexOf(link), 1); if (error instanceof GuardError) return guardError(error); throw error; }
       setCoachState(user, state);
       return [200, state];
     }
@@ -456,6 +492,10 @@ export function createSupabaseDouble() {
       const name = path.slice("/functions/v1/".length);
       const failing = config.functionErrors[`${name}:${body?.action ?? ""}`];
       if (failing === true || failing === user.id) return send(500, { error: "simulated_failure" }), true;
+      if (name === "peki-scientific") {
+        const result = await handleScientificAction(body, scientificDb(user).deps());
+        return send(result.status, result.body), true;
+      }
       const [status, payload] = name === "award-activity" ? award(user, body)
         : name === "garmin-personal" ? garmin(user, body)
           : name === "peki-adaptive" ? pekiAdaptive(user, body, evaluateState) : [404, { error: "unknown function" }];
@@ -493,7 +533,7 @@ export function createSupabaseDouble() {
     return send(404, { message: "not simulated" }), true;
   }
 
-  return { db, users, requests, garminWrites, config, addUser, handle, setCoachState: (user, state) => setCoachState(user, state),
+  return { db, users, requests, garminWrites, config, addUser, handle, scientific, setCoachState: (user, state) => setCoachState(user, state),
     /** Ends a session from outside (another device logging out), for concurrency tests. */
     revokeSession: (sessionId) => revokedSessions.add(sessionId), sessionIdOf };
 }

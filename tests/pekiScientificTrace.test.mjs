@@ -208,18 +208,15 @@ test("A-T28: two well tolerated sessions of the same template give a small progr
   const sci = structuredClone(upgrade().next);
   const all = allWorkouts(sci.plan);
   const target = all.find((w) => w.date > TODAY && w.date <= day(H.reviewHorizonDays.value) && w.scientific?.qualityWorkSeconds > 0 && !w.linkedActivityId);
-  if (!target) {
-    // The seed plan has no quality in the review horizon: place one on the next open easy day of the same week.
-    const slot = all.find((w) => w.date > TODAY && w.date <= day(H.reviewHorizonDays.value) && w.kind === "easy");
-    assert.ok(slot, "an open easy day exists");
-    Object.assign(slot, { kind: "tempo", scientific: { ...slot.scientific, templateId: "W13", variant: template("W13").variants[0].key,
-      qualityWorkSeconds: 9 * 60, load: "demanding", durationSeconds: totalSeconds(template("W13").variants[0].segments) } });
-  }
-  const q = target ?? all.find((w) => w.scientific?.templateId === "W13" && w.date > TODAY);
+  assert.ok(target, "the seed plan has a quality session in the review horizon");
+  const q = target;
   const tid = q.scientific.templateId, key = q.scientific.variant;
-  const week0 = sci.plan.weeks[0];
-  for (const [i, offset] of [[1, -12], [2, -5]]) {
-    week0.workouts.push({ ...structuredClone(q), id: "past-q-" + i, date: day(offset), status: "completed", linkedActivityId: "act-q-" + i,
+  // Past sessions sit in the plan week that contains their date (9.5d.5: workouts outside their week are rejected).
+  for (const [i, offset] of [[1, -7], [2, -1]]) {
+    const date = day(offset);
+    const week = sci.plan.weeks.find((w) => date >= w.startsOn && date <= day(6, w.startsOn));
+    assert.ok(week, "a plan week contains " + date);
+    week.workouts.push({ ...structuredClone(q), id: "past-q-" + i, date, week: week.number, status: "completed", linkedActivityId: "act-q-" + i,
       feedback: { rpe: 6, recovery: "normal", pain: "none", savedAt: NOW }, scientific: { ...q.scientific, templateId: tid, variant: key } });
   }
   const result = adaptScientificPlan({ state: sci, activities: observedBase(), now: NOW, context: TEST_ONLY_CONTEXT, requestId: "rq-28", readiness: freshCheckIn() });

@@ -6,6 +6,7 @@ import { H, TEST_ONLY_CONTEXT } from "../shared/domain/peki/scientific/config.ts
 import { generateScientificPlan, longRunCaps } from "../shared/domain/peki/scientific/planner.ts";
 import { validatePlanInvariants, validateScientificRevision, workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
 import { adaptScientificPlan } from "../shared/domain/peki/scientific/adapt.ts";
+import { validateScientificDocument } from "../shared/domain/peki/scientific/planDocument.ts";
 import { hardDayConflict, isSportDay } from "../shared/domain/peki/scientific/calendar.ts";
 import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
 import { AUDIT_SCENARIOS, runAudit, runScientificAudit } from "./tools/peki-plan-audit.mjs";
@@ -49,6 +50,7 @@ test("S6 §7 matrix: 4 goals × 5 bases × 4 calendars × 5 signals = 400 combin
     if (result.status !== "planCandidate") { assert.equal(result.status, "needsInput", label); assert.ok(result.missing.length > 0, label); continue; }
     const plan = result.plan;
     assert.equal(validatePlanInvariants(plan, TODAY), null, label);
+    assert.equal(validateScientificDocument({ schemaVersion: 1, plan, history: [] }, TODAY), null, label + ": strict document validation (9.5d.5)");
     assert.equal(plan.planId, PLAN_ID);
     assert.equal(plan.engineVersion, "2.0.0");
     const workouts = allWorkouts(plan);

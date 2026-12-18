@@ -1,6 +1,6 @@
 import { corsHeaders, isOriginAllowed, type CorsSettings } from "../_shared/cors.ts";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
-import { PEKI_ADAPTATION_RULE_VERSION, previewPekiAdaptations, preparePekiAppliedState } from "../../../shared/domain/peki/pekiAdaptation.ts";
+import { PEKI_ADAPTATION_RULE_VERSION, isLegacyAdaptablePlan, previewPekiAdaptations, preparePekiAppliedState } from "../../../shared/domain/peki/pekiAdaptation.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
@@ -187,6 +187,9 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
     const current = await readSaved(user, userId);
     if (!current) return response({ status: "no_plan" }, 200);
     if (current.state.plan.profile.automaticAdaptationEnabled !== true) return response({ status: "user_disabled" }, 200);
+    // 9.5d.5: the legacy rules never change a scientific 2.x plan. Its adaptations run only through the
+    // peki-scientific server path (preview, explicit confirmation, CAS, undo); the database guard enforces the same.
+    if (!isLegacyAdaptablePlan(current.state.plan)) return response({ status: "not_applicable", reason: "scientific_plan" }, 200);
     const activities = await loadActivities(user, userId, clock);
     const analysis = analyzePekiTraining(activities, current.state.plan, now);
     const paces = recommendPekiPaces(current.state.plan.profile, activities, current.state.plan, now);

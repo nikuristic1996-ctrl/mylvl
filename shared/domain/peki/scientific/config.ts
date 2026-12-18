@@ -24,17 +24,23 @@ export const SCIENTIFIC_APPROVAL = Object.freeze({
 
 /**
  * Where the scientific policy may run. `production` is every real user path: the policy stays inactive there until
- * releaseApproval is TRUE. `test_only` is the explicit synthetic test configuration (unit tests, local E2E build
- * against the Supabase test double); it is never selectable in a production build (see src/features/peki/scientificContext.ts).
+ * releaseApproval is TRUE. `test_only` is the explicit synthetic test configuration
+ * (unit tests, engine fixtures); no browser code path can select it since 9.5d.5. `server_pilot` is the controlled
+ * per-account pilot (9.5d.5): set only inside the Edge Function `peki-scientific` after the server access check
+ * (global pilot mode, per-account grant, opt-in; see shared/domain/peki/scientific/server.ts).
  */
-export type ScientificContext = { mode: "production" } | { mode: "test_only"; reason: string };
+export type ScientificContext = { mode: "production" } | { mode: "test_only"; reason: string } | { mode: "server_pilot"; reason: string };
 export const PRODUCTION_CONTEXT: ScientificContext = Object.freeze({ mode: "production" });
 export const TEST_ONLY_CONTEXT: ScientificContext = Object.freeze({ mode: "test_only", reason: "synthetic tests" });
 
-export type PolicyStatus = { active: true; basis: "approved" | "test_only" } | { active: false; reason: "POLICY_NOT_APPROVED" };
+export type PolicyStatus = { active: true; basis: "approved" | "test_only" | "pilot" } | { active: false; reason: "POLICY_NOT_APPROVED" };
 export function scientificPolicyStatus(context: ScientificContext): PolicyStatus {
   if (SCIENTIFIC_APPROVAL.releaseApproval) return { active: true, basis: "approved" };
   if (context.mode === "test_only") return { active: true, basis: "test_only" };
+  // 9.5d.5: only the server core builds this context, after the database confirmed global pilot mode, an explicit
+  // per-account grant and the user's own opt-in (shared/domain/peki/scientific/server.ts). A client-built value
+  // grants nothing: every 2.x write is checked again by the database guard trigger.
+  if (context.mode === "server_pilot") return { active: true, basis: "pilot" };
   return { active: false, reason: "POLICY_NOT_APPROVED" };
 }
 
