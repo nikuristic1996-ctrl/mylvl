@@ -1,6 +1,6 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 18. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
+**Projektstatus aktualisiert:** 19. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
 Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69;
 Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche PEKI-Engine 2.0.0 nach Framework S1–S6 im Draft-PR #69, inaktiv;
 Phase 9.5d.5: Serverintegration und Sicherheitshärtung der Engine 2.0.0, vorbereitet, nicht aktiviert)\
@@ -26,7 +26,23 @@ Phase 9.5d.5: Serverintegration und Sicherheitshärtung der Engine 2.0.0, vorber
   Notfall-/Stopp-Text beim Erstellen) und 1× P2 (Upgrade von Legacy-Plänen mit Sonntag–Samstag-Wochen) behoben, mit Tests.
 - Codex-Nachreview 2 auf 18e5232: 1× P1 (Stopp aus dem Plan-Check sperrt jetzt auch die Trainings-CTAs) und 1× P2
   («Verpasst»/Rücknahme/Abschluss speichern bei 2.x-Plänen ihren geprüften Audit-Eintrag; Log append-only) behoben, mit Tests.
-- Fachliche/medizinische Freigaben **WAITING** (keine externe Freigabe erfolgt). Vor Merge: erneutes Codex-Review.
+- Codex-Review auf f68054b: «no major issues». Danach am 19.12.2026 die letzten technischen Punkte geschlossen:
+  - Permanenter SQL-Regressionstest: alter Apply- und Undo-Pfad gegen 2.x-Pläne
+    (`tests/fixtures/peki-scientific-legacy-path-assertions.sql`, CI, PG16 und PG17).
+  - `peki-adaptive` antwortet auch beim Undo eines 2.x-Plans `not_applicable`.
+  - Browser-Test für HTTP 409 (`apply_failed`).
+  - Die alte Automatikkarte zeigt bei 2.x-Plänen einen eigenen Hinweis und sendet keine Legacy-Aufrufe.
+  - Entscheid zum HTTP-Integrationstest: für Merge und Migration nicht nötig, Pflicht-Smoke bei Modus `off`.
+  - Verbindliche Rollout-Reihenfolge (Doku §12): Merge → Neu-Deploy `peki-adaptive` → Migration →
+    `peki-scientific` und Smoke → Pilot-Flag → Pilot.
+- **Technisch ist nichts mehr offen.** Offen sind nur Freigaben; die konsolidierte Checkliste steht in Doku §13.
+  Keine fachliche, medizinische oder PO-Freigabe ist erteilt. Vor Merge: Codex-Nachreview auf dem finalen Head.
+- Produktion, nur lesend geprüft am 19.12.2026:
+  - keine wissenschaftlichen Tabellen, Funktionen oder Trigger; `peki-scientific` nicht deployt;
+  - `peki-adaptive` v7 aktiv; dieser Code kennt 2.x noch nicht, daher Neu-Deploy vor der Migration;
+  - 1 Plan (1.1.0), persönliche Automatik 0/1, 0 Anpassungsereignisse.
+- Server-Schalter `PEKI_AUTO_APPLY_ENABLED`: nicht frisch bestätigt, letzter dokumentierter Stand `true`. Vor dem
+  Rollout klären; bis dahin die persönliche Automatik nicht einschalten.
 - Keine Produktionsdaten, Migrationen, Secrets, EXP, Garmin-Sync, OCR oder Kamera verändert; 9.5e/Phase 10 nicht
   begonnen; 6.23 und weitere WAITING-Punkte unverändert.
 

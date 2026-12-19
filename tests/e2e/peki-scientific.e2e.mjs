@@ -182,6 +182,37 @@ test("the update previews on the server, confirms by request id and keeps histor
   assert.equal(privileged.status, 401, "the commit RPC is not callable by the browser");
 });
 
+test("9.5d.5: after the upgrade the legacy automation card says it does not apply and sends no legacy calls", { skip: skipReason }, async () => {
+  const state = legacyState();
+  state.plan.profile.automaticAdaptationEnabled = true;
+  app.double.config.pekiServerEnabled = true;
+  try {
+    const { user, page } = await pekiPage("e2e-sci-legacy-auto@example.test", { state, activities: syntheticRuns() });
+    const adaptiveOf = (action) => callsTo(app.double, "/functions/v1/peki-adaptive").filter((call) => call.userId === user.id && call.body?.action === action);
+    const card = page.getByTestId("peki-plan-upgrade");
+    await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+    await card.getByTestId("peki-upgrade-open").click();
+    await card.getByTestId("peki-upgrade-confirm").click();
+    await card.getByTestId("peki-upgrade-done").waitFor();
+    const upgraded = storedState(user);
+    assert.equal(upgraded.plan.engineVersion, "2.0.0");
+    const before = { status: adaptiveOf("status").length, evaluate: adaptiveOf("evaluate").length, revert: adaptiveOf("revert").length };
+    await page.goto(new URL("/peki?view=adaptive", page.url()).href);
+    const section = page.getByTestId("peki-adaptive-preview");
+    await section.getByTestId("peki-adaptive-not-applicable").waitFor();
+    assert.match(await section.textContent(), /do not apply to this plan/);
+    assert.equal(await section.getByRole("switch").count(), 0, "no legacy automation switch for a 2.x plan");
+    assert.equal(await page.getByText("No plan changes were needed.").count(), 0, "no misleading legacy result");
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assert.deepEqual({ status: adaptiveOf("status").length, evaluate: adaptiveOf("evaluate").length, revert: adaptiveOf("revert").length }, before,
+      "no legacy status, review or undo call for a 2.x plan");
+    // A forged legacy undo against the 2.x plan is answered not_applicable and changes nothing.
+    const forgedUndo = await directCall(page, "/functions/v1/peki-adaptive", { action: "revert", eventId: "11111111-2222-4333-8444-555555555555" });
+    assert.deepEqual(forgedUndo.json, { status: "not_applicable", reason: "scientific_plan" });
+    assert.deepEqual(storedState(user), upgraded, "the 2.x plan is unchanged");
+  } finally { app.double.config.pekiServerEnabled = false; }
+});
+
 test("a concurrent change between preview and confirmation is rejected as stale and nothing is overwritten", { skip: skipReason }, async () => {
   const state = legacyState();
   const { user, page } = await pekiPage("e2e-sci-conflict@example.test", { state, activities: syntheticRuns() });

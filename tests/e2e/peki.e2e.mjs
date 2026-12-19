@@ -322,6 +322,21 @@ test("a failed review during an activity update ends in the fail-closed message,
   });
 });
 
+test("9.5d.5: a refused apply (HTTP 409 apply_failed) ends fail-closed and is never shown as an applied change", { skip: skipReason }, async () => {
+  const state = seededState({ automaticAdaptationEnabled: true });
+  await withPekiConfig({ pekiServerEnabled: true, pekiEvaluateError: 409 }, async () => {
+    const { user, page } = await pekiPage("e2e-peki-apply-409@example.test", { state, path: "/peki?view=adaptive" });
+    const section = page.getByTestId("peki-adaptive-preview");
+    await waitFor(() => evaluatesOf(user).length === 1, { message: "review started" });
+    await section.locator(".peki-adaptive-status", { hasText: "Status unavailable; automatic changes are paused." }).waitFor({ timeout: 8000 });
+    await assertSettled(section);
+    await pause(500);
+    assert.equal(await page.getByText("A future workout was adjusted automatically.").count(), 0, "no success message");
+    assert.equal(evaluatesOf(user).length, 1, "a refused apply is not retried in a loop");
+    assert.deepEqual(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state, state, "nothing was changed");
+  });
+});
+
 test("a review answered after the user signed out in another tab changes nothing on the page", { skip: skipReason }, async () => {
   const state = seededState({ automaticAdaptationEnabled: true });
   const adjusted = adjustedCopy(state, "E2E result after sign-out");

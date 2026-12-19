@@ -76,7 +76,7 @@ export function createSupabaseDouble() {
     pekiServerEnabled: false, // fail-closed default; tests switch it on explicitly
     pekiStatusError: false,
     pekiEvaluateState: null, // state document returned by an "evaluate" call; an array answers call by call
-    pekiEvaluateError: false, // evaluate answers 500 (server or network failure)
+    pekiEvaluateError: false, // evaluate answers 500 (server or network failure); 409 answers like a refused apply RPC
     pekiRevertResult: "reverted", // "reverted" | "stale"
     /**
      * Phase 9.5d.5: scientific pilot state of the simulated database (supabase/proposals/peki_scientific_server_9_5d5.sql).
@@ -309,17 +309,22 @@ export function createSupabaseDouble() {
     return [400, { error: "unsupported action" }];
   }
 
+  const isScientificPlan = (plan) => Boolean(plan && (plan.scientific || /^2\./.test(String(plan.engineVersion ?? ""))));
   function pekiAdaptive(user, body, evaluateState = config.pekiEvaluateState) {
     if (body?.action === "status") return config.pekiStatusError ? [503, { error: "unavailable" }] : [200, { enabled: config.pekiServerEnabled }];
     if (body?.action === "evaluate") {
       if (!config.pekiServerEnabled) return [200, { status: "disabled" }];
+      if (config.pekiEvaluateError === 409) return [409, { error: "apply_failed" }];
       if (config.pekiEvaluateError) return [500, { error: "evaluate_failed" }];
+      // Mirrors the handler (9.5d.5): the legacy rules never evaluate a scientific 2.x plan.
+      if (isScientificPlan(coachState(user)?.plan)) return [200, { status: "not_applicable", reason: "scientific_plan" }];
       const state = evaluateState;
       if (!state) return [200, { status: "no_change" }];
       setCoachState(user, state);
       return [200, { status: "applied", state }];
     }
     if (body?.action === "revert") {
+      if (isScientificPlan(coachState(user)?.plan)) return [200, { status: "not_applicable", reason: "scientific_plan" }];
       const event = db.peki_adaptation_events.find((item) => item.user_id === user.id && item.id === body.eventId);
       if (!event || event.reverted_at || config.pekiRevertResult === "stale") return [200, { status: "stale" }];
       event.reverted_at = new Date().toISOString();

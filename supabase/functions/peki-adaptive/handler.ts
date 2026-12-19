@@ -171,6 +171,16 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
   }
   if (body.action === "revert") {
     if (typeof body.eventId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.eventId)) return response({ error: "invalid_event" }, 400);
+    // 9.5d.5: a legacy undo never touches a scientific 2.x plan (it is undone only through peki-scientific). The
+    // RPC would refuse it anyway (the plan differs from the event's applied state, and the guard trigger refuses
+    // a downgrade or structural change); answering here gives the client a clear status without a service call.
+    try {
+      const saved = await readSaved(user, userId);
+      if (saved && !isLegacyAdaptablePlan(saved.state.plan)) return response({ status: "not_applicable", reason: "scientific_plan" }, 200);
+    } catch (error) {
+      if (error instanceof PekiReadError) return response({ error: error.code }, 503);
+      return response({ error: "revert_failed" }, 500);
+    }
     const { data, error } = await adminClient().rpc("peki_revert_adaptation", { p_user_id: userId, p_event_id: body.eventId });
     if (error) return response({ error: "revert_failed" }, 409);
     return response(data, 200);
