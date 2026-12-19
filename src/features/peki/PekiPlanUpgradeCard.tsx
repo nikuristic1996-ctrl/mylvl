@@ -8,7 +8,8 @@ import type { AdaptResult } from "../../../shared/domain/peki/scientific/adapt.t
 import type { SessionScope } from "../../state/sessionScope.ts";
 import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { reasonLabel, reasonLabels } from "./scientificDisplay";
-import { requestScientificPreview, scientificErrorText } from "./scientificServer";
+import { checkInSafetyState, requestScientificPreview, scientificErrorText } from "./scientificServer";
+import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
 
 /** Non-preview answers of the server preview (shared core statuses). */
 const blockedText: Record<string, TranslationKey> = {
@@ -48,6 +49,8 @@ type Props = {
   onConfirm: (requestId: string) => Promise<string | null>;
   /** Called when the server reports that the pilot is no longer active (kill switch, revoked grant, opt-out). */
   onAccessLost: () => void;
+  /** Today's safety state from a plan check-in, so the page can block training calls to action as well. */
+  onSafetyCheck?: (state: SafetyState) => void;
 };
 
 type ReviewView = { safety?: { state: AdaptResult["safety"]["state"] }; todayBlocked?: boolean; proposals?: AdaptResult["proposals"] };
@@ -60,7 +63,7 @@ type ReviewView = { safety?: { state: AdaptResult["safety"]["state"] }; todayBlo
  * rejects stale or manipulated confirmations. Past, completed, missed, linked and adapted workouts, feedback and
  * history stay untouched.
  */
-export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessLost }: Props) {
+export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessLost, onSafetyCheck }: Props) {
   const scientificPlan = Boolean(state.plan.scientific);
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
   const [preview, setPreview] = useState<ServerPreview | null>(null);
@@ -85,6 +88,10 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
         const code = typeof body.error === "string" ? body.error : "";
         if (code === "not_enabled") onAccessLost();
         setMessage(tSafe(scientificErrorText[code] ?? "Could not load the preview. Please try again.")); return;
+      }
+      if (kind === "revision") {
+        const checked = checkInSafetyState(body.safety);
+        if (checked) onSafetyCheck?.(checked);
       }
       if (kind === "revision") setReview({ safety: body.safety as ReviewView["safety"], todayBlocked: body.todayBlocked === true, proposals: (body.proposals as ReviewView["proposals"]) ?? [] });
       if (body.status === "preview" && typeof body.requestId === "string") { setPreview(body as unknown as ServerPreview); return; }

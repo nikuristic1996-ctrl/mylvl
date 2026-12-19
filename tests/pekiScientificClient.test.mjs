@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blockedSafetyState, parseScientificStatus, readinessPayload, scientificProfilePayload, newScientificRequestId } from "../src/features/peki/scientificProtocol.ts";
+import { blockedSafetyState, checkInSafetyState, effectiveSafetyState, safetyBlocksTraining, parseScientificStatus, readinessPayload, scientificProfilePayload, newScientificRequestId } from "../src/features/peki/scientificProtocol.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../shared/domain/peki/scientific/config.ts";
 import { readFileSync, existsSync } from "node:fs";
 
@@ -55,4 +55,16 @@ test("blocked create reply: the server's safety string selects the specific stop
   for (const value of [undefined, null, "", "normal", "reduced", "unknown", "STOPEMERGENCY", 5, { state: "normal" }, ["stopEmergency"]]) {
     assert.equal(blockedSafetyState(value), "hold", JSON.stringify(value));
   }
+});
+
+test("plan check-in safety reaches the training calls to action: the stricter state wins", () => {
+  assert.equal(checkInSafetyState({ state: "stopEmergency" }), "stopEmergency");
+  assert.equal(checkInSafetyState("hold"), "hold");
+  for (const value of [undefined, null, "", "STOP", { state: "bogus" }, 3]) assert.equal(checkInSafetyState(value), null, JSON.stringify(value));
+  assert.equal(effectiveSafetyState("normal", "stopEmergency"), "stopEmergency", "a check-in stop overrides a normal profile");
+  assert.equal(effectiveSafetyState("stopMedical", "normal"), "stopMedical", "a fresh check-in never lifts a saved stop");
+  assert.equal(effectiveSafetyState("reduced", null), "reduced");
+  assert.equal(effectiveSafetyState("unknown", "hold"), "hold");
+  for (const state of ["stopEmergency", "stopMedical", "hold"]) assert.equal(safetyBlocksTraining(state), true, state);
+  for (const state of ["normal", "unknown", "reduced"]) assert.equal(safetyBlocksTraining(state), false, state);
 });

@@ -78,3 +78,17 @@ export function blockedSafetyState(value: unknown): SafetyState {
   const state = typeof value === "string" ? value : isRecord(value) ? value.state : undefined;
   return BLOCKING_SAFETY.includes(state as SafetyState) ? state as SafetyState : "hold";
 }
+
+const SAFETY_STATES: readonly SafetyState[] = ["stopEmergency", "stopMedical", "hold", "reduced", "unknown", "normal"];
+/** Safety state of a plan-check reply (`{ state }` or a plain string); null when the server sent nothing usable. */
+export function checkInSafetyState(value: unknown): SafetyState | null {
+  const state = typeof value === "string" ? value : isRecord(value) ? value.state : undefined;
+  return SAFETY_STATES.includes(state as SafetyState) ? state as SafetyState : null;
+}
+/** The stricter of the saved-profile safety and today's plan check-in (S5 §3: the strictest state wins). */
+export function effectiveSafetyState(profileState: SafetyState, checkIn: SafetyState | null): SafetyState {
+  if (!checkIn) return profileState;
+  return SAFETY_STATES.indexOf(checkIn) < SAFETY_STATES.indexOf(profileState) ? checkIn : profileState;
+}
+/** Training calls to action are offered only in normal, unknown or reduced states (A-T14). */
+export const safetyBlocksTraining = (state: SafetyState) => state === "stopEmergency" || state === "stopMedical" || state === "hold";

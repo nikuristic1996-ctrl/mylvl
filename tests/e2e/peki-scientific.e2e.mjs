@@ -223,6 +223,28 @@ test("warning signs in the check-in show the stop overlay and change nothing", {
   assert.deepEqual(storedState(user), state);
 });
 
+test("a stop in the plan check of a scientific plan also blocks the training call to action", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-sci-cta@example.test", { state: legacyState(), activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  await card.getByText("Plan check").first().waitFor();
+  const nextSession = page.getByTestId("cp-next-session");
+  await nextSession.getByRole("button", { name: /go ·/, includeHidden: true }).waitFor({ state: "attached" });
+  assert.equal(await page.getByTestId("peki-cta-blocked").count(), 0, "a normal check-in leaves the call to action");
+  const upgraded = storedState(user);
+  // Same day: warning signs in the plan check. The saved profile is unchanged, the server reports stopEmergency.
+  await card.getByTestId("peki-checkin-warning").check();
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-safety-overlay").waitFor();
+  await page.getByTestId("peki-cta-blocked").waitFor({ state: "attached" });
+  assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /seek medical help immediately/);
+  assert.equal(await nextSession.getByRole("button", { name: /go ·/, includeHidden: true }).count(), 0, "no training call to action under a stop");
+  assert.deepEqual(storedState(user), upgraded, "the check-in itself changes nothing");
+});
+
 test("the plan check of a scientific plan reduces the next demanding session and can be undone", { skip: skipReason }, async () => {
   const state = legacyState();
   const { user, page } = await pekiPage("e2e-sci-check@example.test", { state, activities: syntheticRuns() });

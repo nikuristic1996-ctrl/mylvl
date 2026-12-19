@@ -11,9 +11,10 @@ import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, r
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration } from "../../i18n/i18n";
 import { scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
-import { blockedSafetyState, readinessPayload, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
+import { blockedSafetyState, effectiveSafetyState, readinessPayload, safetyBlocksTraining, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
 import { PekiPilotCard } from "./PekiPilotCard";
 import { evaluateSafety } from "../../../shared/domain/peki/scientific/safety.ts";
+import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
 import { PekiPlanUpgradeCard, safetyText } from "./PekiPlanUpgradeCard";
 import { pekiCopy as copy, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "../../i18n/pekiCopy";
@@ -97,6 +98,7 @@ export function PekiPage({ scope, activities }: Props) {
   const [form, setForm] = useState<PekiProfile>(blank);
   const [step, setStep] = useState(0);
   const [pendingPlan, setPendingPlan] = useState<PekiPlan | null>(null);
+  const [checkInSafety, setCheckInSafety] = useState<{ planId: string | undefined; day: string; state: SafetyState } | null>(null);
   const [selectedWeekNumber, setSelectedWeekNumber] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [activeWorkout, setActiveWorkout] = useState("");
@@ -291,8 +293,12 @@ export function PekiPage({ scope, activities }: Props) {
       {reasons.length > 0 && <p className="cp-muted" data-testid="peki-workout-reasons">{reasons.join(" · ")}</p>}</div>;
   };
   // S5 §3 / A-T14: with a stop or hold check-in, today's and future sessions are not offered as a call to action.
-  const scientificSafety = saved?.plan.scientific ? evaluateSafety(saved.plan.profile, activities, today, new Date().toISOString()) : null;
-  const ctaBlocked = scientificSafety ? !["normal", "unknown", "reduced"].includes(scientificSafety.state) : false;
+  // A plan check-in (warning signs, medical stop, complaints) applies to today's calls to action too: the stricter of
+  // the saved profile and today's check-in for this plan wins.
+  const profileSafety = saved?.plan.scientific ? evaluateSafety(saved.plan.profile, activities, today, new Date().toISOString()) : null;
+  const todaysCheckIn = checkInSafety && saved?.plan.planId === checkInSafety.planId && checkInSafety.day === today ? checkInSafety.state : null;
+  const scientificSafety = profileSafety ? { state: effectiveSafetyState(profileSafety.state, todaysCheckIn) } : null;
+  const ctaBlocked = scientificSafety ? safetyBlocksTraining(scientificSafety.state) : false;
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
   const currentSummary = current ? weeklySummary(current) : null;
@@ -488,7 +494,8 @@ export function PekiPage({ scope, activities }: Props) {
           <div><dt>{t("Plan weeks")}</dt><dd>{weeks.length}</dd></div>
         </dl>
       </CpCard>
-      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} />}
+      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()}
+        onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} />}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {planWarnings.other.length > 0 && <details className="panel peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
       {volumeChecks.length > 0 && <section className="panel peki-volume-note" id="peki-volume-check" data-testid="peki-volume-check">

@@ -30,6 +30,12 @@ Drei Zustände werden strikt getrennt:
 | Erstellung mit Warnzeichen/ärztlichem Stopp zeigt nur den allgemeinen Pause-Text | P1 | ✅ behoben | Server liefert `safety` als String; `blockedSafetyState` (`scientificProtocol.ts`) übernimmt ihn validiert, unbekannte Werte → `hold`; Unit- und Browser-Test (Notfalltext sichtbar, nichts gespeichert) |
 | Upgrade gespeicherter Legacy-Pläne mit Sonntag–Samstag-Wochen scheitert (`workout_outside_plan_window`) | P2 | ✅ behoben | `mergeWeeks` (`revision.ts`) baut die Wochencontainer Montag–Sonntag nach dem tatsächlichen Workout-Datum neu; Workout-Objekte (IDs, Daten, Status, Feedback, Links) bleiben exakt erhalten; Diff vergleicht nach Kalenderwoche. Repro-Test mit Sonntags-Buckets (Vorschau gültig, geschützte Workouts unverändert, jedes Workout genau einmal, jedes Workout in seiner Woche) |
 
+### Codex-Nachreview 2 auf 18e5232 (18.12.2026)
+
+| Befund | Prio | Status | Umsetzung |
+|---|---|---|---|
+| Sicherheitsstatus des Plan-Checks (Warnzeichen, ärztlicher Stopp, Beschwerden) blieb in der Karte; «Los geht's» blieb aktiv | P1 | ✅ behoben | `PekiPlanUpgradeCard` meldet den vom Server gelieferten Status (`onSafetyCheck`); `PekiPage` nimmt für die Trainings-CTAs den strengeren Zustand aus gespeichertem Profil und dem heutigen Check-in dieses Plans (`effectiveSafetyState`, `safetyBlocksTraining`). Ein frischer Check-in hebt einen gespeicherten Stopp nie auf. Unit-Test und Browser-Test (schlägt ohne Fix fehl) |
+
 Zusätzlich gefunden und behoben (beide vorbestehend, nur datumsabhängig): Der SQL-Fall «workout removed» entfernte
 `weeks[0].workouts[0]`, das bei Planstart am Wochenende leer ist (Testfall war dann wirkungslos), und der Browser-Test
 des Upgrades erwartete Scientific-Segmente in der aktuellen Woche, die samstags nur noch Ruhetage enthält.

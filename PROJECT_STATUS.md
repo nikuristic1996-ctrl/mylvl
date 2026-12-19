@@ -24,6 +24,7 @@ Phase 9.5d.5: Serverintegration und Sicherheitshärtung der Engine 2.0.0, vorber
   kein Auto-Downgrade; `peki-adaptive` lässt 2.x-Pläne unberührt (Redeploy nötig). PO-Pilot vorbereitet, nicht aktiviert.
 - Codex-Nachreview auf 7915815: 2× P1 (vollständige Tabellenprivilegien inkl. geerbter/PUBLIC-Grants; spezifischer
   Notfall-/Stopp-Text beim Erstellen) und 1× P2 (Upgrade von Legacy-Plänen mit Sonntag–Samstag-Wochen) behoben, mit Tests.
+- Codex-Nachreview 2 auf 18e5232: 1× P1 (Stopp aus dem Plan-Check sperrt jetzt auch die Trainings-CTAs) behoben, mit Tests.
 - Fachliche/medizinische Freigaben **WAITING** (keine externe Freigabe erfolgt). Vor Merge: erneutes Codex-Review.
 - Keine Produktionsdaten, Migrationen, Secrets, EXP, Garmin-Sync, OCR oder Kamera verändert; 9.5e/Phase 10 nicht
   begonnen; 6.23 und weitere WAITING-Punkte unverändert.
