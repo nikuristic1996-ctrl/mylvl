@@ -194,3 +194,25 @@ export function validateScientificDocument(state: unknown, today: string): Docum
     return "document_shape";
   }
 }
+
+/** Reasons of the audit entries the regular status actions append (missed, missed undone, self-reported completion). */
+export const SAVE_PATH_AUDIT_REASONS: readonly string[] = ["missed", "missed_undone", "keep_plan", "reduce_upcoming", "stop_and_review"];
+const AUDIT_KEYS = ["change", "createdAt", "id", "reason"];
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/;
+/**
+ * Save-path rule for the adjustment log of a 2.x plan (mirror of the guard trigger): existing entries stay exactly as
+ * they are; one audit entry may be appended together with a workout status change. Its id is a UUID, so it can never
+ * look like a reserved `peki-adapt:`, `peki-revision:` or `peki-upgrade:` entry (protected history, undo, upgrade).
+ */
+export function savePathAdjustmentViolation(oldAdjustments: unknown, newAdjustments: unknown, statusChanged: boolean): "adjustments_changed" | null {
+  if (!Array.isArray(oldAdjustments) || !Array.isArray(newAdjustments)) return "adjustments_changed";
+  if (newAdjustments.length < oldAdjustments.length || newAdjustments.length > oldAdjustments.length + 1) return "adjustments_changed";
+  if (canonical(newAdjustments.slice(0, oldAdjustments.length)) !== canonical(oldAdjustments)) return "adjustments_changed";
+  if (newAdjustments.length === oldAdjustments.length) return null;
+  const entry = newAdjustments[newAdjustments.length - 1] as unknown;
+  if (!statusChanged || !isObject(entry) || canonical(Object.keys(entry).sort()) !== canonical(AUDIT_KEYS)) return "adjustments_changed";
+  if (typeof entry.id !== "string" || !UUID.test(entry.id) || !isTimestamp(entry.createdAt) || !ISO_TIMESTAMP.test(entry.createdAt) ||
+      typeof entry.reason !== "string" || !SAVE_PATH_AUDIT_REASONS.includes(entry.reason) ||
+      typeof entry.change !== "string" || entry.change.length > 2000) return "adjustments_changed";
+  return null;
+}

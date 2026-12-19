@@ -317,6 +317,26 @@ END $$;
 UPDATE public.peki_coach_state SET state = pg_temp.fx('status_missed') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1';
 UPDATE public.peki_coach_state SET state = pg_temp.fx('feedback_missed') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1';
 UPDATE public.peki_coach_state SET state = pg_temp.fx('plan_a') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1';
+-- Save-path audit entries (Codex review on 18e5232, P2): "missed", its undo and the self-reported completion append
+-- one checked entry together with a status change; every other change of the adjustment log is refused.
+SELECT pg_temp.expect(format($q$UPDATE public.peki_coach_state SET state = pg_temp.fx(%L) WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1'$q$, n),
+  '22023', 'audit ' || n)
+  FROM unnest(array['audit_reserved_id', 'audit_two_entries', 'audit_without_status', 'audit_extra_key', 'audit_bad_reason', 'audit_bad_time']) n;
+DO $$
+BEGIN
+  BEGIN
+    UPDATE public.peki_coach_state SET state = pg_temp.fx('audit_missed') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1';
+    PERFORM pg_temp.expect($q$UPDATE public.peki_coach_state SET state = pg_temp.fx('audit_rewrite') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1'$q$,
+      '22023', 'audit entry rewritten');
+    PERFORM pg_temp.expect($q$UPDATE public.peki_coach_state SET state = pg_temp.fx('plan_a') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1'$q$,
+      '22023', 'audit entry removed');
+    UPDATE public.peki_coach_state SET state = pg_temp.fx('audit_missed_undone') WHERE user_id = 'aabbccdd-0000-4000-8000-0000000000e1';
+    IF jsonb_array_length(pg_temp.state()->'plan'->'adjustments') <> 2 THEN RAISE EXCEPTION 'audit entries were not stored'; END IF;
+    RAISE EXCEPTION 'rollback audit probe' USING ERRCODE = 'MP200';
+  EXCEPTION WHEN SQLSTATE 'MP200' THEN NULL;
+  END;
+  IF pg_temp.state() IS DISTINCT FROM pg_temp.fx('plan_a') THEN RAISE EXCEPTION 'audit probe was not rolled back'; END IF;
+END $$;
 -- Allowed: peki_complete_linked_workout on a 2.x plan (link row first, then status/link/feedback).
 DO $$
 DECLARE v_id text; v_state jsonb;

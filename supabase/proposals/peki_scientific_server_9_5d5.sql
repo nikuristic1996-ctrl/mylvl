@@ -627,7 +627,8 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select jsonb_set(p_state, '{plan,weeks}', coalesce((
+  -- The adjustment log is checked separately (append-only audit entries, see peki_guard_scientific_state).
+  select jsonb_set(jsonb_set(p_state, '{plan,adjustments}', 'null'::jsonb), '{plan,weeks}', coalesce((
     select jsonb_agg(jsonb_set(w, '{workouts}', coalesce((
       select jsonb_agg(o - array['status', 'linkedActivityId', 'feedback'] order by i) from jsonb_array_elements(w->'workouts') with ordinality x(o, i)), '[]'::jsonb)) order by j)
       from jsonb_array_elements(p_state->'plan'->'weeks') with ordinality y(w, j)), '[]'::jsonb))
@@ -648,6 +649,10 @@ declare
   v_today date := (now() at time zone 'Europe/Zurich')::date;
   v_error text;
   v_bad integer;
+  v_old_adj jsonb;
+  v_new_adj jsonb;
+  v_entry jsonb;
+  v_status_changed boolean;
 begin
   if v_token <> '' then
     if exists (select 1 from public.peki_scientific_previews p
@@ -667,6 +672,35 @@ begin
   end if;
   if public.peki_scientific_mask(old.state) is distinct from public.peki_scientific_mask(new.state) then
     raise exception 'a scientific plan only changes workout status, links and feedback outside peki_scientific_commit' using errcode = '22023';
+  end if;
+  -- Adjustment log: existing entries stay exactly; the regular status actions (missed, missed undone, self-reported
+  -- completion) may append one audit entry together with a status change. Its id is a UUID, so it never looks like a
+  -- reserved peki-adapt:/peki-revision:/peki-upgrade: entry (protected history, undo, upgrade).
+  v_old_adj := v_old_plan->'adjustments';
+  v_new_adj := v_new_plan->'adjustments';
+  select exists (
+    select 1 from jsonb_array_elements(v_old_plan->'weeks') ow, jsonb_array_elements(ow->'workouts') o,
+                  jsonb_array_elements(v_new_plan->'weeks') nw, jsonb_array_elements(nw->'workouts') n
+     where n->>'id' = o->>'id' and (n->'status') is distinct from (o->'status')) into v_status_changed;
+  if jsonb_typeof(v_old_adj) is distinct from 'array' or jsonb_typeof(v_new_adj) is distinct from 'array'
+     or jsonb_array_length(v_new_adj) not between jsonb_array_length(v_old_adj) and jsonb_array_length(v_old_adj) + 1
+     or (select coalesce(jsonb_agg(e order by i), '[]'::jsonb) from jsonb_array_elements(v_new_adj) with ordinality x(e, i)
+          where i <= jsonb_array_length(v_old_adj)) is distinct from v_old_adj then
+    raise exception 'the adjustment log of a scientific plan is append-only' using errcode = '22023';
+  end if;
+  if jsonb_array_length(v_new_adj) > jsonb_array_length(v_old_adj) then
+    v_entry := v_new_adj->-1;
+    if not v_status_changed or jsonb_typeof(v_entry) is distinct from 'object'
+       or (select array_agg(k order by k) from jsonb_object_keys(v_entry) k) is distinct from array['change', 'createdAt', 'id', 'reason']
+       or jsonb_typeof(v_entry->'id') is distinct from 'string' or v_entry->>'id' !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+       or jsonb_typeof(v_entry->'createdAt') is distinct from 'string' or length(v_entry->>'createdAt') > 40
+       or v_entry->>'createdAt' !~ '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$'
+       or not pg_input_is_valid(v_entry->>'createdAt', 'timestamptz')
+       or jsonb_typeof(v_entry->'reason') is distinct from 'string'
+       or v_entry->>'reason' not in ('missed', 'missed_undone', 'keep_plan', 'reduce_upcoming', 'stop_and_review')
+       or jsonb_typeof(v_entry->'change') is distinct from 'string' or length(v_entry->>'change') > 2000 then
+      raise exception 'only one checked audit entry may accompany a workout status change' using errcode = '22023';
+    end if;
   end if;
   -- A link is never changed or removed; a new link needs its row in peki_activity_links (written first by
   -- peki_complete_linked_workout in the same transaction); a linked workout stays completed.

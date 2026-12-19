@@ -7,6 +7,7 @@ import { generateScientificPlan } from "../shared/domain/peki/scientific/planner
 import { workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
 import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
 import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
+import { markWorkoutMissed, undoWorkoutMissed } from "../shared/domain/peki/pekiPlanActions.ts";
 import { weekday } from "../shared/domain/peki/scientific/calendar.ts";
 import { createScientificDb, GuardError } from "./support/scientificDbFake.mjs";
 import { NOW, TODAY, day, observedBase, profile } from "./support/scientificFixtures.mjs";
@@ -338,6 +339,44 @@ test("direct table writes (PostgREST/save path) cannot create or reshape 2.x pla
   legacy.planId = "77777777-2222-4333-8444-555555555555";
   env.db.userWrite({ schemaVersion: 1, plan: legacy, history: [env.db.state.plan] });
   assert.equal(env.db.state.plan.engineVersion.startsWith("1."), true);
+});
+
+test("regular status actions keep their audit entries on 2.x plans; the adjustment log stays append-only", async () => {
+  const env = setup();
+  await createPlan(env);
+  // A past planned workout (status actions only apply up to today): move the clock past the first workout.
+  const first = workoutsOf(env.db.state.plan).filter((w) => w.kind !== "race").sort((a, b) => a.date.localeCompare(b.date))[0];
+  const later = first.date + "T18:00:00.000Z";
+  const missed = markWorkoutMissed(env.db.state, first.id, later, "Missed – no catch-up.", "d0d0d0d0-0000-4000-8000-000000000001");
+  env.db.userWrite(missed);
+  assert.equal(workoutsOf(env.db.state.plan).find((w) => w.id === first.id).status, "missed");
+  assert.equal(env.db.state.plan.adjustments.at(-1).reason, "missed");
+  const undone = undoWorkoutMissed(env.db.state, first.id, later, "d0d0d0d0-0000-4000-8000-000000000002");
+  env.db.userWrite(undone);
+  assert.equal(env.db.state.plan.adjustments.length, 2);
+  const base = env.db.state;
+  const target = () => workoutsOf(structuredClone(base).plan);
+  const forged = {
+    "reserved revision id": (s) => { s.plan.adjustments.push({ id: "peki-revision:forged00", createdAt: NOW, reason: "missed", change: "x" }); },
+    "reserved adaptation id (would protect a workout)": (s) => { s.plan.adjustments.push({ id: `peki-adapt:x:y:${first.id}:1`, createdAt: NOW, reason: "missed", change: "x" }); },
+    "two entries": (s) => { s.plan.adjustments.push({ id: "d0d0d0d0-0000-4000-8000-000000000003", createdAt: NOW, reason: "missed", change: "x" }, { id: "d0d0d0d0-0000-4000-8000-000000000004", createdAt: NOW, reason: "missed", change: "x" }); },
+    "entry rewritten": (s) => { s.plan.adjustments[0].change = "rewritten"; },
+    "entry removed": (s) => { s.plan.adjustments.pop(); },
+    "unknown reason": (s) => { s.plan.adjustments.push({ id: "d0d0d0d0-0000-4000-8000-000000000003", createdAt: NOW, reason: "revision", change: "x" }); },
+    "extra field": (s) => { s.plan.adjustments.push({ id: "d0d0d0d0-0000-4000-8000-000000000003", createdAt: NOW, reason: "missed", change: "x", workoutId: first.id }); },
+    "non-ISO time": (s) => { s.plan.adjustments.push({ id: "d0d0d0d0-0000-4000-8000-000000000003", createdAt: "yesterday", reason: "missed", change: "x" }); },
+  };
+  for (const [name, mutate] of Object.entries(forged)) {
+    const next = structuredClone(base);
+    workoutsOf(next.plan).find((w) => w.id === first.id).status = "missed"; // even together with a status change
+    mutate(next);
+    assert.throws(() => env.db.userWrite(next), GuardError, name);
+    assert.deepEqual(env.db.state, base, name + ": nothing stored");
+  }
+  const withoutStatus = structuredClone(base);
+  withoutStatus.plan.adjustments.push({ id: "d0d0d0d0-0000-4000-8000-000000000005", createdAt: NOW, reason: "missed", change: "x" });
+  assert.throws(() => env.db.userWrite(withoutStatus), GuardError, "an audit entry needs a status change");
+  assert.ok(target().length > 0);
 });
 
 test("client/server parity: the server plan is the shared planner output for the same data", async () => {

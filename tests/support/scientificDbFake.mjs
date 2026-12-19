@@ -4,7 +4,7 @@
 // switch, compare-and-swap, basis fingerprint, link table, structural validation) and the coach-state guard trigger
 // for every other write path. The real SQL is tested on PostgreSQL 17 in CI with the same cases.
 import { digestOf, workoutsOf } from "../../shared/domain/peki/scientific/revision.ts";
-import { validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
+import { savePathAdjustmentViolation, validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
 import { pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
 const canonical = (value) => JSON.stringify(value, (_k, item) => item && typeof item === "object" && !Array.isArray(item)
@@ -22,8 +22,11 @@ export function guardStateWrite(oldState, newState, links, today) {
     return;
   }
   if (!isScientificPlan(oldPlan) || oldPlan.planId !== newPlan.planId) throw new GuardError("scientific_write_requires_server");
-  const mask = (state) => ({ ...state, plan: { ...state.plan, weeks: state.plan.weeks.map((w) => ({ ...w, workouts: w.workouts.map(({ status: _s, linkedActivityId: _l, feedback: _f, ...rest }) => rest) })) } });
+  const mask = (state) => ({ ...state, plan: { ...state.plan, adjustments: null, weeks: state.plan.weeks.map((w) => ({ ...w, workouts: w.workouts.map(({ status: _s, linkedActivityId: _l, feedback: _f, ...rest }) => rest) })) } });
   if (canonical(mask(oldState)) !== canonical(mask(newState))) throw new GuardError("scientific_plan_changed");
+  const oldStatus = new Map(workoutsOf(oldPlan).map((w) => [w.id, w.status]));
+  const statusChanged = workoutsOf(newPlan).some((w) => oldStatus.get(w.id) !== w.status);
+  if (savePathAdjustmentViolation(oldPlan.adjustments, newPlan.adjustments, statusChanged)) throw new GuardError("scientific_adjustments_changed");
   const before = new Map(workoutsOf(oldPlan).map((w) => [w.id, w]));
   for (const w of workoutsOf(newPlan)) {
     const old = before.get(w.id);
