@@ -76,7 +76,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/peki_scientific_server_9_5d5.sql
           node --experimental-strip-types tests/fixtures/peki-scientific-sql-fixtures.mjs > "$RUNNER_TEMP/peki-scientific-fixtures.sql"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/peki-scientific-fixtures.sql" -f tests/fixtures/peki-scientific-server-assertions.sql \
-            -f tests/fixtures/peki-scientific-legacy-path-assertions.sql
+            -f tests/fixtures/peki-scientific-legacy-path-assertions.sql -f tests/fixtures/peki-scientific-function-security-assertions.sql \
+            -f tests/fixtures/peki-scientific-garmin-link-assertions.sql -f tests/fixtures/peki-scientific-planid-upgrade-assertions.sql
       - name: Legacy PEKI paths with the DRAFT proposal applied first (second disposable database)
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/peki_proposal_first

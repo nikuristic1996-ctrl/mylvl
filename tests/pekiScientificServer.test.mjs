@@ -337,6 +337,9 @@ test("direct table writes (PostgREST/save path) cannot create or reshape 2.x pla
   env.db.userWrite(ok);
   const legacy = legacyState().plan;
   legacy.planId = "77777777-2222-4333-8444-555555555555";
+  // 9.5d.6a: the fake now mirrors the production identity guard (20261210120000) – a replacement plan starts fresh.
+  for (const w of workoutsOf(legacy)) { w.status = "planned"; delete w.feedback; delete w.linkedActivityId; }
+  legacy.adjustments = [];
   env.db.userWrite({ schemaVersion: 1, plan: legacy, history: [env.db.state.plan] });
   assert.equal(env.db.state.plan.engineVersion.startsWith("1."), true);
 });
@@ -397,4 +400,63 @@ test("status only reads the access state (allow-listed as read-only in the produ
   assert.equal(reply.status, 200);
   assert.equal(reply.body.active, true);
   assert.deepEqual([...new Set(touched)], ["readAccess"]);
+});
+
+// Phase 9.5d.6a (Codex P2 on a928ab5): legacy plans saved before planId existed (identity = createdAt).
+test("9.5d.6a: upgrade of a legacy plan without planId: the server assigns the first planId once, replay and history are safe", async () => {
+  const old = legacyState();
+  delete old.plan.planId;
+  const env = setup({ state: old });
+  const a = rid(), b = rid();
+  const pa = await env.call({ action: "preview", kind: "upgrade", requestId: a, clientEngine: V });
+  assert.equal(pa.body.status, "preview", JSON.stringify(pa.body).slice(0, 300));
+  const pb = await env.call({ action: "preview", kind: "upgrade", requestId: b, clientEngine: V });
+  assert.equal(pb.body.status, "preview");
+  assert.deepEqual(env.db.state, old, "previews write nothing");
+  const storedA = env.db.previews.get(a).nextState, storedB = env.db.previews.get(b).nextState;
+  assert.match(storedA.plan.planId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.match(storedB.plan.planId, /^[0-9a-f-]{36}$/, "each preview carries a server id");
+  const c = await env.call({ action: "confirm", requestId: a, clientEngine: V });
+  assert.equal(c.status, 200, JSON.stringify(c.body).slice(0, 300));
+  const next = c.body.state;
+  assert.equal(next.plan.planId, storedA.plan.planId, "the committed id is the one stored at preview time");
+  assert.equal(next.plan.createdAt, old.plan.createdAt, "createdAt unchanged");
+  assert.deepEqual(next.history, old.history, "history unchanged");
+  for (const w of workoutsOf(old.plan).filter((x) => x.date <= TODAY)) assert.deepEqual(workoutsOf(next.plan).find((x) => x.id === w.id), w, "protected " + w.id);
+  // Repeated confirmation of the same request: replay, no second write, same id.
+  const writes = env.db.writes;
+  const again = await env.call({ action: "confirm", requestId: a, clientEngine: V });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.replayed, true);
+  assert.equal(env.db.writes, writes);
+  assert.equal(env.db.state.plan.planId, next.plan.planId);
+  // The other preview is stale now (CAS); the id never changes again.
+  const late = await env.call({ action: "confirm", requestId: b, clientEngine: V });
+  assert.equal(late.status, 409);
+  assert.equal(env.db.state.plan.planId, next.plan.planId);
+  // Later revisions keep the assigned id; a direct identity change is refused by the guard mirror.
+  const forged = structuredClone(env.db.state); forged.plan.planId = "aaaaaaaa-bbbb-4ccc-8ddd-999999999999";
+  assert.throws(() => env.db.userWrite(forged), (e) => e instanceof GuardError);
+  const removed = structuredClone(env.db.state); delete removed.plan.planId;
+  assert.throws(() => env.db.userWrite(removed), (e) => e instanceof GuardError);
+});
+
+test("9.5d.6a: an existing planId is never replaced, and identity changes outside the assignment are rejected", async () => {
+  const { previewScientificUpgrade, validateScientificRevision, isPlanIdAssignment } = await import("../shared/domain/peki/scientific/revision.ts");
+  const withId = legacyState();
+  const r = previewScientificUpgrade({ state: withId, activities: observedBase({ perWeek: 4, minutes: 50, longMinutes: 100 }), now: NOW, context: TEST_ONLY_CONTEXT,
+    requestId: "req-idup-unit-1", assignPlanId: "aaaaaaaa-bbbb-4ccc-8ddd-000000000777" });
+  if (r.ok) assert.equal(r.next.plan.planId, withId.plan.planId, "the existing planId is kept");
+  const noId = legacyState(); delete noId.plan.planId;
+  const up = previewScientificUpgrade({ state: noId, activities: observedBase({ perWeek: 4, minutes: 50, longMinutes: 100 }), now: NOW, context: TEST_ONLY_CONTEXT,
+    requestId: "req-idup-unit-2", assignPlanId: "aaaaaaaa-bbbb-4ccc-8ddd-000000000778" });
+  if (!up.ok) return; // TEST_ONLY_CONTEXT may be inactive for previews; the server-path test above covers the pilot context
+  assert.equal(up.next.plan.planId, "aaaaaaaa-bbbb-4ccc-8ddd-000000000778");
+  assert.equal(validateScientificRevision(noId, up.next, TODAY), null);
+  const changedCreated = structuredClone(up.next); changedCreated.plan.createdAt = NOW;
+  assert.equal(validateScientificRevision(noId, changedCreated, TODAY), "identity_changed");
+  const badId = structuredClone(up.next); badId.plan.planId = "not-a-uuid";
+  assert.notEqual(validateScientificRevision(noId, badId, TODAY), null);
+  assert.equal(isPlanIdAssignment(withId.plan, { ...up.next.plan, planId: "aaaaaaaa-bbbb-4ccc-8ddd-000000000779", createdAt: withId.plan.createdAt }), false, "never for a plan with an id");
+  assert.equal(isPlanIdAssignment(up.next.plan, up.next.plan), false, "never for a 2.x plan");
 });

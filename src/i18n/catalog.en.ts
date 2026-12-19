@@ -597,6 +597,7 @@ const extraAuditEn: Record<keyof DeCHSections["extraAuditDeCH"], string> = {
   "Could not save the plan.": "Could not save the plan.",
   "Could not build a plan.": "Could not build a plan.",
   "The server returned an invalid PEKI state document.": "The server returned an invalid CP state document.",
+  "This Garmin run could not be linked to the plan. Nothing was saved. You can save the feedback without a run.": "This Garmin run could not be linked to the plan. Nothing was saved. You can save the feedback without a run.",
   "Could not securely link the run.": "Could not securely link the run.",
   "PEKI could not be loaded.": "Coach Peki could not be loaded.",
   "Not set": "Not set",

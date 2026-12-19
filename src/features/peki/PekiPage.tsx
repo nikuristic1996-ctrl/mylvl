@@ -31,9 +31,10 @@ import { observePekiPaces } from "../../../shared/domain/peki/pekiObservedPace.t
 import { classifyPekiRun, pekiAddDays, selectPekiRuns } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 import { formatDurationSeconds, formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { zoneLabels } from "./PekiTrainingPaces";
-import { canLinkRun, linkedActivityIds, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
+import { canLinkRun, linkedActivityIds, scientificGarminLinkHeldBack, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
 import { checkWeeklyVolume } from "../../../shared/domain/peki/pekiVolumeCheck.ts";
 import { canMarkMissed, canUndoMissed, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
+import { isLegacyAdaptablePlan } from "../../../shared/domain/peki/pekiAdaptation.ts";
 
 type Saved = SavedPekiState;
 type Props = { scope: SessionScope; activities: Activity[] };
@@ -225,7 +226,7 @@ export function PekiPage({ scope, activities }: Props) {
   // Linkable runs come from the shared eligibility selection: unresolved or possible
   // duplicates are never offered, and Garmin history imports without EXP are included.
   const linkableRuns = useMemo(() => selectPekiRuns(activities, { from: pekiAddDays(today, -42), to: today }).used
-    .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id))
+    .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id) && !scientificGarminLinkHeldBack(saved?.plan, activities, activity.id))
     .sort((a, b) => b.date.localeCompare(a.date)), [activities, today, saved?.plan]);
   const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today), [saved?.plan, activities, today]);
   const volumeChecks = useMemo(() => checkWeeklyVolume(saved?.plan, activities, today).filter((item) => item.clearlyOver), [saved?.plan, activities, today]);
@@ -251,7 +252,13 @@ export function PekiPage({ scope, activities }: Props) {
     } else {
       // Self-reported, or a Garmin history import (no MYLVL activity row, never EXP): saved in the
       // user's own plan document with the existing version check against concurrent changes.
-      try { await persist(nextState); if (isGarminHistory) setNotice(t("Run linked · no additional EXP.")); } catch { /* error displayed */ }
+      try { await persist(nextState); if (isGarminHistory) setNotice(t("Run linked · no additional EXP.")); }
+      catch {
+        // Phase 9.5d.6a: a scientific plan's server guard re-checks the Garmin history import; if it refuses (for
+        // example a duplicate signal that arrived after loading), nothing is saved and the feedback can be saved
+        // without a run. The import keeps counting as training history.
+        if (isGarminHistory && !isLegacyAdaptablePlan(saved.plan)) { setError(t("This Garmin run could not be linked to the plan. Nothing was saved. You can save the feedback without a run.")); return; }
+      }
     }
     setActiveWorkout(""); setActivityId("");
   }

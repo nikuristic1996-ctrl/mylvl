@@ -385,7 +385,10 @@ export function createSupabaseDouble() {
         return [400, { code: "MP409", message: "PEKI state changed on another device; reload before saving", details: null, hint: null }];
       }
       // The guard trigger of the 9.5d.5 proposal runs on every write of peki_coach_state.
-      try { guardStateWrite(coachState(user), body.p_state, scientificDb(user).links, zurichToday()); }
+      try {
+        guardStateWrite(coachState(user), body.p_state, scientificDb(user).links, zurichToday(), {
+          imports: db.garmin_activity_imports.filter((row) => row.user_id === user.id), activities: db.activities.filter((row) => row.user_id === user.id) });
+      }
       catch (error) { if (error instanceof GuardError) return guardError(error); throw error; }
       setCoachState(user, body.p_state);
       return [200, { state: body.p_state }];
@@ -415,7 +418,10 @@ export function createSupabaseDouble() {
       // Link row first, then the guarded state update in the same transaction (rolled back together on a guard error).
       const link = { user_id: user.id, activity_id: activity.id, workout_id: workout.id };
       db.peki_activity_links.push(link);
-      try { guardStateWrite(coachState(user), state, scientificDb(user).links, zurichToday()); }
+      try {
+        guardStateWrite(coachState(user), state, scientificDb(user).links, zurichToday(), {
+          imports: db.garmin_activity_imports.filter((row) => row.user_id === user.id), activities: db.activities.filter((row) => row.user_id === user.id) });
+      }
       catch (error) { db.peki_activity_links.splice(db.peki_activity_links.indexOf(link), 1); if (error instanceof GuardError) return guardError(error); throw error; }
       setCoachState(user, state);
       return [200, state];

@@ -141,7 +141,25 @@ function diffWeeks(before: PekiPlan, after: PekiPlan, today: string): DiffWeek[]
   return out;
 }
 
-export type UpgradeInput = { state: SavedPekiState; activities: Activity[]; now: string; context: ScientificContext; requestId: string; readiness?: PekiPlan["profile"]["readiness"] };
+export type UpgradeInput = {
+  state: SavedPekiState; activities: Activity[]; now: string; context: ScientificContext; requestId: string; readiness?: PekiPlan["profile"]["readiness"];
+  /**
+   * Phase 9.5d.6a (Codex P2): a server-generated UUID for a legacy plan saved before planId existed (identity = createdAt).
+   * Used only when the plan has no planId; an existing planId is never replaced. The server stores it in the preview,
+   * so confirming (and replaying) the same request commits the same id.
+   */
+  assignPlanId?: string;
+};
+const UUID_V = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The only identity change a scientific revision accepts: the first upgrade of a legacy plan without planId receives a
+ * new UUID, createdAt stays identical (the database identity guard allows exactly this through the commit token).
+ */
+export function isPlanIdAssignment(a: Pick<PekiPlan, "planId" | "createdAt" | "engineVersion"> & { scientific?: unknown }, b: Pick<PekiPlan, "planId" | "createdAt" | "engineVersion"> & { scientific?: unknown }): boolean {
+  return a.planId === undefined && !a.scientific && !/^2\./.test(a.engineVersion) && typeof b.planId === "string" && UUID_V.test(b.planId) &&
+    a.createdAt === b.createdAt && /^2\./.test(b.engineVersion);
+}
 
 /** First update of a legacy plan to the scientific engine: explicit preview, nothing is saved here (AD-17). */
 export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
@@ -158,9 +176,10 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   if (!open.length) return { ok: false, reason: "no_open_future_workouts", reasons: [] };
   // The profile stays unchanged (identity contract); a fresh check-in is passed separately and documented.
   const profile = input.readiness ? { ...plan.profile, readiness: input.readiness } : plan.profile;
+  const planId = plan.planId ?? (input.assignPlanId && UUID_V.test(input.assignPlanId) ? input.assignPlanId : undefined);
   const result = generateScientificPlan({
     profile, activities, now, context, tolerated: toleratedQuality(plan, today),
-    planId: plan.planId, createdAt: plan.createdAt, firstDay: pekiAddDays(today, 1), idPrefix: "sci1",
+    planId, createdAt: plan.createdAt, firstDay: pekiAddDays(today, 1), idPrefix: "sci1",
   });
   if (result.status === "blocked") return { ok: false, reason: "blocked", reasons: result.reasons };
   if (result.status === "needsInput") return { ok: false, reason: "needs_input", reasons: result.reasons };
@@ -177,7 +196,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   }
   const weeks = mergeWeeks(plan, kept, fresh);
   const nextPlan: PekiPlan = {
-    ...plan, engineVersion: SCIENTIFIC_ENGINE_VERSION, weeks, warnings: fresh.warnings,
+    ...plan, ...(planId ? { planId } : {}), engineVersion: SCIENTIFIC_ENGINE_VERSION, weeks, warnings: fresh.warnings,
     scientific: { ...fresh.scientific!, revision: 1 },
     adjustments: [...plan.adjustments, {
       id: UPGRADE_PREFIX + requestId, createdAt: now,
@@ -223,7 +242,8 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
   const structural = validateScientificDocument(next, today);
   if (structural) return structural;
   const a = previous.plan, b = next.plan;
-  if ((a.planId ?? null) !== (b.planId ?? null) || a.createdAt !== b.createdAt) return "identity_changed";
+  const assigned = isPlanIdAssignment(a, b);
+  if (!assigned && ((a.planId ?? null) !== (b.planId ?? null) || a.createdAt !== b.createdAt)) return "identity_changed";
   if (canonical(a.profile) !== canonical(b.profile)) return "profile_changed";
   if (canonical(previous.history ?? []) !== canonical(next.history ?? [])) return "history_changed";
   const oldAdj = a.adjustments ?? [], newAdj = b.adjustments ?? [];
@@ -234,6 +254,7 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
   if (!/^2\./.test(b.engineVersion) || !b.scientific) return "engine_version_invalid";
   const { weeks: _wa, adjustments: _aa, engineVersion: _ea, scientific: _sa, warnings: _xa, racePaceSecondsPerKm: _ra, ...restA } = a;
   const { weeks: _wb, adjustments: _ab, engineVersion: _eb, scientific: _sb, warnings: _xb, racePaceSecondsPerKm: _rb, ...restB } = b;
+  if (assigned) delete (restB as { planId?: string }).planId;
   if (canonical(restA) !== canonical(restB)) return "plan_field_changed";
   const adapted = adaptedWorkoutIds(a);
   const before = new Map(workoutsOf(a).map((w) => [w.id, w]));

@@ -605,6 +605,7 @@ const extraAuditDeCH = {
   "Could not save the plan.": "Trainingsplan konnte nicht gespeichert werden.",
   "Could not build a plan.": "Trainingsplan konnte nicht erstellt werden.",
   "The server returned an invalid PEKI state document.": "Der Server hat einen ungültigen CP-Status zurückgegeben.",
+  "This Garmin run could not be linked to the plan. Nothing was saved. You can save the feedback without a run.": "Dieser Garmin-Lauf konnte nicht mit dem Plan verknüpft werden. Es wurde nichts gespeichert. Du kannst das Feedback ohne Lauf speichern.",
   "Could not securely link the run.": "Der Lauf konnte nicht sicher verknüpft werden.",
   "PEKI could not be loaded.": "Coach Peki konnte nicht geladen werden.",
   "Not set": "Nicht festgelegt",

@@ -231,7 +231,10 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   } else if (!state) {
     return fail(409, "no_plan");
   } else if (kind === "upgrade") {
-    const result = previewScientificUpgrade({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}) });
+    // Phase 9.5d.6a: a legacy plan saved before planId existed gets its first, server-generated planId here (never
+    // replacing an existing one); the id is part of the stored preview, so confirmation and replays commit the same id.
+    const result = previewScientificUpgrade({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}),
+      ...(state.plan.planId === undefined ? { assignPlanId: deps.newPlanId() } : {}) });
     if (!result.ok) return reply(200, { status: result.reason, reasons: result.reasons });
     next = result.next;
     details = summary(result);

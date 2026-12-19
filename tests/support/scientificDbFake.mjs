@@ -14,9 +14,49 @@ export const isScientificPlan = (plan) => Boolean(plan && (plan.scientific || /^
 
 export class GuardError extends Error { constructor(code) { super(code); this.code = code; } }
 
+const zurichDay = (value) => pekiLocalDay(value);
+/**
+ * Mirror of the Garmin history branch of peki_guard_scientific_state (Phase 9.5d.6a). `imports` and `activities` are
+ * database rows (garmin_activity_imports, activities) of the writing user.
+ */
+export function eligibleGarminImportRow(linkId, { imports = [], activities = [] } = {}, today) {
+  const row = imports.find((i) => "garmin-import:" + i.provider_activity_id === linkId);
+  if (!row) return false;
+  const minutes = (row.duration_seconds ?? row.moving_duration_seconds ?? row.elapsed_duration_seconds ?? NaN) / 60;
+  const km = (row.distance_meters ?? NaN) / 1000;
+  const day = zurichDay(row.started_at);
+  if (String(row.activity_type).toLowerCase() !== "running" || row.data_quality !== "complete" || row.linked_activity_id
+      || (row.possible_duplicate_count ?? 0) !== 0 || ["duplicate_review", "duplicate_suppressed"].includes(row.exp_award_status ?? "")
+      || !day || day > today || !(km >= 0.2 && km <= 100) || !(minutes > 0 && minutes <= 600) || !(minutes / km >= 2.5 && minutes / km <= 20)) return false;
+  return !activities.some((a) => String(a.activity_type).toLowerCase() === "running" && !["rejected", "demo"].includes(a.validation_status)
+    && zurichDay(a.activity_date) === day && !imports.some((x) => x.linked_activity_id === a.id) && a.distance_km != null
+    && Math.abs(a.distance_km - km) <= Math.max(0.15, 0.03 * Math.max(a.distance_km, km))
+    && Math.abs(a.duration_minutes - minutes) <= Math.max(2, 0.05 * Math.max(a.duration_minutes, minutes)));
+}
+
+/**
+ * Mirror of peki_guard_plan_identity (20261210120000) with the Phase 9.5d.6a case: planId and createdAt change only in
+ * an explicit replacement (previous plan archived, fresh new plan with its own identity), or – during a confirmed
+ * upgrade commit – a legacy plan without planId receives its first UUID with createdAt and history unchanged.
+ */
+export function identityChangeAllowed(oldState, newState, { commitKind = null } = {}) {
+  const a = oldState?.plan, b = newState?.plan;
+  if (!a) return true;
+  if (!b) return false;
+  if (a.planId === b.planId && a.createdAt === b.createdAt) return true;
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  if (commitKind === "upgrade" && a.planId === undefined && typeof b.planId === "string" && uuid.test(b.planId) && a.createdAt === b.createdAt &&
+      canonical(oldState.history ?? null) === canonical(newState.history ?? null) && !isScientificPlan(a) && isScientificPlan(b)) return true;
+  const identity = (plan) => plan.planId ? "id:" + plan.planId : "createdAt:" + plan.createdAt;
+  return canonical(newState.history ?? []) === canonical([...(oldState.history ?? []), a]) && identity(a) !== identity(b) &&
+    (b.planId === undefined || (typeof b.planId === "string" && uuid.test(b.planId))) && Array.isArray(b.adjustments) && b.adjustments.length === 0 &&
+    workoutsOf(b).every((w) => w.status === "planned" && w.feedback === undefined && w.linkedActivityId === undefined);
+}
+
 /** Mirror of peki_guard_scientific_state: every write of peki_coach_state outside the commit path. */
-export function guardStateWrite(oldState, newState, links, today) {
+export function guardStateWrite(oldState, newState, links, today, garmin = {}) {
   const oldPlan = oldState?.plan, newPlan = newState?.plan;
+  if (!identityChangeAllowed(oldState, newState)) throw new GuardError("plan_identity_changed");
   if (!isScientificPlan(newPlan)) {
     if (isScientificPlan(oldPlan) && oldPlan.planId === newPlan?.planId) throw new GuardError("scientific_downgrade");
     return;
@@ -31,10 +71,16 @@ export function guardStateWrite(oldState, newState, links, today) {
   for (const w of workoutsOf(newPlan)) {
     const old = before.get(w.id);
     if (old.linkedActivityId !== undefined && w.linkedActivityId !== old.linkedActivityId) throw new GuardError("scientific_link_changed");
-    if (old.linkedActivityId === undefined && w.linkedActivityId !== undefined &&
-        !links.some((l) => l.workout_id === w.id && l.activity_id === w.linkedActivityId)) throw new GuardError("scientific_link_missing");
+    if (old.linkedActivityId === undefined && w.linkedActivityId !== undefined) {
+      const ok = w.linkedActivityId.startsWith("garmin-import:") ? eligibleGarminImportRow(w.linkedActivityId, garmin, today)
+        : links.some((l) => l.workout_id === w.id && l.activity_id === w.linkedActivityId);
+      if (!ok) throw new GuardError("scientific_link_missing");
+    }
     if (old.linkedActivityId !== undefined && w.status !== "completed") throw new GuardError("scientific_link_changed");
   }
+  const linkedIds = workoutsOf(newPlan).map((w) => w.linkedActivityId).filter((id) => id !== undefined);
+  const merged = (garmin.imports ?? []).filter((i) => i.linked_activity_id && linkedIds.includes(i.linked_activity_id) && linkedIds.includes("garmin-import:" + i.provider_activity_id));
+  if (new Set(linkedIds).size !== linkedIds.length || merged.length > 0) throw new GuardError("scientific_link_duplicate");
   const violation = validateScientificDocument(newState, today);
   if (violation) throw new GuardError("scientific_document_invalid:" + violation);
 }
@@ -105,7 +151,11 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
       if (fingerprint() !== p.basisFingerprint) return { ok: false, code: "stale_basis" };
       const expectedById = new Map(p.expectedState ? workoutsOf(p.expectedState.plan).map((w) => [w.id, w]) : []);
       const nextById = new Map(workoutsOf(p.nextState.plan).map((w) => [w.id, w]));
-      const samePlan = p.expectedState?.plan?.planId === p.nextState.plan.planId;
+      // Mirror of the SQL commit (Phase 9.5d.6a): the first planId assigned by an upgrade counts as the same plan.
+      const assigned = p.kind === "upgrade" && p.expectedState?.plan && p.expectedState.plan.planId === undefined &&
+        p.expectedState.plan.createdAt === p.nextState.plan.createdAt;
+      const samePlan = p.expectedState?.plan?.planId === p.nextState.plan.planId || assigned;
+      if (!identityChangeAllowed(db.state, p.nextState, { commitKind: p.kind, expectedMatches: true })) return { ok: false, code: "rejected" };
       for (const l of db.links) if (samePlan && expectedById.has(l.workout_id) && canonical(expectedById.get(l.workout_id)) !== canonical(nextById.get(l.workout_id))) return { ok: false, code: "stale_links" };
       if (validateScientificDocument(p.nextState, pekiLocalDay(nowIso))) return { ok: false, code: "rejected" };
       db.state = clone(p.nextState); db.writes += 1; p.consumedAt = nowIso;

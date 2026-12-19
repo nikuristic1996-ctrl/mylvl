@@ -3,7 +3,7 @@
 **Projektstatus aktualisiert:** 19. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
 Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69;
 Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche PEKI-Engine 2.0.0 nach Framework S1–S6 im Draft-PR #69, inaktiv;
-Phase 9.5d.5: Serverintegration und Sicherheitshärtung der Engine 2.0.0, vorbereitet, nicht aktiviert)\
+Phase 9.5d.5/9.5d.6a: Serverintegration, Sicherheitshärtung und Behebung der Codex-Befunde auf a928ab5, vorbereitet, nicht aktiviert)\
 **Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
 `dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
@@ -35,8 +35,18 @@ Phase 9.5d.5: Serverintegration und Sicherheitshärtung der Engine 2.0.0, vorber
   - Entscheid zum HTTP-Integrationstest: für Merge und Migration nicht nötig, Pflicht-Smoke bei Modus `off`.
   - Verbindliche Rollout-Reihenfolge (Doku §12): Merge → Neu-Deploy `peki-adaptive` → Migration →
     `peki-scientific` und Smoke → Pilot-Flag → Pilot.
+- Codex-Nachreview 3 auf a928ab5: 1× P1 und 2× P2, in **Phase 9.5d.6a** behoben (Details und Grenzen: Doku,
+  Abschnitt «Codex-Nachreview 3»):
+  - P1: vollständige SQL-Sicherheitsprüfung aller 14 Funktionen und des geänderten Identitäts-Guards (Owner,
+    DEFINER/INVOKER, `search_path`, EXECUTE wirksam und direkt) mit 25 Negativproben
+    (`tests/fixtures/peki-scientific-function-security-assertions.sql`). Keine Berechtigung erweitert.
+  - P2 Garmin: Garmin-Historienimporte lassen sich bei 2.x-Plänen sicher serverseitig verknüpfen (Guard prüft die
+    eigene, geeignete Importzeile; keine Aktivität, kein EXP, jeder Lauf einmal). Importe zählen weiter als Historie.
+  - P2 planId: Legacy-Pläne ohne `planId` erhalten beim bestätigten Upgrade einmalig eine servergenerierte UUID
+    (TS, SQL-Commit, Guard und Identitäts-Trigger konsistent); vorhandene `planId` wird nie ersetzt.
 - **Technisch ist nichts mehr offen.** Offen sind nur Freigaben; die konsolidierte Checkliste steht in Doku §13.
-  Keine fachliche, medizinische oder PO-Freigabe ist erteilt. Vor Merge: Codex-Nachreview auf dem finalen Head.
+  Keine fachliche, medizinische oder PO-Freigabe ist erteilt. Vor Merge: Codex-Nachreview auf dem finalen Head
+  (vom PO separat beauftragt). Die Migration ändert neu auch `peki_guard_plan_identity()` (mitfreizugeben).
 - Produktion, nur lesend geprüft am 19.12.2026:
   - keine wissenschaftlichen Tabellen, Funktionen oder Trigger; `peki-scientific` nicht deployt;
   - `peki-adaptive` v7 aktiv; dieser Code kennt 2.x noch nicht, daher Neu-Deploy vor der Migration;

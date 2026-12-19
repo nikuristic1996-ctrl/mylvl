@@ -145,3 +145,71 @@ function pastDay(days) {
   d.setUTCDate(d.getUTCDate() - days);
   return d.toISOString().slice(0, 10);
 }
+
+// Phase 9.5d.6a (Codex P2 on a928ab5): Garmin history imports on scientific 2.x plans. The client offers exactly the
+// imports the server guard accepts (mirror tests/support/scientificDbFake.mjs, tested against the real SQL in CI).
+test("9.5d.6a: a 2.x plan offers a Garmin history import only when the server guard would accept the link", async () => {
+  const { eligibleGarminImportRow } = await import("./support/scientificDbFake.mjs");
+  const { scientificGarminLinkHeldBack } = await import("../shared/domain/peki/pekiWorkoutMatching.ts");
+  const sci = (workouts) => ({ ...plan(workouts), engineVersion: "2.0.0", scientific: {} });
+  const cases = [
+    { label: "eligible import", rows: [], imports: [garmin("g1", "2026-12-08", 8, 2900)], offered: true },
+    { label: "trusted screenshot of the same run", rows: [dbRun("a1", "2026-12-08", 8.05, 48)], imports: [garmin("g1", "2026-12-08", 8, 2900)], offered: false },
+    { label: "unconfirmed manual entry of the same run (stricter on 2.x)", rows: [dbRun("a1", "2026-12-08", 8.05, 48, { source: "manual", validation_status: "unverified" })],
+      imports: [garmin("g1", "2026-12-08", 8, 2900)], offered: false, legacyOffered: true },
+    { label: "rejected entry does not hold it back", rows: [dbRun("a1", "2026-12-08", 8.05, 48, { validation_status: "rejected" })], imports: [garmin("g1", "2026-12-08", 8, 2900)], offered: true },
+    { label: "different run on the same day", rows: [dbRun("a1", "2026-12-08", 4, 24)], imports: [garmin("g1", "2026-12-08", 8, 2900)], offered: true },
+    { label: "flagged possible duplicate", rows: [], imports: [garmin("g1", "2026-12-08", 8, 2900, { possible_duplicate_count: 1 })], offered: false },
+    { label: "duplicate under review", rows: [], imports: [garmin("g1", "2026-12-08", 8, 2900, { exp_award_status: "duplicate_review" })], offered: false },
+    { label: "partial record", rows: [], imports: [garmin("g1", "2026-12-08", 8, 2900, { data_quality: "partial" })], offered: false },
+  ];
+  for (const item of cases) {
+    const activities = timeline(item.rows, item.imports);
+    const workouts = [workout("w-easy", "2026-12-08", "easy", 8)];
+    const offered = canLinkRun(sci(workouts), activities, "garmin-import:g1", "w-easy", TODAY);
+    assert.equal(offered, item.offered, item.label);
+    assert.equal(suggestWorkoutMatches(sci(workouts), activities, TODAY).suggestions.some((s) => s.activityId === "garmin-import:g1"), item.offered, item.label + " (suggestion)");
+    // Same verdict as the server guard mirror on the database rows.
+    assert.equal(eligibleGarminImportRow("garmin-import:g1", { imports: item.imports, activities: item.rows.map((r) => ({ ...r, user_id: "u" })) }, TODAY), item.offered, item.label + " (guard)");
+    // Legacy 1.1.0 plans keep their previous behaviour.
+    assert.equal(canLinkRun(plan(workouts), activities, "garmin-import:g1", "w-easy", TODAY), item.legacyOffered ?? item.offered, item.label + " (legacy)");
+    assert.equal(scientificGarminLinkHeldBack(plan(workouts), activities, "garmin-import:g1"), false, "never held back on legacy plans");
+  }
+});
+
+test("9.5d.6a: the guard mirror refuses foreign, manipulated, merged, future and double Garmin links", async () => {
+  const { eligibleGarminImportRow, guardStateWrite, GuardError } = await import("./support/scientificDbFake.mjs");
+  const own = [garmin("g1", "2026-12-08", 8, 2900), garmin("g2", "2026-12-07", 7, 2500), garmin("merged", "2026-12-06", 8, 2900, { linked_activity_id: "a-merged" }),
+    garmin("future", "2026-12-12", 8, 2900)];
+  const opts = { imports: own, activities: [] };
+  for (const id of ["garmin-import:other-user", "garmin-import:g1:x", "Garmin-import:g1", "g1", "garmin-import:merged", "garmin-import:future"]) {
+    assert.equal(eligibleGarminImportRow(id, opts, TODAY), false, id);
+  }
+  // A state change linking one import to two workouts is refused as a whole.
+  const { generateScientificPlan } = await import("../shared/domain/peki/scientific/planner.ts");
+  const { SERVER_PILOT_CONTEXT } = await import("../shared/domain/peki/scientific/server.ts");
+  const now = new Date().toISOString();
+  const { pekiLocalDay, pekiAddDays } = await import("../shared/domain/peki/pekiRunEligibility.ts");
+  const today = pekiLocalDay(now);
+  const r = generateScientificPlan({ profile: { eventName: "HM", eventDate: pekiAddDays(today, 112), distanceKm: 21.0975, currentWeeklyKm: 0, recentLongestKm: 0,
+    experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [] }, activities: Array.from({ length: 16 }, (_, i) => ({
+      id: `fx-${i}`, type: "running", date: pekiAddDays(today, -(1 + Math.floor(i / 4) * 7 + (i % 4) * 2)) + "T06:00:00.000Z", duration: i % 4 === 3 ? 100 : 50,
+      distance: i % 4 === 3 ? 16 : 8.3, source: "screenshot", validationStatus: "user_confirmed" })), now, context: SERVER_PILOT_CONTEXT,
+    planId: "a0000000-0000-4000-8000-0000000000aa" });
+  assert.equal(r.status, "planCandidate");
+  const base = { schemaVersion: 1, plan: r.plan, history: [] };
+  const day = (offset) => pekiAddDays(today, offset);
+  const rows = [garmin("x1", day(-3), 8, 2900), garmin("x2", day(-4), 7, 2500)];
+  const complete = (state, link, n = 0) => {
+    const next = structuredClone(state);
+    const w = next.plan.weeks.flatMap((week) => week.workouts).filter((item) => item.status === "planned" && item.kind !== "race")[n];
+    Object.assign(w, { status: "completed", linkedActivityId: link, feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: now } });
+    next.plan.adjustments.push({ id: crypto.randomUUID(), createdAt: now, reason: "keep_plan", change: "Synthetic." });
+    return next;
+  };
+  const once = complete(base, "garmin-import:x1");
+  assert.doesNotThrow(() => guardStateWrite(base, once, [], today, { imports: rows, activities: [] }));
+  assert.throws(() => guardStateWrite(once, complete(once, "garmin-import:x1"), [], today, { imports: rows, activities: [] }), (e) => e instanceof GuardError && e.code === "scientific_link_duplicate");
+  assert.throws(() => guardStateWrite(base, once, [], today, { imports: [], activities: [] }), (e) => e instanceof GuardError && e.code === "scientific_link_missing");
+  assert.doesNotThrow(() => guardStateWrite(once, complete(once, "garmin-import:x2"), [], today, { imports: rows, activities: [] }));
+});

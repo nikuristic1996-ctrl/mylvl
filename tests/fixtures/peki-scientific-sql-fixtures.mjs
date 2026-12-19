@@ -6,6 +6,7 @@
 import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
 import { SERVER_PILOT_CONTEXT } from "../../shared/domain/peki/scientific/server.ts";
 import { validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
+import { previewScientificUpgrade, validateScientificRevision } from "../../shared/domain/peki/scientific/revision.ts";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { pekiAddDays, pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
@@ -112,3 +113,41 @@ for (const [name, doc, tsError, sqlRejects] of rows) {
   console.log(`INSERT INTO sci_fx VALUES (${lit(name)}, ${lit(JSON.stringify(doc))}::jsonb, ${lit(tsError)}, ${sqlRejects});`);
 }
 console.log(`CREATE TEMP TABLE sci_today AS SELECT ${lit(today)}::date AS day;`);
+
+// Phase 9.5d.6a (Codex P2): upgrade of a legacy plan saved before planId existed (identity = createdAt). The documents
+// come from the real server core (previewScientificUpgrade with a server-assigned planId) and go to sci_idup for
+// tests/fixtures/peki-scientific-planid-upgrade-assertions.sql.
+const legacyNoId = (() => {
+  const p = generatePekiPlan({ eventName: "Legacy without id", eventDate: day(90), distanceKm: 21.0975, currentWeeklyKm: 30, recentLongestKm: 14, experience: "experienced",
+    trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: day(-8) });
+  delete p.planId;
+  p.createdAt = new Date(Date.parse(now) - 8 * 86_400_000).toISOString();
+  const done = p.weeks.flatMap((w) => w.workouts).find((w) => w.date < today && w.kind !== "race");
+  Object.assign(done, { status: "completed", feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: now } });
+  return { schemaVersion: 1, plan: p, history: [] };
+})();
+const upgrade = (state, requestId, assignPlanId) => {
+  const r = previewScientificUpgrade({ state, activities, now, context: SERVER_PILOT_CONTEXT, requestId, assignPlanId });
+  if (!r.ok) throw new Error("upgrade fixture not generated: " + r.reason);
+  return r.next;
+};
+const ID1 = "f0000000-0000-4000-8000-0000000000f1", ID2 = "f0000000-0000-4000-8000-0000000000f2", KEEP = "f0000000-0000-4000-8000-0000000000e0";
+const upNoId = upgrade(legacyNoId, "req-idup-0001", ID1);
+const upNoIdOther = upgrade(legacyNoId, "req-idup-0002", ID2);
+const legacyWithId = structuredClone(legacyNoId); legacyWithId.plan.planId = KEEP;
+const upWithId = upgrade(legacyWithId, "req-idup-0003", ID2);
+if (upNoId.plan.planId !== ID1 || upNoId.plan.createdAt !== legacyNoId.plan.createdAt) throw new Error("planId not assigned");
+if (upWithId.plan.planId !== KEEP) throw new Error("an existing planId was replaced");
+const forgedCreated = structuredClone(upNoId); forgedCreated.plan.createdAt = now;
+const forgedReplaced = structuredClone(upWithId); forgedReplaced.plan.planId = ID1;
+for (const [name, prev, next, expected] of [["assign", legacyNoId, upNoId, null], ["keep", legacyWithId, upWithId, null],
+  ["created", legacyNoId, forgedCreated, "identity_changed"], ["replaced", legacyWithId, forgedReplaced, "identity_changed"]]) {
+  const v = validateScientificRevision(prev, next, today, []);
+  if (v !== expected) throw new Error(`planId fixture ${name}: expected ${expected}, got ${v}`);
+}
+console.log("CREATE TEMP TABLE sci_idup(name text PRIMARY KEY, doc jsonb NOT NULL);");
+console.log("GRANT ALL ON sci_idup TO authenticated, service_role;");
+for (const [name, doc] of [["legacy_no_id", legacyNoId], ["up_no_id", upNoId], ["up_no_id_other", upNoIdOther], ["legacy_with_id", legacyWithId],
+  ["up_with_id", upWithId], ["forged_created", forgedCreated], ["forged_replaced", forgedReplaced]]) {
+  console.log(`INSERT INTO sci_idup VALUES (${lit(name)}, ${lit(JSON.stringify(doc))}::jsonb);`);
+}

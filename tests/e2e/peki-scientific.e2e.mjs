@@ -309,3 +309,108 @@ test("the plan check of a scientific plan reduces the next demanding session and
   assert.deepEqual(content(undone), content(upgraded), "the workouts return to their state before the plan check");
   assert.ok(undone.plan.adjustments.at(-1).change.includes('"undo"'), "the undo is logged as its own adjustment");
 });
+
+// Phase 9.5d.6a (Codex P2 on a928ab5): Garmin history imports keep their central role for 2.x plans.
+function garminImport(user, id, day, km, seconds, extra = {}) {
+  app.double.db.garmin_activity_imports.push({ user_id: user.id, provider_activity_id: id, activity_type: "running", started_at: day + "T05:30:00.000Z",
+    duration_seconds: seconds, elapsed_duration_seconds: seconds, moving_duration_seconds: seconds, distance_meters: km * 1000, average_heart_rate_bpm: 146,
+    maximum_heart_rate_bpm: 168, calories_kcal: 380, elevation_gain_meters: 25, average_cadence_steps_per_minute: 166, data_quality: "complete",
+    possible_duplicate_activity_id: null, possible_duplicate_activity_ids: [], possible_duplicate_count: 0, linked_activity_id: null,
+    exp_award_status: "history_only", exp_award_reason: null, ...extra });
+}
+test("9.5d.6a: a 2.x workout is completed with a Garmin history import (no activity, no EXP); refused links save nothing", { skip: skipReason }, async () => {
+  // An unconfirmed manual entry five days back that looks like the Garmin run of that day: the 2.x guard holds that
+  // import back (stricter than the legacy selection), so it is not offered.
+  const runs = [...syntheticRuns(), { id: "e2e-sci-manual-5", activity_type: "running", activity_date: localDay(-5) + "T07:00:00.000Z", duration: 30, duration_minutes: 30,
+    distance_km: 5, source: "manual", source_key: "e2e-sci-manual-5", validation_status: "unverified", metadata: {} }];
+  const { user, page } = await pekiPage("e2e-sci-garmin@example.test", { state: legacyState(), activities: runs });
+  garminImport(user, "e2e-g-ok", localDay(-1), 6, 2160);
+  garminImport(user, "e2e-g-second", localDay(-3), 5.5, 2000);
+  garminImport(user, "e2e-g-held", localDay(-5), 5.02, 1830);
+  await page.reload();
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const upgraded = storedState(user);
+  assert.equal(upgraded.plan.engineVersion, "2.0.0");
+  const activitiesBefore = app.double.db.activities.filter((row) => row.user_id === user.id).length;
+
+  const reflect = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Start reflection" }) }).last();
+  await reflect.getByRole("button", { name: "Start reflection" }).click();
+  const select = page.getByLabel("Saved running activity");
+  const values = await select.locator("option").evaluateAll((options) => options.map((option) => option.value));
+  assert.ok(values.includes("garmin-import:e2e-g-ok"), "the eligible Garmin history import is offered");
+  assert.ok(!values.includes("garmin-import:e2e-g-held"), "an import the server would refuse is not offered");
+  const feedback = async () => {
+    await page.getByTestId("peki-feedback-rpe").getByRole("button", { name: "4", exact: true }).click();
+    await page.getByTestId("peki-feedback-pain").getByRole("button", { name: "None" }).click();
+    await page.getByTestId("peki-feedback-recovery").getByRole("button", { name: "Normal" }).click();
+  };
+
+  // A duplicate signal that arrives after loading: the server guard refuses, nothing is stored, the dialog stays open.
+  await select.selectOption("garmin-import:e2e-g-second");
+  await feedback();
+  app.double.db.garmin_activity_imports.find((row) => row.user_id === user.id && row.provider_activity_id === "e2e-g-second").possible_duplicate_count = 1;
+  await page.getByRole("button", { name: "Save reflection" }).click();
+  await page.getByText("This Garmin run could not be linked to the plan. Nothing was saved. You can save the feedback without a run.").waitFor();
+  assert.deepEqual(storedState(user), upgraded, "the refused link stored nothing");
+
+  // The eligible import links: regular save path, no link RPC, no activity row, no EXP.
+  await select.selectOption("garmin-import:e2e-g-ok");
+  await page.getByRole("button", { name: "Save reflection" }).click();
+  await page.getByText("Run linked · no additional EXP.").waitFor();
+  const stored = storedState(user);
+  const linked = allWorkouts(stored).find((w) => w.linkedActivityId === "garmin-import:e2e-g-ok");
+  assert.equal(linked?.status, "completed");
+  assert.deepEqual(linked.feedback && { rpe: linked.feedback.rpe, recovery: linked.feedback.recovery, pain: linked.feedback.pain }, { rpe: 4, recovery: "normal", pain: "none" });
+  assert.equal(stored.plan.planId, upgraded.plan.planId);
+  assert.deepEqual(allWorkouts(stored).map((w) => w.id), allWorkouts(upgraded).map((w) => w.id), "workout ids unchanged");
+  assert.deepEqual(stored.history, upgraded.history, "history unchanged");
+  assert.equal(callsTo(app.double, "/rest/v1/rpc/peki_complete_linked_workout").filter((call) => call.userId === user.id).length, 0);
+  assert.equal(callsTo(app.double, "/functions/v1/award-activity").filter((call) => call.userId === user.id).length, 0, "never EXP");
+  assert.equal(app.double.db.activities.filter((row) => row.user_id === user.id).length, activitiesBefore, "no activity is created");
+
+  // Manipulated clients: a foreign or invented import id, and the same import for a second workout, are refused.
+  const open = () => { const next = structuredClone(storedState(user)); return [next, allWorkouts(next).find((w) => w.status === "planned" && w.kind !== "race")]; };
+  for (const link of ["garmin-import:e2e-g-foreign", "garmin-import:e2e-g-ok", "garmin-import:e2e-g-held", "11111111-2222-4333-8444-555555555555"]) {
+    const [next, w] = open();
+    Object.assign(w, { status: "completed", linkedActivityId: link, feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: new Date().toISOString() } });
+    next.plan.adjustments.push({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), reason: "keep_plan", change: "Forged." });
+    const reply = await directCall(page, "/rest/v1/rpc/peki_save_coach_state", { p_state: next, p_expected_state: storedState(user) });
+    assert.equal(reply.status, 400, link);
+  }
+  assert.deepEqual(storedState(user), stored, "nothing forged was stored");
+});
+
+test("9.5d.6a: a legacy plan saved without planId is updated in place: the server assigns the planId once, history stays", { skip: skipReason }, async () => {
+  const state = legacyState();
+  delete state.plan.planId; // saved before planId existed: the database identity is createdAt
+  const { user, page } = await pekiPage("e2e-sci-no-plan-id@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+  assert.deepEqual(storedState(user), state, "nothing is stored before the confirmation");
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const stored = storedState(user);
+  assert.equal(stored.plan.engineVersion, "2.0.0");
+  assert.match(stored.plan.planId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "the server assigned a planId");
+  assert.equal(stored.plan.createdAt, state.plan.createdAt, "createdAt unchanged");
+  assert.deepEqual(stored.history, state.history, "the plan was not archived or recreated");
+  for (const w of allWorkouts(state).filter((x) => x.status === "completed")) assert.deepEqual(allWorkouts(stored).find((x) => x.id === w.id), w, "completed workouts unchanged");
+  assert.equal(saveCalls().filter((call) => call.userId === user.id).length, 0, "never the generic save path");
+  // Confirming the same request again is a replay with the same id.
+  const [confirm] = scientificCalls("confirm").filter((call) => call.userId === user.id);
+  const replay = await directCall(page, "/functions/v1/peki-scientific", confirm.body);
+  assert.equal(replay.status, 200);
+  assert.equal(replay.json.replayed, true);
+  assert.equal(storedState(user).plan.planId, stored.plan.planId, "the planId never changes again");
+  // A forged identity change through the save path is refused.
+  const forged = structuredClone(stored); forged.plan.planId = "99999999-2222-4333-8444-555555555555";
+  const direct = await directCall(page, "/rest/v1/rpc/peki_save_coach_state", { p_state: forged, p_expected_state: stored });
+  assert.equal(direct.status, 400);
+  assert.deepEqual(storedState(user), stored);
+});

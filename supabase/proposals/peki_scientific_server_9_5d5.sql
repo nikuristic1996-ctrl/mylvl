@@ -20,14 +20,16 @@
 --      peki_save_coach_state, peki_complete_linked_workout, peki_apply_adaptation/peki_revert_adaptation):
 --      * a 2.x document is written only by peki_scientific_commit (per-transaction token bound to the preview row);
 --      * otherwise a new 2.x plan or a change of a 2.x plan is refused, except workout status, a linked activity
---        (only with its peki_activity_links row) and feedback – the completion/feedback path keeps working;
+--        (only with its peki_activity_links row, or – Phase 9.5d.6a – an eligible own Garmin history import
+--        "garmin-import:<id>", each run at most once) and feedback – the completion/feedback path keeps working;
 --      * a 2.x plan is never downgraded under the same planId (a new legacy plan with history is still allowed);
 --      * every 2.x document written passes peki_scientific_document_errors (SQL mirror of planDocument.ts).
 -- Not checked in SQL (by design): template variant segments and scientific dose rules that need the template library
 -- (validated by the shared TypeScript core in the Edge Function before the preview is stored; afterwards the trigger
 -- freezes every structural field of a 2.x plan).
 -- New objects: 4 tables (RLS on, no grants for anon/authenticated/service_role), 14 functions (helpers owned by postgres,
--- no EXECUTE for clients). New permissions:
+-- no EXECUTE for clients). Changed object (Phase 9.5d.6a): public.peki_guard_plan_identity() gets one narrow case (first
+-- planId of a legacy plan in the confirmed upgrade); owner, SECURITY INVOKER and grants unchanged. New permissions:
 -- EXECUTE for authenticated on peki_scientific_status / peki_scientific_set_opt_in (own row only); EXECUTE for
 -- service_role on the administration, preview and commit functions.
 -- Rollback (in this order): drop trigger peki_coach_state_guard_scientific on public.peki_coach_state;
@@ -40,6 +42,9 @@
 --   public.peki_scientific_mask(jsonb);
 --   drop table public.peki_scientific_previews, public.peki_scientific_access_log, public.peki_scientific_access,
 --   public.peki_scientific_settings. Existing 2.x plans stay readable by the browser (display only).
+--   Restore public.peki_guard_plan_identity() from supabase/migrations/20261210120000_peki_adaptation_safety.sql
+--   (re-run its "create or replace function public.peki_guard_plan_identity()" block, owner and revoke lines):
+--   this proposal adds one narrow case to it (Phase 9.5d.6a, first planId in the confirmed upgrade).
 
 -- The 9.5d.2 draft is withdrawn (no-op where it was never applied).
 drop trigger if exists peki_coach_state_guard_scientific_revision on public.peki_coach_state;
@@ -573,7 +578,10 @@ begin
     raise exception 'stale_basis' using errcode = 'MP409';
   end if;
   -- Linked workouts of the same plan stay byte-identical (CAS covers the state; this covers the link table).
-  if (v_preview.expected_state->'plan'->>'planId') is not distinct from (v_preview.next_state->'plan'->>'planId') then
+  -- Same plan: same planId, or (Phase 9.5d.6a) the first planId assigned by an upgrade of a plan saved without one.
+  if (v_preview.expected_state->'plan'->>'planId') is not distinct from (v_preview.next_state->'plan'->>'planId')
+     or (v_preview.kind = 'upgrade' and not (v_preview.expected_state->'plan') ? 'planId'
+         and (v_preview.expected_state->'plan'->'createdAt') is not distinct from (v_preview.next_state->'plan'->'createdAt')) then
     select count(*) into v_bad
       from public.peki_activity_links l
       join lateral (select o from jsonb_array_elements(v_preview.expected_state->'plan'->'weeks') w, jsonb_array_elements(w->'workouts') o
@@ -656,7 +664,13 @@ declare
 begin
   if v_token <> '' then
     if exists (select 1 from public.peki_scientific_previews p
-                where p.user_id = new.user_id and p.commit_token::text = v_token and p.consumed_at is null and p.next_state = new.state) then
+                where p.user_id = new.user_id and p.commit_token::text = v_token and p.consumed_at is null and p.next_state = new.state
+                  -- Phase 9.5d.6a: a first planId (plan saved without one, same createdAt) only through a confirmed
+                  -- upgrade of exactly the stored legacy document; an existing planId never changes here.
+                  and (v_old_plan is null or not (jsonb_typeof(v_old_plan) = 'object' and not v_old_plan ? 'planId' and v_new_plan ? 'planId'
+                                                   and (v_old_plan->'createdAt') is not distinct from (v_new_plan->'createdAt'))
+                       or (p.kind = 'upgrade' and p.expected_state = old.state and not public.peki_scientific_is_plan(v_old_plan)
+                           and public.peki_scientific_is_plan(v_new_plan)))) then
       return new;  -- the commit function validated this exact document
     end if;
     raise exception 'scientific plans are only written through peki_scientific_commit' using errcode = '22023';
@@ -702,17 +716,58 @@ begin
       raise exception 'only one checked audit entry may accompany a workout status change' using errcode = '22023';
     end if;
   end if;
-  -- A link is never changed or removed; a new link needs its row in peki_activity_links (written first by
-  -- peki_complete_linked_workout in the same transaction); a linked workout stays completed.
+  -- A link is never changed or removed; a linked workout stays completed. A new link is accepted in two forms:
+  --  * a MYLVL activity (uuid): its row in peki_activity_links (written first by peki_complete_linked_workout in the
+  --    same transaction) must exist;
+  --  * a Garmin history import ("garmin-import:" || provider_activity_id, Phase 9.5d.6a): the user's own import row
+  --    must exist and be eligible exactly as the client's run selection (pekiRunEligibility.ts) requires – running,
+  --    complete, plausible, not merged into a MYLVL activity (then that activity is linked instead), no duplicate
+  --    signal, no unlinked MYLVL run on the same Europe/Zurich day that looks like the same run, not in the future.
+  --    No activity row is created and no EXP is involved.
   select count(*) into v_bad
     from jsonb_array_elements(v_old_plan->'weeks') ow, jsonb_array_elements(ow->'workouts') o
     join lateral (select n from jsonb_array_elements(v_new_plan->'weeks') nw, jsonb_array_elements(nw->'workouts') n where n->>'id' = o->>'id') nn on true
    where (o ? 'linkedActivityId' and ((nn.n->'linkedActivityId') is distinct from (o->'linkedActivityId') or nn.n->>'status' <> 'completed'))
-      or (not o ? 'linkedActivityId' and nn.n ? 'linkedActivityId' and not exists (
+      or (not o ? 'linkedActivityId' and nn.n ? 'linkedActivityId' and nn.n->>'linkedActivityId' not like 'garmin-import:%' and not exists (
             select 1 from public.peki_activity_links l
-             where l.user_id = new.user_id and l.workout_id = nn.n->>'id' and l.activity_id::text = nn.n->>'linkedActivityId'));
+             where l.user_id = new.user_id and l.workout_id = nn.n->>'id' and l.activity_id::text = nn.n->>'linkedActivityId'))
+      or (not o ? 'linkedActivityId' and nn.n->>'linkedActivityId' like 'garmin-import:%' and not exists (
+            select 1 from public.garmin_activity_imports i
+             cross join lateral (select coalesce(i.duration_seconds, i.moving_duration_seconds, i.elapsed_duration_seconds) / 60.0 as minutes,
+                                        i.distance_meters / 1000.0 as km,
+                                        (i.started_at at time zone 'Europe/Zurich')::date as day) m
+             where i.user_id = new.user_id
+               and 'garmin-import:' || i.provider_activity_id = nn.n->>'linkedActivityId'
+               and lower(i.activity_type) = 'running'
+               and i.data_quality = 'complete'
+               and i.linked_activity_id is null
+               and coalesce(i.possible_duplicate_count, 0) = 0
+               and coalesce(i.exp_award_status, '') not in ('duplicate_review', 'duplicate_suppressed')
+               and m.day <= v_today
+               and m.km between 0.2 and 100 and m.minutes > 0 and m.minutes <= 600
+               and m.minutes / m.km between 2.5 and 20
+               and not exists (
+                 select 1 from public.activities a
+                  where a.user_id = new.user_id and lower(a.activity_type) = 'running'
+                    and a.validation_status not in ('rejected', 'demo')
+                    and (a.activity_date at time zone 'Europe/Zurich')::date = m.day
+                    and not exists (select 1 from public.garmin_activity_imports x where x.user_id = new.user_id and x.linked_activity_id = a.id)
+                    and a.distance_km is not null
+                    and abs(a.distance_km - m.km) <= greatest(0.15, 0.03 * greatest(a.distance_km, m.km))
+                    and abs(a.duration_minutes - m.minutes) <= greatest(2, 0.05 * greatest(a.duration_minutes, m.minutes)))));
   if v_bad > 0 then
-    raise exception 'scientific workout links change only through peki_complete_linked_workout' using errcode = '22023';
+    raise exception 'scientific workout links change only through peki_complete_linked_workout or an eligible Garmin history import' using errcode = '22023';
+  end if;
+  -- Every run is linked at most once in the plan, and a Garmin import that was later merged into a MYLVL activity
+  -- does not count again through that activity.
+  if exists (select 1 from jsonb_array_elements(v_new_plan->'weeks') nw, jsonb_array_elements(nw->'workouts') n
+              where n ? 'linkedActivityId' group by n->>'linkedActivityId' having count(*) > 1)
+     or exists (select 1 from jsonb_array_elements(v_new_plan->'weeks') nw, jsonb_array_elements(nw->'workouts') n,
+                              jsonb_array_elements(v_new_plan->'weeks') nw2, jsonb_array_elements(nw2->'workouts') n2,
+                              public.garmin_activity_imports i
+                 where i.user_id = new.user_id and i.linked_activity_id::text = n->>'linkedActivityId'
+                   and n2->>'linkedActivityId' = 'garmin-import:' || i.provider_activity_id) then
+    raise exception 'a run is linked to at most one scientific workout' using errcode = '22023';
   end if;
   v_error := public.peki_scientific_document_errors(new.state, v_today);
   if v_error is not null then
@@ -721,6 +776,72 @@ begin
   return new;
 end;
 $$;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Plan identity guard (production since 20261210120000_peki_adaptation_safety.sql), Phase 9.5d.6a (Codex P2):
+-- one additional, narrow case. A legacy plan saved before planId existed (identity = createdAt) receives its FIRST
+-- planId in the confirmed upgrade to the scientific engine: planId absent -> UUID, createdAt and history identical,
+-- new document 2.x, and only while the commit token of peki_scientific_commit is set. The token itself, the stored
+-- preview (kind 'upgrade', expected_state = old state, next_state = new state) and the CAS are verified by
+-- peki_guard_scientific_state, which fires after this trigger in the same statement (trigger names are ordered).
+-- Everything else is unchanged: an existing planId never changes, createdAt never changes, a replacement still needs
+-- the archived previous plan and a fresh new plan. Owner, SECURITY INVOKER and grants stay as in production.
+-- ---------------------------------------------------------------------------------------------------------------
+create or replace function public.peki_guard_plan_identity()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  v_old_plan jsonb := old.state->'plan';
+  v_new_plan jsonb := new.state->'plan';
+  v_old_identity text;
+  v_new_identity text;
+begin
+  if jsonb_typeof(v_old_plan) is distinct from 'object' then
+    return new;  -- no plan yet: nothing to protect
+  end if;
+  if jsonb_typeof(v_new_plan) is distinct from 'object' then
+    raise exception 'a PEKI plan cannot be removed' using errcode = '22023';
+  end if;
+  if (v_new_plan->'planId') is not distinct from (v_old_plan->'planId')
+     and (v_new_plan->'createdAt') is not distinct from (v_old_plan->'createdAt') then
+    return new;  -- same plan: the normal case
+  end if;
+  -- Phase 9.5d.6a: first planId of a legacy plan in the confirmed scientific upgrade (see above).
+  if coalesce(current_setting('mylvl.peki_scientific_commit', true), '') <> ''
+     and not v_old_plan ? 'planId'
+     and jsonb_typeof(v_new_plan->'planId') = 'string'
+     and v_new_plan->>'planId' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+     and (v_new_plan->'createdAt') is not distinct from (v_old_plan->'createdAt')
+     and (new.state->'history') is not distinct from (old.state->'history')
+     and coalesce(v_old_plan->>'engineVersion', '') !~ '^2\.' and jsonb_typeof(v_old_plan->'scientific') is distinct from 'object'
+     and coalesce(v_new_plan->>'engineVersion', '') ~ '^2\.' then
+    return new;
+  end if;
+  v_old_identity := coalesce('id:' || nullif(v_old_plan->>'planId',''), 'createdAt:' || (v_old_plan->>'createdAt'));
+  v_new_identity := coalesce('id:' || nullif(v_new_plan->>'planId',''), 'createdAt:' || (v_new_plan->>'createdAt'));
+  if (new.state->'history') is distinct from (coalesce(old.state->'history', '[]'::jsonb) || jsonb_build_array(v_old_plan))
+     or v_new_identity is not distinct from v_old_identity
+     or v_new_identity is null
+     or (v_new_plan ? 'planId' and (jsonb_typeof(v_new_plan->'planId') is distinct from 'string'
+         or v_new_plan->>'planId' !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'))
+     or jsonb_typeof(v_new_plan->'adjustments') is distinct from 'array'
+     or jsonb_array_length(v_new_plan->'adjustments') <> 0
+     or jsonb_typeof(v_new_plan->'weeks') is distinct from 'array'
+     or exists (
+       select 1 from jsonb_array_elements(v_new_plan->'weeks') w(value)
+        where jsonb_typeof(w.value->'workouts') is distinct from 'array'
+           or exists (select 1 from jsonb_array_elements(w.value->'workouts') x(value)
+                       where x.value->>'status' is distinct from 'planned'
+                          or x.value ? 'feedback' or x.value ? 'linkedActivityId')) then
+    raise exception 'PEKI plan identity (planId, createdAt) changes only in an explicit plan replacement' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+alter function public.peki_guard_plan_identity() owner to postgres;
+revoke all on function public.peki_guard_plan_identity() from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Ownership and grants
