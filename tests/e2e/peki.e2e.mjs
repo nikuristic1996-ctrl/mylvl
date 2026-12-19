@@ -119,7 +119,7 @@ test("adaptive coach stays preview-only while the server switch is off", { skip:
   app.double.config.pekiServerEnabled = false;
   const { page } = await pekiPage("e2e-peki-off@example.test", { state: seededState(), path: "/peki?view=adaptive" });
   const section = page.getByTestId("peki-adaptive-preview");
-  await section.getByText("PEKI automation is off on the server.").first().waitFor();
+  await section.getByText("CP automation is off on the server.").first().waitFor();
   assert.equal(await section.getByLabel("Automatic plan adjustments").isDisabled(), true, "the user switch cannot be turned on");
   assert.equal(await section.locator(".peki-step-chip").first().innerText(), "Preview only");
   assert.equal(adaptiveCalls("evaluate").length, 0, "no automatic review runs");
@@ -163,7 +163,7 @@ test("with both switches on (test double only) an applied adjustment is shown, a
     assert.equal(evaluate.body.trigger, "app_open");
     assert.equal(adaptiveCalls("evaluate").length, reviews, "opening the adaptive area starts no further review");
 
-    await section.getByText("Recent PEKI adjustments").click();
+    await section.getByText("Recent Coach Peki adjustments").click();
     await section.getByRole("button", { name: "Undo adjustment" }).click();
     await section.getByText("Reverted").first().waitFor();
     assert.equal(adaptiveCalls("revert").at(-1).body.eventId, "e2e-event-1");
@@ -185,7 +185,7 @@ test("undo of an adjustment reports a stale plan instead of overwriting it", { s
     const page = await context.newPage();
     await page.goto("/peki?view=adaptive");
     const section = page.getByTestId("peki-adaptive-preview");
-    await section.getByText("Recent PEKI adjustments").click();
+    await section.getByText("Recent Coach Peki adjustments").click();
     await section.getByRole("button", { name: "Undo adjustment" }).click();
     await section.getByText("Undo is unavailable because the plan has changed since this adjustment.").waitFor();
     assert.equal(app.double.db.peki_adaptation_events.find((row) => row.id === "e2e-event-2").reverted_at, null);
@@ -207,12 +207,23 @@ function adjustedCopy(state, title) {
   return next;
 }
 /** The adopted server plan is visible without a reload: in the plan area's week or, when it lies in the next
- * calendar week, as the next session on the overview. Switching areas only toggles hidden panels. */
+ * calendar week, as the next session on the overview or one week further in the plan area (date-independent: on a
+ * late weekday the first future workout can be next week while today's session is still the next one). Switching
+ * areas only toggles hidden panels. */
 async function expectShown(page, title, timeout = 8000) {
   await waitFor(async () => (await page.getByText(title).count()) > 0, { message: title + " adopted", timeout });
   for (const tab of ["Plan", "Overview"]) {
     await page.getByRole("tab", { name: tab, exact: true }).click();
     if (await page.getByText(title).filter({ visible: true }).count()) return;
+  }
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  const nextWeek = page.getByRole("button", { name: "Next week", exact: true });
+  if (await nextWeek.isEnabled()) {
+    await nextWeek.click();
+    if (await page.getByText(title).filter({ visible: true }).count()) {
+      await page.getByRole("button", { name: "Current week", exact: true }).click();
+      return;
+    }
   }
   assert.fail(title + " is shown in the plan area or as the next session");
 }
@@ -307,6 +318,21 @@ test("a failed review during an activity update ends in the fail-closed message,
     await assertSettled(section);
     await pause(500);
     assert.equal(evaluatesOf(user).length, 1, "a failed review is not retried in a loop");
+    assert.deepEqual(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state, state, "nothing was changed");
+  });
+});
+
+test("9.5d.5: a refused apply (HTTP 409 apply_failed) ends fail-closed and is never shown as an applied change", { skip: skipReason }, async () => {
+  const state = seededState({ automaticAdaptationEnabled: true });
+  await withPekiConfig({ pekiServerEnabled: true, pekiEvaluateError: 409 }, async () => {
+    const { user, page } = await pekiPage("e2e-peki-apply-409@example.test", { state, path: "/peki?view=adaptive" });
+    const section = page.getByTestId("peki-adaptive-preview");
+    await waitFor(() => evaluatesOf(user).length === 1, { message: "review started" });
+    await section.locator(".peki-adaptive-status", { hasText: "Status unavailable; automatic changes are paused." }).waitFor({ timeout: 8000 });
+    await assertSettled(section);
+    await pause(500);
+    assert.equal(await page.getByText("A future workout was adjusted automatically.").count(), 0, "no success message");
+    assert.equal(evaluatesOf(user).length, 1, "a refused apply is not retried in a loop");
     assert.deepEqual(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state, state, "nothing was changed");
   });
 });

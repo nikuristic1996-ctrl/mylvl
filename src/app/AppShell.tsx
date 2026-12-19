@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Flame, Menu, X, Zap } from "lucide-react";
+import { ChevronRight, Menu, X, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { CharacterThumb } from "../components/cp/Character";
@@ -24,11 +24,11 @@ type AppShellProps = {
 };
 
 /**
- * Global frame of CP – Coach Peki (Phase 8.2, navigation 8.4c): PWA update notice, compact header (brand, date,
- * status symbols, menu button right of the bell), desktop sidebar, page area and the five-entry bottom navigation
- * with the raised CP entry in the exact centre.
- * Streaks and notifications are not implemented yet: their header symbols are marked as concepts and never
- * show numbers.
+ * Global frame of CP – Coach Peki (Phase 8.2, navigation 8.4c, header 9.5c): PWA update notice, compact header
+ * (brand, page title over today's date, menu button on the right), desktop sidebar, page area and the five-entry
+ * bottom navigation with the raised CP entry in the exact centre.
+ * Phase 9.5c (PO decision): streaks and notifications are not implemented, so their header symbols are not shown
+ * at all – no placeholders without a function.
  */
 export function AppShell({ avatar, level, season, seasonLoading, updateAvailable, onApplyUpdate, onDismissUpdate, children, overlays }: AppShellProps) {
   const location = useLocation();
@@ -95,17 +95,11 @@ export function AppShell({ avatar, level, season, seasonLoading, updateAvailable
             <CpLogo size={32} />
             <b>CP</b>
           </Link>
-          <span className="cp-header-date">{today}</span>
-          <div className="breadcrumb cp-header-title">{pageTitle}</div>
+          <div className="cp-header-heading">
+            <span className="breadcrumb cp-header-title">{pageTitle}</span>
+            <span className="cp-header-date">{today}</span>
+          </div>
           <div className="top-actions cp-header-actions">
-            <span className="cp-status-chip is-concept" title={t("Streaks are a concept and not available yet.")}>
-              <Flame size={15} />
-              <span className="sr-only">{t("Streaks are a concept and not available yet.")}</span>
-              <span aria-hidden="true">–</span>
-            </span>
-            <button type="button" className="cp-icon-button is-concept" disabled aria-label={t("Notifications (not available yet)")} title={t("Notifications (not available yet)")}>
-              <Bell size={18} />
-            </button>
             <Link to={menuNav.to} className={`cp-icon-button cp-menu-button${menuActive ? " active" : ""}`} aria-label={t("Menu")} title={t("Menu")} aria-current={menuActive ? "page" : undefined}>
               <Menu size={20} strokeWidth={2} />
             </Link>

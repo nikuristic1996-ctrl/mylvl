@@ -1,6 +1,6 @@
 import { corsHeaders, isOriginAllowed, type CorsSettings } from "../_shared/cors.ts";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
-import { previewPekiAdaptations, preparePekiAppliedState } from "../../../shared/domain/peki/pekiAdaptation.ts";
+import { PEKI_ADAPTATION_RULE_VERSION, isLegacyAdaptablePlan, previewPekiAdaptations, preparePekiAppliedState } from "../../../shared/domain/peki/pekiAdaptation.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
@@ -150,7 +150,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
   if (body.action === "status") {
     try {
       const saved = await readSaved(user, userId);
-      return response({ enabled, userEnabled: saved?.state.plan.profile.automaticAdaptationEnabled === true, ruleVersion: "6.10.9.2" }, 200);
+      return response({ enabled, userEnabled: saved?.state.plan.profile.automaticAdaptationEnabled === true, ruleVersion: PEKI_ADAPTATION_RULE_VERSION }, 200);
     } catch (error) {
       return response({ error: error instanceof PekiReadError ? error.code : "status_failed" }, 503);
     }
@@ -171,6 +171,16 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
   }
   if (body.action === "revert") {
     if (typeof body.eventId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.eventId)) return response({ error: "invalid_event" }, 400);
+    // 9.5d.5: a legacy undo never touches a scientific 2.x plan (it is undone only through peki-scientific). The
+    // RPC would refuse it anyway (the plan differs from the event's applied state, and the guard trigger refuses
+    // a downgrade or structural change); answering here gives the client a clear status without a service call.
+    try {
+      const saved = await readSaved(user, userId);
+      if (saved && !isLegacyAdaptablePlan(saved.state.plan)) return response({ status: "not_applicable", reason: "scientific_plan" }, 200);
+    } catch (error) {
+      if (error instanceof PekiReadError) return response({ error: error.code }, 503);
+      return response({ error: "revert_failed" }, 500);
+    }
     const { data, error } = await adminClient().rpc("peki_revert_adaptation", { p_user_id: userId, p_event_id: body.eventId });
     if (error) return response({ error: "revert_failed" }, 409);
     return response(data, 200);
@@ -187,6 +197,9 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
     const current = await readSaved(user, userId);
     if (!current) return response({ status: "no_plan" }, 200);
     if (current.state.plan.profile.automaticAdaptationEnabled !== true) return response({ status: "user_disabled" }, 200);
+    // 9.5d.5: the legacy rules never change a scientific 2.x plan. Its adaptations run only through the
+    // peki-scientific server path (preview, explicit confirmation, CAS, undo); the database guard enforces the same.
+    if (!isLegacyAdaptablePlan(current.state.plan)) return response({ status: "not_applicable", reason: "scientific_plan" }, 200);
     const activities = await loadActivities(user, userId, clock);
     const analysis = analyzePekiTraining(activities, current.state.plan, now);
     const paces = recommendPekiPaces(current.state.plan.profile, activities, current.state.plan, now);

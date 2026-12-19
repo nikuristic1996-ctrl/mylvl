@@ -353,7 +353,7 @@ export const KNOWLEDGE_ARTICLES: readonly KnowledgeArticle[] = [
           "The table shows the rules straight from the EXP rule set (version 1.0.0). \"Daily amount\" is the amount per day and activity type at the full rate."),
       ],
       cp: [
-        l("EXP gibt es nur für bestätigte Erfassungen: bestätigte Screenshot-Werte, Kamera-Sätze innerhalb der 10-%-Regel, bestätigte Nose-Counter-Liegestütze und Garmin-Aktivitäten ab der Aktivierungsgrenze. Manuelle Einträge zählen ohne EXP.",
+        l("EXP gibt es nur für bestätigte Erfassungen: bestätigte Screenshot-Werte, Kamera-Sätze innerhalb der 10-%-Regel, bestätigte Nasenzähler-Liegestütze und Garmin-Aktivitäten ab der Aktivierungsgrenze. Manuelle Einträge zählen ohne EXP.",
           "EXP is awarded only for confirmed captures: confirmed screenshot values, camera sets within the 10 % rule, confirmed Nose Counter push-ups and Garmin activities from the activation boundary. Manual entries count without EXP."),
         l("Krafttraining: Mit aktiven Kalorien wird die Rate je nach kcal pro Minute mit 0.75 bis 1.4 multipliziert; ohne Kalorien gilt Faktor 1.",
           "Strength: with active calories the rate is multiplied by 0.75 to 1.4 depending on kcal per minute; without calories the factor is 1."),
@@ -541,7 +541,7 @@ export const KNOWLEDGE_FAQ: readonly KnowledgeFaq[] = [
   // EXP (7)
   { id: "exp-earn", category: "exp", article: "exp-rules",
     q: l("Wie sammle ich EXP?", "How do I earn EXP?"),
-    a: l("Mit bestätigten Aktivitäten: Screenshot-Import mit geprüften Werten, Kamera-Training, Nose Counter für Liegestütze und Garmin. Der Server berechnet die EXP.",
+    a: l("Mit bestätigten Aktivitäten: Screenshot-Import mit geprüften Werten, Kamera-Training, Nasenzähler für Liegestütze und Garmin. Der Server berechnet die EXP.",
       "With confirmed activities: screenshot imports with checked values, camera workouts, the Nose Counter for push-ups and Garmin. The server calculates the EXP.") },
   { id: "exp-rates", category: "exp", article: "exp-rules",
     q: l("Welche Aktivitäten gibt es und wie viele EXP bringen sie?", "Which activities exist and how much EXP do they earn?"),
@@ -570,7 +570,7 @@ export const KNOWLEDGE_FAQ: readonly KnowledgeFaq[] = [
   // Camera (8)
   { id: "camera-exercises", category: "camera", article: "camera-recognition",
     q: l("Welche Übungen unterstützt die Kamera?", "Which exercises does the camera support?"),
-    a: l("Liegestütze, Kniebeugen, Sit-ups oder Crunches und Plank auf Unterarmen oder gestreckten Armen. Liegestütze kannst du auch mit dem Nose Counter ohne Kamera zählen.",
+    a: l("Liegestütze, Kniebeugen, Sit-ups oder Crunches und Plank auf Unterarmen oder gestreckten Armen. Liegestütze kannst du auch mit dem Nasenzähler ohne Kamera zählen.",
       "Push-ups, squats, sit-ups or crunches and plank on forearms or straight arms. You can also count push-ups with the Nose Counter without a camera.") },
   { id: "camera-position", category: "camera", article: "camera-recognition",
     q: l("Wo stelle ich die Kamera am besten hin?", "Where should I place the camera?"),

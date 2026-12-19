@@ -136,6 +136,17 @@ export function formatMeasure(value: number | null | undefined, fallback = "—"
   if (value === null || value === undefined || !Number.isFinite(value)) return fallback;
   return formatLocaleNumber(value, { maximumFractionDigits: 2 });
 }
+/**
+ * Duration formats (Phase 9.5b, the only place durations are formatted for activities):
+ * - formatShortDuration: compact summaries (lists, week totals, Home) – "34 min", "1 h 05 min".
+ * - formatDurationClock: the activity detail, which keeps the stored precision as HH:MM:SS – "00:43:38".
+ * Neither changes or rounds the stored value beyond what is shown.
+ */
+export function formatShortDuration(minutes: number): string {
+  const total = Math.round(minutes);
+  if (total < 60) return `${formatLocaleNumber(total)} min`;
+  return `${formatLocaleNumber(Math.floor(total / 60))} h ${String(total % 60).padStart(2, "0")} min`;
+}
 /** Activity duration stored in minutes, shown as HH:MM:SS (43.633333 → 00:43:38). Display only. */
 export function formatDurationClock(minutes: number | null | undefined, fallback = "—"): string {
   if (minutes === null || minutes === undefined || !Number.isFinite(minutes) || minutes <= 0) return fallback;

@@ -35,7 +35,7 @@ test("a manual activity is saved through the server but earns no EXP", { skip: s
   const { user, page } = await signedInPage("e2e-manual@example.test");
   const before = awardCalls().length;
   await openLogActivity(page);
-  await page.getByLabel("Activity type").selectOption("Running");
+  await page.getByRole("radio", { name: "Running", exact: true }).check();
   await page.getByLabel("Distance (km)").fill("5");
   await page.getByRole("button", { name: "Save activity" }).click();
   await page.getByText("Activity saved. This source is not eligible for EXP.").waitFor();

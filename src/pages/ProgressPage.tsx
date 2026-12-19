@@ -1,11 +1,10 @@
-import { formatShortDuration } from "../components/ActivityList";
 import { ArrowUpRight, Check, Clock3, Flame, Heart, Zap } from "lucide-react";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { levelForXp } from "../../shared/domain/exp/level.ts";
 import { highestHistoricalSeasonRank, type ProgressionStats, seasonCountdown, seasonRankProgress } from "../../shared/domain/exp/progressionStats.ts";
 import { LevelCard } from "../components/LevelCard";
 import { CpSubHeader } from "../components/cp/ui";
-import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, type TranslationKey, tSafe, formatShortDuration } from "../i18n/i18n";
 import type { ArchivedSeasonSnapshot, CosmeticRewardSnapshot, RecentExperienceTransaction, ScheduledSeasonSnapshot, SeasonSnapshot } from "../services/supabaseData";
 
 export function ProgressPage({

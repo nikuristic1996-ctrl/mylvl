@@ -1,0 +1,274 @@
+import type { Activity } from "../../activity/activity.ts";
+import type { PekiPlan, PekiProfile, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
+import { deriveObservedTraining } from "../pekiObservedTraining.ts";
+import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
+import { decodePekiState, type SavedPekiState } from "../pekiState.ts";
+import { adaptScientificPlan, previewRevisionUndo } from "./adapt.ts";
+import { H, SCIENTIFIC_CONFIG_VERSION, SCIENTIFIC_ENGINE_VERSION, type ReasonCode, type ScientificContext } from "./config.ts";
+import { isCalendarDate, validateScientificDocument } from "./planDocument.ts";
+import { generateScientificPlan } from "./planner.ts";
+import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
+
+/**
+ * Phase 9.5d.5 (Codex review P1/P2): the server-authoritative core of the scientific engine 2.x.
+ *
+ * Runtime-neutral (Deno Edge Function `peki-scientific`, Node tests, E2E double): every host access is injected.
+ * - The client never sends a plan document. It sends an action, a request id, its engine version and – for a new
+ *   plan – a whitelisted profile; for check-ins a whitelisted readiness object. Everything else is read by the
+ *   server itself: the saved state (caller's JWT, RLS), the activity basis and its fingerprint in one snapshot
+ *   (`peki_read_activity_basis`, JWT), the link table (JWT) and the access state (`peki_scientific_status`).
+ * - The server computes the complete next state with the same deterministic domain modules the browser uses,
+ *   validates it strictly (planDocument.ts + revision invariants) and stores it as a preview (service role, SECURITY
+ *   DEFINER, no table grant for users). Confirmation only names the request id: the database commits exactly the
+ *   stored next state after re-checking expiry, local day, engine version, access (kill switch), compare-and-swap on
+ *   the saved state, the data-basis fingerprint and the link table – atomically, idempotently per request id.
+ * - Access: global mode `pilot` AND an explicit per-account grant AND the user's own opt-in. Default: off.
+ *   Browser flags or localStorage are never read here.
+ */
+export const SCIENTIFIC_SERVER_PROTOCOL = 1;
+export const SERVER_PILOT_CONTEXT: ScientificContext = Object.freeze({ mode: "server_pilot", reason: "per-account pilot (server access check)" });
+
+export type ScientificAccess = { mode: "off" | "pilot"; granted: boolean; optedIn: boolean };
+export const scientificAccessActive = (a: ScientificAccess | null | undefined) => Boolean(a && a.mode === "pilot" && a.granted === true && a.optedIn === true);
+
+export type PreviewKind = "create" | "upgrade" | "revision" | "undo";
+export type PreviewRow = {
+  requestId: string; kind: PreviewKind; expectedState: unknown; nextState: SavedPekiState;
+  basisSince: string; basisFingerprint: string; engineVersion: string; previewDay: string; expiresAt: string;
+};
+export type CommitResult =
+  | { ok: true; state: SavedPekiState; replayed: boolean }
+  | { ok: false; code: "not_found" | "expired" | "stale_state" | "stale_basis" | "stale_links" | "not_enabled" | "engine_version" | "rejected" | "failed" };
+export type StoreResult = "stored" | "duplicate";
+
+export type ScientificServerDeps = {
+  now: () => string;
+  newPlanId: () => string;
+  readAccess: () => Promise<ScientificAccess>;
+  /** Raw jsonb of the caller's saved state (or null). The raw value is the compare-and-swap reference. */
+  readState: () => Promise<unknown | null>;
+  readBasis: (since: string) => Promise<{ fingerprint: string; activities: Activity[] }>;
+  readLinkedWorkoutIds: () => Promise<string[]>;
+  storePreview: (row: PreviewRow) => Promise<StoreResult>;
+  commit: (requestId: string, engineVersion: string) => Promise<CommitResult>;
+};
+
+export type ServerResponse = { status: number; body: Record<string, unknown> };
+const reply = (status: number, body: Record<string, unknown>): ServerResponse => ({ status, body });
+const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => reply(status, { error, ...extra });
+
+export class ScientificReadError extends Error {
+  readonly code: "access_read_failed" | "plan_read_failed" | "activity_read_failed" | "link_read_failed" | "preview_store_failed";
+  constructor(code: ScientificReadError["code"]) { super(code); this.code = code; }
+}
+
+/** Activity window: assessBasis uses 60 Europe/Zurich days; two extra days absorb time-zone offsets. */
+export const scientificBasisSince = (today: string) => pekiAddDays(today, -62) + "T00:00:00.000Z";
+const REQUEST_ID = /^[A-Za-z0-9_-]{8,80}$/;
+const ADJUSTMENT_ID = /^peki-revision:[A-Za-z0-9_-]{8,80}$/;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Input whitelists. Unknown keys, wrong types, non-finite numbers and out-of-range values are rejected, never fixed.
+// ---------------------------------------------------------------------------------------------------------------
+const isRecord = (v: unknown): v is Record<string, unknown> => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+const num = (v: unknown, min: number, max: number) => typeof v === "number" && Number.isFinite(v) && v >= min && v <= max;
+const int = (v: unknown, min: number, max: number) => num(v, min, max) && Number.isInteger(v);
+const str = (v: unknown, max: number) => typeof v === "string" && v.length <= max && !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v);
+const days = (v: unknown) => Array.isArray(v) && v.length <= 7 && v.every((d) => int(d, 0, 6)) && new Set(v).size === v.length;
+const DISTANCES = [5, 10, 21.0975, 42.195];
+const EXPERIENCE = ["beginner", "experienced", "pro", "new", "returning"];
+const RECOVERY = ["fresh", "normal", "tired", "very_tired"];
+
+const PROFILE_RULES: Record<string, (v: unknown, today: string) => boolean> = {
+  eventName: (v) => str(v, 120),
+  eventDate: (v, today) => isCalendarDate(v) && v > today && v <= pekiAddDays(today, 7 * 80),
+  distanceKm: (v) => DISTANCES.includes(v as number),
+  goalTimeMinutes: (v) => num(v, 10, 1440),
+  currentWeeklyKm: (v) => num(v, 0, 300),
+  recentLongestKm: (v) => num(v, 0, 100),
+  experience: (v) => EXPERIENCE.includes(v as string),
+  trainingDays: days, footballDays: days, otherSportDays: days, footballMatchDays: days,
+  recentConsistencyWeeks: (v) => int(v, 0, 52),
+  performanceDistanceKm: (v) => DISTANCES.includes(v as number),
+  performanceTimeMinutes: (v) => num(v, 10, 1440),
+  performanceDate: (v, today) => isCalendarDate(v) && v <= today,
+  performanceResults: (v, today) => Array.isArray(v) && v.length <= 8 && v.every((r) => isRecord(r) &&
+    Object.keys(r).every((k) => ["distanceKm", "timeMinutes", "date", "kind", "source"].includes(k)) &&
+    DISTANCES.includes(r.distanceKm as number) && num(r.timeMinutes, 10, 1440) && isCalendarDate(r.date) && (r.date as string) <= today &&
+    (r.kind === "race_best" || r.kind === "training_test") && r.source === "self_reported"),
+  easyPaceSecondsPerKm: (v) => int(v, 120, 1200),
+  easyPaceDate: (v, today) => isCalendarDate(v) && v <= today,
+  otherSportLabel: (v) => str(v, 60),
+  longRunDay: (v) => int(v, 0, 6),
+  recoveryBaseline: (v) => RECOVERY.includes(v as string),
+  limitationNote: (v) => str(v, 500),
+  automaticAdaptationEnabled: (v) => typeof v === "boolean",
+};
+
+/** Whitelisted profile for a new plan. `observedTraining` is never trusted: the server derives it from its own data. */
+export function sanitizeProfile(value: unknown, today: string): PekiProfile | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (item === undefined || item === null) continue;
+    if (key === "observedTraining") continue;
+    const rule = PROFILE_RULES[key];
+    if (!rule || !rule(item, today)) return null;
+    out[key] = item;
+  }
+  for (const required of ["eventName", "eventDate", "distanceKm", "currentWeeklyKm", "recentLongestKm", "experience", "trainingDays", "footballDays"]) {
+    if (!(required in out)) return null;
+  }
+  if (!(out.trainingDays as number[]).length) return null;
+  return out as PekiProfile;
+}
+
+/** Whitelisted readiness check-in. `reportedAt` is always set by the server clock. */
+export function sanitizeReadiness(value: unknown, now: string, today: string): PekiReadiness | null | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isRecord(value)) return null;
+  const out: PekiReadiness = { reportedAt: now };
+  for (const [key, item] of Object.entries(value)) {
+    if (item === undefined || item === null) continue;
+    if (key === "recovery" && RECOVERY.includes(item as string)) out.recovery = item as PekiReadiness["recovery"];
+    else if ((key === "warningSigns" || key === "medicalStop") && typeof item === "boolean") out[key] = item;
+    else if (key === "complaints" && ["none", "mild", "affects_running"].includes(item as string)) out.complaints = item as PekiReadiness["complaints"];
+    else if (key === "confirmedBreakSince" && isCalendarDate(item) && item <= today && item >= pekiAddDays(today, -120)) out.confirmedBreakSince = item;
+    else return null;
+  }
+  return out.recovery || out.warningSigns || out.medicalStop || (out.complaints && out.complaints !== "none") || out.confirmedBreakSince ? out : undefined;
+}
+
+const summary = (p: Extract<RevisionPreview, { ok: true }>) => ({
+  fromVersion: p.fromVersion, toVersion: p.toVersion, kept: p.kept, replaced: p.replaced, added: p.added, weeks: p.weeks,
+  reasons: p.reasons, undoBecomesUnavailable: p.undoBecomesUnavailable,
+});
+
+/** Strict validation of a next state the server itself built (defence in depth before it is stored). */
+export function serverValidateNext(kind: PreviewKind, previous: SavedPekiState | null, next: SavedPekiState, today: string, linkedIds: string[]): string | null {
+  if (kind === "create") {
+    const structural = validateScientificDocument(next, today);
+    if (structural) return structural;
+    if (next.plan.adjustments.length) return "adjustments_changed";
+    if (workoutsOf(next.plan).some((w) => w.status !== "planned" || w.feedback !== undefined || w.linkedActivityId !== undefined)) return "new_workout_not_open";
+    const expectedHistory = previous ? [...(previous.history ?? []), previous.plan] : [];
+    if (JSON.stringify(next.history ?? []) !== JSON.stringify(expectedHistory)) return "history_changed";
+    return validatePlanInvariants(next.plan, today);
+  }
+  if (!previous) return "no_plan";
+  return validateScientificRevision(previous, next, today, linkedIds);
+}
+
+/**
+ * Single entry point for the Edge Function and the E2E double. `body` is the parsed JSON request body.
+ */
+export async function handleScientificAction(body: unknown, deps: ScientificServerDeps): Promise<ServerResponse> {
+  if (!isRecord(body)) return fail(400, "invalid_request");
+  const allowed: Record<string, string[]> = {
+    status: ["action"],
+    preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId"],
+    confirm: ["action", "requestId", "clientEngine"],
+  };
+  const action = typeof body.action === "string" ? body.action : "";
+  if (!allowed[action] || Object.keys(body).some((key) => !allowed[action].includes(key))) return fail(400, "invalid_request");
+  try {
+    const access = await deps.readAccess();
+    const active = scientificAccessActive(access);
+    const versions = { engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, protocol: SCIENTIFIC_SERVER_PROTOCOL };
+    if (action === "status") return reply(200, { ...versions, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
+    // Version contract between browser, Edge Function and database (the commit checks the engine version again).
+    if (body.clientEngine !== SCIENTIFIC_ENGINE_VERSION) return fail(409, "engine_version_mismatch", versions);
+    if (typeof body.requestId !== "string" || !REQUEST_ID.test(body.requestId)) return fail(400, "invalid_request_id");
+    if (!active) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
+    if (action === "confirm") {
+      const result = await deps.commit(body.requestId, SCIENTIFIC_ENGINE_VERSION);
+      if (result.ok) return reply(200, { state: result.state, replayed: result.replayed, engineVersion: SCIENTIFIC_ENGINE_VERSION });
+      const status = result.code === "not_found" ? 404 : result.code === "expired" ? 410 : result.code === "not_enabled" ? 403 : result.code === "failed" ? 500 : result.code === "rejected" ? 422 : 409;
+      return fail(status, result.code);
+    }
+    return await preview(body, deps);
+  } catch (error) {
+    if (error instanceof ScientificReadError) return fail(503, error.code);
+    return fail(500, "scientific_failed");
+  }
+}
+
+async function preview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
+  const kind = body.kind as PreviewKind;
+  if (!["create", "upgrade", "revision", "undo"].includes(kind)) return fail(400, "invalid_kind");
+  if (kind !== "create" && body.profile !== undefined) return fail(400, "invalid_request");
+  if (kind !== "undo" && body.adjustmentId !== undefined) return fail(400, "invalid_request");
+  const requestId = body.requestId as string;
+  const now = deps.now();
+  const today = pekiLocalDay(now);
+  if (!today) return fail(500, "clock_invalid");
+  const readiness = sanitizeReadiness(body.readiness, now, today);
+  if (readiness === null) return fail(400, "invalid_readiness");
+
+  const raw = await deps.readState();
+  const state = raw === null ? null : decodePekiState(raw);
+  if (raw !== null && !state) return fail(409, "state_unreadable");
+  const since = scientificBasisSince(today);
+  const basis = await deps.readBasis(since);
+  const linkedIds = await deps.readLinkedWorkoutIds();
+  const context = SERVER_PILOT_CONTEXT;
+  let next: SavedPekiState;
+  let details: Record<string, unknown> = {};
+
+  if (kind === "create") {
+    const profile = sanitizeProfile(body.profile, today);
+    if (!profile) return fail(400, "invalid_profile");
+    const observedTraining = deriveObservedTraining(basis.activities, today);
+    const result = generateScientificPlan({
+      profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
+      activities: basis.activities, now, context, planId: deps.newPlanId(),
+    });
+    if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety });
+    if (result.status === "needsInput") return reply(200, { status: "needsInput", reasons: result.reasons, missing: result.missing });
+    if (result.status !== "planCandidate") return fail(403, "not_enabled");
+    next = { schemaVersion: 1, plan: result.plan, history: state ? [...(state.history ?? []), state.plan] : [] };
+    details = { reasons: result.reasons };
+  } else if (!state) {
+    return fail(409, "no_plan");
+  } else if (kind === "upgrade") {
+    // Phase 9.5d.6a: a legacy plan saved before planId existed gets its first, server-generated planId here (never
+    // replacing an existing one); the id is part of the stored preview, so confirmation and replays commit the same id.
+    const result = previewScientificUpgrade({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}),
+      ...(state.plan.planId === undefined ? { assignPlanId: deps.newPlanId() } : {}) });
+    if (!result.ok) return reply(200, { status: result.reason, reasons: result.reasons });
+    next = result.next;
+    details = summary(result);
+  } else if (kind === "revision") {
+    const result = adaptScientificPlan({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}) });
+    const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals };
+    if (!result.preview) return reply(200, { status: result.status, ...base });
+    next = result.preview.next;
+    details = { ...summary(result.preview), ...base, adaptStatus: result.status };
+  } else {
+    if (typeof body.adjustmentId !== "string" || !ADJUSTMENT_ID.test(body.adjustmentId)) return fail(400, "invalid_adjustment");
+    const result = previewRevisionUndo({ state, adjustmentId: body.adjustmentId, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}) });
+    if (!result.ok) return reply(200, { status: result.reason });
+    next = result.next;
+    details = { undo: body.adjustmentId };
+  }
+
+  const violation = serverValidateNext(kind, state, next, today, linkedIds);
+  if (violation) return fail(422, "plan_rejected", { violation });
+  const expiresAt = new Date(Date.parse(now) + H.previewTtlMinutes.value * 60_000).toISOString();
+  const stored = await deps.storePreview({
+    requestId, kind, expectedState: raw, nextState: next, basisSince: since, basisFingerprint: basis.fingerprint,
+    engineVersion: SCIENTIFIC_ENGINE_VERSION, previewDay: today, expiresAt,
+  });
+  if (stored === "duplicate") return fail(409, "request_id_used");
+  return reply(200, {
+    status: "preview", kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
+    // For display only. The browser never sends it back; confirmation commits the stored server copy.
+    plan: next.plan,
+  });
+}
+
+/** Revision adjustments the user may undo (newest first), for the UI. */
+export const undoableRevisions = (plan: PekiPlan | null | undefined) =>
+  (plan?.adjustments ?? []).filter((a) => a.id.startsWith(REVISION_PREFIX) && !/"undo"/.test(a.change)).map((a) => a.id).reverse();
+
+export type { ReasonCode, PlannedWorkout };

@@ -1,0 +1,416 @@
+// Phase 9.5d.5: simulated browser tests (Supabase test double, no network) for the scientific engine 2.0.0 behind the
+// server pilot. The double runs the real shared server core (handleScientificAction) against an in-memory mirror of
+// supabase/proposals/peki_scientific_server_9_5d5.sql (tests/support/scientificDbFake.mjs), including the guard
+// trigger on every write path. Covered here: default off (also with manipulated device flags), explicit opt-in,
+// upgrade / plan check / undo / create through preview → confirm with the request id only, stale previews, the stop
+// overlay, the kill switch between preview and confirmation, replays and rejected direct writes.
+import assert from "node:assert/strict";
+import { after, afterEach, before, test } from "node:test";
+import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { callsTo, localDay, skipReason, startApp } from "./support/harness.mjs";
+
+let app;
+before(async () => { if (!skipReason) app = await startApp(); });
+after(async () => { await app?.close(); });
+
+const scientificCalls = (action) => callsTo(app.double, "/functions/v1/peki-scientific").filter((call) => !action || call.body?.action === action);
+const saveCalls = () => callsTo(app.double, "/rest/v1/rpc/peki_save_coach_state");
+const allWorkouts = (state) => state.plan.weeks.flatMap((week) => week.workouts);
+const storedState = (user) => app.double.db.peki_coach_state.find((row) => row.user_id === user.id)?.state ?? null;
+
+/** A synthetic legacy 1.1.0 plan that started eight days ago, with one completed workout carrying feedback. */
+function legacyState() {
+  const plan = generatePekiPlan({ eventName: "E2E HM", eventDate: localDay(84), distanceKm: 21.0975, currentWeeklyKm: 30, recentLongestKm: 14,
+    experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: localDay(-8) });
+  const done = allWorkouts({ plan }).find((w) => w.date < localDay(0));
+  Object.assign(done, { status: "completed", feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: new Date().toISOString() } });
+  return { schemaVersion: 1, plan, history: [] };
+}
+/** Synthetic runs of the last four weeks (40–80 min) so the base is observed. */
+function syntheticRuns() {
+  const rows = [];
+  for (let day = 2; day <= 28; day += 2) {
+    const long = day % 6 === 0;
+    rows.push({ id: `e2e-sci-run-${day}`, activity_type: "running", activity_date: localDay(-day) + "T07:00:00.000Z", duration: long ? 80 : 45, duration_minutes: long ? 80 : 45,
+      distance_km: long ? 13 : 7.5, source: "screenshot", source_key: `e2e-sci-run-${day}`, validation_status: "user_confirmed", metadata: {} });
+  }
+  return rows;
+}
+
+const openContexts = [];
+afterEach(async () => {
+  await Promise.all(openContexts.splice(0).map((context) => context.close()));
+  app?.double.scientific.setMode("off"); // shared pilot mode of the simulated database: back to the default
+});
+/** `access`: "none" (default off), "granted" (pilot mode + grant, no opt-in) or "active" (also opted in by the user). */
+async function pekiPage(email, { state, activities = [], path = "/peki?view=plan", access = "active", deviceFlags = false } = {}) {
+  const user = app.double.addUser({ email });
+  if (state) app.double.setCoachState(user, state);
+  for (const row of activities) app.double.db.activities.push({ user_id: user.id, ...row });
+  if (access !== "none") {
+    app.double.scientific.setMode("pilot");
+    app.double.scientific.setGrant(user.id, true);
+    if (access === "active") app.double.scientific.optIn(user.id);
+  }
+  const context = await app.newContext({ user });
+  openContexts.push(context);
+  if (deviceFlags) {
+    // Flags an older build or a curious user might try: none of them may activate anything.
+    await context.addInitScript(() => {
+      for (const key of ["mylvl.pekiScientificTest", "mylvl.pekiScientific", "pekiScientificPilot", "VITE_PEKI_SCIENTIFIC_PILOT"]) localStorage.setItem(key, "1");
+      sessionStorage.setItem("mylvl.pekiScientificTest", "1");
+    });
+  }
+  const page = await context.newPage();
+  await page.goto(path);
+  return { user, context, page };
+}
+
+/** Calls the API from inside the page with the signed-in user's token (like a manipulated client would). */
+const directCall = (page, path, body) => page.evaluate(async ({ path, body }) => {
+  const token = JSON.parse(Object.entries(localStorage).find(([key]) => key.includes("auth-token"))?.[1] ?? "{}").access_token;
+  const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json", apikey: "e2e-dummy-publishable-key", authorization: "Bearer " + token }, body: JSON.stringify(body) });
+  return { status: response.status, json: await response.json().catch(() => null) };
+}, { path, body });
+
+test("default off: with manipulated device flags the scientific engine stays hidden and the server says inactive", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-sci-off@example.test", { state: legacyState(), access: "none", deviceFlags: true });
+  await page.getByTestId("peki-plan-view").waitFor();
+  await page.getByText("Plan weeks").first().waitFor();
+  await page.waitForFunction(() => performance.getEntriesByType("resource").some((entry) => entry.name.includes("/functions/v1/peki-scientific")));
+  assert.equal(await page.getByTestId("peki-plan-upgrade").count(), 0);
+  assert.equal(await page.getByTestId("peki-pilot-card").count(), 0);
+  const preview = await directCall(page, "/functions/v1/peki-scientific", { action: "preview", kind: "upgrade", requestId: "e2e-off-direct-1", clientEngine: "2.0.0" });
+  assert.equal(preview.status, 403);
+  assert.equal(preview.json.error, "not_enabled");
+  const optIn = await directCall(page, "/rest/v1/rpc/peki_scientific_set_opt_in", { p_opt_in: true });
+  assert.equal(optIn.status, 400, "no self-enable without a grant");
+  const grant = await directCall(page, "/rest/v1/rpc/peki_scientific_set_grant", { p_user_id: user.id, p_granted: true, p_actor: "self" });
+  assert.equal(grant.status, 401, "grants are service-role only");
+  assert.equal(app.double.scientific.accessOf(user.id).granted, false);
+});
+
+test("an invited account sees the pilot card, joins explicitly and only then gets server plans", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-sci-join@example.test", { access: "granted", activities: syntheticRuns(), path: "/peki" });
+  const card = page.getByTestId("peki-pilot-card");
+  await card.waitFor();
+  assert.equal(app.double.scientific.accessOf(user.id).optedIn, false);
+  await card.getByTestId("peki-pilot-join").click();
+  await card.getByTestId("peki-pilot-leave").waitFor();
+  assert.equal(app.double.scientific.accessOf(user.id).optedIn, true);
+  // Create a plan: computed on the server, confirmed with the request id only.
+  await page.getByLabel("Event name").fill("E2E Pilot 10k");
+  await page.getByLabel("Race date").fill(localDay(70));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Current running per week (km)").fill("30");
+  await page.getByRole("button", { name: "Continue" }).click();
+  const runDays = page.locator("fieldset", { hasText: "Available running days" }).locator('input[type="checkbox"]');
+  for (const index of [1, 3, 5, 6]) await runDays.nth(index).check();
+  await page.getByRole("button", { name: "Preview my plan" }).click();
+  await page.getByRole("button", { name: "Confirm and save plan" }).click();
+  await page.getByText("New plan saved. Your previous version remains in history.").waitFor();
+  assert.equal(saveCalls().filter((call) => call.userId === user.id).length, 0, "a scientific plan never uses the save path");
+  const [preview] = scientificCalls("preview").filter((call) => call.userId === user.id);
+  assert.equal(preview.body.kind, "create");
+  assert.equal(preview.body.profile.observedTraining, undefined, "the training basis is derived on the server");
+  const [confirm] = scientificCalls("confirm").filter((call) => call.userId === user.id);
+  assert.deepEqual(Object.keys(confirm.body).sort(), ["action", "clientEngine", "requestId"], "confirmation carries no plan");
+  const stored = storedState(user);
+  assert.equal(stored.plan.engineVersion, "2.0.0");
+  assert.equal(stored.plan.scientific.policy, "pilot");
+});
+
+test("warning signs while creating a pilot plan show the emergency stop text and save nothing", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-sci-create-stop@example.test", { activities: syntheticRuns(), path: "/peki" });
+  await page.getByLabel("Event name").fill("E2E Pilot stop");
+  await page.getByLabel("Race date").fill(localDay(70));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Current running per week (km)").fill("30");
+  await page.getByRole("button", { name: "Continue" }).click();
+  const runDays = page.locator("fieldset", { hasText: "Available running days" }).locator('input[type="checkbox"]');
+  for (const index of [1, 3, 5]) await runDays.nth(index).check();
+  await page.getByTestId("peki-builder-checkin").getByLabel("Chest pain, shortness of breath, dizziness or fainting").check();
+  await page.getByRole("button", { name: "Preview my plan" }).click();
+  await page.getByRole("alert").filter({ hasText: "seek medical help immediately" }).waitFor();
+  assert.equal(await page.getByText("Pause running for now.", { exact: false }).count(), 0, "not the generic pause text");
+  const [preview] = scientificCalls("preview").filter((call) => call.userId === user.id);
+  assert.equal(preview.body.kind, "create");
+  assert.equal(scientificCalls("confirm").filter((call) => call.userId === user.id).length, 0);
+  assert.equal(storedState(user), null, "nothing is saved");
+});
+
+test("the update previews on the server, confirms by request id and keeps history", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, page } = await pekiPage("e2e-sci-upgrade@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.waitFor();
+  await card.getByTestId("peki-pilot-note").waitFor();
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+  assert.deepEqual(storedState(user), state, "nothing is stored before the confirmation");
+  const [preview] = scientificCalls("preview").filter((call) => call.userId === user.id);
+  assert.equal(preview.body.kind, "upgrade");
+  assert.equal(preview.body.readiness.reportedAt, undefined, "the server sets the check-in time");
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  assert.equal(saveCalls().filter((call) => call.userId === user.id).length, 0, "never the generic save path");
+  const [confirm] = scientificCalls("confirm").filter((call) => call.userId === user.id);
+  assert.deepEqual(Object.keys(confirm.body).sort(), ["action", "clientEngine", "requestId"]);
+  const stored = storedState(user);
+  assert.equal(stored.plan.engineVersion, "2.0.0");
+  assert.equal(stored.plan.planId, state.plan.planId);
+  const completed = allWorkouts(structuredClone(state)).filter((w) => w.status === "completed");
+  assert.ok(completed.length > 0);
+  for (const w of completed) assert.deepEqual(allWorkouts(stored).find((x) => x.id === w.id), w, "completed workouts are byte-identical");
+  assert.ok(stored.plan.adjustments.at(-1).id.startsWith("peki-upgrade:"));
+  // The scientific segments are shown; late in a week the remaining days can be rest days, so look one week ahead.
+  const steps = page.getByTestId("peki-workout-steps");
+  await page.locator("#peki-week-view").waitFor();
+  if (await steps.count() === 0) await page.locator(".peki-week-nav").getByRole("button", { name: "Next week" }).click();
+  await steps.first().waitFor({ state: "attached" });
+  // Replaying the confirmation is a no-op; a direct 2.x write through the save path is rejected by the guard.
+  const replay = await directCall(page, "/functions/v1/peki-scientific", confirm.body);
+  assert.equal(replay.status, 200);
+  assert.equal(replay.json.replayed, true);
+  const forged = structuredClone(stored);
+  allWorkouts(forged).find((w) => w.status === "planned" && w.scientific).scientific.durationSeconds = 30_000;
+  const direct = await directCall(page, "/rest/v1/rpc/peki_save_coach_state", { p_state: forged, p_expected_state: stored });
+  assert.equal(direct.status, 400);
+  assert.deepEqual(storedState(user), stored, "the forged plan was not stored");
+  const privileged = await directCall(page, "/rest/v1/rpc/peki_scientific_commit", { p_user_id: user.id, p_request_id: confirm.body.requestId, p_engine_version: "2.0.0" });
+  assert.equal(privileged.status, 401, "the commit RPC is not callable by the browser");
+});
+
+test("9.5d.5: after the upgrade the legacy automation card says it does not apply and sends no legacy calls", { skip: skipReason }, async () => {
+  const state = legacyState();
+  state.plan.profile.automaticAdaptationEnabled = true;
+  app.double.config.pekiServerEnabled = true;
+  try {
+    const { user, page } = await pekiPage("e2e-sci-legacy-auto@example.test", { state, activities: syntheticRuns() });
+    const adaptiveOf = (action) => callsTo(app.double, "/functions/v1/peki-adaptive").filter((call) => call.userId === user.id && call.body?.action === action);
+    const card = page.getByTestId("peki-plan-upgrade");
+    await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+    await card.getByTestId("peki-upgrade-open").click();
+    await card.getByTestId("peki-upgrade-confirm").click();
+    await card.getByTestId("peki-upgrade-done").waitFor();
+    const upgraded = storedState(user);
+    assert.equal(upgraded.plan.engineVersion, "2.0.0");
+    const before = { status: adaptiveOf("status").length, evaluate: adaptiveOf("evaluate").length, revert: adaptiveOf("revert").length };
+    await page.goto(new URL("/peki?view=adaptive", page.url()).href);
+    const section = page.getByTestId("peki-adaptive-preview");
+    await section.getByTestId("peki-adaptive-not-applicable").waitFor();
+    assert.match(await section.textContent(), /do not apply to this plan/);
+    assert.equal(await section.getByRole("switch").count(), 0, "no legacy automation switch for a 2.x plan");
+    assert.equal(await page.getByText("No plan changes were needed.").count(), 0, "no misleading legacy result");
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assert.deepEqual({ status: adaptiveOf("status").length, evaluate: adaptiveOf("evaluate").length, revert: adaptiveOf("revert").length }, before,
+      "no legacy status, review or undo call for a 2.x plan");
+    // A forged legacy undo against the 2.x plan is answered not_applicable and changes nothing.
+    const forgedUndo = await directCall(page, "/functions/v1/peki-adaptive", { action: "revert", eventId: "11111111-2222-4333-8444-555555555555" });
+    assert.deepEqual(forgedUndo.json, { status: "not_applicable", reason: "scientific_plan" });
+    assert.deepEqual(storedState(user), upgraded, "the 2.x plan is unchanged");
+  } finally { app.double.config.pekiServerEnabled = false; }
+});
+
+test("a concurrent change between preview and confirmation is rejected as stale and nothing is overwritten", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, page } = await pekiPage("e2e-sci-conflict@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+  const other = structuredClone(state);
+  other.plan.profile = { ...other.plan.profile, eventName: "Changed elsewhere" };
+  app.double.setCoachState(user, other);
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await page.getByText("The plan changed in the meantime. Open the preview again to see the current suggestion.").waitFor();
+  const stored = storedState(user);
+  assert.equal(stored.plan.profile.eventName, "Changed elsewhere");
+  assert.equal(stored.plan.engineVersion, state.plan.engineVersion);
+});
+
+test("the kill switch between preview and confirmation stops the commit", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, page } = await pekiPage("e2e-sci-kill@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+  app.double.scientific.setMode("off");
+  await card.getByTestId("peki-upgrade-confirm").click();
+  // The page re-reads the status and hides the card; the plan stays 1.1.0.
+  await page.getByTestId("peki-plan-upgrade").waitFor({ state: "detached" });
+  assert.deepEqual(storedState(user), state);
+});
+
+test("warning signs in the check-in show the stop overlay and change nothing", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, page } = await pekiPage("e2e-sci-stop@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-warning").check();
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-message").waitFor();
+  assert.equal(await card.getByTestId("peki-plan-upgrade-preview").count(), 0, "no plan is proposed under a stop");
+  assert.equal(scientificCalls("confirm").filter((call) => call.userId === user.id).length, 0);
+  assert.deepEqual(storedState(user), state);
+});
+
+test("a stop in the plan check of a scientific plan also blocks the training call to action", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-sci-cta@example.test", { state: legacyState(), activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  await card.getByText("Plan check").first().waitFor();
+  const nextSession = page.getByTestId("cp-next-session");
+  await nextSession.getByRole("button", { name: /go ·/, includeHidden: true }).waitFor({ state: "attached" });
+  assert.equal(await page.getByTestId("peki-cta-blocked").count(), 0, "a normal check-in leaves the call to action");
+  const upgraded = storedState(user);
+  // Same day: warning signs in the plan check. The saved profile is unchanged, the server reports stopEmergency.
+  await card.getByTestId("peki-checkin-warning").check();
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-safety-overlay").waitFor();
+  await page.getByTestId("peki-cta-blocked").waitFor({ state: "attached" });
+  assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /seek medical help immediately/);
+  assert.equal(await nextSession.getByRole("button", { name: /go ·/, includeHidden: true }).count(), 0, "no training call to action under a stop");
+  assert.deepEqual(storedState(user), upgraded, "the check-in itself changes nothing");
+});
+
+test("the plan check of a scientific plan reduces the next demanding session and can be undone", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, page } = await pekiPage("e2e-sci-check@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  await card.getByText("Plan check").first().waitFor();
+  const upgraded = storedState(user);
+  await card.getByTestId("peki-checkin-recovery").selectOption("very_tired");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+  assert.ok(await card.getByTestId("peki-review-proposals").count(), "each change is listed with its reason");
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const revised = storedState(user);
+  assert.ok(revised.plan.adjustments.at(-1).id.startsWith("peki-revision:"));
+  assert.notDeepEqual(revised, upgraded);
+  // Undo through the same preview → confirm path. Restoring demanding sessions needs a current check-in (AD-19).
+  await card.getByTestId("peki-undo-open").click();
+  await card.getByTestId("peki-upgrade-message").waitFor();
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-undo-open").click();
+  await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const undone = storedState(user);
+  // Restored workouts get a new id (revision suffix "-undo"); their content equals the state before the plan check.
+  const content = (state) => JSON.parse(JSON.stringify(allWorkouts(state).map(({ id: _id, ...rest }) => rest)));
+  assert.deepEqual(content(undone), content(upgraded), "the workouts return to their state before the plan check");
+  assert.ok(undone.plan.adjustments.at(-1).change.includes('"undo"'), "the undo is logged as its own adjustment");
+});
+
+// Phase 9.5d.6a (Codex P2 on a928ab5): Garmin history imports keep their central role for 2.x plans.
+function garminImport(user, id, day, km, seconds, extra = {}) {
+  app.double.db.garmin_activity_imports.push({ user_id: user.id, provider_activity_id: id, activity_type: "running", started_at: day + "T05:30:00.000Z",
+    duration_seconds: seconds, elapsed_duration_seconds: seconds, moving_duration_seconds: seconds, distance_meters: km * 1000, average_heart_rate_bpm: 146,
+    maximum_heart_rate_bpm: 168, calories_kcal: 380, elevation_gain_meters: 25, average_cadence_steps_per_minute: 166, data_quality: "complete",
+    possible_duplicate_activity_id: null, possible_duplicate_activity_ids: [], possible_duplicate_count: 0, linked_activity_id: null,
+    exp_award_status: "history_only", exp_award_reason: null, ...extra });
+}
+test("9.5d.6a: a 2.x workout is completed with a Garmin history import (no activity, no EXP); refused links save nothing", { skip: skipReason }, async () => {
+  // An unconfirmed manual entry five days back that looks like the Garmin run of that day: the 2.x guard holds that
+  // import back (stricter than the legacy selection), so it is not offered.
+  const runs = [...syntheticRuns(), { id: "e2e-sci-manual-5", activity_type: "running", activity_date: localDay(-5) + "T07:00:00.000Z", duration: 30, duration_minutes: 30,
+    distance_km: 5, source: "manual", source_key: "e2e-sci-manual-5", validation_status: "unverified", metadata: {} }];
+  const { user, page } = await pekiPage("e2e-sci-garmin@example.test", { state: legacyState(), activities: runs });
+  garminImport(user, "e2e-g-ok", localDay(-1), 6, 2160);
+  garminImport(user, "e2e-g-second", localDay(-3), 5.5, 2000);
+  garminImport(user, "e2e-g-held", localDay(-5), 5.02, 1830);
+  await page.reload();
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const upgraded = storedState(user);
+  assert.equal(upgraded.plan.engineVersion, "2.0.0");
+  const activitiesBefore = app.double.db.activities.filter((row) => row.user_id === user.id).length;
+
+  const reflect = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Start reflection" }) }).last();
+  await reflect.getByRole("button", { name: "Start reflection" }).click();
+  const select = page.getByLabel("Saved running activity");
+  const values = await select.locator("option").evaluateAll((options) => options.map((option) => option.value));
+  assert.ok(values.includes("garmin-import:e2e-g-ok"), "the eligible Garmin history import is offered");
+  assert.ok(!values.includes("garmin-import:e2e-g-held"), "an import the server would refuse is not offered");
+  const feedback = async () => {
+    await page.getByTestId("peki-feedback-rpe").getByRole("button", { name: "4", exact: true }).click();
+    await page.getByTestId("peki-feedback-pain").getByRole("button", { name: "None" }).click();
+    await page.getByTestId("peki-feedback-recovery").getByRole("button", { name: "Normal" }).click();
+  };
+
+  // A duplicate signal that arrives after loading: the server guard refuses, nothing is stored, the dialog stays open.
+  await select.selectOption("garmin-import:e2e-g-second");
+  await feedback();
+  app.double.db.garmin_activity_imports.find((row) => row.user_id === user.id && row.provider_activity_id === "e2e-g-second").possible_duplicate_count = 1;
+  await page.getByRole("button", { name: "Save reflection" }).click();
+  await page.getByText("This Garmin run could not be linked to the plan. Nothing was saved. You can save the feedback without a run.").waitFor();
+  assert.deepEqual(storedState(user), upgraded, "the refused link stored nothing");
+
+  // The eligible import links: regular save path, no link RPC, no activity row, no EXP.
+  await select.selectOption("garmin-import:e2e-g-ok");
+  await page.getByRole("button", { name: "Save reflection" }).click();
+  await page.getByText("Run linked · no additional EXP.").waitFor();
+  const stored = storedState(user);
+  const linked = allWorkouts(stored).find((w) => w.linkedActivityId === "garmin-import:e2e-g-ok");
+  assert.equal(linked?.status, "completed");
+  assert.deepEqual(linked.feedback && { rpe: linked.feedback.rpe, recovery: linked.feedback.recovery, pain: linked.feedback.pain }, { rpe: 4, recovery: "normal", pain: "none" });
+  assert.equal(stored.plan.planId, upgraded.plan.planId);
+  assert.deepEqual(allWorkouts(stored).map((w) => w.id), allWorkouts(upgraded).map((w) => w.id), "workout ids unchanged");
+  assert.deepEqual(stored.history, upgraded.history, "history unchanged");
+  assert.equal(callsTo(app.double, "/rest/v1/rpc/peki_complete_linked_workout").filter((call) => call.userId === user.id).length, 0);
+  assert.equal(callsTo(app.double, "/functions/v1/award-activity").filter((call) => call.userId === user.id).length, 0, "never EXP");
+  assert.equal(app.double.db.activities.filter((row) => row.user_id === user.id).length, activitiesBefore, "no activity is created");
+
+  // Manipulated clients: a foreign or invented import id, and the same import for a second workout, are refused.
+  const open = () => { const next = structuredClone(storedState(user)); return [next, allWorkouts(next).find((w) => w.status === "planned" && w.kind !== "race")]; };
+  for (const link of ["garmin-import:e2e-g-foreign", "garmin-import:e2e-g-ok", "garmin-import:e2e-g-held", "11111111-2222-4333-8444-555555555555"]) {
+    const [next, w] = open();
+    Object.assign(w, { status: "completed", linkedActivityId: link, feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: new Date().toISOString() } });
+    next.plan.adjustments.push({ id: crypto.randomUUID(), createdAt: new Date().toISOString(), reason: "keep_plan", change: "Forged." });
+    const reply = await directCall(page, "/rest/v1/rpc/peki_save_coach_state", { p_state: next, p_expected_state: storedState(user) });
+    assert.equal(reply.status, 400, link);
+  }
+  assert.deepEqual(storedState(user), stored, "nothing forged was stored");
+});
+
+test("9.5d.6a: a legacy plan saved without planId is updated in place: the server assigns the planId once, history stays", { skip: skipReason }, async () => {
+  const state = legacyState();
+  delete state.plan.planId; // saved before planId existed: the database identity is createdAt
+  const { user, page } = await pekiPage("e2e-sci-no-plan-id@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+  assert.deepEqual(storedState(user), state, "nothing is stored before the confirmation");
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const stored = storedState(user);
+  assert.equal(stored.plan.engineVersion, "2.0.0");
+  assert.match(stored.plan.planId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "the server assigned a planId");
+  assert.equal(stored.plan.createdAt, state.plan.createdAt, "createdAt unchanged");
+  assert.deepEqual(stored.history, state.history, "the plan was not archived or recreated");
+  for (const w of allWorkouts(state).filter((x) => x.status === "completed")) assert.deepEqual(allWorkouts(stored).find((x) => x.id === w.id), w, "completed workouts unchanged");
+  assert.equal(saveCalls().filter((call) => call.userId === user.id).length, 0, "never the generic save path");
+  // Confirming the same request again is a replay with the same id.
+  const [confirm] = scientificCalls("confirm").filter((call) => call.userId === user.id);
+  const replay = await directCall(page, "/functions/v1/peki-scientific", confirm.body);
+  assert.equal(replay.status, 200);
+  assert.equal(replay.json.replayed, true);
+  assert.equal(storedState(user).plan.planId, stored.plan.planId, "the planId never changes again");
+  // A forged identity change through the save path is refused.
+  const forged = structuredClone(stored); forged.plan.planId = "99999999-2222-4333-8444-555555555555";
+  const direct = await directCall(page, "/rest/v1/rpc/peki_save_coach_state", { p_state: forged, p_expected_state: stored });
+  assert.equal(direct.status, 400);
+  assert.deepEqual(storedState(user), stored);
+});

@@ -1,4 +1,4 @@
-import { Link2, TriangleAlert, X, Zap } from "lucide-react";
+import { Info, Link2, TriangleAlert, X, Zap } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { activityExpState, activityLinkState } from "../features/activities/activityDays";
@@ -178,7 +178,11 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
         {details?.awardReason && details.awardReason !== details.awardStatus && awardStatusLabel(details.awardReason) && (
           <p className="cp-muted cp-detail-reason">{tFormat("Garmin EXP note: {reason}", { reason: awardStatusLabel(details.awardReason) ?? "" })}</p>
         )}
-        <p className="cp-muted cp-detail-footnote">{t("Only recorded values are shown. Heart-rate zones, splits and routes are not available for activities.")}</p>
+        {/* Phase 9.5d: the same note for every activity, folded behind an info element. */}
+        <details className="cp-detail-more cp-detail-footnote" data-testid="activity-detail-info">
+          <summary><Info size={14} aria-hidden="true" /> {t("About the values shown")}</summary>
+          <p>{t("Only recorded values are shown. Heart-rate zones, splits and routes are not available for activities.")}</p>
+        </details>
       </section>
     </div>
   );

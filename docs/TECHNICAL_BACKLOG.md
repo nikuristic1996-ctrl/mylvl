@@ -100,6 +100,31 @@ Punkte abdecken:
   sein wie der Hauptavatar, inklusive eigener Outfits und Accessoires. In 9.4a nur dokumentiert, nicht umgesetzt;
   die Charaktergrafiken bleiben bis dahin unverändert.
 
+### Spätere Produktbereiche (PO, Phase 9.5c)
+
+- **CP Admin Panel (geplant für Phase 14, PO 9.5c – nur dokumentiert):** Der Product Owner verwaltet den laufenden
+  Betrieb ohne Claude, Codex, Codeänderungen oder neue Deployments. Geplanter Umfang:
+  - Outfits und Accessoires für Avatar und Coach Peki erstellen und verwalten;
+  - Daily-, Weekly- und Monthly-Challenges, zeitlich begrenzte Events;
+  - Belohnungen und nachvollziehbare Korrekturbuchungen;
+  - Leaderboards und Saisons;
+  - Ticketing und Support, Benutzerverwaltung und Moderation;
+  - Analytics und Systemstatus, Ankündigungen und Benachrichtigungen;
+  - CMS für FAQ und weitere Inhalte;
+  - Veröffentlichungstermine, wiederkehrende Vorlagen, Duplizieren von Inhalten;
+  - Feature-Verwaltung und Admin-Aktivitätsprotokoll.
+
+  Architekturvorschlag (nicht entschieden): separates Admin-Frontend mit eigenem Login, optional eigene Subdomain,
+  gemeinsame Datenbank, serverseitige Rollen, 2FA und Audit-Log; die Entscheidung fällt erst in Phase 14. Die
+  Datenstrukturen der Phasen 10–13 sollen eine spätere dynamische Inhaltsverwaltung ermöglichen (Inhalte als Daten
+  statt fest im Code). Keine Implementierung und keine technischen Vorarbeiten vor Phase 14.
+- **CP Arcade (langfristiger Produktbacklog, PO 9.5c – nur dokumentiert):** eigenes Endless-Runner-Minigame nach dem
+  Spielprinzip von Subway Surfers, mit eigener Spielwelt, Grafiken und Animationen. Spielbar mit dem personalisierten
+  CP-Avatar und seinen freigeschalteten Outfits; Hindernisse, Coins, Highscores, Gaming-Leaderboards, saisonale
+  Spielwelten und Gaming-Events. Fitness-EXP und Gaming-Belohnungen bleiben strikt getrennt. Phase 10 berücksichtigt
+  die spätere Wiederverwendbarkeit der Avatar-Technologie in Minigames; keine Festlegung auf 2D oder 3D. Keine
+  Implementierung und nicht Teil des Pflichtumfangs der Web-App 1.0.
+
 ## Bekannte Migrationshistorie-Abweichungen
 
 Die vollständige, am 13.12.2026 gegen den Live-Ledger geprüfte Zuordnung aller 22 Produktionsmigrationen steht in

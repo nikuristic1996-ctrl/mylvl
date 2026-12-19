@@ -198,9 +198,9 @@ test("forecast UI keys resolve in both locales and update when the locale change
     assert.ok(deCH["PEKI race forecast"]);
     assert.ok(en["PEKI race forecast"]);
     setActiveLocale("de-CH");
-    assert.equal(t("PEKI race forecast"), "PEKI-Wettkampfprognose");
+    assert.equal(t("PEKI race forecast"), "CP-Wettkampfprognose");
     setActiveLocale("en");
-    assert.equal(t("PEKI race forecast"), "PEKI race forecast");
+    assert.equal(t("PEKI race forecast"), "CP race forecast");
   } finally {
     setActiveLocale(prior);
   }

@@ -97,4 +97,47 @@ export async function waitFor(predicate, { timeout = 10_000, interval = 50, mess
   throw new Error(`Timed out waiting for ${message}`);
 }
 
-export const localDay = (offsetDays = 0) => { const d = new Date(Date.now() + offsetDays * 86_400_000); return d.toISOString().slice(0, 10); };
+/**
+ * Calendar day `offsetDays` from today in Europe/Zurich, the day the app calls "today" (Phase 9.5c: previously the
+ * UTC date, which is already tomorrow in Zurich between 23:00 and 00:00 UTC and made date tests fail in that hour).
+ */
+export const localDay = (offsetDays = 0) => {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit" })
+    .formatToParts(Date.now()).map((part) => [part.type, part.value]));
+  return new Date(Date.parse(`${parts.year}-${parts.month}-${parts.day}T12:00:00Z`) + offsetDays * 86_400_000).toISOString().slice(0, 10);
+};
+
+/**
+ * Deterministic test time (Phase 9.5c). `zurichNoonAnchor()` is 12:00 Europe/Zurich of the most recent noon that has
+ * already passed: always in the past (the fake session stays valid) and twelve hours away from the Zurich
+ * midnight, so "today", "this week" and "minutes ago" mean the same Zurich day in Node and in the browser whenever
+ * the suite runs. Pin a browser context to it with `pinClock(context, anchor)` and derive seeded timestamps from
+ * the same anchor. `Date.now()` stays fixed in the page; timers keep running.
+ */
+const zurichWall = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+function zurichNoonOf(day) {
+  const guess = Date.parse(`${day}T12:00:00Z`);
+  const parts = Object.fromEntries(zurichWall.formatToParts(guess).map((part) => [part.type, part.value]));
+  const wallAsUtc = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`);
+  return guess - (wallAsUtc - guess);
+}
+export function zurichNoonAnchor(now = Date.now()) {
+  const parts = Object.fromEntries(zurichWall.formatToParts(now).map((part) => [part.type, part.value]));
+  const today = `${parts.year}-${parts.month}-${parts.day}`;
+  const noon = zurichNoonOf(today);
+  if (noon <= now) return noon;
+  const yesterday = new Date(Date.parse(`${today}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  return zurichNoonOf(yesterday);
+}
+export async function pinClock(context, anchor) {
+  await context.clock.setFixedTime(new Date(anchor));
+  return context;
+}
+
+/** Phase 9.5d: opens the folded activity filters (type, source, period) once; a no-op when they are open. */
+export async function openActivityFilters(page) {
+  const toggle = page.getByTestId("activity-filter-toggle");
+  await toggle.waitFor();
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await page.getByTestId("activity-filters").waitFor();
+}

@@ -11,6 +11,12 @@ import { classifyPekiRun, pekiLocalDay, selectPekiRuns } from "./pekiRunEligibil
  */
 export const PEKI_ADAPTATION_RULE_VERSION = "6.10.9.2";
 const DAY_MS = 86_400_000;
+/**
+ * Version gate (S6 §6.2, C10): plans of the scientific engine (2.x) are never read or mutated by this legacy
+ * 6.10.9 policy. Preview returns no proposal, apply returns null. The old opt-in never applies to the new policy.
+ */
+export const isLegacyAdaptablePlan = (plan: Pick<PekiPlan, "engineVersion"> & { scientific?: unknown }) =>
+  !plan.scientific && !/^2\./.test(String(plan.engineVersion ?? ""));
 const localDay = (value: string): string | null => {
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) return null;
@@ -189,6 +195,7 @@ export function previewPekiAdaptations(
   });
   if (!today || !generatedAt) throw new Error("A valid adaptation preview timestamp is required.");
   if (!plan) return empty("insufficient_data", "No saved training plan is available.", "unusable");
+  if (!isLegacyAdaptablePlan(plan)) return empty("no_change", "This plan uses the scientific engine; the legacy adaptation does not change it.", "context_only");
   const trustedActivities = selectPekiRuns(activities, { from: analysis.windowStart, to: analysis.windowEnd < today ? analysis.windowEnd : today })
     .used.map(({ activity, day }) => ({ id: activity.id, date: day, distance: activity.distance, duration: activity.duration }))
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -423,6 +430,7 @@ export function preparePekiAppliedState(
   now = new Date().toISOString(),
 ): SavedPekiState | null {
   const plan = state.plan;
+  if (!isLegacyAdaptablePlan(plan)) return null;
   if (plan.profile.automaticAdaptationEnabled !== true ||
       item.ruleVersion !== PEKI_ADAPTATION_RULE_VERSION ||
       item.basePlanFingerprint !== compactHash(JSON.stringify(plan)) ||

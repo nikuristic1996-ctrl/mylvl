@@ -23,6 +23,7 @@
   --cp-primary-container: #193e3d;
   --cp-on-primary-container: #8cf2ce;
   --cp-secondary: #ff6b4a;       /* coral: active elements, selected actions, CTAs */
+  --cp-secondary-strong: #c94a30;  /* pressed edge of coral buttons */
   --cp-on-secondary: #0f1423;
   --cp-secondary-container: #2b2131;
   --cp-on-secondary-container: #ff927a;
@@ -31,12 +32,35 @@
   --cp-on-tertiary-container: #c7d6ff;
   --cp-error: #ff6b6b;
   --cp-error-container: #3b1e28;
+  --cp-error-container-high: #4a2330;
   --cp-on-error-container: #ffb4ab;
-  --cp-xp-gold: #f5b841;
+  --cp-xp-gold: #f5b841;         /* warnings/unsourced notes only; EXP is always mint (PO decision 9.5b) */
   /* Typography */
   --cp-font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --cp-font-body: "Rubik Variable", "Rubik", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --cp-font-mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  /* Typography scale (Phase 9.5b, cp_coach_peki_design_system.md). Font sizes, line heights and weights come from
+     these tokens only; tests/designTokens.test.mjs rejects raw font sizes in the CP stylesheets. */
+  --cp-text-display-lg: 40px;    /* display-lg: large single metrics (camera result) */
+  --cp-text-display: 32px;       /* display-lg-mobile: countdowns, hero numbers */
+  --cp-text-metric: 28px;        /* mono-metric */
+  --cp-text-headline-lg: 24px;   /* headline-lg */
+  --cp-text-headline-md: 20px;   /* headline-md */
+  --cp-text-title-lg: 17px;      /* title-lg */
+  --cp-text-body-lg: 16px;       /* form fields (no iOS zoom), lead text */
+  --cp-text-title-md: 15px;      /* title-md */
+  --cp-text-body-md: 14px;       /* body-md, label-lg */
+  --cp-text-mono-sm: 13px;       /* mono-sm, secondary lines */
+  --cp-text-body-sm: 12px;       /* body-sm, label-md */
+  --cp-text-label-sm: 11px;      /* label-sm: smallest readable size */
+  --cp-leading-tight: 1.2;
+  --cp-leading-snug: 1.3;
+  --cp-leading-normal: 1.45;
+  --cp-weight-regular: 400;
+  --cp-weight-medium: 500;
+  --cp-weight-semibold: 600;
+  --cp-weight-bold: 700;
+  --cp-weight-heavy: 800;
   /* Spacing (4/8 grid) */
   --cp-space-xs: 4px;
   --cp-space-sm: 8px;

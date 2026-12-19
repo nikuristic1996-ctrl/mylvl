@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
-import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { callsTo, localDay, openActivityFilters, skipReason, startApp, waitFor } from "./support/harness.mjs";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
@@ -84,6 +84,7 @@ test("the cloud refresh event reloads activities and an empty profile shows the 
   await page.getByText("No activities yet. Confirm an activity import or log a real activity to start your statistics.").waitFor();
   await page.locator(".sidebar").getByRole("link", { name: "Activities" }).click();
   await page.getByText("Your next chapter starts here.").waitFor();
+  await openActivityFilters(page);
   await page.getByLabel("Period").selectOption("all"); // the new activity is from yesterday; the list opens on this week
   app.double.db.activities.push({ user_id: user.id, id: "e2e-refresh-run", activity_type: "running", activity_date: localDay(-1) + "T07:00:00.000Z",
     duration: 30, duration_minutes: 30, distance_km: 5, source: "manual", source_key: "e2e-refresh-run", validation_status: "user_confirmed", metadata: {} });

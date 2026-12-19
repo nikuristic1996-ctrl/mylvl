@@ -14,9 +14,22 @@
     "shared/domain/peki/pekiAnalysis.ts",
     "shared/domain/peki/pekiEngine.ts",
     "shared/domain/peki/pekiKnowledge.ts",
+    "shared/domain/peki/pekiObservedTraining.ts",
     "shared/domain/peki/pekiPace.ts",
     "shared/domain/peki/pekiRunEligibility.ts",
     "shared/domain/peki/pekiSimulation.ts",
-    "shared/domain/peki/pekiState.ts"
-  ]
+    "shared/domain/peki/pekiState.ts",
+    "shared/domain/peki/scientific/adapt.ts",
+    "shared/domain/peki/scientific/calendar.ts",
+    "shared/domain/peki/scientific/config.ts",
+    "shared/domain/peki/scientific/library.ts",
+    "shared/domain/peki/scientific/observation.ts",
+    "shared/domain/peki/scientific/planDocument.ts",
+    "shared/domain/peki/scientific/planner.ts",
+    "shared/domain/peki/scientific/revision.ts",
+    "shared/domain/peki/scientific/safety.ts",
+    "shared/domain/peki/scientific/server.ts",
+    "shared/domain/peki/scientific/types.ts"
+  ],
+  "_comment_scientific": "Phase 9.5d.5: the prepared Edge Function peki-scientific (not deployed) runs the scientific engine server-side with exactly the browser's shared modules (server.ts entry point, planner, adaptation, revision, strict document validation). pekiObservedTraining.ts derives the training basis from the server's own activity read."
 }

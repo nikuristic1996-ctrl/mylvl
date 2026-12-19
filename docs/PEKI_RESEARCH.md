@@ -65,7 +65,7 @@ PEKI must not turn a population average into an individual prescription. When ev
 - **PEKI use:** taper as race proximity increases, reduce volume rather than cram missed work, retain only familiar controlled intensity when appropriate. Use event and athlete history to choose duration.
 - **Classification:** A for broad taper benefit; exact PEKI duration and schedule remain H.
 
-**Doherty et al., 2021. “Longer Disciplined Tapers Improve Marathon Performance for Recreational Runners.”** Frontiers in Sports and Active Living, 3:735220. DOI: 10.3389/fspor.2021.735220. [PubMed](https://pubmed.ncbi.nlm.nih.gov/34651125/)
+**Smyth and Lawlor, 2021. “Longer Disciplined Tapers Improve Marathon Performance for Recreational Runners.”** Frontiers in Sports and Active Living, 3:735220. DOI: 10.3389/fspor.2021.735220. [PubMed](https://pubmed.ncbi.nlm.nih.gov/34651125/)
 
 - **Design/population:** observational analysis of training activities of more than 158,000 recreational marathon runners.
 - **Finding:** longer and progressively reduced tapers, up to about three weeks, were associated with better finish times.
@@ -93,7 +93,7 @@ PEKI must not turn a population average into an individual prescription. When ev
 - **PEKI use:** prefer a recent result at or near the target distance. If an extrapolation is shown, label it low-confidence, display a broad range, and do not guarantee a finish time. A desired race pace is never used as a substitute for current fitness.
 - **Classification:** B.
 
-**Vickers et al., 2019. “Prediction Equations for Marathon Performance: A Systematic Review.”** [PubMed](https://pubmed.ncbi.nlm.nih.gov/31575820/)
+**Keogh et al., 2019. “Prediction Equations for Marathon Performance: A Systematic Review.”** [PubMed](https://pubmed.ncbi.nlm.nih.gov/31575820/)
 
 - **Finding:** the review identified 114 equations across 36 studies and found substantial heterogeneity; no single equation could be identified as accurate for every runner.
 - **PEKI use:** no single formula is presented as authoritative. Pace output includes data provenance and confidence.

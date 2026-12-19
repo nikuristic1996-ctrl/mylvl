@@ -3093,7 +3093,7 @@ a {
 .garmin-exp-safety { display:grid; gap:10px; margin:16px 0; padding:12px; border:1px solid var(--line, #2b385b); border-radius:12px; background:rgba(255,255,255,.02); }
 .garmin-exp-safety.is-blocked { border-color:rgba(255, 198, 85, .55); }
 .garmin-exp-safety.is-clear { border-color:rgba(91, 232, 185, .35); }
-.garmin-exp-safety-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.garmin-exp-safety-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
 .garmin-status-refresh { padding:7px 10px; border:1px solid var(--line, #2b385b); border-radius:9px; background:transparent; color:inherit; }
 .garmin-exp-safety-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .garmin-exp-safety-grid > div { display:flex; flex-direction:column; gap:3px; min-width:0; }

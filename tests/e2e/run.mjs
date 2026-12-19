@@ -14,7 +14,10 @@ const specs = args.filter((arg) => !arg.startsWith("--"));
 
 if (!skipBuild) {
   const started = Date.now();
-  const env = { ...process.env, VITE_SUPABASE_URL: E2E_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-dummy-publishable-key" };
+  // VITE_PEKI_SCIENTIFIC_PILOT only lets the build ask the Edge Function `peki-scientific` for the pilot status
+  // (src/features/peki/scientificServer.ts). It grants nothing: activation is server state (mode, grant, opt-in),
+  // simulated by the Supabase double and off by default. Production builds do not set it.
+  const env = { ...process.env, VITE_SUPABASE_URL: E2E_ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-dummy-publishable-key", VITE_PEKI_SCIENTIFIC_PILOT: "1" };
   delete env.VITE_SUPABASE_ANON_KEY;
   const build = spawnSync(process.execPath, [join(ROOT, "node_modules/vite/bin/vite.js"), "build", "--outDir", DIST, "--emptyOutDir", "--logLevel", "warn"], { cwd: ROOT, env, stdio: "inherit" });
   if (build.status !== 0) process.exit(build.status ?? 1);

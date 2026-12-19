@@ -1,11 +1,150 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 15. Dezember 2026 (Phase 9.4 produktiv seit Rollout 9.4d, manuelle Abnahme bestanden;
-9.4e: Garmin-EXP-Aktivierung vorbereitet, Schalter weiterhin aus)\
-**Produktiver main-Stand:** a82c47a83f8c0623364d777e8c133d666cad4944 (PR #66, Vercel
-`dpl_VxuXdH9UTkoQ56DfaUzNbPGaHY38` READY; `garmin-personal` v14)\
+**Projektstatus aktualisiert:** 19. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
+Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69;
+Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche PEKI-Engine 2.0.0 nach Framework S1–S6 im Draft-PR #69, inaktiv;
+Phase 9.5d.5/9.5d.6a: Serverintegration, Sicherheitshärtung und Behebung der Codex-Befunde auf a928ab5, vorbereitet, nicht aktiviert)\
+**Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
+`dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5d.5 – Scientific Engine 2.0.0: Serverintegration und Sicherheitshärtung (Draft-PR #69, nicht gemergt, nicht aktiviert)
+
+- Doku: [docs/PEKI_SCIENTIFIC_SERVER_INTEGRATION_9_5D5.md](docs/PEKI_SCIENTIFIC_SERVER_INTEGRATION_9_5D5.md) (Codex-Befunde,
+  Architektur, Datenfluss, Validierung, Sicherheit, Aktivierung, Tests, Risiken, Freigabematrix, Aktivierung/Rollback);
+  Beispielpläne: [docs/PEKI_SCIENTIFIC_EXAMPLE_PLANS_9_5D5.md](docs/PEKI_SCIENTIFIC_EXAMPLE_PLANS_9_5D5.md) (synthetisch).
+- Codex P1 behoben: neue Edge Function `peki-scientific` (vorbereitet, **nicht deployt**) berechnet und prüft jeden
+  2.x-Plan selbst (gemeinsamer Kern `shared/domain/peki/scientific/server.ts`, strikter Validator `planDocument.ts`);
+  der Browser sendet nie einen Plan, Bestätigung nur per Request-ID (CAS, Idempotenz, Stale-/Ablaufprüfung).
+- Proposal `supabase/proposals/peki_scientific_server_9_5d5.sql` ersetzt `peki_plan_upgrade_9_5d2.sql`: Pilot-Zugriff
+  (Modus, Grant, Opt-in, Log), Vorschauen, atomarer Commit, Guard-Trigger auf allen Schreibpfaden, SQL-Strukturprüfung.
+  **Nicht angewendet, Freigabe nötig.**
+- Codex P2 technisch umgesetzt: 1.1.0 bleibt Standard; Aktivierung nur per Serverzustand (kein Browser-Flag), Kill-Switch,
+  kein Auto-Downgrade; `peki-adaptive` lässt 2.x-Pläne unberührt (Redeploy nötig). PO-Pilot vorbereitet, nicht aktiviert.
+- Codex-Nachreview auf 7915815: 2× P1 (vollständige Tabellenprivilegien inkl. geerbter/PUBLIC-Grants; spezifischer
+  Notfall-/Stopp-Text beim Erstellen) und 1× P2 (Upgrade von Legacy-Plänen mit Sonntag–Samstag-Wochen) behoben, mit Tests.
+- Codex-Nachreview 2 auf 18e5232: 1× P1 (Stopp aus dem Plan-Check sperrt jetzt auch die Trainings-CTAs) und 1× P2
+  («Verpasst»/Rücknahme/Abschluss speichern bei 2.x-Plänen ihren geprüften Audit-Eintrag; Log append-only) behoben, mit Tests.
+- Codex-Review auf f68054b: «no major issues». Danach am 19.12.2026 die letzten technischen Punkte geschlossen:
+  - Permanenter SQL-Regressionstest: alter Apply- und Undo-Pfad gegen 2.x-Pläne
+    (`tests/fixtures/peki-scientific-legacy-path-assertions.sql`, CI, PG16 und PG17).
+  - `peki-adaptive` antwortet auch beim Undo eines 2.x-Plans `not_applicable`.
+  - Browser-Test für HTTP 409 (`apply_failed`).
+  - Die alte Automatikkarte zeigt bei 2.x-Plänen einen eigenen Hinweis und sendet keine Legacy-Aufrufe.
+  - Entscheid zum HTTP-Integrationstest: für Merge und Migration nicht nötig, Pflicht-Smoke bei Modus `off`.
+  - Verbindliche Rollout-Reihenfolge (Doku §12): Merge → Neu-Deploy `peki-adaptive` → Migration →
+    `peki-scientific` und Smoke → Pilot-Flag → Pilot.
+- Codex-Nachreview 3 auf a928ab5: 1× P1 und 2× P2, in **Phase 9.5d.6a** behoben (Details und Grenzen: Doku,
+  Abschnitt «Codex-Nachreview 3»):
+  - P1: vollständige SQL-Sicherheitsprüfung aller 14 Funktionen und des geänderten Identitäts-Guards (Owner,
+    DEFINER/INVOKER, `search_path`, EXECUTE wirksam und direkt) mit 25 Negativproben
+    (`tests/fixtures/peki-scientific-function-security-assertions.sql`). Keine Berechtigung erweitert.
+  - P2 Garmin: Garmin-Historienimporte lassen sich bei 2.x-Plänen sicher serverseitig verknüpfen (Guard prüft die
+    eigene, geeignete Importzeile; keine Aktivität, kein EXP, jeder Lauf einmal). Importe zählen weiter als Historie.
+  - P2 planId: Legacy-Pläne ohne `planId` erhalten beim bestätigten Upgrade einmalig eine servergenerierte UUID
+    (TS, SQL-Commit, Guard und Identitäts-Trigger konsistent); vorhandene `planId` wird nie ersetzt.
+- **Technisch ist nichts mehr offen.** Offen sind nur Freigaben; die konsolidierte Checkliste steht in Doku §13.
+  Keine fachliche, medizinische oder PO-Freigabe ist erteilt. Vor Merge: Codex-Nachreview auf dem finalen Head
+  (vom PO separat beauftragt). Die Migration ändert neu auch `peki_guard_plan_identity()` (mitfreizugeben).
+- Produktion, nur lesend geprüft am 19.12.2026:
+  - keine wissenschaftlichen Tabellen, Funktionen oder Trigger; `peki-scientific` nicht deployt;
+  - `peki-adaptive` v7 aktiv; dieser Code kennt 2.x noch nicht, daher Neu-Deploy vor der Migration;
+  - 1 Plan (1.1.0), persönliche Automatik 0/1, 0 Anpassungsereignisse.
+- Server-Schalter `PEKI_AUTO_APPLY_ENABLED`: nicht frisch bestätigt, letzter dokumentierter Stand `true`. Vor dem
+  Rollout klären; bis dahin die persönliche Automatik nicht einschalten.
+- Keine Produktionsdaten, Migrationen, Secrets, EXP, Garmin-Sync, OCR oder Kamera verändert; 9.5e/Phase 10 nicht
+  begonnen; 6.23 und weitere WAITING-Punkte unverändert.
+
+## Phase 9.5d.2 – Wissenschaftliche Coach-Peki-Engine 2.0.0 nach Framework S1–S6 (Draft-PR #69, nicht gemergt, inaktiv)
+
+- Doku: [docs/PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md](docs/PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md) (Soll-Ist S1–S6,
+  Vorher/Nachher, Tests, Grenzen, Rollout, Freigaben). Ersetzt Engine 1.2.0 ([PEKI_ENGINE_1_2_0.md](docs/PEKI_ENGINE_1_2_0.md), überholt).
+- Neuer Kern `shared/domain/peki/scientific/` (W01–W24, Basisstufen U/I/R/E/X aus beobachteter Basis, Sicherheitszustände,
+  Kalender-Resolver Fussball/Fremdsport, Phasen/Taper, Dosis- und Long-Run-Deckel, Revision mit Vorschau/CAS/Undo, AD-06–16).
+- Produktionsstandard bleibt 1.1.0. 2.0.0 ursprünglich nur im Testkontext (Build-Flag + Loopback-Supabase + Geräte-Flag;
+  in 9.5d.5 durch den Serverpilot ersetzt) oder nach `releaseApproval`. Alle Freigabe-Gates geschlossen; keine automatische Anwendung.
+- Tests: 44/44 A-T, TR-01–20, AD-01–20 zugeordnet; 400er-Matrix; Langzeitsimulationen; E2E Upgrade/Plan-Check über RPC.
+  **Keine klinische Validierung.**
+- RPC-Vorschlag v2 `peki_plan_upgrade_9_5d2.sql` in 9.5d.5 durch `peki_scientific_server_9_5d5.sql` ersetzt
+  (serverseitige Neuberechnung über Edge `peki-scientific`); Redeploy `peki-adaptive` vor Aktivierung.
+- **Vor Merge: unabhängiges Codex-Review.** Keine Produktionsdaten, Migrationen, Secrets, EXP, Garmin, OCR oder Kamera
+  verändert. 9.5e und Phase 10 nicht begonnen. 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben **WAITING**.
+
+## Phase 9.5d.2 (überholt) – PEKI Training Engine 1.2.0 (ersetzt durch 2.0.0, nicht gemergt)
+
+- Doku: [docs/PEKI_ENGINE_1_2_0.md](docs/PEKI_ENGINE_1_2_0.md) (Regeln mit Einordnung Evidenz/Trainingspraxis/Heuristik,
+  Sicherheit, Vorher/Nachher, PO-Beispielplan, Grenzen).
+- Konfidenz aus vertrauenswürdiger beobachteter Historie und Selbstangabe (nachvollziehbar, Widerspruch → vorsichtig);
+  leeres Konsistenzfeld blockiert keine Qualität mehr. Bibliothek mit 11 Einheitentypen und strukturierten Segmenten,
+  phasenabhängig, Entlastungswochen, Taper. Keine harten Tage hintereinander (auch über Wochen), Race-Puffer,
+  Long-Run-Grenzen nach Distanz und Dauer, Schutzplan bei Beschwerden/sehr müde, RPE vor Pace, Zielzeit ≠ Fitness.
+- Adaption kompatibel (Regelversion 9.5d2.1), keine erweiterten Befugnisse, Automatik-Einstellungen unverändert.
+- Kontrolliertes Plan-Update mit Vorschau und Bestätigung; nur zukünftige offene, unverknüpfte Einheiten werden ersetzt.
+  Keine automatische Neuerstellung. Draft-RPC `peki_plan_upgrade_9_5d2.sql` (in 9.5d.5 entfernt und durch
+  `peki_scientific_server_9_5d5.sql` ersetzt).
+- Nach Merge: Edge Function `peki-adaptive` neu deployen. **Vor Merge: unabhängiges Codex-Review.**
+- Keine Produktionsdaten, Pläne, Migrationen, Secrets, EXP, Garmin-Sync, OCR oder Kamera verändert. 9.5e und Phase 10
+  nicht begonnen. 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben **WAITING**.
+
+## Phase 9.5d.1 – Prüfung der PEKI-Trainingsplanung (nur Analyse, Draft-PR #69)
+
+- Bericht: [docs/PEKI_TRAINING_AUDIT_9_5D1.md](docs/PEKI_TRAINING_AUDIT_9_5D1.md). Reproduktion mit synthetischen
+  Profilen: `tests/tools/peki-plan-audit.mjs` und `tests/pekiTrainingAudit95d1.test.mjs` (Charakterisierung Engine 1.1.0; in 9.5d.2 durch aktive Regressionstests ersetzt).
+- Bestätigte Ursache für Pläne ohne intensive Einheiten: `canQuality` verlangt `load.confidence !== "limited"`, und die
+  Zuverlässigkeit stammt allein aus dem optionalen Feld «Regelmässige Trainingswochen». Beobachtete Garmin-Wochen
+  zählen nicht. Zusätzlich fehlen Schwellen-, Intervall- und Renntempo-Einheiten, Benchmarks und Ziel beeinflussen die
+  Struktur nicht, und Qualität kann direkt nach dem langen Lauf liegen. Beschwerden oder `very_tired` bremsen Intensität
+  nicht, und es gibt kein absolutes Long-Run-Maximum.
+- Umsetzungsvorschlag für Phase 9.5d.2 (Engine 1.2.0, kontrolliertes Plan-Update mit Erhalt der Historie) im Bericht.
+  Noch nicht begonnen. Eine Migration für das serverseitig geprüfte Plan-Update bräuchte eine separate Freigabe.
+- Keine Änderungen an Engine, App, Produktionsdaten, Plänen, PEKI-Automatik, Migrationen oder Secrets. Phase 9.5e und
+  Phase 10 sind nicht begonnen. 6.23, Garmin-Auto-EXP-Praxisabnahme und Phase 10 bleiben **WAITING**.
+
+## Phase 9.5d – Home und Aktivitäten (Draft-PR #69, nicht gemergt)
+
+- Home: Wochenkarte kompakter (keine separate «Heute»- und «Noch n Tage»-Zeile, kein zweiter Balken; heutige EXP
+  unter dem heutigen Punkt; Wochenziel `n/5`). «Los geht's» öffnet die nächste Einheit direkt im CP-Plan
+  (`/peki?view=plan&workout=<id>`: Woche gewählt, Einheit hervorgehoben, Details offen). Avatarbereich und Reihenfolge
+  unverändert; Level-Akzent (H7) bleibt Phase 10.
+- Aktivitäten: Woche zuerst, Filter (Typ, Quelle, Zeitraum) in einer einklappbaren Zeile mit Anzahl und Kurzfassung
+  der aktiven Filter; Filterverhalten unverändert. Detail-Hinweis zu Zonen/Splits/Strecken hinter einem Info-Element.
+- Erfassen-Dialog: doppelte Typwahl entfernt (Kacheln als Radiogruppe mit Tastaturbedienung), «Nasenzähler»,
+  Datumsfeld im CP-Stil (gleiches Eingabeverhalten).
+- Keine Änderungen an EXP, Garmin-Sync, Buchungsstatus, Duplikaten, OCR, Kamera, PEKI, Datenbank oder Secrets.
+  Phase 10, Kamera-Abnahme 6.23 und Praxisabnahme der automatischen Garmin-EXP bleiben **WAITING**.
+
+## Phase 9.5c – Header, Menü und Navigation (Draft-PR #69, nicht gemergt)
+
+- Header: CP-Logo, Seitentitel über dem Datum auf allen Breiten, Menü oben rechts; Serie- und Glockensymbol
+  ausgeblendet (PO-Entscheid), obere Safe Area berücksichtigt.
+- Menü: Garmin-Verbindungsstatus und letzter erfolgreicher Sync aus der eigenen `garmin_sync_state`-Zeile, die im
+  bestehenden Profil-Ladevorgang mitgelesen wird (kein Edge-Function-Aufruf, kein Sync-Knopf); eindeutige Icons.
+- Bottom-Navigation unverändert (5 Einträge, CP Mitte, «Start»/«Home»), aktiver Eintrag per Test abgesichert.
+- Uhrzeitabhängige E2E-Tests deterministisch (feste Testzeit 12:00 Europe/Zurich, `localDay()` im Zürich-Kalendertag).
+- Backlog dokumentiert: **CP Admin Panel** (Phase 14) und **CP Arcade** (langfristig, nicht Web-App 1.0) –
+  [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md) §14, [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md).
+- Keine Änderungen an EXP, Garmin-Sync, OCR, Kamera, PEKI, Datenbank oder Secrets. Phase 10 bleibt **WAITING** bis zur
+  finalen UI-Abnahme; Kamera-Abnahme 6.23 und Praxisabnahme der automatischen Garmin-EXP bleiben **WAITING**.
+
+## Phase 9.5b – Einheitliches UI/UX-Fundament (Draft-PR #69, nicht gemergt)
+
+- PO-Entscheide: Schweizer Zahlenformat (`6.2 km`, `1'840 EXP`), EXP in Mint, Header-Streak/Glocke ausblenden und
+  Garmin-Status im Menü (beides in 9.5c). Spezifikation: [docs/design/CP_DESIGN_SYSTEM.md](docs/design/CP_DESIGN_SYSTEM.md).
+- Typografie-Tokens (Q1), `CpButton`/`CpButtonLink` (Q3), EXP überall Mint (Q4), zentrale Dauerformate (Q6),
+  Übersetzungslücken, doppelte Katalogschlüssel und Produktbegriffe Coach Peki/CP/EXP-System (Q7, Q8, S3, S5),
+  Screenshot-Werkzeug mit Modus `audit` (Q12). Regressionstests: `tests/uiFoundation95b.test.mjs`.
+- Keine Änderungen an EXP-Berechnung, Garmin-Sync, OCR, Kamera, PEKI-Logik, Datenbank oder Secrets; kein Deployment.
+- Kamera-Abnahme 6.23 und praktische Abnahme der automatischen Garmin-EXP bleiben **WAITING**; Phase 10 zurückgestellt.
+
+## Phase 9.5a – UI/UX-Bestandsaufnahme (nur Dokumentation)
+
+Vollständiges Audit aller bestehenden Ansichten gegen Stitch-Designsystem, PO-Aufträge 8.2–9.4b und Code:
+[docs/UI_UX_AUDIT_9_5A.md](docs/UI_UX_AUDIT_9_5A.md) – Tabellen pro Ansicht, PO-Anforderungen und eigene Vorschläge
+getrennt, konsolidierte offene Liste und Umsetzungsplan 9.5b–9.5h. Offen aus der PO-Roadmap 9.4a: Tagesdetails in
+der CP-Übersicht, kompakter Wochenplan, Pace-Kacheln, adaptive Einstellungen. Keine Code-, Daten- oder
+Deployment-Änderungen. Kamera-Abnahme 6.23 bleibt **WAITING**; automatische Garmin-EXP beim nächsten echten Lauf
+noch praktisch zu bestätigen.
 
 ## Phase 9.4e – Garmin-EXP-Aktivierung vorbereitet (keine Schalter aktiviert)
 

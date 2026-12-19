@@ -181,3 +181,24 @@ test("revert uses the verified user id and the service-only RPC; foreign ids in 
   assert.equal(spoof.status, 400);
   assert.equal(spoof.log.filter((entry) => entry.op === "rpc").length, 0);
 });
+
+test("9.5d.5: a legacy undo is not applicable to a scientific 2.x plan and never reaches the service-role RPC", async () => {
+  const eventId = "11111111-2222-4333-8444-555555555555";
+  const scientific = savedRow();
+  scientific.state.plan = { ...scientific.state.plan, engineVersion: "2.0.0", scientific: { policy: "pilot" } };
+  const result = await call({ action: "revert", eventId }, { tables: {
+    peki_coach_state: { data: scientific, error: null },
+    "rpc:peki_revert_adaptation": { data: { status: "reverted", state: scientific.state }, error: null },
+  } });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.json, { status: "not_applicable", reason: "scientific_plan" });
+  assert.equal(result.log.filter((entry) => entry.op === "rpc").length, 0, "no revert RPC");
+  assert.equal(result.log.filter((entry) => entry.role === "service_role").length, 0, "no service-role client used");
+  // A plan read error fails closed (no RPC), a legacy plan still reaches the RPC.
+  const readError = await call({ action: "revert", eventId }, { tables: { peki_coach_state: { data: null, error: { code: "42501" } } } });
+  assert.equal(readError.status, 503);
+  assert.equal(readError.log.filter((entry) => entry.op === "rpc").length, 0);
+  const legacy = await call({ action: "revert", eventId }, { tables: { peki_coach_state: { data: savedRow(), error: null },
+    "rpc:peki_revert_adaptation": { data: { status: "reverted" }, error: null } } });
+  assert.deepEqual(legacy.json, { status: "reverted" });
+});
