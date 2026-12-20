@@ -5,7 +5,7 @@ import { t } from "../../i18n/i18n";
 
 /** Shared CP – Coach Peki building blocks (Phase 8.2). Styles: src/styles/cp.css. */
 
-export function CpCard({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "article"; "aria-labelledby"?: string; "data-testid"?: string; "data-home-section"?: string }) {
+export function CpCard({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "article"; "aria-labelledby"?: string; "aria-label"?: string; id?: string; "data-testid"?: string; "data-home-section"?: string }) {
   return <Tag className={`cp-card ${className}`.trim()} {...rest}>{children}</Tag>;
 }
 

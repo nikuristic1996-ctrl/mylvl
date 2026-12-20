@@ -1,12 +1,29 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 20. Dezember 2026 (Phase 9.5e: CP-Übersicht und Trainingsplan, Draft-PR #72, nicht
-gemergt, nicht deployt; Scientific Engine 2.0.0 weiterhin deaktiviert)\
+**Projektstatus aktualisiert:** 20. Dezember 2026 (Phase 9.5f: Analyse, Prognosen und Adaptiv, auf Draft-PR #72 zusammen
+mit 9.5e, nicht gemergt, nicht deployt; Scientific Engine 2.0.0 weiterhin deaktiviert)\
 **Produktiver main-Stand:** b49a3bac79f87955d1a98df92097140a59e357bc (PR #71, Vercel
 `dpl_Geesr1LcRaUUq2MmE7bUD3VvFHC8` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1).
 Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU`).\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5f – Analyse, Prognosen und Adaptiv (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-/UX-Arbeit: keine Änderung an Trainingsengine (1.1.0/2.0.0), wissenschaftlichen Parametern, Analyse- oder
+  Prognoseberechnung, Datenbank, EXP, Garmin, OCR, Kamera oder Secrets; keine neuen Automatik- oder Undo-Rechte;
+  Scientific Engine bleibt aus, 2.x nur mit isolierten Testdaten geprüft.
+- P3 (aus 9.5e): eingeklappte Planzeile zeigt ohne Pace-Bereich die gespeicherte RPE.
+- C5: letzte echte Planänderung (Zeit, Art, Grund) kompakt in der Übersicht; «Rückgängig machen…» nur, wo die bestehenden
+  Regeln es erlauben (öffnet die vorhandene Undo-Stelle); ohne Änderung keine Karte. Strukturierte Änderungsdatensätze
+  erscheinen nicht mehr als Rohtext in der Coach-Nachricht.
+- Analyse: Kennzahlen 2×2, Wochen-km als Balkendiagramm (fehlende Wochen «keine Läufe», nie 0 km), ein Leerzustand
+  statt 8 leerer Balken und Nullkacheln; Prognosen: eine gemeinsame Statuszeile, Zieldistanz zuerst, je Distanz nur die
+  eigene Einschränkung, Legende hinter Info; Adaptiv: ein Statusbanner, getrennt Serverfreigabe / persönliche Einstellung
+  / Engine-Kompatibilität, letzte Anpassung, Vorschläge vorher → nachher.
+- Messung 390 px (Inhalt): Analyse 1’594 → 1’211 (−24 %), Analyse leer 1’219 → 593 (−51 %), Prognosen 934 → 824 (−12 %),
+  Adaptiv mit Daten 484 → 568 (+17 %, neue C5-Zeile und Statusleiste). Details:
+  [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §25.
 
 ## Phase 9.5e – CP-Übersicht und Trainingsplan (Draft-PR #72, nicht gemergt, nicht deployt)
 

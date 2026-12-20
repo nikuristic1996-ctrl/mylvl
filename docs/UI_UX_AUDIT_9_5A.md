@@ -95,7 +95,7 @@ Pace-Kacheln, reduzierten Texten und adaptiven Einstellungen»** festgelegten Pu
 | C2 | **Tagesdetails in der Übersicht** (PO 9.4a-Roadmap) | Wochenpunkte nur Anzeige, nicht antippbar; Liste darunter ohne Details | 🔴 | keine Tagesdetails | Tagespunkte als Tabs (wie Aktivitäten-Wochenstrahl), darunter die Einheit des Tages (Typ, Distanz, Pace/RPE, Status) | P1 | `PekiPage.tsx`, `ui.tsx` (`CpWeekDots`) |
 | C3 | Nächste Einheit prominent, CTA (PO 8.4b) | vorhanden; CTA springt in die Woche | 🟡 | CTA öffnet nicht die Einheit | CTA öffnet Details der Einheit im Plan | P2 | `PekiPage.tsx` |
 | C4 | Wochen-km/Einheiten als Kacheln, Kilometer pro Woche als Balken (DS «A2.5», «CP Trainingscoach») | «0/4 Einheiten», «0 km / 23.5 km» + Balken; kein Planverlauf | 🟡 | DS-Balkendiagramm «Kilometer pro Woche» über den Plan fehlt | Planumfang je Woche (geplant vs. erledigt, aktuelle Woche Coral) aus vorhandenen Plandaten | P2 | `PekiPage.tsx`, `peki.css` |
-| C5 | Coach-Nachricht 1–2 Sätze; Anpassung vorher/nachher mit Rückgängig (DS) | Nachricht gekürzt; Vorher/Nachher nur im Adaptiv-Bereich | 🟡 | DS zeigt letzte Anpassung mit Undo direkt in der Übersicht | Kompaktkarte der letzten echten Anpassung mit Link auf Undo (Logik unverändert) | P3 | `PekiPage.tsx`, `PekiAdaptivePreview.tsx` |
+| C5 | Coach-Nachricht 1–2 Sätze; Anpassung vorher/nachher mit Rückgängig (DS) | Nachricht gekürzt; Vorher/Nachher nur im Adaptiv-Bereich | ✅ 9.5f | DS zeigt letzte Anpassung mit Undo direkt in der Übersicht | Kompaktkarte der letzten echten Anpassung mit Link auf Undo (Logik unverändert) | P3 | `PekiPage.tsx`, `PekiAdaptivePreview.tsx` |
 | C6 | VO₂max-Kachel (DS) | nicht vorhanden | ⏸ | bewusst ausgeschlossen (kein validiertes Modell, Phase 8.2) | unverändert | – | – |
 
 ### 6.2 CP-Trainingsplan
@@ -112,8 +112,8 @@ Pace-Kacheln, reduzierten Texten und adaptiven Einstellungen»** festgelegten Pu
 
 | # | Anforderung (Herkunft) | Aktuelle Umsetzung | Status | Abweichung | Empfehlung | Prio | Dateien |
 |---|---|---|---|---|---|---|---|
-| AN1 | Kennzahlen und Diagramme vor Text (PO 8.4d) | 4 Kacheln + 8 Wochenbalken + Trendkacheln + 5 Rückmeldekacheln | 🟡 | ohne Daten 8 leere Balkenzeilen «– · 0×» und viele «0»-Kacheln | kompakter Leerzustand «Noch keine nutzbaren Läufe» + Checkliste, Balken erst ab 1 Lauf | P2 | `PekiTrainingAnalysis.tsx`, `peki.css` |
-| AN2 | Trainingsbereiche übersichtlich (PO 8.4d) | «Individuelle Trainingspaces» Textkarte mit Checkliste | 🟡 | identisch mit P2 als Kacheln lösen | gemeinsame Pace-Kachelkomponente (siehe P2) | P2 | `PekiTrainingPaces.tsx` |
+| AN1 | Kennzahlen und Diagramme vor Text (PO 8.4d) | 4 Kacheln + 8 Wochenbalken + Trendkacheln + 5 Rückmeldekacheln | ✅ 9.5f | ohne Daten 8 leere Balkenzeilen «– · 0×» und viele «0»-Kacheln | kompakter Leerzustand «Noch keine nutzbaren Läufe» + Checkliste, Balken erst ab 1 Lauf | P2 | `PekiTrainingAnalysis.tsx`, `peki.css` |
+| AN2 | Trainingsbereiche übersichtlich (PO 8.4d) | «Individuelle Trainingspaces» Textkarte mit Checkliste | ✅ 9.5f | identisch mit P2 als Kacheln lösen | gemeinsame Pace-Kachelkomponente (siehe P2) | P2 | `PekiTrainingPaces.tsx` |
 | AN3 | Fehlende Daten kompakt, Methodik aufklappbar (PO 8.4d) | erfüllt (Info-Symbole, Methodik-Link) | ✅ | Kachel «Längster Lauf · 6 Wochen» bricht zweizeilig | Label kürzen | P3 | `PekiTrainingAnalysis.tsx` |
 
 ### 6.4 CP-Prognosen
@@ -121,15 +121,15 @@ Pace-Kacheln, reduzierten Texten und adaptiven Einstellungen»** festgelegten Pu
 | # | Anforderung (Herkunft) | Aktuelle Umsetzung | Status | Abweichung | Empfehlung | Prio | Dateien |
 |---|---|---|---|---|---|---|---|
 | F1 | 4 Karten, Zeit prominent, Schätzung/Rennprognose/Ziel getrennt (PO 8.4b/8.4d) | umgesetzt | ✅ | – | – | – | `PekiRaceForecastPanel.tsx` |
-| F2 | Fehlende Voraussetzungen nicht wiederholen (PO 8.4d) | gemeinsame Checkliste vorhanden, aber jede Karte zusätzlich «Ergebnis nötig · 2 offen» plus Einleitungs- und Legendentext | 🟡 | ohne Ergebnis 4× gleicher Status + 2 Erklärtexte | ohne Prognose: eine Statuszeile + Checkliste, Karten nur mit «–»; Legende hinter Info | P2 | `PekiRaceForecastPanel.tsx` |
-| F3 | Grossbuchstaben-Labels (V) | «AKTUELLE SCHÄTZUNG», «RENNPROGNOSE» in Versalien | 🟡 | DS label-sm normal | Label-Stil des DS | P3 | `peki.css` |
+| F2 | Fehlende Voraussetzungen nicht wiederholen (PO 8.4d) | gemeinsame Checkliste vorhanden, aber jede Karte zusätzlich «Ergebnis nötig · 2 offen» plus Einleitungs- und Legendentext | ✅ 9.5f | ohne Ergebnis 4× gleicher Status + 2 Erklärtexte | ohne Prognose: eine Statuszeile + Checkliste, Karten nur mit «–»; Legende hinter Info | P2 | `PekiRaceForecastPanel.tsx` |
+| F3 | Grossbuchstaben-Labels (V) | «AKTUELLE SCHÄTZUNG», «RENNPROGNOSE» in Versalien | ✅ 9.5f | DS label-sm normal | Label-Stil des DS | P3 | `peki.css` |
 
 ### 6.5 CP-Adaptiveinstellungen
 
 | # | Anforderung (Herkunft) | Aktuelle Umsetzung | Status | Abweichung | Empfehlung | Prio | Dateien |
 |---|---|---|---|---|---|---|---|
 | AD1 | Serverfreigabe/persönlich getrennt, Toggle (PO 8.4d) | umgesetzt (`CpSwitch`) | ✅ | – | – | – | `PekiAdaptivePreview.tsx` |
-| AD2 | **Adaptive Einstellungen** verständlich (PO 9.4a-Roadmap) | Toggle bei Serverfreigabe «Aus» deaktiviert; drei Textzeilen erklären denselben Zustand | 🟡 | Redundanz («…sobald die Serverfreigabe aktiv ist», «…serverseitig ausgeschaltet») | ein Statusbanner mit Icon; Erklärung hinter Info | P2 | `PekiAdaptivePreview.tsx` |
+| AD2 | **Adaptive Einstellungen** verständlich (PO 9.4a-Roadmap) | Toggle bei Serverfreigabe «Aus» deaktiviert; drei Textzeilen erklären denselben Zustand | ✅ 9.5f | Redundanz («…sobald die Serverfreigabe aktiv ist», «…serverseitig ausgeschaltet») | ein Statusbanner mit Icon; Erklärung hinter Info | P2 | `PekiAdaptivePreview.tsx` |
 | AD3 | Simulation, Historie, Undo (PO 8.4b) | vorhanden | ✅ | – | PEKI-Schalter bleiben unverändert | – | – |
 
 ## 7. Kamera und Aktivitätserfassung
@@ -246,4 +246,12 @@ zusätzlich im Menü.
 | 9.5e | P2 Pace-Kacheln aus vorhandenen Bereichen (Plan und Analyse), keine neuen Werte | ✅ | dto. |
 | 9.5e | P3 «Nicht festgelegt» ausgeblendet, Kennzahlen kompakt | ✅ | dto. |
 | 9.5e | P5 Einzahl/Mehrzahl Planversionen, Renntag-Hinweis nur in der Rennwoche | ✅ | dto. |
-| 9.5e | C5 letzte Anpassung mit Undo-Link in der Übersicht | ⏸ offen (P3), nicht Teil des Auftrags | – |
+| 9.5e | C5 letzte Anpassung mit Undo-Link in der Übersicht | ✅ in 9.5f umgesetzt (siehe unten) | – |
+| 9.5f | P3 (Codex-Befund 9.5e) eingeklappte Planzeile: Pace-Bereich, sonst gespeicherte RPE; keine neuen Werte | ✅ | `tests/e2e/cp-95f.e2e.mjs` (DE/EN), `tests/cp95f.test.mjs` |
+| 9.5f | C5 letzte Planänderung (Zeit, Art, Grund) in der Übersicht; Undo-Link nur bei bestehender Undo-Berechtigung, öffnet die vorhandene Undo-Stelle; keine Platzhalterkarte | ✅ | dto. |
+| 9.5f | AN1 Analyse: Kennzahlen 2×2, Wochen-km-Diagramm, ein Leerzustand ohne Balken/Nullkacheln; fehlende Wochen nie als 0 km | ✅ | dto. |
+| 9.5f | AN2 Pace-Kacheln aus 9.5e in der Analyse, Erklärung hinter Info | ✅ | dto. |
+| 9.5f | AN3 Trends einzeilig, Methodik/Erklärungen aufklappbar | ✅ | dto. |
+| 9.5f | F2 Prognosen: eine gemeinsame Statuszeile, je Distanz nur eigene Einschränkung, Legende hinter Info, Zieldistanz zuerst | ✅ | dto., `cp-areas` |
+| 9.5f | F3 Labels ohne Versalien (`.peki-label`) | ✅ | Screenshots |
+| 9.5f | AD2 Adaptiv: ein Statusbanner; Serverfreigabe, persönliche Einstellung und Engine (1.1.0 kompatibel / 2.0.0 Planprüfung) getrennt; Fehler als Alarm | ✅ | dto., `peki`, `peki-scientific`, `session-security` |

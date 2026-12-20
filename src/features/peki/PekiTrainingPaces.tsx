@@ -94,8 +94,10 @@ export function PekiTrainingPaces({ result, observed }: Props) {
     </div>
     {estimated ? <>
       <PaceTileList tiles={paceTiles(result, observed) ?? []} />
-      {result.performance && <small className="peki-muted">{t("Based on")}: {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {formatLocaleNumber(result.performance.timeMinutes, { maximumFractionDigits: 1 })} {tSafe("min")} · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })} · {t("Self-reported")}</small>}
-      <small className="peki-muted">{t("Pace bands are estimates; effort and conditions still matter.")}</small>
+      <div className="peki-pace-note">
+        {result.performance ? <small className="peki-muted">{t("Based on")}: {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {formatLocaleNumber(result.performance.timeMinutes, { maximumFractionDigits: 1 })} {tSafe("min")} · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })} · {t("Self-reported")}</small> : null}
+        <CpInfo label={t("How estimated paces work")}><p>{t("Pace bands are estimates; effort and conditions still matter.")}</p></CpInfo>
+      </div>
     </> : <>
       {tier === 2 && observed ? <div data-testid="peki-observed-paces">
         <PaceTileList tiles={paceTiles(result, observed) ?? []} />

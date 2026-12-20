@@ -12,6 +12,9 @@
 // metrics.json for the before/after comparison.
 // "plan95e" (Phase 9.5e) shoots the CP overview and training plan of the marathon runner at 320, 375, 390, 430 and
 // 1440 px (DE) and 390 px (EN) and writes page height and text length per view to metrics.json.
+// "cp95f" (Phase 9.5f) shoots the CP analysis, forecasts and adaptive view of the marathon runner with data at 320, 375,
+// 390, 430 and 1440 px (DE) and 390 px (EN), the states without history, without forecast result and with an isolated
+// 2.0.0 test plan, and the overview with the latest adjustment; page height and text length go to metrics.json.
 // "knowledge" (Phase 8.5) shoots the knowledge library: start, category, search, an open answer and articles.
 // "audit" (Phase 9.5b) shoots every existing view at the 390 px reference width in German and English and checks
 // horizontal overflow and clipped buttons at 320, 375, 430 and 1440 px (audit-layout.json); exit code 1 on findings.
@@ -19,6 +22,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
+import { TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
 import { localDay, startApp, waitFor, fakeCdnModule } from "../e2e/support/harness.mjs";
 import { TESSERACT_PATTERN, fakeTesseract, syntheticPng } from "../e2e/support/fakeOcr.mjs";
 import { VISION_PATTERN, fakeSquatFrameCount, fakeSquatVision } from "../e2e/support/fakePose.mjs";
@@ -118,6 +123,26 @@ const marathonData = marathonUser("screens-marathon-data@example.test", "Dani Da
   { distanceKm: 21.0975, timeMinutes: 108, date: localDay(-70), kind: "race_best", source: "self_reported" }] });
 app.double.db.peki_adaptation_events.push({ id: "screens-event-1", user_id: marathonData.id, action: "reduce_effort", reason_key: "Reduce next hard session", applied_at: localDay(-2) + "T06:00:00.000Z",
   before_snapshot: { distanceKm: 10 }, after_snapshot: { distanceKm: 8 }, data_basis_keys: [], heuristic_keys: [], evidence_claim_ids: [], reverted_at: null });
+// Phase 9.5f: a runner with a fresh plan and no recorded runs (empty analysis), and an isolated engine 2.0.0 plan that
+// is generated locally in the test-only context (nothing is enabled on a server).
+const freshRunner = app.double.addUser({ email: "screens-fresh@example.test", username: "Fio Frisch" });
+app.double.setCoachState(freshRunner, { schemaVersion: 1, history: [], plan: generatePekiPlan({ eventName: "Stadtlauf 10 km", eventDate: localDay(70), distanceKm: 10, currentWeeklyKm: 15,
+  recentLongestKm: 8, experience: "beginner", trainingDays: [2, 4, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: localDay(-2) }) });
+const scientificRunner = app.double.addUser({ email: "screens-scientific@example.test", username: "Sci Test" });
+{
+  const activities = [];
+  for (let week = 0; week < 4; week += 1) {
+    for (const offset of [1, 3, 5]) activities.push({ id: `screens-sci-${week}-${offset}`, type: "running", date: localDay(-(offset + week * 7)) + "T05:00:00.000Z", duration: 45, distance: 7.5, source: "screenshot", validationStatus: "user_confirmed" });
+    activities.push({ id: `screens-sci-long-${week}`, type: "running", date: localDay(-(6 + week * 7)) + "T05:00:00.000Z", duration: 90, distance: 14.5, source: "screenshot", validationStatus: "user_confirmed" });
+  }
+  const result = generateScientificPlan({ profile: { eventName: "Test 2.0.0", eventDate: localDay(7 * 16), distanceKm: 21.0975, currentWeeklyKm: 0, recentLongestKm: 0, experience: "experienced",
+    trainingDays: [1, 3, 5, 6], footballDays: [], footballMatchDays: [], otherSportDays: [], performanceResults: [],
+    readiness: { reportedAt: new Date().toISOString(), recovery: "fresh", complaints: "none" } },
+    activities, now: new Date().toISOString(), context: TEST_ONLY_CONTEXT, planId: "95f00000-0000-4000-8000-000000000001" });
+  if (result.status === "planCandidate") app.double.setCoachState(scientificRunner, { schemaVersion: 1, plan: result.plan, history: [] });
+  for (const activity of activities) app.double.db.activities.push({ user_id: scientificRunner.id, id: activity.id, activity_type: "running", activity_date: activity.date, duration: activity.duration,
+    duration_minutes: activity.duration, distance_km: activity.distance, source: "screenshot", source_key: activity.id, validation_status: "user_confirmed", metadata: {} });
+}
 const metrics = [];
 async function measure(page, name) {
   const value = await page.evaluate(() => {
@@ -248,6 +273,27 @@ try {
     writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
     console.log(JSON.stringify(metrics));
   }
+  if (mode === "cp95f") {
+    // Phase 9.5f: analysis, forecasts and adaptive view with data (server release on) at every reference width.
+    const areas = [["analysis", "?view=analysis"], ["forecast", "?view=forecast"], ["adaptive", "?view=adaptive"]];
+    app.double.config.pekiServerEnabled = true;
+    for (const width of [320, 375, 390, 430, 1440]) {
+      for (const [name, query] of areas) await shoot(`f-${name}`, "/peki" + query, { mobile: width < 1000, width, suffix: String(width), as: marathonData, action: (page) => measure(page, `${name}-${width}`) });
+    }
+    for (const [name, query] of areas) await shoot(`f-${name}-en`, "/peki" + query, { locale: "en", suffix: "390", as: marathonData, action: (page) => measure(page, `${name}-en-390`) });
+    // Interaction states (not measured): the forecast legend opened, the overview's undo link followed to the history.
+    await shoot("f-forecast-legend", "/peki?view=forecast", { suffix: "390", as: marathonData, full: false, action: async (page) => { await page.locator('[data-testid="peki-race-forecast"] .peki-area-head .cp-info summary').click(); } });
+    await shoot("f-adaptive-history", "/peki", { suffix: "390", as: marathonData, full: false, action: async (page) => { await page.getByTestId("cp-last-change-undo").click(); await page.waitForTimeout(600); } });
+    await shoot("f-overview-adjusted", "/peki", { suffix: "390", as: marathonData, action: (page) => measure(page, "overview-adjusted-390") });
+    app.double.config.pekiServerEnabled = false;
+    // States: no recorded runs, no forecast result, server release off, isolated 2.0.0 plan.
+    for (const [name, query] of areas) await shoot(`f-${name}-empty`, "/peki" + query, { suffix: "390", as: freshRunner, action: (page) => measure(page, `${name}-empty-390`) });
+    await shoot("f-forecast-noresult", "/peki?view=forecast", { suffix: "390", as: marathon, action: (page) => measure(page, "forecast-noresult-390") });
+    await shoot("f-adaptive-off", "/peki?view=adaptive", { suffix: "390", as: marathon, action: (page) => measure(page, "adaptive-off-390") });
+    await shoot("f-adaptive-scientific", "/peki?view=adaptive", { suffix: "390", as: scientificRunner, action: (page) => measure(page, "adaptive-scientific-390") });
+    writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
+    console.log(JSON.stringify(metrics));
+  }
   if (mode === "knowledge") {
     // Phase 8.5: knowledge library (start, category, search, FAQ answer, scientific and CP-rule articles).
     const openAll = (page) => page.evaluate(() => { for (const section of document.querySelectorAll(".kb-section")) section.open = true; });
@@ -334,7 +380,7 @@ try {
     for (const problem of problems) console.log("  ·", problem);
     if (problems.length) process.exitCode = 1;
   }
-  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "plan95e" && mode !== "knowledge" && mode !== "audit") {
+  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "plan95e" && mode !== "cp95f" && mode !== "knowledge" && mode !== "audit") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {

@@ -538,3 +538,55 @@ Seite −27 %. Auf Desktop ist die Ersparnis kleiner, weil die alte Ansicht dort
 Weitere Prüfungen: Layout-Audit `cp-screenshots.mjs audit` (36 Aufnahmen, 144 Prüfungen bei 320/375/430/1440 px, 0 Befunde);
 Performance `perf-compare.mjs` (3 Läufe, main gegen Branch): Start-JS gzip 222,0 → 222,2 KB, Start-CSS 27,7 → 27,9 KB,
 CP-Chunk 60,2 → 61,1 KB; Ladezeiten im Rauschbereich (langsames Profil FCP/LCP ±1–2 %).
+
+## 25. Phase 9.5f – Analyse, Prognosen und Adaptiv
+
+Reine UI-/UX-Arbeit. Unverändert: Trainingsengine 1.1.0 und 2.0.0 samt wissenschaftlichen Parametern, Analyse
+(`analyzePekiTraining`), Pace-Modell, Prognosemodell, Adaptionsregeln, Vorschau/Bestätigung/Undo (Anfragen und Rechte),
+Datenbank, EXP, Garmin-Sync, OCR, Kamera, Secrets, Sicherungen. Scientific Engine deaktiviert; 2.x-Darstellung nur mit
+isolierten Testdaten (lokal im Testkontext erzeugt).
+
+| Funktion vorher | Nach 9.5f | Status | Prüfung |
+|---|---|---|---|
+| Planzeile (eingeklappt) ohne Pace-Bereich: leer (Codex-P3 zu 9.5e) | Pace-Bereich, sonst die gespeicherte RPE der Einheit; nichts geschätzt | ✅ | E2E `cp-95f` DE/EN |
+| Letzte Anpassung nur im Adaptiv-Bereich | Übersicht: kompakte Zeile «Letzte Anpassung · Datum Zeit», Art, vorher → nachher bzw. Anzahl Einheiten, Grund; ohne Änderung keine Karte | ✅ | dto. |
+| Undo der letzten Anpassung | nur wo bereits erlaubt: automatische Anpassung nicht zurückgenommen und Plan 1.1.0 (öffnet den Verlauf an dieser Stelle, Undo-Knopf dort wie bisher, eine `revert`-Anfrage) bzw. neueste rückgängig machbare Planprüfung bei aktiver Planprüfung (springt zur Planprüfungs-Karte); Plan-Update ohne Undo; zurückgenommene Anpassung mit Hinweis «Rückgängig gemacht» | ✅ | dto. |
+| Coach-Nachricht zitierte auch strukturierte Änderungsdatensätze (JSON) | nur Coach-Notizen; Änderungsdatensätze erscheinen in der C5-Zeile | ✅ | dto. |
+| Analyse: 4 Kacheln, 8 Balkenzeilen (auch leer «– · 0×»), Trendkacheln, 5 Rückmeldekacheln | Kennzahlen 2×2 (nutzbare Läufe, aktive Wochen, Läufe je aktive Woche, längster Lauf), Wochen-km als Balkendiagramm (8 Wochen + laufende), Wochen ohne Läufe «keine Läufe» (nie 0 km), Trends einzeilig, Rückmeldungen in einer Zeile | ✅ | dto. |
+| Analyse ohne Läufe: leere Balken und Nullkacheln | ein Leerzustand «Noch keine nutzbaren Läufe…» | ✅ | dto., `cp-areas` |
+| Pace-Bereiche Analyse | Kacheln aus 9.5e, «Grundlage» als Notiz, Erklärung hinter Info | ✅ | dto. |
+| Prognosen: Einleitung, Legende, 4× gleicher Status «Ergebnis nötig · n offen» | eine Statuszeile (bereit / teilweise / fehlt, Anzahl offener Voraussetzungen); Zieldistanz zuerst mit Renntag-Referenz und Zielzeit; übrige Distanzen als Zeilen; je Distanz nur «n fehlen» bzw. eigene Einschränkung; Legende hinter Info; leere Werte «–» (keine erfundene Prognose) | ✅ | dto., `cp-areas` |
+| Adaptiv 1.1.0: drei Textzeilen für denselben Zustand, Schalter, Fussnote | ein Statusbanner (an / nur Vorschau / Alarm bei Fehler); Statusleiste Serverfreigabe und Plan-Engine «1.1.0 · kompatibel»; Schalter «Deine Einstellung»; letzte Anpassung; «Vorgeschlagene Änderungen · n» vorher → nachher; Erklärungen hinter Info; Verlauf aufklappbar mit Undo-Knopf | ✅ | `peki`, `session-security`, `cp-95f` |
+| Adaptiv 2.0.0 | Banner «Für diesen Plan nicht verwendet»; Statusleiste automatische Prüfung (1.1.0) nicht verwendet / Planprüfung verfügbar oder nicht freigegeben / Plan-Engine 2.0.0; Knopf «Planprüfung öffnen» nur wenn verfügbar; keine 1.1.0-Anfragen | ✅ | `peki-scientific`, `cp-95f` |
+| Sicherheitswarnungen, Vorschau, Bestätigung, Undo, Simulation | unverändert vorhanden | ✅ | bestehende E2E |
+
+### Messung Inhaltshöhe (aktiver CP-Bereich, synthetisch)
+
+`tests/tools/cp-screenshots.mjs <out> cp95f`; Vorher = PR-Head 9.5e `22918e5`. Daten: synthetischer Marathonplan mit
+Läufen, Rückmeldungen und einer automatischen Anpassung (Serverfreigabe an); Leerzustände mit neuem 10-km-Plan ohne Läufe.
+
+| Ansicht | 320 px | 375 px | 390 px | 430 px | 1440 px |
+|---|---|---|---|---|---|
+| Analyse | 1’798 → 1’421 (−21 %) | 1’623 → 1’239 (−24 %) | **1’594 → 1’211 (−24 %)** | 1’348 → 1’159 (−14 %) | 1’009 → 838 (−17 %) |
+| Prognosen | 1’086 → 907 (−16 %) | 934 → 844 (−10 %) | **934 → 824 (−12 %)** | 925 → 820 (−11 %) | 685 → 618 (−10 %) |
+| Adaptiv (mit Daten) | 611 → 639 (+5 %) | 484 → 568 (+17 %) | **484 → 568 (+17 %)** | 444 → 568 (+28 %) | 400 → 535 (+34 %) |
+
+| Ansicht (390 px) | Vorher → Nachher |
+|---|---|
+| Analyse ohne Läufe | 1’219 → 593 (−51 %) |
+| Prognosen ohne Ergebnis (Marathon) | 1’210 → 1’065 (−12 %) |
+| Prognosen leer (neuer Plan) | 1’118 → 993 (−11 %) |
+| Adaptiv Server aus / ohne Verlauf | 424 → 368 (−13 %) |
+| Adaptiv 2.0.0 (isoliert) | 252 → 316 (+25 %, Statusleiste neu) |
+| Übersicht mit Anpassung | 806 → 942 (+17 %, C5-Zeile neu) |
+| EN: Analyse / Prognosen / Adaptiv | 1’507 → 1’150 / 892 → 840 / 425 → 549 |
+
+Adaptiv mit Daten und die Übersicht werden höher, weil die geforderte letzte Anpassung (C5) und die getrennte Anzeige
+von Serverfreigabe und Engine-Kompatibilität dazukommen; Textwiederholungen wurden dort entfernt.
+
+Weitere Prüfungen: Layout-Audit `cp-screenshots.mjs audit` (36 Aufnahmen, 144 Prüfungen, 0 Befunde) und neue
+Überlaufprüfung bei 320/375/430 px auch mit geöffneten Info-Elementen; Performance `perf-compare.mjs` (5 Läufe, 9.5e
+gegen 9.5f): Start-JS gzip 222,2 → 222,7 KB, CSS gesamt gzip 38,5 → 40,1 KB, CP-Chunk 61,1 → 63,6 KB; Deep-Link `/peki`
+eine Anfrage mehr (gemeinsames Lucide-Icon-Chunk `triangle-alert`, < 1 KB); Ladezeiten im Rauschbereich (langsames Profil
+`/peki` LCP 2’648 → 2’664 ms, Start FCP 1’888 → 1’884 ms). Doppelte Serveranfragen: Verlauf der Anpassungen wird einmal
+geladen und mit der Übersicht geteilt (E2E prüft eine GET-Anfrage, keine 1.1.0-Anfragen bei 2.x-Plänen).

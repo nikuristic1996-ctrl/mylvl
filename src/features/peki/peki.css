@@ -329,3 +329,162 @@
 .peki-page .peki-day-card.is-rest { justify-content: flex-start; }
 .peki-page .peki-day-card:not(.is-rest) { align-items: start; }
 .peki-page .peki-day-card:not(.is-rest) > .peki-day-date { padding-top: 10px; }
+
+/* ---------- Phase 9.5f: analysis, forecasts, adaptive view, latest adjustment ---------- */
+/* Latest adjustment (overview and adaptive view): one compact block. */
+.peki-page .cp-last-change { padding: 10px 12px; }
+.peki-page .peki-plan-change { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+.peki-page .peki-adaptive .peki-plan-change { padding: 10px 12px; border-radius: var(--cp-radius); background: var(--cp-card-low); border: 1px solid var(--cp-outline-variant); }
+.peki-page .peki-plan-change > svg { margin-top: 2px; color: var(--cp-primary); }
+.peki-page .peki-plan-change.is-reverted > svg { color: var(--cp-on-surface-variant); }
+.peki-page .peki-plan-change-main { display: grid; gap: 2px; min-width: 0; }
+.peki-page .peki-plan-change-main p { margin: 0; font-size: var(--cp-text-body-md); line-height: var(--cp-leading-snug); }
+.peki-page .peki-plan-change-main small.cp-muted { font-size: var(--cp-text-body-sm); line-height: var(--cp-leading-snug); }
+.peki-page .peki-plan-change-delta { color: var(--cp-on-surface-variant); }
+.peki-page .peki-plan-change-undo { min-height: 32px; font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); color: var(--cp-secondary); white-space: nowrap; }
+.peki-page .peki-plan-change .peki-step-chip { padding: 2px 8px; font-size: var(--cp-text-label-sm); }
+
+/* Analysis: figures, weekly chart, trends, feedback line. */
+.peki-page .peki-analysis-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 0; }
+.peki-page .peki-analysis-kpis > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; padding: 6px 8px; border-radius: var(--cp-radius); background: var(--cp-card-low); min-width: 0; }
+.peki-page .peki-analysis-kpis dt { font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); line-height: var(--cp-leading-snug); }
+.peki-page .peki-analysis-kpis dd { margin: 0; font-family: var(--cp-font-display); font-size: var(--cp-text-title-lg); font-weight: var(--cp-weight-bold); color: var(--cp-on-surface); white-space: nowrap; }
+.peki-page .peki-week-chart { display: grid; gap: 4px; }
+.peki-page .peki-week-chart-head { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-week-chart ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; align-items: end; }
+.peki-page .peki-week-chart li { display: grid; grid-template-rows: auto 64px auto auto; justify-items: center; gap: 2px; min-width: 0; }
+.peki-page .peki-week-chart-value { font-size: var(--cp-text-label-sm); font-weight: var(--cp-weight-semibold); color: var(--cp-on-surface); white-space: nowrap; }
+.peki-page .peki-week-chart li.is-empty .peki-week-chart-value { color: var(--cp-on-surface-variant); }
+.peki-page .peki-week-chart-track { position: relative; width: 100%; max-width: 28px; height: 64px; border-bottom: 1px solid var(--cp-outline-variant); }
+.peki-page .peki-week-chart-track > span { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 4px 4px 0 0; background: var(--cp-primary); }
+.peki-page .peki-week-chart li.is-current .peki-week-chart-track > span { background: transparent; border: 1.5px dashed var(--cp-primary); border-bottom: 0; }
+.peki-page .peki-week-chart-count { font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); min-height: 1em; }
+.peki-page .peki-week-chart-date { font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); white-space: nowrap; min-height: 1em; }
+.peki-page .peki-week-chart li.is-current .peki-week-chart-date { color: var(--cp-primary); font-weight: var(--cp-weight-semibold); }
+.peki-page .peki-analysis-empty { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--cp-radius); background: var(--cp-card-low); border: 1px dashed var(--cp-outline); }
+.peki-page .peki-analysis-empty p { margin: 0; font-size: var(--cp-text-body-sm); }
+.peki-page .peki-analysis-feedback { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; }
+.peki-page .peki-analysis-feedback > span { padding: 3px 8px; border-radius: var(--cp-radius-full, 999px); background: var(--cp-card-low); font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-analysis-feedback b { color: var(--cp-on-surface); }
+.peki-page .peki-analysis-feedback .is-ok { color: var(--cp-primary); }
+.peki-page .peki-analysis-feedback .is-alert { color: var(--cp-on-error-container); background: var(--cp-error-container); }
+.peki-page .peki-trend-row li { padding: 6px 8px; }
+.peki-page .peki-pace-panel { gap: 8px; }
+
+/* Forecasts: one status line, the race distance first, the other distances as rows. */
+.peki-page .peki-forecast-status { display: grid; gap: 2px; padding: 8px 12px; border-radius: var(--cp-radius); background: var(--cp-card-low); border-left: 3px solid var(--cp-xp-gold); }
+.peki-page .peki-forecast-status.is-ready { border-left-color: var(--cp-primary); }
+.peki-page .peki-forecast-status.is-partial { border-left-color: var(--cp-tertiary); }
+.peki-page .peki-forecast-status b { font-size: var(--cp-text-body-md); }
+.peki-page .peki-forecast-status .peki-forecast-reason { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); line-height: var(--cp-leading-snug); }
+.peki-page .peki-forecast-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; }
+.peki-page .peki-forecast-value > small:first-child { text-transform: none; letter-spacing: 0; font-size: var(--cp-text-body-sm); }
+.peki-page .peki-forecast-card.is-target .peki-forecast-value strong { font-size: var(--cp-text-headline-md); }
+.peki-page .peki-forecast-target-rows { display: grid; gap: 4px; margin: 0; padding-top: 6px; border-top: 1px solid var(--cp-outline-variant); }
+.peki-page .peki-forecast-target-rows > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.peki-page .peki-forecast-target-rows dt { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-forecast-target-rows dd { margin: 0; text-align: right; font-size: var(--cp-text-body-sm); }
+.peki-page .peki-forecast-target-rows strong { font-family: var(--cp-font-display); font-size: var(--cp-text-title-md); }
+.peki-page .peki-forecast-target-rows .is-race strong { color: var(--cp-secondary); }
+.peki-page .peki-forecast-rows { display: grid; gap: 0; padding: 4px 12px; border-radius: var(--cp-radius-lg); background: var(--cp-card-low); border: 1px solid var(--cp-outline-variant); }
+.peki-page .peki-forecast-rows > .cp-eyebrow { padding: 4px 0 2px; }
+.peki-page .peki-forecast-card.is-row { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 8px 0; border: 0; border-top: 1px solid var(--cp-outline-variant); border-radius: 0; background: none; box-shadow: none; }
+.peki-page .peki-forecast-rows > .cp-eyebrow + .peki-forecast-card.is-row { border-top: 0; }
+.peki-page .peki-forecast-card.is-row .peki-forecast-distance { font-size: var(--cp-text-body-md); }
+.peki-page .peki-forecast-card.is-row .peki-forecast-value { justify-items: end; text-align: right; }
+.peki-page .peki-forecast-card.is-row .peki-forecast-value strong { font-size: var(--cp-text-title-md); }
+.peki-page .peki-forecast-card.is-row .peki-forecast-value strong.is-empty { font-size: var(--cp-text-title-md); }
+.peki-page .peki-forecast-card.is-row > .peki-forecast-missing, .peki-page .peki-forecast-card.is-row > .peki-muted { grid-column: 1 / -1; justify-self: end; font-size: var(--cp-text-label-sm); }
+.peki-page .peki-forecast-missing { padding: 2px 8px; border-radius: 8px; background: rgba(245, 184, 65, 0.12); color: var(--cp-xp-gold); font-size: var(--cp-text-label-sm); font-weight: var(--cp-weight-semibold); }
+.peki-page .peki-forecast-missing:empty { display: none; }
+.peki-page .peki-forecast-legend b::after { content: " ·"; }
+@media (min-width: 1024px) {
+  .peki-page .peki-forecast-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+}
+
+/* Adaptive view: one status banner, three status tiles, the switch, latest adjustment, suggestions, history. */
+.peki-page .peki-auto-banner { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: var(--cp-radius); background: var(--cp-card-low); border: 1px solid var(--cp-outline-variant); }
+.peki-page .peki-auto-banner > svg { margin-top: 2px; color: var(--cp-on-surface-variant); }
+.peki-page .peki-auto-banner > div { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.peki-page .peki-auto-banner .peki-step-chip { padding: 2px 10px; font-size: var(--cp-text-body-sm); white-space: normal; }
+.peki-page .peki-auto-banner .peki-auto-summary { font-size: var(--cp-text-body-md); color: var(--cp-on-surface); line-height: var(--cp-leading-snug); }
+.peki-page .peki-auto-banner small { font-size: var(--cp-text-body-sm); line-height: var(--cp-leading-snug); }
+.peki-page .peki-auto-banner.is-on { border-color: rgba(78, 229, 178, 0.45); background: var(--cp-primary-container); }
+.peki-page .peki-auto-banner.is-on > svg, .peki-page .peki-auto-banner .peki-step-chip.is-on { color: var(--cp-primary); border-color: rgba(78, 229, 178, 0.45); }
+.peki-page .peki-auto-banner.is-alert { border-color: var(--cp-error); background: var(--cp-error-container); }
+.peki-page .peki-auto-banner.is-alert > svg { color: var(--cp-error); }
+.peki-page .peki-auto-banner.is-info > svg { color: var(--cp-tertiary); }
+.peki-page .peki-auto-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.peki-page .peki-auto-strip > div { display: grid; gap: 2px; align-content: start; padding: 6px 8px; border-radius: var(--cp-radius); background: var(--cp-card-low); border: 1px solid var(--cp-outline-variant); min-width: 0; }
+.peki-page .peki-auto-strip dt { display: flex; align-items: center; gap: 4px; font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); line-height: var(--cp-leading-snug); }
+.peki-page .peki-auto-strip dt svg { flex: none; }
+.peki-page .peki-auto-strip dd { display: flex; align-items: center; gap: 5px; margin: 0; font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); color: var(--cp-on-surface); line-height: var(--cp-leading-snug); overflow-wrap: anywhere; }
+.peki-page .peki-auto-strip .peki-auto-dot { flex: none; width: 8px; height: 8px; }
+.peki-page .peki-auto-strip .is-on { border-color: rgba(78, 229, 178, 0.45); }
+.peki-page .peki-auto-strip .is-on dd { color: var(--cp-primary); }
+.peki-page .peki-auto-strip .is-on .peki-auto-dot { background: var(--cp-primary); }
+.peki-page .peki-auto-strip .is-off .peki-auto-dot { background: #ff9780; }
+.peki-page .peki-auto-strip .is-unknown .peki-auto-dot { background: #ffc85a; }
+.peki-page .peki-adaptive-preference { gap: 6px; }
+.peki-page .peki-adaptive-status { font-size: var(--cp-text-body-md); }
+.peki-page .peki-adaptive-error { margin: 0; color: var(--cp-on-error-container); font-size: var(--cp-text-body-sm); }
+.peki-page .peki-adaptive-list { display: grid; gap: 8px; }
+.peki-page .peki-adaptive-item { gap: 6px; padding: 10px 12px; border-radius: var(--cp-radius); border-color: var(--cp-outline-variant); background: var(--cp-card-low); }
+.peki-page .peki-adaptive-item-head > div { gap: 0; }
+.peki-page .peki-adaptive-item-head small { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-adaptive-item-head .peki-step-chip { padding: 2px 8px; font-size: var(--cp-text-label-sm); }
+.peki-page .peki-adaptive-comparison { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; }
+.peki-page .peki-adaptive-comparison > div { padding: 6px 8px; border: 0; border-radius: 8px; background: var(--cp-card); gap: 2px; font-size: var(--cp-text-body-sm); }
+.peki-page .peki-adaptive-comparison small { font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-adaptive-arrow { color: var(--cp-secondary); font-weight: var(--cp-weight-bold); }
+.peki-page .peki-adaptive-item p.cp-muted { font-size: var(--cp-text-body-sm); }
+.peki-page .peki-adaptive-history > summary { cursor: pointer; font-weight: var(--cp-weight-semibold); min-height: 36px; display: flex; align-items: center; gap: 6px; }
+.peki-page .peki-adaptive-history article { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--cp-outline-variant); }
+.peki-page .peki-adaptive-history article.is-focused { padding: 8px; border-radius: var(--cp-radius); border: 1px solid var(--cp-secondary); }
+.peki-page .peki-adaptive-history article p { margin: 0; font-size: var(--cp-text-body-sm); }
+.peki-page .peki-adaptive-history-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+.peki-page .peki-adaptive-history-head small { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-adaptive-history .cp-button { justify-self: start; }
+@media (max-width: 360px) {
+  .peki-page .peki-auto-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .peki-page .peki-auto-strip > div:last-child { grid-column: 1 / -1; }
+  .peki-page .peki-adaptive-comparison { grid-template-columns: minmax(0, 1fr); }
+  .peki-page .peki-adaptive-arrow { display: none; }
+}
+/* 9.5f refinements: compact figures, one-line trends, labels without capitals. */
+.peki-page .peki-label { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-forecast-rows > .peki-label { padding: 6px 0 2px; }
+.peki-page .peki-forecast-rows > .peki-label + .peki-forecast-card.is-row { border-top: 0; }
+.peki-page .peki-plan-change { grid-template-columns: auto minmax(0, 1fr); }
+.peki-page .peki-plan-change-when { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-plan-change-main .text-link, .peki-page .peki-plan-change-main .peki-step-chip { justify-self: start; }
+.peki-page .peki-plan-change-undo { min-height: 32px; padding: 0; }
+.peki-page .peki-analysis-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.peki-page .peki-analysis-kpis > div { flex-direction: row-reverse; justify-content: flex-end; align-items: baseline; gap: 6px; }
+.peki-page .peki-analysis-kpis dd { font-size: var(--cp-text-title-md); }
+.peki-page .peki-analysis-kpis dt { min-width: 0; }
+@media (min-width: 700px) { .peki-page .peki-analysis-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.peki-page .peki-trend-list { grid-template-columns: minmax(0, 1fr); gap: 0; border-radius: var(--cp-radius); background: var(--cp-card-low); padding: 2px 10px; }
+.peki-page .peki-trend-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 0; border-radius: 0; background: none; border-top: 1px solid var(--cp-outline-variant); }
+.peki-page .peki-trend-list li:first-child { border-top: 0; }
+.peki-page .peki-trend-list li > span { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-trend-list li > b { font-size: var(--cp-text-body-sm); text-align: right; }
+.peki-page .peki-pace-note { display: block; }
+.peki-page .peki-pace-note > small { display: inline; }
+.peki-page .peki-pace-note > .cp-info { display: inline-block; vertical-align: middle; margin-left: 4px; }
+.peki-page .peki-adaptive-history > summary { display: list-item; }
+.peki-page .peki-adaptive-history > summary .cp-pill { margin-left: 4px; }
+.peki-page .peki-auto-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.peki-page .peki-auto-personal { display: grid; gap: 2px; }
+.peki-page .peki-auto-personal > small { font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); }
+.peki-page .peki-week-chart-value { min-height: 1.2em; }
+@media (max-width: 360px) { .peki-page .peki-auto-strip > div:last-child { grid-column: auto; } }
+.peki-page .peki-auto-strip.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.peki-page .peki-forecast-card.is-row { grid-template-columns: minmax(80px, auto) minmax(0, 1fr) auto; }
+.peki-page .peki-forecast-card.is-row > .peki-forecast-distance { grid-column: 1; grid-row: 1; }
+.peki-page .peki-forecast-card.is-row > .peki-forecast-missing, .peki-page .peki-forecast-card.is-row > .peki-muted { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; }
+.peki-page .peki-forecast-card.is-row > .peki-forecast-value { grid-column: 3; grid-row: 1; }
+/* An opened info in an area heading moves below the heading instead of squeezing it (no horizontal overflow). */
+.peki-page .peki-area-head:has(> .cp-info[open]) { flex-wrap: wrap; }
+.peki-page .peki-area-head > .cp-info[open] { flex: 1 1 100%; }
+.peki-page .peki-area-head > .cp-info[open] > summary { float: right; margin-top: -40px; }

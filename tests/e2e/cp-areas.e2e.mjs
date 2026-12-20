@@ -66,7 +66,9 @@ test("deep links open every CP area; all areas stay mounted once and unknown vie
   await expectArea(page, "overview");
   // The earlier analysis deep link (Phase 8.2) keeps working.
   await page.goto("/peki?view=analysis");
-  await page.getByTestId("peki-history-kpis").waitFor();
+  // Phase 9.5f: without recorded runs the analysis shows one empty state instead of zero tiles and empty bars.
+  await page.getByTestId("peki-analysis-empty").waitFor();
+  assert.equal(await page.getByTestId("peki-history-kpis").count(), 0);
 });
 
 test("switching through all CP areas sends no adaptive, forecast or save request and keeps one adaptive coach", { skip: skipReason }, async () => {
@@ -159,6 +161,8 @@ test("forecast cards: a dated result gives numeric estimates; the race card and 
   assert.equal(await target.count(), 1, "only the race distance is marked");
   await target.getByText("Your race").waitFor();
   assert.match(await cards.nth(0).locator(".peki-forecast-value").first().innerText(), /\d+:\d\d/, "the 5 km card shows a numeric estimate");
+  // Phase 9.5f: the legend sits behind the info button next to the heading.
+  await forecast.getByTitle("Forecast terms").click();
   await forecast.getByTestId("peki-forecast-legend").waitFor();
   const notes = forecast.getByTestId("peki-forecast-notes");
   await notes.locator("summary").click();

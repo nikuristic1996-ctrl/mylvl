@@ -111,7 +111,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
 
   const overlay = review && review.safety && (review.todayBlocked || !preview) && !["normal", "unknown", "reduced"].includes(review.safety.state) ? review.safety.state : null;
   const proposals = (review?.proposals ?? []).filter((p) => p.action !== "safety_overlay");
-  return <CpCard aria-labelledby="peki-upgrade-title" className="peki-upgrade-card" data-testid="peki-plan-upgrade">
+  return <CpCard id="peki-plan-upgrade" aria-labelledby="peki-upgrade-title" className="peki-upgrade-card" data-testid="peki-plan-upgrade">
     <h3 id="peki-upgrade-title">{scientificPlan ? t("Plan check") : t("Plan update available")}</h3>
     {!scientificPlan && <p>{tFormat("Your plan was created with PEKI {from}. Version {to} adds structured sessions, safer spacing of hard days and clearer long-run limits.", { from: state.plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION })}</p>}
     <p className="cp-muted">{t("Nothing changes until you confirm. Past, completed, missed and linked workouts, your feedback and your history are kept.")}</p>

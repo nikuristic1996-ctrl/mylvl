@@ -114,3 +114,21 @@ Texte der PEKI-Engine (`shared/domain/peki`) bleiben unverändert; die Anzeige e
   Coral-Rahmen; Name «Woche n: x von y». Ohne Distanzen Minuten, ohne beides kein Diagramm.
 - **Pace-Kacheln** – `.peki-pace-tiles`: Bezeichnung, Bereich `m:ss–m:ss min/km`, Grundlage; Zone ohne Bereich zeigt «RPE».
 - **Art-Farben** – locker Mint, lang Himmelblau, Qualität Violett, Rennen Gold; immer zusammen mit dem Titel.
+
+## 9. Muster (Phase 9.5f)
+
+- **Statusbanner** – `.peki-auto-banner.is-on|is-off|is-alert` (`role=status`, Fehler zusätzlich Alarmfarbe): Icon, Chip
+  mit dem Modus, ein Satz. Ersetzt mehrere Textzeilen für denselben Zustand.
+- **Statusleiste** – `dl.peki-auto-strip` (2 bzw. `.is-three` 3 Spalten): kurze Bezeichnung (`dt`) und Wert (`dd`), z. B.
+  Serverfreigabe / Plan-Engine; keine Icons in `dt`, damit Bezeichnungen bei 320 px nicht umbrechen.
+- **Planänderung** – `PekiPlanChange`: Verlaufs-Icon, «Letzte Anpassung · Datum Zeit», Art fett · vorher → nachher, Grund
+  gedämpft, darunter Textlink «Rückgängig machen…» (nur bei bestehender Undo-Berechtigung) oder Chip «Rückgängig gemacht».
+- **Wochendiagramm** – `.peki-week-chart`: ein Balken je Woche (laufende Woche Coral), Wert über, Anzahl unter dem Balken;
+  Wochen ohne Daten ohne Balken mit «–» und `aria-label` «keine Läufe» – fehlende Daten nie als 0.
+- **Kennzahlen kompakt** – `dl.peki-analysis-kpis` 2×2, Wert links, Bezeichnung rechts; nur vorhandene Werte.
+- **Prognosezeilen** – Zieldistanz als Karte `.is-target`, übrige als Zeilen `.is-row` (Distanz | Einschränkung | Wert);
+  gemeinsame Statuszeile `.peki-forecast-status`; Einschränkungen je Distanz bleiben sichtbar, der gemeinsame Grund
+  steht nur einmal.
+- **Labels** – `.peki-label`: `--cp-text-body-sm`, gedämpft, normale Schreibung (keine Versalien).
+- **Info neben Überschrift** – `.peki-area-head > .cp-info`: geöffnet umbricht der Inhalt auf volle Breite, die Überschrift
+  bleibt lesbar (kein horizontaler Überlauf).

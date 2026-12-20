@@ -35,6 +35,9 @@ import { canLinkRun, linkedActivityIds, scientificGarminLinkHeldBack, suggestWor
 import { checkWeeklyVolume } from "../../../shared/domain/peki/pekiVolumeCheck.ts";
 import { canMarkMissed, canUndoMissed, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { isLegacyAdaptablePlan } from "../../../shared/domain/peki/pekiAdaptation.ts";
+import { undoableRevisions } from "../../../shared/domain/peki/scientific/server.ts";
+import { isPlanChangeRecord, latestPlanChange, type AdaptationEventRow } from "./planChanges";
+import { PekiPlanChange } from "./PekiPlanChange";
 
 type Saved = SavedPekiState;
 type Props = { scope: SessionScope; activities: Activity[] };
@@ -210,6 +213,9 @@ export function PekiPage({ scope, activities }: Props) {
   const [focusedWorkout, setFocusedWorkout] = useState("");
   // Phase 9.5e: the day shown under the week dots of the overview (default: today, else the first training day).
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  // Phase 9.5f (C5): the adjustment history the adaptive view loads once, kept per sign-in for the overview.
+  const [adaptationEvents, setAdaptationEvents] = useState<{ generation: number; rows: AdaptationEventRow[] }>({ generation: scope.generation, rows: [] });
+  const [focusEvent, setFocusEvent] = useState<{ id: string; nonce: number } | null>(null);
   useEffect(() => {
     if (!requestedWorkout || !saved) return;
     const workout = saved.plan.weeks.flatMap((week) => week.workouts).find((item) => item.id === requestedWorkout);
@@ -305,10 +311,24 @@ export function PekiPage({ scope, activities }: Props) {
   const scientificSafety = profileSafety ? { state: effectiveSafetyState(profileSafety.state, todaysCheckIn) } : null;
   const ctaBlocked = scientificSafety ? safetyBlocksTraining(scientificSafety.state) : false;
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
-  const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved} />;
+  const legacyPlan = !saved || isLegacyAdaptablePlan(saved.plan);
+  const undoablePlanCheck = saved?.plan.scientific && scientificActive ? undoableRevisions(saved.plan)[0] ?? null : null;
+  const openPlanCheck = () => { setView("plan"); setScrollTarget("peki-plan-upgrade"); };
+  const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved}
+    onHistory={(rows) => setAdaptationEvents({ generation: scope.generation, rows })} focusEvent={focusEvent}
+    planCheckAvailable={scientificActive} undoablePlanCheck={undoablePlanCheck} onOpenPlanCheck={openPlanCheck} />;
+  // Phase 9.5f (C5): the newest real plan change for the overview; Coach Peki's message keeps the plain coach notes.
+  const lastChange = saved ? latestPlanChange({ plan: saved.plan, events: legacyPlan && adaptationEvents.generation === scope.generation ? adaptationEvents.rows : [],
+    legacyAdaptable: legacyPlan, undoablePlanCheck }) : null;
+  const openLastChangeUndo = () => {
+    if (!lastChange) return;
+    if (lastChange.undo === "plan") { openPlanCheck(); return; }
+    setView("adaptive");
+    if (lastChange.eventId) setFocusEvent({ id: lastChange.eventId, nonce: Date.now() });
+  };
   const currentSummary = current ? weeklySummary(current) : null;
   const daysToRace = saved ? Math.round((Date.parse(saved.plan.profile.eventDate + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86_400_000) : null;
-  const latestAdjustment = saved ? [...saved.plan.adjustments].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] : undefined;
+  const latestAdjustment = saved ? [...saved.plan.adjustments].filter((entry) => !isPlanChangeRecord(entry)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] : undefined;
   // Phase 9.5e: each day shows what happened (done, missed, open, free); today is marked separately.
   const weekDays = current ? weekCalendar(current) : [];
   const dayState = (dayWorkouts: PlannedWorkout[]): WeekDot["state"] => dayWorkouts.some((workout) => workout.status === "completed") ? "done"
@@ -331,12 +351,10 @@ export function PekiPage({ scope, activities }: Props) {
   const statusText = (workout: PlannedWorkout) => workout.status === "completed" ? t("Done") : workout.status === "missed" ? t("Missed") : t("Open");
   /** Distance or time as planned; a stored duration is added for distance runs (no new estimate). */
   const rowLoad = (workout: PlannedWorkout) => workoutLoadText(workout) + (workout.distanceKm > 0 && !workout.scientific && workout.durationMinutes ? " · " + formatShortDuration(workout.durationMinutes) : "");
-  /** Short pace range for a row, or the effort (RPE) when no individual range exists. */
-  /** Plan rows show only an existing pace range; the effort (RPE) sits in the row details. */
-  const rowPaceRange = (workout: PlannedWorkout) => {
-    const guide = workoutGuide(workout, paces, observed);
-    return guide.pace ? `${formatPaceSeconds(guide.pace.minSecondsPerKm)}–${formatPaceSeconds(guide.pace.maxSecondsPerKm)} ${t("min/km")}` : null;
-  };
+  /**
+   * Short pace range for a row, or the stored effort (RPE) when no individual range exists (Phase 9.5f, P3 of 9.5e:
+   * also in the collapsed plan row). Nothing is estimated; a session with neither shows no guide.
+   */
   const rowPace = (workout: PlannedWorkout) => {
     const guide = workoutGuide(workout, paces, observed);
     return guide.pace ? `${formatPaceSeconds(guide.pace.minSecondsPerKm)}–${formatPaceSeconds(guide.pace.maxSecondsPerKm)} ${t("min/km")}` : guide.rpe;
@@ -516,6 +534,9 @@ export function PekiPage({ scope, activities }: Props) {
           {latestAdjustment ? <small className="cp-muted">{shortDate(latestAdjustment.createdAt.slice(0, 10))}{readiness?.category ? " · " + localizeEngine(readiness.category, locale) : ""}</small> : null}
         </div>
       </CpCard>
+      {lastChange ? <CpCard className="cp-last-change" aria-label={t("Latest adjustment")}>
+        <PekiPlanChange change={lastChange} testId="cp-last-change" onUndo={lastChange.undo ? openLastChangeUndo : undefined} />
+      </CpCard> : null}
       {attention.length > 0 ? <CpCard className="cp-attention" aria-label={t("Needs your attention")} data-testid="cp-attention">
         <small className="cp-eyebrow">{t("Needs your attention")}</small>
         <div className="cp-attention-list">{attention.map((item) => <button type="button" key={item.key} className="cp-attention-item" onClick={() => goToPlan(item.target)}>{item.label} <span aria-hidden="true">→</span></button>)}</div>
@@ -600,7 +621,7 @@ export function PekiPage({ scope, activities }: Props) {
             <details className="peki-workout-details" open={focusedWorkout === workout.id || undefined}>
               <summary className="peki-workout-row">
                 <span className={"peki-kind-dot kind-" + workout.kind} aria-hidden="true" />
-                <span className="peki-workout-main"><strong>{localizeWorkoutText(workout.title, locale)}</strong>{rowPaceRange(workout) ? <small className="peki-workout-meta">{rowPaceRange(workout)}</small> : null}</span>
+                <span className="peki-workout-main"><strong>{localizeWorkoutText(workout.title, locale)}</strong>{rowPace(workout) ? <small className="peki-workout-meta" data-testid="peki-row-guide">{rowPace(workout)}</small> : null}</span>
                 <span className="peki-workout-load">{rowLoad(workout)}{workout.scientific?.status === "provisional" ? <small className="peki-provisional" data-testid="peki-workout-provisional">{t("Provisional")}</small> : null}</span>
                 {workout.status === "completed" ? <b className="peki-workout-state is-done" title={t("Completed")}>✓<span className="sr-only">{t("Completed")}</span></b> : workout.status === "missed" ? <b className="peki-workout-state is-missed" title={t("Marked as missed")}>✕<span className="sr-only">{t("Marked as missed")}</span></b> : <b className="peki-workout-state is-open" title={t("Open")}><span className="sr-only">{t("Open")}</span></b>}
               </summary>
