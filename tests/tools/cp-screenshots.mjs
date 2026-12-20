@@ -10,6 +10,8 @@
 // "polish" (Phase 8.4d) shoots every CP area with a synthetic 20-week marathon plan (with and without enough data for
 // forecasts, automation on and off), the camera and Home, and writes text length and page height per CP area to
 // metrics.json for the before/after comparison.
+// "plan95e" (Phase 9.5e) shoots the CP overview and training plan of the marathon runner at 320, 375, 390, 430 and
+// 1440 px (DE) and 390 px (EN) and writes page height and text length per view to metrics.json.
 // "knowledge" (Phase 8.5) shoots the knowledge library: start, category, search, an open answer and articles.
 // "audit" (Phase 9.5b) shoots every existing view at the 390 px reference width in German and English and checks
 // horizontal overflow and clipped buttons at 320, 375, 430 and 1440 px (audit-layout.json); exit code 1 on findings.
@@ -55,8 +57,8 @@ if (progress) Object.assign(progress, { total_exp: 1840 }); else app.double.db.u
 const fakeVision = `export const FilesetResolver = { forVisionTasks: async () => ({}) };
 export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ landmarks: [], worldLandmarks: [] }), close() {} }) };`;
 
-async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true, as = user, vision = fakeVision, ocr } = {}) {
-  const context = await app.newContext({ user: as, locale, ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
+async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true, as = user, vision = fakeVision, ocr, width = 390, suffix } = {}) {
+  const context = await app.newContext({ user: as, locale, ...(mobile ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
   await fakeCdnModule(context, /^https:\/\/cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/vision_bundle\.mjs/, vision);
   if (ocr === "offline") await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tesseract/, (route) => route.abort("internetdisconnected"));
   else await fakeCdnModule(context, TESSERACT_PATTERN, fakeTesseract(ocr ?? {}));
@@ -68,7 +70,7 @@ async function shoot(name, path, { mobile = true, locale = "de-CH", action, full
   await page.waitForTimeout(400);
   if (action) await action(page);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(out, `${name}-${mobile ? "mobile" : "desktop"}.png`), fullPage: full });
+  await page.screenshot({ path: join(out, `${name}-${suffix ?? (mobile ? "mobile" : "desktop")}.png`), fullPage: full });
   await context.close();
 }
 const openCapture = async (page) => { await page.getByRole("button", { name: /Aktivität erfassen|Log activity/ }).first().click(); await page.getByRole("heading", { name: /Aktivität erfassen|Log an activity/ }).last().waitFor(); };
@@ -230,6 +232,19 @@ try {
     writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
     console.log(JSON.stringify(metrics));
   }
+  if (mode === "plan95e") {
+    // Phase 9.5e: CP overview and training plan of the synthetic marathon runner (week 7) at every reference width in
+    // German, plus 390 px in English; page height and visible text per view go to metrics.json (before/after).
+    for (const width of [320, 375, 390, 430, 1440]) {
+      for (const [name, query] of [["overview", ""], ["plan", "?view=plan"]]) {
+        const mobile = width < 1000;
+        await shoot(`p-${name}`, "/peki" + query, { mobile, width, suffix: String(width), as: marathon, action: (page) => measure(page, `${name}-${width}`) });
+      }
+    }
+    for (const [name, query] of [["overview", ""], ["plan", "?view=plan"]]) await shoot(`p-${name}-en`, "/peki" + query, { locale: "en", suffix: "390", as: marathon, action: (page) => measure(page, `${name}-en-390`) });
+    writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
+    console.log(JSON.stringify(metrics));
+  }
   if (mode === "knowledge") {
     // Phase 8.5: knowledge library (start, category, search, FAQ answer, scientific and CP-rule articles).
     const openAll = (page) => page.evaluate(() => { for (const section of document.querySelectorAll(".kb-section")) section.open = true; });
@@ -316,7 +331,7 @@ try {
     for (const problem of problems) console.log("  ·", problem);
     if (problems.length) process.exitCode = 1;
   }
-  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "knowledge" && mode !== "audit") {
+  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "plan95e" && mode !== "knowledge" && mode !== "audit") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {
