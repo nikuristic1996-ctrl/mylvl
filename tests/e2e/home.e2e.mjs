@@ -180,7 +180,7 @@ test("Home and main pages: no horizontal scrolling at 320–430 px and on deskto
       const layout = await page.evaluate(() => {
         const wrap = document.querySelector(".content-wrap");
         const style = getComputedStyle(wrap);
-        const clipped = [...document.querySelectorAll(".cp-home dd, .cp-home h1, .cp-home h2, .cp-home .cp-cta")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent);
+        const clipped = [...document.querySelectorAll(".cp-home dd, .cp-home h1, .cp-home h2, .cp-home .cp-cta, .cp-home .cp-button")].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent);
         return { gutter: parseFloat(style.paddingLeft), width: wrap.getBoundingClientRect().width, clipped };
       });
       if (size < 761) assert.equal(layout.gutter, 12, `12 px page margin on phones (${size}px)`);

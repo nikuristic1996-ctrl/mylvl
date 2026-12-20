@@ -5,6 +5,7 @@ import { normalizeProgressionStats, type ProgressionStats } from "../../shared/d
 import { supabase } from "./supabase";
 import { ACTIVITY_VIEW_COLUMNS, activityFromViewRow, type ActivityViewRow, TRANSACTION_VIEW_COLUMNS } from "./cloudColumns.ts";
 import { SessionChangedError } from "../state/sessionScope.ts";
+import type { GarminSyncSnapshot } from "../features/garmin/garminMenuStatus.ts";
 import { buildActivityTimeline, GARMIN_BOOKING_STATUS_COLUMNS, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../shared/domain/activity/activityTimeline.ts";
 
 type DatabaseTransaction = {
@@ -65,6 +66,9 @@ export async function loadCloudData(userId: string, authorization: string, still
   progressionStats: ProgressionStats;
   cosmeticRewards: CosmeticRewardSnapshot[];
   timelineActivities: Activity[];
+  /** Garmin sync state for the menu (Phase 9.5c): `null` = no sync yet, `undefined` = the optional read failed. */
+  garminSync: GarminSyncSnapshot | null | undefined;
+  garminImportCount: number;
   /** `archive_my_ended_seasons` was called (and succeeded) by this load. */
   archived: boolean;
 }> {
@@ -83,7 +87,7 @@ export async function loadCloudData(userId: string, authorization: string, still
     nextStage();
   }
   const now = new Date().toISOString();
-  const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery, garminImports, garminBookingStatus] = await Promise.all([
+  const [profile, activities, transactions, progress, seasonRow, seasonHistoryRows, nextSeasonRow, rewardCatalog, ownedRewards, statsQuery, garminImports, garminBookingStatus, garminSyncState] = await Promise.all([
     pinned(client.from("profiles").select("username, avatar_configuration").eq("id", userId).maybeSingle()),
     pinned(client.from("activities").select(ACTIVITY_VIEW_COLUMNS).eq("user_id", userId).order("activity_date", { ascending: false }).limit(100)),
     pinned(client.from("experience_transactions")
@@ -105,6 +109,9 @@ export async function loadCloudData(userId: string, authorization: string, still
     // exist, this request fails and the timeline simply shows no mode or change marker (no error for the user).
     pinned(client.from("garmin_activity_imports").select(GARMIN_BOOKING_STATUS_COLUMNS)
       .eq("user_id", userId).order("started_at", { ascending: false }).limit(1000)),
+    // Phase 9.5c: the menu's Garmin line (connection, last successful sync). Own row only (RLS); optional, a
+    // failure only hides the line's status and never blocks the profile.
+    pinned(client.from("garmin_sync_state").select("last_successful_sync_at,last_error_code").eq("user_id", userId).maybeSingle()),
   ]);
   const error = profile.error ?? activities.error ?? transactions.error ?? progress.error ?? seasonRow.error
     ?? seasonHistoryRows.error ?? nextSeasonRow.error ?? rewardCatalog.error ?? ownedRewards.error ?? statsQuery.error ?? garminImports.error;
@@ -195,6 +202,10 @@ export async function loadCloudData(userId: string, authorization: string, still
     progressionStats: normalizeProgressionStats(statsQuery.data),
     cosmeticRewards,
     timelineActivities,
+    garminSync: garminSyncState.error ? undefined : garminSyncState.data
+      ? { lastSuccessfulSyncAt: garminSyncState.data.last_successful_sync_at ?? null, lastErrorCode: garminSyncState.data.last_error_code ?? null }
+      : null,
+    garminImportCount: garminRows.length,
     archived: archiveEndedSeasons,
   };
 }

@@ -1,6 +1,6 @@
 import type { Activity } from "../activity/activity.ts";
 import type { PekiPlan, PlannedWorkout } from "./pekiEngine.ts";
-import { pekiAddDays, selectPekiRuns } from "./pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, selectPekiRuns } from "./pekiRunEligibility.ts";
 
 /**
  * Phase 6.16: suggestions for linking completed runs to planned PEKI workouts.
@@ -57,13 +57,36 @@ export function linkedActivityIds(plan: PekiPlan | null | undefined): Set<string
     .filter((id): id is string => Boolean(id))));
 }
 
+const isScientific = (plan: PekiPlan) => Boolean((plan as { scientific?: unknown }).scientific) || /^2\./.test(String(plan.engineVersion ?? ""));
+
+/**
+ * Phase 9.5d.6a: a scientific 2.x plan records a Garmin history link only after the server guard
+ * (supabase/proposals/peki_scientific_server_9_5d5.sql, peki_guard_scientific_state) has checked the user's import row.
+ * Besides the eligibility rules shared with `selectPekiRuns`, the guard is stricter in one point: ANY MYLVL run of the
+ * same Europe/Zurich day that is not rejected/demo and not merged with a Garmin record, and that looks like the same
+ * run (same tolerances as `probableSameRun`), holds the import back – also an unconfirmed one. Such imports are not
+ * offered for 2.x plans, so the user never picks a link the server refuses; they still count as training history.
+ */
+export function scientificGarminLinkHeldBack(plan: PekiPlan | null | undefined, activities: Activity[], activityId: string): boolean {
+  if (!plan || !isScientific(plan) || !activityId.startsWith("garmin-import:")) return false;
+  const run = activities.find((item) => item.id === activityId);
+  const day = run ? pekiLocalDay(run.date) : null;
+  if (!run || !day || !Number.isFinite(run.distance) || !Number.isFinite(run.duration)) return true;
+  const km = run.distance!, minutes = run.duration;
+  return activities.some((other) => !other.id.startsWith("garmin-import:") && String(other.type).toLowerCase() === "running" &&
+    !other.demo && other.validationStatus !== "rejected" && other.validationStatus !== "demo" &&
+    other.providerDetails?.linkConfirmed !== true && pekiLocalDay(other.date) === day && Number.isFinite(other.distance) &&
+    Math.abs(other.distance! - km) <= Math.max(0.15, 0.03 * Math.max(other.distance!, km)) &&
+    Math.abs(other.duration - minutes) <= Math.max(2, 0.05 * Math.max(other.duration, minutes)));
+}
+
 export function suggestWorkoutMatches(plan: PekiPlan | null | undefined, activities: Activity[], today: string): WorkoutMatchResult {
   if (!plan) return { suggestions: [], heldBackDuplicates: 0 };
   const linked = linkedActivityIds(plan);
   const selection = selectPekiRuns(activities, { from: pekiAddDays(today, -MATCH_WINDOW_DAYS), to: today });
   const heldBackDuplicates = selection.decisions.filter((item) =>
     item.reason === "possible_same_run" || item.reason === "unresolved_duplicate").length;
-  const runs = selection.used.filter(({ activity }) => !linked.has(activity.id));
+  const runs = selection.used.filter(({ activity }) => !linked.has(activity.id) && !scientificGarminLinkHeldBack(plan, activities, activity.id));
   const open = plan.weeks.flatMap((week) => week.workouts)
     .filter((workout) => workout.status === "planned" && !workout.linkedActivityId && /^\d{4}-\d{2}-\d{2}$/.test(workout.date) && workout.date <= pekiAddDays(today, 1));
 
@@ -96,7 +119,7 @@ export function suggestWorkoutMatches(plan: PekiPlan | null | undefined, activit
 /** A link may be saved only for an eligible, unlinked run and an open planned workout. */
 export function canLinkRun(plan: PekiPlan | null | undefined, activities: Activity[], activityId: string, workoutId: string, today: string): boolean {
   if (!plan || !activityId || !workoutId) return false;
-  if (linkedActivityIds(plan).has(activityId)) return false;
+  if (linkedActivityIds(plan).has(activityId) || scientificGarminLinkHeldBack(plan, activities, activityId)) return false;
   const workout = plan.weeks.flatMap((week) => week.workouts).find((item) => item.id === workoutId);
   if (!workout || workout.status !== "planned" || workout.linkedActivityId) return false;
   const used = selectPekiRuns(activities, { from: pekiAddDays(today, -366), to: today }).used;

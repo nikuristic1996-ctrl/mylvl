@@ -1,0 +1,470 @@
+import type { Activity } from "../../activity/activity.ts";
+import type { PekiPlan, PekiProfile, PlannedWorkout, TrainingPhase, TrainingWeek } from "../pekiEngine.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
+import {
+  CP_RPE_SCALE, H, SCIENTIFIC_APPROVAL, SCIENTIFIC_CONFIG_VERSION, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_TEMPLATES_VERSION,
+  scientificPolicyStatus, type BaseLevel, type GoalKey, type ReasonCode, type ScientificContext,
+} from "./config.ts";
+import { followsHardDay, hardDayConflict, isSportDay, nextToExternalHardLoad, weekday } from "./calendar.ts";
+import { longVariants, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
+import { assessBasis, assessPace, dayDiff, paceAxis } from "./observation.ts";
+import { allowsDemanding, evaluateSafety } from "./safety.ts";
+import type { BasisSummary, PaceBasis, PlanScience, SciPhase, ScientificResult, ToleratedQuality } from "./types.ts";
+
+/**
+ * S6 §3 single decision path: normalize → safety → basis/coverage → phase/target → templates/pace → dose →
+ * calendar incl. sport → validate the whole candidate → reason codes. Pure: no persistence, no clock, no randomness.
+ *
+ * Volume principle (C04/C09, AD-16): every week is planned at the confirmed representative basis (flat), reduced in
+ * deload and taper weeks. Planned load is never used as evidence for later growth; dose increases are proposals of
+ * the adaptation (AD-15) and need explicit confirmation. today+6 is the concrete review horizon; later weeks are
+ * marked provisional and pass all gates again before they are executed.
+ */
+export type PlannerInput = {
+  profile: PekiProfile; activities: Activity[]; now: string; context: ScientificContext;
+  tolerated?: ToleratedQuality[]; planId?: string; createdAt?: string;
+  /** First day that may receive new workouts (default: tomorrow, C11). */
+  firstDay?: string;
+  /** Prefix for new workout ids; never reuses ids of booked history. */
+  idPrefix?: string;
+};
+
+export const goalKey = (distanceKm: number): GoalKey | null =>
+  distanceKm === 5 ? "5k" : distanceKm === 10 ? "10k" : Math.abs(distanceKm - 21.0975) < 0.01 ? "hm" : Math.abs(distanceKm - 42.195) < 0.01 ? "m" : null;
+const capLevel = (level: BaseLevel): "I" | "E" | "X" => level === "X" ? "X" : level === "E" ? "E" : "I";
+const LEVEL_RANK: Record<BaseLevel, number> = { U: 0, R: 1, I: 1, E: 2, X: 3 };
+const baseAllows = (t: Template, level: BaseLevel) => LEVEL_RANK[level] >= (t.minBase === "X" ? 3 : t.minBase === "E" ? 2 : 1);
+const MAX_RUNS: Record<"I" | "E" | "X", number> = { I: 3, E: 5, X: 6 };
+
+/** S4 §5.1 + §5.2 + C08: the long-run caps are an intersection (minutes and km), never a maximum. */
+export function longRunCaps(goal: GoalKey, level: BaseLevel, basis: Pick<BasisSummary, "d30Minutes" | "l30Km">, easyPace?: { min: number; max: number }) {
+  const [absMin, absKm] = H.longRunAbsoluteCaps.value[goal][capLevel(level)];
+  const personalMinutes = basis.d30Minutes !== undefined ? basis.d30Minutes * H.personalDurationFactor.value : undefined;
+  const personalKm = basis.l30Km !== undefined ? basis.l30Km * H.personalDistanceFactor.value : undefined;
+  let kmCap = Math.min(absKm, personalKm ?? absKm);
+  if (goal === "m") kmCap = Math.min(kmCap, H.marathonTrainingOuterDistanceKm.value - 0.001);
+  let minutesCap = personalMinutes === undefined ? undefined : Math.min(absMin, personalMinutes);
+  // With a pace band the fastest plausible pace must still stay below the km cap; without one the km cap is a stop
+  // instruction on the device (S4 §5.2) and no distance is invented.
+  if (minutesCap !== undefined && easyPace) minutesCap = Math.min(minutesCap, kmCap * easyPace.min / 60);
+  return { minutesCap, kmCap, absoluteMinutes: absMin, absoluteKm: absKm };
+}
+
+type Phase = { phase: SciPhase; from: string; to: string };
+/** S4 §6.1: phases backwards from the race; no compression – a short horizon shows a preparation gap. */
+export function phaseCalendar(goal: GoalKey, level: BaseLevel, firstDay: string, eventDate: string): { phases: Phase[]; gap: boolean } {
+  const taperDays = H.taper.value[goal].days;
+  const { ref, min } = H.phaseWindows.value[goal];
+  const raceDay = eventDate;
+  const taperFrom = pekiAddDays(raceDay, -taperDays);
+  const available = Math.max(0, dayDiff(firstDay, taperFrom));
+  const phases: Phase[] = [];
+  let gap = false;
+  if (level !== "E" && level !== "X") {
+    // Phase change needs a fitting base, not a date (S4 §6.1/6.2): introductory profiles stay in base.
+    gap = goal === "hm" || goal === "m" || available < (ref[0] + ref[1] + ref[2]) * 7;
+    if (available > 0) phases.push({ phase: "base", from: firstDay, to: pekiAddDays(taperFrom, -1) });
+  } else {
+    let specific = ref[2] * 7, build = ref[1] * 7;
+    const needed = (ref[0] + ref[1] + ref[2]) * 7;
+    if (available < needed) {
+      // Shrink base first, then build and specific down to their minimum windows – never below (no crash build-up).
+      let rest = available;
+      specific = Math.min(specific, Math.max(0, rest)); rest -= specific;
+      build = Math.min(build, Math.max(0, rest));
+      if (available < (min[0] + min[1] + min[2]) * 7) gap = true;
+      if (specific < min[2] * 7) gap = true;
+    }
+    const specificFrom = pekiAddDays(taperFrom, -specific);
+    const buildFrom = pekiAddDays(specificFrom, -build);
+    if (dayDiff(firstDay, buildFrom) > 0) phases.push({ phase: "base", from: firstDay, to: pekiAddDays(buildFrom, -1) });
+    if (build > 0) phases.push({ phase: "build", from: buildFrom < firstDay ? firstDay : buildFrom, to: pekiAddDays(specificFrom, -1) });
+    if (specific > 0) phases.push({ phase: "specific", from: specificFrom < firstDay ? firstDay : specificFrom, to: pekiAddDays(taperFrom, -1) });
+  }
+  phases.push({ phase: "taper", from: taperFrom < firstDay ? firstDay : taperFrom, to: pekiAddDays(raceDay, -1) });
+  phases.push({ phase: "race", from: raceDay, to: raceDay });
+  return { phases: phases.filter((p) => p.from <= p.to), gap };
+}
+export const phaseOn = (phases: Phase[], day: string): SciPhase => phases.find((p) => day >= p.from && day <= p.to)?.phase ?? "base";
+
+const QUALITY_ORDER: Record<Exclude<SciPhase, "taper" | "race">, Record<GoalKey, string[]>> = {
+  base: { "5k": ["W22", "W11"], "10k": ["W22", "W11"], hm: ["W22", "W11"], m: ["W22", "W11"] },
+  build: { "5k": ["W15", "W16", "W13", "W12", "W22"], "10k": ["W13", "W15", "W12", "W16", "W22"], hm: ["W13", "W12", "W22", "W15"], m: ["W22", "W13", "W12"] },
+  specific: { "5k": ["W18", "W16", "W15", "W13"], "10k": ["W19", "W13", "W16", "W12"], hm: ["W20", "W13", "W12", "W22"], m: ["W21", "W22", "W13", "W12"] },
+};
+
+export type QualityContext = { goal: GoalKey; level: BaseLevel; phase: SciPhase; tolerated: ToleratedQuality[]; pace: PaceBasis; weekInPhase: number; familiar: Set<string>; fatigueCaution: boolean };
+/** Dose caps of S4 §5.3 for a candidate variant; intro ≤ 9 min until two tolerated executions exist (AD-15, C05). */
+export function qualityDoseAllowed(_template: Template, segments: ReturnType<typeof variantOf>["segments"], level: BaseLevel, toleratedCount: number, fatigueCaution: boolean): boolean {
+  const work = workSeconds(segments) / 60;
+  const established = toleratedCount >= H.progressAfterToleratedOccurrences.value && !fatigueCaution;
+  const caps = H.qualityTimeCaps.value;
+  const [perWorkout] = !established ? caps.introE : level === "X" ? caps.X : caps.establishedE;
+  if (work > perWorkout + 1e-9) return false;
+  const types = level === "X" && established ? H.typeCaps.value.X : H.typeCaps.value.E;
+  if (typedWorkSeconds(segments, "threshold") / 60 > types.threshold + 1e-9) return false;
+  if (typedWorkSeconds(segments, "fastAerobic") / 60 > types.fastAerobic + 1e-9) return false;
+  return true;
+}
+/** Deterministic quality choice (S4 §7): goal/phase priority, eligibility, references and dose; stable tie-break by id. */
+export function chooseQuality(ctx: QualityContext): { id: string; key: string; reasons: ReasonCode[] } | null {
+  const reasons: ReasonCode[] = [];
+  if (ctx.level !== "E" && ctx.level !== "X") return null;
+  if (ctx.phase === "race") return null;
+  const toleratedCount = ctx.tolerated.length;
+  const eligible = (id: string) => {
+    const t = template(id);
+    if (!baseAllows(t, ctx.level) || !t.goals.includes(ctx.goal)) return null;
+    if (t.requiresToleratedQuality && toleratedCount < H.progressAfterToleratedOccurrences.value) return null;
+    if (t.requiresRaceReference && !ctx.pace.raceReference) { reasons.push("PACE_REFERENCE_MISSING"); return null; }
+    const v = t.variants[t.startIndex];
+    if (qualityDoseAllowed(t, v.segments, ctx.level, toleratedCount, ctx.fatigueCaution)) return { id, key: v.key };
+    // A smaller variant of the same template when the start example exceeds the intro cap.
+    const smaller = t.variants.slice(0, t.startIndex).reverse().find((item) => qualityDoseAllowed(t, item.segments, ctx.level, toleratedCount, ctx.fatigueCaution));
+    return smaller ? { id, key: smaller.key } : null;
+  };
+  if (ctx.phase === "taper") {
+    // Taper: only familiar stimuli in their smallest variant; never a new template (S4 §6.2/6.3).
+    for (const id of ["W11", "W13", "W12", "W15", "W16", "W22", "W18", "W19"]) {
+      if (!ctx.familiar.has(id)) continue;
+      const t = template(id);
+      if (!baseAllows(t, ctx.level)) continue;
+      return { id, key: t.variants[0].key, reasons: ["TAPER_PROTECT"] };
+    }
+    return null;
+  }
+  const order = QUALITY_ORDER[ctx.phase][ctx.goal];
+  const options = order.map(eligible).filter((item): item is { id: string; key: string } => item !== null);
+  if (!options.length) return null;
+  // Repetition helps to master a stimulus: the first option for two weeks, then alternate with the second.
+  const pick = options.length > 1 && Math.floor(ctx.weekInPhase / 2) % 2 === 1 ? options[1] : options[0];
+  return { ...pick, reasons: [...new Set([...reasons, toleratedCount >= H.progressAfterToleratedOccurrences.value ? "QUALITY_PROGRESSION_CANDIDATE" as const : "QUALITY_INTRO_ELIGIBLE" as const])].filter((r) => r !== "QUALITY_PROGRESSION_CANDIDATE") };
+}
+
+function chooseLong(goal: GoalKey, level: BaseLevel, basis: BasisSummary, pace: PaceBasis, factor = 1): { id: string; key: string; seconds: number; reasons: ReasonCode[] } | null {
+  if (level === "U") return null;
+  const caps = longRunCaps(goal, level, basis, pace.easyBand);
+  if (caps.minutesCap === undefined || basis.d30Minutes === undefined) return null;
+  // Flat at the tolerated duration (no planned progression); taper/deload factor below 1.
+  const target = Math.min(caps.minutesCap, basis.d30Minutes) * factor;
+  const options = longVariants(capLevel(level)).filter((item) => item.seconds <= target * 60 + 1e-6);
+  if (!options.length) return null;
+  const best = options[options.length - 1];
+  const reasons: ReasonCode[] = [];
+  if (caps.minutesCap < basis.d30Minutes || best.seconds < basis.d30Minutes * 60 - 5 * 60) reasons.push("LONG_RUN_CAP");
+  return { ...best, reasons };
+}
+
+function easyChoice(level: BaseLevel, minutes: number, recovery: boolean): { id: string; key: string } | null {
+  if (level === "U") return null;
+  if (recovery && (level === "E" || level === "X")) {
+    const options = template("W06").variants.filter((v) => totalSeconds(v.segments) <= minutes * 60 + 1e-6);
+    return { id: "W06", key: (options[options.length - 1] ?? template("W06").variants[0]).key };
+  }
+  const ids = level === "E" || level === "X" ? ["W04", "W05"] : ["W04"];
+  const options = ids.flatMap((id) => template(id).variants.map((v) => ({ id, key: v.key, s: totalSeconds(v.segments) })))
+    .filter((item) => item.s <= minutes * 60 + 1e-6).sort((a, b) => a.s - b.s);
+  return options.length ? options[options.length - 1] : { id: "W04", key: template("W04").variants[0].key };
+}
+/** Introductory sessions: walk-run without continuous tolerance, else short easy runs (S4 §4.1). */
+function introChoice(basis: BasisSummary): { id: string; key: string } {
+  const d30 = basis.d30Minutes ?? 0;
+  if (d30 * H.personalDurationFactor.value >= 25) return { id: "W04", key: "25" };
+  if (d30 * H.personalDurationFactor.value >= 20) return { id: "W04", key: "20" };
+  if (d30 >= 15) return { id: "W03", key: "5x1.5/1.5" };
+  return { id: "W02", key: "5x1/2" };
+}
+
+const familyKind = (t: Template): PlannedWorkout["kind"] =>
+  t.family === "race" ? "race" : t.family === "longEasy" ? "long" : t.qualityType ? "quality" : "easy";
+/** English structure line; repetition blocks are shown as n × work / recovery (the UI localises from segments). */
+export function describe(segments: ReturnType<typeof variantOf>["segments"]): string {
+  const out: string[] = [];
+  let i = 0;
+  while (i < segments.length) {
+    const s = segments[i];
+    if (s.part === "work" && s.rep === 1) {
+      let j = i, n = 0;
+      let rec: typeof s | undefined;
+      while (j < segments.length && segments[j].part === "work" && segments[j].seconds === s.seconds && segments[j].zone === s.zone) {
+        n += 1; j += 1;
+        const next = segments[j];
+        if (next && (next.part === "recover" || next.part === "walk")) {
+          const more = segments[j + 1]?.part === "work" && segments[j + 1].seconds === s.seconds;
+          if (more || (next.part === "walk" && rec && next.seconds === rec.seconds)) { rec = rec ?? next; j += 1; }
+          else if (!rec && next.part === "walk" && segments[j + 1]?.part === "walk") { rec = next; j += 1; }
+        }
+      }
+      out.push((n > 1 ? n + " × " : "") + fmt(s.seconds) + " " + (s.zone === "easy" ? "jog" : s.zone) + " RPE " + s.rpe[0] + "–" + s.rpe[1] +
+        (rec ? " / " + fmt(rec.seconds) + " " + (rec.part === "walk" ? "walk" : "easy") : ""));
+      i = j;
+      continue;
+    }
+    out.push(fmt(s.seconds) + " " + (s.part === "walk" ? "walk" : s.part === "event" ? "race" : s.zone === "easy" ? "easy" : s.zone));
+    i += 1;
+  }
+  return out.join(" · ");
+}
+const fmt = (seconds: number) => seconds % 60 === 0 ? seconds / 60 + " min" : seconds >= 60 ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " min" : seconds + " s";
+
+export function buildWorkout(args: { id: string; date: string; week: number; templateId: string; variant: string; status: "active" | "provisional" | "reviewRequired"; reasons: ReasonCode[]; pace: PaceBasis; profile: PekiProfile }): PlannedWorkout {
+  const t = template(args.templateId);
+  const v = variantOf(args.templateId, args.variant);
+  const seconds = totalSeconds(v.segments);
+  const kind = familyKind(t);
+  const rpe = sessionRpe(v.segments);
+  const easyLike = kind === "easy" || kind === "long";
+  const band = easyLike && args.pace.easyBand && t.family !== "walkRun" && seconds > 0
+    ? { min: Math.round(seconds / args.pace.easyBand.max * 10) / 10, max: Math.round(seconds / args.pace.easyBand.min * 10) / 10 } : undefined;
+  const racePaceBand = t.qualityType === "racePace" && args.pace.racePaceBand ? { ...args.pace.racePaceBand, source: "race_reference" as const, zone: "racePace" } : undefined;
+  const paceBand = racePaceBand ?? (easyLike && args.pace.easyBand && t.family !== "walkRun" ? { ...args.pace.easyBand, source: "observed_easy" as const, zone: "easy" } : undefined);
+  return {
+    id: args.id, date: args.date, week: args.week, kind, title: t.name.en,
+    distanceKm: kind === "race" ? args.profile.distanceKm : band ? Math.round((band.min + band.max) / 2 * 10) / 10 : 0,
+    durationMinutes: kind === "race" ? undefined : Math.round(seconds / 60 * 100) / 100,
+    structure: describe(v.segments), effort: rpe[1] ? "CP-RPE " + rpe[0] + "–" + rpe[1] : "Rest",
+    purpose: t.purpose.en, status: "planned",
+    scientific: {
+      templateId: t.id, templateVersion: SCIENTIFIC_TEMPLATES_VERSION, variant: v.key, durationSeconds: seconds, segments: v.segments,
+      qualityWorkSeconds: workSeconds(v.segments), load: t.load === "none" ? "low" : t.load === "unknown" ? "demanding" : t.load,
+      status: args.status, reasonCodes: [...new Set(args.reasons)], distanceBandKm: band,
+      rpe: { min: rpe[0], max: rpe[1], scale: CP_RPE_SCALE }, paceBand,
+    },
+  };
+}
+
+const LEGACY_PHASE: Record<SciPhase, TrainingPhase> = { base: "base", build: "build", specific: "specific", taper: "taper", race: "race" };
+
+/** Main entry: plan candidate, needsInput, blocked or policyUnapproved (S6 §3). */
+export function generateScientificPlan(input: PlannerInput): ScientificResult {
+  const policy = scientificPolicyStatus(input.context);
+  if (!policy.active) return { status: "policyUnapproved", reasons: ["POLICY_NOT_APPROVED"] };
+  const { profile, activities, now } = input;
+  const today = pekiLocalDay(now);
+  const goal = goalKey(profile.distanceKm);
+  const missing: string[] = [];
+  if (!today) missing.push("now");
+  if (!goal) missing.push("distanceKm");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(profile.eventDate ?? "") || (today && profile.eventDate <= today)) missing.push("eventDate");
+  if (!Array.isArray(profile.trainingDays) || profile.trainingDays.length === 0) missing.push("trainingDays");
+  if (missing.length) return { status: "needsInput", reasons: ["BASELINE_REQUIRED"], missing };
+  const safety = evaluateSafety(profile, activities, today!, now);
+  if (safety.state === "stopEmergency" || safety.state === "stopMedical" || safety.state === "hold") {
+    return { status: "blocked", reasons: safety.reasons, safety: safety.state };
+  }
+  const tolerated = input.tolerated ?? [];
+  const basis = assessBasis({ profile, activities, today: today!, now, tolerated });
+  const pace = assessPace(profile, basis, today!);
+  basis.axes.pace = paceAxis(pace, basis);
+  let level = basis.level;
+  const planReasons: ReasonCode[] = [...safety.reasons, ...basis.reasons, ...pace.reasons];
+  if (level === "U") {
+    // S4 §3.4: a short walk-run start only with a confirmed normal state; otherwise ask instead of dosing.
+    if (safety.state === "normal") { level = "I"; planReasons.push("BASELINE_REQUIRED"); }
+    else return { status: "needsInput", reasons: [...new Set([...planReasons, "BASELINE_REQUIRED" as const])], missing: ["runningBase", "readiness"] };
+  }
+  if (level === "R") planReasons.push("INTERRUPTION_REVIEW");
+  const firstDay = input.firstDay ?? pekiAddDays(today!, 1);
+  const horizonEnd = pekiAddDays(today!, H.reviewHorizonDays.value);
+  const { phases, gap } = phaseCalendar(goal!, level, firstDay, profile.eventDate);
+  if (gap) planReasons.push("RACE_PREPARATION_GAP");
+  const cap = capLevel(level);
+  const lvlForTemplates: BaseLevel = level === "R" ? "I" : level;
+  const weeklyBase = basis.weeklyMinutes ?? (cap === "I" ? 75 : undefined);
+  const workouts: PlannedWorkout[] = [];
+  const plannedHard = new Set<string>();
+  const familiar = new Set<string>();
+  let lastQuality: string | undefined;
+  const idPrefix = input.idPrefix ?? "sci";
+  const firstMonday = pekiMondayOf(firstDay);
+  const raceMonday = pekiMondayOf(profile.eventDate);
+  const weeks: TrainingWeek[] = [];
+  let loadingWeeks = 0;
+  const phaseWeekCounter = new Map<SciPhase, number>();
+  for (let monday = firstMonday, number = 1; monday <= raceMonday; monday = pekiAddDays(monday, 7), number += 1) {
+    const sunday = pekiAddDays(monday, 6);
+    const days = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((d) => d >= firstDay && d <= profile.eventDate);
+    const weekPhase = days.includes(profile.eventDate) ? "race" : phaseOn(phases, days[0] ?? monday);
+    const inPhase = phaseWeekCounter.get(weekPhase) ?? 0; phaseWeekCounter.set(weekPhase, inPhase + 1);
+    const weekReasons: ReasonCode[] = [];
+    const taperWeek = days.some((d) => phaseOn(phases, d) === "taper") || weekPhase === "race";
+    const loading = !taperWeek && (weekPhase === "base" || weekPhase === "build" || weekPhase === "specific");
+    if (loading) loadingWeeks += 1;
+    const deload = loading && loadingWeeks > 1 && loadingWeeks % H.deloadEveryLoadingWeeks.value === 0;
+    if (deload) weekReasons.push("DELOAD_WEEK");
+    // Taper reduction relative to the representative basis (S4 §6.3); marathon: first vs last taper week.
+    let factor = deload ? 1 - H.deloadReduction.value : 1;
+    if (taperWeek) {
+      const reductions = H.taper.value[goal!].reductions;
+      const lastWeek = weekPhase === "race" || pekiAddDays(monday, 7) > profile.eventDate;
+      factor = 1 - (lastWeek ? reductions[reductions.length - 1] : reductions[0]);
+      weekReasons.push("TAPER_PROTECT");
+    }
+    const runDays = days.filter((d) => d !== profile.eventDate && profile.trainingDays.includes(weekday(d)) && !isSportDay(profile, d));
+    if (days.some((d) => isSportDay(profile, d))) weekReasons.push("CONGESTED_CALENDAR");
+    const weekWorkouts: PlannedWorkout[] = [];
+    const statusOf = (d: string): "active" | "provisional" => d <= horizonEnd ? "active" : "provisional";
+    const demandingAllowedOn = (d: string) => d > horizonEnd ? safety.state === "normal" || safety.state === "unknown" || safety.state === "reduced" : allowsDemanding(safety.state);
+    const make = (d: string, id: string, key: string, reasons: ReasonCode[]) =>
+      buildWorkout({ id: idPrefix + "-" + d + "-" + id.toLowerCase(), date: d, week: number, templateId: id, variant: key,
+        status: statusOf(d), reasons: [...reasons, ...(statusOf(d) === "provisional" ? ["PROVISIONAL" as const] : [])], pace, profile });
+    // Race (W24) is a separate event load; it sits outside the training caps but inside the safety gates.
+    if (days.includes(profile.eventDate)) { const race = make(profile.eventDate, "W24", "race", gap ? ["RACE_PREPARATION_GAP"] : []); weekWorkouts.push(race); plannedHard.add(profile.eventDate); }
+    const hardOk = (d: string) => demandingAllowedOn(d) && hardDayConflict(profile, d, plannedHard) === null && d < pekiAddDays(profile.eventDate, -1);
+    const maxRuns = MAX_RUNS[cap];
+    let used = new Set<string>();
+    // 1) Long run and quality candidates for this week.
+    let long = cap === "I" ? null : chooseLong(goal!, lvlForTemplates, basis, pace, taperWeek || deload ? factor : 1);
+    // Introductory/restart profiles: a short W07 only when time AND distance caps allow it (no fixed 35 min, TR-11).
+    if (cap === "I" && weekPhase !== "race") long = chooseLong(goal!, "I", basis, pace, taperWeek || deload ? factor : 1);
+    if (weekPhase === "race") long = null;
+    let quality = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: weekPhase, tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution });
+    if (quality && weekPhase === "race") quality = null;
+    const preferLong = goal === "m" || (goal === "hm" && number % 2 === 0);
+    // W21-X: replaces the long run and the separate quality in this week, never both (S4 §4.4).
+    if (quality?.id === "W21" && level === "X" && long && tolerated.length >= H.progressAfterToleratedOccurrences.value) {
+      const xSeconds = totalSeconds(variantOf("W21", "X-2x10-in-long").segments);
+      const caps = longRunCaps(goal!, level, basis, pace.easyBand);
+      if (caps.minutesCap !== undefined && xSeconds <= caps.minutesCap * 60 && xSeconds <= (basis.d30Minutes ?? 0) * 60 * H.personalDurationFactor.value) {
+        long = { id: "W21", key: "X-2x10-in-long", seconds: xSeconds, reasons: [] }; quality = null;
+      }
+    }
+    // 2) Place demanding sessions on conflict-free days (same/adjacent day rule incl. week boundary).
+    const longDayPref = (d: string) => (profile.longRunDay !== undefined && weekday(d) === profile.longRunDay ? -10 : 0) - (weekday(d) === 0 || weekday(d) === 6 ? 1 : 0);
+    const placeLong = () => {
+      if (!long) return null;
+      const options = runDays.filter((d) => hardOk(d) && !used.has(d)).sort((a, b) => longDayPref(a) - longDayPref(b) || b.localeCompare(a));
+      return options[0] ?? null;
+    };
+    const placeQuality = (longDay: string | null) => {
+      if (!quality) return null;
+      // Fatigue caution (tired check-in): no new intensity inside the review horizon (TR-03, A-T18).
+      const options = runDays.filter((d) => hardOk(d) && !used.has(d) && d !== longDay && !(safety.fatigueCaution && d <= horizonEnd) &&
+        (!longDay || Math.abs(dayDiff(d, longDay)) > 1) && (!lastQuality || dayDiff(lastQuality, d) >= 7))
+        .sort((a, b) => (longDay ? Math.abs(dayDiff(b, longDay)) - Math.abs(dayDiff(a, longDay)) : 0) || a.localeCompare(b));
+      return options[0] ?? null;
+    };
+    const order: Array<"long" | "quality"> = preferLong ? ["long", "quality"] : ["quality", "long"];
+    let longDay: string | null = null, qualityDay: string | null = null;
+    for (const item of order) {
+      if (item === "long") {
+        longDay = placeLong();
+        if (longDay) { plannedHard.add(longDay); used.add(longDay); }
+      } else {
+        qualityDay = placeQuality(longDay);
+        if (qualityDay) { plannedHard.add(qualityDay); used.add(qualityDay); }
+      }
+    }
+    if (long && !longDay) weekReasons.push("SAME_OR_ADJACENT_HARD_DAY");
+    if (quality && !qualityDay) weekReasons.push("SAME_OR_ADJACENT_HARD_DAY");
+    if (!quality && (lvlForTemplates === "E" || lvlForTemplates === "X") && weekPhase !== "race" && weekPhase !== "taper") weekReasons.push(tolerated.length ? "QUALITY_EVIDENCE_MISSING" : "NO_QUALITY_PHASE");
+    const plannedMinutes = { value: 0 };
+    if (longDay && long) {
+      const w = make(longDay, long.id, long.key, [...long.reasons, ...(preferLong ? [] : ["CONGESTED_CALENDAR" as const]).filter(() => !qualityDay && Boolean(quality))]);
+      weekWorkouts.push(w); plannedMinutes.value += long.seconds / 60;
+    }
+    if (qualityDay && quality) {
+      const w = make(qualityDay, quality.id, quality.key, quality.reasons);
+      weekWorkouts.push(w); familiar.add(quality.id); lastQuality = qualityDay; plannedMinutes.value += (w.scientific!.durationSeconds) / 60;
+    }
+    // 3) Easy runs fill the remaining time budget; no forced frequency, no fictitious kilometres.
+    const remainingDays = runDays.filter((d) => !used.has(d));
+    const target = weeklyBase !== undefined ? weeklyBase * factor : undefined;
+    let slots = Math.min(remainingDays.length, Math.max(0, maxRuns - weekWorkouts.filter((w) => w.kind !== "race").length));
+    if (cap === "I") {
+      // Introductory: up to three sessions on non-adjacent days where possible.
+      const picks: string[] = [];
+      for (const d of remainingDays) if (picks.length < slots && !picks.some((p) => Math.abs(dayDiff(p, d)) <= 1) && !(longDay && Math.abs(dayDiff(longDay, d)) <= 1)) picks.push(d);
+      for (const d of remainingDays) if (picks.length < Math.min(slots, 2) && !picks.includes(d)) picks.push(d);
+      const intro = introChoice(basis);
+      for (const d of picks.sort()) {
+        const w = make(d, intro.id, intro.key, safety.state === "reduced" && d <= horizonEnd ? ["RECOVERY_REDUCE"] : []);
+        weekWorkouts.push(w); plannedMinutes.value += w.scientific!.durationSeconds / 60; used.add(d);
+      }
+    } else if (target !== undefined) {
+      let easyBudget = target - plannedMinutes.value;
+      const minEasy = 20;
+      while (slots > 0 && easyBudget / slots < minEasy) slots -= 1;
+      const spread = (n: number) => {
+        // Prefer days that are not directly next to each other; deterministic by date.
+        const picks: string[] = [];
+        for (const d of remainingDays) if (picks.length < n && !picks.some((p) => Math.abs(dayDiff(p, d)) <= 1)) picks.push(d);
+        for (const d of remainingDays) if (picks.length < n && !picks.includes(d)) picks.push(d);
+        return picks.sort();
+      };
+      const picks = spread(slots);
+      for (const d of picks) {
+        const per = easyBudget / Math.max(1, picks.length - picks.indexOf(d));
+        const recovery = followsHardDay(profile, d, plannedHard) || (nextToExternalHardLoad(profile, d) && d !== pekiAddDays(profile.eventDate, -1));
+        const choice = easyChoice(lvlForTemplates, Math.min(per, H.easyMinutesRange.value[cap][1]), recovery);
+        if (!choice) continue;
+        const reduced = safety.state === "reduced" && d <= horizonEnd;
+        const pick = reduced ? { id: "W04", key: "20" } : choice;
+        const w = make(d, pick.id, pick.key, reduced ? ["RECOVERY_REDUCE"] : recovery ? ["SAME_OR_ADJACENT_HARD_DAY"].filter(() => false) as ReasonCode[] : []);
+        weekWorkouts.push(w); easyBudget -= w.scientific!.durationSeconds / 60; plannedMinutes.value += w.scientific!.durationSeconds / 60; used.add(d);
+      }
+    }
+    // 4) Weekly envelope review (C04): +5 % is a review ratio, never a target; trim the week instead of exceeding it.
+    if (weeklyBase !== undefined) {
+      const capMinutes = weeklyBase * H.weeklyEnvelopeReviewRatio.value;
+      let total = weekWorkouts.filter((w) => w.kind !== "race").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+      while (total > capMinutes + 1e-6) {
+        const easyRuns = weekWorkouts.filter((w) => w.kind === "easy" && !w.scientific!.qualityWorkSeconds);
+        const longRun = weekWorkouts.find((w) => w.kind === "long" && w.scientific!.templateId !== "W21");
+        if (easyRuns.length > 1 || (easyRuns.length === 1 && !longRun)) {
+          const drop = easyRuns[easyRuns.length - 1];
+          weekWorkouts.splice(weekWorkouts.indexOf(drop), 1); total -= drop.scientific!.durationSeconds / 60;
+        } else if (longRun) {
+          const smaller = longVariants(cap).filter((v) => v.seconds < longRun.scientific!.durationSeconds).pop();
+          if (!smaller) { weekWorkouts.splice(weekWorkouts.indexOf(longRun), 1); plannedHard.delete(longRun.date); total -= longRun.scientific!.durationSeconds / 60; }
+          else { const w = make(longRun.date, smaller.id, smaller.key, ["LONG_RUN_CAP", "WEEK_BUDGET_REVIEW"]); weekWorkouts[weekWorkouts.indexOf(longRun)] = w; total -= (longRun.scientific!.durationSeconds - smaller.seconds) / 60; }
+        } else if (easyRuns.length === 1) {
+          weekWorkouts.splice(weekWorkouts.indexOf(easyRuns[0]), 1); total -= easyRuns[0].scientific!.durationSeconds / 60;
+        } else break;
+        weekReasons.push("WEEK_BUDGET_REVIEW");
+      }
+    }
+    weekWorkouts.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+    const training = weekWorkouts.filter((w) => w.kind !== "race");
+    const minutes = training.reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+    const longMinutes = training.filter((w) => w.kind === "long").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+    const longShare = minutes > 0 && longMinutes > 0 ? longMinutes / minutes : undefined;
+    if (longShare !== undefined && longShare > H.longRunShareReview.value) weekReasons.push("LONG_SHARE_REVIEW");
+    const allBands = training.every((w) => w.scientific!.distanceBandKm);
+    workouts.push(...weekWorkouts);
+    weeks.push({
+      number, startsOn: monday, endsOn: sunday, planStartsOn: days[0], planEndsOn: days[days.length - 1],
+      phase: LEGACY_PHASE[weekPhase], plannedKm: allBands ? Math.round(training.reduce((sum, w) => sum + w.distanceKm, 0) * 10) / 10 : 0,
+      objective: weekPhase, workouts: weekWorkouts,
+      scientific: { plannedMinutes: Math.round(minutes * 100) / 100, qualityMinutes: Math.round(training.reduce((s, w) => s + w.scientific!.qualityWorkSeconds, 0) / 60 * 100) / 100,
+        longShare: longShare === undefined ? undefined : Math.round(longShare * 1000) / 1000, deload, provisional: (days[0] ?? monday) > horizonEnd, reasonCodes: [...new Set(weekReasons)] },
+    });
+    used = new Set();
+  }
+  const science: PlanScience = {
+    engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, templatesVersion: SCIENTIFIC_TEMPLATES_VERSION, rpeScale: CP_RPE_SCALE,
+    policy: policy.basis, generatedAt: now, today: today!, reviewHorizonEnd: horizonEnd, goal: goal!, basis: { ...basis, level }, pace, safety: safety.state,
+    phases, preparationGap: gap, reasonCodes: [...new Set(planReasons)],
+    approval: { releaseApproval: SCIENTIFIC_APPROVAL.releaseApproval, clinicalSafetyCopy: SCIENTIFIC_APPROVAL.clinicalSafetyCopy, newPolicyAutoApply: false },
+    revision: 0,
+  };
+  const plan: PekiPlan = {
+    planId: input.planId, engineVersion: SCIENTIFIC_ENGINE_VERSION, createdAt: input.createdAt ?? now, profile,
+    racePaceSecondsPerKm: pace.racePaceBand ? Math.round((pace.racePaceBand.min + pace.racePaceBand.max) / 2) : undefined,
+    weeks, warnings: planWarnings(science), adjustments: [], scientific: science,
+  };
+  if (!input.planId) delete plan.planId;
+  if (plan.racePaceSecondsPerKm === undefined) delete plan.racePaceSecondsPerKm;
+  return { status: "planCandidate", plan, reasons: science.reasonCodes };
+}
+
+/** Short English plan notes (localised in the UI by reason code). */
+function planWarnings(science: PlanScience): string[] {
+  const out: string[] = [];
+  if (science.preparationGap) out.push("Preparation time is short for this goal; the plan does not compress training. Consider another date or goal.");
+  if (science.safety === "unknown") out.push("No current check-in: demanding sessions in the next seven days need a fresh readiness check.");
+  if (science.safety === "reduced") out.push("Recovery is reduced: the next seven days contain only easy sessions.");
+  if (science.basis.reasons.includes("HISTORY_PARTIAL")) out.push("Some recent weeks have no recorded runs; they are treated as unknown, not as zero.");
+  if (science.basis.reasons.includes("DUPLICATE_UNRESOLVED")) out.push("Possible duplicate runs are not counted until they are resolved.");
+  return out;
+}

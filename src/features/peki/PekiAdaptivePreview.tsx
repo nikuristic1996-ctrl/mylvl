@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import type { PekiTrainingAnalysis } from "../../../shared/domain/peki/pekiAnalysis.ts";
-import { previewPekiAdaptations, type AdaptationAction } from "../../../shared/domain/peki/pekiAdaptation.ts";
+import { isLegacyAdaptablePlan, previewPekiAdaptations, type AdaptationAction } from "../../../shared/domain/peki/pekiAdaptation.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { PEKI_CLAIMS, PEKI_SOURCES } from "../../../shared/domain/peki/pekiKnowledge.ts";
 import type { PekiPlan } from "../../../shared/domain/peki/pekiEngine.ts";
@@ -10,7 +10,7 @@ import { decodePekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { pekiPlanIdentity } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { Server, UserRound } from "lucide-react";
 import { CpInfo, CpSwitch } from "../../components/cp/ui";
-import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i18n/i18n";
+import { formatLocaleDate, formatShortDuration, t, tFormat, tSafe } from "../../i18n/i18n";
 import { localizePekiWorkoutText } from "../../i18n/pekiCopy";
 import { useLanguage } from "../../i18n/i18nProvider";
 import { supabase } from "../../services/supabase";
@@ -61,7 +61,7 @@ function snapshotText(value: Record<string, unknown>, other?: Record<string, unk
     const hidden = Number.isFinite(otherDistance) && otherDistance !== distance && displayPlannedKm(otherDistance) === displayPlannedKm(distance);
     return formatKm(hidden || value.kind === "race" ? distance : displayPlannedKm(distance));
   }
-  if (Number.isFinite(duration) && duration > 0) return formatLocaleNumber(duration, { maximumFractionDigits: 0 }) + " " + t("min");
+  if (Number.isFinite(duration) && duration > 0) return formatShortDuration(duration);
   return t("Rest");
 }
 function eventKey(uid: string | undefined, state: SavedPekiState | null | undefined, activities: Activity[], preference: boolean) {
@@ -105,6 +105,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
   if (book.current.generation !== scope.generation) book.current = newRunBook(scope.generation);
   const uid = scope.userId ?? undefined;
   const preference = state?.plan.profile.automaticAdaptationEnabled === true;
+  // 9.5d.5: the legacy automation (peki-adaptive) never changes a scientific 2.x plan. For such a plan this card
+  // sends no status, review, history or undo call and offers no switch; changes run through the plan check.
+  const legacyAdaptable = !plan || isLegacyAdaptablePlan(plan);
   const key = scope.generation + ":" + eventKey(uid, state, activities, preference) + ":review:" + reviewTick;
   const activityKey = activities.map((a) => [a.id,a.date,a.type,a.sourceKey].join(":")).sort().join("|");
   const activityIds = activities.map((a) => a.id);
@@ -137,7 +140,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
   }
 
   useEffect(() => {
-    if (!supabase || !uid || !state?.plan) { setServerEnabled(null); return; }
+    if (!supabase || !uid || !state?.plan || !legacyAdaptable) { setServerEnabled(null); return; }
     // Every request of this run is sent with the token of the sign-in it started for (`invokeForScope`); once
     // another sign-in is active, nothing more is sent and no result, error or `finally` touches the view.
     const owner = scope;
@@ -202,6 +205,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
           adoptServerState(result.data.state, owner, runs, seq);
           finish(t("A future workout was adjusted automatically."));
         } else if (result.data?.status === "stale") finish(t("The plan changed elsewhere; no update was applied."));
+        else if (result.data?.status === "not_applicable") finish(t("Automatic plan adjustments of the previous engine do not apply to this plan."));
         else finish(t(result.data?.status === "disabled" || result.data?.status === "user_disabled"
           ? "Automatic adjustments are disabled for this plan." : "No plan changes were needed."));
       } catch (error) {
@@ -211,7 +215,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
         settle();
       }
     })();
-  }, [scope.generation, uid, key, preference, !!state?.plan]);
+  }, [scope.generation, uid, key, preference, !!state?.plan, legacyAdaptable]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setReviewTick((tick) => tick + 1), 6 * 60 * 60 * 1000);
@@ -219,7 +223,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
   }, []);
 
   useEffect(() => {
-    if (!supabase || !uid) { setHistory([]); return; }
+    if (!supabase || !uid || !legacyAdaptable) { setHistory([]); return; }
     let live = true;
     const owner = scope;
     void requestForScope(owner, (client, authorization) => client.from("peki_adaptation_events")
@@ -235,7 +239,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
         setHistoryError(true);
       });
     return () => { live = false; };
-  }, [scope.generation, uid, state?.plan.adjustments.length]);
+  }, [scope.generation, uid, state?.plan.adjustments.length, legacyAdaptable]);
 
   const preferenceStatus = !(state && onPersist) ? "" : serverEnabled === null ? busy ? t("Checking automation status…") : t("Status unavailable; automatic changes are paused.") :
     serverEnabled ? preference ? t("Automatic adjustments are enabled for this plan.") : t("Automatic adjustments are disabled for this plan.") :
@@ -259,7 +263,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
       const result = await invokeForScope<{ status?: string; state?: unknown }>(owner, "peki-adaptive", { action: "revert", eventId });
       if (!owns(owner)) return;
       if (result.error || result.data?.status !== "reverted") {
-        setRuntimeMessage(result.data?.status === "stale" ? t("Undo is unavailable because the plan has changed since this adjustment.") : t("Status unavailable; automatic changes are paused."));
+        setRuntimeMessage(result.data?.status === "stale" ? t("Undo is unavailable because the plan has changed since this adjustment.")
+          : result.data?.status === "not_applicable" ? t("Automatic plan adjustments of the previous engine do not apply to this plan.")
+            : t("Status unavailable; automatic changes are paused."));
       } else {
         adoptServerState(result.data.state, owner, runs, seq);
         setRuntimeMessage(t("Reverted"));
@@ -272,6 +278,14 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
     }
   }
 
+  if (!legacyAdaptable) return <section className="peki-adaptive panel" data-testid="peki-adaptive-preview" aria-labelledby="peki-adaptive-title">
+    <div className="peki-area-head">
+      <h3 id="peki-adaptive-title">{t("Adaptive training review")}</h3>
+      <span className="peki-step-chip">{t("Not used for this plan")}</span>
+    </div>
+    <p role="status" className="peki-auto-summary" data-testid="peki-adaptive-not-applicable">{t("Automatic plan adjustments of the previous engine do not apply to this plan.")}</p>
+    <p className="peki-muted">{t("Coach Peki suggests changes to this plan in the plan check. A change is saved only after you confirm it and can be undone there.")}</p>
+  </section>;
   const active = preference && serverEnabled === true;
   const serverState = serverEnabled === null ? "unknown" : serverEnabled ? "on" : "off";
   return <section className="peki-adaptive panel" data-testid="peki-adaptive-preview" aria-labelledby="peki-adaptive-title">

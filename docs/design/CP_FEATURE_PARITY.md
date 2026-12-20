@@ -451,3 +451,50 @@ Ersetzt die Zugriffswege aus Abschnitt 4; alle Funktionen bleiben erreichbar.
 | Detaildialog (Kennzahlen als Liste) | Kacheln, Balken, Herkunft, Verknüpfung/Duplikat, EXP-Block; nur erfasste Werte | ✅ | E2E:activities, cp-redesign |
 | EXP-Anzeige «+0 EXP» / «Historie · keine EXP» | nur gebuchte EXP: «+n EXP»; sonst «Keine EXP», bei Garmin «Historie · keine EXP» bzw. «Garmin · keine EXP»; Status in Klartext | ✅ | E2E:activities, Unit:activityDays |
 | EXP-Buchung, Garmin-Abgleich, Duplikatlogik | unverändert (nur gelesen) | ♻️ | Unit:exp*, garminActivityAwards |
+
+## 21. Phase 9.5b – Einheitliches UI/UX-Fundament
+
+Nur Darstellung; Funktionen, EXP-Berechnung, Garmin-Sync, OCR, Kamera und PEKI-Logik unverändert. Spezifikation:
+[`CP_DESIGN_SYSTEM.md`](CP_DESIGN_SYSTEM.md).
+
+| Funktion vorher | Nach 9.5b | Status | Prüfung |
+|---|---|---|---|
+| ~40 rohe Schriftgrössen in den CP-Stylesheets | 12 Typografie-Tokens, Zeilenhöhen- und Gewichts-Tokens | ♻️ | Unit:uiFoundation95b, E2E:home/cp-redesign (Clipping) |
+| `button.cp-cta` (CP-Übersicht «Nächste Einheit», «Plan erstellen», Home «Zur Einheit») | `CpButton` / `CpButtonLink` (primary, lg); gleiche Ziele und Handler | ♻️ | E2E:peki, cp-areas, home, cp-redesign |
+| Kamera-Ergebnis «Geschätzte EXP» in Coral, FAQ-Kategorie EXP in Gold | Mint | ✅ | Unit:uiFoundation95b |
+| Dauerformat in Listen, Plan, Fortschritt je Seite eigen | zentral `formatShortDuration` (`34 min`, `1 h 05 min`); Detail weiterhin `formatDurationClock` (HH:MM:SS) | ♻️ | Unit:uiFoundation95b, E2E:activities |
+| Garmin-Sperrgründe und EXP-Modus englisch in DE | übersetzt (DE/EN), Modus über `GARMIN_SYNC_EXP_MODE_LABELS` | ✅ | Unit:uiFoundation95b, E2E:garmin-pwa |
+| «Cloud profile for …» fest codiert | `tFormat`, übersetzt | ✅ | Unit:uiFoundation95b |
+| doppelte Katalogschlüssel (DE 153, EN 136 Zeilen) | entfernt, Laufzeitwerte identisch | ♻️ | Unit:uiFoundation95b, i18n |
+| «PEKI» sichtbar, «Erfahrungssystem» | «Coach Peki» / «CP», «EXP-System» | ✅ | Unit:uiFoundation95b, E2E:cp-areas, peki, session-security, cp-redesign |
+| Screenshot-Werkzeug `all` brach ab | Selektor korrigiert, neuer Modus `audit` (18 Ansichten DE/EN @390 px + Layoutprüfung 320/375/430/1440) | ✅ | `tests/tools/cp-screenshots.mjs audit` |
+| CP-Bereichsreiter bei 320 px: «Prognosen» 2 px abgeschnitten; Einstellungen 320 px: Garmin-EXP-Sicherheitsstatus 6 px horizontaler Überlauf (beides schon vor 9.5b, vom neuen Audit-Modus gefunden) | Reiterabstand/Laufweite unter 340 px, Kopfzeile des Sicherheitsstatus umbrechend | ✅ | `cp-screenshots.mjs audit` (0 Befunde) |
+
+## 22. Phase 9.5c – Header, Menü und Navigation
+
+Nur Darstellung; Navigation, Routen, Garmin-Sync, EXP und PEKI unverändert.
+
+| Funktion vorher | Nach 9.5c | Status | Prüfung |
+|---|---|---|---|
+| Header mobil: Logo «CP», Serie «–» (Konzept), Glocke deaktiviert, Menü; kein Seitentitel, Datum nur ab 391 px | Logo «CP», Seitentitel über dem Datum (alle Breiten), Menü oben rechts; Serie und Glocke vollständig ausgeblendet (PO-Entscheid); oberer Safe-Area-Abstand; unter 340 px nur das Logo als Marke | ✅ | E2E:header-menu (320/375/390/430, DE/EN), cp-redesign, Unit:navigation95c |
+| Header Desktop: Datum, Titel, Serie, Glocke, Menü | Titel über Datum, Menü | ♻️ | E2E:cp-redesign, lazy-loading (Breadcrumb) |
+| Menü-Zeile Garmin: «Verbindung, Synchronisierung und Importverwaltung» | Verbindungsstatus (Verbunden / Nicht verbunden / Letzter Sync fehlgeschlagen / Status nicht verfügbar) und letzter erfolgreicher Sync; Link wie bisher zu `/settings#garmin`, kein Sync-Knopf. Daten: eigene `garmin_sync_state`-Zeile im bestehenden Profil-Ladevorgang (RLS, optional), keine Edge-Function-Abfrage | ✅ | E2E:header-menu (kein `garmin-personal`-Aufruf), Unit:navigation95c |
+| Menü-Icons: «Benachrichtigungen» und «Alle Einstellungen» beide Zahnrad, «Anmelden» mit Abmelde-Symbol | Glocke für Benachrichtigungen, Anmelde-Symbol für «Anmelden»; jedes Symbol einmal | ✅ | E2E:header-menu, Unit:navigation95c |
+| Bottom-Navigation: 5 Einträge, CP Mitte, «Start» | unverändert; aktiver Eintrag (Coral, Markierung) jetzt per Test abgesichert, «Start»/«Home» | ♻️ | E2E:header-menu, cp-redesign, auth-navigation |
+| Uhrzeitabhängige E2E (Aktivitätsdetail, Garmin-Buchungsstatus; Datums-Tests 23–24 Uhr UTC) | feste Testzeit 12:00 Europe/Zurich (`zurichNoonAnchor`, `pinClock`), `localDay()` rechnet im Zürich-Kalendertag; keine Assertion abgeschwächt, kein Test übersprungen | ✅ | E2E:activities, garmin-exp-awards, Unit:navigation95c |
+
+## 23. Phase 9.5d – Home und Aktivitäten
+
+Nur Darstellung und Navigation; EXP-Berechnung, Garmin-Sync, Buchungsstatus, Duplikatbehandlung, OCR, Kamera und
+PEKI-Logik unverändert. Avatarbereich (EXP-Balken oben, Name/Level unten) und Reihenfolge der Home-Bereiche bleiben.
+
+| Funktion vorher | Nach 9.5d | Status | Prüfung |
+|---|---|---|---|
+| Home-Wochenkarte: Punkte, 3 Kennzahlen, Wochenziel-Balken, Zeile «Heute: +EXP · Dauer · n Aktivitäten», Zeile «Noch n Tage bis zum Ziel», Tageschallenge (Konzept) | Punkte, 3 Kennzahlen (Wochenziel weiterhin `n/5`, bei erreichtem Ziel in Mint), heutige EXP als «+n» unter dem heutigen Punkt (Tooltip/Screenreader mit Datum und EXP), Tageschallenge (Konzept); Heute-, Restziel-Zeile und zweiter Balken entfernt | ♻️ | E2E:home-activities-95d, home, cp-redesign; Unit:homeActivities95d |
+| Home-CTA «Los geht's · Last» → `/peki` (CP-Übersicht) | → `/peki?view=plan&workout=<id>`: CP öffnet den Plan in der Woche der Einheit, hebt sie hervor (Coral-Rahmen), klappt ihre Details auf und scrollt hin; der Parameter wird danach entfernt. «CP öffnen» führt weiter zur Übersicht. Planlogik unverändert | ✅ | E2E:home-activities-95d, cp-redesign |
+| H7 «fast Level 5»-Markierung (Audit-Vorschlag P3) | nicht umgesetzt: Level-Up-Effekte bleiben laut PO Phase 10 vorbehalten | ⏸ | – |
+| Aktivitäten: drei Filterfelder (Typ, Quelle, Zeitraum) immer sichtbar über der Woche | Woche zuerst; darunter eine einklappbare Zeile «Filter» mit Anzahl aktiver Filter und Kurzfassung (z. B. «2 Aktivitätsarten · Kamera · 30 Tage»); aufgeklappt dieselben Felder, Mehrfachauswahl, Kombination, «Filter zurücksetzen» und Zeitraum-Verhalten unverändert; Tastatur (`aria-expanded`/`aria-controls`) | ♻️ | E2E:home-activities-95d, activities, cp-redesign, session-switch, app-resilience |
+| Aktivitätsdetail: Hinweis «Nur erfasste Werte … Herzfrequenzzonen, Splits und Strecken sind nicht verfügbar» bei jeder Aktivität offen | hinter Info-Element «Zu den angezeigten Werten» (aufklappbar, Tastatur); Kacheln, Balken, Herkunft, Garmin-Buchungsstatus und Dauer `HH:MM:SS` unverändert | ♻️ | E2E:home-activities-95d, activities, cp-redesign |
+| Erfassen-Dialog: Kacheln **und** Dropdown «Aktivitätstyp» mit demselben Inhalt | nur Kacheln mit eindeutigen Icons als native Radiogruppe (eine Tab-Position, Pfeiltasten, Name «Ausdauer & Kraft · Aktivitätstyp»); Dropdown entfernt; Speichern, Validierung, Kamera und Nasenzähler unverändert | ✅ | E2E:home-activities-95d, cp-redesign, activity-exp, session-switch |
+| «Nose Counter» in der deutschen Oberfläche | «Nasenzähler» (Erfassen-Dialog, Ergebnis, Wissensbibliothek) | ✅ | Unit:homeActivities95d |
+| Datumsfeld im Erfassen-Dialog: nativ, hell gerendertes Kalendersymbol | natives Feld (gleiches Eingabeverhalten, `required`) im CP-Stil: 44 px, dunkles Farbschema, Ziffern tabellarisch | ♻️ | E2E:home-activities-95d |

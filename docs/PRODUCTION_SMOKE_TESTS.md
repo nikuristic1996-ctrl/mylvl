@@ -77,7 +77,7 @@ Funktion ist `SECURITY DEFINER` und kann in `season_history` schreiben. Bricht m
    - RPC: nur `POST /rest/v1/rpc/get_my_progression_stats` (`language sql stable security invoker`, liest nur).
    - Auth: nur `GET /auth/v1/user` und `POST /auth/v1/token?grant_type=refresh_token` (Token-Erneuerung durch
      supabase-js).
-   - Edge Functions: nur `POST` mit genau dem Körper `{"action":"status"}` an `garmin-personal` und `peki-adaptive`.
+   - Edge Functions: nur `POST` mit genau dem Körper `{"action":"status"}` an `garmin-personal`, `peki-adaptive` und (seit 9.5d.5, nachweislich nur lesend) `peki-scientific`.
      Im Quelltext geprüft: beide Status-Aktionen lesen nur (Garmin: lesende Abfragen, für fremde Konten 403 vor
      jeder Aktion; PEKI: liest den gespeicherten Zustand mit dem Nutzer-JWT). Zusätzliche Felder werden blockiert.
    - Alles andere wird abgebrochen und als Verstoss gezählt, unter anderem: jede andere RPC

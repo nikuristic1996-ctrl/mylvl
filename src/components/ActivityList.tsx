@@ -4,7 +4,7 @@ import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { activityExpState, activityLinkState } from "../features/activities/activityDays";
 import { activityIcon, formatActivitySeconds, userNotes, validationText } from "../features/activities/activityFormat";
 import { activityOrigins } from "../features/activities/activityWeek";
-import { formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, tSafe } from "../i18n/i18n";
+import { formatLocaleDate, formatLocaleNumber, formatMeasure, formatShortDuration, t, tFormat, tSafe } from "../i18n/i18n";
 import { ActivityDetailSheet } from "./ActivityDetailSheet";
 import { GarminStatusChips } from "../features/activities/GarminStatusChip";
 
@@ -16,12 +16,8 @@ export function rowExpLabel(item: Activity): { text: string; booked: boolean } {
   return { text: t("No EXP"), booked: false };
 }
 
-/** Compact duration for list rows: "34 min" or "1 h 05 min" (the detail sheet keeps the clock format). */
-export function formatShortDuration(minutes: number) {
-  const total = Math.round(minutes);
-  if (total < 60) return `${formatLocaleNumber(total)} min`;
-  return `${Math.floor(total / 60)} h ${String(total % 60).padStart(2, "0")} min`;
-}
+/** Re-exported for older imports; the format lives in src/i18n/i18n.ts with the other duration formats. */
+export { formatShortDuration } from "../i18n/i18n";
 
 /** The values a row shows first: what the activity type is measured in (never an empty kcal field). */
 export function activityMetrics(item: Activity): { primary: string; secondary: string[] } {

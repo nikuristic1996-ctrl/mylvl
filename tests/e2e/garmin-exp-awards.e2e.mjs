@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { after, afterEach, before, test } from "node:test";
-import { skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { pinClock, skipReason, startApp, waitFor, zurichNoonAnchor } from "./support/harness.mjs";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
@@ -183,7 +183,10 @@ function addActivity(user, id, date, km, xp, source) {
 
 test("booking status chips in the activity list and detail (DE/EN), never an estimate as booked EXP", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "e2e-garmin-chips@example.test" });
-  const at = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+  // Phase 9.5c: deterministic test time (12:00 Europe/Zurich of the last noon that has passed), so the six activities
+  // are always on the same Zurich day as the page's "today", whenever CI runs.
+  const now = zurichNoonAnchor();
+  const at = (minutes) => new Date(now - minutes * 60_000).toISOString();
   addActivity(user, "syn-auto", at(20), 3, 300, "garmin");
   addGarmin(user, at(20), { distance_meters: 3000, linked_activity_id: "syn-auto", exp_award_status: "awarded", exp_award_mode: "automatic" });
   addActivity(user, "syn-confirmed", at(40), 4, 400, "garmin");
@@ -197,7 +200,7 @@ test("booking status chips in the activity list and detail (DE/EN), never an est
   const expected = { en: ["Automatically booked", "Confirmed and booked", "Paid via screenshot", "Waiting for data", "Review needed", "No EXP booked"],
     "de-CH": ["Automatisch gebucht", "Manuell bestätigt und gebucht", "Über Screenshot vergütet", "Wartet auf Daten", "Prüfung nötig", "Keine EXP gebucht"] };
   for (const locale of ["en", "de-CH"]) {
-    const context = await app.newContext({ user, locale, viewport: { width: 390, height: 900 } });
+    const context = await pinClock(await app.newContext({ user, locale, viewport: { width: 390, height: 900 } }), now);
     openContexts.push(context);
     const page = await context.newPage();
     await page.goto("/activities");

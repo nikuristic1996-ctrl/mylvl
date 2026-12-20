@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { PainStatus, RecoveryStatus } from "../../../shared/domain/peki/pekiEngine.ts";
 import { checkStatusTransitions } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { decodePekiState, type SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
+import { REVISION_PREFIX, UPGRADE_PREFIX } from "../../../shared/domain/peki/scientific/revision.ts";
+import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientific/config.ts";
+import { callScientific, scientificErrorText } from "./scientificServer";
 import { t, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
 import { isCurrentSessionScope, isSessionChange, pinnedAuthorization, requestForScope, SessionChangedError, type SessionScope } from "../../state/sessionScope.ts";
@@ -14,6 +17,8 @@ export const planActionMessages: Record<string, string> = {
   linked_or_reviewed: "Completed or linked workouts cannot be changed this way.",
   invalid_time: "The date could not be determined.",
   plan_identity_changed: "This change would turn the plan into a different plan. Create a new plan instead.",
+  upgrade_invalid: "The plan update would change completed, linked or past workouts. Reload the plan and review the update again.",
+  upgrade_save_path: "A plan update can only be confirmed through the plan update. Reload the plan and review the update again.",
 };
 
 type Options = {
@@ -82,6 +87,10 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
     // Save-path guard (Phase 6.17): no new future "missed", no damage to completed workouts.
     const blocked = checkStatusTransitions(saved, next, new Date().toISOString());
     if (blocked) { const message = tSafe(planActionMessages[blocked]); setError(message); throw Error(message); }
+    // Phase 9.5d.2/9.5d.5: engine updates and scientific revisions never use the save path (S6 §6.1); they go through
+    // the server preview/confirm of `peki-scientific`. This is only an early hint for the user: the guard trigger of
+    // supabase/proposals/peki_scientific_server_9_5d5.sql rejects such writes on the server.
+    if (isRevisionViaSavePath(saved, next)) { const message = tSafe(planActionMessages.upgrade_save_path); setError(message); throw Error(message); }
     setSaving(true); setError("");
     try {
       const authorization = await pinnedAuthorization(owner);
@@ -122,5 +131,47 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
     }
     finally { if (owns(owner)) setSaving(false); }
   }
-  return { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout };
+  /**
+   * Phase 9.5d.5: confirms a server preview of the scientific engine (create, engine update, plan check, undo). Only
+   * the request id is sent; the Edge Function `peki-scientific` commits the copy it stored at preview time after
+   * re-checking access, engine version, the saved plan, the activity basis and the links (compare-and-swap,
+   * idempotent per request id). Returns the server error code, or null on success.
+   */
+  async function confirmScientific(requestId: string): Promise<string | null> {
+    const owner = scope;
+    if (!uid || !supabase) throw Error(loginMessage);
+    setSaving(true); setError("");
+    try {
+      const reply = await callScientific(owner, { action: "confirm", requestId, clientEngine: SCIENTIFIC_ENGINE_VERSION });
+      if (!owns(owner)) throw new SessionChangedError();
+      if (reply.status !== 200) {
+        const code = typeof reply.body.error === "string" ? reply.body.error : "failed";
+        setError(tSafe(scientificErrorText[code] ?? "Could not save the plan."));
+        return code;
+      }
+      const returned = decodePekiState(reply.body.state);
+      if (!returned) throw Error(t("The server returned an invalid PEKI state document."));
+      setSavedState(returned); onSaved();
+      return null;
+    } catch (rpcError) {
+      if (isSessionChange(rpcError) || rpcError instanceof SessionChangedError) return "session_changed";
+      if (owns(owner)) setError(rpcError instanceof Error ? rpcError.message : t("Could not save the plan."));
+      return "failed";
+    } finally { if (owns(owner)) setSaving(false); }
+  }
+  return { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout, confirmScientific };
+}
+
+/**
+ * Save-path guard (Phase 9.5d.2): the same plan (same planId) may not change its engine version or receive a
+ * 'peki-upgrade:' / 'peki-revision:' adjustment through peki_save_coach_state, and a scientific plan never receives a
+ * legacy 'peki-adapt:' adjustment. A new plan (new planId, old plan moved to the history) is not affected.
+ */
+export function isRevisionViaSavePath(saved: SavedPekiState | null | undefined, next: SavedPekiState): boolean {
+  if (!saved || (saved.plan.planId ?? null) !== (next.plan.planId ?? null)) return false;
+  if (saved.plan.engineVersion !== next.plan.engineVersion) return true;
+  const before = new Set((saved.plan.adjustments ?? []).map((a) => a.id));
+  const added = (next.plan.adjustments ?? []).filter((a) => !before.has(a.id)).map((a) => String(a.id));
+  if (added.some((id) => id.startsWith(UPGRADE_PREFIX) || id.startsWith(REVISION_PREFIX))) return true;
+  return Boolean(next.plan.scientific) && added.some((id) => id.startsWith("peki-adapt:"));
 }

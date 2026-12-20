@@ -1,0 +1,325 @@
+import type { Activity } from "../../activity/activity.ts";
+import type { PekiPlan, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
+import type { SavedPekiState } from "../pekiState.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
+import { H, SCIENTIFIC_ENGINE_VERSION, scientificPolicyStatus, type GoalKey, type ReasonCode, type ScientificContext } from "./config.ts";
+import { hardDayConflict } from "./calendar.ts";
+import { template } from "./library.ts";
+import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
+import { toleratedQuality } from "./observation.ts";
+import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
+import type { BaseLevel } from "./config.ts";
+
+/**
+ * S5 AD-16–19 / S6 C11, §6: controlled plan updates (first upgrade to the scientific engine and later revisions).
+ * Only open, unlinked, unadapted workouts from tomorrow on are replaced; today gets a safety overlay only. Every
+ * completed/missed/linked/feedback/past/adapted workout, the identity (planId, createdAt), the profile, the history
+ * and all earlier adjustments stay byte-identical; exactly one adjustment entry documents the change.
+ *
+ * The digest and the basis fingerprint below are deterministic change detectors for the preview contract
+ * (TTL 30 min, stale on any relevant change, idempotent request id). They are NOT a security token: S6 §6.1
+ * requires the server to recompute and validate; see docs/PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md (Paket D/E).
+ */
+export const UPGRADE_PREFIX = "peki-upgrade:";
+export const REVISION_PREFIX = "peki-revision:";
+
+const canonical = (value: unknown): string => JSON.stringify(value, (_key, item) =>
+  item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
+/** FNV-1a 64-bit (two lanes) over canonical JSON – a stable change detector, not a cryptographic hash. */
+export function digestOf(value: unknown): string {
+  const text = canonical(value);
+  let h1 = 0x811c9dc5, h2 = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995) >>> 0;
+  }
+  return h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0");
+}
+export const workoutsOf = (plan: PekiPlan) => (plan.weeks ?? []).flatMap((week) => week.workouts ?? []);
+
+/** Workout ids changed by an earlier legacy adaptation (peki-adapt:<rule>:<action>:<workoutId>:<hash>). */
+export function adaptedWorkoutIds(plan: PekiPlan): Set<string> {
+  const ids = new Set<string>();
+  for (const entry of plan.adjustments ?? []) {
+    const parts = String(entry.id).split(":");
+    if (parts[0] === "peki-adapt" && parts.length >= 5) ids.add(parts.slice(3, -1).join(":"));
+  }
+  return ids;
+}
+export const isProtectedWorkout = (w: PlannedWorkout, today: string, adapted: Set<string>) =>
+  w.date <= today || w.status !== "planned" || w.feedback !== undefined || w.linkedActivityId !== undefined || adapted.has(w.id);
+
+/** Data basis fingerprint (AD-18): trusted runs, all recorded activities, readiness and the local day. */
+export function basisFingerprint(activities: Activity[], plan: PekiPlan, today: string, readiness?: unknown): string {
+  const runs = selectPekiRuns(activities, { from: pekiAddDays(today, -60), to: today }).used
+    .map(({ activity, day }) => [activity.id, day, activity.duration, activity.distance ?? null]);
+  const other = activities.filter((a) => String(a.type).toLowerCase() !== "running" && Number.isFinite(Date.parse(a.date)))
+    .map((a) => [a.id, a.date, a.duration]).sort();
+  return digestOf({ runs, other, readiness: readiness ?? plan.profile.readiness ?? null, today });
+}
+
+export type DiffWeek = { number: number; startsOn: string; before: string[]; after: string[]; beforeMinutes: number; afterMinutes: number };
+export type RevisionPreview =
+  | { ok: false; reason: "policy_unapproved" | "current_version" | "event_passed" | "no_open_future_workouts" | "not_scientific" | "blocked" | "needs_input" | "no_change"; reasons: ReasonCode[] }
+  | {
+    ok: true; kind: "upgrade" | "revision"; requestId: string; fromVersion: string; toVersion: string;
+    next: SavedPekiState; expectedDigest: string; nextDigest: string; basisFingerprint: string;
+    createdAt: string; expiresAt: string; today: string;
+    kept: { total: number; past: number; completed: number; missed: number; linked: number; withFeedback: number; adapted: number };
+    replaced: number; added: number; weeks: DiffWeek[]; reasons: ReasonCode[];
+    undoBecomesUnavailable: boolean;
+  };
+
+const labelOf = (w: PlannedWorkout) => w.scientific ? w.scientific.templateId + (w.scientific.variant ? " " + w.scientific.variant : "") : w.kind;
+const minutesOf = (w: PlannedWorkout) => w.kind === "race" ? 0 : w.scientific ? w.scientific.durationSeconds / 60 : w.durationMinutes ?? 0;
+
+function keptStats(workouts: PlannedWorkout[], today: string, adapted: Set<string>) {
+  return {
+    total: workouts.length, past: workouts.filter((w) => w.date <= today).length,
+    completed: workouts.filter((w) => w.status === "completed").length, missed: workouts.filter((w) => w.status === "missed").length,
+    linked: workouts.filter((w) => w.linkedActivityId).length, withFeedback: workouts.filter((w) => w.feedback).length,
+    adapted: workouts.filter((w) => adapted.has(w.id)).length,
+  };
+}
+
+/** Merge kept workouts with new ones into Monday-based weeks; existing week objects keep their numbers. */
+/**
+ * Merges kept and fresh workouts into Monday–Sunday weeks by each workout's actual date. Stored 1.x plans can bucket
+ * weeks Sunday–Saturday or by arbitrary dates (AGENTS.md "PEKI calendar compatibility"); the merged plan always uses
+ * Monday buckets so every workout lies inside its week. Workout objects (ids, dates, status, feedback, links) are
+ * kept exactly; only the week containers are rebuilt.
+ */
+function mergeWeeks(old: PekiPlan, kept: PlannedWorkout[], fresh: PekiPlan): TrainingWeek[] {
+  const byMonday = new Map<string, TrainingWeek>();
+  let next = Math.max(0, ...old.weeks.map((w) => w.number)) + 1;
+  for (const week of old.weeks) {
+    const monday = pekiMondayOf(week.startsOn);
+    if (!byMonday.has(monday)) byMonday.set(monday, { ...week, startsOn: monday, workouts: [] });
+  }
+  for (const week of fresh.weeks) {
+    const monday = pekiMondayOf(week.startsOn);
+    const existing = byMonday.get(monday);
+    if (existing) byMonday.set(monday, { ...existing, phase: week.phase, objective: week.objective, scientific: week.scientific });
+    else byMonday.set(monday, { ...week, startsOn: monday, number: next++, workouts: [] });
+  }
+  const weekNumber = new Map([...byMonday.entries()].map(([monday, week]) => [monday, week.number]));
+  const all = [...kept, ...workoutsOf(fresh).map((w) => ({ ...w, week: weekNumber.get(pekiMondayOf(w.date)) ?? w.week }))];
+  const keptIds = new Set(kept.map((w) => w.id));
+  for (const w of all) {
+    const monday = pekiMondayOf(w.date);
+    let week = byMonday.get(monday);
+    if (!week) {
+      // A kept workout in a calendar week no stored bucket starts in (legacy Sunday/arbitrary buckets): a new Monday
+      // week container with the metadata of the week it was stored in.
+      const original = old.weeks.find((wk) => wk.workouts.some((x) => x.id === w.id)) ?? old.weeks[0];
+      week = { ...original, number: next++, startsOn: monday, workouts: [] };
+      byMonday.set(monday, week);
+    }
+    week.workouts.push(w);
+  }
+  return [...byMonday.values()].map((week) => ({
+    ...week,
+    // Kept workouts keep their exact objects and order position by date; new ones are sorted in.
+    workouts: week.workouts.sort((a, b) => a.date.localeCompare(b.date) || (keptIds.has(a.id) === keptIds.has(b.id) ? a.id.localeCompare(b.id) : keptIds.has(a.id) ? -1 : 1)),
+  })).sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+}
+
+function diffWeeks(before: PekiPlan, after: PekiPlan, today: string): DiffWeek[] {
+  const out: DiffWeek[] = [];
+  for (const week of after.weeks) {
+    const monday = pekiMondayOf(week.startsOn);
+    // Compared by each workout's calendar week, so legacy Sunday/arbitrary buckets line up with the Monday weeks.
+    const old = workoutsOf(before).filter((w) => pekiMondayOf(w.date) === monday);
+    const b = old.filter((w) => w.date > today), a = week.workouts.filter((w) => w.date > today);
+    if (!a.length && !b.length) continue;
+    const bl = b.map(labelOf), al = a.map(labelOf);
+    if (canonical(bl) === canonical(al) && canonical(b) === canonical(a)) continue;
+    out.push({ number: week.number, startsOn: week.startsOn, before: bl, after: al,
+      beforeMinutes: Math.round(b.reduce((s, w) => s + minutesOf(w), 0)), afterMinutes: Math.round(a.reduce((s, w) => s + minutesOf(w), 0)) });
+  }
+  return out;
+}
+
+export type UpgradeInput = {
+  state: SavedPekiState; activities: Activity[]; now: string; context: ScientificContext; requestId: string; readiness?: PekiPlan["profile"]["readiness"];
+  /**
+   * Phase 9.5d.6a (Codex P2): a server-generated UUID for a legacy plan saved before planId existed (identity = createdAt).
+   * Used only when the plan has no planId; an existing planId is never replaced. The server stores it in the preview,
+   * so confirming (and replaying) the same request commits the same id.
+   */
+  assignPlanId?: string;
+};
+const UUID_V = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The only identity change a scientific revision accepts: the first upgrade of a legacy plan without planId receives a
+ * new UUID, createdAt stays identical (the database identity guard allows exactly this through the commit token).
+ */
+export function isPlanIdAssignment(a: Pick<PekiPlan, "planId" | "createdAt" | "engineVersion"> & { scientific?: unknown }, b: Pick<PekiPlan, "planId" | "createdAt" | "engineVersion"> & { scientific?: unknown }): boolean {
+  return a.planId === undefined && !a.scientific && !/^2\./.test(a.engineVersion) && typeof b.planId === "string" && UUID_V.test(b.planId) &&
+    a.createdAt === b.createdAt && /^2\./.test(b.engineVersion);
+}
+
+/** First update of a legacy plan to the scientific engine: explicit preview, nothing is saved here (AD-17). */
+export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
+  const { state, activities, now, context, requestId } = input;
+  if (!scientificPolicyStatus(context).active) return { ok: false, reason: "policy_unapproved", reasons: ["POLICY_NOT_APPROVED"] };
+  const plan = state.plan;
+  const today = pekiLocalDay(now)!;
+  if (plan.scientific || /^2\./.test(plan.engineVersion)) return { ok: false, reason: "current_version", reasons: [] };
+  if (plan.profile.eventDate <= today) return { ok: false, reason: "event_passed", reasons: ["EVENT_PASSED"] };
+  const adapted = adaptedWorkoutIds(plan);
+  const workouts = workoutsOf(plan);
+  const kept = workouts.filter((w) => isProtectedWorkout(w, today, adapted));
+  const open = workouts.filter((w) => !isProtectedWorkout(w, today, adapted));
+  if (!open.length) return { ok: false, reason: "no_open_future_workouts", reasons: [] };
+  // The profile stays unchanged (identity contract); a fresh check-in is passed separately and documented.
+  const profile = input.readiness ? { ...plan.profile, readiness: input.readiness } : plan.profile;
+  const planId = plan.planId ?? (input.assignPlanId && UUID_V.test(input.assignPlanId) ? input.assignPlanId : undefined);
+  const result = generateScientificPlan({
+    profile, activities, now, context, tolerated: toleratedQuality(plan, today),
+    planId, createdAt: plan.createdAt, firstDay: pekiAddDays(today, 1), idPrefix: "sci1",
+  });
+  if (result.status === "blocked") return { ok: false, reason: "blocked", reasons: result.reasons };
+  if (result.status === "needsInput") return { ok: false, reason: "needs_input", reasons: result.reasons };
+  if (result.status === "policyUnapproved") return { ok: false, reason: "policy_unapproved", reasons: result.reasons };
+  const fresh = result.plan;
+  // New workouts never share a date with a kept future workout, and a new demanding run never sits next to a kept one.
+  const keptFuture = kept.filter((w) => w.date > today);
+  const keptHard = new Set(keptFuture.filter((w) => w.kind !== "easy").map((w) => w.date));
+  const usedIds = new Set([...workouts.map((w) => w.id), ...(state.history ?? []).flatMap((h) => workoutsOf(h).map((w) => w.id))]);
+  for (const week of fresh.weeks) {
+    week.workouts = week.workouts.filter((w) => !keptFuture.some((k) => k.date === w.date) &&
+      !(w.scientific && (w.scientific.load === "demanding" || w.scientific.load === "high") && w.kind !== "race" && hardDayConflict({ ...plan.profile, footballDays: [], footballMatchDays: [], otherSportDays: [] }, w.date, keptHard) === "planned") &&
+      !usedIds.has(w.id));
+  }
+  const weeks = mergeWeeks(plan, kept, fresh);
+  const nextPlan: PekiPlan = {
+    ...plan, ...(planId ? { planId } : {}), engineVersion: SCIENTIFIC_ENGINE_VERSION, weeks, warnings: fresh.warnings,
+    scientific: { ...fresh.scientific!, revision: 1 },
+    adjustments: [...plan.adjustments, {
+      id: UPGRADE_PREFIX + requestId, createdAt: now,
+      reason: "Confirmed update from engine " + plan.engineVersion + " to the scientific engine " + SCIENTIFIC_ENGINE_VERSION + ".",
+      change: canonical({ from: plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION, replaced: open.map((w) => w.id), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }),
+    }],
+  };
+  if (fresh.racePaceSecondsPerKm !== undefined) nextPlan.racePaceSecondsPerKm = fresh.racePaceSecondsPerKm;
+  const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
+  const added = workoutsOf(nextPlan).filter((w) => !kept.some((k) => k.id === w.id)).length;
+  return {
+    ok: true, kind: "upgrade", requestId, fromVersion: plan.engineVersion, toVersion: SCIENTIFIC_ENGINE_VERSION, next,
+    expectedDigest: digestOf(state), nextDigest: digestOf(next), basisFingerprint: basisFingerprint(activities, plan, today, input.readiness),
+    createdAt: now, expiresAt: new Date(Date.parse(now) + H.previewTtlMinutes.value * 60_000).toISOString(), today,
+    kept: keptStats(kept, today, adapted), replaced: open.length, added, weeks: diffWeeks(plan, nextPlan, today),
+    reasons: [...new Set([...fresh.scientific!.reasonCodes, "CONFIRMATION_REQUIRED" as const])],
+    undoBecomesUnavailable: adapted.size > 0,
+  };
+}
+
+/** AD-18: a preview is stale after the TTL, after any state change, a new data basis or a new local day. */
+export function previewStaleReason(preview: Extract<RevisionPreview, { ok: true }>, current: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: unknown }): ReasonCode | null {
+  const today = pekiLocalDay(current.now);
+  if (Date.parse(current.now) > Date.parse(preview.expiresAt) || today !== preview.today) return "STALE_PREVIEW";
+  if (digestOf(current.state) !== preview.expectedDigest) return "STALE_PREVIEW";
+  if (basisFingerprint(current.activities, current.state.plan, today!, current.readiness) !== preview.basisFingerprint) return "STALE_PREVIEW";
+  return null;
+}
+
+export type RevisionViolation =
+  | "identity_changed" | "profile_changed" | "history_changed" | "adjustments_changed" | "protected_workout_changed" | "linked_workout_changed"
+  | "duplicate_workout_id" | "new_workout_not_open" | "workout_after_event" | "engine_version_invalid" | "plan_field_changed"
+  | "hard_day_conflict" | "quality_frequency" | "dose_cap" | "long_run_cap" | "invalid_number" | "unknown_template" | DocumentViolation;
+
+/**
+ * Client/server-shared validation of a complete next state. The server core (server.ts) runs it before every stored
+ * preview; the database repeats the structural part (peki_scientific_document_errors) and freezes 2.x plans outside the
+ * commit. It adds the scientific invariants SQL cannot recompute: hard-day spacing, ≤ 1 quality per rolling 7 days,
+ * dose and long-run caps. `linkedIds` are the workout ids of the server link table.
+ */
+export function validateScientificRevision(previous: SavedPekiState, next: SavedPekiState, today: string, linkedIds: Iterable<string> = []): RevisionViolation | null {
+  // 9.5d.5: strict structure first (dates, numbers, ids, kinds, status, links, template segments) – never skipped.
+  const structural = validateScientificDocument(next, today);
+  if (structural) return structural;
+  const a = previous.plan, b = next.plan;
+  const assigned = isPlanIdAssignment(a, b);
+  if (!assigned && ((a.planId ?? null) !== (b.planId ?? null) || a.createdAt !== b.createdAt)) return "identity_changed";
+  if (canonical(a.profile) !== canonical(b.profile)) return "profile_changed";
+  if (canonical(previous.history ?? []) !== canonical(next.history ?? [])) return "history_changed";
+  const oldAdj = a.adjustments ?? [], newAdj = b.adjustments ?? [];
+  const last = newAdj[newAdj.length - 1];
+  const isUpgrade = !a.scientific && !/^2\./.test(a.engineVersion);
+  if (newAdj.length !== oldAdj.length + 1 || canonical(newAdj.slice(0, oldAdj.length)) !== canonical(oldAdj) ||
+      !last || !String(last.id).startsWith(isUpgrade ? UPGRADE_PREFIX : REVISION_PREFIX)) return "adjustments_changed";
+  if (!/^2\./.test(b.engineVersion) || !b.scientific) return "engine_version_invalid";
+  const { weeks: _wa, adjustments: _aa, engineVersion: _ea, scientific: _sa, warnings: _xa, racePaceSecondsPerKm: _ra, ...restA } = a;
+  const { weeks: _wb, adjustments: _ab, engineVersion: _eb, scientific: _sb, warnings: _xb, racePaceSecondsPerKm: _rb, ...restB } = b;
+  if (assigned) delete (restB as { planId?: string }).planId;
+  if (canonical(restA) !== canonical(restB)) return "plan_field_changed";
+  const adapted = adaptedWorkoutIds(a);
+  const before = new Map(workoutsOf(a).map((w) => [w.id, w]));
+  const after = workoutsOf(b);
+  const afterById = new Map(after.map((w) => [w.id, w]));
+  if (afterById.size !== after.length) return "duplicate_workout_id";
+  for (const w of before.values()) {
+    if (isProtectedWorkout(w, today, adapted) && canonical(afterById.get(w.id)) !== canonical(w)) return "protected_workout_changed";
+  }
+  for (const id of linkedIds) {
+    const old = before.get(id);
+    if (old && canonical(afterById.get(id)) !== canonical(old)) return "linked_workout_changed";
+  }
+  const historyIds = new Set((next.history ?? []).flatMap((h) => workoutsOf(h).map((w) => w.id)));
+  const linked = new Set(linkedIds);
+  for (const w of after) {
+    if (before.has(w.id) && canonical(before.get(w.id)) === canonical(w)) continue;
+    if (before.has(w.id)) return "protected_workout_changed";
+    if (w.date <= today || w.status !== "planned" || w.feedback !== undefined || w.linkedActivityId !== undefined || historyIds.has(w.id) || linked.has(w.id)) return "new_workout_not_open";
+    if (w.date > b.profile.eventDate) return "workout_after_event";
+  }
+  return validatePlanInvariants(b, today);
+}
+
+/** Scientific invariants of all open future workouts (re-check on apply; S6 §6.1 item 3). */
+export function validatePlanInvariants(plan: PekiPlan, today: string): RevisionViolation | null {
+  const goal = goalKey(plan.profile.distanceKm) as GoalKey | null;
+  const level = (plan.scientific?.basis.level ?? "I") as BaseLevel;
+  const open = workoutsOf(plan).filter((w) => w.date > today && w.status === "planned" && w.scientific);
+  const hard = open.filter((w) => w.kind !== "race" && (w.scientific!.load === "demanding" || w.scientific!.load === "high"));
+  const hardDays = new Set(hard.map((w) => w.date));
+  for (const w of [...open, ...workoutsOf(plan).filter((x) => x.date > today && x.kind === "race")]) {
+    const n = [w.distanceKm, w.durationMinutes ?? 0, w.scientific?.durationSeconds ?? 0, w.scientific?.qualityWorkSeconds ?? 0];
+    if (n.some((x) => !Number.isFinite(x) || x < 0)) return "invalid_number";
+    // TR-06: an unknown workout type is never shown or applied as a plan item.
+    if (w.scientific && !knownTemplate(w)) return "unknown_template";
+  }
+  for (const w of hard) {
+    const others = new Set([...hardDays].filter((d) => d !== w.date));
+    if (hardDays.size && [...hard].filter((x) => x.date === w.date).length > 1) return "hard_day_conflict";
+    if (hardDayConflict(plan.profile, w.date, others) !== null) return "hard_day_conflict";
+  }
+  const quality = open.filter((w) => w.scientific!.qualityWorkSeconds > 0).sort((x, y) => x.date.localeCompare(y.date));
+  for (let i = 1; i < quality.length; i += 1) {
+    if (Math.round((Date.parse(quality[i].date) - Date.parse(quality[i - 1].date)) / 86_400_000) < 7) return "quality_frequency";
+  }
+  const caps = H.qualityTimeCaps.value;
+  for (const w of quality) {
+    const work = w.scientific!.qualityWorkSeconds / 60;
+    const cap = level === "X" ? caps.X[0] : caps.establishedE[0];
+    if (work > cap + 1e-9) return "dose_cap";
+  }
+  if (goal) {
+    for (const w of open.filter((x) => x.kind === "long")) {
+      const [absMin, absKm] = H.longRunAbsoluteCaps.value[goal][level === "X" ? "X" : level === "E" ? "E" : "I"];
+      if (w.scientific!.durationSeconds > absMin * 60 + 1e-6) return "long_run_cap";
+      const band = w.scientific!.distanceBandKm;
+      if (band && (band.max > absKm + 1e-6 || (goal === "m" && band.max >= H.marathonTrainingOuterDistanceKm.value))) return "long_run_cap";
+      const personal = plan.scientific?.basis.d30Minutes;
+      if (personal !== undefined && w.scientific!.durationSeconds > personal * H.personalDurationFactor.value * 60 + 1e-6) return "long_run_cap";
+    }
+    void longRunCaps;
+  }
+  return null;
+}
+
+/** Template sanity for stored workouts (used by tests and the UI): a stored template id must exist. */
+export const knownTemplate = (w: PlannedWorkout) => { try { return Boolean(w.scientific && template(w.scientific.templateId)); } catch { return false; } };

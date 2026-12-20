@@ -278,6 +278,8 @@ Priorität ist Vorschlag, außer eine Entscheidung ist als verbindlich gekennzei
 | P2-Vorschlag | Dokumentationsdrift | README und PROJECT_STATUS mit Live-Stand synchron halten; Masterplan ist ausführlich, Statusdatei kurz |
 | P2-Anforderung | Season 01 | Startdatum/Zeitzone und Aktivierung separat bestätigen |
 | P3-Vorschlag | Avatar/Quests/Achievements/UI-Redesign | Erst separate Gestaltung und Abnahme; keine Vorwegnahme von Phase 7 oder 6.11 |
+| Phase 14 (PO 9.5c) | CP Admin Panel | Betrieb ohne Code/Deployment verwalten: Outfits/Accessoires (Avatar und Coach Peki), Daily/Weekly/Monthly-Challenges, Events, Belohnungen und Korrekturbuchungen, Leaderboards/Saisons, Ticketing/Support, Benutzerverwaltung/Moderation, Analytics/Systemstatus, Ankündigungen, CMS für FAQ und Inhalte, Termine/Vorlagen/Duplizieren, Feature-Verwaltung, Admin-Protokoll. Vorschlag: separates Admin-Frontend, eigener Login (optional Subdomain), gemeinsame DB, serverseitige Rollen, 2FA, Audit-Log – Entscheid erst in Phase 14. Datenstrukturen der Phasen 10–13 für dynamische Inhalte auslegen. Details: `docs/TECHNICAL_BACKLOG.md`. Keine Vorarbeiten |
+| Langfristig (PO 9.5c) | CP Arcade | Endless-Runner-Minigame (Spielprinzip wie Subway Surfers, eigene Welt und Grafiken) mit dem personalisierten CP-Avatar und freigeschalteten Outfits; Coins, Highscores, Gaming-Leaderboards, saisonale Welten und Events. Fitness-EXP und Gaming-Belohnungen strikt getrennt; Avatar-Technik in Phase 10 wiederverwendbar halten; 2D/3D offen. Nicht Teil der Web-App 1.0, keine Implementierung |
 
 ## 15. Entwicklungsworkflow
 

@@ -467,3 +467,25 @@ Lazy-Chunk; ein gemeinsamer Hilfs-Chunk ist zwischen CP- und Import-Route versch
 Zuwachs durch Statusanzeigen in der Aktivitätenliste und die neuen Texte; die Garmin-Auswahl liegt im Einstellungs-Chunk.
 Die Aktivitätenseite lädt eine zusätzliche, schmale Abfrage (4 Spalten der Garmin-Importe) parallel zu den bestehenden
 Abfragen. Abweichungen im schnellen Profil liegen im Bereich der Messstreuung; im langsamen Profil keine Änderung.
+
+## Phase 9.5b – UI-Fundament (Vergleich mit Produktion @ `f6178f2`)
+
+`node tests/tools/perf-compare.mjs --root=<f6178f2-Checkout> --runs=5 --profiles=fast,slow` gegen den 9.5b-Stand, gleiche
+Maschine, direkt nacheinander (Median).
+
+| Messgrösse | Vorher (`f6178f2`) | 9.5b |
+|---|---|---|
+| Initiales JS (gzip) | 223.0 KB | 218.1 KB |
+| Initiales CSS (gzip) | 26.5 KB | 27.2 KB |
+| Gesamt-JS / Gesamt-CSS (gzip) | 436.6 / 35.4 KB | 436.7 / 36.4 KB |
+| JS-Chunks / Precache-Einträge | 28 / 53 | 30 / 55 |
+| fast coldHome FCP / LCP / bereit | 132 / 160 / 170 ms | 136 / 164 / 174 ms |
+| slow coldHome FCP / LCP / bereit | 1912 / 2344 / 2065 ms | 1908 / 2328 / 2067 ms |
+| slow deepLinkPeki bereit | 2691 ms | 2647 ms |
+| slow deepLinkImport bereit | 2468 ms | 2431 ms |
+| Anfragen coldHome | 11 | 11 |
+
+Initiales JS kleiner (doppelte Katalogschlüssel entfernt); CSS +0.7 KB gzip durch Token-Verweise und die
+`CpButton`-Stile. Zwei neue Mini-Chunks (Icons `triangle-alert`, `link-2`, je 0.3 KB) entstehen durch die geänderte
+Modulaufteilung der Aktivitätenliste. Das schnelle Profil für `/peki` ist bimodal (≈150 bzw. ≈420 ms in beiden
+Ständen; Wiederholung mit 7 Läufen: Vorher 419 ms, 9.5b 418 ms) – keine Regression.

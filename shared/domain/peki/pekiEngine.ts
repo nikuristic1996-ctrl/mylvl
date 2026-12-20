@@ -11,7 +11,11 @@ export type ExperienceLevel = "beginner" | "experienced" | "pro";
 export type LegacyExperienceLevel = ExperienceLevel | "new" | "returning";
 export type RunRecord = { id: string; date: string; distanceKm?: number; durationMinutes: number; type: string };
 export type PekiPerformanceResult = { distanceKm: RaceDistance; timeMinutes: number; date: string; kind: "race_best" | "training_test"; source: "self_reported" };
-export type PekiObservedTraining = { weeklyKm: number; longestKm: number; runCount: number; distinctWeeks: number; asOf: string; quality: "trusted" };
+export type PekiObservedTraining = {
+  weeklyKm: number; longestKm: number; runCount: number; distinctWeeks: number; asOf: string; quality: "trusted";
+  /** Optional (additive): completed past calendar weeks (up to 12) with at least two trusted runs. Never counts future weeks. */
+  consistentWeeks?: number;
+};
 export type PekiProfile = {
   eventName: string; eventDate: string; distanceKm: RaceDistance; goalTimeMinutes?: number;
   currentWeeklyKm: number; recentLongestKm: number; experience: LegacyExperienceLevel;
@@ -22,14 +26,43 @@ export type PekiProfile = {
   longRunDay?: number; otherSportDays?: number[]; recoveryBaseline?: RecoveryStatus; limitationNote?: string;
   /** User preference only; server-side auto-apply also requires its global default-off flag. */
   automaticAdaptationEnabled?: boolean;
+  /** Optional structured readiness check-in (S5 AD-07/AD-08). Free text is never diagnosed. */
+  readiness?: PekiReadiness;
+  /** Optional: days with a football match (high load, S6 C07). Subset or separate from footballDays. */
+  footballMatchDays?: number[];
+};
+export type PekiReadiness = {
+  reportedAt: string; recovery?: RecoveryStatus;
+  /** Structured flags only. warningSigns → stopEmergency, medicalStop → stopMedical, complaints → hold. */
+  warningSigns?: boolean; medicalStop?: boolean; complaints?: "none" | "mild" | "affects_running";
+  /** User confirmed a planned break (illness, travel): differs from missing data (AD-13). */
+  confirmedBreakSince?: string;
 };
 export type PlannedWorkout = {
   id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number; durationMinutes?: number; runWalkIntervals?: string; selfReportedEasyPaceSecondsPerKm?: number; paceSecondsPerKm?: { min: number; max: number };
   structure: string; effort: string; purpose: string; status: "planned" | "completed" | "missed";
   linkedActivityId?: string;
   feedback?: { rpe: number; recovery: RecoveryStatus; pain: PainStatus; note?: string; savedAt: string };
+  /** Scientific engine 2.x only: template id (W01–W24/W21-X), planned seconds, status and reason codes. */
+  scientific?: PlannedWorkoutScience;
 };
-export type TrainingWeek = { number: number; startsOn: string; endsOn: string; planStartsOn?: string; planEndsOn?: string; phase: TrainingPhase; plannedKm: number; objective: string; workouts: PlannedWorkout[] };
+export type PlannedWorkoutScience = {
+  templateId: string; templateVersion: string; variant: string; durationSeconds: number;
+  /** The chosen parameters are stored, not a reference to a mutable template (S4 §3.1). */
+  segments: import("./scientific/types.ts").SciSegment[];
+  /** Optional orientation band (s/km) for the matching segments only; never derived from the goal time. */
+  paceBand?: { min: number; max: number; source: "race_reference" | "observed_easy"; zone: string };
+  /** Demanding main work in seconds (quality budget, S4 §5.3). */
+  qualityWorkSeconds: number; load: "low" | "moderate" | "demanding" | "high";
+  status: "active" | "provisional" | "reviewRequired"; reasonCodes: string[];
+  /** Distance band (km) only when a recent easy pace basis exists; otherwise undefined – never summed as 0. */
+  distanceBandKm?: { min: number; max: number };
+  rpe: { min: number; max: number; scale: string };
+};
+export type TrainingWeek = { number: number; startsOn: string; endsOn: string; planStartsOn?: string; planEndsOn?: string; phase: TrainingPhase; plannedKm: number; objective: string; workouts: PlannedWorkout[];
+  /** Scientific engine 2.x only: time-based week summary (distance may be unknown and is then not summed). */
+  scientific?: { plannedMinutes: number; qualityMinutes: number; longShare?: number; deload: boolean; provisional: boolean; reasonCodes: string[] };
+};
 export type PekiPlan = {
   /** Immutable identity of this plan (new plans only; older plans are identified by createdAt). Never changed by edits or adaptations. */
   planId?: string;
@@ -37,8 +70,12 @@ export type PekiPlan = {
   weeks: TrainingWeek[]; warnings: string[];
   adjustments: Array<{ id: string; createdAt: string; reason: string; change: string }>;
   loadAssessment?: { recentBaselineKm: number; calculatedPeakKm: number; confidence: "limited" | "moderate" | "strong"; explanation: string };
+  /** Scientific engine 2.x only (absent on legacy plans). */
+  scientific?: import("./scientific/types.ts").PlanScience;
 };
 export type PlanInput = PekiProfile & { today?: string };
+/** Demanding workouts (also in older plans without a session type): quality, long run and race. */
+export const isHardWorkout = (workout: Pick<PlannedWorkout, "kind">) => workout.kind === "quality" || workout.kind === "long" || workout.kind === "race";
 const DAY_MS = 86_400_000;
 const DISTANCES: RaceDistance[] = [5, 10, 21.0975, 42.195];
 const round1 = (n: number) => Math.round(n * 10) / 10;

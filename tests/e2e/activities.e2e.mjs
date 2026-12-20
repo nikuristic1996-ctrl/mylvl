@@ -10,21 +10,24 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, afterEach, before, test } from "node:test";
 import { addCalendarDays, zurichDay, zurichWeekMonday } from "../../src/features/activities/activityWeek.ts";
-import { skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { openActivityFilters, pinClock, skipReason, startApp, waitFor, zurichNoonAnchor } from "./support/harness.mjs";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
 after(async () => { await app?.close(); });
 const openContexts = [];
-async function trackedContext(options) { const context = await app.newContext(options); openContexts.push(context); return context; }
+// Phase 9.5c: deterministic test time. Every page runs at NOW (12:00 Europe/Zurich of the last noon that has passed)
+// and every seeded timestamp is relative to it, so "today" never crosses a Zurich midnight, whenever CI runs.
+const NOW = zurichNoonAnchor();
+async function trackedContext(options) { const context = await pinClock(await app.newContext(options), NOW); openContexts.push(context); return context; }
 afterEach(async () => { await Promise.all(openContexts.splice(0).map((context) => context.close())); });
 
 const phone = (width) => ({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+const minutesAgo = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
 // Mid-day of a Zurich calendar day (10:00 UTC is 11:00 or 12:00 in Zurich).
 const onDay = (day, hour = 10) => `${day}T${String(hour).padStart(2, "0")}:00:00.000Z`;
-const previousMonday = () => addCalendarDays(zurichWeekMonday(Date.now()), -7);
+const previousMonday = () => addCalendarDays(zurichWeekMonday(NOW), -7);
 
 function addActivity(user, id, type, date, extra = {}) {
   const { xp = 0, ...rest } = extra;
@@ -56,6 +59,7 @@ test("activities layout: capture buttons, shared widths of week navigation, tota
     for (const size of [320, 375, 390, 430, 1280]) {
       const page = await openActivities(await trackedContext({ user, locale, ...(size < 761 ? phone(size) : { viewport: { width: size, height: 900 } }) }));
       await rows(page).first().waitFor();
+      await openActivityFilters(page);
       const log = page.getByRole("button", { name: locale === "en" ? "Log activity" : "Aktivität erfassen", exact: true });
       const importLink = page.getByRole("link", { name: locale === "en" ? "Screenshot import" : "Screenshot-Import", exact: true });
       assert.equal((await log.innerText()).trim(), locale === "en" ? "Log activity" : "Aktivität erfassen", "visible label, no «Capture»");
@@ -104,7 +108,7 @@ test("week strip: Zurich days with markers, today selected, a day with several a
   const firstDay = await days(page).first().innerText();
   assert.match(firstDay, /^Mon\s+\d{1,2}/, "weekday and date visible");
   // Today is selected and listed (two activities today).
-  const todayIndex = (new Date(`${zurichDay(Date.now())}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const todayIndex = (new Date(`${zurichDay(NOW)}T12:00:00Z`).getUTCDay() + 6) % 7;
   await waitFor(async () => (await pressed(page)) === todayIndex, { message: "today selected" });
   assert.match(await days(page).nth(todayIndex).getAttribute("aria-label"), /2 activities · Today$/);
   await waitFor(async () => (await rows(page).count()) === 2, { message: "today's two activities" });
@@ -134,6 +138,7 @@ test("week strip: Zurich days with markers, today selected, a day with several a
   await page.keyboard.press("Home");
   assert.equal(await pressed(page), 0);
   // Filter and day together: only cycling → only Tuesday is marked and lists the ride.
+  await openActivityFilters(page);
   await page.getByRole("button", { name: /^Filter by type: / }).click();
   await page.getByRole("checkbox", { name: "Cycling" }).check();
   await waitFor(async () => (await page.locator(".cp-day.has-activity").count()) === 1, { message: "markers follow the filter" });
@@ -167,6 +172,7 @@ test("type filter: several types, source combination, «All activities», reset,
     const page = await openActivities(await trackedContext({ user, locale, ...phone(375) }));
     await waitFor(async () => (await rows(page).count()) === 4, { message: `${locale}: all four today` });
     const all = locale === "en" ? "All activities" : "Alle Aktivitäten";
+    await openActivityFilters(page);
     const button = page.locator(".cp-type-filter-button");
     assert.equal(await button.getAttribute("aria-expanded"), "false");
     assert.match(await button.getAttribute("aria-label"), new RegExp(`: ${all}$`));

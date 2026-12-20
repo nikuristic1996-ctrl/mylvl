@@ -11,6 +11,8 @@
 // forecasts, automation on and off), the camera and Home, and writes text length and page height per CP area to
 // metrics.json for the before/after comparison.
 // "knowledge" (Phase 8.5) shoots the knowledge library: start, category, search, an open answer and articles.
+// "audit" (Phase 9.5b) shoots every existing view at the 390 px reference width in German and English and checks
+// horizontal overflow and clipped buttons at 320, 375, 430 and 1440 px (audit-layout.json); exit code 1 on findings.
 // The images contain no production data; do not commit real-account screenshots.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -261,7 +263,60 @@ try {
     await shoot("cp-d-forecast-en", "/peki?view=forecast", { locale: "en", as: withResult });
     await shoot("cp-home", "/", { full: false });
   }
-  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "knowledge") {
+  if (mode === "audit") {
+    // Phase 9.5b (audit Q12): every existing view at the 390 px reference width in German and English, then a
+    // layout check (horizontal overflow, clipped buttons) at 320, 375, 430 and desktop width. Synthetic data only.
+    const detail = async (page) => {
+      // Around midnight the selected day can be empty; then the full list is opened first.
+      const all = page.getByRole("button", { name: /Alle Aktivitäten anzeigen|Show all activities/ });
+      if (await all.count()) await all.first().click();
+      await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor();
+    };
+    const views = [
+      ["01-home", "/"], ["02-activities", "/activities"], ["03-activity-detail", "/activities", detail], ["04-capture", "/activities", openCapture],
+      ["05-avatar", "/avatar"], ["06-cp-overview", "/peki"], ["06b-cp-plan", "/peki?view=plan"], ["06c-cp-analysis", "/peki?view=analysis"],
+      ["06d-cp-forecast", "/peki?view=forecast"], ["06e-cp-adaptive", "/peki?view=adaptive"], ["07-progress", "/progress"], ["08-import", "/import"],
+      ["09-feed", "/feed"], ["10-ranking", "/ranking"], ["11-menu", "/menu"], ["12-faq", "/faq"], ["12b-faq-article", "/faq?article=forecast-models"], ["13-settings", "/settings"],
+    ];
+    for (const locale of ["de-CH", "en"]) {
+      for (const [name, path, action] of views) await shoot(`audit-${name}-${locale === "en" ? "en" : "de"}`, path, { locale, action, full: !action });
+    }
+    const problems = [];
+    const layout = [];
+    for (const width of [320, 375, 430, 1440]) {
+      for (const locale of ["de-CH", "en"]) {
+        const mobile = width < 1000;
+        const context = await app.newContext({ user, locale, viewport: { width, height: mobile ? 800 : 900 }, ...(mobile ? { isMobile: true, hasTouch: true } : {}) });
+        const page = await context.newPage();
+        for (const [name, path, action] of views) {
+          await page.goto(path);
+          await page.locator(".content-wrap h1").first().waitFor();
+          await page.waitForLoadState("networkidle");
+          if (action) await action(page);
+          await page.waitForTimeout(150);
+          const result = await page.evaluate(() => {
+            const viewport = document.documentElement.clientWidth;
+            const content = document.documentElement.scrollWidth;
+            const clipped = [...document.querySelectorAll("button, a.cp-button, .cp-button")].filter((element) => {
+              const box = element.getBoundingClientRect();
+              if (!box.width || getComputedStyle(element).visibility === "hidden") return false;
+              return box.left < -1 || box.right > viewport + 1 || element.scrollWidth > element.clientWidth + 2;
+            }).map((element) => (element.getAttribute("aria-label") || element.textContent || "").trim().slice(0, 40));
+            return { viewport, content, clipped };
+          });
+          layout.push({ width, locale, view: name, ...result });
+          if (result.content > result.viewport + 1) problems.push(`${width}px ${locale} ${name}: horizontal overflow ${result.content} > ${result.viewport}`);
+          if (result.clipped.length) problems.push(`${width}px ${locale} ${name}: clipped ${JSON.stringify(result.clipped)}`);
+        }
+        await context.close();
+      }
+    }
+    writeFileSync(join(out, "audit-layout.json"), JSON.stringify({ problems, layout }, null, 2));
+    console.log(`audit: ${views.length * 2} screenshots, ${layout.length} layout checks, ${problems.length} problems`);
+    for (const problem of problems) console.log("  ·", problem);
+    if (problems.length) process.exitCode = 1;
+  }
+  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "knowledge" && mode !== "audit") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {
@@ -288,7 +343,8 @@ try {
     const edit = page.getByRole("button", { name: /Neuen Plan|new plan|Plan bearbeiten|Edit plan/i }).first();
     if (await edit.count()) await edit.click();
   } });
-  await shoot("16-week-feedback", "/peki", { action: async (page) => { await page.locator("#peki-week-view").scrollIntoViewIfNeeded(); } });
+  // Phase 9.5b: the week view lives in the plan tab (the old selector pointed at an invisible id on the overview).
+  await shoot("16-week-feedback", "/peki?view=plan", { action: async (page) => { await page.locator(".peki-week-view").first().scrollIntoViewIfNeeded(); } });
   await shoot("06-cp-coach-en", "/peki", { locale: "en" });
   await shoot("01-home-en", "/", { locale: "en" });
   }

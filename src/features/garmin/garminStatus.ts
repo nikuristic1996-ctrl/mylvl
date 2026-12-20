@@ -45,13 +45,27 @@ export function isGarminStatusFresh(checkedAt: number | null, now: number, maxAg
     && now - checkedAt <= maxAgeMs;
 }
 
+/** Why a Garmin sync is blocked. Each value is also a catalog key, so the UI shows it translated (Phase 9.5b). */
+export type GarminSyncBlockReason =
+  | "server status is being checked"
+  | "server safety status is unavailable"
+  | "server safety status is stale; refresh it";
+
+/** Catalog key of the visible label of each sync EXP mode (Phase 9.5b: no raw mode names in the UI). */
+export const GARMIN_SYNC_EXP_MODE_LABELS = {
+  history_only: "History only",
+  manual_historical_awards: "Manual historical awards",
+  automatic_activation_pending: "Automatic activation pending",
+  automatic_awards_active: "Automatic awards active",
+} as const satisfies Record<GarminSyncExpMode, string>;
+
 export function getGarminSyncBlockReason(input: {
   status: unknown;
   checkedAt: number | null;
   refreshing: boolean;
   now: number;
   maxAgeMs?: number;
-}): string | null {
+}): GarminSyncBlockReason | null {
   if (input.refreshing) return "server status is being checked";
   if (!isGarminExpSafetyStatus(input.status)) return "server safety status is unavailable";
   if (!isGarminStatusFresh(input.checkedAt, input.now, input.maxAgeMs)) return "server safety status is stale; refresh it";
