@@ -139,7 +139,14 @@ async function garminCardOf(page, user) {
   await card.waitFor();
   await waitFor(() => garminCalls(user, "status").length > 0, { message: "Garmin status requested" });
   await card.locator("button.garmin-status-refresh:enabled").waitFor();
+  await openGarminDetails(card);
   return card;
+}
+
+// Phase 9.5g: imported rows live in the collapsible «Details & management» section; open it so they are visible.
+async function openGarminDetails(card) {
+  const details = card.locator("details.garmin-advanced");
+  if (!(await details.evaluate((node) => node.open))) await details.locator("summary").click();
 }
 
 // 1 · PEKI review prepared for A, B signs in (negative test: on the previous head this evaluate call went out
@@ -303,7 +310,8 @@ test("5 · Garmin import rows of A are never on screen together with B, and A's 
   await page.evaluate(() => {
     window.__mixed = 0;
     new MutationObserver(() => {
-      const text = document.body.innerText;
+      // textContent (not innerText): rows inside a closed <details> still count as rendered.
+      const text = document.body.textContent;
       if (text.includes("Alpha Trail Session") && (text.includes("Bravo Walker") || text.includes("Bravo Pool Session"))) window.__mixed += 1;
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
@@ -313,6 +321,8 @@ test("5 · Garmin import rows of A are never on screen together with B, and A's 
   await card.getByRole("button", { name: "Refresh status" }).click();
   await waitFor(() => garminCalls(a, "status").length === 2, { message: "A's status refresh sent" });
   await signInElsewhere(context, b);
+  await card.getByText(/Bravo Pool Session/).waitFor({ state: "attached" });
+  await openGarminDetails(card);
   await card.getByText(/Bravo Pool Session/).waitFor();
   await pause(LATE + 700);
   assert.equal(await page.evaluate(() => window.__mixed), 0, "no render showed A's rows next to B's data");

@@ -73,6 +73,10 @@ export function createSupabaseDouble() {
     garminStatus: "ok", // "ok" | "error" | "invalid"
     /** Garmin server key configured (manual historical EXP awards on); false = setup required (default). */
     garminConfigured: false,
+    /** Extra fields of the Garmin status answer (last sync, last error code, automatic EXP state), e.g. for screenshots. */
+    garminStatusExtra: null,
+    /** Answer of get_my_progression_stats per user id (default: empty object, as for an account without statistics). */
+    progressionStats: {},
     pekiServerEnabled: false, // fail-closed default; tests switch it on explicitly
     pekiStatusError: false,
     pekiEvaluateState: null, // state document returned by an "evaluate" call; an array answers call by call
@@ -269,7 +273,8 @@ export function createSupabaseDouble() {
       if (config.garminStatus === "invalid") return [200, { configured: true, expAwardsEnabled: true }];
       const configured = config.garminConfigured === true;
       return [200, { configured, lastSuccessfulSyncAt: null, importedActivityCount: imported, keyExpiresAt: null,
-        expAwardsEnabled: config.garminExpAwardsEnabled ?? configured, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null }];
+        expAwardsEnabled: config.garminExpAwardsEnabled ?? configured, automaticExpAwardsEnabled: false, automaticExpAwardsActivationPending: false, automaticExpAwardsActivatedAt: null,
+        ...(config.garminStatusExtra ?? {}) }];
     }
     if (config.garminConfigured !== true) return [400, { error: "Garmin is not configured in the browser test double." }];
     if (body?.action === "preview_awards") {
@@ -376,7 +381,7 @@ export function createSupabaseDouble() {
 
   function rpc(name, user, body) {
     if (name === "archive_my_ended_seasons") return [200, null];
-    if (name === "get_my_progression_stats") return [200, {}];
+    if (name === "get_my_progression_stats") return [200, config.progressionStats?.[user.id] ?? {}];
     if (name === "peki_save_coach_state") {
       // Optimistic concurrency: the expected document must equal the stored one.
       if (JSON.stringify(body.p_expected_state ?? null) !== JSON.stringify(coachState(user))) {

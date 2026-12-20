@@ -255,3 +255,9 @@ zusätzlich im Menü.
 | 9.5f | F2 Prognosen: eine gemeinsame Statuszeile, je Distanz nur eigene Einschränkung, Legende hinter Info, Zieldistanz zuerst | ✅ | dto., `cp-areas` |
 | 9.5f | F3 Labels ohne Versalien (`.peki-label`) | ✅ | Screenshots |
 | 9.5f | AD2 Adaptiv: ein Statusbanner; Serverfreigabe, persönliche Einstellung und Engine (1.1.0 kompatibel / 2.0.0 Planprüfung) getrennt; Fehler als Alarm | ✅ | dto., `peki`, `peki-scientific`, `session-security` |
+| 9.5g | S1, Q9 Einstellungen und Fortschritt im CP-Design: `CpSubHeader` ohne Eyebrow/Slogan, Gruppen (Konto · App · Garmin · Daten), Listenzeilen, Status-Chips, `CpButton`; keine neuen Einstellungen, Zeitzone weiterhin nicht angezeigt | ✅ | `tests/e2e/settings-95g.e2e.mjs`, `docs/design/CP_FEATURE_PARITY.md` §26 |
+| 9.5g | S2 Garmin-Karte kompakt (Status, letzter Sync, Fehler, Sync-Knopf, automatische EXP, historische Buchung); Technik/Verwaltung in «Details & Verwaltung»; Fehlercodes und Secret-Namen nur dort; 390 px DE −66 % Kartenhöhe | ✅ | dto., `garmin-pwa`, `garmin-exp-awards`, `session-security` |
+| 9.5g | S6 Fortschritt: Level und Gesamt-EXP oben, Saison-EXP getrennt, Gruppen statt Einzelkarten, keine «Supabase»/«UTC»-Begriffe; Wochenwert als «Letzte 7 Tage» benannt (Datengrundlage Server-Journal) statt Kalenderwoche | ✅ | dto. |
+| 9.5g | K2 Kamera: Serverhinweis hinter Info neben «Geschätzte EXP» (EXP bereits Mint seit 9.5b) | ✅ | Screenshots |
+| 9.5g | I3 Import: Erklärtext hinter Info «Warum vorerst nur Garmin?»; Apple Health/Strava bleiben als Zeilen «Demnächst» (bestehender E2E-Vertrag) – Abweichung von der Ein-Zeilen-Empfehlung | 🟡 | `capture-import` |
+| 9.5g | W2, W3 FAQ: Abschnittstitel ohne Versalien, «0 Artikel» ausgeblendet | ✅ | `knowledge`, `settings-95g` |

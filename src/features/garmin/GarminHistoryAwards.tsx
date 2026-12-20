@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, ChevronDown, Shield, XCircle, Zap } from "lucide-react";
+import { CpButton } from "../../components/cp/ui";
 import { t, tSafe, tFormat, formatLocaleDate, formatLocaleNumber, formatMeasure, formatDurationClock, type TranslationKey } from "../../i18n/i18n";
 
 export type AwardPreviewItem = {
@@ -170,13 +171,13 @@ export function GarminHistoryAwards({ preview, enabled, busy, submit }: {
               <strong id="garmin-award-confirm-title">{t("Book EXP for the selected activities?")}</strong>
               <p id="garmin-award-confirm-text">{tFormat("{count} activities · estimated {xp} EXP. The server re-checks registration time, duplicates and daily limits; the booked amount can be lower. Bookings cannot be undone.", { count: formatLocaleNumber(selectedItems.length), xp: formatLocaleNumber(selectedXp) })}</p>
               <div className="garmin-award-confirm-actions">
-                <button className="secondary-button" type="button" onClick={() => setConfirming(false)} disabled={busy}>{t("Cancel")}</button>
-                <button className="primary-button" type="button" onClick={() => void book()} disabled={busy}><Zap size={15} /> {t("Confirm booking")}</button>
+                <CpButton variant="secondary" size="sm" onClick={() => setConfirming(false)} disabled={busy}>{t("Cancel")}</CpButton>
+                <CpButton variant="primary" size="sm" icon={<Zap size={15} />} onClick={() => void book()} disabled={busy}>{t("Confirm booking")}</CpButton>
               </div>
             </div>
-          : <button className="primary-button" type="button" onClick={() => setConfirming(true)} disabled={busy || selectedItems.length === 0}>
-              <Zap size={15} /> {t("Book selected activities")}
-            </button>}
+          : <CpButton variant="primary" block icon={<Zap size={15} />} onClick={() => setConfirming(true)} disabled={busy || selectedItems.length === 0}>
+              {t("Book selected activities")}
+            </CpButton>}
     </div>
   );
 }

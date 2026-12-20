@@ -132,3 +132,26 @@ Texte der PEKI-Engine (`shared/domain/peki`) bleiben unverändert; die Anzeige e
 - **Labels** – `.peki-label`: `--cp-text-body-sm`, gedämpft, normale Schreibung (keine Versalien).
 - **Info neben Überschrift** – `.peki-area-head > .cp-info`: geöffnet umbricht der Inhalt auf volle Breite, die Überschrift
   bleibt lesbar (kein horizontaler Überlauf).
+
+## 10. Muster (Phase 9.5g)
+
+- **Einstellungsgruppe** – `section.cp-card.settings-group` mit `.settings-card-head` (Icon-Kachel `.settings-icon.is-mint|blue|coral`,
+  Titel `h3`, optional Status-Chip). Kopf darf umbrechen: der Chip rutscht bei 320 px unter den Titel statt abgeschnitten zu werden.
+- **Einstellungszeile** – `.settings-list-card > .settings-row` (Icon, Titel + eine Zeile Erklärung, Steuerelement rechts;
+  bricht schmal um). Links-Zeilen (`.is-link`) mit Chevron und sichtbarem Fokus. Keine Zeile ohne Funktion.
+- **Status-Chip** – `.settings-chip.is-on|is-alert|is-muted`: Zustand in 1–3 Wörtern (Verbunden, Einrichtung nötig,
+  Status nicht verfügbar). Einzeilig, kein Silbenumbruch.
+- **Faktenliste** – `dl.settings-facts` (Bezeichnung links, Wert rechts, Trennlinie), `.is-grid` zweispaltig in Details.
+  Gleiches Muster auf der Fortschrittsseite als `dl.progress-facts`.
+- **Garmin kompakt** – Normalzustand: Verbindung (Chip), letzter erfolgreicher Sync, automatische EXP-Vergabe, Sync-Wirkung
+  bzw. Sperrgrund (Alarm), letzter Fehler als lesbarer Satz, Zeitraum + «Garmin jetzt synchronisieren», historische
+  Aktivitäten (Vorschau → Auswahl → Bestätigung). Alles Technische (Importe, Schlüsselablauf, EXP-Schalter, Statusprüfung,
+  technischer Fehlercode, Trennen/Löschen mit Secret-Anleitung) liegt in `details.garmin-advanced` «Details & Verwaltung».
+  Fehlercodes erscheinen nur dort; Bestätigungen und Sperren unverändert.
+- **Fortschritt-Hero** – `LevelCard` (`.progress-hero`): Level und Gesamt-EXP als grösste Werte, Mint-Balken zum nächsten
+  Level, «Noch n EXP bis Level x», EXP der letzten 7 Tage. Saison-EXP immer in eigener Karte mit Chip «Saison-EXP» und
+  dem Satz, dass permanente EXP nie zurückgesetzt werden.
+- **Abschnittskarte mit Leerzustand** – `.progress-section-card`: Titel, dann Inhalt oder genau ein Leerzustand
+  (`.progress-empty`); keine Nullkacheln, keine erfundenen Werte.
+- **Abschnittstitel FAQ** – `.kb-heading` in normaler Schreibung (`--cp-text-title-lg`), keine Versalien; Zähler nur > 0.
+- **Info statt Fliesstext** – Server- und Plattformhinweise (Kamera-EXP, Import «Warum vorerst nur Garmin?») hinter `CpInfo`.

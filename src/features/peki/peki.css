@@ -2,15 +2,7 @@
    style.css, so these rules override the older ones without growing the start CSS. */
 /* ---------- Phase 8.4d: CP fine-tuning – fewer words, more figures ---------- */
 /* Info disclosure (explanations behind an icon) */
-.cp-info { position: relative; display: inline-block; }
-.cp-info > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-width: 32px; min-height: 32px; justify-content: center; padding: 0 6px; border-radius: var(--cp-radius-full); color: var(--cp-on-surface-variant); cursor: pointer; font-size: var(--cp-text-mono-sm); font-weight: var(--cp-weight-semibold); }
-.cp-info > summary::-webkit-details-marker { display: none; }
-.cp-info > summary:hover, .cp-info[open] > summary { color: var(--cp-primary); background: var(--cp-card-high); }
-.cp-info > summary:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; }
-.cp-info[open] { display: block; flex-basis: 100%; }
-.cp-info-body { margin-top: 6px; padding: 10px 12px; border-radius: var(--cp-radius); background: var(--cp-card-high); border: 1px solid var(--cp-outline-variant); color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); line-height: var(--cp-leading-normal); }
-.cp-info-body p { margin: 0; }
-.cp-info-body p + p { margin-top: 6px; }
+/* .cp-info base styles moved to src/styles/cp.css in Phase 9.5g (also used on the settings page). */
 .cp-more > summary { cursor: pointer; color: var(--cp-primary); font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); }
 .cp-more p { margin: 4px 0 0; }
 

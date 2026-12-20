@@ -3,6 +3,7 @@ import { CameraStartup, keepCameraResource } from "./cameraStartup";
 import { Accessibility, Camera, Check, CircleHelp, Download, EyeOff, Play, RotateCcw, Ruler, Smartphone, Sparkles, Sun, SwitchCamera, TriangleAlert, Upload, X } from "lucide-react";
 import { activityIcon } from "../activities/activityFormat";
 import "./camera.css";
+import { CpInfo } from "../../components/cp/ui";
 import { calculateActivityXp, validateExerciseEstimate } from "../../../shared/domain/exp/gameEngine.ts";
 import type { Activity, ActivityType } from "../../../shared/domain/activity/activity.ts";
 import { ExerciseRepRecognizer, bodyVisibilityHint, confirmationHint, poseModelVersion, type ExerciseKind, type PoseFrame } from "./poseRecognition";
@@ -497,8 +498,8 @@ export function ExerciseCamera({ onClose, onSave, initialExercise = "pushups" }:
         <p className="sr-only">{exercise === "plank" ? tFormat("Estimated validated hold {seconds} s", { seconds: formatLocaleNumber(plankAnalysis?.validSeconds ?? 0, { maximumFractionDigits: 1 }) }) : tFormat("Detected {count} repetitions", { count: analysis?.repetitions ?? 0 })} · {tFormat("You reported {count}", { count: reported })}{exercise === "plank" ? " s" : ""}</p>
         {resultWarnings.map((warning) => <small key={warning} className="camera-warning">{tSafe(warning)}</small>)}
         {comparison?.status === "accepted" ? <>
-          <div className="cp-camera-exp"><Sparkles size={20} aria-hidden="true"/><span>{t("Estimated EXP")}</span><b>{tFormat("+{exp} EXP", { exp: formatLocaleNumber(expPreview) })}</b></div>
-          <small className="cp-muted">{t("Server recalculates this using the existing activity rates and daily limits.")}</small>
+          {/* Phase 9.5g (K2): the server note sits behind an info toggle next to the estimate. */}
+          <div className="cp-camera-exp"><Sparkles size={20} aria-hidden="true"/><span>{t("Estimated EXP")}</span><CpInfo label={t("How EXP are calculated")} className="cp-camera-exp-info">{t("Server recalculates this using the existing activity rates and daily limits.")}</CpInfo><b>{tFormat("+{exp} EXP", { exp: formatLocaleNumber(expPreview) })}</b></div>
           <button type="button" className="primary-button" disabled={busy || expPreview <= 0} onClick={() => void confirmActivity()}><Check size={16}/> {busy ? t("Saving…") : t("Confirm activity")}</button>
         </> : <p className="camera-warning" role="alert">{t("No EXP is awarded. Retry with a clear camera view and a complete movement cycle.")}</p>}
         <button type="button" className="secondary-button" onClick={() => void retry()}><RotateCcw size={15}/> {t("Retry")}</button>

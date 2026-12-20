@@ -1,0 +1,99 @@
+/* Phase 9.5g: settings page and Garmin card in the CP design. Loaded with the lazy settings chunk, after style.css,
+   so these rules (scoped to .settings-page) replace the older settings and Garmin styles there. Tokens only. */
+.settings-page .cp-card + .cp-card,
+.settings-page .cp-card + #garmin + .cp-card { margin-top: var(--cp-space-md); }
+.settings-page .garmin-card { margin: var(--cp-space-md) 0 0; }
+.settings-page .cp-card { padding: var(--cp-space-lg); }
+.settings-page h3 { margin: 0; font-family: var(--cp-font-display); font-size: var(--cp-text-title-lg); font-weight: var(--cp-weight-bold); line-height: var(--cp-leading-tight); }
+.settings-page h4 { margin: 0 0 6px; font-size: var(--cp-text-body-md); font-weight: var(--cp-weight-semibold); }
+
+/* Card head: icon tile, title, status chip */
+.settings-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cp-space-md); min-width: 0; }
+.settings-card-head > h3 { flex: 1 1 0; min-width: 8ch; }
+.settings-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--cp-radius); background: var(--cp-card-high); color: var(--cp-on-surface-variant); }
+.settings-icon.is-mint { background: var(--cp-primary-container); color: var(--cp-primary); }
+.settings-icon.is-blue { background: var(--cp-tertiary-container); color: var(--cp-tertiary); }
+.settings-icon.is-coral { background: var(--cp-secondary-container); color: var(--cp-secondary); }
+.settings-chip { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: var(--cp-radius-full); border: 1px solid var(--cp-outline-variant); color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); }
+.settings-chip.is-on { color: var(--cp-primary); border-color: transparent; background: var(--cp-primary-container); }
+.settings-chip.is-alert { color: var(--cp-on-error-container); border-color: transparent; background: var(--cp-error-container); }
+.settings-note { margin: var(--cp-space-sm) 0 0; color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); line-height: var(--cp-leading-normal); }
+.settings-note svg { vertical-align: -2px; }
+.settings-page .cp-card > .cp-button { margin-top: var(--cp-space-md); }
+
+/* List card: one row per setting */
+.settings-list-card { padding-top: 4px !important; padding-bottom: 4px !important; }
+.settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cp-space-md); min-height: 56px; padding: 10px 0; border-top: 1px solid var(--cp-outline-variant); color: inherit; text-decoration: none; }
+.settings-row:first-child { border-top: 0; }
+.settings-row-main { flex: 1 1 150px; min-width: 0; display: grid; gap: 2px; }
+.settings-row-main > h3 { font-size: var(--cp-text-title-md); }
+.settings-row-main > small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.settings-row.is-link:hover h3 { color: var(--cp-primary); }
+.settings-row.is-link:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; border-radius: var(--cp-radius); }
+.settings-row > .settings-chip { max-width: 100%; }
+.settings-page select { min-height: 40px; max-width: 100%; padding: 0 10px; border-radius: var(--cp-radius); border: 1px solid var(--cp-outline); background: var(--cp-card-high); color: var(--cp-on-surface); font: inherit; font-size: var(--cp-text-body-lg); }
+.settings-page select:focus-visible, .settings-page input:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 1px; }
+.settings-admin { padding: 0 0 var(--cp-space-md); }
+
+/* Sign-in */
+.settings-page .settings-auth-options { display: grid; gap: var(--cp-space-sm); margin-top: var(--cp-space-md); }
+.settings-page .auth-divider { margin: 2px 0; }
+.settings-page .settings-auth-form { display: grid; gap: var(--cp-space-sm); }
+.settings-page .settings-auth-form > input { min-height: 44px; font-size: var(--cp-text-body-lg); }
+.settings-page .social-provider-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: var(--cp-radius-full); background: var(--cp-on-surface); color: var(--cp-surface); font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-heavy); }
+
+/* Facts (label · value) */
+.settings-facts { display: grid; gap: 0; margin: var(--cp-space-md) 0 0; }
+.settings-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cp-space-md); padding: 7px 0; border-top: 1px solid var(--cp-outline-variant); min-width: 0; }
+.settings-facts > div:first-child { border-top: 0; }
+.settings-facts dt { color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); }
+.settings-facts dd { margin: 0; text-align: right; font-size: var(--cp-text-body-md); font-weight: var(--cp-weight-semibold); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.settings-facts.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--cp-space-md); }
+.settings-facts.is-grid > div { display: grid; gap: 1px; justify-content: stretch; border-top: 0; padding: 4px 0; }
+.settings-facts.is-grid > div.is-wide { grid-column: 1 / -1; }
+.settings-facts.is-grid dd { text-align: left; }
+.settings-facts code { font-family: var(--cp-font-mono); font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
+
+/* Garmin: sync status, sync row, historical EXP, advanced */
+.settings-page .garmin-exp-safety { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--cp-space-sm); margin: var(--cp-space-sm) 0 0; padding: 8px 10px; border-radius: var(--cp-radius); border: 1px solid transparent; background: var(--cp-card-high); }
+.settings-page .garmin-exp-safety.is-blocked { border-color: var(--cp-xp-gold); }
+.settings-page .garmin-exp-safety > p { flex: 1 1 auto; min-width: 0; margin: 0; font-size: var(--cp-text-mono-sm); line-height: var(--cp-leading-snug); }
+.settings-page .garmin-exp-safety > p svg { vertical-align: -3px; }
+.settings-page .garmin-exp-safety-clear { color: var(--cp-primary); }
+.settings-page .garmin-exp-safety-block { color: var(--cp-xp-gold); }
+.settings-page .garmin-exp-safety > .cp-info[open] { order: 3; flex-basis: 100%; }
+.settings-page .garmin-status-refresh { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin-left: auto; padding: 0 8px; border: 0; border-radius: var(--cp-radius-full); background: transparent; color: var(--cp-on-surface-variant); font: inherit; font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); cursor: pointer; }
+.settings-page .garmin-status-refresh:hover:not(:disabled) { color: var(--cp-primary); }
+.settings-page .garmin-status-refresh:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 1px; }
+.settings-page .garmin-status-refresh:disabled { opacity: 0.55; cursor: default; }
+.settings-page .garmin-error, .settings-page .garmin-success { margin: var(--cp-space-sm) 0 0; font-size: var(--cp-text-mono-sm); line-height: var(--cp-leading-normal); }
+.settings-page .garmin-error { color: var(--cp-on-error-container); }
+.settings-page .garmin-success { color: var(--cp-primary); }
+.garmin-sync-row { display: flex; flex-wrap: wrap; gap: var(--cp-space-sm); margin-top: var(--cp-space-md); }
+.garmin-sync-row > .cp-button { flex: 1 1 190px; }
+.garmin-sync-row .garmin-period { flex: 1 1 170px; display: flex; }
+.settings-page .garmin-sync-row select { max-width: none; width: 100%; min-height: 44px; }
+.settings-page .garmin-date-range { display: flex; flex-wrap: wrap; gap: var(--cp-space-sm); margin: var(--cp-space-sm) 0 0; }
+.settings-page .garmin-date-range label { display: grid; gap: 4px; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.settings-page .garmin-date-range input { min-height: 40px; padding: 0 8px; border-radius: var(--cp-radius); border: 1px solid var(--cp-outline); background: var(--cp-card-high); color: var(--cp-on-surface); font: inherit; }
+.settings-page .garmin-award-review { display: grid; gap: var(--cp-space-sm); margin: var(--cp-space-md) 0 0; padding-top: var(--cp-space-md); border-top: 1px solid var(--cp-outline-variant); }
+.garmin-award-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cp-space-sm); }
+.garmin-award-head > span { display: grid; gap: 2px; min-width: 0; flex: 1 1 160px; }
+.garmin-award-head b { font-size: var(--cp-text-body-md); }
+.garmin-award-head small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.garmin-review-note { margin: var(--cp-space-sm) 0 0; }
+.settings-link { padding: 0; border: 0; background: none; color: var(--cp-secondary); font: inherit; font-size: var(--cp-text-mono-sm); font-weight: var(--cp-weight-semibold); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.garmin-advanced { margin-top: var(--cp-space-md); border-top: 1px solid var(--cp-outline-variant); }
+.garmin-advanced > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-md); font-weight: var(--cp-weight-semibold); cursor: pointer; list-style: none; }
+.garmin-advanced > summary::-webkit-details-marker { display: none; }
+.garmin-advanced > summary::after { content: "▾"; margin-left: auto; transition: transform var(--cp-motion-state); }
+.garmin-advanced[open] > summary::after { transform: rotate(180deg); }
+.garmin-advanced > summary:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; border-radius: var(--cp-radius); }
+.garmin-advanced > .settings-note:first-of-type { margin-top: 0; }
+.settings-page .garmin-imports { margin-top: var(--cp-space-md); }
+.settings-page .garmin-import-row { display: grid; gap: 2px; margin-top: 6px; padding: 8px 10px; border: 0; border-radius: var(--cp-radius); background: var(--cp-card-high); font-size: var(--cp-text-mono-sm); }
+.settings-page .garmin-import-row small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.settings-page .garmin-candidate-list { display: grid; gap: 6px; margin-top: 4px; }
+.garmin-disconnect { margin-top: var(--cp-space-md); padding: var(--cp-space-md) 0; border-top: 1px solid var(--cp-outline-variant); }
+.garmin-disconnect > .cp-button { margin-top: var(--cp-space-sm); }
+@media (prefers-reduced-motion: reduce) { .garmin-advanced > summary::after { transition: none; } }

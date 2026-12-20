@@ -9,8 +9,8 @@
 .kb-clear:hover { background: var(--cp-card-high); color: var(--cp-on-surface); }
 .kb-heading {
   margin: var(--cp-space-xl) 0 var(--cp-space-md);
-  font-family: var(--cp-font-display); font-size: var(--cp-text-mono-sm); font-weight: var(--cp-weight-bold); letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--cp-on-surface-variant);
+  font-family: var(--cp-font-display); font-size: var(--cp-text-title-lg); font-weight: var(--cp-weight-bold);
+  color: var(--cp-on-surface); /* Phase 9.5g (W2): sentence-case section titles instead of spaced capitals */
 }
 .kb-categories, .kb-articles, .kb-sources { list-style: none; margin: 0; padding: 0; }
 .kb-categories { display: grid; gap: var(--cp-space-sm); }

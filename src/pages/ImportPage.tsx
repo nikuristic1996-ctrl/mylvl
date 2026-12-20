@@ -1,9 +1,9 @@
-import { Check, ChevronRight, Copy, ImagePlus, Link2, ListChecks, PartyPopper, PencilLine, RotateCcw, ScanText, Shield, Sparkles, TriangleAlert, Upload, Watch, X } from "lucide-react";
+import { Check, ChevronRight, Copy, ImagePlus, Link2, ListChecks, PartyPopper, PencilLine, RotateCcw, ScanText, Shield, TriangleAlert, Upload, Watch, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { type FormEvent, useEffect, useReducer, useRef, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { estimateRunningSteps } from "../../shared/domain/activity/stepEstimation.ts";
-import { CpSubHeader } from "../components/cp/ui";
+import { CpInfo, CpSubHeader } from "../components/cp/ui";
 import { activityIcon } from "../features/activities/activityFormat";
 import { activityTypes } from "../features/activities/activityXp";
 import "../features/import/import.css";
@@ -653,7 +653,11 @@ export function ImportPage({
         </div>
         <aside className="import-side">
           <section className="panel providers-card cp-providers" aria-labelledby="import-providers-title">
-            <h3 id="import-providers-title">{t("Connected apps")}</h3>
+            <div className="cp-providers-head">
+              <h3 id="import-providers-title">{t("Connected apps")}</h3>
+              {/* Phase 9.5g (I3): the browser limitation is one tap away instead of a paragraph. */}
+              <CpInfo label={t("Why only Garmin for now?")}>{t("Browser apps can’t read HealthKit or Health Connect directly. A native companion can bridge that gap later.")}</CpInfo>
+            </div>
             <Link to="/settings#garmin" className="provider-row is-available">
               <span className="cp-icon-tile"><Watch size={18} /></span>
               <span>
@@ -675,7 +679,6 @@ export function ImportPage({
                 <span className="soon-pill">{t("COMING SOON")}</span>
               </div>
             ))}
-            <p className="cp-providers-note"><Sparkles size={14} aria-hidden="true" /> {t("Browser apps can’t read HealthKit or Health Connect directly. A native companion can bridge that gap later.")}</p>
           </section>
         </aside>
       </div>

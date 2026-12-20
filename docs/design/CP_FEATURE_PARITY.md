@@ -590,3 +590,67 @@ gegen 9.5f): Start-JS gzip 222,2 → 222,7 KB, CSS gesamt gzip 38,5 → 40,1 KB,
 eine Anfrage mehr (gemeinsames Lucide-Icon-Chunk `triangle-alert`, < 1 KB); Ladezeiten im Rauschbereich (langsames Profil
 `/peki` LCP 2’648 → 2’664 ms, Start FCP 1’888 → 1’884 ms). Doppelte Serveranfragen: Verlauf der Anpassungen wird einmal
 geladen und mit der Übersicht geteilt (E2E prüft eine GET-Anfrage, keine 1.1.0-Anfragen bei 2.x-Plänen).
+
+## 26. Phase 9.5g – Einstellungen, Garmin, Fortschritt, Kamera, Import, FAQ
+
+Nur Darstellung: keine Änderung an Garmin-Sync- und Buchungslogik, EXP-/Level-/Saisonberechnung, OCR, Kamera-Algorithmen,
+Datenbank, Secrets oder Engines (1.1.0/2.0.0); Scientific Engine bleibt aus. Anfragen, Bestätigungen, Sperren und
+Duplikatschutz der Garmin-Karte sind unverändert (gleiche Funktionen, nur neues Rendering).
+
+| Vorher | Nachher | Status | Nachweis |
+|---|---|---|---|
+| Einstellungen: Alt-Kopf mit Eyebrow und Slogan, Alt-Karten, grosser Installieren-Knopf, Fussnote | `CpSubHeader` ohne Slogan; Gruppen Konto (Chip Cloud-Status, Abmelden/Anmelden) · App (Sprache, Installieren, EXP-System) · Garmin · Daten; Zeilen mit Icon, Titel, einer Erklärung; `CpButton`; Zeitzone weiterhin nicht angezeigt; keine neuen Einstellungen | ✅ | `settings-95g`, `auth-navigation`, `cp-redesign` |
+| Garmin: 4 Faktenkarten, EXP-Sicherheitsstatus als eigene Karte, Erklärtexte, Lösch-Anleitung mit Secret-Namen im Hauptfluss | kompakt: Chip Verbindung, letzter erfolgreicher Sync, automatische EXP-Vergabe (aktiv seit / startet mit nächstem Sync / aus), Sync-Wirkung bzw. Sperrgrund (Alarm), letzter Fehler als Satz, Zeitraum + «Garmin jetzt synchronisieren», historische Aktivitäten (Vorschau → Auswahl → Bestätigung); «Details & Verwaltung» (einklappbar, Tastatur): Importe, Schlüsselablauf, manuelle/automatische EXP, Aktivierung, Statusprüfung, technischer Fehlercode, Trennen/Löschen | ✅ | `settings-95g`, `garmin-pwa`, `garmin-exp-awards`, `session-security` |
+| Garmin: Hinweis auf Duplikatprüfung nur in der Liste | Link «n Importe brauchen eine Duplikatprüfung» öffnet die Details | ✅ | dto. |
+| Hamburger-Menü Garmin-Eintrag | unverändert (Status, letzter Sync, kein Sync-Knopf) | ✅ | `header-menu` |
+| Fortschritt: Slogan-Kopf, Level-Karte mit Inline-Stilen, «Diese Woche … letzte 7 UTC-Tage», «Supabase-Aktivitäten», Einzelkarten je Kennzahl, Abschnittsköpfe mit Slogans | Level und Gesamt-EXP als Hero mit Balken zum nächsten Level und «Letzte 7 Tage +n EXP» (gleiche Daten, korrekt benannt); Saison-Karte mit Chip «Saison-EXP» und Hinweis permanent ↔ saisonal; Statistik (2×2 + Wochen-/Monatstrend) in einer Karte; EXP nach Typ, letzte Aktivitäten, EXP-Journal, Meilensteine, Kosmetik, Saisonverlauf als Listenkarten; je Abschnitt genau ein Leerzustand | ✅ | `settings-95g`, `app-resilience`, `activity-exp`, `lazy-loading` |
+| Fortschritt ohne aktive Saison: Hinweis «Season 01 … vorbereitet …» | «Zurzeit ist keine Saison aktiv. Deine permanenten EXP zählen weiter.» | ✅ | dto. |
+| Kamera-Ergebnis: Serverhinweis als Fliesstext unter dem EXP-Banner | Hinweis hinter Info «So werden EXP berechnet» im Banner | ✅ | Screenshots, `activity-exp` |
+| Import: Erklärtext unter «Verbundene Apps» | hinter Info «Warum vorerst nur Garmin?»; Apple Health/Strava bleiben als «Demnächst»-Zeilen (E2E-Vertrag) | 🟡 | `capture-import` |
+| FAQ: Abschnittslabels in Versalien, «0 Artikel» | normale Schreibung; Artikelanzahl nur > 0 | ✅ | `knowledge`, `settings-95g` |
+
+### Messung (synthetische Daten, `cp-screenshots.mjs <out> cp95g`; Vorher = PR-Head 9.5f `0b83d89`)
+
+Garmin-Karte (Normalzustand «verbunden»), Höhe in px – **Ziel ≥ 40 % kürzer bei 390 px erreicht (DE −66 %, EN −64 %)**:
+
+| Breite | DE | EN |
+|---|---|---|
+| 320 px | 1’887 → 599 (−68 %) | 1’675 → 565 (−66 %) |
+| 375 px | 1’718 → 578 (−66 %) | 1’551 → 539 (−65 %) |
+| **390 px** | **1’651 → 560 (−66 %)** | **1’507 → 539 (−64 %)** |
+| 430 px | 1’590 → 487 (−69 %) | 1’424 → 470 (−67 %) |
+| 1440 px | 1’324 → 390 (−71 %) | 1’278 → 390 (−69 %) |
+
+| Garmin-Zustand (390 px, DE / EN) | Vorher → Nachher |
+|---|---|
+| nicht verbunden | 1’651 → 544 (−67 %) / 1’507 → 539 (−64 %) |
+| Sync-Fehler | 1’721 → 605 (−65 %) / 1’553 → 584 (−62 %) |
+| Status nicht verfügbar | 1’702 → 608 (−64 %) / 1’515 → 568 (−63 %) |
+| automatische EXP aktiv | 1’651 → 581 (−65 %) / 1’531 → 560 (−63 %) |
+| historische Vorschau mit Auswahl | 2’171 → 1’077 (−50 %) / 2’027 → 1’056 (−48 %) |
+
+| Seite (Gesamthöhe px) | 320 | 375 | 390 | 430 | 1440 |
+|---|---|---|---|---|---|
+| Einstellungen DE | 3’361 → 1’458 (−57 %) | 3’074 → 1’437 (−53 %) | 2’989 → 1’401 (−53 %) | 2’906 → 1’260 (−57 %) | 2’133 → 1’015 (−52 %) |
+| Einstellungen EN | 3’054 → 1’423 (−53 %) | 2’890 → 1’360 (−53 %) | 2’823 → 1’312 (−54 %) | 2’718 → 1’207 (−56 %) | 2’086 → 1’015 (−51 %) |
+| Fortschritt DE (mit Saison) | 3’858 → 2’927 (−24 %) | 3’625 → 2’722 (−25 %) | 3’625 → 2’686 (−26 %) | 3’531 → 2’647 (−25 %) | 2’652 → 2’164 (−18 %) |
+| Fortschritt EN (mit Saison) | 3’711 → 2’708 (−27 %) | 3’547 → 2’683 (−24 %) | 3’529 → 2’647 (−25 %) | 3’508 → 2’647 (−25 %) | 2’647 → 2’164 (−18 %) |
+
+| Ansicht (390 px, DE / EN) | Vorher → Nachher |
+|---|---|
+| Fortschritt ohne Saison | 3’379 → 2’476 (−27 %) / 3’336 → 2’438 (−27 %) |
+| Fortschritt leer (keine Aktivitäten) | 2’284 → 1’348 (−41 %) / 2’218 → 1’289 (−42 %) |
+| Import | 1’011 → 945 (−7 %) / 980 → 914 (−7 %) |
+| FAQ Start / Kategorie / Artikel | 1’773 → 1’785 / 1’232 → 1’244 / 1’874 → 1’880 (+1 %, grössere Abschnittstitel) |
+
+Textmenge Einstellungen −59 % (DE 2’169 → 888 Zeichen), Fortschritt −23 %. Die Aufnahme «Sync läuft» zeigt im
+Screenshot-Modus den Sperrzustand (gepinnte Uhr → Sicherheitsstatus veraltet); der laufende Sync (Knopf «Garmin wird
+synchronisiert …», gesperrt, genau eine Anfrage) ist in `settings-95g` geprüft.
+
+Weitere Prüfungen: Layout-Audit `cp-screenshots.mjs audit` (36 Aufnahmen, 144 Prüfungen, 0 Befunde); Performance
+`perf-compare.mjs` (5 Läufe, 9.5f `0b83d89` gegen 9.5g): Start-JS gzip 222,7 → 223,2 KB, Start-CSS gzip 27,9 → 28,0 KB,
+CSS gesamt gzip 40,1 → 43,4 KB (neue Seiten-Stylesheets Einstellungen 1,9 KB und Fortschritt 1,5 KB); Kaltstart
+unverändert (langsames Profil FCP 1’888 → 1’880 ms, LCP 2’320 → 2’316 ms). Erste Navigation zu Einstellungen und
+Fortschritt je zwei Anfragen mehr (Seiten-Stylesheet und gemeinsames Lucide-Icon-Chunk, je < 2 KB), langsames Profil
+Einstellungen 299 → 335 ms, Fortschritt 237 → 262 ms. Garmin: beim Öffnen nur Statusabfragen (E2E prüft), keine
+zusätzlichen Garmin-Anfragen, kein automatischer Sync.

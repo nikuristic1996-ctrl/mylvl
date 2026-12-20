@@ -147,8 +147,9 @@
 .cp-providers a.provider-row { color: inherit; text-decoration: none; }
 .cp-providers a.provider-row:hover b { color: var(--cp-primary); }
 .cp-providers .soon-pill { border-radius: var(--cp-radius-full); padding: 4px 8px; font-size: var(--cp-text-label-sm); }
-.cp-providers-note { display: flex; gap: 8px; margin: 10px 0 0; font-size: var(--cp-text-mono-sm); line-height: 1.5; color: var(--cp-on-surface-variant); }
-.cp-providers-note svg { flex: none; margin-top: 2px; color: var(--cp-tertiary); }
+.cp-providers-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 6px; }
+.cp-providers-head h3 { margin: 0; }
+.cp-providers-head .cp-info[open] { flex-basis: 100%; }
 
 .cp-providers .provider-row b { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cp-import .form-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }

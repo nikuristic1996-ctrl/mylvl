@@ -1,0 +1,92 @@
+/* Phase 9.5g: progress page in the CP design. Loaded with the lazy progress chunk after style.css; every rule is
+   scoped to .progress-page so the older progress styles in style.css no longer apply there. Tokens only. */
+.progress-page { display: grid; gap: var(--cp-space-md); max-width: 1100px; }
+.progress-page .cp-card { margin: 0; padding: var(--cp-space-lg); min-width: 0; }
+.progress-page h2, .progress-page h3, .progress-page h4 { margin: 0; font-family: var(--cp-font-display); line-height: var(--cp-leading-tight); }
+.progress-page h3 { font-size: var(--cp-text-title-lg); font-weight: var(--cp-weight-bold); }
+.progress-page h4 { font-size: var(--cp-text-title-md); font-weight: var(--cp-weight-semibold); }
+.progress-page p { margin: 0; }
+.progress-label { display: block; color: var(--cp-on-surface-variant); font-size: var(--cp-text-label-sm); font-weight: var(--cp-weight-semibold); letter-spacing: 0.06em; text-transform: uppercase; }
+.progress-exp { color: var(--cp-primary); font-weight: var(--cp-weight-bold); white-space: nowrap; }
+.progress-muted { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-md); }
+.progress-small { display: flex; align-items: center; gap: 6px; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.progress-note { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); line-height: var(--cp-leading-normal); }
+.progress-empty { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-md); line-height: var(--cp-leading-normal); }
+
+/* Hero: permanent level and total EXP */
+.progress-hero { display: grid; gap: var(--cp-space-sm); }
+.progress-hero-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--cp-space-sm) var(--cp-space-lg); }
+.progress-hero-level h2 { margin-top: 2px; font-size: var(--cp-text-headline-lg); font-weight: var(--cp-weight-bold); }
+.progress-hero-level h2 strong { color: var(--cp-primary); font-size: var(--cp-text-display); }
+.progress-hero-total { text-align: right; }
+.progress-hero-total .progress-exp { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font-family: var(--cp-font-display); font-size: var(--cp-text-headline-md); }
+.progress-hero-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px var(--cp-space-md); color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.progress-hero-row b { color: var(--cp-on-surface); }
+.progress-hero-week { padding-top: var(--cp-space-sm); border-top: 1px solid var(--cp-outline-variant); color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-md); }
+
+/* Section cards */
+.progress-section-card { display: grid; gap: var(--cp-space-sm); align-content: start; }
+.progress-card-head { display: flex; align-items: center; gap: var(--cp-space-md); min-width: 0; }
+.progress-card-head > h3 { flex: 1 1 0; min-width: 0; }
+.progress-icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--cp-radius); background: var(--cp-card-high); color: var(--cp-on-surface-variant); }
+.progress-icon.is-mint { background: var(--cp-primary-container); color: var(--cp-primary); }
+.progress-icon.is-blue { background: var(--cp-tertiary-container); color: var(--cp-tertiary); }
+.progress-icon.is-coral { background: var(--cp-secondary-container); color: var(--cp-secondary); }
+.progress-chip { flex: none; padding: 3px 10px; border-radius: var(--cp-radius-full); background: var(--cp-primary-container); color: var(--cp-primary); font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); white-space: nowrap; }
+.progress-season-name { font-family: var(--cp-font-display); font-size: var(--cp-text-title-lg); font-weight: var(--cp-weight-bold); }
+
+/* Facts (label / value rows) */
+.progress-facts { display: grid; gap: 0; margin: 0; }
+.progress-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--cp-space-md); padding: 7px 0; border-top: 1px solid var(--cp-outline-variant); font-size: var(--cp-text-body-sm); }
+.progress-facts dt { display: inline-flex; align-items: center; gap: 5px; color: var(--cp-on-surface-variant); }
+.progress-facts dd { margin: 0; font-weight: var(--cp-weight-semibold); text-align: right; }
+
+/* Statistics */
+.progress-page .progress-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cp-space-sm); max-width: none; margin: 0; }
+.progress-stat { display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--cp-space-sm) var(--cp-space-md); border-radius: var(--cp-radius); background: var(--cp-card-high); }
+.progress-stat dt { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.progress-stat dd { margin: 0; font-family: var(--cp-font-display); font-size: var(--cp-text-headline-md); font-weight: var(--cp-weight-bold); }
+.progress-stat small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-label-sm); }
+.progress-page .progress-trend-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cp-space-md); max-width: none; margin: var(--cp-space-xs) 0 0; }
+.progress-trend { min-width: 0; margin: 0; }
+.progress-trend figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--cp-space-sm); font-size: var(--cp-text-body-md); }
+.progress-trend figcaption small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.progress-page .progress-trend-bars { display: flex; align-items: stretch; justify-content: space-between; gap: 6px; height: 104px; margin-top: var(--cp-space-sm); }
+.progress-page .progress-trend-point { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+.progress-page .progress-trend-value { color: var(--cp-primary); font-size: var(--cp-text-label-sm); }
+.progress-page .progress-trend-track { display: flex; align-items: flex-end; width: min(22px, 80%); height: 70px; overflow: hidden; border-radius: var(--cp-radius-sm); background: var(--cp-card-higher); }
+.progress-page .progress-trend-track i { width: 100%; min-height: 3px; border-radius: inherit; background: var(--cp-primary); }
+.progress-page .progress-trend-point small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-label-sm); white-space: nowrap; }
+
+/* Lists (EXP by type, recent activities, ledger, season history) */
+.progress-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cp-space-md); }
+.progress-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.progress-list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--cp-space-md); min-height: 44px; padding: 6px 0; border-top: 1px solid var(--cp-outline-variant); font-size: var(--cp-text-body-md); }
+.progress-list > li:first-child { border-top: 0; }
+.progress-list > li > span { display: grid; gap: 2px; min-width: 0; }
+.progress-list small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.progress-list > li > b { flex: none; text-align: right; }
+
+/* Milestones */
+.progress-milestones { display: grid; margin: 0; padding: 0; list-style: none; }
+.progress-milestone { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--cp-space-md); padding: var(--cp-space-sm) 0; border-top: 1px solid var(--cp-outline-variant); }
+.progress-milestone:first-child { border-top: 0; }
+.progress-milestone-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--cp-radius-full); background: var(--cp-secondary-container); color: var(--cp-secondary); }
+.progress-milestone.is-done .progress-milestone-icon { background: var(--cp-primary-container); color: var(--cp-primary); }
+.progress-milestone-copy { display: grid; gap: 4px; min-width: 0; font-size: var(--cp-text-body-md); }
+.progress-milestone-copy small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.progress-milestone-count { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); white-space: nowrap; }
+
+/* Cosmetic rewards */
+.progress-page .cosmetic-inventory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cp-space-sm); max-width: none; }
+.progress-page .cosmetic-reward-card { display: grid; gap: 6px; min-width: 0; padding: var(--cp-space-md); border: 1px solid var(--cp-outline-variant); border-radius: var(--cp-radius); background: var(--cp-card-high); }
+.progress-page .cosmetic-reward-card.owned { border-color: var(--cp-primary); }
+.progress-page .cosmetic-reward-type { margin: 0; color: var(--cp-primary); font-size: var(--cp-text-label-sm); letter-spacing: 0.06em; text-transform: uppercase; }
+.progress-page .cosmetic-reward-card p { min-height: 0; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); line-height: var(--cp-leading-normal); }
+.progress-page .cosmetic-reward-status { margin: 0; color: var(--cp-on-surface); font-size: var(--cp-text-body-sm); }
+.progress-page .cosmetic-reward-card small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+
+@media (max-width: 760px) {
+  .progress-page .progress-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .progress-page .progress-trend-grid, .progress-two-col, .progress-page .cosmetic-inventory-grid { grid-template-columns: 1fr; }
+}

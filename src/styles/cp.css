@@ -2140,3 +2140,14 @@ h1, h2, h3, h4,
 .garmin-award-result-list { display: grid; gap: 4px; margin-top: 6px !important; }
 .garmin-award-result-list li { display: grid; gap: 1px; font-size: var(--cp-text-body-sm); }
 .garmin-award-result-list small { color: var(--cp-on-surface-variant); }
+
+/* ---------- Info disclosure (CpInfo; moved from peki.css in Phase 9.5g, shared by CP coach and settings) ---------- */
+.cp-info { position: relative; display: inline-block; }
+.cp-info > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-width: 32px; min-height: 32px; justify-content: center; padding: 0 6px; border-radius: var(--cp-radius-full); color: var(--cp-on-surface-variant); cursor: pointer; font-size: var(--cp-text-mono-sm); font-weight: var(--cp-weight-semibold); }
+.cp-info > summary::-webkit-details-marker { display: none; }
+.cp-info > summary:hover, .cp-info[open] > summary { color: var(--cp-primary); background: var(--cp-card-high); }
+.cp-info > summary:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; }
+.cp-info[open] { display: block; flex-basis: 100%; }
+.cp-info-body { margin-top: 6px; padding: 10px 12px; border-radius: var(--cp-radius); background: var(--cp-card-high); border: 1px solid var(--cp-outline-variant); color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); line-height: var(--cp-leading-normal); }
+.cp-info-body p { margin: 0; }
+.cp-info-body p + p { margin-top: 6px; }

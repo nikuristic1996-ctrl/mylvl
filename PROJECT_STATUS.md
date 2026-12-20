@@ -1,12 +1,30 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 20. Dezember 2026 (Phase 9.5f: Analyse, Prognosen und Adaptiv, auf Draft-PR #72 zusammen
-mit 9.5e, nicht gemergt, nicht deployt; Scientific Engine 2.0.0 weiterhin deaktiviert)\
+**Projektstatus aktualisiert:** 21. Dezember 2026 (Phase 9.5g: Einstellungen, Garmin-Karte, Fortschritt und Feinschliff
+Kamera/Import/FAQ, auf Draft-PR #72 zusammen mit 9.5e/9.5f, nicht gemergt, nicht deployt; Scientific Engine 2.0.0 weiterhin
+deaktiviert)\
 **Produktiver main-Stand:** b49a3bac79f87955d1a98df92097140a59e357bc (PR #71, Vercel
 `dpl_Geesr1LcRaUUq2MmE7bUD3VvFHC8` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1).
 Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU`).\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5g – Einstellungen, Garmin, Fortschritt, Kamera, Import, FAQ (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-/UX-Arbeit: keine Änderung an Garmin-Sync- und Buchungslogik, EXP-, Level- oder Saisonberechnung, OCR,
+  Kamera-Algorithmen, Datenbank, Migrationen, Secrets, Produktionskonfiguration oder Engines (1.1.0/2.0.0); Scientific
+  Engine bleibt aus; keine neuen Einstellungen; Zeitzone weiterhin nicht angezeigt; Hamburger-Menü unverändert.
+- Einstellungen im CP-Design ohne Slogan: Gruppen Konto · App (Sprache, Installieren, EXP-System) · Garmin · Daten.
+- Garmin-Karte kompakt: Verbindung, letzter Sync, automatische EXP, Sperrgrund/Sync-Wirkung, letzter Fehler als Satz,
+  «Garmin jetzt synchronisieren», historische Aktivitäten (Vorschau → Auswahl → Bestätigung unverändert); Technik und
+  Verwaltung (Fehlercodes, Schlüsselablauf, Secret-Anleitung, Löschen) in «Details & Verwaltung». **390 px: DE 1’651 →
+  560 px (−66 %), EN 1’507 → 539 px (−64 %); Ziel ≥ 40 % erreicht.** Einstellungen gesamt 390 px DE −53 %.
+- Fortschritt: Level und Gesamt-EXP oben mit Balken zum nächsten Level, Saison-EXP getrennt, Statistiken gruppiert,
+  ehrliche Leerzustände, keine «Supabase»/«UTC»-Begriffe (390 px DE 3’625 → 2’686 px, −26 %; leer −41 %).
+- Feinschliff: Kamera-Serverhinweis und Import-Plattformhinweis hinter Info, FAQ-Titel ohne Versalien, «0 Artikel» weg.
+- Tests: neue E2E `tests/e2e/settings-95g.e2e.mjs` (Garmin-Zustände, nur Statusabfragen beim Öffnen, genau eine
+  Buchungs- bzw. Sync-Anfrage, Tastatur, Breiten, Fortschritt mit/ohne Saison und Aktivitäten, FAQ). Details:
+  [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §26.
 
 ## Phase 9.5f – Analyse, Prognosen und Adaptiv (Draft-PR #72, nicht gemergt, nicht deployt)
 
