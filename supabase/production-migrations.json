@@ -1,5 +1,5 @@
 {
-  "description": "Production migration history (project frkkkzzippiaklonpkuw, supabase_migrations.schema_migrations) mapped to repository files. Read-only record: the production history is never rewritten. Versions that differ come from applying migrations through the Supabase MCP, which stamps the apply time. Verified read-only on 2026-12-13.",
+  "description": "Production migration history (project frkkkzzippiaklonpkuw, supabase_migrations.schema_migrations) mapped to repository files. Read-only record: the production history is never rewritten. Versions that differ come from applying migrations through the Supabase MCP, which stamps the apply time. Verified read-only on 2026-12-13; 20261220184835 recorded after its approved application on 2026-12-20.",
   "baseSchema": "supabase/schema.sql",
   "migrations": [
     { "version": "20261113011810", "name": "phase_2_secure_progression", "file": "20261113011810_phase_2_secure_progression.sql" },
@@ -25,6 +25,7 @@
     { "version": "20261211232557", "name": "20261213120000_camera_pose_v3_validation", "file": "20261213120000_camera_pose_v3_validation.sql" },
     { "version": "20261213205420", "name": "peki_save_conflict_not_retryable", "file": "20261213205420_peki_save_conflict_not_retryable.sql" },
     { "version": "20261215205010", "name": "exp_award_maintenance_9_4c8", "file": "20261215205010_exp_award_maintenance_9_4c8.sql" },
-    { "version": "20261215205804", "name": "garmin_exp_awards_9_4c2", "file": "20261215205804_garmin_exp_awards_9_4c2.sql" }
+    { "version": "20261215205804", "name": "garmin_exp_awards_9_4c2", "file": "20261215205804_garmin_exp_awards_9_4c2.sql" },
+    { "version": "20261220184835", "name": "peki_scientific_server_9_5d5", "file": "20261220184835_peki_scientific_server_9_5d5.sql" }
   ]
 }

@@ -1,13 +1,26 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 19. Dezember 2026 (Phase 9.4 abgeschlossen, Garmin-EXP aktiv seit Hotfix 9.4f;
-Phase 9.5a: UI/UX-Bestandsaufnahme; Phase 9.5b–9.5d: UI-Fundament, Header/Menü/Navigation, Home/Aktivitäten im Draft-PR #69;
-Phase 9.5d.1: Analyse der PEKI-Trainingsplanung; Phase 9.5d.2: wissenschaftliche PEKI-Engine 2.0.0 nach Framework S1–S6 im Draft-PR #69, inaktiv;
-Phase 9.5d.5/9.5d.6a: Serverintegration, Sicherheitshärtung und Behebung der Codex-Befunde auf a928ab5, vorbereitet, nicht aktiviert)\
-**Produktiver main-Stand:** f6178f236d21ab505d51539bf21fd8ce5e341667 (PR #68, Vercel
-`dpl_B8zSfxNe94myssRHyuykKmgZQ599` READY; `garmin-personal` v17)\
+**Projektstatus aktualisiert:** 20. Dezember 2026 (Phase 9.5d.7a: technischer Rollout V1 der Scientific Engine 2.0.0
+abgeschlossen – PR #69 und #70 gemergt, Migration angewendet, `peki-adaptive` v8 und `peki-scientific` v1 deployt,
+Modus `off`, Engine nicht aktiviert; sportwissenschaftliche und medizinische Freigaben WAITING)\
+**Produktiver main-Stand:** 7df9cac240781455606ee85611a81f4cd42ec993 (PR #70, Vercel
+`dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1)\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5d.7a – Freigaben und technischer Rollout V1 (Engine aus)
+
+- PO-Entscheide: V1 (technischer Rollout mit ausgeschalteter Engine), D3 Pilot nur PO-Konto, D5 Plan-Update nur nach
+  Vorschau und Bestätigung, D6/D7 Automatik und Heuristiken unverändert.
+- Sicherung vor dem Rollout (Free Plan, keine PITR): private In-DB-Snapshots plus Off-site-Kopie beim PO; Wiederherstellung
+  isoliert getestet. Keine Produktionsdaten oder Sicherungen im Repository.
+- Rollout: Merge PR #69 → Deploy-Workflow `peki-edge-deploy.yml` (PR #70, manuell, exakter SHA, bestehendes Token) →
+  `peki-adaptive` v8 → Migration `20261220184835_peki_scientific_server_9_5d5` (exakte Kopie des Proposals, inkl.
+  `peki_guard_plan_identity()`) → `peki-scientific` v1. Smoke-Test bei Modus `off` bestanden; alle bestehenden Daten
+  unverändert (Abgleich gegen Sicherung).
+- Nicht aktiviert: Modus `off`, keine Konto-Freischaltung, `VITE_PEKI_SCIENTIFIC_PILOT` nicht gesetzt,
+  `PEKI_AUTO_APPLY_ENABLED` unverändert. Pilot (R11+) erst nach sportwissenschaftlicher, medizinischer und PO-Freigabe
+  (D1, D2, D4). Phase 9.5e und Phase 10 nicht begonnen.
 
 ## Phase 9.5d.5 – Scientific Engine 2.0.0: Serverintegration und Sicherheitshärtung (Draft-PR #69, nicht gemergt, nicht aktiviert)
 

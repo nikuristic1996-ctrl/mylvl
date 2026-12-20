@@ -11,7 +11,7 @@ const record = JSON.parse(readFileSync(join(ROOT, "supabase/production-migration
 const files = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql")).sort();
 
 test("production migration record is complete, ordered and points at existing files", () => {
-  assert.equal(record.migrations.length, 24);
+  assert.equal(record.migrations.length, 25);
   const versions = record.migrations.map((m) => m.version);
   assert.deepEqual(versions, [...versions].sort(), "production versions ascending");
   assert.equal(new Set(versions).size, versions.length);
@@ -33,6 +33,17 @@ test("the Phase 9.4d migrations are exact copies of the approved proposals with 
     assert.match(header, new RegExp(`^-- APPLIED TO PRODUCTION on 2026-12-15 as migration version ${version} `));
     assert.equal(rest.join("\n"), readFileSync(join(ROOT, "supabase/proposals", `${name}.sql`), "utf8"));
   }
+});
+
+test("the Phase 9.5d.7a scientific server migration is an exact copy of the approved proposal (R5)", () => {
+  const version = "20261220184835";
+  const name = "peki_scientific_server_9_5d5";
+  const entry = record.migrations.find((m) => m.version === version);
+  assert.deepEqual(entry, { version, name, file: `${version}_${name}.sql` });
+  assert.equal(record.migrations.at(-1), entry, "latest production migration");
+  const [header, ...rest] = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8").split("\n");
+  assert.match(header, new RegExp(`^-- APPLIED TO PRODUCTION on 2026-12-20 as migration version ${version} `));
+  assert.equal(rest.join("\n"), readFileSync(join(ROOT, "supabase/proposals", `${name}.sql`), "utf8"));
 });
 
 test("the RLS initplan proposal is not a migration and only rewrites the 7 advisor policies", () => {
