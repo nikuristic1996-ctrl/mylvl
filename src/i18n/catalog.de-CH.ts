@@ -1933,6 +1933,21 @@ const extraPekiScientificDeCH = {
   "{gap} between": "dazwischen {gap}",
   "{seconds} s": "{seconds} s",
   "≈ {min}–{max} km": "≈ {min}–{max} km",
+  // Phase 9.5e: CP overview day details, compact plan, weekly volume, pace tiles.
+  "Done": "Erledigt",
+  "Missed": "Verpasst",
+  "Open": "Offen",
+  "Planned": "Geplant",
+  "Free day: no session planned.": "Freier Tag: keine Einheit geplant.",
+  "Race date": "Renndatum",
+  "Weekly volume in km": "Wochenumfang in km",
+  "Weekly volume in minutes": "Wochenumfang in Minuten",
+  "Weekly volume per plan week": "Wochenumfang je Planwoche",
+  "Week {week}: {done} of {planned}": "Woche {week}: {done} von {planned}",
+  "Peak week": "Spitzenwoche",
+  "Your pace ranges": "Deine Pace-Bereiche",
+  "{count} earlier plan version kept": "{count} frühere Planversion gespeichert",
+  "{count} earlier plan versions kept": "{count} frühere Planversionen gespeichert",
 } as const;
 
 export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH, ...extraCameraV2DeCH, ...extraCameraV3DeCH, ...extraCpRedesignDeCH, ...extraPekiScientificDeCH } as const;

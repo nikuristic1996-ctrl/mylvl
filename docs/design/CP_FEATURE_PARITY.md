@@ -498,3 +498,43 @@ PEKI-Logik unverändert. Avatarbereich (EXP-Balken oben, Name/Level unten) und R
 | Erfassen-Dialog: Kacheln **und** Dropdown «Aktivitätstyp» mit demselben Inhalt | nur Kacheln mit eindeutigen Icons als native Radiogruppe (eine Tab-Position, Pfeiltasten, Name «Ausdauer & Kraft · Aktivitätstyp»); Dropdown entfernt; Speichern, Validierung, Kamera und Nasenzähler unverändert | ✅ | E2E:home-activities-95d, cp-redesign, activity-exp, session-switch |
 | «Nose Counter» in der deutschen Oberfläche | «Nasenzähler» (Erfassen-Dialog, Ergebnis, Wissensbibliothek) | ✅ | Unit:homeActivities95d |
 | Datumsfeld im Erfassen-Dialog: nativ, hell gerendertes Kalendersymbol | natives Feld (gleiches Eingabeverhalten, `required`) im CP-Stil: 44 px, dunkles Farbschema, Ziffern tabellarisch | ♻️ | E2E:home-activities-95d |
+
+## 24. Phase 9.5e – CP-Übersicht und Trainingsplan
+
+Reine UI-/UX-Arbeit. Unverändert: Trainingsengine 1.1.0 und 2.0.0 samt wissenschaftlichen Parametern, Plangenerierung,
+Pace-Modell und Beobachtung (keine neue Berechnung, keine erfundenen Werte), Datenbank, EXP, Garmin-Sync, OCR, Kamera,
+Secrets, Sicherungen. Scientific Engine deaktiviert; 2.x-Darstellung nur mit isolierten Testdaten geprüft.
+
+| Funktion vorher | Nach 9.5e | Status | Prüfung |
+|---|---|---|---|
+| Übersicht: Wochenpunkte nur Anzeige; darunter Liste aller Einheiten der Woche | Punkte sind Umschaltknöpfe (`aria-pressed`, Tastatur); darunter Tagesdetails des gewählten Tages (Standard: heute) mit Einheiten, Distanz/Dauer, Pace oder RPE, Status | ✅ | E2E `cp-plan-95e` |
+| Tagesstatus: «heute» überdeckte erledigt/verpasst/geplant | erledigt (Mint, Haken), verpasst (Kreuz), offen (Ring), frei (kleiner gedimmter Punkt); heute separat mit Coral-Ring | ✅ | dto. |
+| Nächste Einheit: Karte mit Eyebrow-Zeile, Titelzeile, grossem CTA → Wochenansicht | eine Zeile (Art, Titel, Last, Pace/RPE), CTA öffnet genau diese Einheit (Woche, Hervorhebung, Details offen, gescrollt) | ✅ | dto., `cp-areas`, `home-activities-95d` |
+| Plan-Kopf: Zielpace («Nicht festgelegt» ohne Wert), Spitzenumfang, Planwochen | Renndatum, Zielpace nur wenn vorhanden, Spitzenwoche; km-Balken je Planwoche (geplant/erledigt, aktuelle Woche Coral) als Wochennavigation; Planhinweise und Pace-Bereiche einklappbar in derselben Karte | ✅ | dto. |
+| Plantage: Karte je Einheit mit RPE, Pace-Zone, Quelle, «Details», Rückmeldung/Verpasst immer sichtbar | eine Zeile je Einheit (Art-Farbe + Titel, Pace-Bereich, Distanz/Dauer, Status); Tippen öffnet RPE, Pace mit Quelle, Zweck, Belastung, Struktur/Segmente, Rückmeldung, Verknüpfung, Aktionen | ♻️ | `peki`, `peki-scientific`, `app-resilience`, `cp-areas` (Aktionen nach Aufklappen) |
+| Ruhetage als hohe Karte | eine schmale Zeile | ✅ | Screenshots |
+| Wochennavigation Text-Knopf «Aktuelle Woche» | Symbolknopf mit gleichem Namen; zusätzlich Balken antippen | ✅ | `peki` (Name unverändert) |
+| Renntag-Hinweis in jeder Woche | nur in der Woche des Rennens | ✅ | E2E `cp-plan-95e` |
+| «0 frühere Planversion(en) gespeichert» | nur ab einer Version, Einzahl/Mehrzahl | ✅ | dto. |
+| Pace-Bereiche als Tabelle (Analyse) | einheitliche Kacheln (Plan und Analyse) aus den vorhandenen Bereichen; Zone ohne Bereich zeigt «RPE» und die fehlende Grundlage | ✅ | dto., Unit `pekiDisplay` |
+| Rückmeldung, Verknüpfung (RPC / Garmin-Historie), Verpasst, Undo, Sicherheitswarnungen, Trainingssperre der nächsten Einheit, Plan-Update-Karte (2.x), Adaptive Anpassungen, Vorschau/Bestätigung | unverändert vorhanden | ✅ | bestehende E2E |
+
+### Messung Seiten- und Inhaltshöhe (Marathonplan Woche 6/21, synthetisch)
+
+Gemessen mit `tests/tools/cp-screenshots.mjs <out> plan95e` (gleiche Daten wie 8.4d: 20-Wochen-Plan «Zürich Marathon»,
+100 Tage bis zum Rennen, Läufe mit Rückmeldung, eine verpasste Einheit). Seite = `scrollHeight` (inkl. Kopf, Reiter,
+Platz für die Navigation); Inhalt = Höhe des aktiven CP-Bereichs. Vorher = main `b49a3ba`.
+
+| Ansicht | 320 px | 375 px | 390 px | 430 px | 1440 px |
+|---|---|---|---|---|---|
+| Plan – Inhalt | 1’256 → 807 (−36 %) | 1’166 → 747 (−36 %) | **1’103 → 725 (−34 %)** | 1’037 → 725 (−30 %) | 878 → 711 (−19 %) |
+| Plan – Seite | 1’598 → 1’149 (−28 %) | 1’476 → 1’057 (−28 %) | **1’413 → 1’035 (−27 %)** | 1’347 → 1’035 (−23 %) | 1’160 → 993 (−14 %) |
+| Übersicht – Inhalt | 1’074 → 843 (−22 %) | 1’015 → 806 (−21 %) | 1’015 → 806 (−21 %) | 1’015 → 806 (−21 %) | 671 → 499 (−26 %) |
+| Übersicht – Seite | 1’382 → 1’151 (−17 %) | 1’325 → 1’116 (−16 %) | 1’325 → 1’116 (−16 %) | 1’325 → 1’116 (−16 %) | 953 → 900 (−6 %) |
+
+Ziel «mindestens 25 % weniger Höhe als die bisherige Marathonplan-Ansicht» (Referenz 390 px) erreicht: Inhalt −34 %,
+Seite −27 %. Auf Desktop ist die Ersparnis kleiner, weil die alte Ansicht dort weniger umbrach.
+
+Weitere Prüfungen: Layout-Audit `cp-screenshots.mjs audit` (36 Aufnahmen, 144 Prüfungen bei 320/375/430/1440 px, 0 Befunde);
+Performance `perf-compare.mjs` (3 Läufe, main gegen Branch): Start-JS gzip 222,0 → 222,2 KB, Start-CSS 27,7 → 27,9 KB,
+CP-Chunk 60,2 → 61,1 KB; Ladezeiten im Rauschbereich (langsames Profil FCP/LCP ±1–2 %).

@@ -101,3 +101,16 @@ Texte der PEKI-Engine (`shared/domain/peki`) bleiben unverändert; die Anzeige e
 - **Wiederkehrende Hinweise:** gleiche Erklärung bei jedem Eintrag hinter `details` mit Info-Symbol
   (`.cp-detail-more`), nicht als dauerhaft sichtbarer Fliesstext.
 - **Datumsfelder:** natives `type="date"` (Validierung unverändert) mit `.cp-date-field`: 44 px, dunkles Farbschema.
+
+## 8. Muster (Phase 9.5e)
+
+- **Wählbare Wochentage** – `CpWeekDots` mit `selected`, `onSelect`, `controls`: jeder Tag ein Umschaltknopf
+  (`aria-pressed`); Zustände erledigt (Mint + Haken), verpasst (Kreuz), offen (Ring), frei (kleiner gedimmter Punkt);
+  heute zusätzlich Coral-Ring. Ohne `onSelect` bleibt die Reihe reine Anzeige (Home).
+- **Kompakte Einheitenzeile** – `details.peki-workout-details` mit `summary.peki-workout-row`: Art-Farbe, Titel, Pace-Bereich
+  (nur vorhandene Werte), Distanz/Dauer rechts, Statussymbol. Zweck, Struktur, Rückmeldung und Aktionen liegen im
+  aufgeklappten Teil; keine interaktiven Elemente in `summary`.
+- **Wochenumfang-Balken** – `.cp-volume-bars`: ein Knopf je Planwoche, geplant als Umriss, erledigt Mint, aktuelle Woche
+  Coral-Rahmen; Name «Woche n: x von y». Ohne Distanzen Minuten, ohne beides kein Diagramm.
+- **Pace-Kacheln** – `.peki-pace-tiles`: Bezeichnung, Bereich `m:ss–m:ss min/km`, Grundlage; Zone ohne Bereich zeigt «RPE».
+- **Art-Farben** – locker Mint, lang Himmelblau, Qualität Violett, Rennen Gold; immer zusammen mit dem Titel.

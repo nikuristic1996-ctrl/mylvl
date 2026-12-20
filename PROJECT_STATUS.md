@@ -1,12 +1,25 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 20. Dezember 2026 (Phase 9.5d.7a: technischer Rollout V1 der Scientific Engine 2.0.0
-abgeschlossen – PR #69 und #70 gemergt, Migration angewendet, `peki-adaptive` v8 und `peki-scientific` v1 deployt,
-Modus `off`, Engine nicht aktiviert; sportwissenschaftliche und medizinische Freigaben WAITING)\
-**Produktiver main-Stand:** 7df9cac240781455606ee85611a81f4cd42ec993 (PR #70, Vercel
-`dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1)\
+**Projektstatus aktualisiert:** 20. Dezember 2026 (Phase 9.5e: CP-Übersicht und Trainingsplan, Draft-PR #72, nicht
+gemergt, nicht deployt; Scientific Engine 2.0.0 weiterhin deaktiviert)\
+**Produktiver main-Stand:** b49a3bac79f87955d1a98df92097140a59e357bc (PR #71, Vercel
+`dpl_Geesr1LcRaUUq2MmE7bUD3VvFHC8` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1).
+Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU`).\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5e – CP-Übersicht und Trainingsplan (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-/UX-Arbeit: keine Änderung an Trainingsengine (1.1.0/2.0.0) oder Parametern, Datenbank, EXP, Garmin, OCR,
+  Kamera oder Secrets; Scientific Engine bleibt aus; Sicherungen unverändert.
+- Übersicht: Wochentage antippbar (Umschaltknöpfe), Tagesdetails mit geplanten Einheiten und Status
+  (erledigt/offen/verpasst/frei), kompakte nächste Einheit; Einheit und «Los geht's» öffnen genau diese Einheit im Plan.
+- Trainingsplan: kompakte Tageszeilen (Art, Distanz/Dauer, Pace), Details und Aktionen (Rückmeldung, Verknüpfung,
+  Verpasst, Undo) aufklappbar; Kopf mit Renndatum, Zielpace (nur wenn gesetzt), Spitzenwoche; km-Balken je Planwoche
+  (geplant/erledigt, aktuelle Woche Coral) als Wochennavigation; Renntag-Hinweis nur in der Rennwoche; Pace-Kacheln aus
+  den vorhandenen Bereichen (keine neue Berechnung) auch in der Analyse.
+- Messung (synthetischer Marathonplan, 390 px): Plan-Inhalt 1’103 → 725 px (−34 %), Seite 1’413 → 1’035 px (−27 %).
+  Details: [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §24.
 
 ## Phase 9.5d.7a – Freigaben und technischer Rollout V1 (Engine aus)
 
@@ -20,7 +33,7 @@ Modus `off`, Engine nicht aktiviert; sportwissenschaftliche und medizinische Fre
   unverändert (Abgleich gegen Sicherung).
 - Nicht aktiviert: Modus `off`, keine Konto-Freischaltung, `VITE_PEKI_SCIENTIFIC_PILOT` nicht gesetzt,
   `PEKI_AUTO_APPLY_ENABLED` unverändert. Pilot (R11+) erst nach sportwissenschaftlicher, medizinischer und PO-Freigabe
-  (D1, D2, D4). Phase 9.5e und Phase 10 nicht begonnen.
+  (D1, D2, D4). Phase 10 nicht begonnen.
 
 ## Phase 9.5d.5 – Scientific Engine 2.0.0: Serverintegration und Sicherheitshärtung (Draft-PR #69, nicht gemergt, nicht aktiviert)
 

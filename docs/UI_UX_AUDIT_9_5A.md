@@ -239,3 +239,11 @@ zusätzlich im Menü.
 | 9.5d | A2 Filter einklappbar, Woche zuerst, aktive Filter mit Anzahl und Kurzfassung | ✅ | dto. |
 | 9.5d | A5 Detail-Hinweis hinter Info-Element (Dauer bleibt `HH:MM:SS`) | ✅ | dto. |
 | 9.5d | A7 Erfassen-Dialog: nur Kacheln (Radiogruppe), «Nasenzähler», Datumsfeld im CP-Stil | ✅ | dto. |
+| 9.5e | C2 Tagesdetails: Wochenpunkte antippbar, Einheiten und Status des Tages | ✅ | `tests/e2e/cp-plan-95e.e2e.mjs` |
+| 9.5e | C3 CTA und Einheiten der Übersicht öffnen die Einheit im Plan | ✅ | dto., `cp-areas` |
+| 9.5e | C4 km-Balken je Planwoche (geplant/erledigt, aktuelle Woche Coral), zugleich Wochennavigation | ✅ | dto. |
+| 9.5e | P1 kompakter Wochenplan, Aktionen in aufklappbaren Zeilen; Ziel ≥ 25 % weniger Höhe erreicht (390 px: Inhalt −34 %, Seite −27 %) | ✅ | `docs/design/CP_FEATURE_PARITY.md` §24 |
+| 9.5e | P2 Pace-Kacheln aus vorhandenen Bereichen (Plan und Analyse), keine neuen Werte | ✅ | dto. |
+| 9.5e | P3 «Nicht festgelegt» ausgeblendet, Kennzahlen kompakt | ✅ | dto. |
+| 9.5e | P5 Einzahl/Mehrzahl Planversionen, Renntag-Hinweis nur in der Rennwoche | ✅ | dto. |
+| 9.5e | C5 letzte Anpassung mit Undo-Link in der Übersicht | ⏸ offen (P3), nicht Teil des Auftrags | – |

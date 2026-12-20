@@ -123,7 +123,7 @@ async function measure(page, name) {
   const value = await page.evaluate(() => {
     const panel = document.querySelector("#peki-view-panel");
     const text = (panel?.innerText ?? "").replace(/\s+/g, " ").trim();
-    return { chars: text.length, words: text ? text.split(" ").length : 0, height: document.documentElement.scrollHeight };
+    return { chars: text.length, words: text ? text.split(" ").length : 0, height: document.documentElement.scrollHeight, panel: Math.round(panel?.getBoundingClientRect().height ?? 0) };
   });
   metrics.push({ name, ...value });
 }
@@ -241,6 +241,9 @@ try {
         await shoot(`p-${name}`, "/peki" + query, { mobile, width, suffix: String(width), as: marathon, action: (page) => measure(page, `${name}-${width}`) });
       }
     }
+    // Interaction states (not measured): a training day selected in the overview, an opened session row in the plan.
+    await shoot("p-overview-day", "/peki", { as: marathon, suffix: "390", action: async (page) => { await page.locator(".cp-week-dot-button").first().click(); await page.getByTestId("cp-day-detail").scrollIntoViewIfNeeded(); } });
+    await shoot("p-plan-row-open", "/peki?view=plan", { as: marathon, suffix: "390", action: async (page) => { await page.locator(".peki-day-workout summary").last().click(); } });
     for (const [name, query] of [["overview", ""], ["plan", "?view=plan"]]) await shoot(`p-${name}-en`, "/peki" + query, { locale: "en", suffix: "390", as: marathon, action: (page) => measure(page, `${name}-en-390`) });
     writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
     console.log(JSON.stringify(metrics));

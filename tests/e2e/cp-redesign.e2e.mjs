@@ -395,7 +395,7 @@ test("CP: overview from the saved plan, area tabs, adaptive coach mounted once",
   await page.getByTestId("cp-race-card").waitFor();
   await page.getByTestId("cp-next-session").waitFor();
   await page.getByTestId("cp-coach-message").waitFor();
-  await page.getByLabel("Planned sessions").waitFor();
+  await page.getByTestId("cp-day-detail").waitFor(); // Phase 9.5e: the selected day under the week dots
   assert.equal(await page.getByTestId("peki-adaptive-preview").count(), 1, "one adaptive coach");
   await waitFor(() => callsTo(app.double, "/functions/v1/peki-adaptive").length > 0, { message: "status/evaluate" });
   await page.waitForTimeout(300);

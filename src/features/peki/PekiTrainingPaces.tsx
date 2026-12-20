@@ -52,44 +52,53 @@ const requirementLabels: Record<PaceRequirement["key"], string> = {
 /** Only warnings that change how a runner uses the numbers stay visible; model caveats live in the methodology. */
 const visibleWarnings = new Set(["goal-is-faster-than-current-same-distance-performance", "goal-distance-not-matched-to-performance-anchor", "other-sport-load-is-not-converted-to-running-load"]);
 
+/**
+ * Phase 9.5e: one compact tile per existing pace range. Only values the pace model (estimated) or the observation
+ * (observed) already returned are shown; a zone without a range shows RPE and the missing basis, never a number.
+ */
+export type PaceTile = { id: string; label: string; range: { minSecondsPerKm: number; maxSecondsPerKm: number } | null; meta: string; testId?: string };
+export function paceTiles(result: PekiPaceRecommendations, observed?: ObservedPaceResult | null): PaceTile[] | null {
+  if (result.status === "estimated") return result.zones.filter((zone) => zone.pace)
+    .map((zone) => ({ id: zone.id, label: tSafe(zoneLabels[zone.id] ?? "Training pace zones"), range: zone.pace!, meta: tSafe(zone.effortKey) }));
+  if (observed?.status !== "observed") return null;
+  const tiles: PaceTile[] = ([["easy", observed.easy, "Needs runs linked to planned easy workouts"], ["long", observed.long, "Too few long runs"]] as const)
+    .map(([id, range, missing]) => ({ id, label: tSafe(zoneLabels[id]), range: range?.band ?? null, meta: range ? tFormat("{count} runs observed", { count: range.runCount }) : t(missing) }));
+  if (observed.general) tiles.push({ id: "general", label: t("General running pace"), range: observed.general.band, meta: tFormat("{count} runs observed", { count: observed.general.runCount }) + " · " + t("not a target"), testId: "peki-observed-general" });
+  tiles.push({ id: "quality", label: t("Tempo and intervals"), range: null, meta: t("Needs a race or test result") });
+  return tiles;
+}
+function PaceTileList({ tiles }: { tiles: PaceTile[] }) {
+  return <ul className="peki-pace-tiles">{tiles.map((tile) => <li key={tile.id} className={"peki-pace-tile is-" + tile.id + (tile.range ? "" : " is-empty")} data-testid={tile.testId}>
+    <small>{tile.label}</small>
+    {tile.range ? <b>{formatPaceSeconds(tile.range.minSecondsPerKm)}–{formatPaceSeconds(tile.range.maxSecondsPerKm)}<span> {t("min/km")}</span></b> : <b>{t("RPE")}</b>}
+    <span className="peki-pace-tile-meta">{tile.meta}</span>
+  </li>)}</ul>;
+}
+/** Phase 9.5e: the same tiles in the training plan, only when individual ranges exist (estimated or observed). */
+export function PekiPaceTiles({ result, observed }: { result: PekiPaceRecommendations; observed?: ObservedPaceResult | null }) {
+  const tiles = paceTiles(result, observed);
+  if (!tiles) return null;
+  return <details className="peki-plan-paces" data-testid="peki-plan-paces">
+    <summary><span>{t("Your pace ranges")}</span><span className="peki-step-chip">{t(result.status === "estimated" ? "Pace quality estimated" : "Observed paces")}</span></summary>
+    <PaceTileList tiles={tiles} />
+  </details>;
+}
+
 export function PekiTrainingPaces({ result, observed }: Props) {
   const estimated = result.status === "estimated";
   const tier = estimated ? 3 : observed?.status === "observed" ? 2 : 1;
-  const zones = result.zones.filter((zone) => zone.pace);
   return <section className="peki-pace-panel" data-testid="peki-training-paces" aria-labelledby="peki-paces-title">
     <div className="peki-area-head">
       <h3 id="peki-paces-title">{t("Individual training paces")}</h3>
       <span className="peki-step-chip" data-testid="peki-pace-tier">{t(tier === 3 ? "Pace quality estimated" : tier === 2 ? "Observed paces" : "Effort-based guidance")}</span>
     </div>
     {estimated ? <>
-      <table className="peki-compact-table">
-        <thead><tr><th scope="col">{t("Zone")}</th><th scope="col">{t("min/km")}</th><th scope="col">{t("Effort")}</th></tr></thead>
-        <tbody>{zones.map((zone) => <tr key={zone.id}>
-          <th scope="row">{tSafe(zoneLabels[zone.id] ?? "Training pace zones")}</th>
-          <td><strong>{formatPaceSeconds(zone.pace!.minSecondsPerKm)}–{formatPaceSeconds(zone.pace!.maxSecondsPerKm)}</strong></td>
-          <td>{tSafe(zone.effortKey)}</td>
-        </tr>)}</tbody>
-      </table>
+      <PaceTileList tiles={paceTiles(result, observed) ?? []} />
       {result.performance && <small className="peki-muted">{t("Based on")}: {formatLocaleNumber(result.performance.distanceKm, { maximumFractionDigits: 2 })} km · {formatLocaleNumber(result.performance.timeMinutes, { maximumFractionDigits: 1 })} {tSafe("min")} · {formatLocaleDate(result.performance.date + "T12:00:00Z", { day: "numeric", month: "short", year: "numeric" })} · {t("Self-reported")}</small>}
       <small className="peki-muted">{t("Pace bands are estimates; effort and conditions still matter.")}</small>
     </> : <>
       {tier === 2 && observed ? <div data-testid="peki-observed-paces">
-        <table className="peki-compact-table">
-          <thead><tr><th scope="col">{t("Zone")}</th><th scope="col">{t("min/km")}</th><th scope="col">{t("Basis")}</th></tr></thead>
-          <tbody>
-            {([["easy", observed.easy, "Needs runs linked to planned easy workouts"], ["long", observed.long, "Too few long runs"]] as const).map(([id, range, missing]) => <tr key={id}>
-              <th scope="row">{tSafe(zoneLabels[id])}</th>
-              <td>{range ? <strong>{formatPaceSeconds(range.band.minSecondsPerKm)}–{formatPaceSeconds(range.band.maxSecondsPerKm)}</strong> : <span className="peki-muted">{t("RPE")}</span>}</td>
-              <td>{range ? tFormat("{count} runs observed", { count: range.runCount }) : t(missing)}</td>
-            </tr>)}
-            {observed.general ? <tr data-testid="peki-observed-general">
-              <th scope="row">{t("General running pace")}</th>
-              <td><span>{formatPaceSeconds(observed.general.band.minSecondsPerKm)}–{formatPaceSeconds(observed.general.band.maxSecondsPerKm)}</span></td>
-              <td>{tFormat("{count} runs observed", { count: observed.general.runCount })} · {t("not a target")}</td>
-            </tr> : null}
-            <tr><th scope="row">{t("Tempo and intervals")}</th><td><span className="peki-muted">{t("RPE")}</span></td><td>{t("Needs a race or test result")}</td></tr>
-          </tbody>
-        </table>
+        <PaceTileList tiles={paceTiles(result, observed) ?? []} />
         <div className="peki-pace-note"><small className="peki-muted">{t("Observed, not a target. Effort and the talk test stay in charge.")}</small>
           <CpInfo label={t("How observed paces work")}><p>{t("Easy range only from runs linked to planned easy workouts; other runs are shown as general running pace without an intensity. Observed, not a target. Effort and the talk test stay in charge.")}</p></CpInfo></div>
       </div> : <p className="peki-pace-fallback">{tSafe(reasonLabels[result.reason] ?? "Recent running history is insufficient")} · {t("Until then, every run uses RPE and the talk test.")}</p>}

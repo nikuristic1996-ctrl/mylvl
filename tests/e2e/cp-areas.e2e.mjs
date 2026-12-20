@@ -106,7 +106,7 @@ test("overview: race goal, countdown, goal time and pace, phase, plan week, week
   const weeks = state.plan.weeks.length;
   await race.getByText(new RegExp(`^\\d+/${weeks}$`)).waitFor();
   await page.getByLabel("Week progress").waitFor();
-  await page.getByLabel("Planned sessions").waitFor();
+  await page.getByTestId("cp-day-detail").waitFor(); // Phase 9.5e: the selected day under the week dots
   await page.getByTestId("cp-coach-message").waitFor();
   const next = page.getByTestId("cp-next-session");
   const nextWorkout = allWorkouts(state).find((item) => item.status === "planned" && item.date >= localDay() && item.kind !== "race");

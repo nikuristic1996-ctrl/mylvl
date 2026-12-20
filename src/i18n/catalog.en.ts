@@ -1924,6 +1924,21 @@ const extraPekiScientificEn: Record<keyof DeCHSections["extraPekiScientificDeCH"
   "{gap} between": "{gap} between",
   "{seconds} s": "{seconds} s",
   "≈ {min}–{max} km": "≈ {min}–{max} km",
+  // Phase 9.5e: CP overview day details, compact plan, weekly volume, pace tiles.
+  "Done": "Done",
+  "Missed": "Missed",
+  "Open": "Open",
+  "Planned": "Planned",
+  "Free day: no session planned.": "Free day: no session planned.",
+  "Race date": "Race date",
+  "Weekly volume in km": "Weekly volume in km",
+  "Weekly volume in minutes": "Weekly volume in minutes",
+  "Weekly volume per plan week": "Weekly volume per plan week",
+  "Week {week}: {done} of {planned}": "Week {week}: {done} of {planned}",
+  "Peak week": "Peak week",
+  "Your pace ranges": "Your pace ranges",
+  "{count} earlier plan version kept": "{count} earlier plan version kept",
+  "{count} earlier plan versions kept": "{count} earlier plan versions kept",
 };
 
 export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn, extraPekiAnalysisEn, extraPekiAdaptiveEn, extraPekiForecastEn, extraPekiDailyEn, extraPekiDataEn, extraCameraV2En, extraCameraV3En, extraCpRedesignEn, extraPekiScientificEn);
