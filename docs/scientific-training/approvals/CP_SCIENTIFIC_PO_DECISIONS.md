@@ -1,0 +1,161 @@
+# Coach Peki – Product-Owner-Entscheide Scientific Training Engine 2.0.0
+
+Stand: 21.12.2026 (Phase 9.5d.7b) · Grundlage: `main` `4355491`.
+
+Zugehörig: [Sportwissenschaftlicher Prüfkatalog](CP_SCIENTIFIC_SPORT_SCIENCE_REVIEW.md) ·
+[Medizinischer Prüfkatalog](CP_SCIENTIFIC_MEDICAL_REVIEW.md) · [Simulation](CP_SCIENTIFIC_SIMULATION_9_5D7B.md) ·
+[Pilotaktivierung](CP_SCIENTIFIC_PILOT_ACTIVATION.md).
+
+> PO-Entscheide sind **Produktentscheide**. Sie ersetzen weder die sportwissenschaftliche noch die medizinische Prüfung
+> und werden nirgends als Fachfreigabe ausgewiesen.
+
+## 1. Bereits entschieden (keine erneute Abstimmung)
+
+| Entscheid | Inhalt | Wann |
+|---|---|---|
+| V1 | Technischer Rollout mit ausgeschalteter Engine (Migration, `peki-scientific`, `peki-adaptive`), Pilot erst nach Freigaben | 9.5d.7a, umgesetzt (Modus `off`) |
+| D3 | Pilot nur mit dem PO-Konto, 6 Wochen, wöchentliche Durchsicht | 9.5d.7a |
+| D5 | Bestehende Pläne ändern sich nur über Vorschau und ausdrückliche Bestätigung; keine Massen- oder Auto-Aktualisierung | 9.5d.7a |
+| D6 | Bisherige 1.x-Automatik bleibt unverändert (`PEKI_AUTO_APPLY_ENABLED` = `true`, vom PO im Dashboard bestätigt) | 9.5d.7a |
+| D7 | Produktheuristiken unverändert (25-%-Hinweis, Vorschau-TTL 30 min, Prüfhorizont heute + 6 Tage, Check-in-Gültigkeit, 6 min/km, Garmin-Verknüpfung) | 9.5d.7a |
+| UI-Abnahme 9.5 | Persönliche UI-Abnahme abgeschlossen | 9.5 |
+
+Hinweis zu D6: Solange der eigene Plan ein 1.1.0-Plan ist, kann die 1.x-Automatik ihn weiterhin anpassen. Sobald er
+über ein bestätigtes Upgrade 2.0.0 ist, meldet `peki-adaptive` `not_applicable`, und der Guard-Trigger lehnt
+Legacy-Schreibversuche ab. Daraus folgt kein neuer Entscheid.
+
+## 2. Offene Entscheide
+
+Jeder Entscheid nennt Frage, Optionen, Auswirkungen und eine Empfehlung. Die Empfehlung ist ein Vorschlag, kein
+Entscheid.
+
+### D1 – Priorität Fussball gegenüber Lauftraining
+
+- **Frage:** Soll Fussball (Spiel = hohe Last, Training ohne Angabe = unbekannte Last) immer Vorrang haben, sodass am
+  Tag davor und danach weder Qualität noch Long Run geplant werden?
+- **Belege:** Simulation F1 und F7. Marathon mit Fussball Di/Do und Spiel Fr: 16 Wochen nur 3 × 25 min, kein Long Run.
+  Mit 1 × Fussball Di und Lauftagen Mo/Mi/Fr/Sa: 0 Qualität in 21 Wochen. Mit Lauftagen Mi/Do/Sa/So oder Mo/Do/Sa:
+  20 Qualitätseinheiten und regulärer Long Run.
+
+| Option | Auswirkung |
+|---|---|
+| A: Fussball zuerst (heutige Regel) | keine Codeänderung; der Plan hängt stark von der Wahl der Lauftage ab |
+| B: zielabhängig: bei HM/Marathon ab Aufbauphase ein Long Run pro Woche garantiert, benachbartes Training gilt als «leicht» | Regel- und Parameteränderung, braucht SW-09 und eine eigene Umsetzungsphase |
+| C: Nutzer wählt die Priorität je Plan (Fussball / Lauf / ausgewogen) | neue UI und Regeln; «Lauf zuerst» fachlich zu prüfen |
+| D: Long Run am Tag nach dem Spiel nur nach Check-in «frisch» | abhängig von Selbstauskunft, medizinisch zu prüfen |
+
+- **Empfehlung:** Für den Pilot **A**. Lauftage so wählen, dass sie nicht direkt neben Fussball liegen (wie P2c/P2d);
+  die Vorschau zeigt vor der Bestätigung, ob Long Run und Qualität geplant sind. **B** erst nach SW-09 und in einer
+  eigenen Phase.
+
+### D2 – Einsteiger und Marathon-/HM-Zugang
+
+- **Frage:** Dürfen Personen mit kleiner Basis einen Marathon- oder HM-Plan erhalten?
+- **Belege:** Simulation F4 (Einsteiger-Marathon: Stufe E, Long Run höchstens 45 min / 7 km, 16 Qualitätseinheiten,
+  **kein** Hinweis `RACE_PREPARATION_GAP`) und P10 (Widerspruch: Hinweis erscheint).
+
+| Option | Auswirkung |
+|---|---|
+| A: wie heute, mit Hinweis wo erkannt | niemand ausgeschlossen; Plan kann als ausreichend missverstanden werden (F4) |
+| B: HM/Marathon erst ab Basis E oder Mindestvorlauf (Werte durch Fachperson, SW-08) | ehrlich und sicher; Regeländerung |
+| C: «Aufbauplan ohne Rennanspruch» für kleine Basis | ehrlich ohne Ausschluss; neue Texte und UI |
+
+- **Empfehlung:** **B oder C vor einer allgemeinen Freigabe**, Schwellen durch die Fachperson. **Für den Pilot nicht
+  blockierend**, weil nur das PO-Konto mit vorhandener Laufhistorie teilnimmt. F4 wird der Fachperson vorgelegt.
+
+### D4 – Opt-in-Text und Benutzerinformation
+
+- **Frage:** Reicht für den Pilot der heutige kurze Hinweis («Pilot: nicht allgemein freigegeben, nicht klinisch
+  validiert»)?
+
+| Option | Auswirkung |
+|---|---|
+| A: kurzer Hinweis wie heute | keine Änderung; ausreichend, wenn nur der PO selbst teilnimmt und diese Unterlagen kennt |
+| B: erweiterter Text (was sich ändert, welche Daten, Austritt, kein Ersatz für ärztlichen Rat, Verhalten bei Beschwerden) | kleine Text-/UI-Änderung in eigener Phase; medizinische Teile durch MED-07/MED-14 |
+
+- **Empfehlung:** **A** für den Ein-Personen-Pilot; **B** zwingend vor jeder Erweiterung auf weitere Konten.
+
+### D8 – Mindestfreigaben vor dem Pilot (neu)
+
+- **Frage:** Welche Fachprüfungen müssen vor der Pilotaktivierung vorliegen?
+
+| Option | Auswirkung |
+|---|---|
+| A: beide Kataloge vollständig «akzeptiert» | höchste Sicherheit; Pilotstart hängt vom vollständigen Review ab |
+| B: medizinischer Katalog vollständig beantwortet und alle MED-Punkte «Pilot vertretbar» + alle (P)-Punkte des SW-Katalogs «Pilot vertretbar» | Pilot früher möglich; nicht-(P)-Punkte und Anpassungen folgen vor der allgemeinen Freigabe |
+| C: Pilot ohne externe Prüfung auf eigenes Risiko | **nicht empfohlen**; widerspricht §12 Schritt 0 und darf nicht als Freigabe dokumentiert werden |
+
+- **Empfehlung:** **B.** Ein Punkt mit «abgelehnt» oder «Pilot nicht vertretbar» blockiert den Pilot, bis er
+  umgesetzt (D9) und erneut beurteilt ist.
+
+### D9 – Umgang mit «Anpassung erforderlich» (neu)
+
+- **Frage:** Was passiert, wenn eine Fachperson einen Wert oder eine Regel ändern will?
+
+| Option | Auswirkung |
+|---|---|
+| A: jede Änderung in einer eigenen Phase 9.5d.8 (Code, Tests, Matrix, Codex-Review, Deployment nach Freigabe) | sauber nachvollziehbar; Zeitbedarf |
+| B: Parameteränderungen direkt im Pilot | **nicht empfohlen**; ungetestete Werte in Produktion |
+
+- **Empfehlung:** **A.** Ist eine Anpassung erforderlich, der Punkt aber «Pilot vertretbar», darf der Pilot mit dem
+  heutigen Wert starten; die Anpassung folgt in 9.5d.8.
+
+### D10 – Pilotstart: Upgrade des bestehenden Plans oder neuer Plan (neu)
+
+| Option | Auswirkung |
+|---|---|
+| A: Upgrade-Vorschau des bestehenden 1.1.0-Plans | `planId`, `createdAt`, absolvierte Einheiten, Historie und Links bleiben; nur offene Einheiten ändern sich; Verwerfen ändert nichts |
+| B: neuer 2.0.0-Plan (Vorschau → Bestätigung) | sauberer Neustart; bisheriger Plan wird ersetzt (Historie bleibt in den Aktivitäten) |
+
+- **Empfehlung:** **A** zuerst als Vorschau ansehen. Überzeugt die Vorschau nicht: verwerfen, nichts ändert sich;
+  danach optional B als Vorschau.
+
+### D11 – Abbruchkriterien und wöchentliche Durchsicht (neu)
+
+| Option | Auswirkung |
+|---|---|
+| A: technische Abbruchkriterien (Baseline-Abweichung, Fehlerbilder, Empfehlung trotz Beschwerden, Änderung an Historie/EXP) mit wöchentlichem lesenden Bericht | objektiv prüfbar |
+| B: A + subjektive Kriterien des PO (Plan wirkt unpassend, Schmerzen, Überlastungsgefühl) → sofortiger Stopp | zusätzliche Sicherheit |
+
+- **Empfehlung:** **B.** Details: [Pilotaktivierung §6–§7](CP_SCIENTIFIC_PILOT_ACTIVATION.md).
+
+### D12 – Flache Planung und Plan-Check-Routine im Pilot (neu)
+
+- **Frage:** Ist für die eigene Marathonvorbereitung akzeptabel, dass Wochenumfang und Long Run zunächst flach geplant
+  sind (Simulation F2: 245 min/Woche, Long Run 110 min) und nur über bestätigte Plan-Checks wachsen (+5 min Long Run
+  nach zwei gut vertragenen Ausführungen)?
+
+| Option | Auswirkung |
+|---|---|
+| A: akzeptieren; mindestens wöchentlich «Plan prüfen» mit frischem Check-in | Wachstum nur mit positiver Rückmeldung; Long Run wächst höchstens langsam |
+| B: Pilotstart erst, wenn die Fachperson SW-07/SW-21/F2 beurteilt hat | Klarheit über die Marathon-Tauglichkeit vor dem Start |
+
+- **Empfehlung:** **A**, wobei SW-07, SW-21 und F2 in der Fachprüfung priorisiert werden. Zeigt die Fachprüfung, dass
+  das Wachstum für das Renndatum nicht reicht, entscheidet der PO über Abbruch oder Umstieg auf einen 1.1.0-Plan.
+
+### D13 – Auswahl der Fachpersonen (neu)
+
+- **Frage:** Wer prüft die Kataloge?
+- **Optionen:** A: je eine sportwissenschaftliche und eine ärztliche Fachperson (sportmedizinisch erfahren);
+  B: eine Person mit beiden Qualifikationen (selten).
+- **Empfehlung:** **A.** Ein allfälliges Honorar ist eine kostenpflichtige Aktion und wird vom PO selbst entschieden.
+  Eine KI-Prüfung zählt nicht als Fachprüfung.
+
+## 3. Antwortformular
+
+Zutreffendes ankreuzen oder direkt im Chat antworten (Beispiel: «D1 A, D2 B, D4 A, D8 B, D9 A, D10 A, D11 B, D12 A,
+D13 A»).
+
+| Entscheid | Optionen | Empfehlung | Antwort |
+|---|---|---|---|
+| D1 Fussball-Priorität | A · B · C · D | A (Pilot), B später | ☐ A ☐ B ☐ C ☐ D |
+| D2 Einsteiger/Marathon | A · B · C | B oder C vor allgemeiner Freigabe | ☐ A ☐ B ☐ C |
+| D4 Opt-in-Text | A · B | A (Pilot), B vor Erweiterung | ☐ A ☐ B |
+| D8 Mindestfreigaben | A · B · C | B | ☐ A ☐ B ☐ C |
+| D9 Anpassungen | A · B | A | ☐ A ☐ B |
+| D10 Pilotstart | A · B | A | ☐ A ☐ B |
+| D11 Abbruch/Durchsicht | A · B | B | ☐ A ☐ B |
+| D12 flache Planung | A · B | A | ☐ A ☐ B |
+| D13 Fachpersonen | A · B | A | ☐ A ☐ B |
+
+Datum / PO: ____________________
