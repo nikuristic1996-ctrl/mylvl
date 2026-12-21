@@ -127,7 +127,7 @@ function Home({ locale }: { locale: string }) {
                 <span className="kb-category-text">
                   <b>{pick(category.title, locale)}</b>
                   <small>{pick(category.blurb, locale)}</small>
-                  <em>{tFormat(questions === 1 ? "1 question" : "{count} questions", { count: questions })} · {tFormat(articles === 1 ? "1 article" : "{count} articles", { count: articles })}</em>
+                  <em>{tFormat(questions === 1 ? "1 question" : "{count} questions", { count: questions })}{articles > 0 && <> · {tFormat(articles === 1 ? "1 article" : "{count} articles", { count: articles })}</>}</em>
                 </span>
                 <ChevronRight size={18} aria-hidden="true" />
               </Link>

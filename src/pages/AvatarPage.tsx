@@ -68,14 +68,14 @@ export function AvatarPage({
         <CpCard aria-label={t("Avatar preview")}>
           <div className="cp-hero-top">
             <div className="cp-hero-name">
-              <h2 style={{ fontSize: 20 }}>{draft.name || t("Your avatar")}</h2>
+              <h2 className="cp-avatar-name">{draft.name || t("Your avatar")}</h2>
             </div>
             <span className="cp-pill">{tFormat("Level {level}", { level: formatLocaleNumber(level.level) })}</span>
           </div>
           <div className="cp-avatar-stage"><CharacterFigure kind={figure} height={300} alt={draft.name || t("Your avatar")} eager /></div>
-          <p className="cp-muted" style={{ margin: 0, fontSize: 13 }}>{tFormat("{exp} total EXP", { exp: formatLocaleNumber(totalXp) })}</p>
+          <p className="cp-muted cp-avatar-exp">{tFormat("{exp} total EXP", { exp: formatLocaleNumber(totalXp) })}</p>
         </CpCard>
-        <div style={{ marginTop: 12 }}>
+        <div className="cp-avatar-tabs">
           <CpTabs idPrefix="avatar" label={t("Avatar editor")} value={tab} onChange={setTab} options={[{ value: "profile", label: t("Profile") }, { value: "look", label: t("Appearance") }, { value: "extras", label: t("Extras") }]} />
         </div>
         <CpCard className="cp-avatar-panel" as="div">
@@ -126,7 +126,7 @@ export function AvatarPage({
               </div>
             </div>
             <div hidden={tab !== "extras"}>
-              <p className="cp-muted" style={{ marginTop: 0, fontSize: 13 }}>{t("Cosmetic season rewards you unlock stay in your account permanently.")}</p>
+              <p className="cp-muted cp-avatar-note">{t("Cosmetic season rewards you unlock stay in your account permanently.")}</p>
               {cloudState === "loading" ? <p role="status">{t("Loading your inventory…")}</p>
                 : cloudState === "error" ? <p role="alert">{t("Your cosmetic inventory could not be loaded.")}</p>
                 : cloudState === "local" ? <p>{t("Sign in to view your permanently owned rewards.")}</p>
@@ -134,7 +134,7 @@ export function AvatarPage({
                   <div className="cp-reward-grid">
                     {cosmeticRewards.map((reward) => (
                       <div className={`cp-reward ${reward.owned ? "is-owned" : "is-locked"}`} key={reward.key}>
-                        {!reward.owned && <Lock size={16} style={{ justifySelf: "center" }} />}
+                        {!reward.owned && <Lock size={16} className="cp-reward-lock" />}
                         <b>{tSafe(reward.name)}</b>
                         <small className="cp-muted">{reward.owned ? (reward.unlockedAt ? tFormat("Unlocked {date}", { date: formatLocaleDate(reward.unlockedAt) }) : t("Permanently owned")) : tFormat("Unlock at {xp} seasonal EXP", { xp: formatLocaleNumber(reward.milestoneXp) })}</small>
                       </div>
@@ -144,7 +144,7 @@ export function AvatarPage({
             </div>
           </div>
         </CpCard>
-        <button className="cp-cta is-mint save-avatar" type="submit" style={{ marginTop: 16 }}>
+        <button className="cp-cta is-mint save-avatar" type="submit">
           <Check size={18} /> {t("Save changes")}
         </button>
       </form>

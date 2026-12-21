@@ -29,15 +29,30 @@ function trendWord(direction: TrendDirection, pace: boolean) {
 const trendArrow: Record<TrendDirection, string> = { up: "↑", down: "↓", stable: "→", insufficient: "–" };
 
 /**
- * Phase 8.4d: figures and bars first. How runs are counted and what the trends mean sit behind an info icon;
- * the run log keeps every used and excluded run with its reason.
+ * Phase 9.5f: figures first, then the weekly distance as a chart with the number of runs per week, the trends and the
+ * plan feedback in one line. Without usable runs one empty state replaces the figures (no empty bars, no zero tiles);
+ * a week without runs shows "–", never 0 km. How runs are counted sits behind an info icon; the run log keeps every
+ * used and excluded run with its reason. All values come unchanged from the existing training analysis.
  */
 export function PekiTrainingAnalysis({ analysis, paces, observed }: Props) {
-  const maxKm = Math.max(1, analysis.currentWeek.distanceKm ?? 0, ...analysis.weeks.map((week) => week.distanceKm ?? 0));
   const usedCount = analysis.runLog.filter((entry) => entry.used).length;
   const excludedCount = analysis.runLog.length - usedCount;
+  const hasRuns = analysis.trustedRunCount > 0;
+  const chartWeeks = [...analysis.weeks.map((week) => ({ week, current: false })), { week: analysis.currentWeek, current: true }];
+  const maxKm = Math.max(1, ...chartWeeks.map(({ week }) => week.distanceKm ?? 0));
+  const lastIndex = chartWeeks.length - 1;
   const trend = (label: string, value: { direction: TrendDirection; changePercent: number | null }, pace = false) =>
-    <li className={"is-" + value.direction}><small>{label}</small><b><span aria-hidden="true">{trendArrow[value.direction]} </span>{trendWord(value.direction, pace)}{value.changePercent !== null && value.direction !== "insufficient" ? ` · ${number(value.changePercent)} %` : ""}</b></li>;
+    <li className={"is-" + value.direction}><span>{label}</span><b><span aria-hidden="true">{trendArrow[value.direction]} </span>{trendWord(value.direction, pace)}{value.changePercent !== null && value.direction !== "insufficient" ? ` · ${number(value.changePercent)} %` : ""}</b></li>;
+  const checkIn = analysis.planCheckIn;
+  const feedback = analysis.feedback;
+  const feedbackItems = [
+    ...(checkIn && checkIn.completed + checkIn.missed > 0 ? [<span key="done"><b>{checkIn.completed}</b> {t("Completed")}</span>, <span key="missed"><b>{checkIn.missed}</b> {t("Marked missed")}</span>] : []),
+    ...(feedback.medianRpe !== null ? [<span key="rpe">{t("Median RPE")} <b>{number(feedback.medianRpe)}/10</b></span>] : []),
+    ...(feedback.sampleCount > 0 ? feedback.painReports + feedback.veryTiredReports === 0 ? [<span key="signals" className="is-ok">{t("No pain or very-tired reports")}</span>] : [
+      ...(feedback.painReports > 0 ? [<span key="pain" className="is-alert"><b>{feedback.painReports}</b> {t("Pain reports")}</span>] : []),
+      ...(feedback.veryTiredReports > 0 ? [<span key="tired" className="is-alert"><b>{feedback.veryTiredReports}</b> {t("Very tired")}</span>] : []),
+    ] : []),
+  ];
   return <section className="panel peki-box peki-analysis" aria-labelledby="peki-analysis-title" data-testid="peki-training-analysis">
     <div className="peki-area-head">
       <h2 id="peki-analysis-title">{t("Recorded running · last 8 weeks")}</h2>
@@ -48,37 +63,34 @@ export function PekiTrainingAnalysis({ analysis, paces, observed }: Props) {
       </CpInfo>
     </div>
     <div className="peki-analysis-compact">
-      <div className="peki-kpis is-four" aria-label={t("Data quality summary")} data-testid="peki-history-kpis">
-        <div><strong>{analysis.trustedRunCount}</strong><span>{t("Usable runs")}</span></div>
-        <div className={excludedCount > 0 ? "is-muted" : undefined}><strong>{excludedCount}</strong><span>{t("Excluded")}</span></div>
-        <div><strong>{analysis.activeWeekCount}/8</strong><span>{t("Active weeks")}</span></div>
-        <div><strong>{analysis.longestRecordedRun ? `${number(analysis.longestRecordedRun.distanceKm)} km` : "–"}</strong><span>{t("Longest run · 6 weeks")}</span></div>
-      </div>
-      <ul className="peki-week-bars" aria-label={t("Calculated weekly running distance")}>{analysis.weeks.map((week) => <li key={week.startsOn} className={week.distanceKm === null ? "is-empty" : undefined}>
-        <span>{date(week.startsOn)}</span>
-        <div className="peki-week-bar"><span style={{ width: `${Math.round(((week.distanceKm ?? 0) / maxKm) * 100)}%` }} /></div>
-        <strong>{week.distanceKm === null ? "–" : `${number(week.distanceKm)} km`}<small> · {week.runCount}×</small></strong>
-      </li>)}
-        <li className="peki-week-current" data-testid="peki-current-week">
-          <span>{t("This week")}</span>
-          <div className="peki-week-bar"><span style={{ width: `${Math.round(((analysis.currentWeek.distanceKm ?? 0) / maxKm) * 100)}%` }} /></div>
-          <strong>{analysis.currentWeek.distanceKm === null ? "–" : `${number(analysis.currentWeek.distanceKm)} km`}<small> · {analysis.currentWeek.runCount}×</small></strong>
-        </li>
-      </ul>
-      <ul className="peki-trend-row" aria-label={t("Trends")}>
-        {trend(t("Weekly distance"), analysis.weeklyVolumeTrend)}
-        {trend(t("Calculated pace"), analysis.calculatedPaceTrend, true)}
-        {trend(t("Long runs"), analysis.longRunTrend)}
-      </ul>
-      <div className="peki-kpis peki-kpis-small" aria-label={t("Plan and feedback")}>
-        {analysis.planCheckIn ? <>
-          <div><strong>{analysis.planCheckIn.completed}</strong><span>{t("Completed")}</span></div>
-          <div><strong>{analysis.planCheckIn.missed}</strong><span>{t("Marked missed")}</span></div>
-        </> : null}
-        <div><strong>{analysis.feedback.medianRpe === null ? "–" : `${number(analysis.feedback.medianRpe)}/10`}</strong><span>{t("Median RPE")}</span></div>
-        <div className={analysis.feedback.painReports > 0 ? "is-alert" : undefined}><strong>{analysis.feedback.painReports}</strong><span>{t("Pain reports")}</span></div>
-        <div className={analysis.feedback.veryTiredReports > 0 ? "is-alert" : undefined}><strong>{analysis.feedback.veryTiredReports}</strong><span>{t("Very tired")}</span></div>
-      </div>
+      {hasRuns ? <>
+        <dl className="peki-analysis-kpis" aria-label={t("Data quality summary")} data-testid="peki-history-kpis">
+          <div><dt>{t("Usable runs")}</dt><dd>{analysis.trustedRunCount}</dd></div>
+          <div><dt>{t("Active weeks")}</dt><dd>{analysis.activeWeekCount}/8</dd></div>
+          {analysis.observedRunsPerActiveWeek !== null ? <div><dt>{t("Runs per active week")}</dt><dd>{number(analysis.observedRunsPerActiveWeek)}</dd></div> : null}
+          <div><dt>{t("Longest run · 6 weeks")}</dt><dd>{analysis.longestRecordedRun ? `${number(analysis.longestRecordedRun.distanceKm)} km` : "–"}</dd></div>
+        </dl>
+        <div className="peki-week-chart" data-testid="peki-week-chart">
+          <small className="peki-week-chart-head">{t("Weekly distance and runs")}</small>
+          <ol aria-label={t("Calculated weekly running distance")}>{chartWeeks.map(({ week, current }, index) => <li key={week.startsOn} className={(current ? "is-current" : "") + (week.distanceKm === null ? " is-empty" : "")}
+            aria-label={(current ? t("This week") : tFormat("Week of {date}", { date: date(week.startsOn) })) + ": " + (week.distanceKm === null ? t("no runs") : `${number(week.distanceKm)} km · ${week.runCount}×`)}
+            data-testid={current ? "peki-current-week" : undefined}>
+            <span className="peki-week-chart-value" aria-hidden="true">{week.distanceKm === null ? "" : number(week.distanceKm)}</span>
+            <span className="peki-week-chart-track" aria-hidden="true">{week.distanceKm !== null ? <span style={{ height: `${Math.max(4, Math.round(week.distanceKm / maxKm * 100))}%` }} /> : null}</span>
+            <small className="peki-week-chart-count" aria-hidden="true">{week.distanceKm === null ? "–" : `${week.runCount}×`}</small>
+            <small className="peki-week-chart-date" aria-hidden="true">{current ? t("Now") : index === 0 || index === lastIndex - 1 ? date(week.startsOn) : ""}</small>
+          </li>)}</ol>
+        </div>
+        <ul className="peki-trend-row peki-trend-list" aria-label={t("Trends")}>
+          {trend(t("Weekly distance"), analysis.weeklyVolumeTrend)}
+          {trend(t("Calculated pace"), analysis.calculatedPaceTrend, true)}
+          {trend(t("Long runs"), analysis.longRunTrend)}
+        </ul>
+      </> : <div className="peki-analysis-empty" role="status" data-testid="peki-analysis-empty">
+        <b>{t("No usable runs in the last 8 weeks yet.")}</b>
+        <p className="cp-muted">{t("Weekly distance, frequency and trends appear once confirmed runs are recorded.")}</p>
+      </div>}
+      {feedbackItems.length > 0 ? <p className="peki-analysis-feedback" aria-label={t("Plan and feedback")} data-testid="peki-analysis-feedback">{feedbackItems}</p> : null}
       {analysis.runLog.length > 0 ? <details className="peki-run-log" data-testid="peki-run-log">
         <summary>{excludedCount > 0 ? tFormat("Runs used and excluded ({used} / {excluded})", { used: usedCount, excluded: excludedCount }) : tFormat("Runs used ({used})", { used: usedCount })}</summary>
         {excludedCount > 0 ? <ul className="peki-exclusion-counts">{Object.entries(analysis.exclusionCounts).map(([reason, count]) =>

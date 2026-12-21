@@ -154,7 +154,8 @@ test("with server awarding disabled the preview works but offers no booking", { 
 
 test("sync reports import and automatic booking separately", { skip: skipReason }, async () => {
   const { card } = await openSettings("e2e-garmin-sync@example.test");
-  await card.getByText("Server key configured").waitFor();
+  // Phase 9.5g: the connection is shown as a compact status chip.
+  await card.getByTestId("garmin-connection").getByText("Connected", { exact: true }).waitFor();
   await card.getByRole("button", { name: "Sync Garmin now" }).click();
   await card.getByText(/Processed 0 Garmin activity summaries\. EXP awarded: 0\. This sync awarded no EXP\./).waitFor();
 

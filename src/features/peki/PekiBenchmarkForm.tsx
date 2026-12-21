@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { PekiPerformanceResult } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { formatLocaleDate, t, tSafe } from "../../i18n/i18n";
+import { CpButton } from "../../components/cp/ui";
 import { FORECAST_DISTANCES, formatDurationSeconds, parseRaceTime, profileWithBenchmark, type BenchmarkError } from "./pekiDisplay";
 
 type Props = { state: SavedPekiState; onPersist: (next: SavedPekiState) => Promise<void>; today: string };
@@ -49,7 +50,7 @@ export function PekiBenchmarkForm({ state, onPersist, today }: Props) {
       </div>
       {error && <p className="peki-alert" role="alert">{tSafe(error)}</p>}
       <small className="peki-muted">{t("Only all-out efforts count: a race or an explicit time trial. Your plan's sessions are not changed.")}</small>
-      <button className="secondary-button" disabled={saving}>{saving ? t("Saving…") : t("Save result")}</button>
+      <CpButton type="submit" variant="secondary" loading={saving}>{saving ? t("Saving…") : t("Save result")}</CpButton>
     </form>
   </details>;
 }

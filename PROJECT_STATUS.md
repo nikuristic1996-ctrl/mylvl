@@ -1,12 +1,78 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 20. Dezember 2026 (Phase 9.5d.7a: technischer Rollout V1 der Scientific Engine 2.0.0
-abgeschlossen – PR #69 und #70 gemergt, Migration angewendet, `peki-adaptive` v8 und `peki-scientific` v1 deployt,
-Modus `off`, Engine nicht aktiviert; sportwissenschaftliche und medizinische Freigaben WAITING)\
-**Produktiver main-Stand:** 7df9cac240781455606ee85611a81f4cd42ec993 (PR #70, Vercel
-`dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1)\
+**Projektstatus aktualisiert:** 21. Dezember 2026 (Phase 9.5h: UI-Abschluss mit Codex-P3-Korrekturen, Alt-CSS-Bereinigung,
+Soll-Ist-Matrix und PO-Galerie; auf Draft-PR #72 zusammen mit 9.5e–9.5g, nicht gemergt, nicht deployt; Scientific Engine
+2.0.0 weiterhin deaktiviert)\
+**Produktiver main-Stand:** b49a3bac79f87955d1a98df92097140a59e357bc (PR #71, Vercel
+`dpl_Geesr1LcRaUUq2MmE7bUD3VvFHC8` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1).
+Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU`).\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5h – UI-Abschluss (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-Arbeit; keine Änderung an Engines, Parametern, PEKI-Automatik, EXP-/Level-/Saisonberechnung, Garmin-Sync und
+  -Buchung, OCR/Kamera-Algorithmen, Datenbank, Migrationen, Secrets oder Produktionskonfiguration. Scientific Engine aus.
+- Codex-P3: Import zeigt Apple Health und Strava kompakt in einer Zeile «Weitere Apps» mit «Demnächst» (ohne Aktion und
+  Verbindungsstatus); Fortschritt hat wieder einen Saisonrang-Balken (Rang, Saison-EXP / benötigte EXP, verbleibende EXP,
+  höchster Rang, keine Saison), flach in Mint, klar vom gestreiften Level-Balken unterschieden.
+- Designsystem: `CpButton` in allen übrigen Standardknöpfen ausser Kamera/Nasenzähler/OCR-Import (diese jetzt Coral),
+  statische Inline-Stile entfernt, app-weites Reduced-Motion-Sicherheitsnetz, ungenutzte Alt-CSS-Regeln entfernt
+  (`style.css` −1’482 Zeilen, Start-CSS gzip 27,7 → 22,6 KB gegenüber main `b49a3ba`).
+- Abschluss-Soll-Ist-Matrix aller 9.5a-Anforderungen und PO-Entscheide: [docs/UI_UX_FINAL_MATRIX_9_5H.md](docs/UI_UX_FINAL_MATRIX_9_5H.md);
+  Galerie-Modus `cp-screenshots.mjs <out> gallery95h` (14 Bereiche × DE/EN × 5 Breiten + 22 Zustände, synthetisch).
+- Performance kumuliert 9.5e–9.5h gegenüber main: Kaltstart und Deep Links im Messrauschen; Details
+  [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §27.
+- Backlog: Phase 9.6 Garmin Automatic Sync (Issue #73) nur als Planung in Backlog und Masterplan aufgenommen.
+- Weiterhin offen (nicht erledigt): Kamera-Praxisabnahme 6.23, Android-PWA-Geräteabnahme, Praxisnachweis automatische
+  Garmin-EXP beim nächsten berechtigten Lauf, sportwissenschaftliche/medizinische Freigabe und Pilot der Scientific Engine.
+
+## Phase 9.5g – Einstellungen, Garmin, Fortschritt, Kamera, Import, FAQ (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-/UX-Arbeit: keine Änderung an Garmin-Sync- und Buchungslogik, EXP-, Level- oder Saisonberechnung, OCR,
+  Kamera-Algorithmen, Datenbank, Migrationen, Secrets, Produktionskonfiguration oder Engines (1.1.0/2.0.0); Scientific
+  Engine bleibt aus; keine neuen Einstellungen; Zeitzone weiterhin nicht angezeigt; Hamburger-Menü unverändert.
+- Einstellungen im CP-Design ohne Slogan: Gruppen Konto · App (Sprache, Installieren, EXP-System) · Garmin · Daten.
+- Garmin-Karte kompakt: Verbindung, letzter Sync, automatische EXP, Sperrgrund/Sync-Wirkung, letzter Fehler als Satz,
+  «Garmin jetzt synchronisieren», historische Aktivitäten (Vorschau → Auswahl → Bestätigung unverändert); Technik und
+  Verwaltung (Fehlercodes, Schlüsselablauf, Secret-Anleitung, Löschen) in «Details & Verwaltung». **390 px: DE 1’651 →
+  560 px (−66 %), EN 1’507 → 539 px (−64 %); Ziel ≥ 40 % erreicht.** Einstellungen gesamt 390 px DE −53 %.
+- Fortschritt: Level und Gesamt-EXP oben mit Balken zum nächsten Level, Saison-EXP getrennt, Statistiken gruppiert,
+  ehrliche Leerzustände, keine «Supabase»/«UTC»-Begriffe (390 px DE 3’625 → 2’686 px, −26 %; leer −41 %).
+- Feinschliff: Kamera-Serverhinweis und Import-Plattformhinweis hinter Info, FAQ-Titel ohne Versalien, «0 Artikel» weg.
+- Tests: neue E2E `tests/e2e/settings-95g.e2e.mjs` (Garmin-Zustände, nur Statusabfragen beim Öffnen, genau eine
+  Buchungs- bzw. Sync-Anfrage, Tastatur, Breiten, Fortschritt mit/ohne Saison und Aktivitäten, FAQ). Details:
+  [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §26.
+
+## Phase 9.5f – Analyse, Prognosen und Adaptiv (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-/UX-Arbeit: keine Änderung an Trainingsengine (1.1.0/2.0.0), wissenschaftlichen Parametern, Analyse- oder
+  Prognoseberechnung, Datenbank, EXP, Garmin, OCR, Kamera oder Secrets; keine neuen Automatik- oder Undo-Rechte;
+  Scientific Engine bleibt aus, 2.x nur mit isolierten Testdaten geprüft.
+- P3 (aus 9.5e): eingeklappte Planzeile zeigt ohne Pace-Bereich die gespeicherte RPE.
+- C5: letzte echte Planänderung (Zeit, Art, Grund) kompakt in der Übersicht; «Rückgängig machen…» nur, wo die bestehenden
+  Regeln es erlauben (öffnet die vorhandene Undo-Stelle); ohne Änderung keine Karte. Strukturierte Änderungsdatensätze
+  erscheinen nicht mehr als Rohtext in der Coach-Nachricht.
+- Analyse: Kennzahlen 2×2, Wochen-km als Balkendiagramm (fehlende Wochen «keine Läufe», nie 0 km), ein Leerzustand
+  statt 8 leerer Balken und Nullkacheln; Prognosen: eine gemeinsame Statuszeile, Zieldistanz zuerst, je Distanz nur die
+  eigene Einschränkung, Legende hinter Info; Adaptiv: ein Statusbanner, getrennt Serverfreigabe / persönliche Einstellung
+  / Engine-Kompatibilität, letzte Anpassung, Vorschläge vorher → nachher.
+- Messung 390 px (Inhalt): Analyse 1’594 → 1’211 (−24 %), Analyse leer 1’219 → 593 (−51 %), Prognosen 934 → 824 (−12 %),
+  Adaptiv mit Daten 484 → 568 (+17 %, neue C5-Zeile und Statusleiste). Details:
+  [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §25.
+
+## Phase 9.5e – CP-Übersicht und Trainingsplan (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-/UX-Arbeit: keine Änderung an Trainingsengine (1.1.0/2.0.0) oder Parametern, Datenbank, EXP, Garmin, OCR,
+  Kamera oder Secrets; Scientific Engine bleibt aus; Sicherungen unverändert.
+- Übersicht: Wochentage antippbar (Umschaltknöpfe), Tagesdetails mit geplanten Einheiten und Status
+  (erledigt/offen/verpasst/frei), kompakte nächste Einheit; Einheit und «Los geht's» öffnen genau diese Einheit im Plan.
+- Trainingsplan: kompakte Tageszeilen (Art, Distanz/Dauer, Pace), Details und Aktionen (Rückmeldung, Verknüpfung,
+  Verpasst, Undo) aufklappbar; Kopf mit Renndatum, Zielpace (nur wenn gesetzt), Spitzenwoche; km-Balken je Planwoche
+  (geplant/erledigt, aktuelle Woche Coral) als Wochennavigation; Renntag-Hinweis nur in der Rennwoche; Pace-Kacheln aus
+  den vorhandenen Bereichen (keine neue Berechnung) auch in der Analyse.
+- Messung (synthetischer Marathonplan, 390 px): Plan-Inhalt 1’103 → 725 px (−34 %), Seite 1’413 → 1’035 px (−27 %).
+  Details: [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §24.
 
 ## Phase 9.5d.7a – Freigaben und technischer Rollout V1 (Engine aus)
 
@@ -20,7 +86,7 @@ Modus `off`, Engine nicht aktiviert; sportwissenschaftliche und medizinische Fre
   unverändert (Abgleich gegen Sicherung).
 - Nicht aktiviert: Modus `off`, keine Konto-Freischaltung, `VITE_PEKI_SCIENTIFIC_PILOT` nicht gesetzt,
   `PEKI_AUTO_APPLY_ENABLED` unverändert. Pilot (R11+) erst nach sportwissenschaftlicher, medizinischer und PO-Freigabe
-  (D1, D2, D4). Phase 9.5e und Phase 10 nicht begonnen.
+  (D1, D2, D4). Phase 10 nicht begonnen.
 
 ## Phase 9.5d.5 – Scientific Engine 2.0.0: Serverintegration und Sicherheitshärtung (Draft-PR #69, nicht gemergt, nicht aktiviert)
 

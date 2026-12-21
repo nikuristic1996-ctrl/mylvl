@@ -100,6 +100,25 @@ Punkte abdecken:
   sein wie der Hauptavatar, inklusive eigener Outfits und Accessoires. In 9.4a nur dokumentiert, nicht umgesetzt;
   die Charaktergrafiken bleiben bis dahin unverändert.
 
+### Phase 9.6 – Garmin Automatic Sync (GitHub-Issue #73, nur Planung)
+
+PO-Anforderung vom 20.12.2026; **keine Implementierungs- oder Produktionsfreigabe**. Vorgesehen nach der finalen
+UI-Abnahme 9.5h und vor Phase 10 (Reihenfolge bei der Planung bestätigen); unabhängig von der Scientific Engine 2.0.0.
+
+- Ziel: Nach dem Upload eines Laufs zu Garmin Connect erscheint die Aktivität automatisch in Coach Peki, auch wenn die
+  PWA geschlossen ist; berechtigte neue Läufe erhalten EXP über die bestehende geprüfte Buchungslogik, sofern die heute
+  nötigen Freigaben/Schalter aktiv sind.
+- Architektur zuerst prüfen: (1) bevorzugt offizielle Garmin-Push-/Webhook-API (Zugang, Developer-Program-Bedingungen,
+  Absenderprüfung, Replay-Schutz); (2) Alternative Supabase Cron (Vorschlag 5 Minuten). Vor jeder Festlegung API-Limits,
+  Token-Lebensdauer, Free-Plan-Kontingente, Kosten und Berechtigungen klären; keine Echtzeit-Zusage.
+- Wiederverwendung: bestehender `garmin-personal`-Import und Award-Pfad, EXP-Aktivierungszeitpunkt, Ledger, Tageslimits,
+  Duplikatschutz, Sicherheitsstatus, Lease gegen parallele manuelle Syncs; keine automatische historische Nachbuchung.
+- Opt-in pro Konto (standardmässig aus), manueller Sync bleibt; Kill-Switch; Status und letzter erfolgreicher Sync in
+  der kompakten Garmin-Karte (DE/EN).
+- Abnahme: isolierte synthetische Tests (neuer Lauf, Wiederholung, paralleler Sync, abgelaufener Token, Rate-Limit,
+  Provider-Ausfall, Duplikat zu Screenshot, historische Aktivität, Kontoisolation), danach separat freigegebener Pilot
+  nur für das PO-Konto. Keine Code-, DB-, Secret-, Cron- oder Produktionsänderung vor Freigabe.
+
 ### Spätere Produktbereiche (PO, Phase 9.5c)
 
 - **CP Admin Panel (geplant für Phase 14, PO 9.5c – nur dokumentiert):** Der Product Owner verwaltet den laufenden

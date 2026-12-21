@@ -357,6 +357,7 @@
 .cp-camera-figures small { font-size: var(--cp-text-body-sm); color: var(--cp-on-surface); }
 .cp-camera-exp {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
@@ -366,6 +367,8 @@
   font-weight: var(--cp-weight-bold);
 }
 .cp-camera-exp span { flex: 1; }
+.cp-camera-exp .cp-camera-exp-info { flex: none; }
+.cp-camera-exp .cp-camera-exp-info[open] { order: 9; flex-basis: 100%; }
 .cp-camera-exp b { font-family: var(--cp-font-display); font-size: var(--cp-text-headline-lg); color: var(--cp-primary); font-variant-numeric: tabular-nums; }
 .cp-camera-details summary { cursor: pointer; color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); font-weight: var(--cp-weight-semibold); }
 .cp-camera-details .camera-result { margin-top: 8px; }
@@ -419,8 +422,6 @@
 .cp-nose .secondary-button { min-height: 48px; border-radius: var(--cp-radius-full); justify-content: center; }
 .cp-nose .modal-submit { margin: 0; }
 .cp-nose .modal-reward { margin: 0; }
-.cp-nose-help summary { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); font-weight: var(--cp-weight-semibold); }
-.cp-nose-help p { margin: 8px 0 0; color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); line-height: 1.5; }
 @media (max-width: 760px) {
   .modal-scrim.cp-nose-scrim { padding: 0; place-items: stretch; }
   .activity-modal.nose-counter-modal.cp-nose {

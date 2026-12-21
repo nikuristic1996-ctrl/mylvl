@@ -103,7 +103,10 @@ test("a PEKI save against a plan changed elsewhere is rejected and keeps the sto
   const context = await trackedContext({ user });
   const page = await context.newPage();
   await page.goto("/peki?view=plan");
-  const markMissed = page.getByRole("button", { name: "Mark missed" }).first();
+  // Phase 9.5e: the action sits in the details of the compact session row.
+  const missedCard = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Mark missed" }) }).first();
+  await missedCard.locator("summary").click();
+  const markMissed = missedCard.getByRole("button", { name: "Mark missed" });
   await markMissed.waitFor();
   // Another device saves a different plan meanwhile.
   const other = seeded("E2E Other Device");

@@ -10,6 +10,14 @@
 // "polish" (Phase 8.4d) shoots every CP area with a synthetic 20-week marathon plan (with and without enough data for
 // forecasts, automation on and off), the camera and Home, and writes text length and page height per CP area to
 // metrics.json for the before/after comparison.
+// "plan95e" (Phase 9.5e) shoots the CP overview and training plan of the marathon runner at 320, 375, 390, 430 and
+// 1440 px (DE) and 390 px (EN) and writes page height and text length per view to metrics.json.
+// "cp95f" (Phase 9.5f) shoots the CP analysis, forecasts and adaptive view of the marathon runner with data at 320, 375,
+// 390, 430 and 1440 px (DE) and 390 px (EN), the states without history, without forecast result and with an isolated
+// 2.0.0 test plan, and the overview with the latest adjustment; page height and text length go to metrics.json.
+// "cp95g" (Phase 9.5g) shoots settings (all widths, DE/EN), the Garmin card in its states (not connected, connected,
+// sync error, status error, automatic EXP, history preview, sync running), progress with/without activities and season,
+// and camera, import and FAQ; page height, Garmin card height and text length go to metrics.json.
 // "knowledge" (Phase 8.5) shoots the knowledge library: start, category, search, an open answer and articles.
 // "audit" (Phase 9.5b) shoots every existing view at the 390 px reference width in German and English and checks
 // horizontal overflow and clipped buttons at 320, 375, 430 and 1440 px (audit-layout.json); exit code 1 on findings.
@@ -17,6 +25,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
+import { TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
 import { localDay, startApp, waitFor, fakeCdnModule } from "../e2e/support/harness.mjs";
 import { TESSERACT_PATTERN, fakeTesseract, syntheticPng } from "../e2e/support/fakeOcr.mjs";
 import { VISION_PATTERN, fakeSquatFrameCount, fakeSquatVision } from "../e2e/support/fakePose.mjs";
@@ -55,8 +65,8 @@ if (progress) Object.assign(progress, { total_exp: 1840 }); else app.double.db.u
 const fakeVision = `export const FilesetResolver = { forVisionTasks: async () => ({}) };
 export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: () => ({ landmarks: [], worldLandmarks: [] }), close() {} }) };`;
 
-async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true, as = user, vision = fakeVision, ocr } = {}) {
-  const context = await app.newContext({ user: as, locale, ...(mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
+async function shoot(name, path, { mobile = true, locale = "de-CH", action, full = true, as = user, vision = fakeVision, ocr, width = 390, suffix } = {}) {
+  const context = await app.newContext({ user: as, locale, ...(mobile ? { viewport: { width, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
   await fakeCdnModule(context, /^https:\/\/cdn\.jsdelivr\.net\/npm\/@mediapipe\/tasks-vision@[^/]+\/vision_bundle\.mjs/, vision);
   if (ocr === "offline") await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\/tesseract/, (route) => route.abort("internetdisconnected"));
   else await fakeCdnModule(context, TESSERACT_PATTERN, fakeTesseract(ocr ?? {}));
@@ -68,7 +78,7 @@ async function shoot(name, path, { mobile = true, locale = "de-CH", action, full
   await page.waitForTimeout(400);
   if (action) await action(page);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: join(out, `${name}-${mobile ? "mobile" : "desktop"}.png`), fullPage: full });
+  await page.screenshot({ path: join(out, `${name}-${suffix ?? (mobile ? "mobile" : "desktop")}.png`), fullPage: full });
   await context.close();
 }
 const openCapture = async (page) => { await page.getByRole("button", { name: /Aktivität erfassen|Log activity/ }).first().click(); await page.getByRole("heading", { name: /Aktivität erfassen|Log an activity/ }).last().waitFor(); };
@@ -116,43 +126,65 @@ const marathonData = marathonUser("screens-marathon-data@example.test", "Dani Da
   { distanceKm: 21.0975, timeMinutes: 108, date: localDay(-70), kind: "race_best", source: "self_reported" }] });
 app.double.db.peki_adaptation_events.push({ id: "screens-event-1", user_id: marathonData.id, action: "reduce_effort", reason_key: "Reduce next hard session", applied_at: localDay(-2) + "T06:00:00.000Z",
   before_snapshot: { distanceKm: 10 }, after_snapshot: { distanceKm: 8 }, data_basis_keys: [], heuristic_keys: [], evidence_claim_ids: [], reverted_at: null });
+// Phase 9.5f: a runner with a fresh plan and no recorded runs (empty analysis), and an isolated engine 2.0.0 plan that
+// is generated locally in the test-only context (nothing is enabled on a server).
+const freshRunner = app.double.addUser({ email: "screens-fresh@example.test", username: "Fio Frisch" });
+app.double.setCoachState(freshRunner, { schemaVersion: 1, history: [], plan: generatePekiPlan({ eventName: "Stadtlauf 10 km", eventDate: localDay(70), distanceKm: 10, currentWeeklyKm: 15,
+  recentLongestKm: 8, experience: "beginner", trainingDays: [2, 4, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: localDay(-2) }) });
+const scientificRunner = app.double.addUser({ email: "screens-scientific@example.test", username: "Sci Test" });
+{
+  const activities = [];
+  for (let week = 0; week < 4; week += 1) {
+    for (const offset of [1, 3, 5]) activities.push({ id: `screens-sci-${week}-${offset}`, type: "running", date: localDay(-(offset + week * 7)) + "T05:00:00.000Z", duration: 45, distance: 7.5, source: "screenshot", validationStatus: "user_confirmed" });
+    activities.push({ id: `screens-sci-long-${week}`, type: "running", date: localDay(-(6 + week * 7)) + "T05:00:00.000Z", duration: 90, distance: 14.5, source: "screenshot", validationStatus: "user_confirmed" });
+  }
+  const result = generateScientificPlan({ profile: { eventName: "Test 2.0.0", eventDate: localDay(7 * 16), distanceKm: 21.0975, currentWeeklyKm: 0, recentLongestKm: 0, experience: "experienced",
+    trainingDays: [1, 3, 5, 6], footballDays: [], footballMatchDays: [], otherSportDays: [], performanceResults: [],
+    readiness: { reportedAt: new Date().toISOString(), recovery: "fresh", complaints: "none" } },
+    activities, now: new Date().toISOString(), context: TEST_ONLY_CONTEXT, planId: "95f00000-0000-4000-8000-000000000001" });
+  if (result.status === "planCandidate") app.double.setCoachState(scientificRunner, { schemaVersion: 1, plan: result.plan, history: [] });
+  for (const activity of activities) app.double.db.activities.push({ user_id: scientificRunner.id, id: activity.id, activity_type: "running", activity_date: activity.date, duration: activity.duration,
+    duration_minutes: activity.duration, distance_km: activity.distance, source: "screenshot", source_key: activity.id, validation_status: "user_confirmed", metadata: {} });
+}
 const metrics = [];
 async function measure(page, name) {
   const value = await page.evaluate(() => {
     const panel = document.querySelector("#peki-view-panel");
     const text = (panel?.innerText ?? "").replace(/\s+/g, " ").trim();
-    return { chars: text.length, words: text ? text.split(" ").length : 0, height: document.documentElement.scrollHeight };
+    return { chars: text.length, words: text ? text.split(" ").length : 0, height: document.documentElement.scrollHeight, panel: Math.round(panel?.getBoundingClientRect().height ?? 0) };
   });
   metrics.push({ name, ...value });
 }
 
+// Camera and import helpers (capture, cp95g).
+const de = (en, deText) => new RegExp(`${deText}|${en}`);
+const openCamera = (exercise) => async (page) => {
+  await openCapture(page);
+  await page.getByRole("button", { name: de(`${exercise[0]} with camera`, `${exercise[1]} mit Kamera`) }).click();
+  await page.locator(".cp-camera").waitFor();
+  await page.waitForTimeout(300);
+};
+const enable = async (page) => {
+  await page.getByRole("button", { name: /Kamera aktivieren|Enable camera/ }).click();
+  await page.getByRole("button", { name: /Start · 3-Sekunden|Start · 3-second/ }).waitFor({ timeout: 20_000 });
+  await page.waitForTimeout(600);
+};
+const record = async (page, reps = 5) => {
+  await enable(page);
+  await page.getByRole("button", { name: /Start · 3-Sekunden|Start · 3-second/ }).click();
+  await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).waitFor({ timeout: 20_000 });
+  await page.evaluate(() => { window.__posePlay = 0; });
+  await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(reps)), { timeout: 40_000, message: "synthetic squats" });
+};
+const finish = async (page) => { await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).click(); await page.locator(".cp-camera-estimate input").waitFor(); };
+const report = async (page, value) => { await page.locator(".cp-camera-estimate input").fill(String(value)); await page.getByRole("button", { name: /Vergleichen|Compare and validate/ }).click(); await page.locator(".cp-camera-figures").waitFor(); };
+const squats = ["Squats", "Kniebeugen"];
+const vision = fakeSquatVision(5);
+const png = async (page) => syntheticPng(page);
+const pick = async (page) => { await page.locator('input[type="file"]').setInputFiles({ name: "synthetischer-lauf.png", mimeType: "image/png", buffer: await png(page) }); };
+
 try {
   if (mode === "capture") {
-    const de = (en, deText) => new RegExp(`${deText}|${en}`);
-    const openCamera = (exercise) => async (page) => {
-      await openCapture(page);
-      await page.getByRole("button", { name: de(`${exercise[0]} with camera`, `${exercise[1]} mit Kamera`) }).click();
-      await page.locator(".cp-camera").waitFor();
-      await page.waitForTimeout(300);
-    };
-    const enable = async (page) => {
-      await page.getByRole("button", { name: /Kamera aktivieren|Enable camera/ }).click();
-      await page.getByRole("button", { name: /Start · 3-Sekunden|Start · 3-second/ }).waitFor({ timeout: 20_000 });
-      await page.waitForTimeout(600);
-    };
-    const record = async (page, reps = 5) => {
-      await enable(page);
-      await page.getByRole("button", { name: /Start · 3-Sekunden|Start · 3-second/ }).click();
-      await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).waitFor({ timeout: 20_000 });
-      await page.evaluate(() => { window.__posePlay = 0; });
-      await waitFor(() => page.evaluate((count) => window.__posePlay >= count, fakeSquatFrameCount(reps)), { timeout: 40_000, message: "synthetic squats" });
-    };
-    const finish = async (page) => { await page.getByRole("button", { name: /^Satz beenden$|^Finish set$/ }).click(); await page.locator(".cp-camera-estimate input").waitFor(); };
-    const report = async (page, value) => { await page.locator(".cp-camera-estimate input").fill(String(value)); await page.getByRole("button", { name: /Vergleichen|Compare and validate/ }).click(); await page.locator(".cp-camera-figures").waitFor(); };
-    const squats = ["Squats", "Kniebeugen"];
-    const vision = fakeSquatVision(5);
-    const png = async (page) => syntheticPng(page);
-    const pick = async (page) => { await page.locator('input[type="file"]').setInputFiles({ name: "synthetischer-lauf.png", mimeType: "image/png", buffer: await png(page) }); };
     for (const mobile of [true, false]) {
       // Navigation
       await shoot("n1-nav-home", "/", { mobile, full: false });
@@ -227,6 +259,129 @@ try {
     }
     await shoot("m-a-overview-en", "/peki", { locale: "en", as: marathon });
     await shoot("m-b-plan-en", "/peki?view=plan", { locale: "en", as: marathon });
+    writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
+    console.log(JSON.stringify(metrics));
+  }
+  if (mode === "plan95e") {
+    // Phase 9.5e: CP overview and training plan of the synthetic marathon runner (week 7) at every reference width in
+    // German, plus 390 px in English; page height and visible text per view go to metrics.json (before/after).
+    for (const width of [320, 375, 390, 430, 1440]) {
+      for (const [name, query] of [["overview", ""], ["plan", "?view=plan"]]) {
+        const mobile = width < 1000;
+        await shoot(`p-${name}`, "/peki" + query, { mobile, width, suffix: String(width), as: marathon, action: (page) => measure(page, `${name}-${width}`) });
+      }
+    }
+    // Interaction states (not measured): a training day selected in the overview, an opened session row in the plan.
+    await shoot("p-overview-day", "/peki", { as: marathon, suffix: "390", action: async (page) => { await page.locator(".cp-week-dot-button").first().click(); await page.getByTestId("cp-day-detail").scrollIntoViewIfNeeded(); } });
+    await shoot("p-plan-row-open", "/peki?view=plan", { as: marathon, suffix: "390", action: async (page) => { await page.locator(".peki-day-workout summary").last().click(); } });
+    for (const [name, query] of [["overview", ""], ["plan", "?view=plan"]]) await shoot(`p-${name}-en`, "/peki" + query, { locale: "en", suffix: "390", as: marathon, action: (page) => measure(page, `${name}-en-390`) });
+    writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
+    console.log(JSON.stringify(metrics));
+  }
+  if (mode === "cp95f") {
+    // Phase 9.5f: analysis, forecasts and adaptive view with data (server release on) at every reference width.
+    const areas = [["analysis", "?view=analysis"], ["forecast", "?view=forecast"], ["adaptive", "?view=adaptive"]];
+    app.double.config.pekiServerEnabled = true;
+    for (const width of [320, 375, 390, 430, 1440]) {
+      for (const [name, query] of areas) await shoot(`f-${name}`, "/peki" + query, { mobile: width < 1000, width, suffix: String(width), as: marathonData, action: (page) => measure(page, `${name}-${width}`) });
+    }
+    for (const [name, query] of areas) await shoot(`f-${name}-en`, "/peki" + query, { locale: "en", suffix: "390", as: marathonData, action: (page) => measure(page, `${name}-en-390`) });
+    // Interaction states (not measured): the forecast legend opened, the overview's undo link followed to the history.
+    await shoot("f-forecast-legend", "/peki?view=forecast", { suffix: "390", as: marathonData, full: false, action: async (page) => { await page.locator('[data-testid="peki-race-forecast"] .peki-area-head .cp-info summary').click(); } });
+    await shoot("f-adaptive-history", "/peki", { suffix: "390", as: marathonData, full: false, action: async (page) => { await page.getByTestId("cp-last-change-undo").click(); await page.waitForTimeout(600); } });
+    await shoot("f-overview-adjusted", "/peki", { suffix: "390", as: marathonData, action: (page) => measure(page, "overview-adjusted-390") });
+    app.double.config.pekiServerEnabled = false;
+    // States: no recorded runs, no forecast result, server release off, isolated 2.0.0 plan.
+    for (const [name, query] of areas) await shoot(`f-${name}-empty`, "/peki" + query, { suffix: "390", as: freshRunner, action: (page) => measure(page, `${name}-empty-390`) });
+    await shoot("f-forecast-noresult", "/peki?view=forecast", { suffix: "390", as: marathon, action: (page) => measure(page, "forecast-noresult-390") });
+    await shoot("f-adaptive-off", "/peki?view=adaptive", { suffix: "390", as: marathon, action: (page) => measure(page, "adaptive-off-390") });
+    await shoot("f-adaptive-scientific", "/peki?view=adaptive", { suffix: "390", as: scientificRunner, action: (page) => measure(page, "adaptive-scientific-390") });
+    writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
+    console.log(JSON.stringify(metrics));
+  }
+  if (mode === "cp95g") {
+    // Phase 9.5g: settings with the Garmin card in its states, progress with and without activities and season, and the
+    // polished camera, import and FAQ views. Page height, Garmin card height and text length go to metrics.json.
+    const card = (page) => page.locator("section.garmin-card");
+    const measureView = async (page, name) => {
+      await page.waitForTimeout(250);
+      const value = await page.evaluate(() => {
+        const main = document.querySelector(".content-wrap");
+        const garmin = document.querySelector("section.garmin-card");
+        const text = (main?.innerText ?? "").replace(/\s+/g, " ").trim();
+        return { chars: text.length, height: document.documentElement.scrollHeight, panel: Math.round(garmin?.getBoundingClientRect().height ?? 0) };
+      });
+      metrics.push({ name, ...value });
+    };
+    const setGarmin = (configured, extra = null, statusMode = "ok") => Object.assign(app.double.config, { garminConfigured: configured, garminStatusExtra: extra, garminStatus: statusMode });
+    const connected = { lastSuccessfulSyncAt: localDay(-1) + "T06:40:00.000Z", importedActivityCount: 24, keyExpiresAt: localDay(300) + "T00:00:00.000Z" };
+    const waitGarmin = async (page) => { await card(page).locator("[data-testid=garmin-sync-exp-mode], [role=alert]").first().waitFor({ timeout: 10_000 }).catch(() => {}); };
+    // Synthetic progression statistics and an active season (only for the shots that need them).
+    app.double.config.progressionStats[user.id] = { totalActivities: 5, runningDistanceKm: 14.6, measuredRunningSteps: 0, estimatedRunningSteps: 16120,
+      xpByActivityType: { running: 1460, pushups: 200, squats: 180 },
+      weeklyTrend: [0, -1, -2, -3, -4, -5, -6].reverse().map((day) => ({ period: localDay(day), activities: [0, -1, -2, -4, -6].includes(day) ? 1 : 0, xp: day === 0 ? 620 : day === -1 ? 200 : day === -4 ? 840 : day === -6 ? 180 : 0 })),
+      monthlyTrend: [{ period: localDay(-150).slice(0, 7), activities: 0, xp: 0 }, { period: localDay(-30).slice(0, 7), activities: 0, xp: 0 }, { period: localDay(0).slice(0, 7), activities: 5, xp: 1840 }] };
+    const seasonRow = { id: "season-95g", season_key: "s01", name: "Season 01 – Find Your Rhythm", starts_at: localDay(-20) + "T00:00:00.000Z", ends_at: localDay(64) + "T00:00:00.000Z" };
+    const withSeason = async (fn) => {
+      app.double.db.seasons.push(seasonRow);
+      const progressRow = { user_id: user.id, season_id: seasonRow.id, season_exp: 1840 };
+      app.double.db.season_progress.push(progressRow);
+      try { await fn(); } finally {
+        app.double.db.seasons.splice(app.double.db.seasons.indexOf(seasonRow), 1);
+        app.double.db.season_progress.splice(app.double.db.season_progress.indexOf(progressRow), 1);
+      }
+    };
+    for (const locale of ["de-CH", "en"]) {
+      const lang = locale === "en" ? "en" : "de";
+      // Settings with a connected Garmin account (manual historical EXP on) at every reference width.
+      setGarmin(true, connected);
+      for (const width of [320, 375, 390, 430, 1440]) {
+        await shoot(`g-settings-${lang}`, "/settings", { locale, mobile: width < 1000, width, suffix: String(width), action: async (page) => { await waitGarmin(page); await measureView(page, `settings-${lang}-${width}`); } });
+      }
+      // Garmin states at 390 px (card only).
+      const garminShot = async (name, action) => shoot(`g-garmin-${name}-${lang}`, "/settings#garmin", { locale, suffix: "390", full: false, action: async (page) => {
+        await waitGarmin(page); if (action) await action(page); await card(page).scrollIntoViewIfNeeded(); await measureView(page, `garmin-${name}-${lang}`);
+        await card(page).screenshot({ path: join(out, `g-garmin-${name}-${lang}-card.png`) });
+      } });
+      setGarmin(false); await garminShot("not-connected");
+      setGarmin(true, connected); await garminShot("connected");
+      setGarmin(true, { ...connected, lastErrorCode: "garmin_rate_limited" }); await garminShot("sync-error");
+      setGarmin(true, connected, "error"); await garminShot("status-error");
+      setGarmin(true, { ...connected, automaticExpAwardsEnabled: true, automaticExpAwardsActivatedAt: localDay(-10) + "T08:00:00.000Z" }); await garminShot("automatic");
+      setGarmin(true, connected);
+      app.double.config.garminPreviewActivities = [
+        { providerActivityId: "g-run-1", selectable: true, date: localDay(-12), type: "running", distanceKm: 8.2, durationMinutes: 46, estimatedXp: 820, reason: "eligible" },
+        { providerActivityId: "g-run-2", selectable: true, date: localDay(-19), type: "running", distanceKm: 6.1, durationMinutes: 35, estimatedXp: 610, reason: "eligible" },
+        { providerActivityId: "g-walk-1", selectable: false, date: localDay(-20), type: "walking", distanceKm: 3, durationMinutes: 40, estimatedXp: 0, reason: "unsupported" },
+      ];
+      await garminShot("history-preview", async (page) => { await card(page).getByRole("button", { name: /Preview eligible activities|Berechtigte Aktivitäten/ }).click(); await card(page).getByTestId("garmin-history-awards").waitFor(); await card(page).getByRole("checkbox").first().check(); });
+      app.double.config.delays = { "/functions/v1/garmin-personal:sync": 8000 };
+      await garminShot("syncing", async (page) => { await card(page).getByRole("button", { name: /Sync Garmin now|Garmin jetzt synchronisieren/ }).click(); await page.waitForTimeout(500); });
+      app.double.config.delays = {};
+      app.double.config.garminPreviewActivities = undefined;
+      // Progress: with activities and an active season (every width), without season, and without activities.
+      await withSeason(async () => {
+        for (const width of [320, 375, 390, 430, 1440]) await shoot(`g-progress-${lang}`, "/progress", { locale, mobile: width < 1000, width, suffix: String(width), action: (page) => measureView(page, `progress-${lang}-${width}`) });
+      });
+      await shoot(`g-progress-noseason-${lang}`, "/progress", { locale, suffix: "390", action: (page) => measureView(page, `progress-noseason-${lang}`) });
+      await shoot(`g-progress-empty-${lang}`, "/progress", { locale, suffix: "390", as: freshRunner, action: (page) => measureView(page, `progress-empty-${lang}`) });
+      // Camera, import and FAQ (390 px).
+      await shoot(`g-camera-setup-${lang}`, "/activities", { locale, full: false, vision: fakeSquatVision(5), action: async (page) => { await openCamera(squats)(page); await enable(page); } });
+      await shoot(`g-camera-result-${lang}`, "/activities", { locale, full: false, vision: fakeSquatVision(5), action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await report(page, 5); } });
+      await shoot(`g-camera-error-${lang}`, "/activities", { locale, full: false, action: async (page) => {
+        await openCamera(squats)(page);
+        await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("denied", "NotAllowedError"); }; });
+        await page.getByRole("button", { name: /Kamera aktivieren|Enable camera/ }).click();
+        await page.locator(".cp-camera-error").waitFor();
+      } });
+      await shoot(`g-import-${lang}`, "/import", { locale, suffix: "390", action: (page) => measureView(page, `import-${lang}`) });
+      await shoot(`g-import-review-${lang}`, "/import", { locale, suffix: "390", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-import-preview").waitFor({ timeout: 30_000 }); } });
+      await shoot(`g-import-failure-${lang}`, "/import", { locale, suffix: "390", ocr: "offline", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-ocr-failure").waitFor({ timeout: 30_000 }); } });
+      await shoot(`g-faq-${lang}`, "/faq", { locale, suffix: "390", action: (page) => measureView(page, `faq-${lang}`) });
+      await shoot(`g-faq-category-${lang}`, "/faq?cat=camera", { locale, suffix: "390", action: (page) => measureView(page, `faq-category-${lang}`) });
+      await shoot(`g-faq-article-${lang}`, "/faq?article=exp-rules", { locale, suffix: "390", action: (page) => measureView(page, `faq-article-${lang}`) });
+    }
+    setGarmin(false);
     writeFileSync(join(out, "metrics.json"), JSON.stringify(metrics, null, 2));
     console.log(JSON.stringify(metrics));
   }
@@ -316,7 +471,76 @@ try {
     for (const problem of problems) console.log("  ·", problem);
     if (problems.length) process.exitCode = 1;
   }
-  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "knowledge" && mode !== "audit") {
+  if (mode === "gallery95h") {
+    // Phase 9.5h: PO acceptance gallery. Every main area in German and English at 320/375/390/430/1440 px, then
+    // dialogs, expanded cards, error, empty and edge states at 390 px. Synthetic accounts only.
+    const seasonRow = { id: "season-95h", season_key: "s01", name: "Season 01 – Find Your Rhythm", starts_at: localDay(-20) + "T00:00:00.000Z", ends_at: localDay(64) + "T00:00:00.000Z" };
+    app.double.db.seasons.push(seasonRow);
+    const seasonProgress = { user_id: user.id, season_id: seasonRow.id, season_exp: 1840 };
+    app.double.db.season_progress.push(seasonProgress);
+    Object.assign(app.double.config, { garminConfigured: true, garminStatus: "ok", garminStatusExtra: { lastSuccessfulSyncAt: localDay(-1) + "T06:40:00.000Z", importedActivityCount: 24, keyExpiresAt: localDay(300) + "T00:00:00.000Z" } });
+    app.double.config.progressionStats[user.id] = { totalActivities: 5, runningDistanceKm: 14.6, measuredRunningSteps: 0, estimatedRunningSteps: 16120,
+      xpByActivityType: { running: 1460, pushups: 200, squats: 180 },
+      weeklyTrend: [-6, -5, -4, -3, -2, -1, 0].map((day) => ({ period: localDay(day), activities: [0, -1, -2, -4, -6].includes(day) ? 1 : 0, xp: day === 0 ? 620 : day === -1 ? 200 : day === -4 ? 840 : day === -6 ? 180 : 0 })),
+      monthlyTrend: [{ period: localDay(0).slice(0, 7), activities: 5, xp: 1840 }] };
+    const card = (page) => page.locator("section.garmin-card");
+    const settle = async (page) => { await card(page).locator("[data-testid=garmin-sync-exp-mode], [role=alert]").first().waitFor({ timeout: 8_000 }).catch(() => {}); };
+    const detail = async (page) => {
+      const all = page.getByRole("button", { name: /Alle Aktivitäten anzeigen|Show all activities/ });
+      if (await all.count()) await all.first().click();
+      await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor();
+    };
+    const main = [
+      ["01-home", "/"], ["02-activities", "/activities"], ["03-cp-overview", "/peki"], ["04-cp-plan", "/peki?view=plan"], ["05-cp-analysis", "/peki?view=analysis"],
+      ["06-cp-forecast", "/peki?view=forecast"], ["07-cp-adaptive", "/peki?view=adaptive"], ["08-avatar", "/avatar"], ["09-progress", "/progress"],
+      ["10-import", "/import"], ["11-menu", "/menu"], ["12-faq", "/faq"], ["13-faq-article", "/faq?article=exp-rules"], ["14-settings", "/settings", settle],
+    ];
+    for (const locale of ["de-CH", "en"]) {
+      const lang = locale === "en" ? "en" : "de";
+      for (const [name, path, action] of main) {
+        for (const width of [320, 375, 390, 430, 1440]) await shoot(`${name}-${lang}`, path, { locale, mobile: width < 1000, width, suffix: String(width), action });
+      }
+      const state = (name, path, options) => shoot(`s-${name}-${lang}`, path, { locale, suffix: "390", ...options });
+      await state("activity-detail-dialog", "/activities", { full: false, action: detail });
+      await state("capture-dialog", "/activities", { full: false, action: openCapture });
+      await state("camera-setup", "/activities", { full: false, vision: fakeSquatVision(5), action: async (page) => { await openCamera(squats)(page); await enable(page); } });
+      await state("camera-result", "/activities", { full: false, vision: fakeSquatVision(5), action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await report(page, 5); } });
+      await state("camera-error", "/activities", { full: false, action: async (page) => {
+        await openCamera(squats)(page);
+        await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("denied", "NotAllowedError"); }; });
+        await page.getByRole("button", { name: /Kamera aktivieren|Enable camera/ }).click();
+        await page.locator(".cp-camera-error").waitFor();
+      } });
+      await state("import-review", "/import", { action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-import-preview").waitFor({ timeout: 30_000 }); } });
+      await state("import-ocr-failure", "/import", { ocr: "offline", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-ocr-failure").waitFor({ timeout: 30_000 }); } });
+      await state("plan-workout-expanded", "/peki?view=plan", { action: async (page) => { const row = page.locator(".peki-page details summary").first(); if (await row.count()) await row.click(); } });
+      await state("cp-plan-creation", "/peki", { as: noPlan });
+      await state("cp-analysis-empty", "/peki?view=analysis", { as: freshRunner });
+      await state("home-fresh", "/", { as: freshRunner });
+      await state("progress-empty", "/progress", { as: freshRunner });
+      await state("signed-out-settings", "/settings", { as: null });
+      await state("signed-out-home", "/", { as: null });
+      await state("garmin-details-expanded", "/settings#garmin", { action: async (page) => { await settle(page); await card(page).locator("details.garmin-advanced > summary").click(); } });
+      app.double.config.garminStatusExtra = { ...app.double.config.garminStatusExtra, lastErrorCode: "garmin_rate_limited" };
+      await state("garmin-sync-error", "/settings#garmin", { action: settle });
+      app.double.config.garminStatus = "error";
+      await state("garmin-status-error", "/settings#garmin", { action: settle });
+      app.double.config.garminStatus = "ok";
+      app.double.config.garminStatusExtra = { ...app.double.config.garminStatusExtra, lastErrorCode: null };
+      app.double.config.garminConfigured = false;
+      await state("garmin-not-connected", "/settings#garmin", { action: settle });
+      app.double.config.garminConfigured = true;
+      seasonProgress.season_exp = 23000;
+      await state("progress-highest-rank", "/progress");
+      seasonProgress.season_exp = 1840;
+      app.double.db.seasons.splice(app.double.db.seasons.indexOf(seasonRow), 1);
+      await state("progress-no-season", "/progress");
+      app.double.db.seasons.push(seasonRow);
+      await state("feed-concept", "/feed");
+      await state("ranking-concept", "/ranking");
+    }
+  }
+  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "plan95e" && mode !== "cp95f" && mode !== "cp95g" && mode !== "knowledge" && mode !== "audit" && mode !== "gallery95h") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {

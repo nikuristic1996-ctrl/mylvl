@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { CpButton, CpButtonLink } from "./cp/ui";
 import { ChunkLoadError } from "../app/lazyRoute";
 import { t } from "../i18n/i18n";
 
@@ -52,8 +52,8 @@ export class PageErrorBoundary extends Component<Props, State> {
         <h2>{t("This part of MYLVL could not be loaded.")}</h2>
         <p>{t("Check your connection and try again. If MYLVL was just updated, reload to get the new version.")}</p>
         <div className="page-error-actions">
-          <button type="button" className="primary-button" onClick={this.retry}>{t("Try again")}</button>
-          <button type="button" className="secondary-button" onClick={() => window.location.reload()}>{t("Reload MYLVL")}</button>
+          <CpButton onClick={this.retry}>{t("Try again")}</CpButton>
+          <CpButton variant="secondary" onClick={() => window.location.reload()}>{t("Reload MYLVL")}</CpButton>
         </div>
       </section>
     );
@@ -62,8 +62,8 @@ export class PageErrorBoundary extends Component<Props, State> {
         <h2>{t("This page could not be displayed.")}</h2>
         <p>{t("The rest of MYLVL keeps working. Try again or open another page.")}</p>
         <div className="page-error-actions">
-          <button type="button" className="primary-button" onClick={this.retry}>{t("Try again")}</button>
-          <Link to="/" className="secondary-button">{t("Back to overview")}</Link>
+          <CpButton onClick={this.retry}>{t("Try again")}</CpButton>
+          <CpButtonLink to="/" variant="secondary">{t("Back to overview")}</CpButtonLink>
         </div>
       </section>
     );

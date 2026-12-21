@@ -1,11 +1,11 @@
-import { ArrowLeft, Check, Info, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Check, Info, LoaderCircle, X } from "lucide-react";
 import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { t } from "../../i18n/i18n";
 
 /** Shared CP – Coach Peki building blocks (Phase 8.2). Styles: src/styles/cp.css. */
 
-export function CpCard({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "article"; "aria-labelledby"?: string; "data-testid"?: string; "data-home-section"?: string }) {
+export function CpCard({ children, className = "", as: Tag = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "article"; "aria-labelledby"?: string; "aria-label"?: string; id?: string; "data-testid"?: string; "data-home-section"?: string }) {
   return <Tag className={`cp-card ${className}`.trim()} {...rest}>{children}</Tag>;
 }
 
@@ -64,18 +64,26 @@ export function CpProgress({ value, max, label, striped = true, tone = "mint" }:
 }
 
 export type WeekDot = { key: string; label: string; state: "done" | "today" | "planned" | "missed" | "empty"; title?: string; today?: boolean; note?: string };
-/** Seven-day row (Mo–So) with done/today/planned markers, as in the Stitch home and coach screens. */
-export function CpWeekDots({ days, label }: { days: WeekDot[]; label: string }) {
+/**
+ * Seven-day row (Mo–So) with done/today/planned markers, as in the Stitch home and coach screens.
+ * Phase 9.5e: with `onSelect` every day is a toggle button (aria-pressed) that selects the day shown in `controls`.
+ */
+export function CpWeekDots({ days, label, selected, onSelect, controls }: { days: WeekDot[]; label: string; selected?: string; onSelect?: (key: string) => void; controls?: string }) {
   return (
-    <ol className="cp-week-dots" aria-label={label}>
-      {days.map((day) => (
-        <li key={day.key} className={`is-${day.state}`} title={day.title} data-today={day.today ? "" : undefined} aria-current={day.today ? "date" : undefined}>
-          <span className="cp-week-dot" aria-hidden="true">{day.state === "done" ? <Check size={12} strokeWidth={3} /> : null}</span>
+    <ol className={"cp-week-dots" + (onSelect ? " is-selectable" : "")} aria-label={label}>
+      {days.map((day) => {
+        const content = <>
+          <span className="cp-week-dot" aria-hidden="true">{day.state === "done" ? <Check size={12} strokeWidth={3} /> : day.state === "missed" ? <X size={12} strokeWidth={3} /> : null}</span>
           <small>{day.label}</small>
           {day.note ? <em className="cp-week-dot-note" aria-hidden="true">{day.note}</em> : null}
           <span className="sr-only">{day.title ?? day.state}</span>
-        </li>
-      ))}
+        </>;
+        return (
+          <li key={day.key} className={`is-${day.state}` + (selected === day.key ? " is-selected" : "")} title={day.title} data-today={day.today ? "" : undefined} aria-current={day.today ? "date" : undefined}>
+            {onSelect ? <button type="button" className="cp-week-dot-button" aria-pressed={selected === day.key} aria-controls={controls} onClick={() => onSelect(day.key)}>{content}</button> : content}
+          </li>
+        );
+      })}
     </ol>
   );
 }

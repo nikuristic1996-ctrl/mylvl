@@ -101,3 +101,74 @@ Texte der PEKI-Engine (`shared/domain/peki`) bleiben unverändert; die Anzeige e
 - **Wiederkehrende Hinweise:** gleiche Erklärung bei jedem Eintrag hinter `details` mit Info-Symbol
   (`.cp-detail-more`), nicht als dauerhaft sichtbarer Fliesstext.
 - **Datumsfelder:** natives `type="date"` (Validierung unverändert) mit `.cp-date-field`: 44 px, dunkles Farbschema.
+
+## 8. Muster (Phase 9.5e)
+
+- **Wählbare Wochentage** – `CpWeekDots` mit `selected`, `onSelect`, `controls`: jeder Tag ein Umschaltknopf
+  (`aria-pressed`); Zustände erledigt (Mint + Haken), verpasst (Kreuz), offen (Ring), frei (kleiner gedimmter Punkt);
+  heute zusätzlich Coral-Ring. Ohne `onSelect` bleibt die Reihe reine Anzeige (Home).
+- **Kompakte Einheitenzeile** – `details.peki-workout-details` mit `summary.peki-workout-row`: Art-Farbe, Titel, Pace-Bereich
+  (nur vorhandene Werte), Distanz/Dauer rechts, Statussymbol. Zweck, Struktur, Rückmeldung und Aktionen liegen im
+  aufgeklappten Teil; keine interaktiven Elemente in `summary`.
+- **Wochenumfang-Balken** – `.cp-volume-bars`: ein Knopf je Planwoche, geplant als Umriss, erledigt Mint, aktuelle Woche
+  Coral-Rahmen; Name «Woche n: x von y». Ohne Distanzen Minuten, ohne beides kein Diagramm.
+- **Pace-Kacheln** – `.peki-pace-tiles`: Bezeichnung, Bereich `m:ss–m:ss min/km`, Grundlage; Zone ohne Bereich zeigt «RPE».
+- **Art-Farben** – locker Mint, lang Himmelblau, Qualität Violett, Rennen Gold; immer zusammen mit dem Titel.
+
+## 9. Muster (Phase 9.5f)
+
+- **Statusbanner** – `.peki-auto-banner.is-on|is-off|is-alert` (`role=status`, Fehler zusätzlich Alarmfarbe): Icon, Chip
+  mit dem Modus, ein Satz. Ersetzt mehrere Textzeilen für denselben Zustand.
+- **Statusleiste** – `dl.peki-auto-strip` (2 bzw. `.is-three` 3 Spalten): kurze Bezeichnung (`dt`) und Wert (`dd`), z. B.
+  Serverfreigabe / Plan-Engine; keine Icons in `dt`, damit Bezeichnungen bei 320 px nicht umbrechen.
+- **Planänderung** – `PekiPlanChange`: Verlaufs-Icon, «Letzte Anpassung · Datum Zeit», Art fett · vorher → nachher, Grund
+  gedämpft, darunter Textlink «Rückgängig machen…» (nur bei bestehender Undo-Berechtigung) oder Chip «Rückgängig gemacht».
+- **Wochendiagramm** – `.peki-week-chart`: ein Balken je Woche (laufende Woche Coral), Wert über, Anzahl unter dem Balken;
+  Wochen ohne Daten ohne Balken mit «–» und `aria-label` «keine Läufe» – fehlende Daten nie als 0.
+- **Kennzahlen kompakt** – `dl.peki-analysis-kpis` 2×2, Wert links, Bezeichnung rechts; nur vorhandene Werte.
+- **Prognosezeilen** – Zieldistanz als Karte `.is-target`, übrige als Zeilen `.is-row` (Distanz | Einschränkung | Wert);
+  gemeinsame Statuszeile `.peki-forecast-status`; Einschränkungen je Distanz bleiben sichtbar, der gemeinsame Grund
+  steht nur einmal.
+- **Labels** – `.peki-label`: `--cp-text-body-sm`, gedämpft, normale Schreibung (keine Versalien).
+- **Info neben Überschrift** – `.peki-area-head > .cp-info`: geöffnet umbricht der Inhalt auf volle Breite, die Überschrift
+  bleibt lesbar (kein horizontaler Überlauf).
+
+## 10. Muster (Phase 9.5g)
+
+- **Einstellungsgruppe** – `section.cp-card.settings-group` mit `.settings-card-head` (Icon-Kachel `.settings-icon.is-mint|blue|coral`,
+  Titel `h3`, optional Status-Chip). Kopf darf umbrechen: der Chip rutscht bei 320 px unter den Titel statt abgeschnitten zu werden.
+- **Einstellungszeile** – `.settings-list-card > .settings-row` (Icon, Titel + eine Zeile Erklärung, Steuerelement rechts;
+  bricht schmal um). Links-Zeilen (`.is-link`) mit Chevron und sichtbarem Fokus. Keine Zeile ohne Funktion.
+- **Status-Chip** – `.settings-chip.is-on|is-alert|is-muted`: Zustand in 1–3 Wörtern (Verbunden, Einrichtung nötig,
+  Status nicht verfügbar). Einzeilig, kein Silbenumbruch.
+- **Faktenliste** – `dl.settings-facts` (Bezeichnung links, Wert rechts, Trennlinie), `.is-grid` zweispaltig in Details.
+  Gleiches Muster auf der Fortschrittsseite als `dl.progress-facts`.
+- **Garmin kompakt** – Normalzustand: Verbindung (Chip), letzter erfolgreicher Sync, automatische EXP-Vergabe, Sync-Wirkung
+  bzw. Sperrgrund (Alarm), letzter Fehler als lesbarer Satz, Zeitraum + «Garmin jetzt synchronisieren», historische
+  Aktivitäten (Vorschau → Auswahl → Bestätigung). Alles Technische (Importe, Schlüsselablauf, EXP-Schalter, Statusprüfung,
+  technischer Fehlercode, Trennen/Löschen mit Secret-Anleitung) liegt in `details.garmin-advanced` «Details & Verwaltung».
+  Fehlercodes erscheinen nur dort; Bestätigungen und Sperren unverändert.
+- **Fortschritt-Hero** – `LevelCard` (`.progress-hero`): Level und Gesamt-EXP als grösste Werte, Mint-Balken zum nächsten
+  Level, «Noch n EXP bis Level x», EXP der letzten 7 Tage. Saison-EXP immer in eigener Karte mit Chip «Saison-EXP» und
+  dem Satz, dass permanente EXP nie zurückgesetzt werden.
+- **Abschnittskarte mit Leerzustand** – `.progress-section-card`: Titel, dann Inhalt oder genau ein Leerzustand
+  (`.progress-empty`); keine Nullkacheln, keine erfundenen Werte.
+- **Abschnittstitel FAQ** – `.kb-heading` in normaler Schreibung (`--cp-text-title-lg`), keine Versalien; Zähler nur > 0.
+- **Info statt Fliesstext** – Server- und Plattformhinweise (Kamera-EXP, Import «Warum vorerst nur Garmin?») hinter `CpInfo`.
+
+## 11. Abschluss (Phase 9.5h)
+
+- **Zwei Balkenarten** – Permanentes Level: `CpProgress` gestreift (Hero). Saisonrang: `CpProgress striped={false}` in
+  `.progress-rank` (flach, 6 px, Karte `--cp-card-high`) mit Rang, «n EXP bis Silber» bzw. «Höchster Saisonrang» und
+  «aktuelle / benötigte Saison-EXP». Beide Mint, unterscheidbar durch Streifen, Höhe und Fläche.
+- **Geplante Integrationen** – eine gemeinsame Zeile `.cp-providers-soon` (Gruppe «Weitere Apps») mit Namen und
+  `.soon-pill` «Demnächst»; keine Knöpfe, Links oder Verbindungszustände.
+- **Buttons** – Neue Knöpfe immer `CpButton`/`CpButtonLink`. Die Alt-Klassen `.primary-button`/`.secondary-button` bleiben
+  nur in Kamera, Nasenzähler und OCR-Import; sie folgen denselben Farben (Hauptaktion Coral) und Fokusringen.
+- **Keine statischen Inline-Stile** – `style={{…}}` nur für Laufzeitwerte (Balkenbreite/-höhe, Farbmuster,
+  Figurengeometrie). Hilfsklassen in `cp.css`: `.cp-mt-0`, `.cp-mt-md`, `.cp-flex-1`, `.cp-block`, Skelett-Breiten
+  `.cp-skeleton.is-w25…w70`, `.is-thin`.
+- **Reduced Motion** – globales Sicherheitsnetz in `cp.css` (Übergänge 0.01 ms, kein weiches Scrollen); programmatisches
+  Scrollen nur über `scrollBehavior()` (`src/components/cp/motion.ts`). Ladeindikatoren drehen verlangsamt weiter.
+- **Alt-Stylesheet** – `src/style.css` enthält nur noch genutzte Regeln (9.5h: −1’482 Zeilen). Neue Regeln gehören in die
+  CP-Stylesheets mit Tokens; Rest-Tokenisierung des Alt-Stylesheets ist Backlog.

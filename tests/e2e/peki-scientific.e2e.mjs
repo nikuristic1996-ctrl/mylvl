@@ -76,7 +76,7 @@ const directCall = (page, path, body) => page.evaluate(async ({ path, body }) =>
 test("default off: with manipulated device flags the scientific engine stays hidden and the server says inactive", { skip: skipReason }, async () => {
   const { user, page } = await pekiPage("e2e-sci-off@example.test", { state: legacyState(), access: "none", deviceFlags: true });
   await page.getByTestId("peki-plan-view").waitFor();
-  await page.getByText("Plan weeks").first().waitFor();
+  await page.getByTestId("cp-plan-summary").waitFor(); // Phase 9.5e: compact plan head
   await page.waitForFunction(() => performance.getEntriesByType("resource").some((entry) => entry.name.includes("/functions/v1/peki-scientific")));
   assert.equal(await page.getByTestId("peki-plan-upgrade").count(), 0);
   assert.equal(await page.getByTestId("peki-pilot-card").count(), 0);
@@ -338,6 +338,7 @@ test("9.5d.6a: a 2.x workout is completed with a Garmin history import (no activ
   const activitiesBefore = app.double.db.activities.filter((row) => row.user_id === user.id).length;
 
   const reflect = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Start reflection" }) }).last();
+  await reflect.locator("summary").click(); // Phase 9.5e: actions sit in the row details
   await reflect.getByRole("button", { name: "Start reflection" }).click();
   const select = page.getByLabel("Saved running activity");
   const values = await select.locator("option").evaluateAll((options) => options.map((option) => option.value));

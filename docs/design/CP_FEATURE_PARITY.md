@@ -498,3 +498,199 @@ PEKI-Logik unverändert. Avatarbereich (EXP-Balken oben, Name/Level unten) und R
 | Erfassen-Dialog: Kacheln **und** Dropdown «Aktivitätstyp» mit demselben Inhalt | nur Kacheln mit eindeutigen Icons als native Radiogruppe (eine Tab-Position, Pfeiltasten, Name «Ausdauer & Kraft · Aktivitätstyp»); Dropdown entfernt; Speichern, Validierung, Kamera und Nasenzähler unverändert | ✅ | E2E:home-activities-95d, cp-redesign, activity-exp, session-switch |
 | «Nose Counter» in der deutschen Oberfläche | «Nasenzähler» (Erfassen-Dialog, Ergebnis, Wissensbibliothek) | ✅ | Unit:homeActivities95d |
 | Datumsfeld im Erfassen-Dialog: nativ, hell gerendertes Kalendersymbol | natives Feld (gleiches Eingabeverhalten, `required`) im CP-Stil: 44 px, dunkles Farbschema, Ziffern tabellarisch | ♻️ | E2E:home-activities-95d |
+
+## 24. Phase 9.5e – CP-Übersicht und Trainingsplan
+
+Reine UI-/UX-Arbeit. Unverändert: Trainingsengine 1.1.0 und 2.0.0 samt wissenschaftlichen Parametern, Plangenerierung,
+Pace-Modell und Beobachtung (keine neue Berechnung, keine erfundenen Werte), Datenbank, EXP, Garmin-Sync, OCR, Kamera,
+Secrets, Sicherungen. Scientific Engine deaktiviert; 2.x-Darstellung nur mit isolierten Testdaten geprüft.
+
+| Funktion vorher | Nach 9.5e | Status | Prüfung |
+|---|---|---|---|
+| Übersicht: Wochenpunkte nur Anzeige; darunter Liste aller Einheiten der Woche | Punkte sind Umschaltknöpfe (`aria-pressed`, Tastatur); darunter Tagesdetails des gewählten Tages (Standard: heute) mit Einheiten, Distanz/Dauer, Pace oder RPE, Status | ✅ | E2E `cp-plan-95e` |
+| Tagesstatus: «heute» überdeckte erledigt/verpasst/geplant | erledigt (Mint, Haken), verpasst (Kreuz), offen (Ring), frei (kleiner gedimmter Punkt); heute separat mit Coral-Ring | ✅ | dto. |
+| Nächste Einheit: Karte mit Eyebrow-Zeile, Titelzeile, grossem CTA → Wochenansicht | eine Zeile (Art, Titel, Last, Pace/RPE), CTA öffnet genau diese Einheit (Woche, Hervorhebung, Details offen, gescrollt) | ✅ | dto., `cp-areas`, `home-activities-95d` |
+| Plan-Kopf: Zielpace («Nicht festgelegt» ohne Wert), Spitzenumfang, Planwochen | Renndatum, Zielpace nur wenn vorhanden, Spitzenwoche; km-Balken je Planwoche (geplant/erledigt, aktuelle Woche Coral) als Wochennavigation; Planhinweise und Pace-Bereiche einklappbar in derselben Karte | ✅ | dto. |
+| Plantage: Karte je Einheit mit RPE, Pace-Zone, Quelle, «Details», Rückmeldung/Verpasst immer sichtbar | eine Zeile je Einheit (Art-Farbe + Titel, Pace-Bereich, Distanz/Dauer, Status); Tippen öffnet RPE, Pace mit Quelle, Zweck, Belastung, Struktur/Segmente, Rückmeldung, Verknüpfung, Aktionen | ♻️ | `peki`, `peki-scientific`, `app-resilience`, `cp-areas` (Aktionen nach Aufklappen) |
+| Ruhetage als hohe Karte | eine schmale Zeile | ✅ | Screenshots |
+| Wochennavigation Text-Knopf «Aktuelle Woche» | Symbolknopf mit gleichem Namen; zusätzlich Balken antippen | ✅ | `peki` (Name unverändert) |
+| Renntag-Hinweis in jeder Woche | nur in der Woche des Rennens | ✅ | E2E `cp-plan-95e` |
+| «0 frühere Planversion(en) gespeichert» | nur ab einer Version, Einzahl/Mehrzahl | ✅ | dto. |
+| Pace-Bereiche als Tabelle (Analyse) | einheitliche Kacheln (Plan und Analyse) aus den vorhandenen Bereichen; Zone ohne Bereich zeigt «RPE» und die fehlende Grundlage | ✅ | dto., Unit `pekiDisplay` |
+| Rückmeldung, Verknüpfung (RPC / Garmin-Historie), Verpasst, Undo, Sicherheitswarnungen, Trainingssperre der nächsten Einheit, Plan-Update-Karte (2.x), Adaptive Anpassungen, Vorschau/Bestätigung | unverändert vorhanden | ✅ | bestehende E2E |
+
+### Messung Seiten- und Inhaltshöhe (Marathonplan Woche 6/21, synthetisch)
+
+Gemessen mit `tests/tools/cp-screenshots.mjs <out> plan95e` (gleiche Daten wie 8.4d: 20-Wochen-Plan «Zürich Marathon»,
+100 Tage bis zum Rennen, Läufe mit Rückmeldung, eine verpasste Einheit). Seite = `scrollHeight` (inkl. Kopf, Reiter,
+Platz für die Navigation); Inhalt = Höhe des aktiven CP-Bereichs. Vorher = main `b49a3ba`.
+
+| Ansicht | 320 px | 375 px | 390 px | 430 px | 1440 px |
+|---|---|---|---|---|---|
+| Plan – Inhalt | 1’256 → 807 (−36 %) | 1’166 → 747 (−36 %) | **1’103 → 725 (−34 %)** | 1’037 → 725 (−30 %) | 878 → 711 (−19 %) |
+| Plan – Seite | 1’598 → 1’149 (−28 %) | 1’476 → 1’057 (−28 %) | **1’413 → 1’035 (−27 %)** | 1’347 → 1’035 (−23 %) | 1’160 → 993 (−14 %) |
+| Übersicht – Inhalt | 1’074 → 843 (−22 %) | 1’015 → 806 (−21 %) | 1’015 → 806 (−21 %) | 1’015 → 806 (−21 %) | 671 → 499 (−26 %) |
+| Übersicht – Seite | 1’382 → 1’151 (−17 %) | 1’325 → 1’116 (−16 %) | 1’325 → 1’116 (−16 %) | 1’325 → 1’116 (−16 %) | 953 → 900 (−6 %) |
+
+Ziel «mindestens 25 % weniger Höhe als die bisherige Marathonplan-Ansicht» (Referenz 390 px) erreicht: Inhalt −34 %,
+Seite −27 %. Auf Desktop ist die Ersparnis kleiner, weil die alte Ansicht dort weniger umbrach.
+
+Weitere Prüfungen: Layout-Audit `cp-screenshots.mjs audit` (36 Aufnahmen, 144 Prüfungen bei 320/375/430/1440 px, 0 Befunde);
+Performance `perf-compare.mjs` (3 Läufe, main gegen Branch): Start-JS gzip 222,0 → 222,2 KB, Start-CSS 27,7 → 27,9 KB,
+CP-Chunk 60,2 → 61,1 KB; Ladezeiten im Rauschbereich (langsames Profil FCP/LCP ±1–2 %).
+
+## 25. Phase 9.5f – Analyse, Prognosen und Adaptiv
+
+Reine UI-/UX-Arbeit. Unverändert: Trainingsengine 1.1.0 und 2.0.0 samt wissenschaftlichen Parametern, Analyse
+(`analyzePekiTraining`), Pace-Modell, Prognosemodell, Adaptionsregeln, Vorschau/Bestätigung/Undo (Anfragen und Rechte),
+Datenbank, EXP, Garmin-Sync, OCR, Kamera, Secrets, Sicherungen. Scientific Engine deaktiviert; 2.x-Darstellung nur mit
+isolierten Testdaten (lokal im Testkontext erzeugt).
+
+| Funktion vorher | Nach 9.5f | Status | Prüfung |
+|---|---|---|---|
+| Planzeile (eingeklappt) ohne Pace-Bereich: leer (Codex-P3 zu 9.5e) | Pace-Bereich, sonst die gespeicherte RPE der Einheit; nichts geschätzt | ✅ | E2E `cp-95f` DE/EN |
+| Letzte Anpassung nur im Adaptiv-Bereich | Übersicht: kompakte Zeile «Letzte Anpassung · Datum Zeit», Art, vorher → nachher bzw. Anzahl Einheiten, Grund; ohne Änderung keine Karte | ✅ | dto. |
+| Undo der letzten Anpassung | nur wo bereits erlaubt: automatische Anpassung nicht zurückgenommen und Plan 1.1.0 (öffnet den Verlauf an dieser Stelle, Undo-Knopf dort wie bisher, eine `revert`-Anfrage) bzw. neueste rückgängig machbare Planprüfung bei aktiver Planprüfung (springt zur Planprüfungs-Karte); Plan-Update ohne Undo; zurückgenommene Anpassung mit Hinweis «Rückgängig gemacht» | ✅ | dto. |
+| Coach-Nachricht zitierte auch strukturierte Änderungsdatensätze (JSON) | nur Coach-Notizen; Änderungsdatensätze erscheinen in der C5-Zeile | ✅ | dto. |
+| Analyse: 4 Kacheln, 8 Balkenzeilen (auch leer «– · 0×»), Trendkacheln, 5 Rückmeldekacheln | Kennzahlen 2×2 (nutzbare Läufe, aktive Wochen, Läufe je aktive Woche, längster Lauf), Wochen-km als Balkendiagramm (8 Wochen + laufende), Wochen ohne Läufe «keine Läufe» (nie 0 km), Trends einzeilig, Rückmeldungen in einer Zeile | ✅ | dto. |
+| Analyse ohne Läufe: leere Balken und Nullkacheln | ein Leerzustand «Noch keine nutzbaren Läufe…» | ✅ | dto., `cp-areas` |
+| Pace-Bereiche Analyse | Kacheln aus 9.5e, «Grundlage» als Notiz, Erklärung hinter Info | ✅ | dto. |
+| Prognosen: Einleitung, Legende, 4× gleicher Status «Ergebnis nötig · n offen» | eine Statuszeile (bereit / teilweise / fehlt, Anzahl offener Voraussetzungen); Zieldistanz zuerst mit Renntag-Referenz und Zielzeit; übrige Distanzen als Zeilen; je Distanz nur «n fehlen» bzw. eigene Einschränkung; Legende hinter Info; leere Werte «–» (keine erfundene Prognose) | ✅ | dto., `cp-areas` |
+| Adaptiv 1.1.0: drei Textzeilen für denselben Zustand, Schalter, Fussnote | ein Statusbanner (an / nur Vorschau / Alarm bei Fehler); Statusleiste Serverfreigabe und Plan-Engine «1.1.0 · kompatibel»; Schalter «Deine Einstellung»; letzte Anpassung; «Vorgeschlagene Änderungen · n» vorher → nachher; Erklärungen hinter Info; Verlauf aufklappbar mit Undo-Knopf | ✅ | `peki`, `session-security`, `cp-95f` |
+| Adaptiv 2.0.0 | Banner «Für diesen Plan nicht verwendet»; Statusleiste automatische Prüfung (1.1.0) nicht verwendet / Planprüfung verfügbar oder nicht freigegeben / Plan-Engine 2.0.0; Knopf «Planprüfung öffnen» nur wenn verfügbar; keine 1.1.0-Anfragen | ✅ | `peki-scientific`, `cp-95f` |
+| Sicherheitswarnungen, Vorschau, Bestätigung, Undo, Simulation | unverändert vorhanden | ✅ | bestehende E2E |
+
+### Messung Inhaltshöhe (aktiver CP-Bereich, synthetisch)
+
+`tests/tools/cp-screenshots.mjs <out> cp95f`; Vorher = PR-Head 9.5e `22918e5`. Daten: synthetischer Marathonplan mit
+Läufen, Rückmeldungen und einer automatischen Anpassung (Serverfreigabe an); Leerzustände mit neuem 10-km-Plan ohne Läufe.
+
+| Ansicht | 320 px | 375 px | 390 px | 430 px | 1440 px |
+|---|---|---|---|---|---|
+| Analyse | 1’798 → 1’421 (−21 %) | 1’623 → 1’239 (−24 %) | **1’594 → 1’211 (−24 %)** | 1’348 → 1’159 (−14 %) | 1’009 → 838 (−17 %) |
+| Prognosen | 1’086 → 907 (−16 %) | 934 → 844 (−10 %) | **934 → 824 (−12 %)** | 925 → 820 (−11 %) | 685 → 618 (−10 %) |
+| Adaptiv (mit Daten) | 611 → 639 (+5 %) | 484 → 568 (+17 %) | **484 → 568 (+17 %)** | 444 → 568 (+28 %) | 400 → 535 (+34 %) |
+
+| Ansicht (390 px) | Vorher → Nachher |
+|---|---|
+| Analyse ohne Läufe | 1’219 → 593 (−51 %) |
+| Prognosen ohne Ergebnis (Marathon) | 1’210 → 1’065 (−12 %) |
+| Prognosen leer (neuer Plan) | 1’118 → 993 (−11 %) |
+| Adaptiv Server aus / ohne Verlauf | 424 → 368 (−13 %) |
+| Adaptiv 2.0.0 (isoliert) | 252 → 316 (+25 %, Statusleiste neu) |
+| Übersicht mit Anpassung | 806 → 942 (+17 %, C5-Zeile neu) |
+| EN: Analyse / Prognosen / Adaptiv | 1’507 → 1’150 / 892 → 840 / 425 → 549 |
+
+Adaptiv mit Daten und die Übersicht werden höher, weil die geforderte letzte Anpassung (C5) und die getrennte Anzeige
+von Serverfreigabe und Engine-Kompatibilität dazukommen; Textwiederholungen wurden dort entfernt.
+
+Weitere Prüfungen: Layout-Audit `cp-screenshots.mjs audit` (36 Aufnahmen, 144 Prüfungen, 0 Befunde) und neue
+Überlaufprüfung bei 320/375/430 px auch mit geöffneten Info-Elementen; Performance `perf-compare.mjs` (5 Läufe, 9.5e
+gegen 9.5f): Start-JS gzip 222,2 → 222,7 KB, CSS gesamt gzip 38,5 → 40,1 KB, CP-Chunk 61,1 → 63,6 KB; Deep-Link `/peki`
+eine Anfrage mehr (gemeinsames Lucide-Icon-Chunk `triangle-alert`, < 1 KB); Ladezeiten im Rauschbereich (langsames Profil
+`/peki` LCP 2’648 → 2’664 ms, Start FCP 1’888 → 1’884 ms). Doppelte Serveranfragen: Verlauf der Anpassungen wird einmal
+geladen und mit der Übersicht geteilt (E2E prüft eine GET-Anfrage, keine 1.1.0-Anfragen bei 2.x-Plänen).
+
+## 26. Phase 9.5g – Einstellungen, Garmin, Fortschritt, Kamera, Import, FAQ
+
+Nur Darstellung: keine Änderung an Garmin-Sync- und Buchungslogik, EXP-/Level-/Saisonberechnung, OCR, Kamera-Algorithmen,
+Datenbank, Secrets oder Engines (1.1.0/2.0.0); Scientific Engine bleibt aus. Anfragen, Bestätigungen, Sperren und
+Duplikatschutz der Garmin-Karte sind unverändert (gleiche Funktionen, nur neues Rendering).
+
+| Vorher | Nachher | Status | Nachweis |
+|---|---|---|---|
+| Einstellungen: Alt-Kopf mit Eyebrow und Slogan, Alt-Karten, grosser Installieren-Knopf, Fussnote | `CpSubHeader` ohne Slogan; Gruppen Konto (Chip Cloud-Status, Abmelden/Anmelden) · App (Sprache, Installieren, EXP-System) · Garmin · Daten; Zeilen mit Icon, Titel, einer Erklärung; `CpButton`; Zeitzone weiterhin nicht angezeigt; keine neuen Einstellungen | ✅ | `settings-95g`, `auth-navigation`, `cp-redesign` |
+| Garmin: 4 Faktenkarten, EXP-Sicherheitsstatus als eigene Karte, Erklärtexte, Lösch-Anleitung mit Secret-Namen im Hauptfluss | kompakt: Chip Verbindung, letzter erfolgreicher Sync, automatische EXP-Vergabe (aktiv seit / startet mit nächstem Sync / aus), Sync-Wirkung bzw. Sperrgrund (Alarm), letzter Fehler als Satz, Zeitraum + «Garmin jetzt synchronisieren», historische Aktivitäten (Vorschau → Auswahl → Bestätigung); «Details & Verwaltung» (einklappbar, Tastatur): Importe, Schlüsselablauf, manuelle/automatische EXP, Aktivierung, Statusprüfung, technischer Fehlercode, Trennen/Löschen | ✅ | `settings-95g`, `garmin-pwa`, `garmin-exp-awards`, `session-security` |
+| Garmin: Hinweis auf Duplikatprüfung nur in der Liste | Link «n Importe brauchen eine Duplikatprüfung» öffnet die Details | ✅ | dto. |
+| Hamburger-Menü Garmin-Eintrag | unverändert (Status, letzter Sync, kein Sync-Knopf) | ✅ | `header-menu` |
+| Fortschritt: Slogan-Kopf, Level-Karte mit Inline-Stilen, «Diese Woche … letzte 7 UTC-Tage», «Supabase-Aktivitäten», Einzelkarten je Kennzahl, Abschnittsköpfe mit Slogans | Level und Gesamt-EXP als Hero mit Balken zum nächsten Level und «Letzte 7 Tage +n EXP» (gleiche Daten, korrekt benannt); Saison-Karte mit Chip «Saison-EXP» und Hinweis permanent ↔ saisonal; Statistik (2×2 + Wochen-/Monatstrend) in einer Karte; EXP nach Typ, letzte Aktivitäten, EXP-Journal, Meilensteine, Kosmetik, Saisonverlauf als Listenkarten; je Abschnitt genau ein Leerzustand | ✅ | `settings-95g`, `app-resilience`, `activity-exp`, `lazy-loading` |
+| Fortschritt ohne aktive Saison: Hinweis «Season 01 … vorbereitet …» | «Zurzeit ist keine Saison aktiv. Deine permanenten EXP zählen weiter.» | ✅ | dto. |
+| Kamera-Ergebnis: Serverhinweis als Fliesstext unter dem EXP-Banner | Hinweis hinter Info «So werden EXP berechnet» im Banner | ✅ | Screenshots, `activity-exp` |
+| Import: Erklärtext unter «Verbundene Apps» | hinter Info «Warum vorerst nur Garmin?»; Apple Health/Strava bleiben als «Demnächst»-Zeilen (E2E-Vertrag) | 🟡 | `capture-import` |
+| FAQ: Abschnittslabels in Versalien, «0 Artikel» | normale Schreibung; Artikelanzahl nur > 0 | ✅ | `knowledge`, `settings-95g` |
+
+### Messung (synthetische Daten, `cp-screenshots.mjs <out> cp95g`; Vorher = PR-Head 9.5f `0b83d89`)
+
+Garmin-Karte (Normalzustand «verbunden»), Höhe in px – **Ziel ≥ 40 % kürzer bei 390 px erreicht (DE −66 %, EN −64 %)**:
+
+| Breite | DE | EN |
+|---|---|---|
+| 320 px | 1’887 → 599 (−68 %) | 1’675 → 565 (−66 %) |
+| 375 px | 1’718 → 578 (−66 %) | 1’551 → 539 (−65 %) |
+| **390 px** | **1’651 → 560 (−66 %)** | **1’507 → 539 (−64 %)** |
+| 430 px | 1’590 → 487 (−69 %) | 1’424 → 470 (−67 %) |
+| 1440 px | 1’324 → 390 (−71 %) | 1’278 → 390 (−69 %) |
+
+| Garmin-Zustand (390 px, DE / EN) | Vorher → Nachher |
+|---|---|
+| nicht verbunden | 1’651 → 544 (−67 %) / 1’507 → 539 (−64 %) |
+| Sync-Fehler | 1’721 → 605 (−65 %) / 1’553 → 584 (−62 %) |
+| Status nicht verfügbar | 1’702 → 608 (−64 %) / 1’515 → 568 (−63 %) |
+| automatische EXP aktiv | 1’651 → 581 (−65 %) / 1’531 → 560 (−63 %) |
+| historische Vorschau mit Auswahl | 2’171 → 1’077 (−50 %) / 2’027 → 1’056 (−48 %) |
+
+| Seite (Gesamthöhe px) | 320 | 375 | 390 | 430 | 1440 |
+|---|---|---|---|---|---|
+| Einstellungen DE | 3’361 → 1’458 (−57 %) | 3’074 → 1’437 (−53 %) | 2’989 → 1’401 (−53 %) | 2’906 → 1’260 (−57 %) | 2’133 → 1’015 (−52 %) |
+| Einstellungen EN | 3’054 → 1’423 (−53 %) | 2’890 → 1’360 (−53 %) | 2’823 → 1’312 (−54 %) | 2’718 → 1’207 (−56 %) | 2’086 → 1’015 (−51 %) |
+| Fortschritt DE (mit Saison) | 3’858 → 2’927 (−24 %) | 3’625 → 2’722 (−25 %) | 3’625 → 2’686 (−26 %) | 3’531 → 2’647 (−25 %) | 2’652 → 2’164 (−18 %) |
+| Fortschritt EN (mit Saison) | 3’711 → 2’708 (−27 %) | 3’547 → 2’683 (−24 %) | 3’529 → 2’647 (−25 %) | 3’508 → 2’647 (−25 %) | 2’647 → 2’164 (−18 %) |
+
+| Ansicht (390 px, DE / EN) | Vorher → Nachher |
+|---|---|
+| Fortschritt ohne Saison | 3’379 → 2’476 (−27 %) / 3’336 → 2’438 (−27 %) |
+| Fortschritt leer (keine Aktivitäten) | 2’284 → 1’348 (−41 %) / 2’218 → 1’289 (−42 %) |
+| Import | 1’011 → 945 (−7 %) / 980 → 914 (−7 %) |
+| FAQ Start / Kategorie / Artikel | 1’773 → 1’785 / 1’232 → 1’244 / 1’874 → 1’880 (+1 %, grössere Abschnittstitel) |
+
+Textmenge Einstellungen −59 % (DE 2’169 → 888 Zeichen), Fortschritt −23 %. Die Aufnahme «Sync läuft» zeigt im
+Screenshot-Modus den Sperrzustand (gepinnte Uhr → Sicherheitsstatus veraltet); der laufende Sync (Knopf «Garmin wird
+synchronisiert …», gesperrt, genau eine Anfrage) ist in `settings-95g` geprüft.
+
+Weitere Prüfungen: Layout-Audit `cp-screenshots.mjs audit` (36 Aufnahmen, 144 Prüfungen, 0 Befunde); Performance
+`perf-compare.mjs` (5 Läufe, 9.5f `0b83d89` gegen 9.5g): Start-JS gzip 222,7 → 223,2 KB, Start-CSS gzip 27,9 → 28,0 KB,
+CSS gesamt gzip 40,1 → 43,4 KB (neue Seiten-Stylesheets Einstellungen 1,9 KB und Fortschritt 1,5 KB); Kaltstart
+unverändert (langsames Profil FCP 1’888 → 1’880 ms, LCP 2’320 → 2’316 ms). Erste Navigation zu Einstellungen und
+Fortschritt je zwei Anfragen mehr (Seiten-Stylesheet und gemeinsames Lucide-Icon-Chunk, je < 2 KB), langsames Profil
+Einstellungen 299 → 335 ms, Fortschritt 237 → 262 ms. Garmin: beim Öffnen nur Statusabfragen (E2E prüft), keine
+zusätzlichen Garmin-Anfragen, kein automatischer Sync.
+
+## 27. Phase 9.5h – Abschluss: Codex-P3, Alt-CSS, Buttons, Inline-Stile, Reduced Motion
+
+Nur Darstellung: keine Änderung an Trainingsengines (1.1.0/2.0.0), wissenschaftlichen Parametern, PEKI-Automatik, EXP-,
+Level- und Saisonberechnung, Garmin-Sync und -Buchung, OCR- und Kamera-Algorithmen, Datenbank, Migrationen, Secrets
+oder Produktionskonfiguration. Scientific Engine 2.0.0 bleibt aus. Abschlussmatrix:
+[UI_UX_FINAL_MATRIX_9_5H.md](../UI_UX_FINAL_MATRIX_9_5H.md).
+
+| Vorher | Nachher | Status | Nachweis |
+|---|---|---|---|
+| Import: Apple Health und Strava als zwei Zeilen «DEMNÄCHST» mit Untertiteln | eine Zeile «Weitere Apps»: Apple Health · Demnächst, Strava · Demnächst; keine Aktion, kein Verbindungsstatus | ✅ | `capture-import`, `uiFinish95h` |
+| Fortschritt 9.5g: Saisonrang nur als Faktzeile | Rangblock mit aktuellem Rang, «n EXP bis Silber», flachem Mint-Balken (`seasonRankProgress`, unverändert) und «1'840 / 5'000 Saison-EXP»; höchster Rang «Höchster Saisonrang», ohne Saison kein Block | ✅ | `settings-95g` (DE/EN, 3 Fälle) |
+| Alte Knöpfe (`primary-button`/`secondary-button`) in Fehlerseiten, Planerstellung, Rückmeldung, Bestwert, Simulation, Installationshilfe, Erfassen-Dialog | `CpButton`/`CpButtonLink` (gleiche Handler, Typen und Sperren; Ladezustand mit `aria-busy`) | ✅ | E2E `peki`, `app-resilience`, `activities`, `settings-95g` |
+| Kamera, Nasenzähler, OCR-Import: Hauptknöpfe Mint | Coral wie alle Hauptaktionen, sichtbarer Fokusring; Struktur und Klassen unverändert (Kamera-Abnahme 6.23 offen) | ✅ | Galerie |
+| Statische Inline-Stile (Konzeptseiten, Avatar, Menü, CP-Kopf, Erfassen-Dialog) | CSS-Klassen; Inline nur für Laufzeitwerte | ✅ | `uiFinish95h` |
+| Reduced Motion nur für einzelne Komponenten, weiches Scrollen immer | app-weites Sicherheitsnetz; `scrollBehavior()` für programmatisches Scrollen | ✅ | `uiFinish95h` |
+| `src/style.css` 3’395 Zeilen inkl. Regeln für entfernte Komponenten | 1’913 Zeilen; nur Regeln mit nachweislich nie gesetzten Klassen entfernt (statische Analyse über `src`, `shared`, `tests`, dynamische Präfixe `is-`, `cp-tone-`, `cp-button--` … ausgenommen); `cp.css` −25, `peki.css` −30, `camera.css` −2 Regeln | ✅ | Audit 0 Befunde, E2E 192/192, Galerie |
+| Ungenutzte Katalogschlüssel «COMING SOON», «iOS native bridge · planned», «Activity sync · planned» | entfernt | ✅ | `tsc`, Katalogtest |
+
+### Performance (perf-compare, 5 Läufe, Telefon 390 px; Vorher = main `b49a3ba` vor 9.5e, Nachher = PR #72 mit 9.5h)
+
+Kumulierte Wirkung von 9.5e–9.5h:
+
+| Kennzahl | main `b49a3ba` | PR #72 (9.5h) |
+|---|---|---|
+| Start-JS (gzip) | 222,0 KB | 223,1 KB (+1,1) |
+| Start-CSS (gzip) | 27,7 KB | **22,6 KB (−5,1)** |
+| JS gesamt / CSS gesamt (gzip) | 459,3 / 36,9 KB | 465,5 / 37,7 KB |
+| Precache (Einträge / gzip) | 55 / 852 KB | 59 / 859 KB |
+| Kaltstart Home, langsames Profil: FCP / LCP / bereit | 1’868 / 2’304 / 1’989 ms | 1’848 / 2’308 / 1’991 ms |
+| Kaltstart Home, Übertragung | 276,8 KB | 272,7 KB |
+| Deep Link `/peki` langsam: LCP / bereit, Anfragen | 2’640 / 2’690 ms, 14 | 2’668 / 2’714 ms (+1 %), 15 |
+| Deep Link `/import` langsam: LCP / bereit | 2’164 / 2’431 ms | 2’144 / 2’428 ms |
+| Navigation `/settings` langsam: Zeit, Anfragen | 289 ms, 2 | 324 ms, 4 (Seiten-CSS + Icon-Chunk) |
+| Navigation `/progress` langsam: Zeit, Anfragen | 225 ms, 1 | 240 ms, 3 |
+| Navigation `/peki` langsam: Zeit, Übertragung | 738 ms, 88 KB | 754 ms, 94 KB |
+
+Kaltstart und Deep Links bleiben im Messrauschen (≤ ±1–2 %); Start-CSS ist durch die Alt-CSS-Bereinigung 18 % kleiner.
+Die Seiten Einstellungen und Fortschritt laden seit 9.5g je ein eigenes kleines Stylesheet und ein Icon-Chunk (+2 Anfragen,
++15–35 ms im langsamen Profil, im Service-Worker-Fall ≤ 11 ms).

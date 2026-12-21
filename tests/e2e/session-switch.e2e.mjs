@@ -124,6 +124,13 @@ function plan(eventName) {
 }
 const storedPlan = (user) => app.double.db.peki_coach_state.find((row) => row.user_id === user.id)?.state;
 
+/** Phase 9.5e: "Mark missed" sits in the details of the compact session row; open the row, then click. */
+async function openMissed(page) {
+  const card = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Mark missed" }) }).first();
+  await card.locator("summary").click();
+  await card.getByRole("button", { name: "Mark missed" }).click();
+}
+
 test("3 · a PEKI save of A answered after B signed in keeps B's plan on screen and on the server", { skip: skipReason }, async () => {
   const { a, b } = accounts();
   app.double.setCoachState(a, plan("E2E Alpha Plan"));
@@ -132,7 +139,7 @@ test("3 · a PEKI save of A answered after B signed in keeps B's plan on screen 
   const { context, page } = await firstTab(a, "/peki?view=plan");
   await page.getByRole("heading", { name: "E2E Alpha Plan" }).waitFor();
   app.double.config.responseDelays = { "/rest/v1/rpc/peki_save_coach_state": [LATE] };
-  await page.getByRole("button", { name: "Mark missed" }).first().click();
+  await openMissed(page);
   await waitFor(() => requestedBy("/rest/v1/rpc/peki_save_coach_state", a).length === 1, { message: "A's save sent with A's token" });
   await signInElsewhere(context, b);
   await page.getByRole("heading", { name: "E2E Bravo Plan" }).waitFor();
@@ -255,12 +262,12 @@ test("8 · late errors and finally-callbacks of A change neither B's loading sta
   await second.page.getByRole("heading", { name: "E2E Alpha Plan" }).waitFor();
   app.double.setCoachState(c.a, plan("E2E Alpha Plan changed elsewhere"));
   app.double.config.responseDelays = { "/rest/v1/rpc/peki_save_coach_state": [LATE] };
-  await second.page.getByRole("button", { name: "Mark missed" }).first().click();
+  await openMissed(second.page);
   await waitFor(() => requestedBy("/rest/v1/rpc/peki_save_coach_state", c.a).length === 1, { message: "A's save sent" });
   await signInElsewhere(second.context, c.b);
   await second.page.getByRole("heading", { name: "E2E Bravo Plan" }).waitFor();
   await pause(LATE + 500);
   assert.equal(await second.page.locator(".peki-alert").count(), 0, "A's rejected save shows no error on B's page");
-  assert.equal(await second.page.getByRole("button", { name: "Mark missed" }).first().isEnabled(), true, "B's page is not left busy");
+  assert.equal(await second.page.locator("button", { hasText: "Mark missed" }).first().isEnabled(), true, "B's page is not left busy");
   assert.deepEqual(storedPlan(c.b), bPlan);
 });

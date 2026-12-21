@@ -7,6 +7,13 @@ import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
 
+// Phase 9.5e: plan sessions are compact rows; actions sit in the row details, opened by tapping the row.
+async function openWorkoutWith(page, label, pick = "first") {
+  const card = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: label }) })[pick]();
+  await card.locator("summary").click();
+  return card;
+}
+
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
 after(async () => { await app?.close(); });
@@ -75,7 +82,7 @@ test("a planned workout can be linked to a saved run through the locked server f
   const run = { id: "e2e-run-1", activity_type: "running", activity_date: workout.date + "T07:00:00.000Z", duration: 40, duration_minutes: 40, distance_km: workout.distanceKm || 6,
     source: "screenshot", source_key: "e2e-run-1", validation_status: "user_confirmed", metadata: {} };
   const { user, page } = await pekiPage("e2e-peki-link@example.test", { state, activities: [run], path: "/peki?view=plan" });
-  const card = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Start reflection" }) }).last();
+  const card = await openWorkoutWith(page, "Start reflection", "last");
   await card.getByRole("button", { name: "Start reflection" }).click();
   // Pick the run explicitly if this card belongs to another day.
   const select = page.getByLabel("Saved running activity");
@@ -101,7 +108,7 @@ test("a planned workout can be linked to a saved run through the locked server f
 test("a past workout can be marked missed and restored with undo", { skip: skipReason }, async () => {
   const { user, page } = await pekiPage("e2e-peki-missed@example.test", { state: seededState(), path: "/peki?view=plan" });
   const before = saveCalls().length;
-  await page.getByRole("button", { name: "Mark missed" }).first().click();
+  await (await openWorkoutWith(page, "Mark missed")).getByRole("button", { name: "Mark missed" }).click();
   const undo = page.getByTestId("peki-undo-missed").first();
   await undo.waitFor();
   const missedSave = saveCalls()[before];
@@ -261,7 +268,7 @@ test("an automatic adjustment is shown even when activities finish loading durin
     // The adopted document is the base of the next local save (no conflict with the server copy).
     const before = saveCalls().length;
     await page.getByRole("tab", { name: "Plan", exact: true }).click();
-    await page.getByRole("button", { name: "Mark missed" }).first().click();
+    await (await openWorkoutWith(page, "Mark missed")).getByRole("button", { name: "Mark missed" }).click();
     await page.getByTestId("peki-undo-missed").first().waitFor();
     assert.deepEqual(saveCalls()[before].body.p_expected_state, JSON.parse(JSON.stringify(adjusted)));
   });

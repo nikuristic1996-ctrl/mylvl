@@ -10,7 +10,7 @@ import { GARMIN_SYNC_EXP_MODE_LABELS } from "../src/features/garmin/garminStatus
 
 installAllCatalogs();
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const CP_STYLESHEETS = ["src/styles/cp.css", "src/features/camera/camera.css", "src/features/import/import.css", "src/features/knowledge/knowledge.css", "src/features/peki/peki.css"];
+const CP_STYLESHEETS = ["src/styles/cp.css", "src/features/camera/camera.css", "src/features/import/import.css", "src/features/knowledge/knowledge.css", "src/features/peki/peki.css", "src/features/settings/settings.css", "src/features/progress/progress.css"];
 
 test("CP stylesheets use typography tokens instead of raw font sizes and weights", () => {
   const tokens = read("src/styles/cp-tokens.css");

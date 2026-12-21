@@ -9,8 +9,7 @@ body {
   background: var(--cp-surface);
   font-family: var(--cp-font-body);
 }
-h1, h2, h3, h4,
-.cp-display {
+h1, h2, h3, h4 {
   font-family: var(--cp-font-display);
 }
 .sr-only {
@@ -28,11 +27,9 @@ h1, h2, h3, h4,
   outline: 2px solid var(--cp-secondary);
   outline-offset: 2px;
 }
-.cp-mono,
 .cp-stat-value,
 .activity-metric b,
-.activity-xp,
-.xp-transaction-row strong {
+.activity-xp {
   font-variant-numeric: tabular-nums;
 }
 .eyebrow,
@@ -302,21 +299,24 @@ h1, h2, h3, h4,
   border-radius: var(--cp-radius-xl);
   box-shadow: none;
 }
+/* Phase 9.5h: remaining legacy main actions (camera, nose counter, OCR import) use the coral CTA colour like CpButton. */
 .primary-button {
   height: 44px;
   padding: 0 18px;
   border-radius: var(--cp-radius-full);
-  background: var(--cp-primary);
-  color: var(--cp-on-primary);
+  background: var(--cp-secondary);
+  color: var(--cp-on-secondary);
   font-family: var(--cp-font-display);
   font-weight: var(--cp-weight-bold);
-  box-shadow: 0 4px 0 var(--cp-primary-strong);
+  box-shadow: 0 4px 0 var(--cp-secondary-strong);
   transition: transform var(--cp-motion-state), filter var(--cp-motion-state), box-shadow var(--cp-motion-state);
 }
 .primary-button:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--cp-primary-strong);
+  box-shadow: 0 2px 0 var(--cp-secondary-strong);
 }
+.primary-button:focus-visible,
+.secondary-button:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 3px; }
 .secondary-button {
   min-height: 40px;
   border-radius: var(--cp-radius-full);
@@ -382,11 +382,6 @@ h1, h2, h3, h4,
   border: 1px dashed var(--cp-outline-variant);
   border-radius: var(--cp-radius-xl);
 }
-.page-heading h1 {
-  font-family: var(--cp-font-display);
-  font-weight: var(--cp-weight-heavy);
-  letter-spacing: -0.5px;
-}
 
 /* ---------- CP primitives ---------- */
 .cp-card {
@@ -402,12 +397,6 @@ h1, h2, h3, h4,
 .cp-card h2,
 .cp-card h3 {
   margin: 0;
-}
-.cp-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--cp-space-sm);
-  margin: var(--cp-space-md) 0;
 }
 .cp-stat {
   min-width: 0;
@@ -536,6 +525,35 @@ h1, h2, h3, h4,
   color: var(--cp-primary);
   white-space: nowrap;
 }
+/* Phase 9.5e: selectable week days (CP overview). Missed days keep a cross, free days stay empty and dim. */
+.cp-week-dots.is-selectable li { gap: 0; }
+.cp-week-dot-button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 0 4px;
+  border: 0;
+  border-radius: var(--cp-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cp-week-dot-button:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; }
+.cp-week-dots .is-missed .cp-week-dot { color: var(--cp-error); }
+.cp-week-dots.is-selectable .is-empty .cp-week-dot { width: 10px; height: 10px; margin: 7px 0; background: var(--cp-outline-variant); }
+.cp-week-dots li[data-today]:not(.is-done) .cp-week-dot { box-shadow: 0 0 0 4px rgba(255, 107, 74, 0.28), inset 0 0 0 2px var(--cp-secondary); }
+.cp-week-dots.is-selectable li[data-today].is-empty .cp-week-dot { background: var(--cp-secondary); box-shadow: 0 0 0 4px rgba(255, 107, 74, 0.28); }
+.cp-week-dots li.is-selected small { color: var(--cp-on-surface); font-weight: var(--cp-weight-bold); }
+.cp-week-dots li.is-selected .cp-week-dot-button::after {
+  content: "";
+  width: 18px;
+  height: 3px;
+  border-radius: var(--cp-radius-full);
+  background: var(--cp-on-surface);
+}
 .cp-concept-badge {
   display: inline-flex;
   align-items: center;
@@ -612,8 +630,7 @@ h1, h2, h3, h4,
   padding: 2px 0 6px;
 }
 .cp-chips::-webkit-scrollbar { display: none; }
-.cp-chips button,
-.cp-chip {
+.cp-chips button {
   flex: none;
   height: 32px;
   padding: 0 14px;
@@ -691,17 +708,6 @@ h1, h2, h3, h4,
   color: var(--cp-on-primary);
   box-shadow: 0 5px 0 var(--cp-primary-strong);
 }
-.cp-action-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--cp-space-sm);
-  margin: var(--cp-space-md) 0;
-}
-.cp-action-row .cp-cta,
-.cp-action-row .cp-ghost {
-  height: 48px;
-  font-size: var(--cp-text-title-md);
-}
 .cp-ghost {
   height: 44px;
   border-radius: var(--cp-radius-full);
@@ -769,26 +775,6 @@ h1, h2, h3, h4,
 .cp-list-row > .cp-list-main small {
   color: var(--cp-on-surface-variant);
   font-size: var(--cp-text-body-sm);
-}
-.cp-list-row .cp-list-value {
-  font-family: var(--cp-font-display);
-  font-weight: var(--cp-weight-heavy);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.cp-ring {
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border-radius: var(--cp-radius-full);
-  border: 2px solid var(--cp-outline);
-}
-.cp-ring.is-next {
-  border-color: var(--cp-secondary);
-}
-.cp-ring.is-done {
-  border-color: var(--cp-primary);
-  background: var(--cp-primary);
 }
 .cp-icon-tile {
   width: 44px;
@@ -868,29 +854,6 @@ h1, h2, h3, h4,
   font-weight: var(--cp-weight-heavy);
   overflow-wrap: anywhere;
 }
-.cp-hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cp-space-md);
-  margin-top: 6px;
-  color: var(--cp-on-surface-variant);
-  font-size: var(--cp-text-mono-sm);
-}
-.cp-hero-meta span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.cp-home-columns {
-  display: grid;
-  gap: var(--cp-space-md);
-}
-@media (min-width: 980px) {
-  .cp-home-columns {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
 
 /* ---------- Activities ---------- */
 .cp-week-nav {
@@ -928,21 +891,6 @@ h1, h2, h3, h4,
   display: grid;
   gap: var(--cp-space-sm);
   margin: var(--cp-space-sm) 0 var(--cp-space-md);
-}
-.cp-filter-selects {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cp-space-sm);
-  align-items: center;
-}
-.cp-filter-selects .select-wrap {
-  height: 36px;
-  border-radius: var(--cp-radius-full);
-}
-.cp-filter-selects .result-count {
-  margin-left: auto;
-  font-size: var(--cp-text-body-sm);
-  color: var(--cp-on-surface-variant);
 }
 .activity-list.panel {
   background: transparent;
@@ -1003,12 +951,6 @@ h1, h2, h3, h4,
   background: var(--cp-surface);
   border: 1px solid var(--cp-outline-variant);
   border-radius: var(--cp-radius-2xl);
-}
-.cp-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--cp-space-sm);
-  margin: var(--cp-space-md) 0;
 }
 .cp-detail-source {
   display: flex;
@@ -1380,9 +1322,6 @@ h1, h2, h3, h4,
 
 /* ---------- Responsive ---------- */
 @media (max-width: 760px) {
-  .cp-stats {
-    gap: 6px;
-  }
   .cp-stat {
     padding: 10px;
   }
@@ -1454,6 +1393,11 @@ h1, h2, h3, h4,
 }
 
 /* ---------- Reduced motion ---------- */
+/* Phase 9.5h (Q11): app-wide safety net – no state transitions or smooth scrolling. Loading spinners and the
+   page-loading bar keep their own slowed animations (they signal progress). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   .cp-progress > span,
   .cp-cta,
@@ -1463,13 +1407,6 @@ h1, h2, h3, h4,
 }
 
 /* Forecast table on phones (Phase 8.2): distance as a row heading, the two estimates side by side. */
-@media (max-width: 760px) {
-  .peki-forecast-table, .peki-forecast-table thead, .peki-forecast-table tbody { display: block; width: 100%; }
-  .peki-forecast-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--cp-outline-variant); }
-  .peki-forecast-table thead th:first-child { display: none; }
-  .peki-forecast-table tbody th { grid-column: 1 / -1; }
-  .peki-forecast-table th, .peki-forecast-table td { border: 0; padding: 2px 0; text-align: left; }
-}
 
 /* Section titles with a status pill wrap instead of overflowing narrow cards. */
 .cp-section-title { flex-wrap: wrap; }
@@ -1547,7 +1484,6 @@ h1, h2, h3, h4,
 .activity-list .activity-source { font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); white-space: nowrap; }
 .activity-list .activity-xp { margin: 0; font-size: var(--cp-text-body-md); white-space: nowrap; text-align: right; }
 .activity-list .activity-xp small { font-size: var(--cp-text-label-sm); }
-.activity-list .activity-details { grid-column: 1 / -1; }
 @media (max-width: 620px) {
   .activity-list .activity-row,
   .activity-list.panel:has(.activity-detail-button) .activity-row {
@@ -1559,7 +1495,6 @@ h1, h2, h3, h4,
   .activity-list .activity-metric { grid-column: 3; grid-row: 1; margin: 0; text-align: right; }
   .activity-list .activity-xp { grid-column: 3; grid-row: 2; }
   .activity-list .activity-detail-button { grid-column: 3; grid-row: 3; justify-self: end; width: 36px; height: 30px; }
-  .activity-list .activity-details { grid-column: 1 / -1; }
 }
 
 /* ---------- Phase 8.4a: dialogs above the bottom navigation ---------- */
@@ -2082,7 +2017,6 @@ h1, h2, h3, h4,
 .garmin-status-chip.is-pending, .garmin-status-chip.is-awaiting_data { color: var(--cp-on-surface); border-style: dashed; }
 .garmin-status-chip.is-review, .garmin-status-chip.is-changed { color: var(--cp-secondary); border-color: currentColor; }
 .cp-detail-booking { display: grid; gap: 6px; margin: 0 0 12px; }
-.cp-detail-booking-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .cp-detail-more summary { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; cursor: pointer; font-size: var(--cp-text-body-sm); color: var(--cp-primary); }
 .cp-detail-more p { margin: 4px 0 0; font-size: var(--cp-text-body-sm); line-height: var(--cp-leading-normal); color: var(--cp-on-surface-variant); }
 .garmin-history-awards { display: grid; gap: 10px; min-width: 0; }
@@ -2111,3 +2045,43 @@ h1, h2, h3, h4,
 .garmin-award-result-list { display: grid; gap: 4px; margin-top: 6px !important; }
 .garmin-award-result-list li { display: grid; gap: 1px; font-size: var(--cp-text-body-sm); }
 .garmin-award-result-list small { color: var(--cp-on-surface-variant); }
+
+/* ---------- Info disclosure (CpInfo; moved from peki.css in Phase 9.5g, shared by CP coach and settings) ---------- */
+.cp-info { position: relative; display: inline-block; }
+.cp-info > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-width: 32px; min-height: 32px; justify-content: center; padding: 0 6px; border-radius: var(--cp-radius-full); color: var(--cp-on-surface-variant); cursor: pointer; font-size: var(--cp-text-mono-sm); font-weight: var(--cp-weight-semibold); }
+.cp-info > summary::-webkit-details-marker { display: none; }
+.cp-info > summary:hover, .cp-info[open] > summary { color: var(--cp-primary); background: var(--cp-card-high); }
+.cp-info > summary:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; }
+.cp-info[open] { display: block; flex-basis: 100%; }
+.cp-info-body { margin-top: 6px; padding: 10px 12px; border-radius: var(--cp-radius); background: var(--cp-card-high); border: 1px solid var(--cp-outline-variant); color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); line-height: var(--cp-leading-normal); }
+.cp-info-body p { margin: 0; }
+.cp-info-body p + p { margin-top: 6px; }
+
+/* Phase 9.5h (Q10): former inline styles of concept pages, avatar, menu and the CP intro as classes. */
+.cp-mt-0, .cp-list[data-flush] { margin-top: 0; }
+.cp-mt-md { margin-top: var(--cp-space-md); }
+.cp-flex-1 { flex: 1; min-width: 0; }
+.cp-block { display: block; }
+.cp-concept-title { font-family: var(--cp-font-display); }
+.cp-concept-text { margin: var(--cp-space-xs) 0 0; font-size: var(--cp-text-body-md); }
+.cp-concept-actions { display: flex; gap: var(--cp-space-sm); }
+.cp-concept-stack { margin-top: var(--cp-space-md); }
+.cp-skeleton-lines { flex: 1; display: grid; gap: 6px; }
+.cp-skeleton-body { margin-top: var(--cp-space-md); background: var(--cp-card-low); }
+.cp-skeleton-body .cp-skeleton { display: block; }
+.cp-skeleton-body .cp-skeleton + .cp-skeleton { margin-top: var(--cp-space-sm); }
+.cp-skeleton.is-thin { height: 9px; }
+.cp-skeleton.is-w25 { width: 25%; }
+.cp-skeleton.is-w35 { width: 35%; }
+.cp-skeleton.is-w40 { width: 40%; }
+.cp-skeleton.is-w55 { width: 55%; }
+.cp-skeleton.is-w70 { width: 70%; }
+.cp-avatar-name { font-size: var(--cp-text-headline-md); }
+.cp-avatar-exp { margin: 0; font-size: var(--cp-text-mono-sm); }
+.cp-avatar-tabs { margin-top: var(--cp-space-md); }
+.cp-avatar-note { margin-top: 0; font-size: var(--cp-text-mono-sm); }
+.cp-reward-lock { justify-self: center; }
+.save-avatar { margin-top: var(--cp-space-lg); }
+.cp-muted.cp-small { font-size: var(--cp-text-mono-sm); }
+.peki-intro-title { margin: var(--cp-space-xs) 0 0; font-weight: var(--cp-weight-bold); }
+.peki-intro-text { margin: 2px 0 0; }

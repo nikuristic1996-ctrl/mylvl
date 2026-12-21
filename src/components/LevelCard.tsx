@@ -3,33 +3,41 @@ import { levelForXp } from "../../shared/domain/exp/level.ts";
 import { formatLocaleNumber, t, tFormat } from "../i18n/i18n";
 import { CpProgress } from "./cp/ui";
 
-/** Permanent level and EXP progress (CP style, Phase 8.2); values come from the shared level rules. */
+/**
+ * Permanent level and EXP progress; values come from the shared level rules.
+ * Phase 9.5g: level and total EXP are the most prominent figures of the progress page; no slogan, no inline styles.
+ */
 export function LevelCard({
   totalXp,
   level,
+  weekXp,
 }: {
   totalXp: number;
   level: ReturnType<typeof levelForXp>;
+  /** Permanent EXP of the last 7 days (server ledger; labelled as such, not as the calendar week). Omitted while unknown. */
+  weekXp?: number | null;
 }) {
-  const progress = (level.current / level.needed) * 100;
+  const percent = level.needed > 0 ? Math.round((level.current / level.needed) * 100) : 0;
   return (
-    <section className="panel level-card cp-card" aria-label={t("Level")}>
-      <div className="cp-hero-top">
-        <div>
-          <div className="cp-eyebrow">{t("Permanent level")}</div>
-          <h2 style={{ fontSize: 26, margin: "2px 0 0" }}>{t("Level")} <strong style={{ color: "var(--cp-primary)" }}>{level.level}</strong></h2>
+    <section className="cp-card progress-hero" aria-label={t("Permanent level")}>
+      <div className="progress-hero-top">
+        <div className="progress-hero-level">
+          <span className="progress-label">{t("Permanent level")}</span>
+          <h2>{t("Level")} <strong>{formatLocaleNumber(level.level)}</strong></h2>
         </div>
-        <span className="cp-pill"><Zap size={12} /> {formatLocaleNumber(totalXp)} {t("total XP")}</span>
+        <div className="progress-hero-total">
+          <span className="progress-label">{t("Total EXP")}</span>
+          <strong className="progress-exp"><Zap size={16} aria-hidden="true" /><span>{formatLocaleNumber(totalXp)}</span> EXP</strong>
+        </div>
       </div>
-      <div className="cp-progress-row">
+      <CpProgress value={level.current} max={level.needed} label={tFormat("Progress {percent}% complete", { percent: formatLocaleNumber(percent) })} />
+      <div className="progress-hero-row">
         <span><b>{formatLocaleNumber(level.current)}</b> / {formatLocaleNumber(level.needed)} EXP</span>
-        <span className="cp-muted">{t("XP to level {level}").replace("{level}", String(level.level + 1))}</span>
+        <span>{tFormat("{exp} EXP to level {level}", { exp: formatLocaleNumber(Math.max(0, level.needed - level.current)), level: formatLocaleNumber(level.level + 1) })}</span>
       </div>
-      <CpProgress value={level.current} max={level.needed} label={tFormat("Progress {percent}% complete", { percent: formatLocaleNumber(Math.round(progress)) })} />
-      <div className="cp-progress-row cp-muted" style={{ fontSize: 12 }}>
-        <span>{t("Every move adds up. Keep going.")}</span>
-        <span>{tFormat("Progress {percent}% complete", { percent: formatLocaleNumber(Math.round(progress)) })}</span>
-      </div>
+      {weekXp != null && (
+        <p className="progress-hero-week">{t("Last 7 days")} <b className="progress-exp">+{formatLocaleNumber(weekXp)} EXP</b></p>
+      )}
     </section>
   );
 }
