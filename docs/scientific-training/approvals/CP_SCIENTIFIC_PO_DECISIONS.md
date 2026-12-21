@@ -29,6 +29,11 @@ Zugehörig: [Sportwissenschaftlicher Prüfkatalog](CP_SCIENTIFIC_SPORT_SCIENCE_R
 | D12 B | fachliche Klärung der flachen Marathonplanung **vor** dem Pilotstart (SW-07, SW-21, SW-29, Befund F2). | 21.12.2026 (9.5d.7b) |
 | D13 A | getrennte sportwissenschaftliche und medizinische Fachprüfung. | 21.12.2026 (9.5d.7b) |
 | D18 | **Running First:** Coach Peki ist primär eine Laufcoaching-App. Die Scientific Engine 2.1 wird zuerst als eigenständige Lauftrainingsengine (5 km, 10 km, HM, M) entwickelt; Fussball ist keine Voraussetzung und wird nicht standardmässig berücksichtigt; Multisport-Modul im Backlog; D1 und D14 entsprechend aktualisiert | 21.12.2026 (9.5d.7b) |
+| D15 A | Erklärungen je Woche und konkrete Alternativen in Plan und Vorschau; Übernahme nur über eine neue Vorschau, ohne neue Belastungsregel | 21.12.2026 (9.5d.8a) |
+| D16 A | Sichtbarer Progressionskorridor «wächst nur nach Bestätigung, bis etwa X»; Werte und Formulierung erst nach SW-29 | 21.12.2026 (9.5d.8a) |
+| D17 A | Engine 2.1.0 (Running Core, Teilphasen 8a–8d); ohne neue Vorlagen oder Deckel keine Migration; bestehende 2.0.0-Pläne bleiben, Umstieg nur über Vorschau | 21.12.2026 (9.5d.8a) |
+| D19 C | Vorhandene Fussball- und Sportangaben bleiben gespeichert und wirken als bekannte zusätzliche Belastung (konservativ wie heute); `footballDays` optional; Formularbereich eingeklappt; **einmalige Rückfrage in der Vorschau**, ob die Angaben noch aktuell sind | 21.12.2026 (9.5d.8a) |
+| D20 A | Zielzeit nur für Zielcheck und Anzeige; keine Dosis aus der Zielzeit | 21.12.2026 (9.5d.8a) |
 
 Hinweis zu D6: Solange der eigene Plan ein 1.1.0-Plan ist, kann die 1.x-Automatik ihn weiterhin anpassen. Sobald er
 über ein bestätigtes Upgrade 2.0.0 ist, meldet `peki-adaptive` `not_applicable`, und der Guard-Trigger lehnt
@@ -169,7 +174,7 @@ der Entscheid steht jeweils direkt unter der Überschrift.
 - **Empfehlung:** **A.** Ein allfälliges Honorar ist eine kostenpflichtige Aktion und wird vom PO selbst entschieden.
   Eine KI-Prüfung zählt nicht als Fachprüfung.
 
-## 3. Offene Entscheide für Phase 9.5d.8 (Running First)
+## 3. Entscheide für Phase 9.5d.8 (Running First)
 
 Grundlage: [Roadmap 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md) und [Running-Core-Audit](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md). Diese Entscheide sind **nicht** pilotblockierend, ausser
 die Fachprüfung zu D12 B verlangt Stufe 2 vor dem Pilot.
@@ -181,6 +186,8 @@ optionalen CP-Multisport-Modules (`docs/TECHNICAL_BACKLOG.md`). Keine Abstimmung
 
 ### D15 – Erklärungen und Tagesvorschläge (K4, Z3, Z4)
 
+**Entschieden (PO, 21.12.2026): A.**
+
 | Option | Auswirkung |
 |---|---|
 | A: Vorschau und Plan zeigen Gründe je Woche und konkrete Alternativen (andere Lauftage, Datum, Distanz); Übernahme nur über neue Vorschau | transparent, keine Zusatzlast |
@@ -189,6 +196,8 @@ optionalen CP-Multisport-Modules (`docs/TECHNICAL_BACKLOG.md`). Keine Abstimmung
 Empfehlung: **A** (Stufe 1, ohne neue Belastungsregel).
 
 ### D16 – Sichtbarer Progressionskorridor (P4)
+
+**Entschieden (PO, 21.12.2026): A.**
 
 | Option | Auswirkung |
 |---|---|
@@ -199,6 +208,8 @@ Empfehlung: **A**, Formulierung durch SW-29 geprüft.
 
 ### D17 – Versionierung und Migrationsbedarf 9.5d.8
 
+**Entschieden (PO, 21.12.2026): A.**
+
 | Option | Auswirkung |
 |---|---|
 | A: Engine 2.1.0 (Running Core, Teilphasen 8a–8d); ohne neue Vorlagen/Deckel keine Migration; bestehende 2.0.0-Pläne bleiben, Umstieg nur über Vorschau | geringes Risiko |
@@ -207,6 +218,8 @@ Empfehlung: **A**, Formulierung durch SW-29 geprüft.
 Empfehlung: **A**; B nur, wenn die Fachprüfung es verlangt.
 
 ### D19 – Übergang für vorhandene Fussball- und Sportangaben (Baustein A4)
+
+**Entschieden (PO, 21.12.2026): C.**
 
 | Option | Auswirkung |
 |---|---|
@@ -218,6 +231,8 @@ Empfehlung: **A**, optional C.
 
 ### D20 – Verwendung der Zielzeit (Baustein R1)
 
+**Entschieden (PO, 21.12.2026): A.**
+
 Heute wird die Zielzeit von der Scientific Engine nicht verwendet (Audit RC-02).
 
 | Option | Auswirkung |
@@ -228,16 +243,7 @@ Heute wird die Zielzeit von der Scientific Engine nicht verwendet (Audit RC-02).
 
 Empfehlung: **A**.
 
-## 4. Antwortformular (offene Entscheide)
+## 4. Offene Entscheide
 
-Antwort im Chat genügt, z. B. «D15 A, D16 A, D17 A, D19 A, D20 A».
-
-| Entscheid | Optionen | Empfehlung | Antwort |
-|---|---|---|---|
-| D15 Erklärungen/Vorschläge | A · B | A | ☐ A ☐ B |
-| D16 Progressionskorridor | A · B | A | ☐ A ☐ B |
-| D17 Versionierung | A · B | A | ☐ A ☐ B |
-| D19 Übergang Fussballangaben | A · B · C | A (optional C) | ☐ A ☐ C |
-| D20 Zielzeit | A · B · C | A | ☐ A ☐ B ☐ C |
-
-Datum / PO: ____________________
+Derzeit keine offenen PO-Entscheide. D15–D17 waren grundsätzlich schon früher bestätigt; D19 C und D20 A sind seit
+21.12.2026 entschieden. Neue Entscheide entstehen erst aus den Antworten der Fachpersonen (SW-29..SW-34, MED-Punkte).

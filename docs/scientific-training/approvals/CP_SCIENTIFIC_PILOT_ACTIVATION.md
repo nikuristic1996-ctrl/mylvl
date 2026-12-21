@@ -33,7 +33,7 @@ Zugehörig: [PO-Entscheide](CP_SCIENTIFIC_PO_DECISIONS.md) · [Sportwissenschaft
 | G0.7 | **D12 B:** flache Marathonplanung (F2) fachlich geklärt – SW-07, SW-21, SW-29 beantwortet. Verlangt die Fachperson Progression vor dem Pilot, zuerst Stufe 2 aus dem [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md) umsetzen (D9 A) | beantworteter Katalog; ggf. PR 9.5d.8 | ☐ |
 | G0.5 | Freigabestatus in Konfiguration und Doku nachgeführt (z. B. `clinicalSafetyCopy`, Matrix §11) – nur soweit Fachpersonen zugestimmt haben; Codeänderung in eigener Phase | PR | ☐ |
 | G0.6 | Aktuelles Supabase-Backup vom PO im Dashboard bestätigt; optional privater Export der eigenen Planzeile ausserhalb des Repos | PO-Bestätigung | ☐ |
-| G0.8 | **Engine 2.1.0 (Running Core)** in 9.5d.8d gesamtvalidiert (AT8-01..AT8-21 grün, Läufer-Simulation ohne falsche Wettkampfbereitschaftsversprechen), fachlich abgenommen (SW-31..SW-34, betroffene MED-Punkte), PO-Entscheide D15–D17, D19, D20 beantwortet und separat deployt; Scientific-Modus bis dahin `off` | [Roadmap 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md), [Running-Core-Audit](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md) | ☐ |
+| G0.8 | **Engine 2.1.0 (Running Core)** in 9.5d.8d gesamtvalidiert (AT8-01..AT8-21 grün, Läufer-Simulation ohne falsche Wettkampfbereitschaftsversprechen), fachlich abgenommen (SW-31..SW-34, betroffene MED-Punkte), PO-Entscheide D15–D17, D19 C, D20 ✔ (21.12.2026) und separat deployt; Scientific-Modus bis dahin `off` | [Roadmap 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md), [Running-Core-Audit](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md) | ☐ |
 
 Ohne G0 vollständig: **kein** Schritt ab A1.
 

@@ -26,8 +26,8 @@ Zugehörig: [Architektur- und Running-Core-Audit](CP_SCIENTIFIC_RUNNING_CORE_AUD
 
 | Teilphase | Inhalt | Ergebnis | Gate (Voraussetzung für die nächste Teilphase) |
 |---|---|---|---|
-| **9.5d.8a – Architektur und Running Core Audit** | Fussballabhängigkeiten, Zielarchitektur A/B/C, Soll-Ist für 10 Läuferprofile und Varianten | [Audit](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md) (**vorbereitet in diesem PR**), ergänzte Prüfkataloge SW-31–SW-34 | Fachprüfung der (P)-Punkte inkl. SW-29–SW-34; PO D15–D17, D19, D20 |
-| **9.5d.8b – Eigenständige Laufplanung** | Bausteine R1–R8 (§2) nach Fachprüfung | Code, Tests, Matrix, Beispielpläne, Engine 2.1.0-Kandidat | alle 9.5d.8b-Akzeptanztests grün; keine Verletzung bestehender Invarianten |
+| **9.5d.8a – Architektur und Running Core Audit** | Fussballabhängigkeiten, Zielarchitektur A/B/C, Soll-Ist für 10 Läuferprofile und Varianten | [Audit](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md) (**vorbereitet in diesem PR**), ergänzte Prüfkataloge SW-31–SW-34 | Fachprüfung der (P)-Punkte inkl. SW-29–SW-34; PO D15–D17, D19, D20 ✔ (21.12.2026) |
+| **9.5d.8b – Eigenständige Laufplanung** | **8b.1** (begonnen 21.12.2026, separater Draft-PR): technisch sichere Running-First-Grundlagen ohne neue Belastungsregeln – `footballDays` optional, Formular, Trennung A/B, Erklärungen D15, Rückfrage D19 C. **8b.2:** Bausteine R1–R7 (§2) nach Fachprüfung | Code, Tests, Matrix, Beispielpläne, Engine 2.1.0-Kandidat | alle 9.5d.8b-Akzeptanztests grün; keine Verletzung bestehender Invarianten |
 | **9.5d.8c – Adaptive Anpassungen und Sicherheit** | Bausteine A1–A4 (§2): Wachstumsachsen im Plan-Check, Rebasing, generische Zusatzbelastung (Ebene B), Erklärungen bei Anpassungen | Code, Tests, Langzeitsimulationen | medizinische Punkte MED-01–MED-17, MED-19 beantwortet; Langzeitsimulationen grün |
 | **9.5d.8d – Gesamtvalidierung 2.1.0** | 400er-Matrix, Langzeit, 10 Läuferprofile + Varianten, Vergleich 2.0.0/2.1.0, Fachdurchsicht der Beispielpläne, Codex-Review (wenn vom PO beauftragt) | Validierungsbericht; Migrationsbedarf geklärt | Fach-, Medizin- und PO-Abnahme der 2.1.0-Beispielpläne |
 | **Pilot** | kontrollierter Ein-Personen-Pilot nach [Pilotaktivierung](CP_SCIENTIFIC_PILOT_ACTIVATION.md) | – | alle G0-Gates, separate Freigaben je Schritt |
@@ -109,17 +109,17 @@ Fussballspezifische Tests (früher AT8-02/03/06/07) liegen beim Multisport-Modul
 
 | Baustein | SW | MED | PO |
 |---|---|---|---|
-| R1 Zielcheck | SW-30, SW-31 | – | D2 C ✔, D20 |
+| R1 Zielcheck | SW-30, SW-31 | – | D2 C ✔, D20 A ✔ |
 | R2 Aufbauplan | SW-30 | MED-19 | D2 C ✔ |
-| R3 Korridor | SW-29 | – | D16 |
+| R3 Korridor | SW-29 | – | D16 A ✔ |
 | R4 WK-Tempo-Referenz | SW-31 | – | – |
 | R5 Qualitätsverteilung | SW-05, SW-32 | – | – |
 | R6 Einsteiger | SW-08, SW-33 | – | – |
 | R7 Kurze Historie | SW-34 | – | – |
-| R8 Erklärkarte | – | – | D15 |
+| R8 Erklärkarte | – | – | D15 A ✔ |
 | A1–A3 Wachstumsachsen | SW-29 | – | – |
-| A4 Zusatzbelastung/Übergang | – | – | D19 |
-| Versionierung 2.1.0 | – | – | D17 |
+| A4 Zusatzbelastung/Übergang | – | – | D19 C ✔ |
+| Versionierung 2.1.0 | – | – | D17 A ✔ |
 
 ## Anhang A – Ursachenanalyse F1, F2, F4, F7 (aus 9.5d.7b)
 
