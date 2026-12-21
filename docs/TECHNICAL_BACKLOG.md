@@ -119,6 +119,23 @@ UI-Abnahme 9.5h und vor Phase 10 (Reihenfolge bei der Planung bestätigen); unab
   Provider-Ausfall, Duplikat zu Screenshot, historische Aktivität, Kontoisolation), danach separat freigegebener Pilot
   nur für das PO-Konto. Keine Code-, DB-, Secret-, Cron- oder Produktionsänderung vor Freigabe.
 
+### CP-Multisport-Modul (optional, später – PO-D18 «Running First», 21.12.2026)
+
+Nur dokumentiert; **keine Implementierungsfreigabe**. Die Scientific Engine 2.1.0 wird zuerst als eigenständige
+Lauftrainingsengine entwickelt (Roadmap `docs/scientific-training/approvals/CP_SCIENTIFIC_9_5D8_CONCEPT.md`,
+Audit `CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md`). Fussball ist dort keine Voraussetzung und wird nicht geplant.
+
+- Ziel: optionale sportartspezifische Belastungsbewertung (Fussball, Krafttraining, Radfahren, Schwimmen, weitere) als
+  eigene Schicht C, die über einen Adapter **generische bekannte Zusatzbelastungen** an die Sicherheits- und
+  Erholungsschicht B übergibt; die Laufplanung (Schicht A) bleibt sportartneutral.
+- Übernommene, zurückgestellte Punkte: Varianten K1, K2, K5, K6 und U1, U2, U5 der Roadmap 9.5d.8; PO-D14
+  (Fussballintensität je Termin); Fachfragen SW-27, SW-28 und MED-18; detaillierte Fussballintensität
+  (leicht / normal / intensiv), Nutzerpriorität (Fussball / ausgewogen / Laufziel), Long Run neben Fussball.
+- Bis dahin gilt: vorhandene Fussball- und Sportangaben bleiben unverändert gespeichert und wirken nur konservativ als
+  bekannte zusätzliche Belastung (PO-D1 A, Übergang PO-D19); keine automatische Umstellung bestehender Pläne.
+- Voraussetzungen vor einer Umsetzung: eigener PO-Auftrag, sportwissenschaftliche und medizinische Prüfung der
+  Belastungsstufen, synthetische Tests je Sportart, Versionierung des Plandokuments.
+
 ### Spätere Produktbereiche (PO, Phase 9.5c)
 
 - **CP Admin Panel (geplant für Phase 14, PO 9.5c – nur dokumentiert):** Der Product Owner verwaltet den laufenden
