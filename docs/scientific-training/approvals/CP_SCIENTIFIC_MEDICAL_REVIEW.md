@@ -113,6 +113,8 @@ Antwort je Punkt: **akzeptiert** · **Anpassung erforderlich** (Text/Regel angeb
 | MED-15 | Vermeidung unsicherer automatischer Empfehlungen | keine Automatik (`newPolicyAutoApply = false`); jede Änderung mit Vorschau und Bestätigung; kein Nachholen; Wachstum nur mit normalem, frischem Check-in | Gibt es Konstellationen, in denen die App trotz dieser Regeln eine unsichere Empfehlung zeigen könnte? | ☐ akz. ☐ Anp. ☐ abg. · Pilot ☐ |
 | MED-16 | Schmerz im Einheiten-Feedback | Schmerz «leicht» oder «beeinträchtigt die Einheit» → nächste fordernde Einheit locker (Vorschlag) | Reicht das, oder soll Schmerz «beeinträchtigt» automatisch den hold-Zustand auslösen? | ☐ akz. ☐ Anp. ☐ abg. · Pilot ☐ |
 | MED-17 | Wettkampftag | der Wettkampf (W24) liegt innerhalb der Sicherheitsprüfung; bei Stopp keine Aufforderung | Angemessen? Braucht es einen eigenen Hinweis vor dem Wettkampf? | ☐ akz. ☐ Anp. ☐ abg. · Pilot ☐ |
+| MED-18 | Long Run neben Fussball (Konzept 9.5d.8, K2/K6) | **heute nicht erlaubt**: kein Long Run am Tag vor oder nach Fussball | Wäre ein lockerer Long Run am Tag **vor** einem Fussballtraining bei frischem, unauffälligem Check-in vertretbar? Bleibt der Tag **nach** einem Spiel ausgeschlossen? Reicht die Selbstauskunft «Training leicht»? | ☐ akz. ☐ Anp. ☐ abg. · Pilot ☐ |
+| MED-19 | Aufbauplan bei unzureichender Basis (Konzept 9.5d.8, Z2; PO-D2 C) | **heute nicht vorhanden** | Ist ein Hinweis «Teilnahme ohne ausreichende Vorbereitung nicht empfohlen» angemessen, oder geht er über eine Trainings-App hinaus? Welche Formulierung vermeidet eine medizinische Aussage? | ☐ akz. ☐ Anp. ☐ abg. · Pilot ☐ |
 
 ## 5. Synthetische Prüfszenarien
 

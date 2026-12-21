@@ -285,6 +285,8 @@ Die Befunde sind Beobachtungen, keine Bewertungen. Sie werden im
 | F7 | Marathon + Fussball Di/Do + Spiel Fr (P2): 16 Wochen nur 3 × 25 min Erholungslauf, kein Long Run, keine Qualität | 38 → 62 km/Woche, Long Run ≈ 20–24 km, 0 Qualität | SW-09, PO-D1 |
 | F8 | Sehr müde + leichte Beschwerden (P5): Woche 1 nur 3 × 20 min (W04), ab Woche 2 vorläufig normal; vor jeder fordernden Einheit ist ein neuer Check-in nötig | keine Reaktion auf den Check-in | SW-26, MED-04 |
 
+Ursachen und Lösungsvarianten zu F1, F2, F4 und F7: [Konzept Phase 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md).
+
 Weitere Beobachtungen ohne eigenen Befund:
 
 - Erfahrener Marathonläufer (P4): Stufe X, flach 325 min/Woche, Long Run 140 min (≈ 29 km). 1.1.0 plante bis 131 km/Woche

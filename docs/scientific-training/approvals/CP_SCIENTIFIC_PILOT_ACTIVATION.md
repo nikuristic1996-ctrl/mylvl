@@ -12,12 +12,13 @@ Zugehörig: [PO-Entscheide](CP_SCIENTIFIC_PO_DECISIONS.md) · [Sportwissenschaft
 > Schritt braucht eine eigene, ausdrückliche Freigabe des PO im Chat. Schritte mit produktiver Daten- oder
 > Konfigurationsänderung fallen unter CLAUDE.md §5 und sind durch keinen früheren Auftrag abgedeckt.
 
-## 1. Pilotrahmen (PO-entschieden: D3, D5, D6, D7)
+## 1. Pilotrahmen (PO-entschieden: D3, D5, D6, D7; ergänzt am 21.12.2026: D1 A, D4 A, D8 B, D10 A, D11 B, D12 B)
 
 - Genau **ein Konto**: das PO-Konto. Keine weiteren Konten, keine Einladungen.
 - Dauer **6 Wochen** ab Opt-in, wöchentliche Durchsicht.
 - Planänderungen **nur** über Vorschau und ausdrückliche Bestätigung; keine Massen- oder Auto-Aktualisierung
   (`newPolicyAutoApply: false` bleibt).
+- Fussball hat Vorrang (D1 A, vorläufig); Lauftage nicht direkt neben Fussball wählen, die Vorschau zeigt Long Run und Qualität.
 - `releaseApproval` bleibt `false`; `PEKI_AUTO_APPLY_ENABLED` wird nicht verändert.
 
 ## 2. Voraussetzungen (Gate G0 – alle Häkchen nötig)
@@ -27,7 +28,8 @@ Zugehörig: [PO-Entscheide](CP_SCIENTIFIC_PO_DECISIONS.md) · [Sportwissenschaft
 | G0.1 | Medizinischer Katalog beantwortet; alle MED-Punkte «Pilot vertretbar», keiner «abgelehnt» | unterschriebener Katalog, im Repo als Statusvermerk (ohne Personendaten der Fachperson ausser Rolle/Datum, wenn gewünscht) | ☐ |
 | G0.2 | Sportwissenschaftlicher Katalog: alle (P)-Punkte «Pilot vertretbar», keiner «abgelehnt» | beantworteter Katalog | ☐ |
 | G0.3 | Erforderliche Anpassungen, die nicht «Pilot vertretbar» sind, in Phase 9.5d.8 umgesetzt, getestet, deployt und erneut beurteilt (D9) | PR, Tests, Fachbestätigung | ☐ / n. a. |
-| G0.4 | PO-Entscheide D1, D2, D4, D8–D13 beantwortet | [Antwortformular](CP_SCIENTIFIC_PO_DECISIONS.md#3-antwortformular) | ☐ |
+| G0.4 | PO-Entscheide D1, D2, D4, D8–D13 beantwortet | [PO-Entscheide §1](CP_SCIENTIFIC_PO_DECISIONS.md#1-bereits-entschieden-keine-erneute-abstimmung) | ☑ 21.12.2026 |
+| G0.7 | **D12 B:** flache Marathonplanung (F2) fachlich geklärt – SW-07, SW-21, SW-29 beantwortet. Verlangt die Fachperson Progression vor dem Pilot, zuerst Stufe 2 aus dem [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md) umsetzen (D9 A) | beantworteter Katalog; ggf. PR 9.5d.8 | ☐ |
 | G0.5 | Freigabestatus in Konfiguration und Doku nachgeführt (z. B. `clinicalSafetyCopy`, Matrix §11) – nur soweit Fachpersonen zugestimmt haben; Codeänderung in eigener Phase | PR | ☐ |
 | G0.6 | Aktuelles Supabase-Backup vom PO im Dashboard bestätigt; optional privater Export der eigenen Planzeile ausserhalb des Repos | PO-Bestätigung | ☐ |
 

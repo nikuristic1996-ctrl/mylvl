@@ -19,17 +19,28 @@ Zugehörig: [Sportwissenschaftlicher Prüfkatalog](CP_SCIENTIFIC_SPORT_SCIENCE_R
 | D6 | Bisherige 1.x-Automatik bleibt unverändert (`PEKI_AUTO_APPLY_ENABLED` = `true`, vom PO im Dashboard bestätigt) | 9.5d.7a |
 | D7 | Produktheuristiken unverändert (25-%-Hinweis, Vorschau-TTL 30 min, Prüfhorizont heute + 6 Tage, Check-in-Gültigkeit, 6 min/km, Garmin-Verknüpfung) | 9.5d.7a |
 | UI-Abnahme 9.5 | Persönliche UI-Abnahme abgeschlossen | 9.5 |
+| D1 A | Fussball zuerst – vorläufig für den persönlichen Pilotbetrieb. Lösungsvarianten K1–K6 siehe [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). | 21.12.2026 (9.5d.7b) |
+| D2 C | Aufbauplan ohne falschen Wettkampfbereitschaftsanspruch bei unzureichender Trainingsbasis (Umsetzung: Konzept 9.5d.8, Z1/Z2; Schwellen durch SW-30). | 21.12.2026 (9.5d.7b) |
+| D4 A | kurzer Opt-in-Text für den persönlichen Pilot. | 21.12.2026 (9.5d.7b) |
+| D8 B | fachliche Mindestfreigaben gemäss Freigabematrix (Medizin vollständig, SW-(P)-Punkte «Pilot vertretbar»). | 21.12.2026 (9.5d.7b) |
+| D9 A | Änderungen ausschliesslich in einer separaten, geprüften Umsetzungsphase (9.5d.8). | 21.12.2026 (9.5d.7b) |
+| D10 A | zuerst Upgrade-Vorschau des bestehenden Plans. | 21.12.2026 (9.5d.7b) |
+| D11 B | technische und subjektive Abbruchkriterien. | 21.12.2026 (9.5d.7b) |
+| D12 B | fachliche Klärung der flachen Marathonplanung **vor** dem Pilotstart (SW-07, SW-21, SW-29, Befund F2). | 21.12.2026 (9.5d.7b) |
+| D13 A | getrennte sportwissenschaftliche und medizinische Fachprüfung. | 21.12.2026 (9.5d.7b) |
 
 Hinweis zu D6: Solange der eigene Plan ein 1.1.0-Plan ist, kann die 1.x-Automatik ihn weiterhin anpassen. Sobald er
 über ein bestätigtes Upgrade 2.0.0 ist, meldet `peki-adaptive` `not_applicable`, und der Guard-Trigger lehnt
 Legacy-Schreibversuche ab. Daraus folgt kein neuer Entscheid.
 
-## 2. Offene Entscheide
+## 2. Entscheide aus 9.5d.7b – Grundlagen
 
-Jeder Entscheid nennt Frage, Optionen, Auswirkungen und eine Empfehlung. Die Empfehlung ist ein Vorschlag, kein
-Entscheid.
+Die folgenden Abschnitte dokumentieren Frage, Optionen und Auswirkungen. Alle sind am 21.12.2026 vom PO entschieden;
+der Entscheid steht jeweils direkt unter der Überschrift.
 
 ### D1 – Priorität Fussball gegenüber Lauftraining
+
+**Entschieden (PO, 21.12.2026): A** – Fussball zuerst – vorläufig für den persönlichen Pilotbetrieb. Lösungsvarianten K1–K6 siehe [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md).
 
 - **Frage:** Soll Fussball (Spiel = hohe Last, Training ohne Angabe = unbekannte Last) immer Vorrang haben, sodass am
   Tag davor und danach weder Qualität noch Long Run geplant werden?
@@ -50,6 +61,8 @@ Entscheid.
 
 ### D2 – Einsteiger und Marathon-/HM-Zugang
 
+**Entschieden (PO, 21.12.2026): C** – Aufbauplan ohne falschen Wettkampfbereitschaftsanspruch bei unzureichender Trainingsbasis (Umsetzung: Konzept 9.5d.8, Z1/Z2; Schwellen durch SW-30).
+
 - **Frage:** Dürfen Personen mit kleiner Basis einen Marathon- oder HM-Plan erhalten?
 - **Belege:** Simulation F4 (Einsteiger-Marathon: Stufe E, Long Run höchstens 45 min / 7 km, 16 Qualitätseinheiten,
   **kein** Hinweis `RACE_PREPARATION_GAP`) und P10 (Widerspruch: Hinweis erscheint).
@@ -65,6 +78,8 @@ Entscheid.
 
 ### D4 – Opt-in-Text und Benutzerinformation
 
+**Entschieden (PO, 21.12.2026): A** – kurzer Opt-in-Text für den persönlichen Pilot.
+
 - **Frage:** Reicht für den Pilot der heutige kurze Hinweis («Pilot: nicht allgemein freigegeben, nicht klinisch
   validiert»)?
 
@@ -76,6 +91,8 @@ Entscheid.
 - **Empfehlung:** **A** für den Ein-Personen-Pilot; **B** zwingend vor jeder Erweiterung auf weitere Konten.
 
 ### D8 – Mindestfreigaben vor dem Pilot (neu)
+
+**Entschieden (PO, 21.12.2026): B** – fachliche Mindestfreigaben gemäss Freigabematrix (Medizin vollständig, SW-(P)-Punkte «Pilot vertretbar»).
 
 - **Frage:** Welche Fachprüfungen müssen vor der Pilotaktivierung vorliegen?
 
@@ -90,6 +107,8 @@ Entscheid.
 
 ### D9 – Umgang mit «Anpassung erforderlich» (neu)
 
+**Entschieden (PO, 21.12.2026): A** – Änderungen ausschliesslich in einer separaten, geprüften Umsetzungsphase (9.5d.8).
+
 - **Frage:** Was passiert, wenn eine Fachperson einen Wert oder eine Regel ändern will?
 
 | Option | Auswirkung |
@@ -102,6 +121,8 @@ Entscheid.
 
 ### D10 – Pilotstart: Upgrade des bestehenden Plans oder neuer Plan (neu)
 
+**Entschieden (PO, 21.12.2026): A** – zuerst Upgrade-Vorschau des bestehenden Plans.
+
 | Option | Auswirkung |
 |---|---|
 | A: Upgrade-Vorschau des bestehenden 1.1.0-Plans | `planId`, `createdAt`, absolvierte Einheiten, Historie und Links bleiben; nur offene Einheiten ändern sich; Verwerfen ändert nichts |
@@ -112,6 +133,8 @@ Entscheid.
 
 ### D11 – Abbruchkriterien und wöchentliche Durchsicht (neu)
 
+**Entschieden (PO, 21.12.2026): B** – technische und subjektive Abbruchkriterien.
+
 | Option | Auswirkung |
 |---|---|
 | A: technische Abbruchkriterien (Baseline-Abweichung, Fehlerbilder, Empfehlung trotz Beschwerden, Änderung an Historie/EXP) mit wöchentlichem lesenden Bericht | objektiv prüfbar |
@@ -120,6 +143,8 @@ Entscheid.
 - **Empfehlung:** **B.** Details: [Pilotaktivierung §6–§7](CP_SCIENTIFIC_PILOT_ACTIVATION.md).
 
 ### D12 – Flache Planung und Plan-Check-Routine im Pilot (neu)
+
+**Entschieden (PO, 21.12.2026): B** – fachliche Klärung der flachen Marathonplanung **vor** dem Pilotstart (SW-07, SW-21, SW-29, Befund F2).
 
 - **Frage:** Ist für die eigene Marathonvorbereitung akzeptabel, dass Wochenumfang und Long Run zunächst flach geplant
   sind (Simulation F2: 245 min/Woche, Long Run 110 min) und nur über bestätigte Plan-Checks wachsen (+5 min Long Run
@@ -135,27 +160,64 @@ Entscheid.
 
 ### D13 – Auswahl der Fachpersonen (neu)
 
+**Entschieden (PO, 21.12.2026): A** – getrennte sportwissenschaftliche und medizinische Fachprüfung.
+
 - **Frage:** Wer prüft die Kataloge?
 - **Optionen:** A: je eine sportwissenschaftliche und eine ärztliche Fachperson (sportmedizinisch erfahren);
   B: eine Person mit beiden Qualifikationen (selten).
 - **Empfehlung:** **A.** Ein allfälliges Honorar ist eine kostenpflichtige Aktion und wird vom PO selbst entschieden.
   Eine KI-Prüfung zählt nicht als Fachprüfung.
 
-## 3. Antwortformular
+## 3. Neue offene Entscheide für Phase 9.5d.8
 
-Zutreffendes ankreuzen oder direkt im Chat antworten (Beispiel: «D1 A, D2 B, D4 A, D8 B, D9 A, D10 A, D11 B, D12 A,
-D13 A»).
+Grundlage: [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). Diese Entscheide sind **nicht** pilotblockierend, ausser
+die Fachprüfung zu D12 B verlangt Stufe 2 vor dem Pilot.
+
+### D14 – Fussballintensität je Termin erfassen (K1)
+
+| Option | Auswirkung |
+|---|---|
+| A: Feld «leicht / normal / intensiv / unbekannt» je Fussballtag, Standard «unbekannt» | löst F1 in vielen Fällen; Selbstauskunft |
+| B: nur Spiel vs. Training wie heute | keine Änderung; F1 bleibt |
+
+Empfehlung: **A**, nach SW-27.
+
+### D15 – Erklärungen und Tagesvorschläge (K4, Z3, Z4)
+
+| Option | Auswirkung |
+|---|---|
+| A: Vorschau und Plan zeigen Gründe je Woche und konkrete Alternativen (andere Lauftage, Datum, Distanz); Übernahme nur über neue Vorschau | transparent, keine Zusatzlast |
+| B: nur Hinweis «Kalender eng» | wenig Aufwand, wenig Nutzen |
+
+Empfehlung: **A** (Stufe 1, ohne neue Belastungsregel).
+
+### D16 – Sichtbarer Progressionskorridor (P4)
+
+| Option | Auswirkung |
+|---|---|
+| A: spätere Wochen zeigen «wächst nur nach Bestätigung, bis etwa X» | Erwartung klar; kein Lastdruck, wenn als Obergrenze formuliert |
+| B: kein Korridor | Plan wirkt weiterhin flach |
+
+Empfehlung: **A**, Formulierung durch SW-29 geprüft.
+
+### D17 – Versionierung und Migrationsbedarf 9.5d.8
+
+| Option | Auswirkung |
+|---|---|
+| A: Engine 2.1.0; ohne neue Vorlagen/Deckel keine Migration; bestehende 2.0.0-Pläne bleiben, Umstieg nur über Vorschau | geringes Risiko |
+| B: zusätzlich neue Vorlagen (z. B. längere Erholungsläufe) | Migration der SQL-Dokumentprüfung nötig (separate Freigabe) |
+
+Empfehlung: **A**; B nur, wenn die Fachprüfung es verlangt.
+
+## 4. Antwortformular (offene Entscheide)
+
+Antwort im Chat genügt, z. B. «D14 A, D15 A, D16 A, D17 A».
 
 | Entscheid | Optionen | Empfehlung | Antwort |
 |---|---|---|---|
-| D1 Fussball-Priorität | A · B · C · D | A (Pilot), B später | ☐ A ☐ B ☐ C ☐ D |
-| D2 Einsteiger/Marathon | A · B · C | B oder C vor allgemeiner Freigabe | ☐ A ☐ B ☐ C |
-| D4 Opt-in-Text | A · B | A (Pilot), B vor Erweiterung | ☐ A ☐ B |
-| D8 Mindestfreigaben | A · B · C | B | ☐ A ☐ B ☐ C |
-| D9 Anpassungen | A · B | A | ☐ A ☐ B |
-| D10 Pilotstart | A · B | A | ☐ A ☐ B |
-| D11 Abbruch/Durchsicht | A · B | B | ☐ A ☐ B |
-| D12 flache Planung | A · B | A | ☐ A ☐ B |
-| D13 Fachpersonen | A · B | A | ☐ A ☐ B |
+| D14 Fussballintensität | A · B | A | ☐ A ☐ B |
+| D15 Erklärungen/Vorschläge | A · B | A | ☐ A ☐ B |
+| D16 Progressionskorridor | A · B | A | ☐ A ☐ B |
+| D17 Versionierung | A · B | A | ☐ A ☐ B |
 
 Datum / PO: ____________________

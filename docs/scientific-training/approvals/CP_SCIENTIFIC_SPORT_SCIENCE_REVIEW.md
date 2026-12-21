@@ -437,6 +437,58 @@ Bitte insbesondere die folgenden Befunde beurteilen. Keiner davon ist ein Softwa
 | Frage | Sind die Wochenstrukturen der Beispielpläne für die jeweiligen Profile plausibel? Welche Befunde F1–F8 müssen vor dem Pilot, welche vor einer allgemeinen Freigabe geändert werden? |
 | Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich (Befunde): ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
 
+### L. Zielkonflikte und Lösungsvarianten (Konzept Phase 9.5d.8)
+
+Hintergrund: Simulationsbefunde F1, F2, F4 und F7. Ursachen und Varianten stehen im [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). Gefragt ist hier, welche Varianten fachlich vertretbar sind und mit welchen Werten. Keine davon ist umgesetzt.
+
+#### SW-27 – Fussballintensität und Nutzerpriorität (F1, F7)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | Fussballtraining ohne Angabe gilt immer als «unbekannt» und damit wie eine harte Belastung; das Spiel gilt als «hoch». Am Tag davor und danach wird kein Long Run und keine Qualität geplant. Eine Nutzerpriorität (Fussball / ausgewogen / Laufziel) gibt es nicht. |
+| Parameter | Nachbartag-Sperre ±1 Kalendertag, symmetrisch; Einstufung Training `unknown`, Spiel `high` |
+| Quelle | S5 AD-11 Schritt 5 (Nutzerpriorität), AD-12 (Training «bestätigt leicht»); `football-concurrent-2021`, `football-concurrent-2024` |
+| Klasse | H (Regel), Evidenz nur indirekt (Fussball-Lauf-Kombination ist eine Forschungslücke, S1) |
+| Einschränkungen, Risiken | Simulation: Fussball Di + Lauftage Mo/Mi/Fr/Sa → 0 Qualität in 21 Wochen; mit «leicht» 20. Selbstauskunft «leicht» kann die Last unterschätzen. |
+| Frage | Darf ein vom Nutzer als «leicht» bestätigtes Fussballtraining wie ein lockerer Lauf behandelt werden (keine Sperre der Nachbartage)? Welche Abstufung ist sinnvoll (leicht / normal / intensiv)? Ist eine Nutzerpriorität «Laufziel zuerst» fachlich vertretbar und unter welchen Bedingungen? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
+#### SW-28 – Long Run neben Fussball und lockere Läufe neben Fussball (F7)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | Long Runs (W07–W10) gelten als «fordernd» und unterliegen derselben Nachbartag-Sperre wie Intervalle. Lockere Läufe neben Fussball werden Erholungsläufe W06 mit höchstens 25 min. |
+| Parameter | W06-Varianten 20/25 min; Wochenhülle 1,05 × Basis |
+| Quelle | S5 AD-11 Schritt 4/6, S6 C07, S4 W06 |
+| Klasse | H |
+| Einschränkungen, Risiken | Simulation: Training Di/Do + Spiel Fr, Lauftage Mo/Mi/Sa → 16 Wochen je 3 × 25 min, kein Long Run. Mit Lauftag So statt Sa: Long Run 110 min jede Woche. |
+| Frage | (a) Darf ein **lockerer** Long Run am Tag **vor** einem Fussballtraining (nicht vor einem Spiel) liegen, wenn der Check-in frisch und unauffällig ist? (b) Bleibt der Tag nach einem Spiel für Long Runs immer gesperrt? (c) Dürfen lockere Läufe neben einem Fussballtraining normale Dauer (bis Wochenbudget) haben statt höchstens 25 min? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
+#### SW-29 (P) – Progression im Marathonplan: Easy-Volumen, Rebasing, Korridor (F2, PO-D12 B)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | Der Plan ist flach: Long Run = zuletzt gelaufene Dauer (D30, gedeckelt), Wochenbasis aus dem 28-Tage-Median zum Erstellungszeitpunkt. Wachstum nur über bestätigte Plan-Checks: Long Run +5 min nach zwei vertragenen Ausführungen, Qualität +1 Wiederholung/+1–2 min. Die in S4 §5.4 genannten Achsen Easy-Volumen und Frequenz sowie eine Neuberechnung der Wochenbasis sind **nicht** umgesetzt. |
+| Parameter | `longRunStepMinutes = 5` · `progressAfterToleratedOccurrences = 2` · `weeklyEnvelopeReviewRatio = 1,05` |
+| Quelle | S4 §5.4, S5 AD-15, S6 C03–C05; `load-injury-2025`; `doherty-marathon-2020` |
+| Klasse | H |
+| Einschränkungen, Risiken | Simulation P1: Woche flach 245 min, Long Run flach 110 min (≈ 20,6 km). Rechnerische Obergrenze bei lauter bestätigten Schritten: Long Run ≈ 140 min (≈ 26 km), Woche ≈ 275 min. 1.1.0 plante bis 29 km Long Run. |
+| Frage | (a) Reicht dieser Korridor für die Marathonvorbereitung eines etablierten Freizeitläufers? (b) Sollen die Achsen Easy-Volumen (+2–5 min) und eine Neuberechnung der Wochenbasis beim Plan-Check ergänzt werden? (c) Ist es vertretbar, den möglichen Korridor als «vorläufig, nur nach Bestätigung» anzuzeigen? (d) Ist ein Schritt von +5 min angemessen, oder soll er von der Long-Run-Dauer abhängen? (e) Muss etwas davon **vor** dem Ein-Personen-Pilot umgesetzt sein? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
+#### SW-30 – Zielcheck: Mindestkorridor je Ziel und Aufbauplan (F4, PO-D2 C)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | Ein Hinweis «Vorbereitungslücke» entsteht für Stufe E/X nur aus der verfügbaren Zeit, für I/R bei HM/Marathon immer. Ob der erreichbare Long Run und Wochenumfang zum Ziel passt, wird nicht geprüft; es gibt dafür keine Zielwerte, nur Obergrenzen. |
+| Parameter | – (neue Werte nötig) |
+| Quelle | S4 §6.1 (Warnung statt Kompression), S6 C02; PO-D2 C (Aufbauplan ohne falschen Wettkampfbereitschaftsanspruch) |
+| Klasse | H |
+| Einschränkungen, Risiken | Simulation P3b: Einsteiger mit 3 Wochen × 2 Läufen erreicht Stufe E und erhält einen Marathonplan mit höchstens 45 min / 7 km Long Run und 16 Qualitätseinheiten, ohne Hinweis. |
+| Frage | (a) Welcher bis zum Taper **erreichbare** Long Run (min/km) und welcher Wochenumfang sind je Ziel (HM, Marathon) mindestens nötig, damit der Plan nicht als «Aufbauplan» gilt? Bitte als Ampel: ausreichend / knapp / nicht ausreichend. (b) Soll ein Aufbauplan Wettkampftempo-Einheiten (W18–W21) ausschliessen? (c) Soll eine Stufe E aus weniger als 4 beobachteten Wochen für HM/Marathon vorsichtiger behandelt werden? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
 ## 5. Antwortbogen (Übersicht)
 
 | ID | Thema | (P) | akzeptiert | Anpassung | abgelehnt | Pilot vertretbar |
@@ -467,6 +519,10 @@ Bitte insbesondere die folgenden Befunde beurteilen. Keiner davon ist ein Softwa
 | SW-24 | CP-RPE | P | ☐ | ☐ | ☐ | ☐ |
 | SW-25 | Matrix Ziel × Stufe | P | ☐ | ☐ | ☐ | ☐ |
 | SW-26 | Adaptive Anpassungen | P | ☐ | ☐ | ☐ | ☐ |
+| SW-27 | Fussballintensität, Priorität | – | ☐ | ☐ | ☐ | ☐ |
+| SW-28 | Long Run neben Fussball | – | ☐ | ☐ | ☐ | ☐ |
+| SW-29 | Progression Marathon (D12 B) | P | ☐ | ☐ | ☐ | ☐ |
+| SW-30 | Zielcheck, Aufbauplan | – | ☐ | ☐ | ☐ | ☐ |
 
 Name, Qualifikation, Datum, Unterschrift der Fachperson: ____________________________
 
