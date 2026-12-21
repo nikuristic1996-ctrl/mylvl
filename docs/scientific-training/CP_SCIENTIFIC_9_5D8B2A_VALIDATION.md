@@ -4,19 +4,69 @@ Stand: 21.12.2026 · Status: **Entwurf (Draft-PR #75), nicht aktiviert** · Engi
 
 Keine neuen Trainingsparameter, keine Migration, keine Produktionsänderung, keine Pilotaktivierung.
 
-## 1. Vergleichsmatrix (P2-Befund aus 9.5d.8b.1)
+## 1. Vergleichsmatrix (P2-Befund aus 9.5d.8b.1, korrigiert nach Codex-Review)
 
 | Punkt | Umsetzung |
 |---|---|
-| Umfang | 4 Ziele × 7 Zusatzbelastungs-Varianten × 3 Trainingsbasen (mit gültigen Profilangaben, sodass die Stufen I, E und X erreicht werden; die starke Basis hat für 5/10 km bewusst keine Konstanzangabe) × 3 Check-ins = **252 Pläne**, **252 Anpassungen**, **216 Upgrade-Vorschauen** (36 Varianten lehnt die Legacy-Engine 1.x ab: weniger als zwei Lauftage ohne Fussball; diese Ablehnungen werden ebenfalls verglichen) |
+| Umfang | 4 Ziele × 7 Zusatzbelastungs-Varianten × 3 Trainingsbasen × 3 Check-ins = 252 Kombinationen. Je Kombination: ein Plan, eine Anpassung und ein Legacy-Upgrade. Das Upgrade ist entweder eine Vorschau oder eine erfasste Ablehnung der Legacy-Engine |
+| Trainingsbasen | gültige Profilangaben, damit die Stufen I, E und X vorkommen; die starke Basis hat für 5 und 10 km bewusst keine Konstanzangabe (RC-08-Pfad) |
+| Legacy-Pläne (korrigiert) | Der Legacy-Plan hat jetzt **dieselbe Distanz** wie das Matrixziel (5 km, 10 km, HM, Marathon). Das Eventdatum ist dasselbe wie im Scientific-Profil (10/12/16/20 Wochen). Lauftage, Fussball-, Match- und andere Sporttage kommen aus der Variante, Erfahrung und Konstanzangabe aus der Basis. Wochenumfang und längster Lauf stammen aus der letzten Woche der Basis. Vorher entstand für alle Ziele derselbe Halbmarathonplan |
 | Eingaben | synthetisch und fest in `tests/support/runningCoreMatrix.mjs`; Kalender fest (`2026-06-10T08:00Z`); alle IDs, Zeitstempel und Request-IDs explizit |
-| Anpassungen | vier rotierende Szenarien, damit der Anpassungspfad wirklich durchlaufen wird: gleicher Tag; 8 Tage später mit vertragenen Einheiten; 8 Tage später mit negativem Feedback; müder Check-in mit zusätzlichem Termin. Ergebnis: `noChange`, `proposals` (51) und `overlayOnly` (10) sind abgedeckt. Das frühere Skript erzeugte nur `noChange` |
-| Vergleich | SHA-256 der **vollständigen** Engine-Ausgabe (`JSON.stringify`, keine Normalisierung) gegen die Base `435549157ad870156b0f7c3f198b4849ffbbbdc7`; Golden-Datei aus einem Checkout der Base erzeugt (`tests/fixtures/peki-running-core-matrix.golden.json`) |
-| Abweichungen | nur über `tests/fixtures/peki-running-core-matrix.deviations.json` mit dokumentiertem Grund, Base-Hash und erwartetem neuem Hash; jede andere Abweichung lässt den Test fehlschlagen |
-| Determinismus | zweiter Lauf unter anderer Prozess-Zeitzone (`Pacific/Auckland`) muss identisch sein |
-| Integration | `tests/pekiRunningCoreMatrix.test.mjs` läuft mit `npm test` (CI «checks»); Werkzeug `tests/tools/peki-running-core-matrix.mjs` (`--write`, `--diff`, `--record-deviations`) |
+| Anpassungen | vier rotierende Szenarien: gleicher Tag; 8 Tage später mit vertragenen Einheiten; 8 Tage später mit negativem Feedback; müder Check-in mit zusätzlichem Termin. Abgedeckt sind `noChange`, `proposals` und `overlayOnly` |
+| Vergleich | SHA-256 der **vollständigen** Ausgabe (`JSON.stringify`, keine Normalisierung) gegen die Base `435549157ad870156b0f7c3f198b4849ffbbbdc7`. Beim Upgrade gehören der erzeugte Legacy-Plan **und** die Vorschau zur verglichenen Ausgabe |
+| Golden-Datei | `--write` arbeitet nur mit einem Checkout, dessen HEAD die Base ist und der keine lokalen Änderungen hat; sonst bricht das Werkzeug ab (geprüft). Die Datei hält das fest (`generatedFrom`) und ist reproduzierbar: ein zweites Erzeugen unter anderer Zeitzone ergibt dieselben Bytes |
+| Eindeutigkeit | Je Fall wird ein Hash der Matrix-Eingabe gespeichert. Der Test verlangt eindeutige Eingaben je Fallart und dieselben Eingaben wie bei der Erzeugung der Golden-Datei. Er prüft, dass die Fall-ID zur Eingabe passt, und je Ziel die Legacy-Distanz im Plan und in der Vorschau |
+| Abweichungen | nur über `tests/fixtures/peki-running-core-matrix.deviations.json`. Jede Abweichung ist **durch eine Gegenprobe zugeordnet**: Sie wird nur erfasst, wenn die Ausgabe des Heads byte-identisch mit der Ausgabe von «Base + nur diese Korrektur» ist. Andernfalls bricht das Werkzeug ab, ohne etwas zu schreiben |
+| Belastung | Für jeden Fall werden Gesamtumfang, Spitzenwoche, längster Long Run, Qualitätseinheiten und -minuten, maximale RPE, Belastungsklassen, Pace-Basis und Sicherheitszustand erfasst. Bei Abweichungen darf keine Zahl steigen und keine neue Belastungsklasse dazukommen; Pace-Basis und Sicherheitszustand müssen gleich bleiben (Test) |
+| Determinismus | identischer Datensatz unter `Pacific/Auckland` und `America/Los_Angeles` |
+| Integration | `tests/pekiRunningCoreMatrix.test.mjs` (6 Tests) läuft mit `npm test` (CI «checks»); Werkzeug `tests/tools/peki-running-core-matrix.mjs` (`--write`, `--diff`, `--record-deviations`) |
 
-**Ergebnis:** Vor der RC-08-Korrektur waren alle 756 Fälle byte-identisch zur Base. Danach: 720 verglichene Ausgaben (252 + 252 + 216), davon **593 byte-identisch** und **127 dokumentierte RC-08-Abweichungen** (§2), alle auf der starken Basis und alle Stufe X → E. Die 36 Ablehnungen der Legacy-Engine sind ebenfalls identisch. Keine weitere Abweichung, keine Ausnahme.
+**Fallzahlen:**
+
+| Ziel | Pläne | Anpassungen | Upgrade-Vorschauen | Legacy-Ablehnungen |
+|---|---|---|---|---|
+| 5 km | 63 | 63 | 54 | 9 |
+| 10 km | 63 | 63 | 54 | 9 |
+| Halbmarathon | 63 | 63 | 54 | 9 |
+| Marathon | 63 | 63 | 54 | 9 |
+| **Summe** | **252** | **252** | **216** | **36** |
+
+Die Legacy-Engine lehnt nur die Variante «Fussball an allen Lauftagen» ab («Keep at least two training days clear of
+football or other hard sport.»): je Ziel 3 Basen × 3 Check-ins = 9 Fälle. Alle 216 Vorschauen sind erfolgreich. Dass
+die Zahlen gleich bleiben wie vorher, ist Zufall: Die Fälle selbst sind jetzt andere.
+
+**Ergebnis gegen die Base:**
+- 756 Fälle, davon **665 byte-identisch** und **91 dokumentierte Abweichungen**.
+- Head gegen «Base + nur RC-08»: 0 Unterschiede in allen 756 Fällen. Alle Abweichungen kommen also ausschliesslich von RC-08; die übrigen Änderungen seit der Base (8b.1, D20, Anzeige) verändern keine Ausgabe der Matrix.
+- «Base + nur D20» gegen Base: 0 Unterschiede. Die Matrix-Legacy-Pläne haben keine Zielzeit und damit kein Legacy-Zieltempo; D20 ist durch eigene Unit-Tests abgedeckt.
+
+| Abweichungen (alle starke Basis, Stufe X → E) | 5 km | 10 km | HM | Marathon | Summe |
+|---|---|---|---|---|---|
+| Pläne | 21 | 21 | 0 | 0 | 42 |
+| Anpassungen mit Revisionsvorschau | 6 | 7 | 0 | 0 | 13 |
+| Upgrade-Vorschauen | 18 | 18 | 0 | 0 | 36 |
+| **Summe** | 45 | 46 | 0 | 0 | **91** |
+
+**Begründung:** Nur die starke Basis erreicht Stufe X, und nur dort fehlt für 5 und 10 km die Konstanzangabe. Bei HM
+und Marathon gibt diese Basis 12 Wochen an und bleibt bei X (Test). Anpassungen ohne Vorschau enthalten keinen Plan und
+bleiben identisch. Die früheren 72 Upgrade-Abweichungen entstanden, weil der feste Legacy-HM-Plan für alle Ziele keine
+Konstanzangabe hatte. Jetzt übernimmt der Legacy-Plan die Angaben der Basis. Deshalb weichen nur noch die 36 Upgrades
+für 5 und 10 km ab.
+
+**Trainingsbelastung Base → Head** (Summe über die abweichenden Fälle; keine einzelne Kennzahl steigt in irgendeinem Fall):
+
+| Kennzahl | Pläne (42) | Anpassungen (13) | Upgrades (36) |
+|---|---|---|---|
+| Gesamtumfang (s) | 3 228 300 → 3 051 900 (22 tiefer, 20 gleich) | 1 279 230 → 1 199 130 (10 tiefer, 3 gleich) | 3 269 520 → 3 091 020 (24 tiefer, 12 gleich) |
+| Spitzenwoche (s) | 311 400 → 291 300 | 125 700 → 116 400 | 315 600 → 294 900 |
+| Längster Long Run (s) | 118 800 → 95 700 | 54 000 → 43 500 | 129 600 → 104 400 |
+| Qualitätseinheiten / -sekunden | gleich (310 / 96 600) | gleich (129 / 40 560) | gleich (372 / 115 920) |
+| Maximale RPE | gleich | gleich | gleich |
+| Belastungsklassen «demanding» + «high» | gleich, keine neue Klasse | gleich | gleich |
+| Pace-Basis, Sicherheitszustand | unverändert | unverändert | unverändert |
+
+RC-08 erhöht die Trainingsbelastung also in keinem Fall. Kürzer werden Long-Run-Dauer und Umfang (Stufe E statt X);
+Intensität und Sicherheitslogik bleiben gleich.
 
 ## 2. RC-08 – Trainingshistorie und Datenqualität
 
@@ -32,7 +82,7 @@ In der Matrix betrifft das nur die starke Basis ohne Konstanzangabe:
 |---|---|---|
 | Pläne 5/10 km | 42 | Stufe X → E; Status unverändert (Long Run und Vorlagen gemäss Stufe E) |
 | Anpassungen dieser Pläne mit Revisionsvorschau | 13 | Stufe der Vorschau X → E; Status unverändert. Anpassungen ohne Vorschau enthalten keinen Plan und bleiben identisch |
-| Upgrade-Vorschauen (Legacy-Profil ohne Konstanzangabe) | 72 | Stufe X → E; weiterhin erfolgreich |
+| Upgrade-Vorschauen 5/10 km (Legacy-Plan ohne Konstanzangabe) | 36 | Stufe X → E; weiterhin erfolgreich |
 
 HM- und Marathonpläne derselben Basis mit der Angabe «12 Wochen» bleiben bei X (Test): Die Selbstangabe wird weiter
 berücksichtigt.
@@ -62,12 +112,29 @@ beobachtet)». Drei beobachtete Wochen werden als «3 von 4 Wochen mit erfassten
 | Ein Scientific-Plan zeigte `racePaceSecondsPerKm` als **«Zieltempo»**, obwohl der Wert aus einer Leistungsreferenz stammt | Bei Scientific-Plänen heisst die Angabe nun «Renntempo aus deinem Ergebnis» und erscheint nur, wenn eine Referenz verwendet wurde. Das «Zieltempo» gibt es nur noch bei Legacy-Plänen (dort tatsächlich aus der Zielzeit) |
 | Beim Upgrade blieb das aus der Zielzeit berechnete Legacy-Tempo im 2.x-Plan stehen | `previewScientificUpgrade` übernimmt nur ein Renntempo der Scientific Engine; sonst wird das Feld entfernt. Die Zielzeit selbst bleibt im Profil |
 | Zielzeit und Leistungsstand waren nicht getrennt dargestellt | «Ziel und aktueller Leistungsstand»: Die Zielzeit erscheint als Wunsch («gilt nicht als aktueller Leistungsstand»). Referenzen werden mit Distanz, Zeit, Datum, Alter, Quelle «selbst angegeben» und Art angezeigt, dazu der Hinweis, welche das Renntempo bestimmt. Ohne Referenz: «es wird kein Renntempo erfunden» |
+| **Codex P2:** Die Oberfläche speichert dieselbe Leistung zweimal (Liste `performanceResults` und Legacy-Felder). Die Anzeige führte beide auf, markierte beide als Renntempo-Grundlage und erzeugte doppelte React-Keys | `storedPerformanceReferences` fasst identische Leistungen zusammen. Identität: kanonische Distanz (wie die Engine, Toleranz 0,01 km), Datum und exakte Zeit. Der Eintrag aus `performanceResults` hat Vorrang (Art und Metadaten bleiben, Herkunft `both`). Unter mehreren modernen Einträgen gewinnt eine konkrete Art gegen «unspecified», sonst der erste. Unterschiedliche Zeiten, Daten oder Distanzen bleiben getrennt. Jede Referenz hat eine stabile, eindeutige `id` (auch React-Key); «verwendet» wird über diese Identität bestimmt, also genau einmal. Nur Anzeige: Pace und Plan unverändert (Test), keine Datenänderung, keine Migration |
 | Zielbewertung | gesperrt (`goalAssessment.status = "locked"`, SW-30, SW-31); keine Grenzen für «realistisch / ambitioniert / unrealistisch» |
 
 Weiterhin gilt: Die Zielzeit verändert weder Einheiten noch Pace (Test: identische Pläne mit und ohne Zielzeit).
 
+Regressionstests zur Deduplizierung (`tests/pekiDataQuality.test.mjs`):
+- identische moderne und Legacy-Referenz;
+- mehrere identische moderne Referenzen;
+- nur Legacy;
+- gleiche Distanz und gleiches Datum mit anderer Zeit;
+- gleiche Distanz und Zeit mit anderem Datum;
+- andere Distanzen;
+- genau eine verwendete Referenz;
+- Erhalt der Art;
+- eindeutige IDs.
+
+Dazu ein E2E-Test über den echten Weg: Ein bestehender Legacy-Plan mit Leistungsresultat wird über die Oberfläche durch
+einen Scientific-Plan ersetzt, wobei beide Darstellungen gespeichert werden. Geprüft werden Vorschau und gespeicherter
+Plan in EN und DE (eine Referenz, ein «verwendet»), und es darf keine React-Key-Warnung auftreten. Mit dem alten Code
+schlagen 3 Unit-Tests und der E2E-Test fehl (2 statt 1 Referenz).
+
 Die ausgerollte Edge Function `peki-scientific` v1 enthält die Upgrade-Korrektur erst nach einer separat freizugebenden
-Neuverteilung. Bis dahin ist die falsche Bezeichnung in der Oberfläche bereits behoben.
+Neuverteilung. Die Anzeige-Korrekturen greifen mit dem nächsten Frontend-Deployment.
 
 ## 4. Bausteinverträge (`runningFoundations.ts`)
 

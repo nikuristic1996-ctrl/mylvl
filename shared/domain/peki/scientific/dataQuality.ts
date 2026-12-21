@@ -58,32 +58,70 @@ export function trainingHistory(plan: PekiPlan): TrainingHistory | null {
   };
 }
 
-export type PerformanceReference = { distanceKm: number; timeMinutes: number; date: string; ageDays: number; kind: "race_best" | "training_test" | "unspecified";
-  source: "self_reported"; sameDistance: boolean; usedForRacePace: boolean };
+export type PerformanceReferenceKind = "race_best" | "training_test" | "unspecified";
+export type PerformanceReference = {
+  /** Stable, unique identity of the performance: canonical distance, date and time (also used as React key). */
+  id: string;
+  distanceKm: number; timeMinutes: number; date: string; ageDays: number; kind: PerformanceReferenceKind;
+  source: "self_reported"; sameDistance: boolean; usedForRacePace: boolean;
+  /** Where the stored entries came from (after merging identical performances). */
+  origin: "performance_results" | "legacy_fields" | "both";
+};
 export type PerformanceStatus = {
   goal: { distanceKm: number; goalTimeMinutes?: number };
-  /** All stored references, newest first; `usedForRacePace` marks the one the engine used (same distance, existing age limit). */
+  /** All stored references, deduplicated, newest first; `usedForRacePace` marks the one the engine used (same distance, existing age limit). */
   references: PerformanceReference[];
   racePaceFromReference: boolean;
   /** D20 A: locked until the expert approvals exist; never computed from the goal time. */
   goalAssessment: { status: "locked"; approvals: ["SW-30", "SW-31"] };
 };
 
+/** The supported race distances; distance identity follows the engine (same distance = within 0.01 km, see assessPace). */
+const RACE_DISTANCES = [5, 10, 21.0975, 42.195] as const;
+const SAME_DISTANCE_KM = 0.01;
+export const sameDistance = (a: number, b: number) => Math.abs(a - b) < SAME_DISTANCE_KM;
+const canonicalDistance = (km: number) => RACE_DISTANCES.find((d) => sameDistance(d, km)) ?? km;
+/** Identity of one actual performance: canonical distance, calendar date and exact time (as the engine compares them). */
+export const performanceIdentity = (r: { distanceKm: number; timeMinutes: number; date: string }) => `${canonicalDistance(r.distanceKm)}|${r.date}|${r.timeMinutes}`;
+const KIND_RANK: Record<PerformanceReferenceKind, number> = { race_best: 0, training_test: 0, unspecified: 1 };
+
+/**
+ * 9.5d.8b.2a (Codex P2): the plan stores the modern list `performanceResults` and, for older clients, the same latest
+ * result again in the legacy scalar fields. Identical performances (same canonical distance, date and time) are shown
+ * once. The modern entry is preferred over the legacy fields (it carries the kind); between modern entries a specific
+ * kind beats "unspecified", otherwise the first stored entry is kept. Different times or dates stay separate.
+ * Display only: assessPace and the planner are not affected.
+ */
+export function storedPerformanceReferences(profile: PekiPlan["profile"], today: string): Omit<PerformanceReference, "ageDays" | "sameDistance" | "usedForRacePace">[] {
+  const raw = [
+    ...(profile.performanceResults ?? []).map((r) => ({ distanceKm: r.distanceKm as number, timeMinutes: r.timeMinutes, date: r.date, kind: (r.kind ?? "unspecified") as PerformanceReferenceKind, legacy: false })),
+    ...(profile.performanceDistanceKm && profile.performanceTimeMinutes && profile.performanceDate
+      ? [{ distanceKm: profile.performanceDistanceKm, timeMinutes: profile.performanceTimeMinutes, date: profile.performanceDate, kind: "unspecified" as PerformanceReferenceKind, legacy: true }] : []),
+  ].filter((r) => Number.isFinite(r.distanceKm) && Number.isFinite(r.timeMinutes) && r.timeMinutes > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= today);
+  const merged = new Map<string, Omit<PerformanceReference, "ageDays" | "sameDistance" | "usedForRacePace">>();
+  for (const r of raw) {
+    const id = performanceIdentity(r);
+    const origin = r.legacy ? "legacy_fields" as const : "performance_results" as const;
+    const entry = { id, distanceKm: canonicalDistance(r.distanceKm), timeMinutes: r.timeMinutes, date: r.date, kind: r.kind, source: "self_reported" as const, origin };
+    const existing = merged.get(id);
+    if (!existing) { merged.set(id, entry); continue; }
+    const mergedOrigin = existing.origin === origin ? origin : "both";
+    // Modern entries come first in `raw`, so a legacy duplicate never replaces them; a later modern entry only wins with a more specific kind.
+    if (!r.legacy && KIND_RANK[r.kind] < KIND_RANK[existing.kind]) merged.set(id, { ...entry, origin: mergedOrigin });
+    else merged.set(id, { ...existing, origin: mergedOrigin });
+  }
+  return [...merged.values()];
+}
+
 export function performanceStatus(plan: PekiPlan): PerformanceStatus | null {
   const sci = plan.scientific;
   if (!sci) return null;
   const p = plan.profile;
   const used = sci.pace.raceReference;
-  const raw = [
-    ...(p.performanceResults ?? []).map((r) => ({ distanceKm: r.distanceKm as number, timeMinutes: r.timeMinutes, date: r.date, kind: r.kind })),
-    ...(p.performanceDistanceKm && p.performanceTimeMinutes && p.performanceDate
-      ? [{ distanceKm: p.performanceDistanceKm, timeMinutes: p.performanceTimeMinutes, date: p.performanceDate, kind: "unspecified" as const }] : []),
-  ].filter((r) => Number.isFinite(r.timeMinutes) && r.timeMinutes > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= sci.today);
-  const references = raw.map((r) => ({
-    distanceKm: r.distanceKm, timeMinutes: r.timeMinutes, date: r.date, ageDays: dayDiff(r.date, sci.today), kind: r.kind, source: "self_reported" as const,
-    sameDistance: Math.abs(r.distanceKm - p.distanceKm) < 0.01,
-    usedForRacePace: Boolean(used && Math.abs(used.distanceKm - r.distanceKm) < 0.01 && used.timeMinutes === r.timeMinutes && used.date === r.date),
-  })).sort((a, b) => a.ageDays - b.ageDays);
+  const usedId = used ? performanceIdentity(used) : null;
+  const references = storedPerformanceReferences(p, sci.today).map((r) => ({
+    ...r, ageDays: dayDiff(r.date, sci.today), sameDistance: sameDistance(r.distanceKm, p.distanceKm), usedForRacePace: r.id === usedId,
+  })).sort((a, b) => a.ageDays - b.ageDays || a.id.localeCompare(b.id));
   return {
     goal: { distanceKm: p.distanceKm, ...(p.goalTimeMinutes ? { goalTimeMinutes: p.goalTimeMinutes } : {}) },
     references, racePaceFromReference: Boolean(used && sci.pace.racePaceBand),

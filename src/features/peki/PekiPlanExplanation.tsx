@@ -145,7 +145,7 @@ export function PekiPlanDataQuality({ plan, open = false }: { plan: PekiPlan; op
       <p data-testid="peki-goal-time">{performance.goal.goalTimeMinutes
         ? tFormat("Goal time: {time} – your wish for the race. It is not used as current fitness and does not change the sessions.", { time: formatDurationSeconds(performance.goal.goalTimeMinutes * 60) })
         : t("No goal time entered.")}</p>
-      {performance.references.length ? <ul data-testid="peki-references">{performance.references.map((r) => <li key={`${r.distanceKm}-${r.date}-${r.timeMinutes}`}>
+      {performance.references.length ? <ul data-testid="peki-references">{performance.references.map((r) => <li key={r.id} data-reference-id={r.id} data-used={r.usedForRacePace ? "true" : undefined}>
         {tFormat("Performance reference", { distance: distanceText(r.distanceKm), time: formatDurationSeconds(r.timeMinutes * 60), date: shortDate(r.date), days: r.ageDays, kind: t(referenceKindKey[r.kind]) })}
         {r.usedForRacePace ? <>{" "}<b>{t("Used for the race pace (same distance).")}</b></> : null}
       </li>)}</ul> : <p className="cp-muted" data-testid="peki-no-reference">{t("No performance result entered: sessions use effort (RPE); no race pace is invented.")}</p>}

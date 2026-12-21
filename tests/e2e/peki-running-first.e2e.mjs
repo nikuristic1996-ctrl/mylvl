@@ -158,3 +158,46 @@ test("German locale and a 360 px viewport: the builder shows the German texts an
   const overflowOpen = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflowOpen <= 1, `no horizontal scroll with the section open (overflow ${overflowOpen}px)`);
 });
+
+// 9.5d.8b.2a (Codex P2, D20): the real create path stores the benchmark twice (modern list + legacy scalar fields of the
+// previous profile). The data basis shows it once, marks one used reference and renders without React key warnings (EN, DE).
+test("performance references: modern and legacy copies of the same result are shown once (EN and DE)", { skip: skipReason }, async () => {
+  const benchmark = { distanceKm: 10, timeMinutes: 48, date: localDay(-10), kind: "training_test", source: "self_reported" };
+  const legacy = generatePekiPlan({ eventName: "E2E Ref 10k", eventDate: localDay(70), distanceKm: 10, currentWeeklyKm: 25, recentLongestKm: 10,
+    experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [benchmark], today: localDay(-3) });
+  assert.equal(legacy.profile.performanceDistanceKm, 10, "the legacy plan stores the same result in the scalar fields");
+  const warnings = [];
+  const watch = (page) => page.on("console", (msg) => { if (/same key|unique "key"|Encountered two children/i.test(msg.text())) warnings.push(msg.text()); });
+  const { user, page } = await pekiPage("e2e-rf-ref-dedup@example.test", { scientific: true, activities: syntheticRuns(), state: { schemaVersion: 1, plan: legacy, history: [] }, path: "/peki?view=plan" });
+  watch(page);
+  await page.getByRole("button", { name: "Edit event / preview a replacement" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Preview my plan" }).click();
+  const previewQuality = page.getByTestId("peki-data-quality");
+  await previewQuality.locator("summary").click();
+  assert.equal(await previewQuality.getByTestId("peki-references").locator("li").count(), 1, "preview: one reference");
+  await page.getByRole("button", { name: "Confirm and save plan" }).click();
+  await page.getByText("New plan saved. Your previous version remains in history.").waitFor();
+  const stored = storedState(user);
+  assert.equal(stored.plan.engineVersion, "2.0.0");
+  assert.equal(stored.plan.profile.performanceResults.length, 1);
+  assert.equal(stored.plan.profile.performanceDistanceKm, 10, "both representations are stored (real path)");
+  assert.equal(stored.plan.scientific.pace.raceReference.distanceKm, 10);
+  const check = async (p, usedText) => {
+    const quality = p.getByTestId("peki-data-quality");
+    await quality.locator("summary").click();
+    const items = quality.getByTestId("peki-references").locator("li");
+    assert.equal(await items.count(), 1, "one reference, no duplicate");
+    assert.equal(await quality.locator('[data-used="true"]').count(), 1, "exactly one used reference");
+    assert.equal(await items.first().getAttribute("data-reference-id"), `10|${benchmark.date}|48`);
+    assert.match(await items.first().textContent(), usedText);
+  };
+  await page.goto("/peki?view=plan");
+  await check(page, /training test.*Used for the race pace/is);
+  // German view of the same stored plan.
+  const { page: de } = await pekiPage("e2e-rf-ref-dedup-de@example.test", { scientific: true, state: stored, path: "/peki?view=plan", locale: "de-CH" });
+  watch(de);
+  await check(de, /trainingstest.*Renntempo/is);
+  assert.deepEqual(warnings, [], "no React key warnings");
+});

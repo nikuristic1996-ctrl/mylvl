@@ -87,6 +87,48 @@ test("D20: the goal time is kept apart from current performance and never change
   assert.equal(referenced.plan.racePaceSecondsPerKm, Math.round(262 * 60 / 42.195), "race pace comes from the reference, not from the goal time 4:00");
 });
 
+// 9.5d.8b.2a Codex P2: modern list and legacy scalar fields hold the same performance; it is shown once.
+const result = (distanceKm, timeMinutes, offset, kind = "race_best") => ({ distanceKm, timeMinutes, date: day(offset), kind, source: "self_reported" });
+const legacyFields = (distanceKm, timeMinutes, offset) => ({ performanceDistanceKm: distanceKm, performanceTimeMinutes: timeMinutes, performanceDate: day(offset) });
+const refsOf = (extra) => {
+  const out = plan(marathon(extra), history(4));
+  assert.equal(out.status, "planCandidate");
+  return { out, perf: performanceStatus(out.plan) };
+};
+const brief = (perf) => perf.references.map((r) => [r.distanceKm, r.timeMinutes, r.ageDays, r.kind, r.origin, r.usedForRacePace]);
+
+test("D20 dedup: identical modern and legacy reference is one reference; the modern kind and metadata are kept", () => {
+  const { out, perf } = refsOf({ performanceResults: [result(42.195, 262, -20, "training_test")], ...legacyFields(42.195, 262, -20) });
+  assert.deepEqual(brief(perf), [[42.195, 262, 20, "training_test", "both", true]]);
+  assert.equal(perf.references.filter((r) => r.usedForRacePace).length, 1, "exactly one used reference");
+  // The deduplication is display only: pace and plan are the same as with the modern entry alone.
+  const modernOnly = plan(marathon({ performanceResults: [result(42.195, 262, -20, "training_test")] }), history(4));
+  assert.deepEqual(out.plan.scientific.pace, modernOnly.plan.scientific.pace);
+  assert.deepEqual(out.plan.weeks, modernOnly.plan.weeks);
+  assert.equal(out.plan.racePaceSecondsPerKm, modernOnly.plan.racePaceSecondsPerKm);
+});
+
+test("D20 dedup: several identical modern entries, legacy only, and the more meaningful kind", () => {
+  assert.deepEqual(brief(refsOf({ performanceResults: [result(42.195, 262, -20), result(42.195, 262, -20)] }).perf), [[42.195, 262, 20, "race_best", "performance_results", true]]);
+  assert.deepEqual(brief(refsOf(legacyFields(42.195, 262, -20)).perf), [[42.195, 262, 20, "unspecified", "legacy_fields", true]], "legacy only stays visible");
+  // Legacy listed with a modern twin: the modern (specific) kind wins regardless of where the legacy entry sits.
+  assert.deepEqual(brief(refsOf({ performanceResults: [result(21.0975, 125, -30, "race_best")], ...legacyFields(21.0975, 125, -30) }).perf),
+    [[21.0975, 125, 30, "race_best", "both", false]]);
+});
+
+test("D20 dedup: different actual performances are never merged", () => {
+  // Same distance and date, different times.
+  assert.deepEqual(brief(refsOf({ performanceResults: [result(42.195, 262, -20)], ...legacyFields(42.195, 270, -20) }).perf).map((r) => r[1]).sort(), [262, 270]);
+  // Same distance and time, different dates.
+  assert.deepEqual(brief(refsOf({ performanceResults: [result(42.195, 262, -20)], ...legacyFields(42.195, 262, -40) }).perf).map((r) => r[2]), [20, 40]);
+  // Different race distances with the same time and date.
+  assert.deepEqual(brief(refsOf({ performanceResults: [result(10, 50, -20), result(5, 50, -20)] }).perf).map((r) => r[0]).sort((a, b) => a - b), [5, 10]);
+  const mixed = refsOf({ performanceResults: [result(42.195, 262, -20), result(42.195, 262, -20), result(10, 48, -10)], ...legacyFields(42.195, 262, -20) }).perf;
+  assert.equal(new Set(mixed.references.map((r) => r.id)).size, mixed.references.length, "unique, stable ids (React keys)");
+  assert.deepEqual(mixed.references.map((r) => r.id), ["10|" + day(-10) + "|48", "42.195|" + day(-20) + "|262"]);
+  assert.deepEqual(mixed.references.filter((r) => r.usedForRacePace).map((r) => r.distanceKm), [42.195], "only the same-distance reference the engine used");
+});
+
 test("D20: an upgrade does not carry the legacy goal pace (from the goal time) into the 2.x plan", () => {
   const legacy = generatePekiPlan({ eventName: "Legacy M", eventDate: day(126), distanceKm: 42.195, goalTimeMinutes: 240, currentWeeklyKm: 35, recentLongestKm: 18,
     experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: day(-8) });
