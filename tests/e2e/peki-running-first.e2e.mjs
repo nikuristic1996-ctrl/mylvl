@@ -81,6 +81,14 @@ test("running only: additional loads are collapsed and optional, the plan is cre
   await page.goto("/peki?view=plan");
   await page.locator("#peki-week-view").waitFor();
   await page.getByTestId("peki-week-explanation").first().waitFor();
+  // 9.5d.8b.2a (RC-08, D20): data basis with observed weeks, own details and goal vs. performance.
+  const quality = page.getByTestId("peki-data-quality");
+  await quality.locator("summary").click();
+  assert.match(await quality.getByTestId("peki-history-observed").textContent(), /^\d of 4 weeks with recorded runs$/);
+  await quality.getByTestId("peki-goal-time").getByText("No goal time entered.").waitFor();
+  await quality.getByTestId("peki-no-reference").waitFor();
+  await quality.getByTestId("peki-goal-assessment-locked").waitFor();
+  assert.equal(await page.getByText("Goal pace (arithmetic only)", { exact: true }).count(), 0, "a scientific plan shows no goal pace");
   assert.equal(garminOrExpCalls().length, 0, "no Garmin or EXP actions");
 });
 

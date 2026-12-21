@@ -212,21 +212,60 @@ test("UI: extra loads are optional and collapsed, the preview asks once whether 
 });
 
 test("prepared running-core blocks carry no thresholds, are not wired into planning and list their approvals", async () => {
-  const { RUNNING_FOUNDATIONS, foundationStatus, approvalMatrix } = await import("../shared/domain/peki/scientific/runningFoundations.ts");
+  const { RUNNING_FOUNDATIONS, ENABLED_FOUNDATIONS, DOCUMENTED_APPROVALS, foundationStatus, foundationParameters, approvalMatrix } =
+    await import("../shared/domain/peki/scientific/runningFoundations.ts");
   const keys = Object.keys(RUNNING_FOUNDATIONS);
-  assert.deepEqual(keys.sort(), ["basis_rebasing", "beginner_plan", "build_up_plan", "frequency_adjustment", "goal_capacity_check", "goal_time_check",
-    "long_run_progression", "pace_from_reference", "progression_corridor", "short_history", "weekly_volume_progression"]);
+  assert.deepEqual([...keys].sort(), ["basis_rebasing", "beginner_plan", "build_up_plan", "deload_and_taper", "frequency_adjustment", "goal_capacity_check",
+    "goal_time_check", "long_run_progression", "pace_from_reference", "progression_corridor", "race_specific_quality", "short_history", "weekly_volume_progression"]);
+  assert.equal(ENABLED_FOUNDATIONS.size, 0, "nothing enabled");
+  assert.equal(DOCUMENTED_APPROVALS.size, 0, "no approval documented in code");
   for (const key of keys) {
-    for (const p of Object.values(RUNNING_FOUNDATIONS[key].parameters)) assert.equal(p.value, null, `${key}: no threshold before approval`);
+    const spec = RUNNING_FOUNDATIONS[key];
+    for (const p of Object.values(spec.parameters)) assert.equal(p.value, null, `${key}: no threshold before approval`);
     assert.equal(foundationStatus(key).status, "not_approved", key);
-    assert.ok(RUNNING_FOUNDATIONS[key].approvals.length > 0, key);
+    assert.equal(foundationParameters(key), null, key);
+    assert.equal(spec.version, null, `${key}: not implemented yet`);
+    assert.ok(spec.approvals.length > 0 && spec.acceptanceTests.length > 0 && spec.current && spec.proposal && spec.basis.length > 0, key);
+    for (const p of Object.values(spec.parameters)) assert.ok(spec.approvals.includes(p.approval), `${key}: parameter approval is listed`);
+    assert.ok(Object.isFrozen(spec) && Object.isFrozen(spec.parameters), `${key}: contract is immutable`);
   }
   assert.ok(RUNNING_FOUNDATIONS.goal_time_check.invariants.some((i) => i.includes("D20 A")));
   assert.deepEqual(RUNNING_FOUNDATIONS.progression_corridor.decisions, ["D16 A"]);
   const approvals = approvalMatrix().map((row) => row.approval);
-  for (const id of ["SW-29", "SW-30", "SW-31", "SW-33", "SW-34", "MED-19"]) assert.ok(approvals.includes(id), id);
-  for (const file of ["planner.ts", "adapt.ts", "revision.ts", "server.ts", "calendar.ts", "observation.ts", "config.ts"]) {
+  for (const id of ["SW-05", "SW-08", "SW-10", "SW-12", "SW-29", "SW-30", "SW-31", "SW-32", "SW-33", "SW-34", "MED-19"]) assert.ok(approvals.includes(id), id);
+  for (const file of ["planner.ts", "adapt.ts", "revision.ts", "server.ts", "calendar.ts", "observation.ts", "config.ts", "library.ts", "safety.ts"]) {
     const src = readFileSync(new URL(`../shared/domain/peki/scientific/${file}`, import.meta.url), "utf8");
     assert.equal(src.includes("runningFoundations"), false, `${file} must not use the prepared blocks yet`);
+  }
+});
+
+test("each block can later be approved, enabled and versioned on its own without enabling another block", async () => {
+  const { RUNNING_FOUNDATIONS, foundationStatus, foundationParameters } = await import("../shared/domain/peki/scientific/runningFoundations.ts");
+  // Synthetic placeholder numbers (1, 2, …) only exercise the mechanism; they are not proposals for real values.
+  for (const key of Object.keys(RUNNING_FOUNDATIONS)) {
+    const spec = RUNNING_FOUNDATIONS[key];
+    const values = { [key]: Object.fromEntries(Object.keys(spec.parameters).map((name, i) => [name, i + 1])) };
+    const documented = new Set(spec.approvals);
+    assert.equal(foundationStatus(key, { values }).status, "not_approved", `${key}: values without approval stay inactive`);
+    if (Object.keys(spec.parameters).length) assert.equal(foundationStatus(key, { documented }).status, "not_approved", `${key}: approval without values stays inactive`);
+    assert.equal(foundationStatus(key, { documented, values }).status, "approved_not_enabled", `${key}: approved but not enabled`);
+    const enabled = new Map([[key, "2.1.0-test"]]);
+    assert.deepEqual(foundationStatus(key, { documented, values, enabled }), { key, status: "enabled", version: "2.1.0-test" });
+    assert.deepEqual(foundationParameters(key, { documented, values, enabled }), values[key]);
+    for (const other of Object.keys(RUNNING_FOUNDATIONS)) {
+      if (other === key) continue;
+      assert.notEqual(foundationStatus(other, { documented, values, enabled }).status, "enabled", `${key} must not enable ${other}`);
+    }
+  }
+});
+
+test("the approval list in the 8b.2a document covers every building block with its approvals and acceptance tests", async () => {
+  const { RUNNING_FOUNDATIONS } = await import("../shared/domain/peki/scientific/runningFoundations.ts");
+  const doc = readFileSync(new URL("../docs/scientific-training/CP_SCIENTIFIC_9_5D8B2A_VALIDATION.md", import.meta.url), "utf8");
+  for (const spec of Object.values(RUNNING_FOUNDATIONS)) {
+    const row = doc.split("\n").find((line) => line.includes("`" + spec.key + "`"));
+    assert.ok(row, `${spec.key} listed`);
+    for (const a of spec.approvals) assert.ok(row.includes(a), `${spec.key}: ${a}`);
+    for (const at of spec.acceptanceTests) assert.ok(row.includes(at), `${spec.key}: ${at}`);
   }
 });

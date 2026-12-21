@@ -34,6 +34,8 @@ unbekannte Last bleibt konservativ, Wochenhülle und Sicherheitsstopps unveränd
 
 ## 3. Vorbereitete Bausteine (ohne Schwellen)
 
+> Aktualisiert in 9.5d.8b.2a: 13 Bausteine (zusätzlich wettkampfspezifische Trainingsarten sowie Entlastung/Taper), mit aktuellem Verhalten, Akzeptanztests und einzelner Aktivierung – siehe [CP_SCIENTIFIC_9_5D8B2A_VALIDATION.md](CP_SCIENTIFIC_9_5D8B2A_VALIDATION.md).
+
 | Baustein | Roadmap | Parameter-Slots (`null`) | Invarianten | Freigabe |
 |---|---|---|---|---|
 | Long-Run-Progression | A1/P1 | Schritt Minuten, vertragene Wochen vor Schritt | eine Achse je Plan-Check; nur nach Vorschau | SW-29 |
@@ -49,6 +51,8 @@ unbekannte Last bleibt konservativ, Wochenhülle und Sicherheitsstopps unveränd
 | Anpassung Trainingshäufigkeit | A3 | – | nur freier Lauftag ohne Zusatzbelastung; kein Zusatzvolumen | SW-29 |
 
 ## 4. Freigabematrix (noch fehlend)
+
+> Die vollständige Liste der benötigten Fachentscheidungen steht seit 9.5d.8b.2a in [CP_SCIENTIFIC_9_5D8B2A_VALIDATION.md §5](CP_SCIENTIFIC_9_5D8B2A_VALIDATION.md).
 
 | Freigabe | Gegenstand (Entscheidung der Fachperson) | blockiert |
 |---|---|---|

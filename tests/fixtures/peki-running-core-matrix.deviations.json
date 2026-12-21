@@ -1,0 +1,2461 @@
+{
+ "reasons": {
+  "RC-08-missing-consistency-not-12-weeks": "Phase 9.5d.8b.2a (RC-08): assessBasis treated a missing self-reported consistency as 12 weeks ((selfConsistency ?? 12) >= 12), so four observed W28 blocks with a long run >= 90 min reached level X. Now only the observed consistent weeks count when the self-report is missing (at most 4 in the W28 window), so the unchanged 12-week requirement is applied to real data. Effect in the matrix (all on the strong base, level X -> E, more conservative, no new threshold): 42 plan candidates for 5/10 km (profile without recentConsistencyWeeks), the 13 adaptations of those plans that carry a revision preview, and 72 upgrade previews (legacy profile without recentConsistencyWeeks). HM/marathon plans on the strong base report 12 weeks and stay X (unchanged)."
+ },
+ "cases": {
+  "plan|5k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6275b7c2a9c1cc81f9403c9f53b460f3f930af6e19146ad482dd32b03d348bd6",
+   "sha256": "f625a46c5236e17c5dc734fe9fbb0e51b10130d6ca196982fb2ae34393f1ce95",
+   "firstDifference": "$.plan.weeks.1.workouts.1.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 106050,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 96750,
+    "reasons": 2
+   }
+  },
+  "adapt|after_week_negative|5k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "36b524ae59cb1207fd5426e780f09e603beb6bfd09ebabf49b9b6ea225001b01",
+   "sha256": "78d3c4a67b5461767bf74663a09e85e234657df288cf5a7c4ea889158776697c",
+   "firstDifference": "$.preview.next.plan.weeks.1.workouts.1.id",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|5k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "9b4aabd3fccab1a58e11939432ea812a2c907376edc95710ca8821a32d7bb7a5",
+   "sha256": "dc16bc51892b6f7662d092f1eda33cea0fbd52cf77c8a50927265ec72886e07e",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bd15da877918d9ad95d6a8d6365932941bc98a1dcd379b29168b93b1042041c2",
+   "sha256": "921b4b2a9cdb7b99a7af425bca386d759ebb14a84e8850dac01713851e36bf15",
+   "firstDifference": "$.plan.weeks.1.workouts.3.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 121950,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 112650,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "e49e979f09bb8b03a23475b8894886afed554e69cf4f1a7ae940a195b3cb8398",
+   "sha256": "09b2d1eac20b2f108ac3ceb11f3406a18622d66ec01588057172c8bcb2573f49",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "2a4ece358715b61eae978527e2e337e1b198eccd488835cb6a9ad156b26479eb",
+   "sha256": "ab9dec130c47ea49d68795526fa5cd676b93d05af5319f70880945c3dd6d1963",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 124050,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 113550,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3038b617dcdfe103b9486886080ecb34b9b4748434fd5602cb089437cf99c6e2",
+   "sha256": "a7aac39cd37776e5ab87a7f21bb86f1266e35918d8bcb56ca424a323945ef4c5",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1439450b23b1ddeca162342960270f547c5b220903d6d6dd3ed379462ef5ec23",
+   "sha256": "8929ac7bd6bdc3974732e2b1d75c1e518df306d814dec432af2283f1e023c924",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 62550,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 62550,
+    "reasons": 2
+   }
+  },
+  "adapt|tired_checkin_with_event|5k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "cde729a46d0788b15ad5b806fe6864a87d9cd0560c00f3b717d7b290f262cf2f",
+   "sha256": "e60d752e63a5252287b94637aa2ecf2c11589edd4db39e4ea9cccddb73604e33",
+   "firstDifference": "$.preview.next.plan.scientific.basis.level",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|5k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "22e97ea9e8b8cbe15863e57c4df955406f223158657d5776b1ab1bb36af26c8a",
+   "sha256": "9aa9e72c6c349a593d394242d5ae81cd8a9d9f07f18be7a485901c1cebc7e5b6",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "40ef8ce2ae2ae608337b1fe3d1c19b510be1e3a07a4b1744acad65e11abda5c3",
+   "sha256": "23578b5fbae1d2f6a2f39abdfae83e51dc3c5ca43a6a1461ac03cdc50c60877b",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 63450,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 63450,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "a46baa8775558824cd04fd91f53aa0756509a04ff85510dbca1392154aa49661",
+   "sha256": "7752f3a4a4f808f7dab44563939d3f93d5ef6ecb499607d313935faa58e02d00",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "804b31948bfd263fec8d5074a846a880b9b135969f657ede7b42976670b14d08",
+   "sha256": "680d1cd3ac02e262a549e447409459ea91a586f74bf97920573d9dd3be943dae",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 65550,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 64350,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "a00330e3e0b030c8008e40eb016b9345320a663d28d2dd627b7b60b61a7a8a9b",
+   "sha256": "c9be23822dc4df9f953f7af67a57256a3e1dcc4014cd9f92fb108b1bde03cf7c",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b3b9315807f82da66621e88b2b641336ea27b7553a92701431099c08dadafc4a",
+   "sha256": "b62719edf39cae0f606eac57eeefa2545c797db165bb9e439ec6e3765397a98c",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 2
+   }
+  },
+  "upgrade|5k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "81361c3d473b6063b45cf9f43c665446edbb6b22f36ce0a055fe4bd417f0858c",
+   "sha256": "f4020049a334b63ad615e13dd7d21dbaff4cef78ab344cd3be3c22175d4dd3be",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f6e400ad310dc7469c18c14e69133deafd1d3f41f48a886f8b84c83881e75fd7",
+   "sha256": "fce43735eeb4d774e1d9a992055fe3e4f8dea180de4e793e9ed929d86431c13c",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "ce647deccd0440985b8dd0299ee968d093f2f62b5f0e03ee1d9a6b269163b073",
+   "sha256": "c64de6ffbf935f20641a548d34d7979fd5d2ffa58499ebf943b85142a50b79c7",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "22e519ea73157726087a3c32d6823335cbef727066a337cc6daade88cb39a45d",
+   "sha256": "b0b359e620bcb988df4f4c959cfe8ded54af55bcd3d83b578f3a122eefe33ea4",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "e80e9adc3c2a47a6d4d477d537df25816c2b5fbe32b469fbc3a39421459d789a",
+   "sha256": "1a9cb4b6f52053332edca759391bf53f275660b2f8a6258bbfc551837c84fe5b",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "ef74e543906cd070900e51119c38306c06d265a7851a06f67c1d2ca5c42284d5",
+   "sha256": "3b2ad8258c3f965388c4f3cc55137f71decd2a550f77e4c8f4a555be5e4adb97",
+   "firstDifference": "$.plan.weeks.1.workouts.0.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 79050,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 69750,
+    "reasons": 2
+   }
+  },
+  "upgrade|5k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "8fa1b357fa28b6c94c14b143acb9243946a47950e2d8576b71a9825c98c856b1",
+   "sha256": "a23cf086ec44bdd2a69ff47f970cd12cf6ad553748635564ea8dec6908d89e16",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "plan|5k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f232acf8721f49df3077ee693a5e11c1e53b6c624b3cdaa18a2121ef75568728",
+   "sha256": "180628b543c24d6c9e5a4b919a0ee42393573aaca5c4124a7dea90744574cbb2",
+   "firstDifference": "$.plan.weeks.2.workouts.0.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 79350,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 71250,
+    "reasons": 3
+   }
+  },
+  "adapt|after_week_negative|5k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "060a119ffc63671dec28f95516dbf2518367829352785993df180546866d7ac5",
+   "sha256": "5c47618002c44c0b5142369095c825c5ae2a2c29eb0395f89db7446a788d3b1b",
+   "firstDifference": "$.preview.next.plan.weeks.2.workouts.0.id",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|5k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "83945e7237772070d7dcf399ec0ab98927b5611d9345acc2662c6b624f5c7126",
+   "sha256": "7a72591e2ef87323c9a298d10bfcf0a7364f30c4e03ab7842c2413b715cae4b7",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "plan|5k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f64c2467fc33b551e0ff43ca664d732dd11f3164c0ad67960463789c477d7a19",
+   "sha256": "eb4b1771f3a92386ac7c80f849be204ace56c3971d7c091b555245e0aac8b375",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 83550,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 73050,
+    "reasons": 3
+   }
+  },
+  "adapt|tired_checkin_with_event|5k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "87302df90c0b2e4c46493996f1c8f28039814b5a7d14f2885b4effe65b8d84b7",
+   "sha256": "47e2cfbcb3da40a41ad4a7a93d3b07648736c8be97e2c10ee703f1620179e8e4",
+   "firstDifference": "$.proposals.1.workoutId",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|5k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c5f1fe42210964841a370b91015ab4db5f17bbcec9ec0d18ce0b3a406f4803a5",
+   "sha256": "d1499a3268c4e74b7e119752324e5e4e22217cb4191e14e23a8b91796380b0ba",
+   "firstDifference": "$.next.plan.weeks.1.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "e8f659009fa04fd35bf333948cc71c6551eca14f458420a4f850fcb4f0dbd0bd",
+   "sha256": "bb6c210bd164fe32ce8d6da097f658629745f0da7685d8b89aa2913939e6eaa1",
+   "firstDifference": "$.plan.weeks.1.workouts.1.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 109050,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 99750,
+    "reasons": 2
+   }
+  },
+  "adapt|after_week_negative|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "050b8f9756c8bc2fb39c1e25e060e525328ecc89c1e49470db471cbf2aecb2a7",
+   "sha256": "4f98d10f31af808c7189e15f59cbbae6d197f1a24bb364c8e6b271810d9d04f9",
+   "firstDifference": "$.proposals.1.workoutId",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "680869c6a04ea61dcc1bba67a83b845514137821701913122b807812b8d7e05d",
+   "sha256": "4911fb21a5b24fcdd7154f3579c225481cfe694bbee9d23f4e116a27f2d28bc9",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "55d31c0452fee6983b9091c03378541ac86faa5fd5667fa4f24791a8c7639e3b",
+   "sha256": "7fe4fe28fc4d10025f5911b469609cf2fcdc1e7cc24ca5895218cbd6116fa4ea",
+   "firstDifference": "$.plan.weeks.2.workouts.1.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 107850,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 99750,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c9e1cae28b6bbc82c050e5de31b0f4ab8b1838a8a6120280a306a2a1ee5148c2",
+   "sha256": "3483d9caceff5578f33d0c235e6fb22aed358a6ae123b2a30eff55d450d2d533",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "965afbe6789551706c0d4ca1f482ee00364bfd98596cde35c3e18de780a9acc6",
+   "sha256": "3fb187c1ca150a2bd8130176eeeb63b8d55b18732a22da228423dbe758f54cf7",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 112050,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 101550,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "8ecd11230aaa197ace4973300a65af257a80eeb504096a2bd169dadb14dedd40",
+   "sha256": "f062c6c7366a5ba5829666838db1d1a1d0cb8b622855b98baf4bac8a6e56be8f",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|fb-on-all-run-days|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "824a6987561811f0a44255b58c2a64ca81c26e70efd7529e5a63d24f2694ef10",
+   "sha256": "d040ca42711ae121edfe0e6e236487f6d58a70e5e4776138f527971e949e069f",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2
+   }
+  },
+  "plan|5k|fb-on-all-run-days|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "99cb4a8ebb2b9bd7134b7755a910606e693e2b8b1049c2e8e36a7573242270a3",
+   "sha256": "ed274a58115818fadad5fc591a8140914be86614a29982d3bed1cc53b7b0fcc5",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   }
+  },
+  "plan|5k|fb-on-all-run-days|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bd41e55f9eedd7b01b2142c61920eac0ba8119dab3d607727b196ccd0c5a15ef",
+   "sha256": "9c145d086919440e19083e686bdad743a7d1e3581cd171a67a07c61032658fea",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   }
+  },
+  "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5378438c78e45b63a456cb5632b56f8d6aec9893d9c1d766ac1d4382e5508776",
+   "sha256": "843cd025a82ab8a065b8c4fea35fa55cf03d925ce7d61b4b60274b1c62ecf2a2",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 47550,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 47550,
+    "reasons": 2
+   }
+  },
+  "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "77079fa9a931e17840221e033d649625dc7183ebcd69e3da721f3ad7693dced1",
+   "sha256": "c6d6cea6c34b4c71ef183c9827fca2f91166d101d891038428f8a864aef6f929",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5e8bb8df51809fa54090391388543ac00913d0d5661aec1d0bed8739900b451b",
+   "sha256": "3107ec926c3920fb730fc493aca9a76d1fee95642a8b9d94a677e61452a28527",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 48450,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 48450,
+    "reasons": 3
+   }
+  },
+  "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "a6248dab94db57993025d84a72f4a1cd20323cd503310e9520ea5199ec22a567",
+   "sha256": "47830b3d24b2a2c3c43f7696325c797b58ac2402d506bdf80d1d7ccf79915535",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "9f915500e473aac815c2361f36be27a69b68bf75b3efaa649887d4d03c2d6ae8",
+   "sha256": "d1d28e55aaf17ba1a73a2ecc980d8726a769d02a2ea9e30ad895404d1d9b00c3",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 30,
+    "kinds": "easy,long,quality,race",
+    "seconds": 50550,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 30,
+    "kinds": "easy,long,quality,race",
+    "seconds": 49350,
+    "reasons": 3
+   }
+  },
+  "adapt|after_week_negative|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6fe803410abf5e6a8e6cc7c958e5df474968f6ec9b8691ea8f40617e192c9571",
+   "sha256": "39624ab3597b82e97edbd5a51415de0c9071c4d72f387b256356e5ac1720ff9b",
+   "firstDifference": "$.preview.next.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "111d47c7266ddc362d03404614ba3d2f6eaa61102188d7f21ff6d7a85af33132",
+   "sha256": "7fc7d55ecb382baa9431fd4dce9d5d9a4f45697d2781c8fba3d978e3bb54226d",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5f120d96162ae671ccad345a1ed345a2b600dfac777df0dec4a13968f25f08a2",
+   "sha256": "97d707b759103b68930b9544b43c03fafa40bb217a65e61e13066c1131448ea2",
+   "firstDifference": "$.plan.weeks.1.workouts.1.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 135090,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 125490,
+    "reasons": 2
+   }
+  },
+  "upgrade|10k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "fe6b7736412d00f1d012ca921982f71422a72fc62fe743058a315dd9ce70458c",
+   "sha256": "884b628d441e0178574a2bcf93a0f501e445aeb4362498f132db0fbba7a849ec",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7bdc18bff910c35e4f746212139ca8c230893d357e2789b705b0c5738a22a40f",
+   "sha256": "2854bbb32a15a196afa24cc6622426558e9fbdc4e2640fa4c8a73d59d0993ece",
+   "firstDifference": "$.plan.weeks.1.workouts.3.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 153990,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 144390,
+    "reasons": 3
+   }
+  },
+  "adapt|after_week_negative|10k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "db4f781225d2b5e0f06de3c54324660ec7b67e35a7df54a248d94dbdc55cccb8",
+   "sha256": "94c8a5116582bc8d4fb38742ce31688f440c632996d908d5e2f60a367dd857df",
+   "firstDifference": "$.proposals.2.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|10k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "de87e0a3d1452e13c4660b18e7f7b221616c56059ef0546740cae4790d84494f",
+   "sha256": "c82fb517fac0cc588735137259e0b2016c0cf5551fa2b6b4fca3972019a0ce5c",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "745cd535d451d282e6f74529e07aa7e051b2af729db4a1485088a8e10b2065b9",
+   "sha256": "6e6862bd1da8ec556c715e9a442b457a40692363ad64bbcf0ca9461ecd14beaa",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 156690,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 146190,
+    "reasons": 3
+   }
+  },
+  "adapt|tired_checkin_with_event|10k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c6c6b384ecf373636d26c0ab25d9dde5ae38cb96615649bef334aa64389bc571",
+   "sha256": "d12b4a9e2d03b90b35c4a04905b3615d7fcc8ef8da6ac00ae8f06bfc181d1ccd",
+   "firstDifference": "$.proposals.1.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|10k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1b98c8aeaa3a5104363819ba4ac889c64145970321428198ab8d84fa596c69d7",
+   "sha256": "7a7d5d21da210d1ecc3a03bfe7a5b00181250b43c274c27d83a5a413de869e62",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1cf463b983b6a34b904db2378943c4708c602cf0f6215f845cfc22ab46313a9a",
+   "sha256": "31014c41d44660b2a01d5c0f5e39f3150392329c3459ce22ea6d1b58493dabb6",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 75390,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 75390,
+    "reasons": 2
+   }
+  },
+  "adapt|after_week_negative|10k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "fc0980312692f4c21a8d92f56c1ac3e16b26f922d6e4aeef6ff80e12cc87d38f",
+   "sha256": "47dcb37d1a858d545b40c6711278916ba3d4159dfd0227d7739bf9df9788d161",
+   "firstDifference": "$.preview.next.plan.scientific.basis.level",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|10k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bbb14213027e14cf1dc7ee2b88326e9713b55052f7661de937d24979efdd0b35",
+   "sha256": "30066b8e4a101d9997f9c8733237f9b2c511e99c2ba9904b0642d242254c5edc",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7d96c6c567412495b59edd94399b2a4f531f88a90c0c73eda64d2951e6c9bfd3",
+   "sha256": "4a78a587d6ffc955b7d2489fb8f4b7a3045255efbc8ab182cdbb6c1c48f0c264",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 76290,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 76290,
+    "reasons": 3
+   }
+  },
+  "upgrade|10k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "cf12abfa2fd1729e570e1832797562f1567f59e9b036779e328f01fd38c0cef9",
+   "sha256": "0feabccdbe75973d7ce017875b53447d5ef5f97d1f9362730261adf6c5ea8d7d",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1522f15651876e61ab1f4f2e207bd83f651292691ce5fd51b7379f2dc6cb51f6",
+   "sha256": "5e226375f0b8a6eee3ca6204d4ffe54551ce3f5a136577e9f0069f527799c793",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 78990,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 78090,
+    "reasons": 3
+   }
+  },
+  "upgrade|10k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "19e8116524d6ea660d79befdd266c8feb88469691ea51b46a18ff409597e4335",
+   "sha256": "c0c11f12fa6d70dfefe2c15226dcf795edb0eed639fc6efda48ebe35effb719d",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6bf3ea2c7c05eb3967b28b70db92713380fe9680949cde54ee40e6c2cfc64707",
+   "sha256": "1dd070d4f2eb02d8f5a267512e5c541d0b8fdb016fc5fc356c73124b93a62e8f",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 2
+   }
+  },
+  "upgrade|10k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "300d93d584d374837c0baf5685ed739244e455d1670e1457175ae7c836d2e1be",
+   "sha256": "2cbdc21ad2d748600698861d4aca0ee58e4d115368daca73d37f11ff5fb93053",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "49f85d93c99ecd476b817359809bbdf75ea1b473a36b7c2ea960ad5121fdc90d",
+   "sha256": "fc536e518e98338d2d33a97bb364de34547de38447bb89772aa9d6ed4dbf69c1",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3
+   }
+  },
+  "upgrade|10k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "4efab7f148937c479f2a2619f3c89d78a928136097f3c002fe5e51e101436ba3",
+   "sha256": "7ba46130de3d109d426643814cce779e1f810dccad213a5a2bd32c9aff54da2f",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c05a815dbbe6ae9be49ba2e316d841a66fe76afa7ac4094ff999927387702b24",
+   "sha256": "4a78289426814dc973c66b3c6fdacefdeefff289cf8facdce43e910e7bc0a29a",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3
+   }
+  },
+  "upgrade|10k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "4eef5377ab8a6a4ddc4c9a8521af1b9b7518203088a4e419f9a4d49ad5ce51aa",
+   "sha256": "5be4f18a338385485e6b7b610499bc468c63bdd1a0055d3d152ba32b91f849ef",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "20efb9aa952d4561b38dbef0a2669fc9e51c869ed4a21c35be5de8937e7a711c",
+   "sha256": "8e1130aac825ffe36a2e1b49e0ad940694894ed891ab557652d5be8916d2e8be",
+   "firstDifference": "$.plan.weeks.1.workouts.0.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 102090,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 92490,
+    "reasons": 2
+   }
+  },
+  "upgrade|10k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "4e7bcd3484a729f21401e1b343a7d8a0c238d48b6d38acfa1c82564e36f5c019",
+   "sha256": "5e9cf0cea866299c977b95253eacf38c27a99640dd2e797631e61dabf7d0d1ec",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "plan|10k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7adaccd3d28a7414f80eac376f3fa0cec779db4de5ef471059277f337d7a60ee",
+   "sha256": "a9f585f01c2821b575620763b919064399a13a803679ea90a3a9acaeb6fb282b",
+   "firstDifference": "$.plan.weeks.2.workouts.0.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 101790,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 93090,
+    "reasons": 3
+   }
+  },
+  "upgrade|10k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5ce00d065ab8edd9d92dba8f646830e57fa06414d672004912ac3c7d6ea11331",
+   "sha256": "8109c0768cad691f6d1b4050bda4ae0e6bfc8bf44a175e91959c9075ba083894",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "plan|10k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "23ba294905d8a7666031fb53405cd04de7901091abf95edf82e9d8c3e0053b10",
+   "sha256": "fbba26b9d88393acaf88c4a57410b5069290deb258bb614d5188a943f8263a07",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 107190,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 96690,
+    "reasons": 3
+   }
+  },
+  "adapt|after_week_negative|10k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6a72677a3e64075dd0e9bed9831047eda48362e134ce0d38a26f9f1697c9d54f",
+   "sha256": "37a64786d170c3642850b9e08839c6a986b6c812f9f7659ab1d89c629d2dff38",
+   "firstDifference": "$.preview.next.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|10k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "81402a71329fd32157bc6ec0009901a8835dc6a7528793328f9d0f76e04e75f6",
+   "sha256": "4e1ec420a5c2eb740c5419a060126c866dfe888ed0ac75f83ed58d408e34be17",
+   "firstDifference": "$.next.plan.weeks.1.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "ff19bd8569b2210220adaafb418f2a191a46ab569327372e93fc4b1d73e79b7a",
+   "sha256": "8cb4c03058bbc132d44d9e3ecf544e48788766f7dfb1c4745b592b65baa68aef",
+   "firstDifference": "$.plan.weeks.1.workouts.1.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 138090,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 128490,
+    "reasons": 2
+   }
+  },
+  "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "dab46827a49b975785127c86a5c4b36faa58d8bf2250a50097f05d95360d06bd",
+   "sha256": "9f2729f6c924e91f2e82583f8a4d78411dc2913d93efde5007adee53cac3a2b0",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "998ca536a9d917564cce391430db0c69361c8638d999506fb82cf4252134d3e7",
+   "sha256": "43142d487d216972fdf38c66affef694671490ec7e093707acaccd144cdc6d9c",
+   "firstDifference": "$.plan.weeks.2.workouts.1.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 136290,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 127590,
+    "reasons": 3
+   }
+  },
+  "adapt|after_week_negative|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1ba39b42d6118cfd99d967ca920331eedb30e57f2679f6f97fa85be4595f792e",
+   "sha256": "a5257f549918663ee99fd8d3d0ed9e79806d5227417fdf5f742da0c924fb399a",
+   "firstDifference": "$.proposals.2.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1f9209edf8695f21f57e8878a62e8add8f05deb6e264df33b2067c4b7ff2a016",
+   "sha256": "ab80867a9e6d07b49d55fa4d563e84ef1d233560c8b5da016f5f31691dab0c8a",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b2f8e91d81b4a6f7bfd8821ed36e770a88dfc37b73450138065522da55520e4a",
+   "sha256": "81e86408a4a687256c7f88eae9afbca2c95c2d263ca2fb310055d88edbdb8366",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 141690,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 131190,
+    "reasons": 3
+   }
+  },
+  "adapt|tired_checkin_with_event|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "32d35d5eb28334481d7ae10789d50a7f10a63c6def7a355a1be5dae9a819d03e",
+   "sha256": "5f95f59bf2d6e43053e67ec362b50dbd98f6fd01b2e69656478317f11519601e",
+   "firstDifference": "$.proposals.1.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3d91c4b7612ac10390497540b718a7502fb51f02644ed26c22f1dc57e0875eda",
+   "sha256": "c3b44ca57f984ea28b93c136a89dca9f26de920b1e71635a23346ac8b534d71f",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|fb-on-all-run-days|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bc6b8956a12dbcb2041e21840927ced2214d4e40899efadbe88fad0213e6f07b",
+   "sha256": "cd62aa49d3a1bc1228f44cf10c20451c6a00e0fc09d784a74986ce529b06745d",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2
+   }
+  },
+  "plan|10k|fb-on-all-run-days|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "2ebcda7563265a6a85ac7633b73ef156296d6d52ad9ce11f5d327b9770da9b0a",
+   "sha256": "652fd1384475a3c553b8a1deb73dce4ae72b1e2c24039dc402bc9f402af979aa",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   }
+  },
+  "plan|10k|fb-on-all-run-days|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f43539b49ca963076a2b06512ad8a1c7614fbcb45774ad5eba7d5f6435779e65",
+   "sha256": "a1330984c98cf475b432db52d333109c3bb091def9c1e7b4269eda98983bef46",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3
+   }
+  },
+  "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1467c329ebee2b18973a5debf185f0c0f1d3b676e06e931ec8d48ac121d85384",
+   "sha256": "5b74d29dce8b510b3140ab207d5884ad40c3d48a5c96ef9e824dde77b91c1fb2",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 57390,
+    "reasons": 2
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 57390,
+    "reasons": 2
+   }
+  },
+  "adapt|tired_checkin_with_event|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b52f4eebf83cfc896ecc45fdf802d58945a7f5b3dd831687839023637f7b2556",
+   "sha256": "42061e05867a8949abe645f69f11535f78039d785c1c1815bd9b9a75436ee8d1",
+   "firstDifference": "$.preview.next.plan.scientific.basis.level",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X"
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E"
+   }
+  },
+  "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "30333e01a45627cedc6918689ed8c80a447b181d65863a15117ed610f657734f",
+   "sha256": "c4445d4b75f703b437b045c540ff613001828e58faab346425be454c816d76bb",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3d2e1327ba171e707fc1d716bebd0345f7a88ee246ed598d4cd7226dcae1f9cc",
+   "sha256": "7bb233ec7a0aa3305fc8af9049d15c382cf275737ffe88ea197be13fa011035c",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 58290,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 58290,
+    "reasons": 3
+   }
+  },
+  "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f5733628495966f0cf51d2a1af2ea81afc32228b39529f0a28f0cfd198fa6e18",
+   "sha256": "5edf62eedcbf2616eef1615f7c84aa54d9d602824cf31ede0b2298e56dbe5441",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "18aa05817770bd5c21e2df5e03b5b13412e6fd12bb5f3c078ee910d74f0b8189",
+   "sha256": "8ebd5135fb6e5890ccf9e3ae5a9bb816a51892eb9ef2fbcb9f7729b2c68cf241",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "workouts": 36,
+    "kinds": "easy,long,quality,race",
+    "seconds": 60990,
+    "reasons": 3
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "workouts": 36,
+    "kinds": "easy,long,quality,race",
+    "seconds": 60090,
+    "reasons": 3
+   }
+  },
+  "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "93f684c141c17a0fab62b7e668dbc84fea3f9a625e3e9f92a022d09953df0a54",
+   "sha256": "b346cbcf37029eef6ac959085dc83949ab1af4b418742f4e40fa6bb7b6744086",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c979f24b3d17cf72c621c885dcf5789021dfa886bc494d8eb3886e0ab7479205",
+   "sha256": "72a198815e63ee8d472b107927ad9363b28eebe6c4d9e6ad0399329fe0046683",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bd2da64a65d9906cce1c46820eeb20b5809062e62e92ca773bfe4236345b3f1a",
+   "sha256": "98bf1ef38bfb49c4eff392aebd6579ef7df1c5bda02a15eeb32cdeb61669de82",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "885dc33ff7817cdae9f46cd9b9cffe7fb9a5ccf24192b586b1d65b11db0e7362",
+   "sha256": "b4ad4a731ac9fdfb54d346958a175b8bee0fa37da0f5aaf3825761606e8e6bfe",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5b4dadf5df9d5a0d7e8e0b2583851179db01618e9b0d952f8547a4d9b3d5ff87",
+   "sha256": "aa0186ee0a38f8350d949ad8dc12c3236b04d2dfeda4920db4fed12b8793c931",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "d7cb7f6676b4cbb0ff31c4db261a1a1d2679d5cde9f831f9fff78a8155574540",
+   "sha256": "5d0489e5a6bb025c7f2b1ef9a1029e27c12ad3324e57477fc418ed4a2e7bb0be",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "251ca2775df30fcb30304668dd86e8b167c8a58908deed675f095caaaab78b52",
+   "sha256": "5d10ea6e2ce9b39d7770c003165b60d210259f0c8aa07cdaa5228c6076dd3405",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1ca8d7bfe70e6d1d4f27e465f0b52508bed9ce5f6b7c4ea51d443f3182622d80",
+   "sha256": "ccfd1dc921ab4032e836a4f0e6293dd95e0c70528d2f008559303cad8ec4b30a",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "fe0cda5f504d6b774b6e877f1147d86ef4d474f2509a6cd421b55180cdbdb835",
+   "sha256": "c94a7a9dc2ffa441cdfd10bae15e72bcd4025d88104ad086b1b76439f3ee93e5",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "559732684b4333d1660a9bf9fd4756f021a1ad562160f7643d4408f17220c764",
+   "sha256": "68874e5d43669b4af55b1c119db18cb4c0cced16bc369c815ba69ff12d2c94f3",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "d4606f4a6094c0d98bcdb798dcefd39381b54d3031fe41afb44f22f2d862b5bb",
+   "sha256": "650858bf6d2c17b7441404245080eddc4091fc1ec41f116534dae6682165f440",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "upgrade|hm|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "930dd117bbe03fe4ae0fd57a74ddd7939fa3c8eebf6cab7d6144ac8db28be6e8",
+   "sha256": "348e6c719d51f93a39ec0ab87bc174eaac6f8cddd56f575c75311611f0851447",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "upgrade|hm|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "13191676047f135608bc173d56cabcfc23b4adecd5f3b179b413447f86935cc1",
+   "sha256": "3ad524a10f9de80c95eed114794ed436dc396117a5b5fe5f0be7991907c7258f",
+   "firstDifference": "$.next.plan.weeks.1.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "upgrade|hm|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "632de768eaebcd7cb4075f6930a083171a0ea8aae7f5b49f15668fec5a76a833",
+   "sha256": "4417ee289c3fadb488e1d4389d26ad3d8e27d714a9ebd338188a4ee7d0a09625",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "38058f102c527a904f1dcece7d1db31202f313904bccb46970775da6a5420bea",
+   "sha256": "237964b5a3552c3a35ff6f40cea571d0086e851af995881b7ab8bbcd83a76807",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7f0c76f334b4b4e258aa37aedfd01d647b93b1611d1c04b101406f8ff84d30cb",
+   "sha256": "9078a1d2e8a9d6ba8f082ff60973e74f0013e951c571c8fb6258eb47370cca23",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "596dfb2201b808e6ecdec86fcf80b686046b418d20647e60f119f2f60730c238",
+   "sha256": "071f156e8e1136b1c9c94f389758ab7d48934aab74e0e0ee0986ea2130ec7340",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5c0ae4cee6158dd6464340582bfc151eee9d1d609045bbfb60feaf704b1c7bea",
+   "sha256": "69ee6ec1f6750a6c4ff1035fcce75c11bb3b294d3b78d969539f61d466db3a23",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|hm|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1a18d5fce4e1547da855dfa7422887e418d478c12573dfe9809006abb775898a",
+   "sha256": "4595b6e663203fb23366d522b448280ad92b9b18f81803704dc58cf404cf8c8b",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b9ef388b1840f1e46b3a162e5d5436bc9b6ed5b6e73c9fb15ff3e0fd2bfcdcd8",
+   "sha256": "d1efd98c8799a5f64d848ea9be0cbd7f13dd41332d97c048bb572a05b8fee711",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "db39d40223ef581ca198703f5671d97bee327f29c6b3e99e60af12c99e929e24",
+   "sha256": "2b1bf0814229f90ee41bc08b3661bbde60bdae764ab800f1a61bb461bf6fe18c",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "a281ed77f6416885b106f5eac07daa202df9107f64ea38d23d96c3437083c52f",
+   "sha256": "10a6ab7fe66a702e7c8520c8fba894f6a7390391030212b8f4ace88df753bbbb",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "030ac82553b60f2972e77c95e3c40df8a26b058a6784f1812ba89cd4f2f914a0",
+   "sha256": "66505403ed51619626ef0fef1cc9ff1bcdee126ca25f474558f98a154fb1070f",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3503f8a7bbadea76544ec1c5de442f1f9cef6d5a0fbfd0d32bdc8c109b13a2cd",
+   "sha256": "8f6e70fe59ceedfa1cc129b38bb89cc7fd986c4b6226195d46af9c0a52a3cc98",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3c8067331f75a3c3b79f1c6152e150220cd513ed3316674dee7987fd1508d092",
+   "sha256": "f5e9240b6479c925beee967ffb27468382d048d78a3fed79e4cf2105bcae7d32",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3092324400379224403631879966961e010d73f9f1d55a06a8f88a367e1faffc",
+   "sha256": "8b4854c9e3c5ee6b953eb1be966cd4ef134ea54a325607232b5ca48b542084f6",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "0d327ff41e65ff7cd052a69f61fd097cde8a7ae4e11f9b3aa7a1e33d85bb5103",
+   "sha256": "6e9b6844a577f6dad2a17b55c93568d5f1fdc4961febc1ac22e1fe8cfc044142",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "947f767cdf06a873c27d2e86ad276d777c922bd21086275896a76ec0abe8f056",
+   "sha256": "c6c0267f7a2dd84551b1880c969fc054bd18cb0566986a284949980e8c2038bf",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b62c2148d2e4d9e1b25ddfca2752f8d351a106977a7bf7e6073e74839fdd3a35",
+   "sha256": "d3adf6e1c1b0204faf942897655668e36c994330be31a738d6c6333ba69cd79f",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "upgrade|m|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c038a46f604d62ab7521c4ba9bc19ca38a08149923a6dc565c443899b7f4dd6a",
+   "sha256": "ac938e3c37dbf69c98923cb17b559b2f1b6bb31f47d2b24f75f18407ab0bf939",
+   "firstDifference": "$.next.plan.weeks.2.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "upgrade|m|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b3a5fe04933794682a656a54222b2d0122c8232a361a686706013bd4b6ba86e4",
+   "sha256": "fed30459c58006e9f3dd3a806e3652df781c94a8b9432d3ecb46c3502dc3f725",
+   "firstDifference": "$.next.plan.weeks.1.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 52
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 52
+   }
+  },
+  "upgrade|m|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "af8f30b537fac93b7f8e7ea0903e88451e2e1a4b6d365433c95618cf5df2c004",
+   "sha256": "915a1c3793aa095be0d7903e4a71b89ea64c0c9d484b3444ca26be119374bc08",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "e77904a5271262e5b5604d42afda75bb21181cad674da80c9500e0db8880e28c",
+   "sha256": "58855ad2c81b4a25e4bb8433c6545c67565853b9b8dc813fff91c6c34fe224a0",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "8b5d62d5ae1cc2f0df7b66205dd1f08aa4de9eeaf5402c1fddb7f56baf096b5e",
+   "sha256": "0a58ac90907c3295df9c19ca21e0c382c0cb69e74538e5046ecb262f3518d90e",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "aafaa06563b1168a97f59ea8a2faefd2dffdc38c988c5616ed7e4675128cf3a2",
+   "sha256": "10e2603bd5028f38d58ad2cb724e4fcf66da1fa52f52233fca407542071b5ffc",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "cd921e083a342fae1ac62f7b7f0f2d92996f7b741666d7929e8c3945facfdf81",
+   "sha256": "e5c0bf759102b3b8e4adf61cfab379b00da02ed7e879d6d131850b2242e3b5de",
+   "firstDifference": "$.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  },
+  "upgrade|m|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "935f74d31c018180f4f8e60810212067c1a43064d81764268e4e975c2acc5896",
+   "sha256": "a1dab5f1b1212969db1680ce581b7f6a2de3d13c688a45c8ce63987586836eb8",
+   "firstDifference": "$.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "level": "X",
+    "workouts": 69
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "level": "E",
+    "workouts": 69
+   }
+  }
+ }
+}

@@ -461,3 +461,9 @@
 .peki-page .peki-explain { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--cp-outline-variant); border-radius: 12px; }
 .peki-page .peki-explain > summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
 .peki-page .peki-explain-actions { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
+
+/* Phase 9.5d.8b.2a: data basis (history, goal time vs. performance) */
+.peki-data-quality section + section { margin-top: 0.75rem; }
+.peki-history-weeks { list-style: none; margin: 0.25rem 0; padding: 0; display: grid; gap: 0.15rem; }
+.peki-history-weeks li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; font-size: var(--cp-text-body-md); }
+.peki-history-weeks li[data-state="before_records"], .peki-history-weeks li[data-state="no_recorded_runs"] { color: var(--cp-on-surface-variant, inherit); }

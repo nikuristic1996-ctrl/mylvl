@@ -1,9 +1,11 @@
 import { CpButton } from "../../components/cp/ui";
-import type { PekiPlan, TrainingWeek } from "../../../shared/domain/peki/pekiEngine.ts";
+import { normalizeExperience, type PekiPlan, type TrainingWeek } from "../../../shared/domain/peki/pekiEngine.ts";
 import { explainPlan, explainWeek, type DataGap, type MissingCause } from "../../../shared/domain/peki/scientific/explain.ts";
 import { weekday } from "../../../shared/domain/peki/scientific/calendar.ts";
 import type { AdditionalLoadSource } from "../../../shared/domain/peki/scientific/additionalLoad.ts";
-import { t, tFormat, type TranslationKey } from "../../i18n/i18n";
+import { performanceStatus, trainingHistory, type HistoryWeekState, type PerformanceReference } from "../../../shared/domain/peki/scientific/dataQuality.ts";
+import { formatLocaleDate, t, tFormat, type TranslationKey } from "../../i18n/i18n";
+import { formatDurationSeconds } from "./pekiDisplay";
 import { reasonLabels } from "./scientificDisplay";
 import { extraLoadSummary, loadName } from "./extraLoads";
 
@@ -90,4 +92,64 @@ export function PekiPlanInfluences({ plan, dayLabel }: { plan: PekiPlan; dayLabe
     {info.dataGaps.length > 0 && <><h4>{t("For a more reliable plan")}</h4><ul>{info.dataGaps.map((gap) => <li key={gap}>{t(dataGapKey[gap])}</li>)}</ul></>}
     <p className="cp-muted">{t("The details for each week are in the plan under «Why does this week look like this?».")}</p>
   </div>;
+}
+
+const weekStateKey: Record<Exclude<HistoryWeekState, "observed">, TranslationKey> = {
+  no_recorded_runs: "History week no recorded runs", before_records: "History week before records", confirmed_break: "History week confirmed break",
+};
+const referenceKindKey: Record<PerformanceReference["kind"], TranslationKey> = {
+  race_best: "Reference kind race_best", training_test: "Reference kind training_test", unspecified: "Reference kind unspecified",
+};
+const basisSourceKey = { observed: "Basis source observed", combined: "Basis source combined", self_reported: "Basis source self_reported", none: "Basis source none" } as const;
+const experienceKey = { beginner: "Experience level beginner", experienced: "Experience level experienced", pro: "Experience level pro" } as const;
+const experienceText = (value: string) => { try { return t(experienceKey[normalizeExperience(value as PekiPlan["profile"]["experience"])]); } catch { return value; } };
+const shortDate = (day: string) => formatLocaleDate(day + "T00:00:00Z", { day: "numeric", month: "short" });
+const distanceText = (km: number) => km === 21.0975 ? t("Half marathon") : km === 42.195 ? t("Marathon") : `${km} km`;
+
+/**
+ * Phase 9.5d.8b.2a (RC-08, D20): what the plan is based on. Observed weeks, weeks without recorded runs, weeks before
+ * the first recorded run and the user's own details are shown separately; the goal time is shown as a wish, never as
+ * current fitness, and performance references with their source and age. No value is estimated here.
+ */
+export function PekiPlanDataQuality({ plan, open = false }: { plan: PekiPlan; open?: boolean }) {
+  const history = trainingHistory(plan);
+  const performance = performanceStatus(plan);
+  if (!history || !performance) return null;
+  const self = history.selfReported;
+  const selfItems = [
+    self.experience ? tFormat("Experience: {value}", { value: experienceText(self.experience) }) : null,
+    self.consistencyWeeks !== undefined ? tFormat("Regular running: {weeks} weeks", { weeks: self.consistencyWeeks }) : null,
+    self.weeklyKm ? tFormat("Running per week: {km} km", { km: self.weeklyKm }) : null,
+    self.longestKm ? tFormat("Longest recent run: {km} km", { km: self.longestKm }) : null,
+  ].filter((item): item is string => Boolean(item));
+  return <details className="peki-explain peki-data-quality" data-testid="peki-data-quality" open={open}>
+    <summary>{t("Data basis of this plan")}</summary>
+    <section data-testid="peki-history">
+      <h4>{t("Training history (last 4 weeks)")}</h4>
+      <p data-testid="peki-history-observed">{tFormat("{observed} of {window} weeks with recorded runs", { observed: history.observedWeeks, window: history.windowWeeks })}</p>
+      <ul>
+        {history.weeksWithoutRecordedRuns > 0 && <li>{tFormat("{count} week(s) without recorded runs", { count: history.weeksWithoutRecordedRuns })}</li>}
+        {history.weeksBeforeRecords > 0 && <li data-testid="peki-history-before-records">{tFormat("{count} week(s) before your first recorded run (no data)", { count: history.weeksBeforeRecords })}</li>}
+        {history.confirmedBreakWeeks > 0 && <li>{tFormat("{count} week(s) of confirmed break", { count: history.confirmedBreakWeeks })}</li>}
+      </ul>
+      <ol className="peki-history-weeks">{[...history.weeks].reverse().map((week) => <li key={week.index} data-state={week.state}>
+        <span>{shortDate(week.from)}–{shortDate(week.to)}</span>{" "}
+        <small>{week.state === "observed" ? tFormat("History week observed", { runs: week.runs, minutes: week.minutes }) : t(weekStateKey[week.state])}</small>
+      </li>)}</ol>
+      <p className="cp-muted">{t(basisSourceKey[history.basisSource])}</p>
+      <h4>{t("Your own details (not observed)")}</h4>
+      {selfItems.length ? <ul data-testid="peki-history-self">{selfItems.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="cp-muted">{t("No own details entered.")}</p>}
+    </section>
+    <section data-testid="peki-performance">
+      <h4>{t("Goal and current performance")}</h4>
+      <p data-testid="peki-goal-time">{performance.goal.goalTimeMinutes
+        ? tFormat("Goal time: {time} – your wish for the race. It is not used as current fitness and does not change the sessions.", { time: formatDurationSeconds(performance.goal.goalTimeMinutes * 60) })
+        : t("No goal time entered.")}</p>
+      {performance.references.length ? <ul data-testid="peki-references">{performance.references.map((r) => <li key={`${r.distanceKm}-${r.date}-${r.timeMinutes}`}>
+        {tFormat("Performance reference", { distance: distanceText(r.distanceKm), time: formatDurationSeconds(r.timeMinutes * 60), date: shortDate(r.date), days: r.ageDays, kind: t(referenceKindKey[r.kind]) })}
+        {r.usedForRacePace ? <>{" "}<b>{t("Used for the race pace (same distance).")}</b></> : null}
+      </li>)}</ul> : <p className="cp-muted" data-testid="peki-no-reference">{t("No performance result entered: sessions use effort (RPE); no race pace is invented.")}</p>}
+      <p className="cp-muted" data-testid="peki-goal-assessment-locked">{t("Goal assessment (realistic or ambitious) is not available yet: it awaits the expert approval.")}</p>
+    </section>
+  </details>;
 }

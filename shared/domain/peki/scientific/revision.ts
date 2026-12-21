@@ -205,7 +205,10 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
       change: canonical({ from: plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION, replaced: open.map((w) => w.id), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }),
     }],
   };
+  // D20 (9.5d.8b.2a): a legacy goal pace (derived from the goal time) is not carried into the 2.x plan; only a race pace
+  // from a performance reference computed by the scientific engine is kept.
   if (fresh.racePaceSecondsPerKm !== undefined) nextPlan.racePaceSecondsPerKm = fresh.racePaceSecondsPerKm;
+  else delete nextPlan.racePaceSecondsPerKm;
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
   const added = workoutsOf(nextPlan).filter((w) => !kept.some((k) => k.id === w.id)).length;
   return {

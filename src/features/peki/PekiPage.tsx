@@ -41,7 +41,7 @@ import { PekiPlanChange } from "./PekiPlanChange";
 import { scrollBehavior } from "../../components/cp/motion";
 import { PekiExtraLoadCheck, PekiExtraLoadFields } from "./PekiExtraLoads";
 import { extraLoadFingerprint } from "./extraLoads";
-import { PekiPlanInfluences, PekiWeekExplanation } from "./PekiPlanExplanation";
+import { PekiPlanDataQuality, PekiPlanInfluences, PekiWeekExplanation } from "./PekiPlanExplanation";
 import { hasKnownAdditionalLoads } from "../../../shared/domain/peki/scientific/additionalLoad.ts";
 
 type Saved = SavedPekiState;
@@ -376,7 +376,11 @@ export function PekiPage({ scope, activities }: Props) {
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;
   const profile = saved?.plan.profile;
   const goalTime = profile?.goalTimeMinutes ? formatDurationSeconds(profile.goalTimeMinutes * 60) : null;
-  const goalPace = saved ? formatPace(saved.plan.racePaceSecondsPerKm) : undefined;
+  // D20 (9.5d.8b.2a): only a legacy plan's race pace is the goal pace (derived from the goal time). A scientific plan's
+  // race pace comes from a performance reference and is labelled as such, never as a goal.
+  const scientificPlan = Boolean(saved?.plan.scientific);
+  const goalPace = saved && !scientificPlan ? formatPace(saved.plan.racePaceSecondsPerKm) : undefined;
+  const referencePace = saved && scientificPlan && saved.plan.scientific?.pace.raceReference ? formatPace(saved.plan.racePaceSecondsPerKm) : undefined;
   const peakKm = saved?.plan.loadAssessment?.calculatedPeakKm;
   // Phase 9.5e: weekly volume per plan week from the stored plan (planned vs. completed sessions; no new estimate).
   // Plans without distances (time-based 2.x sessions) use their stored minutes; without either, no chart is shown.
@@ -463,6 +467,7 @@ export function PekiPage({ scope, activities }: Props) {
       <p className="peki-estimate-note">{c.estimateNote}</p>
       {warnings.length > 0 && <div className="peki-notes"><h3>{c.warnings}</h3>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</div>}
       {pendingPlan.scientific && <PekiPlanInfluences plan={pendingPlan} dayLabel={(day) => dayLabel(day, locale)} />}
+      {pendingPlan.scientific && <PekiPlanDataQuality plan={pendingPlan} />}
       <PekiExtraLoadCheck profile={pendingPlan.profile} dayLabel={(day) => dayLabel(day, locale)} answered={extraAck === extraLoadFingerprint(pendingPlan.profile)}
         onCurrent={() => setExtraAck(extraLoadFingerprint(pendingPlan.profile))} onEdit={() => startEdit(2, true)} />
       {pendingNeedsExtraAnswer && <p className="cp-muted" data-testid="peki-extra-load-pending">{t("Please confirm first whether your additional loads are still current.")}</p>}
@@ -507,6 +512,7 @@ export function PekiPage({ scope, activities }: Props) {
           {goalTime ? <div><dt>{t("Goal time")}</dt><dd>{goalTime}</dd></div> : null}
           {goalPace ? <div><dt>{c.goalPace}</dt><dd>{goalPace}</dd></div> : null}
         </dl> : null}
+        {referencePace ? <dl className="cp-race-figures" data-testid="cp-reference-pace"><div><dt>{t("Race pace from your result")}</dt><dd>{referencePace}</dd></div></dl> : null}
         <dl className="cp-race-phase">
           <div><dt>{t("Phase")}</dt><dd>{current ? phaseName(current.phase, locale) : "—"}</dd></div>
           <div><dt>{t("Plan week")}</dt><dd>{current ? `${current.number}/${weeks.length}` : "—"}</dd></div>
@@ -573,6 +579,7 @@ export function PekiPage({ scope, activities }: Props) {
         <dl className="cp-plan-chips">
           <div><dt>{t("Race date")}</dt><dd>{dateText(saved.plan.profile.eventDate, locale)}</dd></div>
           {goalPace ? <div><dt>{c.goalPace}</dt><dd>{goalPace}</dd></div> : null}
+          {referencePace ? <div><dt>{t("Race pace from your result")}</dt><dd>{referencePace}</dd></div> : null}
           <div><dt>{t("Peak week")}</dt><dd>{peakKm ? km(peakKm) : c.timeBasedPlan}</dd></div>
         </dl>
         {volumeShown ? <div className="cp-volume" data-testid="cp-volume-chart">
@@ -594,6 +601,7 @@ export function PekiPage({ scope, activities }: Props) {
         </div> : null}
         {planWarnings.other.length > 0 && <details className="peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
         <PekiPaceTiles result={paces} observed={observed} />
+        {saved.plan.scientific ? <PekiPlanDataQuality plan={saved.plan} /> : null}
       </CpCard>
       {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()}
         dayLabel={(day) => dayLabel(day, locale)} extraLoadsAnswered={extraAck === extraLoadFingerprint(saved.plan.profile)}

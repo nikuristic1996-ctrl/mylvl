@@ -126,7 +126,10 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
     // A clear contradiction (recorded runs well below a self-reported established base) keeps the cautious level.
     const toleratedHistory = tolerated.length >= H.progressAfterToleratedOccurrences.value;
     const xBySelf = experience !== "beginner" && (selfConsistency ?? (consistencyHint ? 4 : 0)) >= exp.consistencyWeeks && (d30Minutes ?? 0) >= exp.longestMinutes;
-    const xByObserved = experience !== "beginner" && consistencyHint && (observedD30 ?? 0) >= exp.longestMinutes && (selfConsistency ?? 12) >= exp.consistencyWeeks;
+    // RC-08 (9.5d.8b.2a): a missing self-report is not 12 consistent weeks. Without it, only the weeks actually observed
+    // in the four W28 blocks count (at most 4), so the existing 12-week requirement is applied to real data.
+    const observedConsistentWeeks = blocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length;
+    const xByObserved = experience !== "beginner" && consistencyHint && (observedD30 ?? 0) >= exp.longestMinutes && (selfConsistency ?? observedConsistentWeeks) >= exp.consistencyWeeks;
     level = (toleratedHistory && (d30Minutes ?? 0) >= exp.longestMinutes) || xBySelf || xByObserved ? "X" : "E";
   } else if (runs.length || selfWeekly !== undefined || (selfLongestKm ?? 0) > 0) {
     level = "I";
