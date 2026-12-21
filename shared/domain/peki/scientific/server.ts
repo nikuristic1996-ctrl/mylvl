@@ -116,7 +116,8 @@ export function sanitizeProfile(value: unknown, today: string): PekiProfile | nu
     if (!rule || !rule(item, today)) return null;
     out[key] = item;
   }
-  for (const required of ["eventName", "eventDate", "distanceKm", "currentWeeklyKm", "recentLongestKm", "experience", "trainingDays", "footballDays"]) {
+  // Running First (9.5d.8b.1): football and other sports are optional; a missing list equals an empty one.
+  for (const required of ["eventName", "eventDate", "distanceKm", "currentWeeklyKm", "recentLongestKm", "experience", "trainingDays"]) {
     if (!(required in out)) return null;
   }
   if (!(out.trainingDays as number[]).length) return null;

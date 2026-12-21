@@ -10,6 +10,8 @@ import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../
 import { reasonLabel, reasonLabels } from "./scientificDisplay";
 import { checkInSafetyState, requestScientificPreview, scientificErrorText } from "./scientificServer";
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
+import { hasKnownAdditionalLoads } from "../../../shared/domain/peki/scientific/additionalLoad.ts";
+import { PekiExtraLoadCheck } from "./PekiExtraLoads";
 
 /** Non-preview answers of the server preview (shared core statuses). */
 const blockedText: Record<string, TranslationKey> = {
@@ -51,6 +53,11 @@ type Props = {
   onAccessLost: () => void;
   /** Today's safety state from a plan check-in, so the page can block training calls to action as well. */
   onSafetyCheck?: (state: SafetyState) => void;
+  /** Running First (9.5d.8b.1, D19 C): stored additional loads shape the preview; ask once whether they are current. */
+  dayLabel?: (weekday: number) => string;
+  extraLoadsAnswered?: boolean;
+  onExtraLoadsCurrent?: () => void;
+  onEditExtraLoads?: () => void;
 };
 
 type ReviewView = { safety?: { state: AdaptResult["safety"]["state"] }; todayBlocked?: boolean; proposals?: AdaptResult["proposals"] };
@@ -63,7 +70,7 @@ type ReviewView = { safety?: { state: AdaptResult["safety"]["state"] }; todayBlo
  * rejects stale or manipulated confirmations. Past, completed, missed, linked and adapted workouts, feedback and
  * history stay untouched.
  */
-export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessLost, onSafetyCheck }: Props) {
+export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessLost, onSafetyCheck, dayLabel, extraLoadsAnswered = false, onExtraLoadsCurrent, onEditExtraLoads }: Props) {
   const scientificPlan = Boolean(state.plan.scientific);
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
   const [preview, setPreview] = useState<ServerPreview | null>(null);
@@ -101,8 +108,10 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
     } catch { setMessage(t("Could not load the preview. Please try again.")); }
     finally { setLoading(false); }
   }
+  // An undo restores earlier workouts and computes nothing new from the profile, so it needs no answer.
+  const needsExtraAnswer = Boolean(preview && !preview.undo && onExtraLoadsCurrent && hasKnownAdditionalLoads(state.plan.profile) && !extraLoadsAnswered);
   async function confirm() {
-    if (!preview) return;
+    if (!preview || needsExtraAnswer) return;
     const code = await onConfirm(preview.requestId);
     reset();
     if (!code) { setDone(true); return; }
@@ -143,8 +152,11 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
       {(preview.weeks ?? []).length > 0 && <details><summary>{t("Weekly time before and after")}</summary>
         <ul>{(preview.weeks ?? []).map((week) => <li key={week.number}>{tFormat("Plan week {number}", { number: week.number })}: {formatShortDuration(week.beforeMinutes)} → {formatShortDuration(week.afterMinutes)}</li>)}</ul>
       </details>}
+      {!preview.undo && dayLabel && onExtraLoadsCurrent ? <PekiExtraLoadCheck profile={state.plan.profile} dayLabel={dayLabel} answered={extraLoadsAnswered}
+        onCurrent={onExtraLoadsCurrent} onEdit={onEditExtraLoads} /> : null}
+      {needsExtraAnswer && <p className="cp-muted" data-testid="peki-extra-load-pending">{t("Please confirm first whether your additional loads are still current.")}</p>}
       <div className="peki-form-actions">
-        <CpButton disabled={saving} onClick={() => void confirm()} data-testid="peki-upgrade-confirm">{preview.undo ? t("Confirm undo") : t("Confirm update")}</CpButton>
+        <CpButton disabled={saving || needsExtraAnswer} onClick={() => void confirm()} data-testid="peki-upgrade-confirm">{preview.undo ? t("Confirm undo") : t("Confirm update")}</CpButton>
         <CpButton variant="secondary" disabled={saving} onClick={reset}>{t("Cancel")}</CpButton>
       </div>
     </div>}

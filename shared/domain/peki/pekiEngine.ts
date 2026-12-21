@@ -19,7 +19,12 @@ export type PekiObservedTraining = {
 export type PekiProfile = {
   eventName: string; eventDate: string; distanceKm: RaceDistance; goalTimeMinutes?: number;
   currentWeeklyKm: number; recentLongestKm: number; experience: LegacyExperienceLevel;
-  trainingDays: number[]; footballDays: number[];
+  trainingDays: number[];
+  /**
+   * Optional since 9.5d.8b.1 (Running First, PO-D18/D19): football training days. Missing and empty mean the same
+   * (no additional load). Existing values are kept and treated as known additional load (layer B).
+   */
+  footballDays?: number[];
   recentConsistencyWeeks?: number; performanceDistanceKm?: number; performanceTimeMinutes?: number; performanceDate?: string;
   performanceResults?: PekiPerformanceResult[]; easyPaceSecondsPerKm?: number; easyPaceDate?: string;
   observedTraining?: PekiObservedTraining; otherSportLabel?: string;

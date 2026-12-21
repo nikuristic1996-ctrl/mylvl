@@ -4,6 +4,7 @@ import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_ENGINE_VERSION, scientificPolicyStatus, type GoalKey, type ReasonCode, type ScientificContext } from "./config.ts";
 import { hardDayConflict } from "./calendar.ts";
+import { withoutAdditionalLoads } from "./additionalLoad.ts";
 import { template } from "./library.ts";
 import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
 import { toleratedQuality } from "./observation.ts";
@@ -191,7 +192,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   const usedIds = new Set([...workouts.map((w) => w.id), ...(state.history ?? []).flatMap((h) => workoutsOf(h).map((w) => w.id))]);
   for (const week of fresh.weeks) {
     week.workouts = week.workouts.filter((w) => !keptFuture.some((k) => k.date === w.date) &&
-      !(w.scientific && (w.scientific.load === "demanding" || w.scientific.load === "high") && w.kind !== "race" && hardDayConflict({ ...plan.profile, footballDays: [], footballMatchDays: [], otherSportDays: [] }, w.date, keptHard) === "planned") &&
+      !(w.scientific && (w.scientific.load === "demanding" || w.scientific.load === "high") && w.kind !== "race" && hardDayConflict(withoutAdditionalLoads(plan.profile), w.date, keptHard) === "planned") &&
       !usedIds.has(w.id));
   }
   const weeks = mergeWeeks(plan, kept, fresh);
@@ -204,7 +205,10 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
       change: canonical({ from: plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION, replaced: open.map((w) => w.id), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }),
     }],
   };
+  // D20 (9.5d.8b.2a): a legacy goal pace (derived from the goal time) is not carried into the 2.x plan; only a race pace
+  // from a performance reference computed by the scientific engine is kept.
   if (fresh.racePaceSecondsPerKm !== undefined) nextPlan.racePaceSecondsPerKm = fresh.racePaceSecondsPerKm;
+  else delete nextPlan.racePaceSecondsPerKm;
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
   const added = workoutsOf(nextPlan).filter((w) => !kept.some((k) => k.id === w.id)).length;
   return {

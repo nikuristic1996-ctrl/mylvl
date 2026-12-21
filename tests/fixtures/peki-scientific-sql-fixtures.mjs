@@ -69,6 +69,12 @@ const mutations = {
   bad_event: (s) => { s.plan.profile.eventDate = "2026-02-30"; },
   bad_days: (s) => { s.plan.profile.trainingDays = [1, 9]; },
   test_only_policy: (s) => { s.plan.scientific.policy = "test_only"; },
+  // Phase 9.5d.8b.1 (Running First): football and other sports are optional; missing, null and empty lists are
+  // accepted alike by TypeScript and SQL, invalid values are rejected by both.
+  profile_running_only: (s) => { delete s.plan.profile.footballDays; delete s.plan.profile.footballMatchDays; delete s.plan.profile.otherSportDays; },
+  profile_football_null: (s) => { s.plan.profile.footballDays = null; },
+  profile_football_invalid: (s) => { s.plan.profile.footballDays = [9]; },
+  profile_other_sport_text: (s) => { s.plan.profile.otherSportDays = ["Tue"]; },
   // Template-canonical dose (TypeScript-only check, see the proposal header): SQL accepts the shape.
   segments_rpe_forged: (s) => { const w = open(s); w.scientific.segments = w.scientific.segments.map((g) => ({ ...g, rpe: [9, 10] })); },
 };

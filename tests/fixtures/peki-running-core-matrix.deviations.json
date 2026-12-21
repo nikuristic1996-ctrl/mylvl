@@ -1,0 +1,5577 @@
+{
+ "reasons": {
+  "RC-08-missing-consistency-not-12-weeks": "Phase 9.5d.8b.2a (RC-08): assessBasis treated a missing self-reported consistency as 12 weeks ((selfConsistency ?? 12) >= 12), so four observed W28 blocks with a long run >= 90 min reached level X. Now only the observed consistent weeks count when the self-report is missing (at most 4 in the W28 window), so the unchanged 12-week requirement is applied to real data. More conservative, no new threshold. Affected in the matrix: only the strong base for 5/10 km, the only combination without a consistency self-report that reached X (scientific plans, the adaptations of those plans that carry a revision preview, and the upgrade previews of the matching legacy plans). Attribution by counter-check: every recorded case is byte-identical to the output of the base commit with only the RC-08 change applied."
+ },
+ "cases": {
+  "plan|5k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6275b7c2a9c1cc81f9403c9f53b460f3f930af6e19146ad482dd32b03d348bd6",
+   "sha256": "f625a46c5236e17c5dc734fe9fbb0e51b10130d6ca196982fb2ae34393f1ce95",
+   "firstDifference": "$.plan.weeks.1.workouts.1.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 106050,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 106050,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 96750,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 96750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|after_week_negative|5k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "36b524ae59cb1207fd5426e780f09e603beb6bfd09ebabf49b9b6ea225001b01",
+   "sha256": "78d3c4a67b5461767bf74663a09e85e234657df288cf5a7c4ea889158776697c",
+   "firstDifference": "$.preview.next.plan.weeks.1.workouts.1.id",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 105150,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 95850,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "54e2f6e42c396654c36a64f21dde9d5a5618e1db3afb5956f0d1734c56c3b615",
+   "sha256": "3e2fbd9cc47bc74827eb6113766fb7236f969655dd85a12bffd8ba51a19da477",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.1.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 106050,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 96750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bd15da877918d9ad95d6a8d6365932941bc98a1dcd379b29168b93b1042041c2",
+   "sha256": "921b4b2a9cdb7b99a7af425bca386d759ebb14a84e8850dac01713851e36bf15",
+   "firstDifference": "$.plan.weeks.1.workouts.3.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 121950,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 121950,
+     "peakWeekSeconds": 13200,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 112650,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 112650,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|5k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "39300535e4a806a4577d88e5eaf1c7a5190cd1fd2302e2d1d3439a4e5560cdc4",
+   "sha256": "aa1c0c7f9abca9fc02e7fccdd058936390f78532139920eb625b543cc06e26d4",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 121950,
+     "peakWeekSeconds": 13200,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 21,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 112650,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 21,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|5k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "2a4ece358715b61eae978527e2e337e1b198eccd488835cb6a9ad156b26479eb",
+   "sha256": "ab9dec130c47ea49d68795526fa5cd676b93d05af5319f70880945c3dd6d1963",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 124050,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 124050,
+     "peakWeekSeconds": 13200,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 113550,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 113550,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "a4ac4a51f6d7d6d4d772fd611bb261674a5a624f2c9530160be03017fc64859c",
+   "sha256": "4c9403cc3aba670aa903bf4e9e921027b080a27a148ecb07b2b33ab87860f91b",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 124050,
+     "peakWeekSeconds": 13200,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 113550,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 20,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1439450b23b1ddeca162342960270f547c5b220903d6d6dd3ed379462ef5ec23",
+   "sha256": "8929ac7bd6bdc3974732e2b1d75c1e518df306d814dec432af2283f1e023c924",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 62550,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 62550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 62550,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 62550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|tired_checkin_with_event|5k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "cde729a46d0788b15ad5b806fe6864a87d9cd0560c00f3b717d7b290f262cf2f",
+   "sha256": "e60d752e63a5252287b94637aa2ecf2c11589edd4db39e4ea9cccddb73604e33",
+   "firstDifference": "$.preview.next.plan.scientific.basis.level",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 61650,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 61650,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "ff99b32ab7acbc19b923f47b44fc2f4bfc5442912e82c814b7cc23213404c61f",
+   "sha256": "2262cafe07e751ce840fb404b7fe0aa5404bf25fa6642d1764a6856408e1008a",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 62550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 62550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "40ef8ce2ae2ae608337b1fe3d1c19b510be1e3a07a4b1744acad65e11abda5c3",
+   "sha256": "23578b5fbae1d2f6a2f39abdfae83e51dc3c5ca43a6a1461ac03cdc50c60877b",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 63450,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 63450,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,quality,race",
+    "seconds": 63450,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 63450,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|5k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "cb712621ea808ab704556bc1aa09e6a1fa85994ea0c3ff2229e1ca129dab3eaf",
+   "sha256": "d4f07488547b8e2cfdca11ead9a86da4418b45703d99dd586b182c2a001bb0fe",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 63450,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 63450,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|5k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "804b31948bfd263fec8d5074a846a880b9b135969f657ede7b42976670b14d08",
+   "sha256": "680d1cd3ac02e262a549e447409459ea91a586f74bf97920573d9dd3be943dae",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 65550,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 65550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,long,quality,race",
+    "seconds": 64350,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 64350,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1702fe226f3a35f188d4996dd95f6e51f328f6acf5937e332821576ce8094339",
+   "sha256": "7e102b0ff1e0e241fcd448ab7134c4d61c49aed1cf2387bd720467b56295aa31",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 65550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 64350,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b3b9315807f82da66621e88b2b641336ea27b7553a92701431099c08dadafc4a",
+   "sha256": "b62719edf39cae0f606eac57eeefa2545c797db165bb9e439ec6e3765397a98c",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 58500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 39
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 58500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 39
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "850d09c0b15d43fb9611324ec1322edbdcec4cc865c0a49159a9ac10f6244ff9",
+   "sha256": "a312a5eccb7edd6c28cc9cc2345944189c0cabdfaa4b4ba21e48dd1142c3ce7f",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 62550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 62550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f6e400ad310dc7469c18c14e69133deafd1d3f41f48a886f8b84c83881e75fd7",
+   "sha256": "fce43735eeb4d774e1d9a992055fe3e4f8dea180de4e793e9ed929d86431c13c",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 58500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 39
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 58500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 39
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|5k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "2872aa4079ca907cccb83cb0c5bb963662584c17950e4a6db460ace25c2c831b",
+   "sha256": "89bb6cabdcfbc0a5e5c0a612d03ab09313354caeb80aecc241a60e9cf6c017e2",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 63450,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 63450,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 30,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|5k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "22e519ea73157726087a3c32d6823335cbef727066a337cc6daade88cb39a45d",
+   "sha256": "b0b359e620bcb988df4f4c959cfe8ded54af55bcd3d83b578f3a122eefe33ea4",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 58500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 39
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 40,
+    "kinds": "easy,race",
+    "seconds": 58500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 58500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 39
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c3d1c2a18611d3f3b3de48dfd897d328d36383ea81450b373bba65f133db959b",
+   "sha256": "3dd98d3a54aedfaf379335980b636505333e94ad379be933c0212baa14a32142",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 65550,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 45,
+    "load": {
+     "totalSeconds": 64350,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 29,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "ef74e543906cd070900e51119c38306c06d265a7851a06f67c1d2ca5c42284d5",
+   "sha256": "3b2ad8258c3f965388c4f3cc55137f71decd2a550f77e4c8f4a555be5e4adb97",
+   "firstDifference": "$.plan.weeks.1.workouts.0.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 79050,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 79050,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 69750,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 69750,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c6632994084d48fe34536530c8ecc9bafb69dfc715817e3964a4982b620785e7",
+   "sha256": "e655e3f22320b2bf556dc3861c94cf18ed9fcf357fb0ed35081636dbe8935767",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.0.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 79050,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 69750,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f232acf8721f49df3077ee693a5e11c1e53b6c624b3cdaa18a2121ef75568728",
+   "sha256": "180628b543c24d6c9e5a4b919a0ee42393573aaca5c4124a7dea90744574cbb2",
+   "firstDifference": "$.plan.weeks.2.workouts.0.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 79350,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 79350,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 71250,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 71250,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "adapt|after_week_negative|5k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "060a119ffc63671dec28f95516dbf2518367829352785993df180546866d7ac5",
+   "sha256": "5c47618002c44c0b5142369095c825c5ae2a2c29eb0395f89db7446a788d3b1b",
+   "firstDifference": "$.preview.next.plan.weeks.2.workouts.0.id",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 78450,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 8,
+     "qualityWorkSeconds": 2220,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 11,
+      "high": 5,
+      "low": 14
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 70350,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 8,
+     "qualityWorkSeconds": 2220,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 11,
+      "high": 5,
+      "low": 14
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|5k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "ad94f9dd685e8d8156f08f9d3b524834c006e88be97ae177e4d2d9bfa0576f31",
+   "sha256": "c0a4af8f346c1f684edd2f603e7c7ba05c9e53a2307587012d112bc2325f82ad",
+   "firstDifference": "$.upgrade.next.plan.weeks.3.workouts.0.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 79350,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 13,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 71250,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 13,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|5k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f64c2467fc33b551e0ff43ca664d732dd11f3164c0ad67960463789c477d7a19",
+   "sha256": "eb4b1771f3a92386ac7c80f849be204ace56c3971d7c091b555245e0aac8b375",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 83550,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 83550,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 31,
+    "kinds": "easy,long,quality,race",
+    "seconds": 73050,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 73050,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|tired_checkin_with_event|5k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "87302df90c0b2e4c46493996f1c8f28039814b5a7d14f2885b4effe65b8d84b7",
+   "sha256": "47e2cfbcb3da40a41ad4a7a93d3b07648736c8be97e2c10ee703f1620179e8e4",
+   "firstDifference": "$.proposals.1.workoutId",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 75750,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 67650,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "2ac7cb244987f5da69b3ccdeecd07897aca02f11783f9d3603ca081f77f94603",
+   "sha256": "073e44ce36726ab52b4e52cff5a2314c196812777e973c8663b151bc65962c96",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 83550,
+     "peakWeekSeconds": 8700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 73050,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 11,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "e8f659009fa04fd35bf333948cc71c6551eca14f458420a4f850fcb4f0dbd0bd",
+   "sha256": "bb6c210bd164fe32ce8d6da097f658629745f0da7685d8b89aa2913939e6eaa1",
+   "firstDifference": "$.plan.weeks.1.workouts.1.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 109050,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 109050,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 99750,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 99750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|after_week_negative|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "050b8f9756c8bc2fb39c1e25e060e525328ecc89c1e49470db471cbf2aecb2a7",
+   "sha256": "4f98d10f31af808c7189e15f59cbbae6d197f1a24bb364c8e6b271810d9d04f9",
+   "firstDifference": "$.proposals.1.workoutId",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 105150,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 22
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 97050,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 5,
+      "low": 22
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "98fda9c33c80e3cd2f1046742d0b52966883ced18fbaa69a9fc32939653ba78b",
+   "sha256": "ae3a502a3ec6202f136ba890f0c8a6a9d8da64ddaad4699cbac29977d38a5b67",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.1.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 46,
+    "load": {
+     "totalSeconds": 109050,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 46,
+    "load": {
+     "totalSeconds": 99750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "55d31c0452fee6983b9091c03378541ac86faa5fd5667fa4f24791a8c7639e3b",
+   "sha256": "7fe4fe28fc4d10025f5911b469609cf2fcdc1e7cc24ca5895218cbd6116fa4ea",
+   "firstDifference": "$.plan.weeks.2.workouts.1.id",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 107850,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 107850,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 23
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 99750,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 99750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 23
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "053ae193c7b0f5509378873d22f1d4a3232dcc1b2ba415880770812e232aed53",
+   "sha256": "6ad17d161f5cc1e928bbfa9b058156cd19d78d5393de157f95137ab5bc5bf2fb",
+   "firstDifference": "$.upgrade.next.plan.weeks.3.workouts.1.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 46,
+    "load": {
+     "totalSeconds": 109350,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 23,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 46,
+    "load": {
+     "totalSeconds": 101250,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 12,
+      "high": 5,
+      "low": 23,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "965afbe6789551706c0d4ca1f482ee00364bfd98596cde35c3e18de780a9acc6",
+   "sha256": "3fb187c1ca150a2bd8130176eeeb63b8d55b18732a22da228423dbe758f54cf7",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 112050,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 112050,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 41,
+    "kinds": "easy,long,quality,race",
+    "seconds": 101550,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 101550,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "d8b3cf00b21be383211e80b784fe965424b6ca792bde8f6bab22f90b98922a6b",
+   "sha256": "36d42ea96b299fa4b75a4478afabb7b00b866813656255a2b12f57d61da18c85",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 46,
+    "load": {
+     "totalSeconds": 113550,
+     "peakWeekSeconds": 11700,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 46,
+    "load": {
+     "totalSeconds": 103050,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 5,
+      "low": 21,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|fb-on-all-run-days|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "824a6987561811f0a44255b58c2a64ca81c26e70efd7529e5a63d24f2694ef10",
+   "sha256": "d040ca42711ae121edfe0e6e236487f6d58a70e5e4776138f527971e949e069f",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|fb-on-all-run-days|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "99cb4a8ebb2b9bd7134b7755a910606e693e2b8b1049c2e8e36a7573242270a3",
+   "sha256": "ed274a58115818fadad5fc591a8140914be86614a29982d3bed1cc53b7b0fcc5",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|5k|fb-on-all-run-days|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bd41e55f9eedd7b01b2142c61920eac0ba8119dab3d607727b196ccd0c5a15ef",
+   "sha256": "9c145d086919440e19083e686bdad743a7d1e3581cd171a67a07c61032658fea",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5378438c78e45b63a456cb5632b56f8d6aec9893d9c1d766ac1d4382e5508776",
+   "sha256": "843cd025a82ab8a065b8c4fea35fa55cf03d925ce7d61b4b60274b1c62ecf2a2",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 47550,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 47550,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 47550,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 47550,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c66bc78af26c30141adb98dbdf37552d2e8432b67f463cb33b74c72dac44c596",
+   "sha256": "1942a38d9ef821804d047464453efdfbb07342f570c9d255612ae3ac10bf52fb",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 47550,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 47550,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 2820,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5e8bb8df51809fa54090391388543ac00913d0d5661aec1d0bed8739900b451b",
+   "sha256": "3107ec926c3920fb730fc493aca9a76d1fee95642a8b9d94a677e61452a28527",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 48450,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 48450,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 30,
+    "kinds": "easy,quality,race",
+    "seconds": 48450,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 48450,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7e0b5deb034135943218468da72869a4c4f2d4e2ec7ce742fa633866409156d9",
+   "sha256": "9167637a3822ed5de30f85b365162d6a3e34bcaac31a18399530be88aadff33d",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 48450,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 20,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 48450,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 20,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "9f915500e473aac815c2361f36be27a69b68bf75b3efaa649887d4d03c2d6ae8",
+   "sha256": "d1d28e55aaf17ba1a73a2ecc980d8726a769d02a2ea9e30ad895404d1d9b00c3",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 5,
+    "workouts": 30,
+    "kinds": "easy,long,quality,race",
+    "seconds": 50550,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 50550,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 5,
+    "workouts": 30,
+    "kinds": "easy,long,quality,race",
+    "seconds": 49350,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 49350,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|after_week_negative|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6fe803410abf5e6a8e6cc7c958e5df474968f6ec9b8691ea8f40617e192c9571",
+   "sha256": "39624ab3597b82e97edbd5a51415de0c9071c4d72f387b256356e5ac1720ff9b",
+   "firstDifference": "$.preview.next.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 49650,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 8,
+     "qualityWorkSeconds": 2220,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 48450,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 8,
+     "qualityWorkSeconds": 2220,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 5,
+      "low": 20
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "a8f4e51c23a575ca648490bf28730fbdb7b1f47b2fa181e90f9da567a0b70034",
+   "sha256": "3b6f64d488f47c31691f0afd41088bf36d1a3411b729ca5bbb7fc8d2542c31e9",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.2.id",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "X",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 50550,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 5100,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 5,
+    "legacyEventDate": "2026-08-19",
+    "previewDistanceKm": 5,
+    "level": "E",
+    "workouts": 34,
+    "load": {
+     "totalSeconds": 49350,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 3900,
+     "qualitySessions": 9,
+     "qualityWorkSeconds": 2520,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 5,
+      "low": 19,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "5f120d96162ae671ccad345a1ed345a2b600dfac777df0dec4a13968f25f08a2",
+   "sha256": "97d707b759103b68930b9544b43c03fafa40bb217a65e61e13066c1131448ea2",
+   "firstDifference": "$.plan.weeks.1.workouts.1.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 135090,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 135090,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 125490,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 125490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|none|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "d0a78e618efeeedbee16077fdcf912700a2d3b4beb50b5ec5b8bc44d23854a0c",
+   "sha256": "1bb11fafac1e911ecf38aff04583a258e8e1fbf678d51031e790b2d762499ee1",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.1.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 135090,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 125490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7bdc18bff910c35e4f746212139ca8c230893d357e2789b705b0c5738a22a40f",
+   "sha256": "2854bbb32a15a196afa24cc6622426558e9fbdc4e2640fa4c8a73d59d0993ece",
+   "firstDifference": "$.plan.weeks.1.workouts.3.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 153990,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 153990,
+     "peakWeekSeconds": 13800,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 144390,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 144390,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "adapt|after_week_negative|10k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "db4f781225d2b5e0f06de3c54324660ec7b67e35a7df54a248d94dbdc55cccb8",
+   "sha256": "94c8a5116582bc8d4fb38742ce31688f440c632996d908d5e2f60a367dd857df",
+   "firstDifference": "$.proposals.2.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 149490,
+     "peakWeekSeconds": 13800,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 26
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 140790,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 26
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|10k|none|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "68593a97e789833ac4af80f9004353cb7b9db0e013b958785566369cebd4e01d",
+   "sha256": "8e7f76bf067da9624e8cc5a099347659caf2eb9bd30188b9bedc6739fbd966f6",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.3.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 153990,
+     "peakWeekSeconds": 13800,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 25,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 144390,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 25,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|10k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "745cd535d451d282e6f74529e07aa7e051b2af729db4a1485088a8e10b2065b9",
+   "sha256": "6e6862bd1da8ec556c715e9a442b457a40692363ad64bbcf0ca9461ecd14beaa",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 156690,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 156690,
+     "peakWeekSeconds": 13800,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 146190,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 146190,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|tired_checkin_with_event|10k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c6c6b384ecf373636d26c0ab25d9dde5ae38cb96615649bef334aa64389bc571",
+   "sha256": "d12b4a9e2d03b90b35c4a04905b3615d7fcc8ef8da6ac00ae8f06bfc181d1ccd",
+   "firstDifference": "$.proposals.1.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 152190,
+     "peakWeekSeconds": 13800,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 142590,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|none|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "d16cbe760e09d8410d37d4c399e4ed5bfe521d1e4e0224612163b8df5ae39df0",
+   "sha256": "3a35e033efb75b57d1b05773d13e41a904267eee137132906bd98555d83681e4",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 156690,
+     "peakWeekSeconds": 13800,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 146190,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 24,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1cf463b983b6a34b904db2378943c4708c602cf0f6215f845cfc22ab46313a9a",
+   "sha256": "31014c41d44660b2a01d5c0f5e39f3150392329c3459ce22ea6d1b58493dabb6",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 75390,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 75390,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 75390,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 75390,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|after_week_negative|10k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "fc0980312692f4c21a8d92f56c1ac3e16b26f922d6e4aeef6ff80e12cc87d38f",
+   "sha256": "47dcb37d1a858d545b40c6711278916ba3d4159dfd0227d7739bf9df9788d161",
+   "firstDifference": "$.preview.next.plan.scientific.basis.level",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 74490,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 74490,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|fb-tue-thu|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "a327107a098641d98550c5e77af1117c36eac8f03c7ba04e9f6ee8f4a6bd7a1c",
+   "sha256": "6bcf67abb120054b0ad4ccffb192a62c3f2a06594e100b92455b14b6b868ce62",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 75390,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 75390,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7d96c6c567412495b59edd94399b2a4f531f88a90c0c73eda64d2951e6c9bfd3",
+   "sha256": "4a78a587d6ffc955b7d2489fb8f4b7a3045255efbc8ab182cdbb6c1c48f0c264",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 76290,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 76290,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,quality,race",
+    "seconds": 76290,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 76290,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|10k|fb-tue-thu|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "4b466e26479b0d96f1d1ee67dbc0446ee754857b087e9e1e02285e7322efc701",
+   "sha256": "707843bbda53ab4ad98b0dc2eb664735199bd1645faa1072ed1b6e405b0004a3",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 76290,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 76290,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|10k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1522f15651876e61ab1f4f2e207bd83f651292691ce5fd51b7379f2dc6cb51f6",
+   "sha256": "5e226375f0b8a6eee3ca6204d4ffe54551ce3f5a136577e9f0069f527799c793",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 78990,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 78990,
+     "peakWeekSeconds": 7200,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,long,quality,race",
+    "seconds": 78090,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 78090,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|fb-tue-thu|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "fd983b26d1ba2e1824fe3b9cbd84915503712739dc61a1ce23b30f33e513340a",
+   "sha256": "4c68d2a1a2cd7e1a8be1e8c679bdc47f0e7636608495e7cf45b9f8d4bd23f337",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 78990,
+     "peakWeekSeconds": 7200,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 78090,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6bf3ea2c7c05eb3967b28b70db92713380fe9680949cde54ee40e6c2cfc64707",
+   "sha256": "1dd070d4f2eb02d8f5a267512e5c541d0b8fdb016fc5fc356c73124b93a62e8f",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 70500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 47
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 70500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 47
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|fb-tue-thu-match-sun|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "791a7e4c5f429744d436f0a062d91ef0b418a74326e387c88e38e13f90b26b7d",
+   "sha256": "b56fa40165b7439ab5fd4dfeb04ae39e627a9cc70268010c21dc5e97f2269b96",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 75390,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 75390,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "49f85d93c99ecd476b817359809bbdf75ea1b473a36b7c2ea960ad5121fdc90d",
+   "sha256": "fc536e518e98338d2d33a97bb364de34547de38447bb89772aa9d6ed4dbf69c1",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 70500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 47
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 70500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 47
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|10k|fb-tue-thu-match-sun|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "9190a994b720e89b2cb32ab457db86b898460ff1939cccad2293d2b21c61befe",
+   "sha256": "66c1559a0cb9f56aa3ad790ebdb9136b79469b4dddb1d2203f82229ad2237d2d",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 76290,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 76290,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 36,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|10k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c05a815dbbe6ae9be49ba2e316d841a66fe76afa7ac4094ff999927387702b24",
+   "sha256": "4a78289426814dc973c66b3c6fdacefdeefff289cf8facdce43e910e7bc0a29a",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 70500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 47
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 48,
+    "kinds": "easy,race",
+    "seconds": 70500,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 70500,
+     "peakWeekSeconds": 6000,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 2,
+     "loadClasses": {
+      "low": 47
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|fb-tue-thu-match-sun|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3b0efd7c6051a08ce3510c52b792faeaee0444a32deb274e9e276379fca7f792",
+   "sha256": "f5d734c9a16342956d12f6f294207174ff5d596d2fe6a1647daa4b9cb9c81333",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 78990,
+     "peakWeekSeconds": 7200,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 53,
+    "load": {
+     "totalSeconds": 78090,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 35,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "20efb9aa952d4561b38dbef0a2669fc9e51c869ed4a21c35be5de8937e7a711c",
+   "sha256": "8e1130aac825ffe36a2e1b49e0ad940694894ed891ab557652d5be8916d2e8be",
+   "firstDifference": "$.plan.weeks.1.workouts.0.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 102090,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 102090,
+     "peakWeekSeconds": 9300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 92490,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 92490,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|other-wed|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b4dd36c9b586078b57fec03a5c324a0e62da4e0d331aa75815daf6af74778e08",
+   "sha256": "552bbe45cb8bfbb23185eda6d5763e53a0c170e7402861e22cdbf5c8adb541c0",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.0.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 102090,
+     "peakWeekSeconds": 9300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 92490,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "7adaccd3d28a7414f80eac376f3fa0cec779db4de5ef471059277f337d7a60ee",
+   "sha256": "a9f585f01c2821b575620763b919064399a13a803679ea90a3a9acaeb6fb282b",
+   "firstDifference": "$.plan.weeks.2.workouts.0.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 101790,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 101790,
+     "peakWeekSeconds": 9300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 15
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 93090,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 93090,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 15
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|10k|other-wed|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "d5a3fed435dca9fba01a49569bb196c70987075f54e5b367dc6a693d46cdae18",
+   "sha256": "a26620ecec551361419541b7660cf917635b8b22b27d1865e92c8c4b845e97a5",
+   "firstDifference": "$.upgrade.next.plan.weeks.3.workouts.0.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 101790,
+     "peakWeekSeconds": 9300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 15,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 93090,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 15,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|10k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "23ba294905d8a7666031fb53405cd04de7901091abf95edf82e9d8c3e0053b10",
+   "sha256": "fbba26b9d88393acaf88c4a57410b5069290deb258bb614d5188a943f8263a07",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 107190,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 107190,
+     "peakWeekSeconds": 9300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 37,
+    "kinds": "easy,long,quality,race",
+    "seconds": 96690,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 96690,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|after_week_negative|10k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "6a72677a3e64075dd0e9bed9831047eda48362e134ce0d38a26f9f1697c9d54f",
+   "sha256": "37a64786d170c3642850b9e08839c6a986b6c812f9f7659ab1d89c629d2dff38",
+   "firstDifference": "$.preview.next.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 106290,
+     "peakWeekSeconds": 9300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 3420,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 14
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 95790,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 10,
+     "qualityWorkSeconds": 3420,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 15,
+      "high": 7,
+      "low": 14
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|other-wed|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "12bc7e7012d274398e3b543d110b24dfeda36825b6bfc6cca25a99f216c7a7ca",
+   "sha256": "9120e2956c400b92007d16b5890de7c3b74512f305d5208ba72d3308a69f6671",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.2.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 107190,
+     "peakWeekSeconds": 9300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 96690,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 13,
+      "none": 3
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "ff19bd8569b2210220adaafb418f2a191a46ab569327372e93fc4b1d73e79b7a",
+   "sha256": "8cb4c03058bbc132d44d9e3ecf544e48788766f7dfb1c4745b592b65baa68aef",
+   "firstDifference": "$.plan.weeks.1.workouts.1.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 138090,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 138090,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 128490,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 128490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "2b72015465394707c9ebdcf57585a94653bbab79d68fc5cce0ba1e6777f8fe53",
+   "sha256": "e0fe3c08679db0038c96dc4fe946678064d6108ee97dc42990644aba20d8eb7d",
+   "firstDifference": "$.upgrade.next.plan.weeks.2.workouts.1.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 54,
+    "load": {
+     "totalSeconds": 138090,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 54,
+    "load": {
+     "totalSeconds": 128490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "998ca536a9d917564cce391430db0c69361c8638d999506fb82cf4252134d3e7",
+   "sha256": "43142d487d216972fdf38c66affef694671490ec7e093707acaccd144cdc6d9c",
+   "firstDifference": "$.plan.weeks.2.workouts.1.distanceKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 136290,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 136290,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 27
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 127590,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 127590,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 27
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "adapt|after_week_negative|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1ba39b42d6118cfd99d967ca920331eedb30e57f2679f6f97fa85be4595f792e",
+   "sha256": "a5257f549918663ee99fd8d3d0ed9e79806d5227417fdf5f742da0c924fb399a",
+   "firstDifference": "$.proposals.2.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 131790,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 7,
+      "low": 28
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,safety_overlay,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 123990,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 13,
+      "high": 7,
+      "low": 28
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "56856d2f6a34d97bb8d5c652782a004aee3b8e528dec15c746078f0eadf61b38",
+   "sha256": "b06f862bddf3583c204a7d1bca4d6efdc2a573ecb996cbdcf65fa59b258395f6",
+   "firstDifference": "$.upgrade.next.plan.weeks.3.workouts.1.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 54,
+    "load": {
+     "totalSeconds": 137790,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 27,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 54,
+    "load": {
+     "totalSeconds": 129090,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 27,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b2f8e91d81b4a6f7bfd8821ed36e770a88dfc37b73450138065522da55520e4a",
+   "sha256": "81e86408a4a687256c7f88eae9afbca2c95c2d263ca2fb310055d88edbdb8366",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 141690,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 141690,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 49,
+    "kinds": "easy,long,quality,race",
+    "seconds": 131190,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 131190,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|tired_checkin_with_event|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "32d35d5eb28334481d7ae10789d50a7f10a63c6def7a355a1be5dae9a819d03e",
+   "sha256": "5f95f59bf2d6e43053e67ec362b50dbd98f6fd01b2e69656478317f11519601e",
+   "firstDifference": "$.proposals.1.before",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 132690,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 27
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 123990,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 14,
+      "high": 7,
+      "low": 27
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "c9658999a0b465e2d5d26906ddca141b1b2d9304d7685cba60330bb9b4138ddb",
+   "sha256": "d0900268be04f68e967fe21b19983e8dc262e22bd506d511ac2957f77b9a6a26",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.3.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 54,
+    "load": {
+     "totalSeconds": 143190,
+     "peakWeekSeconds": 12300,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 54,
+    "load": {
+     "totalSeconds": 132690,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 16,
+      "high": 7,
+      "low": 25,
+      "none": 5
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|fb-on-all-run-days|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "bc6b8956a12dbcb2041e21840927ced2214d4e40899efadbe88fad0213e6f07b",
+   "sha256": "cd62aa49d3a1bc1228f44cf10c20451c6a00e0fc09d784a74986ce529b06745d",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|fb-on-all-run-days|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "2ebcda7563265a6a85ac7633b73ef156296d6d52ad9ce11f5d327b9770da9b0a",
+   "sha256": "652fd1384475a3c553b8a1deb73dce4ae72b1e2c24039dc402bc9f402af979aa",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|10k|fb-on-all-run-days|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "f43539b49ca963076a2b06512ad8a1c7614fbcb45774ad5eba7d5f6435779e65",
+   "sha256": "a1330984c98cf475b432db52d333109c3bb091def9c1e7b4269eda98983bef46",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 1,
+    "kinds": "race",
+    "seconds": 0,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 0,
+     "peakWeekSeconds": 0,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 0,
+     "qualityWorkSeconds": 0,
+     "maxRpe": 0,
+     "loadClasses": {},
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "1467c329ebee2b18973a5debf185f0c0f1d3b676e06e931ec8d48ac121d85384",
+   "sha256": "5b74d29dce8b510b3140ab207d5884ad40c3d48a5c96ef9e824dde77b91c1fb2",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 57390,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 57390,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 57390,
+    "reasons": 2,
+    "load": {
+     "totalSeconds": 57390,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "adapt|tired_checkin_with_event|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "b52f4eebf83cfc896ecc45fdf802d58945a7f5b3dd831687839023637f7b2556",
+   "sha256": "42061e05867a8949abe645f69f11535f78039d785c1c1815bd9b9a75436ee8d1",
+   "firstDifference": "$.preview.next.plan.scientific.basis.level",
+   "base": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "X",
+    "load": {
+     "totalSeconds": 56490,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "proposals",
+    "proposals": "info,reduce",
+    "preview": true,
+    "level": "E",
+    "load": {
+     "totalSeconds": 56490,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "181a14b3c11c500b0beceb6e570ba8fb9b6ab9388be0004570ed6fbb0e8f2017",
+   "sha256": "eb85c88690b3e34fa4f221046a24dd132bba8b5803ab83d15a37b83b413675e3",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 57390,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 57390,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 12,
+     "qualityWorkSeconds": 4020,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "3d2e1327ba171e707fc1d716bebd0345f7a88ee246ed598d4cd7226dcae1f9cc",
+   "sha256": "7bb233ec7a0aa3305fc8af9049d15c382cf275737ffe88ea197be13fa011035c",
+   "firstDifference": "$.plan.scientific.basis.level",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 58290,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 58290,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 36,
+    "kinds": "easy,quality,race",
+    "seconds": 58290,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 58290,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 24
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "e6f219c9b258b4dceb9fe51f17064f00d242a05f6f501cc5ffe2b1017bb9f79e",
+   "sha256": "bdcf5bf50f06cd553310a523b741f07411ad6033ee635b443bc74ff61c118b55",
+   "firstDifference": "$.upgrade.next.plan.scientific.basis.level",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 58290,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 24,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 58290,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 0,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 4,
+      "high": 7,
+      "low": 24,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "unknown"
+    }
+   }
+  },
+  "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "18aa05817770bd5c21e2df5e03b5b13412e6fd12bb5f3c078ee910d74f0b8189",
+   "sha256": "8ebd5135fb6e5890ccf9e3ae5a9bb816a51892eb9ef2fbcb9f7729b2c68cf241",
+   "firstDifference": "$.plan.weeks.0.plannedKm",
+   "base": {
+    "status": "planCandidate",
+    "level": "X",
+    "distanceKm": 10,
+    "workouts": 36,
+    "kinds": "easy,long,quality,race",
+    "seconds": 60990,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 60990,
+     "peakWeekSeconds": 5700,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "status": "planCandidate",
+    "level": "E",
+    "distanceKm": 10,
+    "workouts": 36,
+    "kinds": "easy,long,quality,race",
+    "seconds": 60090,
+    "reasons": 3,
+    "load": {
+     "totalSeconds": 60090,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  },
+  "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
+   "reason": "RC-08-missing-consistency-not-12-weeks",
+   "baseSha256": "008cdaa555a84bdbab95089a9f4560f11614365b99a776c1bec980dfb2becc74",
+   "sha256": "0627415e1b734ca7cc88492d69741a8d081757f21beb73b3c4b0f5f6aa0587a3",
+   "firstDifference": "$.upgrade.next.plan.weeks.1.workouts.2.distanceKm",
+   "base": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "X",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 60990,
+     "peakWeekSeconds": 5700,
+     "longestLongRunSeconds": 5700,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   },
+   "now": {
+    "ok": true,
+    "reason": null,
+    "legacyDistanceKm": 10,
+    "legacyEventDate": "2026-09-02",
+    "previewDistanceKm": 10,
+    "level": "E",
+    "workouts": 40,
+    "load": {
+     "totalSeconds": 60090,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 4800,
+     "qualitySessions": 11,
+     "qualityWorkSeconds": 3720,
+     "maxRpe": 8,
+     "loadClasses": {
+      "demanding": 5,
+      "high": 7,
+      "low": 23,
+      "none": 4
+     },
+     "paceBasis": {
+      "raceReference": false,
+      "racePaceBand": null,
+      "racePaceSecondsPerKm": null
+     },
+     "safety": "normal"
+    }
+   }
+  }
+ },
+ "attribution": {
+  "RC-08-missing-consistency-not-12-weeks": {
+   "counterCheck": "base 435549157ad870156b0f7c3f198b4849ffbbbdc7 + only: shared/domain/peki/scientific/observation.ts",
+   "reproduced": 91
+  }
+ }
+}

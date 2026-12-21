@@ -157,11 +157,11 @@ Profil: Ziel 42.195 km am 2027-05-03, 60 km/Woche angegeben, längster Lauf 28 k
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
 | 1 | 4 | 200 | 0 | W05, W05, W05, W05 |
-| 2 | 5 | 300 | 140 | W22, W06, W05, W05, W10 |
-| 3 | 5 | 290 | 140 | W11, W06, W05, W05, W10 |
-| 4 | 5 | 270 | 110 | W22, W06, W05, W05, W10 |
-| 5 | 5 | 300 | 140 | W22, W06, W05, W05, W10 |
-| 6 | 5 | 298 | 140 | W13, W06, W05, W05, W10 |
+| 2 | 5 | 280 | 120 | W22, W06, W05, W05, W09 |
+| 3 | 5 | 270 | 120 | W11, W06, W05, W05, W09 |
+| 4 | 5 | 255 | 95 | W22, W06, W05, W05, W09 |
+| 5 | 5 | 280 | 120 | W22, W06, W05, W05, W09 |
+| 6 | 5 | 278 | 120 | W13, W06, W05, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
@@ -256,11 +256,11 @@ Profil: Ziel 42.195 km am 2027-05-31, 35 km/Woche angegeben, längster Lauf 21 k
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
 | 1 | 3 | 125 | 0 | W06, W05, W05 |
-| 2 | 4 | 215 | 115 | W06, W06, W05, W10 |
-| 3 | 4 | 215 | 115 | W06, W06, W05, W10 |
+| 2 | 4 | 215 | 115 | W06, W06, W05, W09 |
+| 3 | 4 | 215 | 115 | W06, W06, W05, W09 |
 | 4 | 4 | 190 | 90 | W06, W06, W05, W09 |
-| 5 | 4 | 215 | 115 | W06, W06, W05, W10 |
-| 6 | 4 | 215 | 115 | W06, W06, W05, W10 |
+| 5 | 4 | 215 | 115 | W06, W06, W05, W09 |
+| 6 | 4 | 215 | 115 | W06, W06, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
