@@ -197,6 +197,8 @@ try {
   const card = page.locator(".garmin-card");
   await card.waitFor({ timeout: 15000 });
   await card.getByText("Setup required", { exact: true }).waitFor();
+  // Phase 9.5g: EXP switches, activation and import count live in the collapsible «Details & management» section.
+  await card.locator("details.garmin-advanced > summary").click();
   await card.getByText("Disabled", { exact: true }).first().waitFor();
   await card.getByText("No", { exact: true }).first().waitFor();
   await page.getByText("Install app", { exact: true }).waitFor();
@@ -485,6 +487,7 @@ try {
   const mobileCard = mobilePage.locator(".garmin-card");
   await mobileCard.waitFor({ timeout: 15000 });
   await mobileCard.getByText(/Setup required|Einrichtung erforderlich/i).waitFor();
+  if (!(await mobileCard.locator("details.garmin-advanced").evaluate((node) => node.open))) await mobileCard.locator("details.garmin-advanced > summary").click();
   await mobileCard.getByText("Deaktiviert", { exact: true }).first().waitFor();
   await mobileCard.getByText("Nein", { exact: true }).first().waitFor();
   await mobilePage.getByText("App installieren", { exact: true }).waitFor();
