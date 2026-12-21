@@ -201,7 +201,7 @@ try {
   await card.locator("details.garmin-advanced > summary").click();
   await card.getByText("Disabled", { exact: true }).first().waitFor();
   await card.getByText("No", { exact: true }).first().waitFor();
-  await page.getByText("Install app", { exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Install app", exact: true }).waitFor(); // Phase 9.5g: row title + button
   await card.getByText("2", { exact: true }).waitFor();
   assert.equal(serverStatus?.automaticExpAwardsEnabled, false, "Automatic EXP awards must remain disabled when their dedicated server flag is absent.");
   assert.equal(serverStatus?.automaticExpAwardsActivationPending, false, "An absent automatic-award flag must not create or announce activation.");
@@ -490,7 +490,7 @@ try {
   if (!(await mobileCard.locator("details.garmin-advanced").evaluate((node) => node.open))) await mobileCard.locator("details.garmin-advanced > summary").click();
   await mobileCard.getByText("Deaktiviert", { exact: true }).first().waitFor();
   await mobileCard.getByText("Nein", { exact: true }).first().waitFor();
-  await mobilePage.getByText("App installieren", { exact: true }).waitFor();
+  await mobilePage.getByRole("heading", { name: "App installieren", exact: true }).waitFor();
   assert.equal(await mobilePage.getByText(/duration diagnostics|diagnose starten|dauerdiagnose/i).count(), 0);
   await mobilePage.goto(`${appUrl}/activities`);
   await mobilePage.waitForFunction(() => document.documentElement.lang === "de-CH");
@@ -516,9 +516,10 @@ try {
   const germanActivityLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
   assert.ok(germanActivityLayout.content <= germanActivityLayout.viewport + 2, `German mobile activity navigation overflow: ${JSON.stringify(germanActivityLayout)}`);
   await mobilePage.goto(`${appUrl}/progress`);
-  const germanSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");
+  // Phase 9.5g: the season card title is a sentence-case heading (no capitals eyebrow).
+  const germanSeasonHeading = mobilePage.locator(".progress-season h3");
   await germanSeasonHeading.waitFor({ state: "visible" });
-  assert.equal((await germanSeasonHeading.textContent())?.trim(), "AKTUELLE SAISON");
+  assert.equal((await germanSeasonHeading.textContent())?.trim(), "Aktuelle Saison");
   await mobilePage.goto(`${appUrl}/import`);
   await mobilePage.getByText("Screenshot hier ablegen", { exact: true }).waitFor();
   assert.match(await mobilePage.locator('input[type="file"]').getAttribute("accept"), /image\/png/);
@@ -537,9 +538,9 @@ try {
   await mobilePage.getByLabel(/^(Period|Zeitraum)$/).selectOption("all");
   await mobilePage.getByText("History · no EXP", { exact: true }).waitFor();
   await mobilePage.goto(`${appUrl}/progress`);
-  const englishSeasonHeading = mobilePage.locator(".season-progression-card .eyebrow");
+  const englishSeasonHeading = mobilePage.locator(".progress-season h3");
   await englishSeasonHeading.waitFor({ state: "visible" });
-  assert.equal((await englishSeasonHeading.textContent())?.trim(), "CURRENT SEASON");
+  assert.equal((await englishSeasonHeading.textContent())?.trim(), "Current season");
   await mobilePage.goto(`${appUrl}/import`);
   await mobilePage.getByText("Drop a screenshot here", { exact: true }).waitFor();
   const englishImportLayout = await mobilePage.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
