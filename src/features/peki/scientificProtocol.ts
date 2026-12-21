@@ -42,6 +42,9 @@ export function scientificProfilePayload(form: Record<string, unknown>): Record<
     if ((key === "goalTimeMinutes" || key === "performanceTimeMinutes" || key === "easyPaceSecondsPerKm") && !value) continue;
     out[key] = value;
   }
+  // Running First (9.5d.8b.1): football days are optional; a missing list means the same as an empty one. The empty
+  // list is still sent because the deployed peki-scientific v1 (9.5d.7a) requires the key until it is redeployed.
+  if (!Array.isArray(out.footballDays)) out.footballDays = [];
   return out;
 }
 

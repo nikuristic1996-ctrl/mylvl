@@ -39,6 +39,10 @@ import { undoableRevisions } from "../../../shared/domain/peki/scientific/server
 import { isPlanChangeRecord, latestPlanChange, type AdaptationEventRow } from "./planChanges";
 import { PekiPlanChange } from "./PekiPlanChange";
 import { scrollBehavior } from "../../components/cp/motion";
+import { PekiExtraLoadCheck, PekiExtraLoadFields } from "./PekiExtraLoads";
+import { extraLoadFingerprint } from "./extraLoads";
+import { PekiPlanInfluences, PekiWeekExplanation } from "./PekiPlanExplanation";
+import { hasKnownAdditionalLoads } from "../../../shared/domain/peki/scientific/additionalLoad.ts";
 
 type Saved = SavedPekiState;
 type Props = { scope: SessionScope; activities: Activity[] };
@@ -46,7 +50,7 @@ type Locale = "de" | "en";
 type CpView = "overview" | "plan" | "analysis" | "forecast" | "adaptive";
 const cpViews: CpView[] = ["overview", "plan", "analysis", "forecast", "adaptive"];
 const days = [1, 2, 3, 4, 5, 6, 0];
-const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], footballDays: [], otherSportDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined, automaticAdaptationEnabled: false };
+const blank: PekiProfile = { eventName: "", eventDate: "", distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [], performanceResults: [], longRunDay: undefined, recoveryBaseline: undefined, automaticAdaptationEnabled: false };
 const km = formatKm;
 const benchmarkDistances: PekiProfile["distanceKm"][] = [5, 10, 21.0975, 42.195];
 function resultFor(form: PekiProfile, distanceKm: PekiProfile["distanceKm"]) {
@@ -137,7 +141,15 @@ export function PekiPage({ scope, activities }: Props) {
     },
     onSaved: () => { setEditing(false); setPendingPlan(null); setPendingRequestId(null); setNotice(c.savedNotice); },
   });
-  function toggle(field: "trainingDays" | "footballDays" | "otherSportDays", day: number, on: boolean) {
+  // Phase 9.5d.8b.1 (Running First): additional loads live in a collapsed optional section; a preview that uses stored
+  // loads asks once whether they are still current (D19 C). The answer is kept for exactly these entries.
+  const [extraOpen, setExtraOpen] = useState(false);
+  const [extraAck, setExtraAck] = useState<string | null>(null);
+  const startEdit = (target: number, openExtras = false) => {
+    setEditing(true); setStep(target); setExtraOpen(openExtras); setPendingPlan(null); setPendingRequestId(null);
+    setScrollTarget("peki-builder");
+  };
+  function toggle(field: "trainingDays", day: number, on: boolean) {
     const values = form[field] ?? [];
     setForm({ ...form, [field]: on ? [...values, day] : values.filter((value) => value !== day) });
   }
@@ -187,6 +199,7 @@ export function PekiPage({ scope, activities }: Props) {
   }
   async function confirmPlan() {
     if (!pendingPlan) return;
+    if (hasKnownAdditionalLoads(pendingPlan.profile) && extraAck !== extraLoadFingerprint(pendingPlan.profile)) return;
     if (pendingRequestId) {
       // Server plan: confirmation commits the copy stored at preview time (only the request id is sent).
       const code = await confirmScientific(pendingRequestId);
@@ -382,20 +395,21 @@ export function PekiPage({ scope, activities }: Props) {
     ...(volumeChecks.length > 0 ? [{ key: "volume", target: "peki-volume-check", label: t("More running than planned") }] : []),
     ...(planWarnings.safety.length > 0 ? [{ key: "safety", target: "peki-safety-notes", label: tFormat("{count} load and safety note(s)", { count: planWarnings.safety.length }) }] : []),
   ] : [];
+  const pendingNeedsExtraAnswer = Boolean(pendingPlan && hasKnownAdditionalLoads(pendingPlan.profile) && extraAck !== extraLoadFingerprint(pendingPlan.profile));
   const builderBlock = <>
     {scientific.status && scientific.status.access.mode === "pilot" && scientific.status.access.granted && (!saved || editing) &&
       <PekiPilotCard optedIn={scientific.status.access.optedIn} busy={scientific.busy} onChange={(optIn) => void scientific.setOptIn(optIn)} />}
     {saved && editing && !pendingPlan && <section className="panel peki-current-note"><b>{c.currentPlan}: {saved.plan.profile.eventName}</b><span>{c.saved}</span></section>}
 
-    {(!saved || editing) && <section className="panel peki-box peki-builder">
+    {(!saved || editing) && <section className="panel peki-box peki-builder" id="peki-builder">
       <div className="peki-builder-head"><div><div className="eyebrow">{c.load}</div><h2>{c.createTitle}</h2></div><span className="peki-step-chip">{c.step} {step + 1} {c.of} 3</span></div>
       <div className="peki-step-track" aria-label={c.step + " " + (step + 1) + " " + c.of + " 3"}><span style={{ width: ((step + 1) * 100 / 3) + "%" }} /></div>
       <form onSubmit={create}>
         {step === 0 && <div className="peki-step-content"><h3>{c.race}</h3><p>{c.raceIntro}</p><div className="peki-grid">
-          <label>{c.eventName}<input required maxLength={100} value={form.eventName} onChange={(event) => setForm({ ...form, eventName: event.target.value })} /></label>
-          <label>{c.eventDate}<input required type="date" min={new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)} value={form.eventDate} onChange={(event) => setForm({ ...form, eventDate: event.target.value })} /></label>
           <label>{c.distance}<select value={form.distanceKm} onChange={(event) => setForm({ ...form, distanceKm: Number(event.target.value) as PekiProfile["distanceKm"] })}><option value="5">{t("5 km")}</option><option value="10">{t("10 km")}</option><option value="21.0975">{t("Half marathon")}</option><option value="42.195">{t("Marathon")}</option></select></label>
+          <label>{c.eventDate}<input required type="date" min={new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10)} value={form.eventDate} onChange={(event) => setForm({ ...form, eventDate: event.target.value })} /></label>
           <label>{c.goal}<input type="number" min="20" max="1000" step="1" value={form.goalTimeMinutes ?? ""} onChange={(event) => setForm({ ...form, goalTimeMinutes: event.target.value ? Number(event.target.value) : undefined })} /></label>
+          <label>{c.eventName}<input required maxLength={100} value={form.eventName} onChange={(event) => setForm({ ...form, eventName: event.target.value })} /></label>
         </div></div>}
         {step === 1 && <div className="peki-step-content"><h3>{c.basics}</h3><p>{c.runningIntro}</p><div className="peki-grid">
           <label>{c.experience}<select value={normalizeExperience(form.experience)} onChange={(event) => setForm({ ...form, experience: event.target.value as PekiProfile["experience"] })}><option value="beginner">{c.beginner}</option><option value="experienced">{c.experienced}</option><option value="pro">{c.pro}</option></select></label>
@@ -424,16 +438,16 @@ export function PekiPage({ scope, activities }: Props) {
         {step === 2 && <div className="peki-step-content"><h3>{c.schedule}</h3><p>{c.scheduleIntro}</p>
           <fieldset><legend>{c.runDays}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.trainingDays.includes(day)} onChange={(event) => toggle("trainingDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
           <label className="peki-select-field">{c.longDay}<select value={form.longRunDay ?? ""} onChange={(event) => setForm({ ...form, longRunDay: event.target.value ? Number(event.target.value) : undefined })}><option value="">{t("Choose automatically")}</option>{days.map((day) => <option key={day} value={day}>{dayLabel(day, locale)}</option>)}</select></label>
-          <fieldset><legend>{c.sports}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.footballDays.includes(day)} onChange={(event) => toggle("footballDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
-          <fieldset><legend>{c.otherSports}</legend><label>{c.otherSportName}<input maxLength={80} value={form.otherSportLabel ?? ""} onChange={(event) => setForm({ ...form, otherSportLabel: event.target.value || undefined })} /></label><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={(form.otherSportDays ?? []).includes(day)} onChange={(event) => toggle("otherSportDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
-          {scientificActive && <fieldset data-testid="peki-builder-scientific"><legend>{t("Football matches")}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={(form.footballMatchDays ?? []).includes(day)} onChange={(event) => { const values = form.footballMatchDays ?? []; setForm({ ...form, footballMatchDays: event.target.checked ? [...values, day] : values.filter((value) => value !== day) }); }} />{dayLabel(day, locale)}</label>)}</div></fieldset>}
+          <fieldset className="peki-capacity" data-testid="peki-builder-capacity"><legend>{t("Your load capacity")}</legend>
+            <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? ""} onChange={(event) => setForm({ ...form, recoveryBaseline: event.target.value ? event.target.value as RecoveryStatus : undefined })}><option value="">{c.unknown}</option><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => setForm({ ...form, limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
           {scientificActive && <fieldset className="peki-checkin" data-testid="peki-builder-checkin"><legend>{t("Short check-in")}</legend>
             <label>{t("How do you feel today?")}<select value={form.readiness?.recovery ?? ""} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, recovery: (event.target.value || undefined) as RecoveryStatus | undefined } })}><option value="">{t("No answer")}</option><option value="fresh">{t("Fresh")}</option><option value="normal">{t("Normal")}</option><option value="tired">{t("Tired")}</option><option value="very_tired">{t("Very tired")}</option></select></label>
             <label>{t("Complaints")}<select value={form.readiness?.complaints ?? "none"} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, complaints: event.target.value as "none" | "mild" | "affects_running" } })}><option value="none">{t("None")}</option><option value="mild">{t("Mild, running is not affected")}</option><option value="affects_running">{t("Affects running")}</option></select></label>
             <label className="peki-checkbox"><input type="checkbox" checked={Boolean(form.readiness?.warningSigns)} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, warningSigns: event.target.checked } })} />{t("Chest pain, shortness of breath, dizziness or fainting")}</label>
             <label className="peki-checkbox"><input type="checkbox" checked={Boolean(form.readiness?.medicalStop)} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, medicalStop: event.target.checked } })} />{t("A doctor advised me not to run")}</label>
           </fieldset>}
-          <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? ""} onChange={(event) => setForm({ ...form, recoveryBaseline: event.target.value ? event.target.value as RecoveryStatus : undefined })}><option value="">{c.unknown}</option><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => setForm({ ...form, limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
+          </fieldset>
+          <PekiExtraLoadFields form={form} onChange={setForm} dayLabel={(day) => dayLabel(day, locale)} open={extraOpen} onToggle={setExtraOpen} showMatches={scientificActive} />
         </div>}
         <div className="peki-form-actions">
           {step > 0 && <CpButton variant="secondary" onClick={() => setStep(step - 1)}>{c.back}</CpButton>}
@@ -448,7 +462,11 @@ export function PekiPage({ scope, activities }: Props) {
       <div className="peki-preview-stat"><span>{c.peak}</span><strong>{pendingPlan.loadAssessment?.calculatedPeakKm ? km(pendingPlan.loadAssessment.calculatedPeakKm) : c.timeBasedPlan}</strong><small>{c.evidence}: {pendingPlan.loadAssessment?.confidence === "strong" ? c.confidenceStrong : pendingPlan.loadAssessment?.confidence === "moderate" ? c.confidenceModerate : c.confidenceLimited}</small></div>
       <p className="peki-estimate-note">{c.estimateNote}</p>
       {warnings.length > 0 && <div className="peki-notes"><h3>{c.warnings}</h3>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</div>}
-      <div className="peki-form-actions"><CpButton loading={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
+      {pendingPlan.scientific && <PekiPlanInfluences plan={pendingPlan} dayLabel={(day) => dayLabel(day, locale)} />}
+      <PekiExtraLoadCheck profile={pendingPlan.profile} dayLabel={(day) => dayLabel(day, locale)} answered={extraAck === extraLoadFingerprint(pendingPlan.profile)}
+        onCurrent={() => setExtraAck(extraLoadFingerprint(pendingPlan.profile))} onEdit={() => startEdit(2, true)} />
+      {pendingNeedsExtraAnswer && <p className="cp-muted" data-testid="peki-extra-load-pending">{t("Please confirm first whether your additional loads are still current.")}</p>}
+      <div className="peki-form-actions"><CpButton loading={saving} disabled={pendingNeedsExtraAnswer} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
     </section>}
   </>;
   const tabs: Array<{ value: CpView; label: string; icon: ReactNode }> = [
@@ -578,6 +596,8 @@ export function PekiPage({ scope, activities }: Props) {
         <PekiPaceTiles result={paces} observed={observed} />
       </CpCard>
       {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()}
+        dayLabel={(day) => dayLabel(day, locale)} extraLoadsAnswered={extraAck === extraLoadFingerprint(saved.plan.profile)}
+        onExtraLoadsCurrent={() => setExtraAck(extraLoadFingerprint(saved.plan.profile))} onEditExtraLoads={() => startEdit(2, true)}
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} />}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {volumeChecks.length > 0 && <section className="panel peki-volume-note" id="peki-volume-check" data-testid="peki-volume-check">
@@ -640,9 +660,10 @@ export function PekiPage({ scope, activities }: Props) {
           </div>)}</div>}
         </article>)}</div>
         {selected.startsOn <= saved.plan.profile.eventDate && saved.plan.profile.eventDate <= selected.endsOn ? <p className="peki-race-day"><b>{c.raceDay}:</b> {c.raceReminder}</p> : null}
+        {saved.plan.scientific ? <PekiWeekExplanation key={selected.number} plan={saved.plan} week={saved.plan.weeks.find((w) => w.startsOn === selected.startsOn) ?? selected} dayLabel={(day) => dayLabel(day, locale)} onAdjust={() => startEdit(2)} /> : null}
       </section>}
       <div className="cp-plan-actions">
-        <button className="text-link" onClick={() => { setEditing(true); setStep(0); setPendingPlan(null); setPendingRequestId(null); }}>{c.edit}</button>
+        <button className="text-link" onClick={() => startEdit(0)}>{c.edit}</button>
         {saved.history?.length ? <p className="peki-disclaimer">{tFormat(saved.history.length === 1 ? "{count} earlier plan version kept" : "{count} earlier plan versions kept", { count: saved.history.length })}</p> : null}
       </div>
     </>}
