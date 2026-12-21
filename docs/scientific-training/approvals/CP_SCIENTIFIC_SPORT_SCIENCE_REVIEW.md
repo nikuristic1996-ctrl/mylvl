@@ -439,9 +439,11 @@ Bitte insbesondere die folgenden Befunde beurteilen. Keiner davon ist ein Softwa
 
 ### L. Zielkonflikte und Lösungsvarianten (Konzept Phase 9.5d.8)
 
-Hintergrund: Simulationsbefunde F1, F2, F4 und F7. Ursachen und Varianten stehen im [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). Gefragt ist hier, welche Varianten fachlich vertretbar sind und mit welchen Werten. Keine davon ist umgesetzt.
+Hintergrund: Simulationsbefunde F1, F2, F4 und F7. Ursachen, Varianten und Teilphasen stehen in der [Roadmap 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). Gefragt ist hier, welche Varianten fachlich vertretbar sind und mit welchen Werten. Keine davon ist umgesetzt.
 
 #### SW-27 – Fussballintensität und Nutzerpriorität (F1, F7)
+
+> **Zurückgestellt (PO-D18 «Running First», 21.12.2026):** Fussballplanung gehört zum späteren optionalen CP-Multisport-Modul (`docs/TECHNICAL_BACKLOG.md`). Für Engine 2.1.0 keine Beurteilung nötig; die heutige konservative Regel (SW-09) bleibt für vorhandene Fussballangaben unverändert.
 
 | Feld | Inhalt |
 |---|---|
@@ -454,6 +456,8 @@ Hintergrund: Simulationsbefunde F1, F2, F4 und F7. Ursachen und Varianten stehen
 | Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
 
 #### SW-28 – Long Run neben Fussball und lockere Läufe neben Fussball (F7)
+
+> **Zurückgestellt (PO-D18 «Running First», 21.12.2026):** Fussballplanung gehört zum späteren optionalen CP-Multisport-Modul (`docs/TECHNICAL_BACKLOG.md`). Für Engine 2.1.0 keine Beurteilung nötig; die heutige konservative Regel (SW-09) bleibt für vorhandene Fussballangaben unverändert.
 
 | Feld | Inhalt |
 |---|---|
@@ -489,6 +493,60 @@ Hintergrund: Simulationsbefunde F1, F2, F4 und F7. Ursachen und Varianten stehen
 | Frage | (a) Welcher bis zum Taper **erreichbare** Long Run (min/km) und welcher Wochenumfang sind je Ziel (HM, Marathon) mindestens nötig, damit der Plan nicht als «Aufbauplan» gilt? Bitte als Ampel: ausreichend / knapp / nicht ausreichend. (b) Soll ein Aufbauplan Wettkampftempo-Einheiten (W18–W21) ausschliessen? (c) Soll eine Stufe E aus weniger als 4 beobachteten Wochen für HM/Marathon vorsichtiger behandelt werden? |
 | Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
 
+### M. Running Core der Engine 2.1.0 (Phase 9.5d.8a, «Running First»)
+
+Hintergrund: PO-Entscheid D18 und das [Running-Core-Audit 9.5d.8a](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md) mit
+10 synthetischen Läuferprofilen (R1–R10) und Varianten. Keine der Varianten ist umgesetzt; ohne Antwort bleiben die
+heutigen Werte.
+
+#### SW-31 – Zielzeit-Plausibilität und Wettkampftempo-Referenz aus anderer Distanz (RC-02, RC-03)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | Die Zielzeit wird gespeichert und validiert, aber nicht verwendet. Ein Wettkampftempo wird nur aus einem Ergebnis über **dieselbe** Distanz aus den letzten 56 Tagen abgeleitet; sonst `PACE_REFERENCE_MISSING` und Steuerung über RPE. |
+| Parameter | `referenceReviewDays = 56`; keine Umrechnung zwischen Distanzen |
+| Quelle | S3 §10, C06 (`referenceReviewDays`), S4 §4 (Pace-Bereiche); PO-D20 (Empfehlung: Zielzeit nur für Zielcheck und Anzeige) |
+| Klasse | H |
+| Einschränkungen, Risiken | Simulation: alle HM/M-Profile ohne Wettkampftempo, auch mit HM-Ergebnis 1:52 für Marathon 4:00 (R9). «Marathon 4:00» und «ohne Zielzeit» ergeben identische Pläne. Eine Umrechnung (z. B. Riegel-Formel) überschätzt die Marathonleistung bei geringem Umfang. |
+| Frage | (a) Darf aus einem Ergebnis über eine **kürzere** Distanz ein Wettkampftempo-Band für die Zieldistanz abgeleitet werden? Wenn ja: welche Umrechnung, welcher Sicherheitsabschlag (z. B. +2–5 % auf die Pace) und welches Höchstalter des Ergebnisses? (b) Ab welcher Abweichung zwischen Zielzeit und umgerechneter Leistung gilt ein Ziel als «ambitioniert» bzw. «unrealistisch»? (c) Ist es richtig, dass die Zielzeit **nie** die Dosis erhöht (nur Zielcheck und Anzeige)? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
+#### SW-32 (P) – Zielspezifische Qualitätsverteilung (RC-04)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | 5 km/10 km: aerobe Intervalle (W15–W17), Schwelle (W12–W14), Wettkampftempo (W18/W19) nur mit Referenz. HM/Marathon: überwiegend W22-Progression (5 min moderat) und Steigerungen (W11), Schwelle selten, kein Marathontempo ohne Referenz. Intensitätsverteilung in allen Profilen 92–98 % locker. |
+| Parameter | Dosisgrenzen je Vorlage (SW-05, SW-14) unverändert; Häufigkeit max. 1 Qualität/Woche (X: 2) |
+| Quelle | S4 §4.1, §5; Seiler/Kjerland (`seiler-intensity-2007`), Rosenblat 2025 (lockere Mehrheit, keine Pflichtquote) |
+| Klasse | H |
+| Einschränkungen, Risiken | Simulation R8 (Marathon 4:30): 10 × Progression, 4 × Steigerungen, 4 × Schwelle in 19 Wochen; 97,7 % locker. Ein HM-Sub-2h-Plan (R6) enthält kein HM-spezifisches Tempo. |
+| Frage | (a) Welche Qualitätsarten sollen je Ziel in der spezifischen Phase vorherrschen (HM: Schwelle? Marathon: Marathontempo-Abschnitte im Long Run?)? (b) Ist eine Mindestanzahl zielspezifischer Einheiten pro Belastungswoche sinnvoll? (c) Ist der Anteil von 92–98 % locker für Freizeitläufer angemessen oder zu konservativ? (d) Dürfen Marathontempo-Abschnitte RPE-gesteuert (ohne Pace-Referenz) geplant werden? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
+#### SW-33 (P) – Einsteiger: Häufigkeit gegen Wochenhülle, Intervalle für selbsterklärte Einsteiger (RC-06)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | Stufe I plant Einführungseinheiten von 25 min. Die Wochenhülle (1,05 × beobachtete Basis) kürzt die **Anzahl** der Einheiten, nicht ihre Dauer. Eine selbsterklärte Einsteigerin mit Stufe E (genug beobachtete Läufe) erhält Intervalle und Schwelle wie Erfahrene. |
+| Parameter | Einführung 25 min; `weeklyEnvelopeReviewRatio = 1,05`; W06 20/25 min |
+| Quelle | S4 §3.4, §5.3 (Wochenhülle, C04); SW-08, SW-21 |
+| Klasse | H |
+| Einschränkungen, Risiken | Simulation R1: beobachtet 2 × 20–25 min → Plan **1 × 25 min pro Woche** über 11 Wochen (Rückschritt in der Häufigkeit). R3 (10 km, selbsterklärt Einsteiger, Stufe E): 3 Intervall- und 4 Schwelleneinheiten. |
+| Frage | (a) Soll bei Einsteigern die Häufigkeit (2–3 Einheiten) erhalten und stattdessen die Dauer gekürzt werden (z. B. 2 × 20 min statt 1 × 25 min)? (b) Sollen Intervalle für selbsterklärte Einsteiger erst nach einer Einführungsphase (z. B. 4 Wochen Steigerungen/Fahrtspiel) zulässig sein? (c) Welche Mindestdauer einer Einsteigereinheit ist sinnvoll (15/20 min, Gehpausen)? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
+#### SW-34 – Kurze Historie unter 4 Wochen (RC-08)
+
+| Feld | Inhalt |
+|---|---|
+| Implementierte Regel | Die Basis stammt aus dem Median der letzten 28 Tage und dem längsten Lauf der letzten 30 Tage. Drei beobachtete Wochen wirken wie acht; es gibt nur den Hinweis `HISTORY_PARTIAL`, ohne Wirkung auf Dosis oder Stufe. |
+| Parameter | Beobachtungsfenster 28/30 Tage (SW-01) |
+| Quelle | S3 §10 (Beobachtungsfenster); SW-01, SW-18 |
+| Klasse | H |
+| Einschränkungen, Risiken | Simulation R8-H3: identischer Plan wie R8 mit 8 Wochen Historie. R7-LOW: Einsteigerin mit kurzer Historie erhält Marathonplan (Long Run 40–45 min, 20 Qualitätseinheiten) ohne Hinweis. |
+| Frage | (a) Soll eine Historie unter 4 Wochen die Stufe begrenzen (z. B. höchstens R) oder Wettkampftempo und Intervalle bis zur Bestätigung ausschliessen? (b) Reicht ein sichtbarer Hinweis «Basis noch kurz – Plan wird nach 4 Wochen überprüft»? (c) Gilt das für alle Ziele oder nur für HM/Marathon? |
+| Entscheid | ☐ akzeptiert ☐ Anpassung erforderlich: ______ ☐ abgelehnt · Pilot vertretbar: ☐ ja ☐ nein |
+
 ## 5. Antwortbogen (Übersicht)
 
 | ID | Thema | (P) | akzeptiert | Anpassung | abgelehnt | Pilot vertretbar |
@@ -519,10 +577,14 @@ Hintergrund: Simulationsbefunde F1, F2, F4 und F7. Ursachen und Varianten stehen
 | SW-24 | CP-RPE | P | ☐ | ☐ | ☐ | ☐ |
 | SW-25 | Matrix Ziel × Stufe | P | ☐ | ☐ | ☐ | ☐ |
 | SW-26 | Adaptive Anpassungen | P | ☐ | ☐ | ☐ | ☐ |
-| SW-27 | Fussballintensität, Priorität | – | ☐ | ☐ | ☐ | ☐ |
-| SW-28 | Long Run neben Fussball | – | ☐ | ☐ | ☐ | ☐ |
+| SW-27 | Fussballintensität, Priorität – **zurückgestellt (D18)** | – | – | – | – | – |
+| SW-28 | Long Run neben Fussball – **zurückgestellt (D18)** | – | – | – | – | – |
 | SW-29 | Progression Marathon (D12 B) | P | ☐ | ☐ | ☐ | ☐ |
 | SW-30 | Zielcheck, Aufbauplan | – | ☐ | ☐ | ☐ | ☐ |
+| SW-31 | Zielzeit, WK-Tempo aus anderer Distanz | – | ☐ | ☐ | ☐ | ☐ |
+| SW-32 | Zielspezifische Qualitätsverteilung | P | ☐ | ☐ | ☐ | ☐ |
+| SW-33 | Einsteiger: Häufigkeit, Intervalle | P | ☐ | ☐ | ☐ | ☐ |
+| SW-34 | Kurze Historie < 4 Wochen | – | ☐ | ☐ | ☐ | ☐ |
 
 Name, Qualifikation, Datum, Unterschrift der Fachperson: ____________________________
 

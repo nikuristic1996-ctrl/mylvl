@@ -18,7 +18,8 @@ Zugehörig: [PO-Entscheide](CP_SCIENTIFIC_PO_DECISIONS.md) · [Sportwissenschaft
 - Dauer **6 Wochen** ab Opt-in, wöchentliche Durchsicht.
 - Planänderungen **nur** über Vorschau und ausdrückliche Bestätigung; keine Massen- oder Auto-Aktualisierung
   (`newPolicyAutoApply: false` bleibt).
-- Fussball hat Vorrang (D1 A, vorläufig); Lauftage nicht direkt neben Fussball wählen, die Vorschau zeigt Long Run und Qualität.
+- **Running First (D18, 21.12.2026):** Der Pilot läuft mit Engine 2.1.0 als eigenständiger Lauftrainingsengine. Fussball ist keine Voraussetzung und wird nicht geplant; vorhandene Fussballangaben bleiben gespeichert und wirken nur als bekannte zusätzliche Belastung konservativ (D1 A, Übergang D19). Wer Fussball eingetragen hat, wählt Lauftage nicht direkt daneben; die Vorschau nennt jeden Einfluss.
+- Der Pilot beginnt erst nach Abschluss von 9.5d.8d ([Roadmap](CP_SCIENTIFIC_9_5D8_CONCEPT.md)).
 - `releaseApproval` bleibt `false`; `PEKI_AUTO_APPLY_ENABLED` wird nicht verändert.
 
 ## 2. Voraussetzungen (Gate G0 – alle Häkchen nötig)
@@ -32,6 +33,7 @@ Zugehörig: [PO-Entscheide](CP_SCIENTIFIC_PO_DECISIONS.md) · [Sportwissenschaft
 | G0.7 | **D12 B:** flache Marathonplanung (F2) fachlich geklärt – SW-07, SW-21, SW-29 beantwortet. Verlangt die Fachperson Progression vor dem Pilot, zuerst Stufe 2 aus dem [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md) umsetzen (D9 A) | beantworteter Katalog; ggf. PR 9.5d.8 | ☐ |
 | G0.5 | Freigabestatus in Konfiguration und Doku nachgeführt (z. B. `clinicalSafetyCopy`, Matrix §11) – nur soweit Fachpersonen zugestimmt haben; Codeänderung in eigener Phase | PR | ☐ |
 | G0.6 | Aktuelles Supabase-Backup vom PO im Dashboard bestätigt; optional privater Export der eigenen Planzeile ausserhalb des Repos | PO-Bestätigung | ☐ |
+| G0.8 | **Engine 2.1.0 (Running Core)** in 9.5d.8d gesamtvalidiert (AT8-01..AT8-21 grün, Läufer-Simulation ohne falsche Wettkampfbereitschaftsversprechen), fachlich abgenommen (SW-31..SW-34, betroffene MED-Punkte), PO-Entscheide D15–D17, D19, D20 beantwortet und separat deployt; Scientific-Modus bis dahin `off` | [Roadmap 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md), [Running-Core-Audit](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md) | ☐ |
 
 Ohne G0 vollständig: **kein** Schritt ab A1.
 

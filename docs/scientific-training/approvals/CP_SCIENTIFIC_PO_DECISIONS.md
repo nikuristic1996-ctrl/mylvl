@@ -19,7 +19,7 @@ Zugehörig: [Sportwissenschaftlicher Prüfkatalog](CP_SCIENTIFIC_SPORT_SCIENCE_R
 | D6 | Bisherige 1.x-Automatik bleibt unverändert (`PEKI_AUTO_APPLY_ENABLED` = `true`, vom PO im Dashboard bestätigt) | 9.5d.7a |
 | D7 | Produktheuristiken unverändert (25-%-Hinweis, Vorschau-TTL 30 min, Prüfhorizont heute + 6 Tage, Check-in-Gültigkeit, 6 min/km, Garmin-Verknüpfung) | 9.5d.7a |
 | UI-Abnahme 9.5 | Persönliche UI-Abnahme abgeschlossen | 9.5 |
-| D1 A | Fussball zuerst – vorläufig für den persönlichen Pilotbetrieb. Lösungsvarianten K1–K6 siehe [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). | 21.12.2026 (9.5d.7b) |
+| D1 A (aktualisiert durch D18) | Fussball zuerst – vorläufig für den persönlichen Pilotbetrieb. **Seit D18:** keine Fussballplanung in 2.1; vorhandene Fussballangaben werden nur als bekannte zusätzliche Belastung konservativ berücksichtigt (Ebene B). Lösungsvarianten K1–K6 siehe [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). | 21.12.2026 (9.5d.7b) |
 | D2 C | Aufbauplan ohne falschen Wettkampfbereitschaftsanspruch bei unzureichender Trainingsbasis (Umsetzung: Konzept 9.5d.8, Z1/Z2; Schwellen durch SW-30). | 21.12.2026 (9.5d.7b) |
 | D4 A | kurzer Opt-in-Text für den persönlichen Pilot. | 21.12.2026 (9.5d.7b) |
 | D8 B | fachliche Mindestfreigaben gemäss Freigabematrix (Medizin vollständig, SW-(P)-Punkte «Pilot vertretbar»). | 21.12.2026 (9.5d.7b) |
@@ -28,6 +28,7 @@ Zugehörig: [Sportwissenschaftlicher Prüfkatalog](CP_SCIENTIFIC_SPORT_SCIENCE_R
 | D11 B | technische und subjektive Abbruchkriterien. | 21.12.2026 (9.5d.7b) |
 | D12 B | fachliche Klärung der flachen Marathonplanung **vor** dem Pilotstart (SW-07, SW-21, SW-29, Befund F2). | 21.12.2026 (9.5d.7b) |
 | D13 A | getrennte sportwissenschaftliche und medizinische Fachprüfung. | 21.12.2026 (9.5d.7b) |
+| D18 | **Running First:** Coach Peki ist primär eine Laufcoaching-App. Die Scientific Engine 2.1 wird zuerst als eigenständige Lauftrainingsengine (5 km, 10 km, HM, M) entwickelt; Fussball ist keine Voraussetzung und wird nicht standardmässig berücksichtigt; Multisport-Modul im Backlog; D1 und D14 entsprechend aktualisiert | 21.12.2026 (9.5d.7b) |
 
 Hinweis zu D6: Solange der eigene Plan ein 1.1.0-Plan ist, kann die 1.x-Automatik ihn weiterhin anpassen. Sobald er
 über ein bestätigtes Upgrade 2.0.0 ist, meldet `peki-adaptive` `not_applicable`, und der Guard-Trigger lehnt
@@ -40,7 +41,7 @@ der Entscheid steht jeweils direkt unter der Überschrift.
 
 ### D1 – Priorität Fussball gegenüber Lauftraining
 
-**Entschieden (PO, 21.12.2026): A** – Fussball zuerst – vorläufig für den persönlichen Pilotbetrieb. Lösungsvarianten K1–K6 siehe [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md).
+**Entschieden (PO, 21.12.2026): A** – Fussball zuerst – vorläufig für den persönlichen Pilotbetrieb. **Aktualisiert durch D18 (21.12.2026):** Fussballplanung ist für 2.1 zurückgestellt; vorhandene Angaben gelten nur noch als bekannte zusätzliche Belastung (Ebene B, konservativ wie heute). Die Optionen B–D gehören zum späteren Multisport-Modul. Lösungsvarianten K1–K6 siehe [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md).
 
 - **Frage:** Soll Fussball (Spiel = hohe Last, Training ohne Angabe = unbekannte Last) immer Vorrang haben, sodass am
   Tag davor und danach weder Qualität noch Long Run geplant werden?
@@ -168,19 +169,15 @@ der Entscheid steht jeweils direkt unter der Überschrift.
 - **Empfehlung:** **A.** Ein allfälliges Honorar ist eine kostenpflichtige Aktion und wird vom PO selbst entschieden.
   Eine KI-Prüfung zählt nicht als Fachprüfung.
 
-## 3. Neue offene Entscheide für Phase 9.5d.8
+## 3. Offene Entscheide für Phase 9.5d.8 (Running First)
 
-Grundlage: [Konzept 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md). Diese Entscheide sind **nicht** pilotblockierend, ausser
+Grundlage: [Roadmap 9.5d.8](CP_SCIENTIFIC_9_5D8_CONCEPT.md) und [Running-Core-Audit](CP_SCIENTIFIC_RUNNING_CORE_AUDIT_9_5D8A.md). Diese Entscheide sind **nicht** pilotblockierend, ausser
 die Fachprüfung zu D12 B verlangt Stufe 2 vor dem Pilot.
 
 ### D14 – Fussballintensität je Termin erfassen (K1)
 
-| Option | Auswirkung |
-|---|---|
-| A: Feld «leicht / normal / intensiv / unbekannt» je Fussballtag, Standard «unbekannt» | löst F1 in vielen Fällen; Selbstauskunft |
-| B: nur Spiel vs. Training wie heute | keine Änderung; F1 bleibt |
-
-Empfehlung: **A**, nach SW-27.
+**Zurückgestellt (PO-D18, 21.12.2026).** Detaillierte Fussballintensität bleibt eine spätere Produktanforderung des
+optionalen CP-Multisport-Modules (`docs/TECHNICAL_BACKLOG.md`). Keine Abstimmung nötig.
 
 ### D15 – Erklärungen und Tagesvorschläge (K4, Z3, Z4)
 
@@ -204,20 +201,43 @@ Empfehlung: **A**, Formulierung durch SW-29 geprüft.
 
 | Option | Auswirkung |
 |---|---|
-| A: Engine 2.1.0; ohne neue Vorlagen/Deckel keine Migration; bestehende 2.0.0-Pläne bleiben, Umstieg nur über Vorschau | geringes Risiko |
+| A: Engine 2.1.0 (Running Core, Teilphasen 8a–8d); ohne neue Vorlagen/Deckel keine Migration; bestehende 2.0.0-Pläne bleiben, Umstieg nur über Vorschau | geringes Risiko |
 | B: zusätzlich neue Vorlagen (z. B. längere Erholungsläufe) | Migration der SQL-Dokumentprüfung nötig (separate Freigabe) |
 
 Empfehlung: **A**; B nur, wenn die Fachprüfung es verlangt.
 
+### D19 – Übergang für vorhandene Fussball- und Sportangaben (Baustein A4)
+
+| Option | Auswirkung |
+|---|---|
+| A: Felder bleiben gespeichert; ein Adapter übergibt sie als **bekannte zusätzliche Belastung** an die Sicherheitsebene (Spiel hoch, sonst unbekannt-konservativ, wie heute); `footballDays` wird optional; Formular zeigt «Weitere regelmässige Belastungen (optional)» eingeklappt; Vorschau nennt jeden Einfluss | keine Sicherheitslücke, Running First in der Eingabe |
+| B: vorhandene Angaben ignorieren | **nicht zulässig** (bekannte Belastung würde stillschweigend übergangen) |
+| C: wie A, zusätzlich einmalige Rückfrage in der Vorschau, ob die Angaben noch aktuell sind | etwas mehr UI |
+
+Empfehlung: **A**, optional C.
+
+### D20 – Verwendung der Zielzeit (Baustein R1)
+
+Heute wird die Zielzeit von der Scientific Engine nicht verwendet (Audit RC-02).
+
+| Option | Auswirkung |
+|---|---|
+| A: Zielzeit nur für Zielcheck und Anzeige (realistisch / ambitioniert / unrealistisch, begründet aus aktuellen Leistungsdaten); **keine** Dosis aus der Zielzeit | ehrlich, keine Zusatzlast |
+| B: Zielzeit bestimmt Wettkampftempo-Einheiten | Risiko zu hoher Intensität bei unrealistischem Ziel; nur nach SW-31 |
+| C: Zielzeit weiter ignorieren | Nutzer erhält keine Rückmeldung |
+
+Empfehlung: **A**.
+
 ## 4. Antwortformular (offene Entscheide)
 
-Antwort im Chat genügt, z. B. «D14 A, D15 A, D16 A, D17 A».
+Antwort im Chat genügt, z. B. «D15 A, D16 A, D17 A, D19 A, D20 A».
 
 | Entscheid | Optionen | Empfehlung | Antwort |
 |---|---|---|---|
-| D14 Fussballintensität | A · B | A | ☐ A ☐ B |
 | D15 Erklärungen/Vorschläge | A · B | A | ☐ A ☐ B |
 | D16 Progressionskorridor | A · B | A | ☐ A ☐ B |
 | D17 Versionierung | A · B | A | ☐ A ☐ B |
+| D19 Übergang Fussballangaben | A · B · C | A (optional C) | ☐ A ☐ C |
+| D20 Zielzeit | A · B · C | A | ☐ A ☐ B ☐ C |
 
 Datum / PO: ____________________
