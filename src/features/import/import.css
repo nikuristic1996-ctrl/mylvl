@@ -146,7 +146,9 @@
 .cp-providers .cp-icon-tile { width: 38px; height: 38px; }
 .cp-providers a.provider-row { color: inherit; text-decoration: none; }
 .cp-providers a.provider-row:hover b { color: var(--cp-primary); }
-.cp-providers .soon-pill { border-radius: var(--cp-radius-full); padding: 4px 8px; font-size: var(--cp-text-label-sm); }
+.cp-providers .soon-pill { border-radius: var(--cp-radius-full); padding: 2px 8px; font-size: var(--cp-text-label-sm); font-weight: var(--cp-weight-semibold); }
+.cp-soon-list { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 4px 0 0; padding: 0; list-style: none; color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); }
+.cp-soon-list li { display: inline-flex; align-items: center; gap: 6px; }
 .cp-providers-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 6px; }
 .cp-providers-head h3 { margin: 0; }
 .cp-providers-head .cp-info[open] { flex-basis: 100%; }

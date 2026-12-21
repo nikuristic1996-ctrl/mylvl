@@ -145,6 +145,37 @@ test("progress: level and total EXP first, season separated, empty states withou
   await fresh.page.getByText("No EXP transactions yet. Eligible, confirmed activities will appear here.").waitFor();
 });
 
+test("progress: season rank bar shows rank, seasonal EXP, EXP to the next rank and the highest rank (9.5h)", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-95h-rank@example.test" });
+  const season = { id: "season-e2e-95h", season_key: "s95h", name: "Season 01 – Find Your Rhythm", starts_at: localDay(-20) + "T00:00:00.000Z", ends_at: localDay(64) + "T00:00:00.000Z" };
+  const progress = { user_id: user.id, season_id: season.id, season_exp: 1840 };
+  app.double.db.seasons.push(season); app.double.db.season_progress.push(progress);
+  try {
+    let { page } = await openPage(null, "/progress", { user });
+    const rank = page.getByTestId("season-rank-progress");
+    await rank.getByText("Bronze rank").waitFor();
+    await rank.getByText("3,160 EXP to Silver").or(rank.getByText("3'160 EXP to Silver")).waitFor();
+    await rank.getByText(/1.840 \/ 5.000 seasonal EXP/).waitFor();
+    // Same values as the shared rule: (1840 − 0) / (5000 − 0) = 36.8 % → 37.
+    assert.equal(await rank.getByRole("progressbar").getAttribute("aria-valuenow"), "37");
+    // The permanent level bar stays a separate, striped bar in the hero.
+    assert.equal(await page.locator(".progress-hero .cp-progress span.is-striped").count(), 1);
+    assert.equal(await rank.locator(".cp-progress span.is-striped").count(), 0);
+    progress.season_exp = 23000;
+    ({ page } = await openPage(null, "/progress", { user, locale: "de-CH" }));
+    const top = page.getByTestId("season-rank-progress");
+    await top.getByText("Höchster Saisonrang").waitFor();
+    assert.equal(await top.getByRole("progressbar").getAttribute("aria-valuenow"), "100");
+  } finally {
+    app.double.db.seasons.splice(app.double.db.seasons.indexOf(season), 1);
+    app.double.db.season_progress.splice(app.double.db.season_progress.indexOf(progress), 1);
+  }
+  // No active season: no rank bar.
+  const { page } = await openPage(null, "/progress", { user });
+  await page.getByText("No season is active. Your permanent EXP keep counting.").waitFor();
+  assert.equal(await page.getByTestId("season-rank-progress").count(), 0);
+});
+
 test("FAQ: categories without articles do not show «0 articles»", { skip: skipReason }, async () => {
   const { page } = await openPage("e2e-95g-faq@example.test", "/faq");
   await page.getByTestId("kb-category-privacy").waitFor();

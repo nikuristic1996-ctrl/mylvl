@@ -57,8 +57,21 @@ export function ProgressPage({
             <p className="progress-muted">{tFormat("Level {level} · {rank} · {exp} seasonal EXP", { level: season.progress.level, rank: tSafe(season.progress.rank), exp: formatLocaleNumber(season.progress.totalXp) })}</p>
             <CpProgress value={season.progress.capped ? 1 : season.progress.currentXp} max={season.progress.capped ? 1 : season.progress.neededXp} striped={false} tone="mint" label={tFormat("{current} of {needed} EXP in current season level", { current: formatLocaleNumber(season.progress.currentXp), needed: formatLocaleNumber(season.progress.neededXp) })} />
             <p className="progress-small">{season.progress.capped ? t("Season level cap reached") : tFormat("{current} / {needed} EXP to next season level", { current: formatLocaleNumber(season.progress.currentXp), needed: formatLocaleNumber(season.progress.neededXp) })}</p>
+            {rankProgress && (
+              /* Phase 9.5h: rank progress bar restored (values from seasonRankProgress, unchanged). Solid, thinner track with
+                 its own label so it reads apart from the striped permanent level bar. */
+              <div className="progress-rank" data-testid="season-rank-progress">
+                <div className="progress-rank-head">
+                  <b>{tFormat("{rank} rank", { rank: tSafe(season.progress.rank) })}</b>
+                  <span>{rankProgress.nextRank ? tFormat("{exp} EXP to {rank}", { exp: formatLocaleNumber(rankProgress.xpRemaining), rank: tSafe(rankProgress.nextRank) }) : t("Highest seasonal rank")}</span>
+                </div>
+                <CpProgress value={rankProgress.progressPercent} max={100} striped={false} tone="mint" label={tFormat("{percent}% progress to next rank", { percent: formatLocaleNumber(Math.round(rankProgress.progressPercent)) })} />
+                <p className="progress-small">{rankProgress.nextRank
+                  ? tFormat("{current} / {needed} seasonal EXP", { current: formatLocaleNumber(season.progress.totalXp), needed: formatLocaleNumber(rankProgress.nextRankXp) })
+                  : tFormat("{exp} seasonal EXP", { exp: formatLocaleNumber(season.progress.totalXp) })}</p>
+              </div>
+            )}
             <dl className="progress-facts">
-              {rankProgress && <div><dt>{tFormat("{rank} rank", { rank: tSafe(season.progress.rank) })}</dt><dd>{rankProgress.nextRank ? tFormat("{exp} EXP to {rank}", { exp: formatLocaleNumber(rankProgress.xpRemaining), rank: tSafe(rankProgress.nextRank) }) : t("Highest seasonal rank")}</dd></div>}
               <div><dt><Clock3 size={13} aria-hidden="true" /> {t("Season time")}</dt><dd>{countdown?.expired ? t("Season ended · history is preserved") : tFormat("{days}d {hours}h remaining", { days: countdown?.days ?? 0, hours: countdown?.hours ?? 0 })}</dd></div>
               <div><dt>{t("Highest rank in previous seasons:")}</dt><dd>{tSafe(highestRank ?? t("None yet"))}</dd></div>
             </dl>

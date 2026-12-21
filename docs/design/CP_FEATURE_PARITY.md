@@ -654,3 +654,43 @@ unverändert (langsames Profil FCP 1’888 → 1’880 ms, LCP 2’320 → 2’3
 Fortschritt je zwei Anfragen mehr (Seiten-Stylesheet und gemeinsames Lucide-Icon-Chunk, je < 2 KB), langsames Profil
 Einstellungen 299 → 335 ms, Fortschritt 237 → 262 ms. Garmin: beim Öffnen nur Statusabfragen (E2E prüft), keine
 zusätzlichen Garmin-Anfragen, kein automatischer Sync.
+
+## 27. Phase 9.5h – Abschluss: Codex-P3, Alt-CSS, Buttons, Inline-Stile, Reduced Motion
+
+Nur Darstellung: keine Änderung an Trainingsengines (1.1.0/2.0.0), wissenschaftlichen Parametern, PEKI-Automatik, EXP-,
+Level- und Saisonberechnung, Garmin-Sync und -Buchung, OCR- und Kamera-Algorithmen, Datenbank, Migrationen, Secrets
+oder Produktionskonfiguration. Scientific Engine 2.0.0 bleibt aus. Abschlussmatrix:
+[UI_UX_FINAL_MATRIX_9_5H.md](../UI_UX_FINAL_MATRIX_9_5H.md).
+
+| Vorher | Nachher | Status | Nachweis |
+|---|---|---|---|
+| Import: Apple Health und Strava als zwei Zeilen «DEMNÄCHST» mit Untertiteln | eine Zeile «Weitere Apps»: Apple Health · Demnächst, Strava · Demnächst; keine Aktion, kein Verbindungsstatus | ✅ | `capture-import`, `uiFinish95h` |
+| Fortschritt 9.5g: Saisonrang nur als Faktzeile | Rangblock mit aktuellem Rang, «n EXP bis Silber», flachem Mint-Balken (`seasonRankProgress`, unverändert) und «1'840 / 5'000 Saison-EXP»; höchster Rang «Höchster Saisonrang», ohne Saison kein Block | ✅ | `settings-95g` (DE/EN, 3 Fälle) |
+| Alte Knöpfe (`primary-button`/`secondary-button`) in Fehlerseiten, Planerstellung, Rückmeldung, Bestwert, Simulation, Installationshilfe, Erfassen-Dialog | `CpButton`/`CpButtonLink` (gleiche Handler, Typen und Sperren; Ladezustand mit `aria-busy`) | ✅ | E2E `peki`, `app-resilience`, `activities`, `settings-95g` |
+| Kamera, Nasenzähler, OCR-Import: Hauptknöpfe Mint | Coral wie alle Hauptaktionen, sichtbarer Fokusring; Struktur und Klassen unverändert (Kamera-Abnahme 6.23 offen) | ✅ | Galerie |
+| Statische Inline-Stile (Konzeptseiten, Avatar, Menü, CP-Kopf, Erfassen-Dialog) | CSS-Klassen; Inline nur für Laufzeitwerte | ✅ | `uiFinish95h` |
+| Reduced Motion nur für einzelne Komponenten, weiches Scrollen immer | app-weites Sicherheitsnetz; `scrollBehavior()` für programmatisches Scrollen | ✅ | `uiFinish95h` |
+| `src/style.css` 3’395 Zeilen inkl. Regeln für entfernte Komponenten | 1’913 Zeilen; nur Regeln mit nachweislich nie gesetzten Klassen entfernt (statische Analyse über `src`, `shared`, `tests`, dynamische Präfixe `is-`, `cp-tone-`, `cp-button--` … ausgenommen); `cp.css` −25, `peki.css` −30, `camera.css` −2 Regeln | ✅ | Audit 0 Befunde, E2E 192/192, Galerie |
+| Ungenutzte Katalogschlüssel «COMING SOON», «iOS native bridge · planned», «Activity sync · planned» | entfernt | ✅ | `tsc`, Katalogtest |
+
+### Performance (perf-compare, 5 Läufe, Telefon 390 px; Vorher = main `b49a3ba` vor 9.5e, Nachher = PR #72 mit 9.5h)
+
+Kumulierte Wirkung von 9.5e–9.5h:
+
+| Kennzahl | main `b49a3ba` | PR #72 (9.5h) |
+|---|---|---|
+| Start-JS (gzip) | 222,0 KB | 223,1 KB (+1,1) |
+| Start-CSS (gzip) | 27,7 KB | **22,6 KB (−5,1)** |
+| JS gesamt / CSS gesamt (gzip) | 459,3 / 36,9 KB | 465,5 / 37,7 KB |
+| Precache (Einträge / gzip) | 55 / 852 KB | 59 / 859 KB |
+| Kaltstart Home, langsames Profil: FCP / LCP / bereit | 1’868 / 2’304 / 1’989 ms | 1’848 / 2’308 / 1’991 ms |
+| Kaltstart Home, Übertragung | 276,8 KB | 272,7 KB |
+| Deep Link `/peki` langsam: LCP / bereit, Anfragen | 2’640 / 2’690 ms, 14 | 2’668 / 2’714 ms (+1 %), 15 |
+| Deep Link `/import` langsam: LCP / bereit | 2’164 / 2’431 ms | 2’144 / 2’428 ms |
+| Navigation `/settings` langsam: Zeit, Anfragen | 289 ms, 2 | 324 ms, 4 (Seiten-CSS + Icon-Chunk) |
+| Navigation `/progress` langsam: Zeit, Anfragen | 225 ms, 1 | 240 ms, 3 |
+| Navigation `/peki` langsam: Zeit, Übertragung | 738 ms, 88 KB | 754 ms, 94 KB |
+
+Kaltstart und Deep Links bleiben im Messrauschen (≤ ±1–2 %); Start-CSS ist durch die Alt-CSS-Bereinigung 18 % kleiner.
+Die Seiten Einstellungen und Fortschritt laden seit 9.5g je ein eigenes kleines Stylesheet und ein Icon-Chunk (+2 Anfragen,
++15–35 ms im langsamen Profil, im Service-Worker-Fall ≤ 11 ms).

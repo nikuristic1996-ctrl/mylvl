@@ -35,6 +35,12 @@
 .progress-chip { flex: none; padding: 3px 10px; border-radius: var(--cp-radius-full); background: var(--cp-primary-container); color: var(--cp-primary); font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); white-space: nowrap; }
 .progress-season-name { font-family: var(--cp-font-display); font-size: var(--cp-text-title-lg); font-weight: var(--cp-weight-bold); }
 
+/* Season rank (Phase 9.5h): own label row and a thinner solid track, unlike the striped permanent level bar */
+.progress-rank { display: grid; gap: 6px; margin-top: var(--cp-space-xs); padding: var(--cp-space-sm) var(--cp-space-md); border-radius: var(--cp-radius); background: var(--cp-card-high); }
+.progress-rank-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--cp-space-md); font-size: var(--cp-text-body-sm); }
+.progress-rank-head span { color: var(--cp-on-surface-variant); }
+.progress-rank .cp-progress { height: 6px; }
+
 /* Facts (label / value rows) */
 .progress-facts { display: grid; gap: 0; margin: 0; }
 .progress-facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--cp-space-md); padding: 7px 0; border-top: 1px solid var(--cp-outline-variant); font-size: var(--cp-text-body-sm); }

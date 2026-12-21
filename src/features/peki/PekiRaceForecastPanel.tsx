@@ -14,6 +14,7 @@ import { formatLocaleDate, formatLocaleNumber, t, tFormat, tSafe } from "../../i
 import { supabase } from "../../services/supabase";
 import { isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
 import { forecastStandardDistances } from "./pekiDisplay";
+import { scrollBehavior } from "../../components/cp/motion";
 
 type SnapshotRow = {
   id: string;
@@ -166,7 +167,7 @@ export function PekiRaceForecastPanel({ profile, analysis, scope, children }: Pr
   const chart = history.length >= 2 ? historyChart(history) : null;
   const openBenchmarkForm = () => {
     const form = document.getElementById("peki-benchmark-form");
-    if (form instanceof HTMLDetailsElement) { form.open = true; form.scrollIntoView({ behavior: "smooth", block: "start" }); form.querySelector("input")?.focus({ preventScroll: true }); }
+    if (form instanceof HTMLDetailsElement) { form.open = true; form.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); form.querySelector("input")?.focus({ preventScroll: true }); }
   };
   const requirementsByDistance = new Map(rows.map((row) => [row.distanceKm, forecastRequirements(profile, row.distanceKm, analysis)]));
   const checklist = requirementOrder.map((key) => [...requirementsByDistance.values()].flat().find((item) => item.key === key)).filter((item): item is ForecastRequirement => item !== undefined);

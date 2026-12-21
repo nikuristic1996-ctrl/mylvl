@@ -250,12 +250,9 @@ export function SettingsPage({
                 {t("On Android, open mylvl in Chrome and choose “Install app” from the ⋮ menu. On iPhone or iPad, open it in Safari, tap Share, then “Add to Home Screen”.")}
               </p>
             )}
-            <button
-              className="primary-button install-help-done"
-              onClick={() => setShowInstallGuide(false)}
-            >
+            <CpButton block className="install-help-done" onClick={() => setShowInstallGuide(false)}>
               {t("Got it")}
-            </button>
+            </CpButton>
           </section>
         </div>
       )}

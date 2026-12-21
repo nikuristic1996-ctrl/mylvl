@@ -41,10 +41,6 @@
 .cp-week-totals { display: flex; justify-content: space-between; gap: 12px; font-size: var(--cp-text-mono-sm); color: var(--cp-on-surface-variant); }
 .cp-week-totals b { color: var(--cp-on-surface); font-size: var(--cp-text-body-lg); font-family: var(--cp-font-display); }
 .cp-week-totals .is-mint b { color: var(--cp-primary); }
-.cp-week-sessions .cp-list-row { padding-top: 8px; padding-bottom: 8px; }
-.cp-week-sessions .cp-list-row.is-next .cp-list-value { color: var(--cp-secondary); }
-.cp-week-sessions .cp-list-row.is-missed .cp-list-main b { text-decoration: line-through; opacity: 0.7; }
-.cp-week-day { width: 26px; flex: none; color: var(--cp-on-surface-variant); }
 .cp-coach-message p { margin: 2px 0 0; font-size: var(--cp-text-body-md); line-height: var(--cp-leading-normal); }
 
 /* Plan */
@@ -92,12 +88,6 @@
 /* Analysis */
 .peki-page .peki-analysis { display: grid; gap: 12px; }
 .peki-page .peki-analysis-compact { display: grid; gap: 12px; }
-.peki-page .peki-kpis.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.peki-page .peki-kpis > div { padding: 8px 10px; }
-.peki-page .peki-kpis > div.is-muted strong { color: var(--cp-on-surface-variant); }
-.peki-page .peki-kpis-small { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.peki-page .peki-kpis-small strong { font-size: var(--cp-text-title-md); }
-.peki-page .peki-week-bars li.is-empty > span { opacity: 0.6; }
 .peki-page .peki-trend-row { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .peki-page .peki-trend-row li { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--cp-radius); background: var(--cp-card-high); min-width: 0; }
 .peki-page .peki-trend-row small { font-size: var(--cp-text-label-sm); color: var(--cp-on-surface-variant); }
@@ -132,25 +122,12 @@
 /* Adaptive */
 .peki-page .peki-adaptive { display: grid; gap: 10px; }
 .peki-page .peki-adaptive-preference { display: grid; gap: 8px; }
-.peki-page .peki-switch-status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
-.peki-page .peki-switch-status .peki-auto-row { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 2px 8px; padding: 10px 12px; border-radius: var(--cp-radius); background: var(--cp-card-high); border: 1px solid var(--cp-outline-variant); }
-.peki-page .peki-auto-row svg { grid-row: span 2; color: var(--cp-on-surface-variant); }
-.peki-page .peki-auto-row dt { font-size: var(--cp-text-body-sm); }
-.peki-page .peki-auto-row dd { display: flex; align-items: center; gap: 6px; font-size: var(--cp-text-title-md); }
 .peki-page .peki-auto-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cp-on-surface-variant); }
-.peki-page .peki-auto-row.is-on { border-color: rgba(78, 222, 163, 0.45); }
-.peki-page .peki-auto-row.is-on .peki-auto-dot { background: var(--cp-primary); box-shadow: 0 0 0 3px rgba(78, 222, 163, 0.2); }
-.peki-page .peki-auto-row.is-on dd { color: var(--cp-primary); }
-.peki-page .peki-auto-row.is-off .peki-auto-dot { background: #ff9780; }
-.peki-page .peki-auto-row.is-unknown .peki-auto-dot { background: #ffc85a; }
 .peki-page .peki-auto-summary { margin: 0; font-size: var(--cp-text-mono-sm); color: var(--cp-on-surface-variant); }
 .peki-page .peki-adaptive-preference small { margin-top: 0; }
-.peki-page .peki-adaptive-footnote { margin: 0; font-size: var(--cp-text-body-sm); color: var(--cp-on-surface-variant); }
 .peki-page .peki-adaptive-status { margin: 0; font-weight: var(--cp-weight-semibold); }
 
 @media (max-width: 420px) {
-  .peki-page .peki-kpis.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .peki-page .peki-kpis-small { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .peki-page .peki-week-head { flex-wrap: wrap; }
 }
 
@@ -164,13 +141,9 @@
 .peki-page .peki-saved-notes summary { font-family: var(--cp-font-body, inherit); font-size: var(--cp-text-body-md); font-weight: var(--cp-weight-semibold); }
 .peki-page .peki-area-head h2, .peki-page .peki-area-head h3 { font-weight: var(--cp-weight-bold); font-size: var(--cp-text-title-lg); line-height: 1.25; color: var(--cp-on-surface); }
 .peki-page .peki-area-head .cp-info { flex: none; }
-.peki-page .peki-kpis > div span, .peki-page .peki-kpis > div small { overflow-wrap: normal; word-break: normal; hyphens: auto; }
 .peki-page .peki-forecast-value .peki-forecast-missing { border-radius: 8px; line-height: var(--cp-leading-snug); }
 .peki-page .peki-benchmark-form > summary { font-family: var(--cp-font-body); font-size: var(--cp-text-body-md); min-height: 40px; }
 .peki-page .peki-forecast-more > summary, .peki-page .peki-test-protocol > summary { font-family: var(--cp-font-body); font-size: var(--cp-text-body-md); }
-@media (max-width: 420px) {
-  .peki-page .peki-kpis-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 .peki-page .peki-area-head { flex-wrap: nowrap; align-items: flex-start; }
 .peki-page .peki-area-head h2, .peki-page .peki-area-head h3 { flex: 1 1 0; }
 .peki-page .peki-area-head > :not(h2):not(h3) { flex: none; }
@@ -228,7 +201,6 @@
 /* Plan: week head, summary and one compact row per session (details and actions open on tap) */
 .peki-page .peki-week-view .peki-week-head h2 { flex: 1 1 auto; }
 .peki-page .peki-week-view .peki-week-summary { margin: 6px 0 0; gap: 2px 12px; }
-.peki-page .peki-week-view .peki-week-summary .peki-week-phase { flex-basis: 100%; }
 .peki-page .peki-calendar { gap: 4px; margin-top: 10px; }
 .peki-page .peki-day-card { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 10px; }
 .peki-page .peki-day-card.is-rest { grid-template-columns: 40px minmax(0, 1fr); padding-top: 4px; padding-bottom: 4px; border-color: transparent; }
@@ -269,10 +241,6 @@
 .peki-pace-tile.is-empty b { color: var(--cp-on-surface-variant); }
 .peki-pace-tile-meta { font-size: var(--cp-text-label-sm); line-height: var(--cp-leading-snug); color: var(--cp-on-surface-variant); }
 /* Training types stay distinguishable by colour as well as by name (easy, long, quality, race). */
-.peki-page .peki-kind-dot.kind-easy { background: var(--cp-primary); }
-.peki-page .peki-kind-dot.kind-long { background: #5ac8fa; }
-.peki-page .peki-kind-dot.kind-quality { background: #b49cff; }
-.peki-page .peki-kind-dot.kind-race { background: #ffcc66; }
 /* Phase 9.5e: compact plan head (three figures in one row) and the folded pace ranges. */
 .peki-page .cp-plan-summary .cp-plan-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px 12px; }
 .peki-page .cp-plan-summary .cp-plan-chips dt { line-height: var(--cp-leading-snug); }

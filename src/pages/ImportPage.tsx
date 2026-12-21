@@ -666,19 +666,18 @@ export function ImportPage({
               </span>
               <ChevronRight size={16} aria-hidden="true" />
             </Link>
-            {[
-              { name: t("Apple Health"), sub: t("iOS native bridge · planned") },
-              { name: "Strava", sub: t("Activity sync · planned") },
-            ].map((provider) => (
-              <div className="provider-row" key={provider.name}>
-                <span className="cp-icon-tile is-indigo"><Link2 size={18} /></span>
-                <span>
-                  <b>{provider.name}</b>
-                  <small>{provider.sub}</small>
-                </span>
-                <span className="soon-pill">{t("COMING SOON")}</span>
-              </div>
-            ))}
+            {/* Phase 9.5h (I3): planned integrations share one compact row; no action, no connection state. */}
+            <div className="provider-row cp-providers-soon" role="group" aria-labelledby="import-providers-soon">
+              <span className="cp-icon-tile is-indigo"><Link2 size={18} aria-hidden="true" /></span>
+              <span>
+                <b id="import-providers-soon">{t("More apps")}</b>
+                <ul className="cp-soon-list">
+                  {[t("Apple Health"), "Strava"].map((name) => (
+                    <li key={name} data-testid="provider-soon">{name} <span className="soon-pill">{t("Coming soon")}</span></li>
+                  ))}
+                </ul>
+              </span>
+            </div>
           </section>
         </aside>
       </div>

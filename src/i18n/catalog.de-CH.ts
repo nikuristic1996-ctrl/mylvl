@@ -141,7 +141,6 @@ const coreDeCH = {
   "Notes": "Notizen",
   "Your data stays yours.": "Deine Daten bleiben deine.",
   "Screenshots are only used to identify your activity details.": "Screenshots dienen nur zum Erkennen deiner Aktivitätsdaten.",
-  "COMING SOON": "DEMNÄCHST",
   "Browser apps can’t read HealthKit or Health Connect directly. A native companion can bridge that gap later.": "Browser-Apps können HealthKit oder Health Connect nicht direkt lesen. Eine native Begleit-App könnte das später ermöglichen.",
   "Your account": "Dein Konto",
   "Sign out": "Abmelden",
@@ -246,7 +245,6 @@ const coreDeCH = {
   "Confirm activity": "Aktivität bestätigen",
   "Sign in to confirm activity": "Melde dich an, um die Aktivität zu bestätigen",
   "Apple Health": "Apple Health",
-  "iOS native bridge · planned": "iOS-Verbindung · geplant",
   "Garmin Connect": "Garmin Connect",
   "The little details.": "Die kleinen Details.",
   "A few things that make mylvl yours.": "Ein paar Dinge, die CP zu deinem machen.",
@@ -1637,7 +1635,6 @@ const extraCpRedesignDeCH = {
   "+{exp} EXP": "+{exp} EXP",
   "Recognition details": "Erkennungsdetails",
   "Activity imported": "Aktivität importiert",
-  "Activity sync · planned": "Aktivitäts-Sync · geplant",
   "Available": "Verfügbar",
   "Cancel import": "Import abbrechen",
   "Check & confirm": "Prüfen & bestätigen",
@@ -1960,7 +1957,7 @@ const extraPekiScientificDeCH = {
   "{count} prerequisites open": "{count} Voraussetzungen offen",
   "{count} session changed": "{count} Einheit geändert",
   "{count} sessions changed": "{count} Einheiten geändert",
-  // Phase 9.5g: settings, Garmin card, progress, camera/import/FAQ polish.
+  // Phase 9.5g/9.5h: settings, Garmin card, progress, camera/import/FAQ polish.
   "Active since {date}": "Aktiv seit {date}",
   "Starts with the next sync": "Startet mit dem nächsten Sync",
   "Automatic EXP award": "Automatische EXP-Vergabe",
@@ -1986,6 +1983,9 @@ const extraPekiScientificDeCH = {
   "Last 6 months": "Letzte 6 Monate",
   "How EXP are calculated": "So werden EXP berechnet",
   "Why only Garmin for now?": "Warum vorerst nur Garmin?",
+  "More apps": "Weitere Apps",
+  "Coming soon": "Demnächst",
+  "{current} / {needed} seasonal EXP": "{current} / {needed} Saison-EXP",
   "≈ {min}–{max} km": "≈ {min}–{max} km",
   // Phase 9.5e: CP overview day details, compact plan, weekly volume, pace tiles.
   "Done": "Erledigt",

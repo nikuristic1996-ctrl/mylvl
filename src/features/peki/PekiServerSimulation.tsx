@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PekiSimulationResult } from "../../../shared/domain/peki/pekiSimulation.ts";
 import { formatLocaleDate, formatShortDuration, t, tFormat, tSafe } from "../../i18n/i18n";
 import { supabase } from "../../services/supabase";
+import { CpButton } from "../../components/cp/ui";
 import { invokeForScope, isCurrentSessionScope, type SessionScope } from "../../state/sessionScope.ts";
 import { displayPlannedKm, formatKm } from "./pekiDisplay";
 import { exclusionLabels } from "./PekiTrainingAnalysis";
@@ -66,7 +67,7 @@ export function PekiServerSimulation({ scope }: { scope: SessionScope }) {
   return <details className="peki-server-simulation" data-testid="peki-server-simulation">
     <summary>{t("Simulation of the automatic review")}</summary>
     <p className="peki-muted">{t("Calculates in memory what the automatic review would propose with your current data. Nothing is saved or changed.")}</p>
-    <button type="button" className="secondary-button" onClick={() => void run()} disabled={state === "loading"}>{t(state === "loading" ? "Simulating…" : "Run simulation")}</button>
+    <CpButton variant="secondary" size="sm" onClick={() => void run()} loading={state === "loading"}>{t(state === "loading" ? "Simulating…" : "Run simulation")}</CpButton>
     {state === "error" ? <p role="status">{t("The simulation is unavailable right now.")}</p> : null}
     {result ? <div className="peki-simulation-result" role="status">
       <p><b>{tSafe(result.reasonKey)}</b></p>

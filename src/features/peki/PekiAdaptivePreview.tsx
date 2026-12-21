@@ -18,6 +18,7 @@ import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope
 import { PekiServerSimulation } from "./PekiServerSimulation";
 import { actionLabels, latestPlanChange, snapshotText, type AdaptationEventRow } from "./planChanges";
 import { PekiPlanChange } from "./PekiPlanChange";
+import { scrollBehavior } from "../../components/cp/motion";
 
 type HistoryRow = AdaptationEventRow;
 type Props = {
@@ -111,7 +112,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
   // Phase 9.5f: the history list opens on request (link of a latest adjustment) and keeps its native toggle.
   const openHistoryAt = (eventId: string) => {
     setHistoryOpen(true); setFocusedEvent(eventId);
-    requestAnimationFrame(() => document.getElementById("peki-adaptation-" + eventId)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    requestAnimationFrame(() => document.getElementById("peki-adaptation-" + eventId)?.scrollIntoView({ behavior: scrollBehavior(), block: "center" }));
   };
   useEffect(() => { if (focusEvent) openHistoryAt(focusEvent.id); }, [focusEvent?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
   const mounted = useRef(true);

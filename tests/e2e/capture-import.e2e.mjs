@@ -97,7 +97,11 @@ test("import: an OCR failure offers retry and manual entry; Garmin is shown as a
   assert.equal(await garmin.getAttribute("href"), "/settings#garmin");
   assert.match(await garmin.innerText(), /Available/);
   assert.doesNotMatch(await garmin.innerText(), /COMING SOON|planned/i);
-  for (const name of ["Apple Health", "Strava"]) assert.match(await page.locator(".cp-providers .provider-row", { hasText: name }).innerText(), /COMING SOON/);
+  // Phase 9.5h (I3): Apple Health and Strava share one compact row; each is marked «Coming soon», with no action.
+  const soon = page.getByRole("group", { name: "More apps" });
+  assert.deepEqual((await soon.getByTestId("provider-soon").allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim()), ["Apple Health Coming soon", "Strava Coming soon"]);
+  assert.equal(await soon.locator("a, button, input").count(), 0, "planned integrations offer no action");
+  assert.doesNotMatch(await soon.innerText(), /Available|Connected/i, "no misleading connection state");
 });
 
 test("import and camera labels are translated in Swiss German", { skip: skipReason }, async () => {

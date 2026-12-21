@@ -66,7 +66,7 @@ export function MenuPage({
       </CpCard>
 
       <CpCard aria-labelledby="menu-sync-title">
-        <div className="cp-section-title" style={{ marginTop: 0 }}>
+        <div className="cp-section-title cp-mt-0">
           <h2 id="menu-sync-title">{t("App sync")}</h2>
           <span className={`cp-pill${signedIn && cloudState === "ready" ? "" : " is-coral"}`}><Cloud size={12} /> {syncLabel}</span>
         </div>
@@ -80,14 +80,14 @@ export function MenuPage({
         </Link>
       </CpCard>
 
-      <Link to="/faq" className="cp-menu-feature" style={{ marginTop: 12 }}>
+      <Link to="/faq" className="cp-menu-feature cp-mt-md">
         <span className="cp-icon-tile is-coral"><BookOpen size={20} /></span>
-        <span style={{ flex: 1 }}><b>{t("FAQ & knowledge library")}</b><small>{t("Coach Peki, training science, EXP, camera")}</small></span>
+        <span className="cp-flex-1"><b>{t("FAQ & knowledge library")}</b><small>{t("Coach Peki, training science, EXP, camera")}</small></span>
         <ChevronRight size={18} color="var(--cp-secondary)" />
       </Link>
 
       <CpCard className="cp-menu-list" aria-label={t("Settings")} as="div">
-        <nav className="cp-list" aria-label={t("Menu")} style={{ marginTop: 0 }}>
+        <nav className="cp-list" data-flush="true" aria-label={t("Menu")}>
           <Link to="/progress" className="cp-list-row"><TrendingUp size={20} /><span className="cp-list-main"><b>{t("Progress & seasons")}</b></span><ChevronRight size={18} /></Link>
           <Link to="/avatar" className="cp-list-row"><Sparkles size={20} /><span className="cp-list-main"><b>{t("Profile & avatar")}</b></span><ChevronRight size={18} /></Link>
           <Link to="/import" className="cp-list-row"><Upload size={20} /><span className="cp-list-main"><b>{t("Screenshot import")}</b></span><ChevronRight size={18} /></Link>

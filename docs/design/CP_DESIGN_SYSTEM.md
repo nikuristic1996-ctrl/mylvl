@@ -155,3 +155,20 @@ Texte der PEKI-Engine (`shared/domain/peki`) bleiben unverändert; die Anzeige e
   (`.progress-empty`); keine Nullkacheln, keine erfundenen Werte.
 - **Abschnittstitel FAQ** – `.kb-heading` in normaler Schreibung (`--cp-text-title-lg`), keine Versalien; Zähler nur > 0.
 - **Info statt Fliesstext** – Server- und Plattformhinweise (Kamera-EXP, Import «Warum vorerst nur Garmin?») hinter `CpInfo`.
+
+## 11. Abschluss (Phase 9.5h)
+
+- **Zwei Balkenarten** – Permanentes Level: `CpProgress` gestreift (Hero). Saisonrang: `CpProgress striped={false}` in
+  `.progress-rank` (flach, 6 px, Karte `--cp-card-high`) mit Rang, «n EXP bis Silber» bzw. «Höchster Saisonrang» und
+  «aktuelle / benötigte Saison-EXP». Beide Mint, unterscheidbar durch Streifen, Höhe und Fläche.
+- **Geplante Integrationen** – eine gemeinsame Zeile `.cp-providers-soon` (Gruppe «Weitere Apps») mit Namen und
+  `.soon-pill` «Demnächst»; keine Knöpfe, Links oder Verbindungszustände.
+- **Buttons** – Neue Knöpfe immer `CpButton`/`CpButtonLink`. Die Alt-Klassen `.primary-button`/`.secondary-button` bleiben
+  nur in Kamera, Nasenzähler und OCR-Import; sie folgen denselben Farben (Hauptaktion Coral) und Fokusringen.
+- **Keine statischen Inline-Stile** – `style={{…}}` nur für Laufzeitwerte (Balkenbreite/-höhe, Farbmuster,
+  Figurengeometrie). Hilfsklassen in `cp.css`: `.cp-mt-0`, `.cp-mt-md`, `.cp-flex-1`, `.cp-block`, Skelett-Breiten
+  `.cp-skeleton.is-w25…w70`, `.is-thin`.
+- **Reduced Motion** – globales Sicherheitsnetz in `cp.css` (Übergänge 0.01 ms, kein weiches Scrollen); programmatisches
+  Scrollen nur über `scrollBehavior()` (`src/components/cp/motion.ts`). Ladeindikatoren drehen verlangsamt weiter.
+- **Alt-Stylesheet** – `src/style.css` enthält nur noch genutzte Regeln (9.5h: −1’482 Zeilen). Neue Regeln gehören in die
+  CP-Stylesheets mit Tokens; Rest-Tokenisierung des Alt-Stylesheets ist Backlog.

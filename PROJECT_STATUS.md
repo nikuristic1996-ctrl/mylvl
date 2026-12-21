@@ -1,13 +1,31 @@
 # MYLVL – Projektstatus
 
-**Projektstatus aktualisiert:** 21. Dezember 2026 (Phase 9.5g: Einstellungen, Garmin-Karte, Fortschritt und Feinschliff
-Kamera/Import/FAQ, auf Draft-PR #72 zusammen mit 9.5e/9.5f, nicht gemergt, nicht deployt; Scientific Engine 2.0.0 weiterhin
-deaktiviert)\
+**Projektstatus aktualisiert:** 21. Dezember 2026 (Phase 9.5h: UI-Abschluss mit Codex-P3-Korrekturen, Alt-CSS-Bereinigung,
+Soll-Ist-Matrix und PO-Galerie; auf Draft-PR #72 zusammen mit 9.5e–9.5g, nicht gemergt, nicht deployt; Scientific Engine
+2.0.0 weiterhin deaktiviert)\
 **Produktiver main-Stand:** b49a3bac79f87955d1a98df92097140a59e357bc (PR #71, Vercel
 `dpl_Geesr1LcRaUUq2MmE7bUD3VvFHC8` READY; `garmin-personal` v17, `award-activity` v15, `peki-adaptive` v8, `peki-scientific` v1).
 Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_EyoKVWJa1XLc1fpi46GYeGbnEBrU`).\
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
+
+## Phase 9.5h – UI-Abschluss (Draft-PR #72, nicht gemergt, nicht deployt)
+
+- Reine UI-Arbeit; keine Änderung an Engines, Parametern, PEKI-Automatik, EXP-/Level-/Saisonberechnung, Garmin-Sync und
+  -Buchung, OCR/Kamera-Algorithmen, Datenbank, Migrationen, Secrets oder Produktionskonfiguration. Scientific Engine aus.
+- Codex-P3: Import zeigt Apple Health und Strava kompakt in einer Zeile «Weitere Apps» mit «Demnächst» (ohne Aktion und
+  Verbindungsstatus); Fortschritt hat wieder einen Saisonrang-Balken (Rang, Saison-EXP / benötigte EXP, verbleibende EXP,
+  höchster Rang, keine Saison), flach in Mint, klar vom gestreiften Level-Balken unterschieden.
+- Designsystem: `CpButton` in allen übrigen Standardknöpfen ausser Kamera/Nasenzähler/OCR-Import (diese jetzt Coral),
+  statische Inline-Stile entfernt, app-weites Reduced-Motion-Sicherheitsnetz, ungenutzte Alt-CSS-Regeln entfernt
+  (`style.css` −1’482 Zeilen, Start-CSS gzip 27,7 → 22,6 KB gegenüber main `b49a3ba`).
+- Abschluss-Soll-Ist-Matrix aller 9.5a-Anforderungen und PO-Entscheide: [docs/UI_UX_FINAL_MATRIX_9_5H.md](docs/UI_UX_FINAL_MATRIX_9_5H.md);
+  Galerie-Modus `cp-screenshots.mjs <out> gallery95h` (14 Bereiche × DE/EN × 5 Breiten + 22 Zustände, synthetisch).
+- Performance kumuliert 9.5e–9.5h gegenüber main: Kaltstart und Deep Links im Messrauschen; Details
+  [docs/design/CP_FEATURE_PARITY.md](docs/design/CP_FEATURE_PARITY.md) §27.
+- Backlog: Phase 9.6 Garmin Automatic Sync (Issue #73) nur als Planung in Backlog und Masterplan aufgenommen.
+- Weiterhin offen (nicht erledigt): Kamera-Praxisabnahme 6.23, Android-PWA-Geräteabnahme, Praxisnachweis automatische
+  Garmin-EXP beim nächsten berechtigten Lauf, sportwissenschaftliche/medizinische Freigabe und Pilot der Scientific Engine.
 
 ## Phase 9.5g – Einstellungen, Garmin, Fortschritt, Kamera, Import, FAQ (Draft-PR #72, nicht gemergt, nicht deployt)
 

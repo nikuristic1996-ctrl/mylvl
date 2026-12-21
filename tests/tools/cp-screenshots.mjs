@@ -471,7 +471,76 @@ try {
     for (const problem of problems) console.log("  ·", problem);
     if (problems.length) process.exitCode = 1;
   }
-  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "plan95e" && mode !== "cp95f" && mode !== "cp95g" && mode !== "knowledge" && mode !== "audit") {
+  if (mode === "gallery95h") {
+    // Phase 9.5h: PO acceptance gallery. Every main area in German and English at 320/375/390/430/1440 px, then
+    // dialogs, expanded cards, error, empty and edge states at 390 px. Synthetic accounts only.
+    const seasonRow = { id: "season-95h", season_key: "s01", name: "Season 01 – Find Your Rhythm", starts_at: localDay(-20) + "T00:00:00.000Z", ends_at: localDay(64) + "T00:00:00.000Z" };
+    app.double.db.seasons.push(seasonRow);
+    const seasonProgress = { user_id: user.id, season_id: seasonRow.id, season_exp: 1840 };
+    app.double.db.season_progress.push(seasonProgress);
+    Object.assign(app.double.config, { garminConfigured: true, garminStatus: "ok", garminStatusExtra: { lastSuccessfulSyncAt: localDay(-1) + "T06:40:00.000Z", importedActivityCount: 24, keyExpiresAt: localDay(300) + "T00:00:00.000Z" } });
+    app.double.config.progressionStats[user.id] = { totalActivities: 5, runningDistanceKm: 14.6, measuredRunningSteps: 0, estimatedRunningSteps: 16120,
+      xpByActivityType: { running: 1460, pushups: 200, squats: 180 },
+      weeklyTrend: [-6, -5, -4, -3, -2, -1, 0].map((day) => ({ period: localDay(day), activities: [0, -1, -2, -4, -6].includes(day) ? 1 : 0, xp: day === 0 ? 620 : day === -1 ? 200 : day === -4 ? 840 : day === -6 ? 180 : 0 })),
+      monthlyTrend: [{ period: localDay(0).slice(0, 7), activities: 5, xp: 1840 }] };
+    const card = (page) => page.locator("section.garmin-card");
+    const settle = async (page) => { await card(page).locator("[data-testid=garmin-sync-exp-mode], [role=alert]").first().waitFor({ timeout: 8_000 }).catch(() => {}); };
+    const detail = async (page) => {
+      const all = page.getByRole("button", { name: /Alle Aktivitäten anzeigen|Show all activities/ });
+      if (await all.count()) await all.first().click();
+      await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor();
+    };
+    const main = [
+      ["01-home", "/"], ["02-activities", "/activities"], ["03-cp-overview", "/peki"], ["04-cp-plan", "/peki?view=plan"], ["05-cp-analysis", "/peki?view=analysis"],
+      ["06-cp-forecast", "/peki?view=forecast"], ["07-cp-adaptive", "/peki?view=adaptive"], ["08-avatar", "/avatar"], ["09-progress", "/progress"],
+      ["10-import", "/import"], ["11-menu", "/menu"], ["12-faq", "/faq"], ["13-faq-article", "/faq?article=exp-rules"], ["14-settings", "/settings", settle],
+    ];
+    for (const locale of ["de-CH", "en"]) {
+      const lang = locale === "en" ? "en" : "de";
+      for (const [name, path, action] of main) {
+        for (const width of [320, 375, 390, 430, 1440]) await shoot(`${name}-${lang}`, path, { locale, mobile: width < 1000, width, suffix: String(width), action });
+      }
+      const state = (name, path, options) => shoot(`s-${name}-${lang}`, path, { locale, suffix: "390", ...options });
+      await state("activity-detail-dialog", "/activities", { full: false, action: detail });
+      await state("capture-dialog", "/activities", { full: false, action: openCapture });
+      await state("camera-setup", "/activities", { full: false, vision: fakeSquatVision(5), action: async (page) => { await openCamera(squats)(page); await enable(page); } });
+      await state("camera-result", "/activities", { full: false, vision: fakeSquatVision(5), action: async (page) => { await openCamera(squats)(page); await record(page); await finish(page); await report(page, 5); } });
+      await state("camera-error", "/activities", { full: false, action: async (page) => {
+        await openCamera(squats)(page);
+        await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("denied", "NotAllowedError"); }; });
+        await page.getByRole("button", { name: /Kamera aktivieren|Enable camera/ }).click();
+        await page.locator(".cp-camera-error").waitFor();
+      } });
+      await state("import-review", "/import", { action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-import-preview").waitFor({ timeout: 30_000 }); } });
+      await state("import-ocr-failure", "/import", { ocr: "offline", action: async (page) => { await pick(page); await page.locator("button.analyze-button").click(); await page.locator(".cp-ocr-failure").waitFor({ timeout: 30_000 }); } });
+      await state("plan-workout-expanded", "/peki?view=plan", { action: async (page) => { const row = page.locator(".peki-page details summary").first(); if (await row.count()) await row.click(); } });
+      await state("cp-plan-creation", "/peki", { as: noPlan });
+      await state("cp-analysis-empty", "/peki?view=analysis", { as: freshRunner });
+      await state("home-fresh", "/", { as: freshRunner });
+      await state("progress-empty", "/progress", { as: freshRunner });
+      await state("signed-out-settings", "/settings", { as: null });
+      await state("signed-out-home", "/", { as: null });
+      await state("garmin-details-expanded", "/settings#garmin", { action: async (page) => { await settle(page); await card(page).locator("details.garmin-advanced > summary").click(); } });
+      app.double.config.garminStatusExtra = { ...app.double.config.garminStatusExtra, lastErrorCode: "garmin_rate_limited" };
+      await state("garmin-sync-error", "/settings#garmin", { action: settle });
+      app.double.config.garminStatus = "error";
+      await state("garmin-status-error", "/settings#garmin", { action: settle });
+      app.double.config.garminStatus = "ok";
+      app.double.config.garminStatusExtra = { ...app.double.config.garminStatusExtra, lastErrorCode: null };
+      app.double.config.garminConfigured = false;
+      await state("garmin-not-connected", "/settings#garmin", { action: settle });
+      app.double.config.garminConfigured = true;
+      seasonProgress.season_exp = 23000;
+      await state("progress-highest-rank", "/progress");
+      seasonProgress.season_exp = 1840;
+      app.double.db.seasons.splice(app.double.db.seasons.indexOf(seasonRow), 1);
+      await state("progress-no-season", "/progress");
+      app.double.db.seasons.push(seasonRow);
+      await state("feed-concept", "/feed");
+      await state("ranking-concept", "/ranking");
+    }
+  }
+  if (mode !== "cp" && mode !== "capture" && mode !== "polish" && mode !== "plan95e" && mode !== "cp95f" && mode !== "cp95g" && mode !== "knowledge" && mode !== "audit" && mode !== "gallery95h") {
   const detail = async (page) => { await page.getByRole("button", { name: /^Details: / }).first().click(); await page.getByRole("dialog").waitFor(); };
   const capture = async (page) => { await openCapture(page); await page.waitForTimeout(800); };
   for (const mobile of [true, false]) {

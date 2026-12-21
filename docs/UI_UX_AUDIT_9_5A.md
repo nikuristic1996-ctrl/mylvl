@@ -259,5 +259,11 @@ zusätzlich im Menü.
 | 9.5g | S2 Garmin-Karte kompakt (Status, letzter Sync, Fehler, Sync-Knopf, automatische EXP, historische Buchung); Technik/Verwaltung in «Details & Verwaltung»; Fehlercodes und Secret-Namen nur dort; 390 px DE −66 % Kartenhöhe | ✅ | dto., `garmin-pwa`, `garmin-exp-awards`, `session-security` |
 | 9.5g | S6 Fortschritt: Level und Gesamt-EXP oben, Saison-EXP getrennt, Gruppen statt Einzelkarten, keine «Supabase»/«UTC»-Begriffe; Wochenwert als «Letzte 7 Tage» benannt (Datengrundlage Server-Journal) statt Kalenderwoche | ✅ | dto. |
 | 9.5g | K2 Kamera: Serverhinweis hinter Info neben «Geschätzte EXP» (EXP bereits Mint seit 9.5b) | ✅ | Screenshots |
-| 9.5g | I3 Import: Erklärtext hinter Info «Warum vorerst nur Garmin?»; Apple Health/Strava bleiben als Zeilen «Demnächst» (bestehender E2E-Vertrag) – Abweichung von der Ein-Zeilen-Empfehlung | 🟡 | `capture-import` |
+| 9.5g | I3 Import: Erklärtext hinter Info «Warum vorerst nur Garmin?»; Apple Health/Strava bleiben als Zeilen «Demnächst» (bestehender E2E-Vertrag) – Abweichung von der Ein-Zeilen-Empfehlung | ✅ in 9.5h (siehe unten) | `capture-import` |
 | 9.5g | W2, W3 FAQ: Abschnittstitel ohne Versalien, «0 Artikel» ausgeblendet | ✅ | `knowledge`, `settings-95g` |
+| 9.5h | I3 (Codex-P3) Apple Health und Strava in einer gemeinsamen Zeile «Weitere Apps» mit «Demnächst», ohne Aktion und ohne Verbindungsstatus | ✅ | `capture-import`, `tests/uiFinish95h.test.mjs` |
+| 9.5h | S6 (Codex-P3) Saisonrang-Balken: aktueller Rang, Saison-EXP / benötigte EXP, verbleibende EXP; flacher Mint-Balken (Level-Balken gestreift); höchster Rang und keine Saison abgedeckt; bestehende Rangberechnung | ✅ | `settings-95g` |
+| 9.5h | Q2 Alt-CSS: nachweislich ungenutzte Regeln entfernt (`style.css` −1’482 Zeilen) | 🟡 Rest-Tokenisierung zurückgestellt | Audit 0 Probleme, Galerie |
+| 9.5h | Q3 weitere `CpButton`-Migrationen; Q4 letzte Mint-Hauptknöpfe Coral | ✅ / 🟡 Kamera/Import behalten Alt-Klassen | `uiFinish95h` |
+| 9.5h | Q10 statische Inline-Stile entfernt; Q11 Reduced-Motion-Sicherheitsnetz | ✅ | dto. |
+| 9.5h | Abschluss-Matrix | ✅ | [UI_UX_FINAL_MATRIX_9_5H.md](UI_UX_FINAL_MATRIX_9_5H.md) |

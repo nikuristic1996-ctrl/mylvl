@@ -38,6 +38,7 @@ import { isLegacyAdaptablePlan } from "../../../shared/domain/peki/pekiAdaptatio
 import { undoableRevisions } from "../../../shared/domain/peki/scientific/server.ts";
 import { isPlanChangeRecord, latestPlanChange, type AdaptationEventRow } from "./planChanges";
 import { PekiPlanChange } from "./PekiPlanChange";
+import { scrollBehavior } from "../../components/cp/motion";
 
 type Saved = SavedPekiState;
 type Props = { scope: SessionScope; activities: Activity[] };
@@ -119,7 +120,7 @@ export function PekiPage({ scope, activities }: Props) {
   const [scrollTarget, setScrollTarget] = useState<string | null>(null);
   useEffect(() => {
     if (!scrollTarget) return;
-    const frame = requestAnimationFrame(() => { document.getElementById(scrollTarget)?.scrollIntoView({ behavior: "smooth", block: "start" }); setScrollTarget(null); });
+    const frame = requestAnimationFrame(() => { document.getElementById(scrollTarget)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); setScrollTarget(null); });
     return () => cancelAnimationFrame(frame);
   }, [scrollTarget, view]);
   // Phase 9.5d.5: the scientific engine (2.0.0) is used only when the server says so (global pilot mode, a per-account
@@ -435,9 +436,9 @@ export function PekiPage({ scope, activities }: Props) {
           <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? ""} onChange={(event) => setForm({ ...form, recoveryBaseline: event.target.value ? event.target.value as RecoveryStatus : undefined })}><option value="">{c.unknown}</option><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => setForm({ ...form, limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
         </div>}
         <div className="peki-form-actions">
-          {step > 0 && <button type="button" className="secondary-button" onClick={() => setStep(step - 1)}>{c.back}</button>}
-          {step < 2 && <button type="button" className="primary-button" onClick={() => setStep(step + 1)}>{c.next}</button>}
-          {step === 2 && <button type="submit" className="primary-button">{c.preview}</button>}
+          {step > 0 && <CpButton variant="secondary" onClick={() => setStep(step - 1)}>{c.back}</CpButton>}
+          {step < 2 && <CpButton onClick={() => setStep(step + 1)}>{c.next}</CpButton>}
+          {step === 2 && <CpButton type="submit">{c.preview}</CpButton>}
           {(saved || pendingPlan) && <button type="button" className="text-link" onClick={() => { setPendingPlan(null); setPendingRequestId(null); setEditing(false); setStep(0); }}>{c.cancel}</button>}
         </div>
       </form>
@@ -447,7 +448,7 @@ export function PekiPage({ scope, activities }: Props) {
       <div className="peki-preview-stat"><span>{c.peak}</span><strong>{pendingPlan.loadAssessment?.calculatedPeakKm ? km(pendingPlan.loadAssessment.calculatedPeakKm) : c.timeBasedPlan}</strong><small>{c.evidence}: {pendingPlan.loadAssessment?.confidence === "strong" ? c.confidenceStrong : pendingPlan.loadAssessment?.confidence === "moderate" ? c.confidenceModerate : c.confidenceLimited}</small></div>
       <p className="peki-estimate-note">{c.estimateNote}</p>
       {warnings.length > 0 && <div className="peki-notes"><h3>{c.warnings}</h3>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</div>}
-      <div className="peki-form-actions"><button className="primary-button" disabled={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</button><button className="secondary-button" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</button></div>
+      <div className="peki-form-actions"><CpButton loading={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
     </section>}
   </>;
   const tabs: Array<{ value: CpView; label: string; icon: ReactNode }> = [
@@ -462,7 +463,7 @@ export function PekiPage({ scope, activities }: Props) {
       {saved && !editing ? <div>
         <small>{current ? tFormat("Week {week} of {weeks}", { week: current.number, weeks: weeks.length }) + " · " + phaseName(current.phase, locale) : t("CP – Coach Peki")}</small>
         <h1>{tSafe(saved.plan.profile.eventName)}</h1>
-      </div> : <div><small>{c.eyebrow}</small><h1>{t("CP – Coach Peki")}</h1><p style={{ margin: "4px 0 0", fontWeight: 700 }}>{c.title}</p><p className="cp-muted" style={{ margin: "2px 0 0" }}>{c.intro}</p></div>}
+      </div> : <div><small>{c.eyebrow}</small><h1>{t("CP – Coach Peki")}</h1><p className="peki-intro-title">{c.title}</p><p className="cp-muted peki-intro-text">{c.intro}</p></div>}
       {saved && !editing && view !== "overview" && daysToRace !== null && daysToRace >= 0 ? <span className="cp-pill">{tFormat("{days} days", { days: daysToRace })}</span> : null}
     </header>
     <CpTabs className="cp-area-tabs" idPrefix="peki-view" label={t("CP views")} value={view} onChange={setView} options={tabs} />
@@ -584,7 +585,7 @@ export function PekiPage({ scope, activities }: Props) {
         {volumeChecks.map((item) => <div className="peki-match-row" key={item.weekNumber + item.state}>
           <strong>{tFormat(item.state === "current" ? "This week so far: {actual} km run · {planned} km planned for the whole week" : "Last week: {actual} km run · {planned} km planned", { actual: formatMeasure(item.actualKm), planned: formatMeasure(item.plannedKm) })}</strong>
           <small className="peki-muted">{t("PEKI does not change your plan because of this. If you feel unusually tired or notice pain, tell PEKI; otherwise keep the next runs easy as planned.")}</small>
-          {!item.hasFeedback && item.askWorkoutId ? <div className="peki-actions"><button type="button" className="secondary-button" onClick={() => openReflection(item.askWorkoutId!)}>{t("Report fatigue or pain")}</button></div> : null}
+          {!item.hasFeedback && item.askWorkoutId ? <div className="peki-actions"><CpButton variant="secondary" size="sm" onClick={() => openReflection(item.askWorkoutId!)}>{t("Report fatigue or pain")}</CpButton></div> : null}
         </div>)}
         <CpInfo label={t("How is this checked?")}><p>{t("Shown above 25 % over plan, the same product heuristic PEKI uses for single runs; not a scientific limit.")}</p></CpInfo>
       </section>}
@@ -594,7 +595,7 @@ export function PekiPage({ scope, activities }: Props) {
         {matches.suggestions.map((item) => <div className="peki-match-row" key={item.activityId}>
           <strong>{dateText(item.day, locale)} · {formatMeasure(item.distanceKm)} km · {formatDurationClock(item.durationMinutes)}{item.origin === "garmin_history" ? " · " + t("Garmin history, no EXP") : ""}</strong>
           {item.status === "choose" ? <small className="peki-muted">{t("Several workouts fit; choose the right one.")}</small> : null}
-          <div className="peki-actions">{item.candidates.map((candidate) => { const workout = workoutById.get(candidate.workoutId); return workout ? <button type="button" className="secondary-button" key={candidate.workoutId} onClick={() => openReflection(candidate.workoutId, item.activityId)}>{localizeWorkoutText(workout.title, locale)} · {dateText(candidate.workoutDate, locale)} · {workoutLoadText(workout)}</button> : null; })}</div>
+          <div className="peki-actions">{item.candidates.map((candidate) => { const workout = workoutById.get(candidate.workoutId); return workout ? <CpButton variant="secondary" size="sm" key={candidate.workoutId} onClick={() => openReflection(candidate.workoutId, item.activityId)}>{localizeWorkoutText(workout.title, locale)} · {dateText(candidate.workoutDate, locale)} · {workoutLoadText(workout)}</CpButton> : null; })}</div>
         </div>)}
         {matches.heldBackDuplicates > 0 ? <small className="peki-muted">{t("{count} run(s) are held back until a possible duplicate is resolved.").replace("{count}", String(matches.heldBackDuplicates))}</small> : null}
       </section>}
@@ -677,7 +678,7 @@ export function PekiPage({ scope, activities }: Props) {
         <fieldset className="peki-chips" data-testid="peki-feedback-pain"><legend>{c.painLabel}</legend>{([["none", c.none], ["mild", c.mild], ["affects_workout", c.affects]] as Array<[PainStatus, string]>).map(([value, label]) => <button type="button" key={value} aria-pressed={pain === value} className={pain === value ? "is-on" : ""} onClick={() => setPain(value)}>{label}</button>)}</fieldset>
         <fieldset className="peki-chips" data-testid="peki-feedback-recovery"><legend>{c.recoveryLabel}</legend>{([["fresh", c.fresh], ["normal", c.normal], ["tired", c.tired], ["very_tired", c.veryTired]] as Array<[RecoveryStatus, string]>).map(([value, label]) => <button type="button" key={value} aria-pressed={recovery === value} className={recovery === value ? "is-on" : ""} onClick={() => setRecovery(value)}>{label}</button>)}</fieldset>
         {(rpe === null || pain === null || recovery === null) ? <small className="peki-muted">{t("Choose effort, pain and recovery; nothing is filled in for you.")}</small> : null}
-        <div className="peki-form-actions"><button className="primary-button" disabled={saving || rpe === null || pain === null || recovery === null}>{c.saveFeedback}</button><button type="button" className="secondary-button" onClick={() => setActiveWorkout("")}>{c.close}</button></div>
+        <div className="peki-form-actions"><CpButton type="submit" disabled={saving || rpe === null || pain === null || recovery === null}>{c.saveFeedback}</CpButton><CpButton variant="secondary" onClick={() => setActiveWorkout("")}>{c.close}</CpButton></div>
       </form></div>;
     })()}
   </div>;

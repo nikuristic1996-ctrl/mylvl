@@ -8,6 +8,7 @@ import { importChunk } from "../app/importChunk";
 import { lazyRoute } from "../app/lazyRoute";
 import { t, tFormat, type TranslationKey } from "../i18n/i18n";
 import { PageErrorBoundary } from "./PageErrorBoundary";
+import { CpButton } from "./cp/ui";
 import { PageLoading } from "./PageLoading";
 
 // Camera recognition and the nose counter are code-split (Phase 7.2c): their code is downloaded only when
@@ -130,7 +131,7 @@ export function ActivityModal({
               ))}
             </div>
           ) : (
-            <p className="cp-muted" style={{ fontSize: 13 }}>{t("Sign in to record exercises with the camera.")}</p>
+            <p className="cp-muted cp-small">{t("Sign in to record exercises with the camera.")}</p>
           )}
           <button type="button" className="cp-capture-tile is-wide nose-counter-entry-button" onPointerEnter={() => void NoseCounter.preload()} onFocus={() => void NoseCounter.preload()} onClick={() => setNoseCounterMode(true)}>
             <span className="cp-icon-tile is-coral"><Hand size={18} aria-hidden="true" /></span>
@@ -217,9 +218,9 @@ export function ActivityModal({
             })} EXP
           </strong>
         </div>
-        <button className="primary-button modal-submit" type="submit">
-          <Check size={16} /> {t("Save activity")}
-        </button>
+        <CpButton type="submit" block className="modal-submit" icon={<Check size={16} />}>
+          {t("Save activity")}
+        </CpButton>
       </form>
     </div>
   );
