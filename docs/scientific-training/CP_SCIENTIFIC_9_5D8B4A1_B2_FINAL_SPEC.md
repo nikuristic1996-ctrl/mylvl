@@ -1,27 +1,37 @@
 # Coach Peki – Phase 9.5d.8b.4a.1: Finale technische Spezifikation B-2 (keine Belastungserhöhung in Entlastung und Taper)
 
-> **Status:** technische Spezifikation zur unabhängigen Prüfung. Sie ist **implementierungsreif formuliert, aber nicht
-> umgesetzt.**
+> **Status:** Revision 2 nach dem unabhängigen Review des Heads `c3c13f7`. Implementierungsreif formuliert, **nicht
+> umgesetzt**. Alle Tests in §8 sind **geplant**, keiner ist implementiert.
 >
 > **Was dieses Dokument nicht tut:**
 > - keine produktive Codeänderung, keine Implementierung von B-2 oder B-4;
-> - keine Änderung an F6, B-3 oder B-5;
-> - keine neuen Trainingsparameter, keine Migration, keine Änderung der Engine-Version 2.0.0;
-> - keine SW- oder MED-Freigabe, kein Merge, kein Deployment, keine Pilotaktivierung.
+> - keine Änderung an F6, B-3, B-5 oder an der akzeptierten wissenschaftlichen Fachvorlage;
+> - keine neuen Trainingsparameter, Gewichtungen, Intensitätshierarchien oder Schwellen;
+> - keine Migration, keine Änderung der Engine-Version 2.0.0, keine Änderung des Rollout-Modus;
+> - keine SW-, MED- oder PO-Freigabe, kein Merge, kein Deployment, keine Pilotaktivierung.
 >
-> **Basis:**
-> - `main` = `9e7d2df46844b1a09a067b622f70ff4a8becead3`; alle Zeilenangaben beziehen sich auf diesen Stand.
-> - Unabhängig geprüfter Doku-Head: `78525d5`.
-> - Migration der Serverpfade: `supabase/migrations/20261220184835_peki_scientific_server_9_5d5.sql` (im Folgenden
->   «Migration 9.5d5»).
+> **Basis:** `main` = `9e7d2df46844b1a09a067b622f70ff4a8becead3`; alle Zeilenangaben beziehen sich auf diesen Stand.
+> Migration der Serverpfade: `supabase/migrations/20261220184835_peki_scientific_server_9_5d5.sql` («Migration 9.5d5»).
 >
-> **Ersetzt** §4 (B-2) der [Spezifikation 8b.4a](CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md). Die F6-Teile dort bleiben
-> unverändert.
->
-> **Belege, reproduzierbar mit der echten Vorlagenbibliothek:**
-> - [`repro-9-5d8b4a1/load-vector-check.mjs`](repro-9-5d8b4a1/load-vector-check.mjs) mit
->   [`load-vector-results.json`](repro-9-5d8b4a1/load-vector-results.json);
-> - B-2-Befund: [`repro-9-5d8b4a/progression-results.json`](repro-9-5d8b4a/progression-results.json).
+> **Ersetzt** §4 (B-2) der [Spezifikation 8b.4a](CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md); deren F6-Teile bleiben gültig.
+
+### Belege und ihre Art
+
+| Kürzel | Bedeutung |
+|---|---|
+| **[R]** | **reproduzierter bestehender Fehler oder reproduziertes Verhalten**: echter Codepfad auf `main`, Skript zweimal byte-identisch ausgeführt |
+| **[D]** | **tatsächlich ausgeführter Diagnosevergleich**: echte Engine-Ausgaben oder echte Bibliothek, verglichen mit einer Messgrösse |
+| **[M]** | **analytisches Modell**: im Diagnoseskript nachgebaute, vorgeschlagene Regel; nicht produktiv |
+| **[V]** | **vorgeschlagene zukünftige Regel** (dieses Dokument) |
+| **[T]** | **noch nicht implementierter Test** (§8) |
+| **[U]** | **nicht unabhängig überprüfte Behauptung** |
+
+Skripte (lesen nur, schreiben nichts ausser stdout, verändern keine Engine-Datei):
+- [`repro-9-5d8b4a1/review-corrections-check.mjs`](repro-9-5d8b4a1/review-corrections-check.mjs) →
+  [`review-corrections-results.json`](repro-9-5d8b4a1/review-corrections-results.json) (neu; zweimal ausgeführt, identisch);
+- [`repro-9-5d8b4a1/load-vector-check.mjs`](repro-9-5d8b4a1/load-vector-check.mjs) →
+  [`load-vector-results.json`](repro-9-5d8b4a1/load-vector-results.json) (unverändert, erneut identisch reproduziert);
+- B-2-Befund im Längsschnitt: [`repro-9-5d8b4a/progression-results.json`](repro-9-5d8b4a/progression-results.json).
 
 ---
 
@@ -29,14 +39,17 @@
 
 | Punkt | Ergebnis |
 |---|---|
-| **Scope (E-4, Vorschlag)** | Jede belastungserhöhende Änderung an einem geschützten Tag wird verhindert, gleich auf welchem Weg sie entsteht: Dauer, Wiederholungen, Wiederholungslänge, Intensität/RPE, anspruchsvollere Vorlage, zusätzliche Einheit, Verlagerung oder kombinierte Revision. |
-| **Messgrösse** | Ein **Belastungsvektor Λ** pro Kalendertag: 13 Komponenten (12 aus den gespeicherten Segmenten, dazu die Distanz aus `distanceBandKm`), komponentenweiser Vergleich ≤, ohne Schwellenwert und ohne Toleranz (§2.3). |
-| **Beleg** | Echte Bibliothek: Alle **148** heutigen Sicherheitsersetzungen werden dominiert, B-2 blockiert also keine Reduktion. Alle **66** Variantenstufen werden als Erhöhung erkannt, auch die 3 mit gleicher Dauer. |
-| **Doppelte Absicherung** | Stufe 1 erzeugt keine Wachstumsvorschläge für geschützte Tage (`adapt.ts`). Stufe 2 lehnt jede Revision ab, die an einem geschützten Tag Λ erhöht (`validateScientificRevision`). Beides läuft in der Edge Function auf dem vertrauenswürdigen DB-Zustand; der SQL-Commit-Pfad sichert das per CAS. |
-| **Undo** | Wird gegen den **aktuellen** Planzustand neu bewertet. Das Rückgängigmachen einer Progression ist immer zulässig. Das Rückgängigmachen einer Sicherheitsreduktion nur, wenn Coach Peki die wiederhergestellte Einheit heute nicht sofort wieder reduzieren würde; an geschützten Tagen höchstens bis zur ursprünglichen Planreferenz (§4). |
-| **Version (E-3)** | Minimal: Engine-Version 2.0.0 bleibt, Regelstand im Audit-Eintrag, Umstellung organisatorisch über die bestehende Abschaltung. Langfristig: Planversion und Implementierungsversion trennen (Migration, eigener Auftrag) (§9). |
-| **Matrix** | 51 Fallklassen mit **15 212 Einzelfällen**, alle über echte Codepfade (§6). |
-| **GO/NO-GO** | **GO** für die spätere Implementierung von B-2, sobald der PO E-4, E-U1 und E-3a bestätigt hat. NO-GO für den Pilot bis zur Umsetzung, zum unabhängigen Review und zu F6 (§11). |
+| **Scope (E-4)** | Jede belastungserhöhende Änderung an einem geschützten Tag (Entlastung, Taper, Rennen) wird verhindert, auf jedem Weg: Dauer, Wiederholungen, Wiederholungslänge, Pausen, Intensität/Zone, Pace-Band, RPE, anspruchsvollere Vorlage, zusätzliche Einheit, Verlagerung, kombinierte Revision. |
+| **Vergleichsregel (neu)** | **Konservative Übergangsregel** statt universellem Belastungsvektor: An geschützten Tagen sind nur sechs strukturell definierte Übergänge zulässig (unverändert, Entfernung, autoritative Sicherheitsersetzung, belegte Rückstufung in der Vorlage, kürzerer Long Run, Undo bis zur Planreferenz). Alles andere ist «Erhöhung» oder «nicht vergleichbar» und wird abgelehnt (§2.3). |
+| **Distanz (P1-1)** | Keine eigene Lastkomponente mehr. Distanz- und Pace-Bänder müssen exakt dem deterministischen Aufbau aus Vorlage, Variante und unveränderlicher Plan-Pace entsprechen; fehlende Werte werden nie als 0 behandelt (§2.4). |
+| **Beleg Sicherheitsersetzungen** | **[D]** 1 487 tatsächlich instanziierte Reduktionen (12 Profile, 4 Auslöser, 96 verschiedene Übergänge): die vorgeschlagene Regel lässt alle zu. Der frühere 13-Komponenten-Vektor mit «fehlend = 0» hätte **346** davon blockiert, **126** an geschützten Tagen (§2.5). |
+| **Undo (P1-3)** | Vollständige Neubewertung jedes wiederhergestellten Tages gegen die aktuelle Sicherheitslogik (Probelauf der Reduktionspfade). Keine pauschale Freigabe; die frühere Regel «Progression rückgängig immer zulässig» ist gestrichen. **Keine Lockerung** bestehender Sperren, nur Verschärfungen (§4). |
+| **Upgrade (P1-4)** | Vier Pfade getrennt. Metadaten-Invariante und Tagesvergleich gelten nur für bestehende 2.x-Pläne; das Upgrade hat eigene Invarianten und ist kein Umweg (§3.4). |
+| **Kalender (P1-5)** | Der Server kennt nur Profil-Wochentage und das Rennen; Einzelereignisse erreichen ihn nicht. Empfehlung: konservative Regel nur auf serverseitig vorhandenen Daten (Option B), minimale Änderung in `server.ts`, keine DB-Änderung (§5). |
+| **B-4 (P1-6)** | Eigenes Arbeitspaket, nicht im B-2-PR, aber **zwingende Pilotvoraussetzung** (§9). |
+| **Matrix (P2-1)** | 252 geplante Fälle in 8 Ebenen statt 15 212 abstrakter Vergleiche (§8). |
+| **Version (P2-2)** | V-A übernommen: 2.0.0 bleibt, fester Regelstandsmarker, verbindliche Rollout- und Rollback-Gates (§10). |
+| **GO/NO-GO** | **GO** für den späteren Implementierungsbeginn von B-2 nach Bestätigung von E-4, E-U1, E-K1 und E-3a. **NO-GO** für Pilot, B-4-Umsetzung in diesem Schritt und V-B (§12). |
 
 ---
 
@@ -45,118 +58,174 @@
 ### 1.1 Schreibpfad eines 2.x-Plans heute
 
 1. **Browser** → Edge Function `peki-scientific` (`supabase/functions/peki-scientific/handler.ts`) →
-   `handleScientificAction` (`server.ts:166`).
+   `handleScientificAction` (`server.ts:166`). Erlaubte Felder je Aktion: `server.ts:168–172`; ein Feld `events`
+   gibt es nicht.
 2. **Vorschau** (`server.ts:194–271`):
    - `readState()` liest den gespeicherten Zustand roh; dieser Wert ist auch die CAS-Referenz.
-   - Danach `readBasis`, `readLinkedWorkoutIds`.
-   - Die Edge Function berechnet `next` **selbst**:
-     - Revision: `adaptScientificPlan`;
-     - Undo: `previewRevisionUndo`;
-     - Erstellung/Upgrade: Planer bzw. Upgrade.
-   - Anschliessend `serverValidateNext` (`server.ts:149–160`) → `validateScientificRevision` (`revision.ts:244–284`)
-     → `validatePlanInvariants` (`revision.ts:287–323`).
-   - Danach `storePreview` → SQL `peki_scientific_store_preview` (Migration 9.5d5, Zeilen 491–534). Diese Funktion
-     prüft Zugriff (`mode = pilot`, Grant, Opt-in), Dokumentstruktur, TTL ≤ 31 min, gleichen Zürcher Tag und
-     `next.plan.engineVersion = p_engine_version`.
-3. **Bestätigung** (`server.ts:183–187`) → SQL `peki_scientific_commit` (Zeilen 536–617):
-   - Sperren: zuerst die Vorschauzeile, dann die Zustandszeile.
-   - Replay bei bereits verbrauchter Vorschau.
-   - Prüfungen: Engine-Version gleich, Ablauf/Tag, Zugriff, **CAS** (`v_current = expected_state`), Datenbasis,
-     Link-Tabelle, Struktur.
-   - Schreiben mit Commit-Token.
-4. **Guard-Trigger** `peki_guard_scientific_state` (Zeilen 648–781):
-   - Jeder andere Schreibpfad darf an einem 2.x-Plan nur Status, Links und Feedback ändern (Maske), plus einen
-     geprüften Audit-Eintrag.
-   - Das Anpassungsprotokoll ist append-only.
-
-**Folge:** Ein 2.x-Plan ändert seinen Inhalt nur über eine Vorschau, die die Edge Function gebaut und geprüft hat.
-Der Commit stellt per CAS sicher, dass die Prüfung auf genau dem Zustand erfolgte, der überschrieben wird.
+   - `readBasis(since)` liefert Aktivitäten und Fingerprint, `readLinkedWorkoutIds()` die Link-Tabelle.
+   - Die Edge Function berechnet `next` **selbst**: Erstellung (Planer, `server.ts:219–233`), Upgrade
+     (`previewScientificUpgrade`, `server.ts:234–241`), Revision (`adaptScientificPlan`, `server.ts:242–247`, **ohne
+     `events`**), Undo (`previewRevisionUndo`, `server.ts:248–254`).
+   - `serverValidateNext` (`server.ts:149–160`): Erstellung mit eigenem Zweig, alle anderen Arten über
+     `validateScientificRevision` (`revision.ts:244–284`) → `validatePlanInvariants` (`revision.ts:287–323`).
+   - `storePreview` → SQL `peki_scientific_store_preview` (Migration 9.5d5, Zeilen 491–534): Zugriff, Struktur, TTL
+     ≤ 31 min, gleicher Zürcher Tag, `next.plan.engineVersion = p_engine_version`.
+3. **Bestätigung** → SQL `peki_scientific_commit` (Zeilen 536–617): Sperren Vorschau → Zustand; Replay; Engine-Version,
+   Ablauf/Tag, Zugriff, **CAS** (`v_current = expected_state`), Datenbasis, Link-Tabelle, Struktur; Commit-Token.
+4. **Guard-Trigger** `peki_guard_scientific_state` (Zeilen 648–781): ausserhalb des Commits nur Status, Links,
+   Feedback; Anpassungsprotokoll append-only.
 
 ### 1.2 Lücken für B-2
 
-| ID | Lücke | Stelle | Folge |
+| ID | Lücke | Stelle | Art |
 |---|---|---|---|
-| **L-1** | Kein Phasen- oder Entlastungsfilter für `progress_quality`, `progress_long` und `intro_quality`. `intro_quality` prüft nur die Phase von **morgen** (`phaseOf(today+1)`), nicht die des Zieltags. | `adapt.ts:120–171` (`141`) | Wachstum an Entlastungs- und Tapertagen; Belege in `progression-results.json` |
-| **L-2** | Die Servervalidierung prüft nur Struktur, harte Tage, Qualitätsfrequenz, Dosisdeckel und Long-Run-Deckel. Es gibt keine Phasen- oder Belastungsprüfung. | `revision.ts:244–323` | Erhöhende Revisionen werden gespeichert |
-| **L-3** | Wochencontainer (`weeks[].scientific`, `phase`, `objective`) und `plan.scientific` (Phasen, Basis) sind vom Vergleich **ausgenommen**. | `revision.ts:259–262` | Eine fehlerhafte Revision könnte Phasen oder Entlastungsmarken unbemerkt ändern und damit die Schutzklassifizierung späterer Checks verfälschen |
-| **L-4** | `peki_scientific_commit` prüft nur Struktur, keine Belastung. | Migration 9.5d5, Zeile 597 | Richtig, solange die Edge Function autoritativ prüft und CAS greift; eine vor dem Deploy gespeicherte Vorschau würde aber ungeprüft bestätigt (§7) |
-| **L-5** | Undo prüft nur `allowsDemanding`. Es gibt keine Neubewertung von Lastsignalen, Kalenderkonflikten, Ermüdungsvorsicht oder geschützten Tagen. | `adapt.ts:204–232` (`220`) | Eine notwendige Reduktion lässt sich durch Undo umgehen |
-| **L-6** | `store_preview` koppelt die Planversion an die Implementierungsversion. | Migration 9.5d5, Zeile 514; `adapt.ts:189` | Ein Versionssprung würde Revisionen bestehender Pläne blockieren (§9) |
-| **L-7** | Dieselben Nachweise rechtfertigen beliebig viele Schritte (→ B-4) | `adapt.ts:157–160` | Stapeln auch in Belastungswochen (§8) |
+| **L-1** | Kein Phasen- oder Entlastungsfilter für `progress_quality`, `progress_long`, `intro_quality`; `intro_quality` prüft nur `phaseOf(today+1)` | `adapt.ts:120–171` (`141`) | [R] `progression-results.json` |
+| **L-2** | Servervalidierung ohne Phasen- oder Belastungsprüfung | `revision.ts:244–323` | Code gelesen |
+| **L-3** | `weeks`, `plan.scientific` (Phasen, Pace, Basis), `racePaceSecondsPerKm` sind vom Vergleich ausgenommen | `revision.ts:259–262` | Code gelesen |
+| **L-4** | `peki_scientific_commit` prüft keine Belastung; vor dem Deploy gespeicherte Vorschauen würden ungeprüft bestätigt | Migration 9.5d5, Zeile 597 | Code gelesen |
+| **L-5** | Undo prüft nur `allowsDemanding` (`state = normal`) für fordernde wiederhergestellte Einheiten. Es fehlen Lastsignal, Kalender, Ermüdungsvorsicht, geschützte Tage; unter `stop` ist ein Undo ohne fordernde Einheit möglich | `adapt.ts:204–232` (`220`) | [R] §4.1 |
+| **L-6** | `store_preview` koppelt Plan- und Implementierungsversion | Migration 9.5d5, Zeile 514 | Code gelesen |
+| **L-7** | Dieselben Nachweise rechtfertigen beliebig viele Progressionsschritte | `adapt.ts:126–128`, `157–160` | [R] `progression-results.json` (B-4) |
+| **L-8** | `paceBand` wird nur auf Wertebereich geprüft, nicht gegen die Plan-Pace; ein schnelleres Band bei gleicher Vorlage besteht die Dokumentvalidierung | `planDocument.ts:127–128` | [R] Probe `faster_pace_band` |
+| **L-9** | Segmentgleichheit mit der Vorlage wird nur für die aktuelle `templateVersion` geprüft; ein anderer Versionsstring umgeht sie | `planDocument.ts:109` | [R] Probe `legacy_template_version_zone_swap` |
+| **L-10** | Kalender: Einzelereignisse erreichen den Server nicht; aufgezeichnete Fremdsportaktivitäten zählen nicht als Kalenderlast | `server.ts:168–172`, `243`; `adapt.ts:58` | [R] §5 |
 
 ---
 
-## 2. Scope und Definitionen (E-4, vorgeschlagen verbindlich)
+## 2. Scope und Vergleichsregel
 
-### 2.1 Geschützter Tag
+### 2.1 Geschützter Tag (unverändert)
 
-`protected(d)` gilt für einen Kalendertag `d` (Europe/Zurich, reine Datumsstrings über `pekiAddDays`/`pekiMondayOf`),
-wenn **mindestens eine** Quelle zutrifft. Alle Quellen stammen aus dem **vorherigen, vertrauenswürdigen** Zustand
-(§3.1).
+`protected(d)` gilt für einen Kalendertag `d` (Europe/Zurich, Datumsstrings über `pekiAddDays`), wenn mindestens
+eine Quelle zutrifft. Alle Quellen stammen aus dem **vorherigen, vertrauenswürdigen** Zustand (§3.1).
 
-| Quelle | Definition | Zweck |
+| Quelle | Definition |
+|---|---|
+| **P-a** neu berechnet | `d ∈ [eventDate − H.taper[goal].days, eventDate]` aus dem unveränderlichen Profil und dem bestehenden Konfigurationswert (nur gelesen) |
+| **P-b** gespeicherte Phasen | `plan.scientific.phases` ordnet `d` der Phase `taper` oder `race` zu |
+| **P-c** Wochenmarke | Woche von `d` mit `scientific.deload = true`, `reasonCodes ∋ TAPER_PROTECT` oder `phase ∈ {taper, race}` |
+
+Die Vereinigung ist konservativ; die Unverfälschbarkeit von P-b/P-c sichert **V-1** (§3.3).
+
+### 2.2 Vier Urteile
+
+Jede Veränderung eines geschützten Tages wird genau einem Urteil zugeordnet **[V]**:
+
+| Urteil | Bedeutung | Folge |
 |---|---|---|
-| **P-a** neu berechnet | `d ∈ [eventDate − H.taper[goal].days, eventDate]`. Gerechnet aus dem unveränderlichen `profile.eventDate`, aus `goalKey(profile.distanceKm)` und dem bestehenden Konfigurationswert (nur gelesen). | unabhängig von gespeicherten Metadaten |
-| **P-b** gespeicherte Phasen | `plan.scientific.phases` ordnet `d` der Phase `taper` oder `race` zu | tagesgenauer Phasenkalender des Planers |
-| **P-c** Wochenmarke | Die Montag-Woche von `d` hat `scientific.deload = true` **oder** `reasonCodes` enthält `TAPER_PROTECT` **oder** `phase ∈ {taper, race}` | Entlastungswochen; 2.0.0-Taperwochen inklusive der zu früh reduzierten Tage |
+| **unverändert** | Einheiten des Tages kanonisch gleich | zulässig |
+| **nachgewiesene Reduktion** | jede Einheit des neuen Tages ist über einen Übergang K0–K5 (§2.3) einer eigenen Einheit des alten Tages zugeordnet; übrige alte Einheiten entfallen | zulässig |
+| **nachgewiesene Erhöhung** | zusätzliche Einheit, höhere Variante derselben Vorlage, längerer Long Run aus der Familie, oder ein Übergang, bei dem eine Segmentgrösse sichtbar steigt | abgelehnt, `growth_in_protected_period` |
+| **nicht vergleichbar** | jeder andere Übergang (Vorlagenwechsel, Zonenwechsel, verändertes Pace- oder Distanzband, abweichender Aufbau, unbekannte oder fehlende Werte, ältere Vorlagenversion) | abgelehnt, `protected_change_not_comparable` |
 
-Hinweise:
-- Entlastungswochen lassen sich nicht aus dem Profil neu berechnen, weil sie vom Erzeugungskontext abhängen. Ihre
-  Unverfälschbarkeit sichert die neue Invariante **V-1** (§3.2).
-- Die Vereinigung ist konservativ: Eine verfälschte oder fehlende Einzelquelle kann den Schutz nur erweitern, nicht
-  aufheben, solange P-a gilt.
+Unbekannte oder nicht vergleichbare Veränderungen gelten **nie** als Reduktion.
 
-### 2.2 Belastungserhöhende Änderungen (vollständige Liste)
+### 2.3 Zulässige Übergänge an geschützten Tagen (K-Tabelle)
 
-| Art | Beispiel (echte Vorlagen) | Erkannt durch Λ-Komponente |
+Geprüft wird je Tag; jede neue Einheit `n` braucht eine eigene alte Einheit `p` desselben Tages. Gilt für die Arten
+`revision` und `undo`.
+
+| Übergang | Bedingung (alle Teile müssen erfüllt sein) | Entsteht durch |
 |---|---|---|
-| `progress_long` | W08 «55» → «60» | Sekunden (alle Stufen), RPE-Sekunden |
-| `progress_quality` | W13 «2x3» → «3x3» | Wiederholungen, Sekunden ≥ T4 |
-| `intro_quality` | W05 → W13/W15/W22 | Anzahl/Stufensekunden, Lastklasse, max. RPE |
-| Dauersteigerung | jede längere Variante | Sekunden ≥ T0 |
-| zusätzliche Wiederholungen | W11 «4x15s» → «5x15s» | Wiederholungen |
-| längere Wiederholungen | W16 «5x2» → «4x2.5» | **längstes Arbeitssegment** (ohne diese Komponente nicht erkannt) |
-| höhere Intensität bei gleicher Dauer | W22 «5» → «7», W23 «8» → «10», W03 Gehpausen → Laufanteile | Sekunden ≥ T1/T2/T4 |
-| höhere RPE | jede Vorlage mit höherem RPE-Ziel | max. RPE, RPE-Sekunden |
-| anspruchsvollere Vorlage | W08 «50» → W22 «5» (35 min, aber moderater Anteil) | Stufensekunden, Lastklasse |
-| zusätzliche Einheit | neue Einheit an einem Tag ohne Einheit | Anzahl |
-| Verlagerung | Einheit von Tag A auf geschützten Tag B | Λ(B) steigt |
-| kombinierte Revision | Reduktion an Tag A + Steigerung an Tag B | Prüfung je Tag, **keine Verrechnung** zwischen Tagen oder Komponenten |
-| längere Distanz | grösseres `distanceBandKm.max` | Distanzkomponente (§2.3) |
+| **K0** unverändert | `canonical(n) = canonical(p)` | – |
+| **K1** Entfernung | `p` entfällt, keine Einheit tritt an ihre Stelle | `drop` bei `hold` |
+| **K2** autoritative Sicherheitsersetzung | (a) `p` fordernd (`load ∈ {demanding, high}`, nicht `race`); (b) `n` ist byte-gleich mit der Ersetzung, die der Validator **selbst** aufbaut: Vorlage `W06` (Stufe E/X) bzw. `W04` (Stufe I), Variante `20`, ID `sci{rev}-{d}-w06`, gleiche Woche, Plan-Pace, Profil; (c) Reason-Codes exakt einer der Auslöserlisten aus `adapt.ts` (`RECOVERY_REDUCE` / `SAME_OR_ADJACENT_HARD_DAY`+`MATCH_RECOVERY_UNCONFIRMED` / `DISTANCE_SPIKE_REVIEW` / `WEEK_BUDGET_REVIEW`); (d) der **serverseitig berechnete Kontext** (§3.3, `B2Context`) bestätigt genau diesen Auslöser für `p`: Sicherheitszustand `reduced`; oder serverbekannter Kalenderkonflikt an `d±1`; oder aktives Lastsignal und `p` ist die früheste offene fordernde Einheit ohne andere Ersetzung; (e) der vollständige resultierende Plan besteht `validatePlanInvariants` | `reduce` aus Sicherheit, Kalender, Lastsignal |
+| **K3** belegte Rückstufung in der Vorlage | gleiche `templateId` und aktuelle `templateVersion`; Variantenindex von `n` kleiner als von `p`; `n` deterministisch aufgebaut (§2.4); das Paar steht in der geprüften Rückstufungstabelle (281 von 286 Paaren, §2.5) | Undo einer `progress_quality` |
+| **K4** kürzerer Long Run | beide aus der Long-Run-Familie W07–W10, aktuelle `templateVersion`, `n` kürzer, deterministisch aufgebaut, Paar in der geprüften Tabelle (657 von 657 Paaren) | Undo eines `progress_long` |
+| **K5** Wiederherstellung der Planreferenz | **nur bei `undo`**: `n` ist bis auf die ID gleich der Referenzeinheit `ref(d)` (§4.2) **und** die Undo-Neubewertung (§4.3) ist bestanden | Undo einer Reduktion |
 
-### 2.3 Belastungsvektor Λ (pro Tag)
+**Ausgeschlossen bleiben** insbesondere: ein Reason-Code ohne bestätigten Auslöser, eine «Sicherheitsersetzung» mit
+anderer Variante, anderem Band oder anderer ID, jeder Vorlagenwechsel ausserhalb K2/K4, `threshold` ↔ `fastAerobic`,
+`racePace` ↔ andere Zonen, kürzere Pausen, veränderte Segmentreihenfolge, zusätzliche Einheiten, Verlagerungen auf
+einen geschützten Tag und jede Verrechnung zwischen Tagen.
 
-Λ(d) ist die komponentenweise Summe bzw. das Maximum über alle Einheiten an `d` (ohne `race`). Gerechnet wird aus den
-**gespeicherten Segmenten**. `validateScientificDocument` erzwingt, dass sie exakt der Vorlagen-Variante entsprechen
-(`planDocument.ts:107–111`); sie sind also nicht frei wählbar.
+**Warum keine universelle Formel (Vergleich P1-2):**
 
-| # | Komponente | Aggregation über den Tag |
+| | A: Vektor erweitern | B: konservative Übergangsregel (empfohlen) |
 |---|---|---|
-| 1 | Anzahl Einheiten (ohne W01 Ruhe) | Summe |
-| 2–7 | Sekunden mit Intensitätsstufe ≥ T0 … ≥ T5. Stufen als reine Ordnung der vorhandenen Zonen: T0 walk/none, T1 easy, T2 moderate, T3 strides, T4 threshold/fastAerobic, T5 racePace/race | Summe |
-| 8 | Arbeitswiederholungen in fordernden Zonen (`part = work`, Zone ∈ `DEMANDING_ZONES`, `library.ts:147`) | Summe |
-| 9 | längstes einzelnes Arbeitssegment in fordernder Zone | Maximum |
-| 10 | höchste RPE-Obergrenze (`rpe[1]`) | Maximum |
-| 11 | RPE-gewichtete Sekunden Σ `seconds × rpe[1]` | Summe |
-| 12 | Lastklassen-Rang (low < moderate < demanding < high) | Maximum |
-| 13 | `distanceBandKm.max`, falls vorhanden | Summe |
+| Pace, Zonenwechsel, Reihenfolge, Pausen | je eine neue Komponente nötig; `threshold`/`fastAerobic` bzw. `racePace` lassen sich ohne neue Intensitätshierarchie nicht ordnen | durch deterministischen Aufbau und K-Tabelle ausgeschlossen, ohne Hierarchie |
+| Dichte | als Quotient irreführend: **[D]** würde 13 offensichtliche Rückstufungen (z. B. W13 «3x3» → «2x3») blockieren, weil weniger Wiederholungen den Arbeitsanteil erhöhen | nicht nötig |
+| Distanz | fehlende Werte erzwingen eine Ersatzsemantik; mit «fehlend = 0» **[D]** 346 Fehlblockaden | keine eigene Komponente (§2.4) |
+| Neue Fachentscheidungen | Gewichtungen/Hierarchien nötig, nicht freigegeben | keine |
+| Testbarkeit | offene Fallmenge | geschlossene Tabelle, vollständig gegen die Bibliothek prüfbar |
 
-**Erhöhung:** Λ_next(d) ≰ Λ_prev(d), also mindestens eine Komponente grösser.
-- Komponenten werden nicht gegeneinander verrechnet; es gibt keine Gewichtung und keine Toleranz.
-- Die Stufenordnung ist **kein Trainingsparameter**. Sie ordnet nur die bestehenden Zonen und legt keine Dosis fest.
+### 2.4 Deterministischer Aufbau und Distanzsemantik (P1-1)
 
-**Beleg** ([`load-vector-results.json`](repro-9-5d8b4a1/load-vector-results.json)):
-- `W06 «20»` bzw. `W04 «20»` wird von **allen 148** Paaren mit fordernden Varianten dominiert.
-- **66/66** Variantenstufen werden als Erhöhung erkannt.
-- Von 7 260 geordneten Vorlagenwechseln wären 1 770 an geschützten Tagen zulässig (alle Reduktionen) und 5 490
-  gesperrt.
+Für K2–K5 gilt: `n` muss **kanonisch gleich** `buildWorkout({ templateId, variant, date, week, status, reasons,
+pace: plan.scientific.pace, profile: plan.profile })` sein (`planner.ts:210–231`). Damit sind `segments`,
+`durationSeconds`, `qualityWorkSeconds`, `rpe`, `paceBand`, `distanceBandKm` und `distanceKm` Funktionen von Vorlage,
+Variante und der unveränderlichen Plan-Pace (V-1). Diese Bedingung schliesst auch L-8 und L-9 für geschützte Tage.
 
-### 2.4 Nicht betroffen (ausdrücklich erlaubt)
+| Distanz vorher | nachher | Behandlung |
+|---|---|---|
+| vorhanden | vorhanden | kein eigener Vergleich; beide Bänder müssen dem deterministischen Aufbau entsprechen; eine Banddifferenz ohne Vorlagen- oder Variantenwechsel ist «nicht vergleichbar» |
+| **fehlend** | vorhanden | kein eigener Vergleich; nur über K2/K4/K5 zulässig (z. B. W22 «5» → W06 «20») |
+| vorhanden | fehlend | kein eigener Vergleich; z. B. easy → Qualitätseinheit ist kein K-Übergang → abgelehnt |
+| fehlend | fehlend | nur über die K-Tabelle |
+| ungültig (nicht endlich, negativ, `min > max`, `distanceKm > max + 0,05`, `distanceKm ≠ 0` ohne Band) | – | bereits heute `workout_dose` in `validateScientificDocument` (`planDocument.ts:119–126`) bzw. `invalid_number` (`revision.ts:295`); läuft vor B-2 |
 
-- Ersetzungen, die Λ an jedem geänderten geschützten Tag nicht erhöhen: `reduce`, `drop`, Sicherheitsersetzungen,
-  Lastsignal- und Kalenderreduktionen.
-- `safety_overlay` (keine Planänderung).
-- Wachstum an **ungeschützten** Tagen (normale Belastungswochen). Dort gelten die bestehenden Regeln; das Stapeln ist B-4.
+Ein fehlender Wert ist weder 0 noch unendlich; er ist nur über einen K-Übergang zulässig.
+
+### 2.5 Nachweise und Abweichungen von den bisherigen Zahlen
+
+**P1-1-Beispiel [R]** (`p1_1_example`): Profil 5K-2, Plan vom 10.06.2026, Check-in «leichte Beschwerden»
+(`reduced`):
+
+| | Vorlage | Sekunden | `distanceBandKm` | Last |
+|---|---|---|---|---|
+| vorher `sci-2026-06-12-w22` | W22 «5» | 2 100 | fehlt | demanding |
+| nachher `sci1-2026-06-12-w06` | W06 «20» | 1 200 | 3,2–3,4 km | low |
+
+Ergebnis: bisheriger Vektor Λ12 dominiert (zulässig). Λ13 mit «fehlend = 0» **blockiert** (0 → 3,4 km). Der Aufbau
+ist deterministisch, und das Modell der K-Regel ordnet K2 zu **[M]**.
+
+**Tatsächlich instanziierte Ersetzungen [D]** (`p1_1_instantiated`): 12 Profile, Prüftage alle 3 Tage bis vor den
+Wettkampf, Auslöser `reduced`, `hold`, Lastsignal (negatives Feedback) und Kalender. Der Kalenderauslöser läuft über
+`input.events` direkt; der Serverpfad übergibt keine Events (§5).
+
+| Grösse | Wert |
+|---|---|
+| Vorkommen insgesamt / an geschützten Tagen | 1 487 / 512 |
+| nach Auslöser (reduced / hold / Lastsignal / Kalender) | 453 / 453 / 285 / 296 |
+| Distanzfälle (vorhanden→vorhanden / fehlend→vorhanden / vorhanden→entfernt / fehlend→entfernt) | 688 / 346 / 252 / 201 |
+| verschiedene Übergänge | 96 (32 Drops, 64 Ersetzungen durch W06 «20» bzw. W04 «20») |
+| Blockaden Λ12 | 0 |
+| Blockaden Λ13 «fehlend = 0» (davon geschützt) | **346 (126)** |
+| nicht deterministisch aufgebaute Ersetzungen | 0 |
+| Modell K-Regel: Reduktion / abgelehnt | 1 487 / 0 |
+
+Die Lastsignal-Codes `DISTANCE_SPIKE_REVIEW` und `WEEK_BUDGET_REVIEW` traten in diesem Lauf nicht auf. `WEEK_BUDGET_REVIEW`
+ist in `repro-9-5d8b3/results.json` (M-1, W06 «20») belegt. Beide nutzen denselben Ersetzungsaufbau; Testfall 2.6 (§8)
+instanziiert sie ausdrücklich **[T]**.
+
+**Abweichungen von den bisherigen Angaben:**
+
+| Bisher (c3c13f7) | Jetzt | Grund |
+|---|---|---|
+| 148/148 Sicherheitsersetzungen dominiert (abstrakte Vorlagenpaare, 12 Komponenten) | rechnerisch weiterhin richtig, aber **nicht ausreichend**: Mit der 13. Komponente hätten 346 tatsächliche Ersetzungen gescheitert | Diagnose prüfte nur 12 Komponenten und keine instanziierten Ausgaben |
+| 66/66 Variantenstufen als Erhöhung erkannt | weiterhin richtig für Λ12, aber Λ12 beruht auf einer Stufenordnung (`threshold` = `fastAerobic`). Zonenweise ohne Hierarchie sind 281 von 286 Rückstufungen belegt; nicht belegt: W03 «5x2/1»→«5x1.5/1.5», W16 «4x2.5»→«5x2», W21 «X-2x10-in-long»→«2x10», W22 «7»→«5», W23 «10»→«8» | Diese Paare tauschen fordernde gegen lockere Sekunden; ohne Hierarchie nicht vergleichbar. Sie stehen nicht in K3 (Undo dort nur über K5) |
+| 7 260 Vorlagenwechsel, davon 1 770 zulässig | Λ12 dominiert 1 770, davon **548 nur über die Stufenordnung**; zonenweise 1 222. In der K-Regel ist **kein** Vorlagenwechsel ausser K2/K4 zulässig | Hierarchie wäre eine nicht freigegebene Fachentscheidung |
+| «Λ erkennt alle relevanten Erhöhungen» | **zurückgenommen** | Proben unten |
+
+**Mutationsproben an echten Einheiten [R]/[M]** (`p1_2_probes`, Plan 10K-1):
+
+| Probe | Λ12 | heutige Dokumentvalidierung | K-Regel [M] |
+|---|---|---|---|
+| Pace-Band 20 s/km schneller, gleiche Vorlage | gleich (nicht erkannt) | **besteht** (L-8) | nicht vergleichbar |
+| Pace-Band entfernt | gleich | besteht | nicht vergleichbar |
+| Distanzband an Qualitätseinheit ergänzt | gleich | besteht | nicht vergleichbar |
+| `threshold` → `fastAerobic` | gleich | `workout_segments` | nicht vergleichbar |
+| `threshold` → `racePace` | Erhöhung | `workout_segments` | Erhöhung |
+| kürzere Pausen, Gesamtdauer gleich | gleich | `workout_segments` | nicht vergleichbar |
+| Segmentreihenfolge vertauscht | gleich | `workout_segments` | nicht vergleichbar |
+| anderer `templateVersion`-String + Zonenwechsel | gleich | **besteht** (L-9) | nicht vergleichbar |
+| unbekannte Zone | als **Reduktion** gezählt | `workout_segments` | nicht vergleichbar |
+| fehlende RPE | Erhöhung (nur zufällig über NaN) | `workout_segments` | Erhöhung |
+| nächste Variante (`progress_quality`) | Erhöhung | besteht | Erhöhung |
+| zweite Einheit am selben Tag | Erhöhung | besteht | Erhöhung |
+
+Λ12 bleibt nur noch **Diagnose- und Testorakel** (Unterscheidung «Erhöhung» / «nicht vergleichbar» im
+Verletzungscode). Er ist kein Zulassungskriterium.
 
 ---
 
@@ -166,206 +235,207 @@ Hinweise:
 
 | Zustand | Quelle | Warum vertrauenswürdig |
 |---|---|---|
-| `prev` | `deps.readState()`: der gespeicherte DB-Zustand, roh | Nur über `peki_scientific_commit` oder Status-/Feedback-Pfade geschrieben (Guard-Trigger); beim Commit per CAS als `expected_state` erneut verglichen |
-| `next` | von der Edge Function selbst berechnet (`adaptScientificPlan` / `previewRevisionUndo`) | Der Browser sendet nie einen Plan (`server.ts:266`, «For display only») |
-| Klassifizierung `protected(d)` | **nur aus `prev`** (§2.1) und aus dem unveränderlichen Profil | `next` darf die Schutzklassifizierung nicht beeinflussen |
+| `prev` | `deps.readState()`, roh | nur über Commit oder Status-/Feedback-Pfade geschrieben (Guard-Trigger); beim Commit per CAS erneut verglichen |
+| `next` | von der Edge Function berechnet | der Browser sendet nie einen Plan (`server.ts:266`) |
+| `protected(d)`, `ref(d)` | nur aus `prev` und dem unveränderlichen Profil | `next` darf die Klassifizierung nicht beeinflussen |
+| `B2Context` | serverseitig aus `prev`, `basis.activities`, `now`, bereinigtem Check-in | nie aus dem Request-Body ausser dem bereits bereinigten Check-in |
 
-### 3.2 Stufe 1 – keine unzulässigen Vorschläge (`adapt.ts`)
+### 3.2 Stufe 1 – keine unzulässigen Vorschläge (`adapt.ts`) [V]
 
-- **G-1** Vor jedem Wachstumskandidaten gilt: Ist `protected(Zieltag)` erfüllt, wird **kein** Vorschlag erzeugt,
-  sondern `info` mit einem bestehenden Reason-Code (`TAPER_PROTECT` bzw. `DELOAD_WEEK`). Das betrifft
-  `progress_quality`, `progress_long` und `intro_quality`.
-- **G-2** Kein Ausweichen auf die nächste Einheit, damit sich keine Progression verschiebt.
-- **G-3** `intro_quality` prüft die Phase des **Zieltags**, nicht die von morgen (behebt L-1).
-- **G-4** Ein Vorschlag, der dennoch Stufe 2 verletzen würde, wird verworfen (`noChange` + `info`), wie heute bei
-  Validierungsfehlern (`adapt.ts:186–187`).
-- **G-5** Die Safety-, Kalender- und Lastsignalpfade bleiben unverändert.
+- **G-1** Ist `protected(Zieltag)`, entsteht für `progress_quality`, `progress_long`, `intro_quality` kein Vorschlag,
+  sondern `info` mit bestehendem Code (`TAPER_PROTECT` bzw. `DELOAD_WEEK`).
+- **G-2** Kein Ausweichen auf die nächste Einheit.
+- **G-3** `intro_quality` prüft die Phase des **Zieltags**.
+- **G-4** Verletzt ein Vorschlag dennoch Stufe 2, wird er verworfen (`noChange` + `info`) wie heute (`adapt.ts:186–187`).
+  Dafür bekommt der interne Aufruf von `validateScientificRevision` denselben `B2Context`.
+- **G-5** Sicherheits-, Kalender- und Lastsignalpfade bleiben inhaltlich unverändert. Sie werden nur in eine reine
+  Funktion `reductionPlan(state, ctx)` ausgelagert, damit Undo-Probelauf (§4.3) und Validator (K2d) dieselbe
+  Berechnung nutzen. Das Ergebnis muss byte-gleich zu 2.0.0 sein (Regression 8.1).
 
-### 3.3 Stufe 2 – keine unzulässigen Revisionen (`validateScientificRevision`)
+### 3.3 Stufe 2 – keine unzulässigen Revisionen (`validateScientificRevision`) [V]
 
-Die Prüfung läuft für die Arten `revision` und `undo` nach den bestehenden Prüfungen:
+Neue Signatur: `validateScientificRevision(prev, next, today, linkedIds, ctx?: B2Context)`.
 
-| Regel | Inhalt | Verletzungscode |
+```text
+B2Context = {
+  safety: SafetyState, fatigueCaution: boolean,             // evaluateSafety mit bereinigtem Check-in
+  loadSignal: ReasonCode | null,                             // dieselbe Berechnung wie adapt.ts:97–109
+  calendarHard(day): boolean,                                // nur serverbekannte Quellen (§5)
+  rulesId: "cp-b2-1"                                         // Regelstand (§10)
+}
+```
+
+| Regel | Gilt für | Inhalt | Verletzungscode |
+|---|---|---|---|
+| **V-1** Metadaten unveränderlich | `revision`, `undo` (nur wenn `prev.plan.scientific` existiert) | `plan.scientific` bis auf `revision` (genau +1) kanonisch gleich, eingeschlossen `phases`, `pace`, `basis`; `racePaceSecondsPerKm` gleich; jeder Wochencontainer bis auf `workouts` byte-identisch | `plan_metadata_changed` |
+| **V-2** Tagesregel | `revision`, `undo` | für jeden offenen Tag `d > today` mit `protected(d)`: Urteil «unverändert» oder «nachgewiesene Reduktion» (§2.2–2.4) | `growth_in_protected_period` / `protected_change_not_comparable` |
+| **V-3** Identität | alle | unverändert gegenüber heute (`revision.ts:262–282`) | bestehende Codes |
+| **V-4** Keine Verrechnung | `revision`, `undo` | V-2 je Tag; eine Reduktion an Tag A erlaubt nichts an Tag B | – |
+| **V-5** Fail-closed | `revision`, `undo` | fehlt `ctx`, ist K2 nicht verfügbar (Drops bleiben möglich); ist `ref(d)` nicht rekonstruierbar, ist K5 nicht verfügbar | wie V-2 |
+| **V-6** Relativ | `revision`, `undo` | geprüft wird `prev → next`; frühere bestätigte Erhöhungen blockieren keine spätere Reduktion | – |
+| **V-7** Upgrade | `upgrade` | §3.4 | `upgrade_growth_marker` |
+
+`server.ts` ändert sich minimal: `serverValidateNext` berechnet `B2Context` für `revision`/`undo` und reicht ihn
+durch. Der Client zeigt `422 plan_rejected` weiterhin generisch an (`src/features/peki/scientificProtocol.ts:72`).
+
+### 3.4 Pfade und geltende Invarianten (P1-4)
+
+| Pfad | `prev` | Wer baut `next` | B-2-Invarianten | Begründung |
+|---|---|---|---|---|
+| **1 Erstellung** | kein oder beliebiger Plan (wird Historie) | Planer, Server (`server.ts:219–233`) | keine Zusatzregel. Bestehend: Struktur, keine Anpassungen, alle Einheiten offen, Historie, `validatePlanInvariants` | Kein adaptives Wachstum möglich; Inhalt des Tapers ist F6-Gegenstand. Unter `hold`/`stop` blockiert der Planer (`planner.ts:252–253`) |
+| **2 Upgrade Legacy → 2.x** | Legacy ohne `scientific` (`isUpgrade`, `revision.ts:256`) | `previewScientificUpgrade` → Planer ab morgen | **V-1 und V-2 gelten nicht** (es gibt keine 2.x-Metadaten und keine vergleichbaren Segmente). Stattdessen: **UP-a** nur aus Nicht-2.x-Plan (bestehend `current_version`); **UP-b** neue Einheiten nur vom Planer mit aktuellem Check-in (bestehend); **UP-c** die neuen Phasen werden Metadaten, danach gilt V-1; **UP-d** neu: keine Einheit mit `LONG_RUN_STEP_CANDIDATE` oder `QUALITY_PROGRESSION_CANDIDATE`; **UP-e** behaltene Einheiten byte-gleich (bestehend) | Upgrade ist eine bestätigte Neuplanung, keine adaptive Steigerung |
+| **3 Revision** | 2.x | `adaptScientificPlan` | V-1 bis V-6 | – |
+| **4 Undo** | 2.x | `previewRevisionUndo` | V-1 bis V-6 und §4 | – |
+
+**Nachweis [R]** (`p1_4_upgrade`): HM-Legacy-Plan (Engine 1.1.0), Wettkampf am 19.06.2026, Upgrade am 10.06.2026:
+- `fresh`: zulässig, `validateScientificRevision` besteht. Neue Phasen `taper 11.06.–18.06.` und `race 19.06.`; alle
+  4 offenen Einheiten liegen an geschützten Tagen. Fordernd im Horizont: `13.06. W07 30` (Long Run, Planer). Keine
+  Wachstums-Codes.
+- `reduced`: zulässig, keine fordernde Einheit im Horizont.
+- `hold`: `blocked`.
+- Eine naive Anwendung von V-1 würde jedes Upgrade ablehnen (`naiveMetadataRuleWouldReject = true`); deshalb die
+  Pfadtrennung.
+- Ein erneutes Upgrade eines 2.x-Plans endet mit `current_version`. Ein Upgrade kann also nicht als Umweg dienen, um
+  Metadaten eines bestehenden 2.x-Plans neu zu setzen.
+
+**Restrisiko:** Ob der Planer im Taper mehr plant als der Legacy-Plan, ist kein adaptives Wachstum, sondern
+F6/Planergegenstand (keine Änderung hier). Die Upgrade-Funktion selbst bleibt unverändert; nur UP-d kommt dazu.
+
+### 3.5 Persistenz, Nebenläufigkeit, Datenbank
+
+| Thema | Verhalten | Änderung |
 |---|---|---|
-| **V-1** Metadaten unveränderlich | `prev.plan.scientific` ist bis auf `revision` (genau +1) kanonisch gleich `next.plan.scientific`. Jeder Wochencontainer bleibt bis auf `workouts` byte-identisch (Anzahl, `number`, `startsOn`, `endsOn`, `phase`, `objective`, `scientific`). Schliesst L-3. | `plan_metadata_changed` |
-| **V-2** Tagesvergleich | Für jeden Tag `d` mit `protected(d)` (Klassifizierung aus `prev`) gilt Λ_next(d) ≤ Λ_prev(d) komponentenweise. Gezählt werden nur offene Tage (`d > today`); vergangene Einheiten sind ohnehin geschützt. | `growth_in_protected_period` |
-| **V-3** Identität | Bestehende Einheiten sind entweder byte-identisch oder entfernt (heute bereits `revision.ts:278–279`). Eine neue Einheit hat eine neue ID. Ein Datumswechsel derselben ID ist damit unmöglich. Verschiebungen erscheinen als «entfernt an A, neu an B» und werden über V-2 an B geprüft. | bestehende Codes |
-| **V-4** Keine Verrechnung | V-2 gilt je Tag und je Komponente. Eine Reduktion an Tag A erlaubt keine Steigerung an Tag B. | – |
-| **V-5** Undo | Ein Undo unterliegt V-1 und V-2. Die Ausnahmen sind ausschliesslich in §4 geregelt. | – |
-| **V-6** Relativ | Geprüft wird die **Differenz** `prev → next`. Bestehende, früher bestätigte Erhöhungen blockieren keine spätere Revision, insbesondere keine Reduktion. | – |
-
-- **Ort:** `revision.ts` (gemeinsam für Browser-Vorschau und Server). `server.ts` braucht keine Änderung, weil
-  `serverValidateNext` bereits für `revision` und `undo` `validateScientificRevision` aufruft (`server.ts:159`).
-- **Client:** Der Server antwortet `422 plan_rejected` mit `violation`. Der Client zeigt Ablehnungen generisch an
-  (`src/features/peki/scientificProtocol.ts:72`); eine UI-Änderung ist nicht nötig.
-
-### 3.4 Persistenz, Nebenläufigkeit, Datenbank
-
-| Thema | Verhalten | Änderung nötig? |
-|---|---|---|
-| **Persistierte Vorschau** | Enthält das vollständige, in Stufe 2 geprüfte `next`. Die Bestätigung nennt nur die `requestId`; der Browser kann den Inhalt nicht ersetzen. | nein |
-| **Veraltete Vorschau** | Commit lehnt ab, wenn `v_current ≠ expected_state` (`stale_state`, MP409), bei abweichender Datenbasis (`stale_basis`), nach Ablauf oder Tageswechsel (`expired`, MP410) | nein |
-| **Konkurrierende Plan-Checks** | Zwei Vorschauen auf denselben `expected_state`: Die erste Bestätigung gewinnt, die zweite scheitert am CAS. Sperrreihenfolge Vorschau → Zustand (`for update`). Jeder neue Check rechnet auf dem neuen Zustand und durchläuft Stufe 1 und 2. Es entsteht kein Stapeln an geschützten Tagen. | nein |
-| **Idempotenz** | Wiederholte Bestätigung derselben `requestId` → Replay ohne erneutes Schreiben | nein |
-| **CAS** | garantiert, dass die Klassifizierung aus `prev` beim Commit noch gilt | nein |
-| **Guard-Trigger** | verhindert jede inhaltliche Änderung eines 2.x-Plans ausserhalb des Commits (Maske). B-2 muss deshalb nicht in SQL nachgebaut werden. | nein |
-| **Edge-Function-Validierung** | autoritative Stelle für V-1 und V-2. SQL prüft weiterhin nur die Struktur (bewusste Arbeitsteilung, L-4). | ja (TS, `revision.ts`) |
-| **Fehlercodes** | nie SQLSTATE-Klasse 40 (bestehende Regel); neue Codes nur als 422-Verletzung im TS-Pfad | – |
-| **Defence in depth in SQL (optional, langfristig)** | Ein SQL-Spiegel von V-2 wäre möglich, verdoppelt aber die Logik (Λ in PL/pgSQL). **Nicht empfohlen** für B-2; Alternative ist §9 V-B. | spätere Entscheidung |
+| Persistierte Vorschau | enthält das in Stufe 2 geprüfte `next`; Bestätigung nennt nur `requestId` | nein |
+| Veraltete Vorschau | `stale_state` (MP409), `stale_basis`, `expired` (MP410) | nein |
+| Kalender-/Datenänderung zwischen Vorschau und Commit | Profil ist Teil von `expected_state` (CAS) und in Revisionen unveränderlich (`profile_changed`). Aufgezeichnete Aktivitäten, auch Fremdsport, ändern den Fingerprint (**[R]** `fingerprintChangesWithRecordedFootball = true`) → `stale_basis` | nein |
+| Konkurrierende Checks, Undo parallel | erste Bestätigung gewinnt, zweite scheitert am CAS | nein |
+| Guard-Trigger | verhindert inhaltliche Änderungen ausserhalb des Commits; B-2 muss nicht in SQL nachgebaut werden | nein |
+| Vor dem Deploy gespeicherte Vorschauen | werden beim Commit nicht erneut auf B-2 geprüft (L-4) → Gates §10.2 | organisatorisch |
+| SQLSTATE | nie Klasse 40; neue Codes nur als 422 im TS-Pfad | – |
 
 ---
 
-## 4. Sichere Undo-Regel
+## 4. Sichere Undo-Regel (P1-3)
 
-### 4.1 Grundsatz
+### 4.1 Reproduktion [R]
 
-Ein Undo wird **zum Zeitpunkt der Anfrage** gegen den **aktuellen** Planzustand und die **aktuelle** Sicherheitslage
-neu bewertet. Massgebend ist nicht der Zustand zur Zeit der rückgängig gemachten Anpassung.
+`p1_3_undo`, Profil 10K-1: Am 10.08.2026 wurde `progress_quality` W13 «3x3» → «4x3» bestätigt. Danach wurde ein
+Undo angefragt (wiederhergestellt: W13 «3x3», `load = high`):
 
-**Planreferenz `ref(d)`:** die Einheiten des Tages `d`, wie sie vor der **ersten** Revision an `d` bestanden.
-- Rekonstruiert aus dem vertrauenswürdigen `prev`: Die Revisionseinträge werden von neu nach alt zurückgespult
-  (`change.after` → `change.before`, Undo-Einträge eingeschlossen).
-- Das Anpassungsprotokoll ist append-only (Guard-Trigger) und daher vertrauenswürdig.
-- Ohne frühere Revision an `d` ist `ref(d)` die aktuelle Einheit.
-
-### 4.2 Klassifizierung der rückgängig gemachten Anpassung
-
-Die Art der Anpassung ergibt sich aus den Reason-Codes in `change.after` bzw. aus einem Drop (`after` leer).
-
-| Fall | Erkennung | Regel |
+| aktueller Zustand | heutiger Code | frühere Regel U-1 (c3c13f7) |
 |---|---|---|
-| **U-1** Progression rückgängig | `after` enthält `LONG_RUN_STEP_CANDIDATE`, `QUALITY_PROGRESSION_CANDIDATE` oder `QUALITY_INTRO_ELIGIBLE` | **Zulässig**, wenn das Ergebnis an jedem betroffenen Tag Λ nicht erhöht. Bei echten Progressionen trifft das immer zu (Beleg 66/66). Gilt in jedem Sicherheitszustand: Es ist eine Reduktion. |
-| **U-2** Sicherheits-, Lastsignal- oder Kalenderreduktion rückgängig | `after` enthält `RECOVERY_REDUCE`, `RECOVERY_HOLD` (Drop), `SAME_OR_ADJACENT_HARD_DAY`, `DISTANCE_SPIKE_REVIEW` oder `WEEK_BUDGET_REVIEW` | Zulässig **nur**, wenn alle Bedingungen erfüllt sind: (a) aktueller Sicherheitszustand `normal` und keine Ermüdungsvorsicht; (b) **kein** aktuelles Lastsignal (dieselbe Berechnung wie `adapt.ts:98–109`); (c) kein Kalenderkonflikt ±1 Tag mit einem aktuellen Ereignis; (d) Probelauf: `adaptScientificPlan` auf dem Zustand nach dem Undo darf die wiederhergestellte Einheit **nicht** sofort reduzieren oder streichen; (e) an geschützten Tagen gilt Λ(wiederhergestellt) ≤ Λ(`ref(d)`). Sonst Ablehnung mit dem bestehenden Status `safety` bzw. bei (e) `invalid`. |
-| **U-3** Sicherheitslage seither geändert | aktueller Zustand `hold`/`reduced`/`stop` oder `unknown` | U-1 bleibt zulässig (Reduktion). U-2 wird abgelehnt. |
-| **U-4** Tag inzwischen geschützt bzw. Zeitablauf in die Schutzphase | `protected(d)` aus dem aktuellen `prev` | U-2 nur bis höchstens `ref(d)` (U-2e). Ein Undo, das eine vor der Regel bestätigte Erhöhung wiederherstellen würde, wird abgelehnt. |
-| **U-5** Historische Anpassung vor Einführung der Regel | Eintrag ohne Regelstand (§9 V-A: `change.rules` fehlt) | Gleiche Regeln wie U-1 bis U-4. Ein Undo einer historischen Erhöhung (Reduktion) ist zulässig. Ein Undo einer Reduktion, die eine historische Erhöhung wiederherstellen würde, ist an geschützten Tagen über U-2e auf `ref(d)` begrenzt. Bestehende Pläne werden nicht automatisch verändert. |
-| **U-6** Undo eines Undo | `change.undo` vorhanden | Bleibt wie heute nicht angeboten (`undoableRevisions`, `server.ts:272`) |
-| **U-7** Identität | Die Ersatzeinheiten aus `change.after` sind noch offen, unverknüpft, ohne Feedback und in der Zukunft (heute bereits `adapt.ts:214–216`) | unverändert; dazu V-1 und V-2 auf dem Undo-Ergebnis |
+| `hold` | abgelehnt `safety` | **zulässig** |
+| `reduced` | abgelehnt `safety` | zulässig |
+| `normal` | zulässig | zulässig |
 
-### 4.3 Begründung
+- Λ12 der wiederhergestellten Einheit liegt unter der aktuellen (eine relative Reduktion).
+- Ein Plan-Check unter `hold` auf dem Undo-Ergebnis schlägt sofort `drop:RECOVERY_HOLD` für genau diese Einheit vor.
+  Die frühere Regel hätte also einen Zustand erzeugt, den die Sicherheitslogik sofort wieder entfernt.
+- Codex-Paar W13 «3x3» → «2x3»: alle W13-Varianten haben `load = high`; derselbe Mechanismus.
 
-- Es gibt weder eine pauschale Freigabe noch eine pauschale Sperre.
-- Reduktionen sind immer möglich.
-- Erhöhungen per Undo nur, wenn die Sicherheitslogik sie heute selbst nicht zurücknehmen würde, und nie über die
-  ursprüngliche Planreferenz eines geschützten Tages hinaus.
-- **Verhaltensänderung gegenüber heute:** U-1 unter `hold` wäre neu zulässig; heute lehnt `adapt.ts:220` ab, weil
-  `before` fordernd ist. Entscheidung **E-U1**.
+**Folge:** Die Aussage «Progression rückgängig ist immer zulässig» und die Verhaltensänderung E-U1 (alt) sind
+gestrichen. Eine relative Reduktion genügt nicht.
+
+**Kombinierter Eintrag [R]** (`combined`), 5K-2, 11.06.2026, `reduced`: zwei Ersetzungen (12.06. W22 «5» → W06 «20»,
+17.06. W08 «55» → W06 «20»). Undo heute: `hold` abgelehnt, `reduced` abgelehnt, `normal` zulässig. **`normal` mit
+Ermüdungsvorsicht** («tired»): heute **zulässig**. Die Planer-Regel würde in diesem Zustand keine Qualitätseinheit im
+Horizont platzieren (`planner.ts:342`). Das ist eine Lücke, die §4.3 R-3 schliesst.
+
+### 4.2 Planreferenz `ref(d)`
+
+- `ref(d)`: die Einheiten des Tages `d` vor der **ersten** Revision an `d`, rekonstruiert aus dem vertrauenswürdigen
+  `prev` durch Zurückspulen der Revisions- und Undo-Einträge (`change.after` → `change.before`) bis zum Plananfang
+  bzw. bis zum Upgrade-Eintrag.
+- Das Protokoll ist append-only (Guard-Trigger).
+- Ist ein Eintrag nicht lesbar oder fehlt eine Zuordnung, ist `ref(d)` **nicht verfügbar** (fail-closed, V-5).
+
+### 4.3 Finale Regel [V]
+
+Ein Undo wird zum Zeitpunkt der Anfrage gegen den **aktuellen** Zustand neu bewertet, **je Einheit und Tag**. Der
+Eintrag bleibt atomar: Scheitert eine Einheit, wird das ganze Undo abgelehnt. Ein teilweises Undo wird nicht angeboten.
+
+| Schritt | Regel | Ablehnung |
+|---|---|---|
+| **R-0** Identität | Ersatzeinheiten noch offen, unverknüpft, ohne Feedback, in der Zukunft (bestehend, `adapt.ts:214–216`) | `linked_or_reviewed` |
+| **R-1** Stopp | Zustand `stopEmergency`/`stopMedical`: **jedes** Undo abgelehnt (wie `adapt.ts`: keine Planänderung unter Stopp) | `safety` (neu verschärft) |
+| **R-2** nicht fordernde Einheit | `r` nicht fordernd: in jedem Zustand ausser Stopp zulässig, weiter mit R-5 | – |
+| **R-3** fordernde Einheit | zulässig nur, wenn **alle** gelten: Zustand `normal`; bei `qualityWorkSeconds > 0` und `d ≤ horizonEnd` keine Ermüdungsvorsicht; kein aktives Lastsignal; kein serverbekannter Kalenderkonflikt an `d±1` (§5) | `safety` |
+| **R-4** Probelauf | `reductionPlan(undoErgebnis, ctx)` (= Schritte 1–3 aus `adapt.ts`) darf **keine** wiederhergestellte Einheit reduzieren oder streichen. Diese Prüfung ist massgebend, R-3 erläutert sie. | `safety` |
+| **R-5** geschützter Tag | Übergang aktuell → wiederhergestellt ist K0–K5 (§2.3). Über K5 höchstens bis `ref(d)`; eine historische Erhöhung über `ref(d)` wird nicht wiederhergestellt | `invalid` |
+| **R-6** Gesamtplan | `validateScientificRevision` mit V-1 bis V-6 und `validatePlanInvariants` | `invalid` |
+
+**Fälle:**
+
+| Fall | Ergebnis |
+|---|---|
+| Undo einer Progression, Zustand `normal` | zulässig, wenn R-3 bis R-6 bestehen (wiederhergestellte Einheit ist meist fordernd) |
+| Undo einer Progression, `hold`/`reduced`/`unknown` | abgelehnt, sobald die wiederhergestellte Einheit fordernd ist (wie heute). Undo einer `intro_quality` (wiederhergestellt: easy) bleibt zulässig |
+| Undo einer Progression, `stop` | abgelehnt (R-1) |
+| Undo einer Sicherheitsreduktion | nur bei bestandenen R-3/R-4; an geschützten Tagen höchstens bis `ref(d)` (K5) |
+| Sicherheitslage seither geändert | massgebend ist der aktuelle Zustand (R-1 bis R-4) |
+| Tag inzwischen geschützt | R-5 gilt; der Tag ist aus dem aktuellen `prev` geschützt |
+| historische Anpassung vor der Regel (ohne `change.rules`) | gleiche Regeln; `ref(d)` aus der vollständigen Kette; eine vor der Regel bestätigte Erhöhung wird an geschützten Tagen nicht wiederhergestellt |
+| kombinierter Eintrag | Bewertung je Einheit und Tag, Ergebnis atomar |
+| verknüpfte oder abgeschlossene Einheit | R-0 |
+| Undo eines Undo | wie heute nicht angeboten (`undoableRevisions`, `server.ts:272`) |
+
+**Ist K5 eine Ausnahme von der Schutzregel?** Ja. K5 kann an einem geschützten Tag mehr Belastung erzeugen als der
+aktuelle Zustand. Sie ist deshalb eng begrenzt:
+- nur `undo`;
+- nur exakt `ref(d)`, also die vom Planer erzeugte Einheit;
+- nur bei bestandenem R-3 und R-4;
+- nur bei rekonstruierbarer Referenz;
+- nie über `ref(d)` hinaus.
+
+**Gelockert wird nichts.** Gegenüber heute kommen nur Sperren dazu: R-1 für nicht fordernde Undos unter Stopp, R-3
+für Ermüdungsvorsicht, Lastsignal und Kalender, R-4, R-5.
 
 ---
 
-## 5. Betroffene Dateien und Codepfade (spätere Implementierung)
+## 5. Autoritative Kalenderereignisse (P1-5)
 
-| Datei | Änderung | Pfad |
+### 5.1 Befund [R]
+
+| Frage | Antwort | Beleg |
 |---|---|---|
-| `shared/domain/peki/scientific/adapt.ts` | G-1 bis G-4 (Wachstumsfilter); Undo-Neubewertung U-1 bis U-5 in `previewRevisionUndo` | Revision- und Undo-Vorschau |
-| `shared/domain/peki/scientific/revision.ts` | `protectedDays(prev)`, `loadVector(workouts)`, `planReference(prev, d)`; V-1 und V-2 in `validateScientificRevision`; zwei neue `RevisionViolation`-Werte | gemeinsam Browser und Server |
-| `shared/domain/peki/scientific/library.ts` | nur gelesen (Segmente, `DEMANDING_ZONES`; ggf. Export der Konstante) | – |
-| `shared/domain/peki/scientific/config.ts` | nur gelesen (`H.taper`); **keine** neuen Werte; Version unverändert | – |
-| `shared/domain/peki/scientific/server.ts` | keine Änderung | `serverValidateNext` |
-| `supabase/functions/peki-scientific/*` | keine Codeänderung; Neu-Deploy erst nach separater Freigabe | Edge Function |
-| `supabase/migrations/*` | **keine** | – |
-| `src/features/peki/*` | keine (generische Fehlermeldung; bestehende Undo-Status `safety`/`invalid`) | UI |
-| Tests | neu `tests/pekiScientificB2.test.mjs`; Erweiterung `pekiScientificTrace.test.mjs:125`, `pekiScientificServer.test.mjs`, `pekiScientificHandler.test.mjs`; SQL-Regression unverändert über `tests/fixtures/peki-scientific-server-assertions.sql` | §6 |
+| Welche Kalenderereignisse kennt der Server? | Wöchentliche Zusatzlasten aus dem gespeicherten Profil (`footballDays`, `footballMatchDays`, `otherSportDays`) und den Renntag (`calendar.ts:17–23`, `additionalLoad.ts`) | Code |
+| Was steht im Profil? | genau diese Wochentage; in Revisionen unveränderlich (`profile_changed`) | `revision.ts:251` |
+| Einzelereignisse nur im Client? | Im Scientific-Pfad gibt es heute **keine** Eingabe für Einzelereignisse (keine `ExternalEvent`-Nutzung unter `src/`). `adaptScientificPlan` akzeptiert `events`, der Server übergibt sie nicht (`server.ts:243`) und lehnt ein Feld `events` ab | [R] `serverRequestWithEvents = 400 invalid_request` |
+| Aktuelle Fussballtermine serverseitig? | nur als Wochentagsmuster im Profil | Code |
+| Kalender Teil der Datenbasis/des Fingerprints? | Profil: über `expected_state` (CAS). Aufgezeichnete Fremdsportaktivitäten: im Fingerprint (`basisFingerprint`, Feld `other`) | [R] |
+| Änderung zwischen Vorschau und Commit erkannt? | Profiländerung → `stale_state`; neue Aktivität → `stale_basis` | [R] |
+| Wirkt eine aufgezeichnete Fremdsportaktivität als Kalenderlast? | **nein**: Fussball heute aufgezeichnet, fordernde Einheit morgen → keine Reduktion | [R] `recordedFootballTodayDemandingTomorrow = []` |
+| Direkte API mit Event | reduziert (`2026-06-12 SAME_OR_ADJACENT_HARD_DAY`) | [R] |
+
+### 5.2 Optionen
+
+| | A: Serverpfad um Einzelereignisse erweitern | B: konservative Regel nur auf serverseitigen Daten (empfohlen) |
+|---|---|---|
+| Inhalt | neue Ereignisquelle (Tabelle oder Profilfeld), Request-Feld, Bereinigung, Fingerprint, UI | `calendarHard(day)` = Profil-Wochentagslast ∪ Renntag ∪ **aufgezeichnete Nicht-Lauf-Aktivität am Tag** (Last `unknown` → hart, `isHardLoad`) |
+| Änderungen | `server.ts`, Edge Function, Datenbasis-RPC, **Migration**, UI | `server.ts` (Kontext berechnen), `adapt.ts`/`revision.ts` (Nutzung im Undo und in K2d); keine DB-, Edge-Deps- oder UI-Änderung |
+| Fehlende Information | wird zur Pflichtangabe | gilt **nicht** als konfliktfrei: Die Undo-Regel stützt sich nur auf vorhandene Daten, und die UI darf keinen Kalendercheck behaupten |
+| Umfang | eigenes Arbeitspaket | Teil von B-2 |
+
+**Empfehlung: B für B-2.** `calendarHard` wird **nur** im Undo (R-3/R-4) und in K2d verwendet. Die
+Kalenderreduktion in `adapt.ts` bleibt unverändert (G-5); eine Ausweitung auf aufgezeichnete Aktivitäten wäre eine
+fachliche Änderung und gehört nicht zu B-2. Option A wird vor einem Pilot nur dann nötig, wenn der PO Einzelereignisse
+als Eingabe verlangt (Entscheidung E-K1).
 
 ---
 
-## 6. Gezielte B-2-Testmatrix
+## 6. Betroffene Dateien und Codepfade (spätere Implementierung)
 
-### 6.1 Grundsätze
-
-- Jeder Fall läuft über **echte produktive Codepfade**:
-  - `adaptScientificPlan`, `previewRevisionUndo`, `validateScientificRevision`;
-  - `handleScientificAction` mit dem bestehenden DB-Double (`tests/support/scientificDbFake.mjs`, CAS/Expiry wie SQL);
-  - für SQL-Regressionen der bestehende Integrations-Workflow.
-- **Keine reine No-Change-Matrix:** Jede Fallklasse enthält mindestens einen Fall mit tatsächlicher Planänderung.
-  Negativfälle geben **manipulierte `next`-Zustände** direkt an `validateScientificRevision`, um Stufe 2 unabhängig
-  von Stufe 1 zu prüfen.
-- **Parametrisierung:**
-  - Wettkampfdistanzen D = {5k, 10k, hm, m};
-  - Wochentyp W = {Belastung, Entlastung, Taper};
-  - bei Bedarf Stufe {E, X} (Stufe I: kein Wachstum, nur Negativkontrolle).
-- Synthetische Profile; feste Zeitpunkte; `TZ` ∈ {Europe/Zurich, UTC} mit identischem Ergebnis.
-
-### 6.2 Fallklassen
-
-Spalten: **Erw.** = erwartete Entscheidung; **Inv.** = zu prüfende Invariante.
-
-| ID | Ebene | Fall | Param. | Erw. | Inv. |
-|---|---|---|---|---|---|
-| **A – Wachstumspfade (Stufe 1)** | | | | | |
-| A-1 | adapt | `progress_long` mit Zieltag in Entlastung | D × {E,X} | kein Vorschlag, `info DELOAD_WEEK` | kein `progress_*` mit geschütztem Zieltag |
-| A-2 | adapt | `progress_long` mit Zieltag im Taper | D × {E,X} | kein Vorschlag, `info TAPER_PROTECT` | dito |
-| A-3 | adapt | `progress_long` in Belastungswoche | D × {E,X} | Vorschlag wie 2.0.0 | Ergebnis byte-identisch zu 2.0.0 |
-| A-4 | adapt | `progress_quality` Zieltag Entlastung / Taper / Belastung | D × W | gesperrt / gesperrt / wie 2.0.0 | dito |
-| A-5 | adapt | `intro_quality`: morgen in Belastungsphase, Zieltag in Entlastung oder Taper (L-1) | D × {Entl., Taper} | gesperrt | Phase des Zieltags massgebend |
-| A-6 | adapt | `intro_quality` in Belastungswoche | D | wie 2.0.0 | byte-identisch |
-| A-7 | adapt | kein Ausweichen: nächster Long Run geschützt, übernächster ungeschützt | D | kein Vorschlag | G-2 |
-| A-8 | adapt | Stufe I | D × W | kein Wachstum (wie heute) | Negativkontrolle |
-| **B – Belastungsarten (Stufe 2, manipuliertes `next`)** | | | | | |
-| B-1 | revision | gleiche Dauer, höhere Intensität (W22 «5»→«7», W23 «8»→«10») | D × W | geschützt: `growth_in_protected_period`; Belastung: akzeptiert | Λ-Komp. 2–7 |
-| B-2 | revision | mehr Wiederholungen (W11 «4x15s»→«5x15s», W13 «2x3»→«3x3») | D × W | dito | Komp. 8 |
-| B-3 | revision | längere Wiederholungen bei weniger Wiederholungen (W16 «5x2»→«4x2.5») | D × W | dito | Komp. 9 |
-| B-4 | revision | Vorlagenwechsel easy → strides/threshold (W05 «30» → W11) | D × W | dito | Komp. 2–7, 12 |
-| B-5 | revision | Vorlagenwechsel kürzer, aber intensiver (W08 «50» → W22 «5») | D × W | dito | Stufensekunden trotz weniger Gesamtdauer |
-| B-6 | revision | Dauersteigerung Long Run (+5 min) | D × W | dito | Komp. 2, 11 |
-| B-7 | revision | zusätzliche Einheit an leerem Tag | D × W | dito | Komp. 1 |
-| B-8 | revision | Verschiebung: Einheit entfernt an A (ungeschützt), neu an B (geschützt) | D | abgelehnt | V-2 an B |
-| B-9 | revision | Verschiebung innerhalb geschützter Tage (A→B, beide geschützt) | D | abgelehnt | keine Verrechnung |
-| B-10 | revision | kombiniert: Reduktion an A + Steigerung an B (beide geschützt) | D | abgelehnt | V-4 |
-| B-11 | revision | kombiniert: Reduktion an A (geschützt) + Steigerung an B (ungeschützt) | D | akzeptiert (B-2 nicht zuständig) | Abgrenzung zu B-4 |
-| B-12 | revision | längere Distanz bei gleicher Vorlage (`distanceBandKm`) | D × W | geschützt abgelehnt | Komp. 13 |
-| B-13 | revision | reine Reduktion (kürzere Variante, Drop) | D × W | akzeptiert | Reduktion immer erlaubt |
-| **C – Metadaten und Identität** | | | | | |
-| C-1 | revision | `next` ändert `weeks[].scientific.deload` | D | `plan_metadata_changed` | V-1 |
-| C-2 | revision | `next` ändert `plan.scientific.phases` (Taper verkürzt) | D | `plan_metadata_changed` | V-1 |
-| C-3 | revision | `prev` mit fehlender P-b-Quelle (Phasen ohne Taper), P-a greift | D | geschützt nach P-a | Vereinigung |
-| C-4 | revision | gleiche ID mit anderem Datum | D | `protected_workout_changed` (bestehend) | V-3 |
-| C-5 | revision | `revision`-Zähler +2 | D | `plan_metadata_changed` | V-1 |
-| **D – Sicherheit** | | | | | |
-| D-1 | adapt | `hold` im Taper: fordernde Einheiten entfallen | D | Drop-Vorschlag, Stufe 2 akzeptiert | Reduktion möglich |
-| D-2 | adapt | `reduced` in Entlastung: W06/W04 «20» | D × {E,X,I} | akzeptiert | 148/148-Dominanz im Lauf |
-| D-3 | adapt | `stop` | D × W | nur Overlay, keine Vorschau | unverändert |
-| D-4 | adapt | Lastsignal (`WEEK_BUDGET_REVIEW`, Spike, negatives Feedback) im Taper | D | Reduktion akzeptiert | dito |
-| D-5 | adapt | Kalenderkonflikt (Fussball) im Taper | D | Reduktion akzeptiert | dito |
-| D-6 | adapt | Bestand: früher bestätigte Erhöhung im Taper, jetzt `reduced` | D | Reduktion akzeptiert | V-6 relativ |
-| **E – Persistenz und Nebenläufigkeit (Server + DB-Double)** | | | | | |
-| E-1 | server | Vorschau gespeichert, Bestätigung | D | 200, Zustand = `next` | Commit schreibt exakt die geprüfte Kopie |
-| E-2 | server | zwei Plan-Checks parallel auf gleichem Zustand, beide bestätigt | D | erste 200, zweite 409 `stale_state` | CAS |
-| E-3 | server | Plan-Check A bestätigt, danach Vorschau B (vorher erstellt) bestätigt | D | 409 `stale_state` | CAS |
-| E-4 | server | Vorschau nach TTL bzw. nach Zürcher Tageswechsel | D | 410 `expired` | unverändert |
-| E-5 | server | Replay derselben `requestId` | D | 200 `replayed` | idempotent |
-| E-6 | server | Status-/Feedback-Änderung zwischen Vorschau und Bestätigung | D | 409 `stale_state` | CAS umfasst den ganzen Zustand |
-| E-7 | server | tägliche Checks über eine ganze Entlastungs- und Taperphase, jede Vorschau bestätigt (Längsschnitt wie `progression-diagnostics`, Szenario «daily») | D × {E,X} | 0 Erhöhungen an geschützten Tagen | Λ_final(d) ≤ Λ_plan(d) für alle geschützten d |
-| E-8 | server | Vor-Deploy-Vorschau (mit 2.0.0-Logik erzeugt, erhöhend) bei `mode = off` bestätigen | D | 403 `not_enabled` | Abschaltung (§7) |
-| **F – Undo** | | | | | |
-| F-1 | undo | U-1 Progression rückgängig, Zustand `normal` | D × W | akzeptiert | Λ sinkt |
-| F-2 | undo | U-1 Progression rückgängig, Zustand `hold` | D | akzeptiert (E-U1) | Reduktion möglich |
-| F-3 | undo | U-2 Sicherheitsreduktion rückgängig, Zustand weiter `reduced` | D | abgelehnt `safety` | U-2a |
-| F-4 | undo | U-2, Zustand `normal`, aber Lastsignal aktiv | D | abgelehnt `safety` | U-2b |
-| F-5 | undo | U-2, neuer Fussballtermin am Folgetag | D | abgelehnt `safety` | U-2c |
-| F-6 | undo | U-2, alles normal, Tag ungeschützt | D | akzeptiert | U-2d Probelauf ohne Reduktion |
-| F-7 | undo | U-2 an geschütztem Tag, wiederhergestellt = `ref(d)` | D | akzeptiert | U-2e |
-| F-8 | undo | U-4/U-5: Reduktion einer historisch erhöhten Tapereinheit rückgängig | D | abgelehnt `invalid` | Λ ≤ `ref(d)` |
-| F-9 | undo | Ersatzeinheit inzwischen verknüpft/abgeschlossen | D | abgelehnt `linked_or_reviewed` | U-7 |
-| F-10 | undo | Undo und Plan-Check parallel | D | einer 200, anderer 409 | CAS |
-
-### 6.3 Grösse
-
-| Gruppe | Fallklassen | Einzelfälle |
-|---|---|---|
-| A | 8 | 8 + 8 + 8 + 12 + 8 + 4 + 4 + 12 = 64 |
-| B | 13 | 9 Klassen × (4 D × 3 W) = 108; 4 Klassen × 4 D = 16; zweites Vorlagenbeispiel bei B-1 und B-2: +24 → 148 |
-| C | 5 | 5 × 4 = 20 |
-| D | 6 | 4 + 12 + 12 + 4 + 4 + 4 = 40 |
-| E | 8 | 7 × 4 + 4 × 2 = 36 |
-| F | 10 | 4 × 3 + 9 × 4 = 48 |
-| **Zwischensumme** | **50** | **356** |
-| zweite Zeitzone (Gruppen A, B, D, E, F) | – | +336 |
-| **K-1 Vorlagenkreuzung** (Regel V-2 als reine Funktion; die übrigen bestehenden Invarianten sind hier nicht Gegenstand): alle 7 260 geordneten Vorlagenwechsel (je Variante) an einem geschützten und einem ungeschützten Tag. Erwartet: geschützt genau die 5 490 nicht dominierten Wechsel abgelehnt und die 1 770 dominierten akzeptiert; ungeschützt keiner von V-2 abgelehnt. | 1 | +14 520 |
-| **Summe** | **51** | **15 212** |
-
-**Akzeptanz:** alle Fälle exakt wie erwartet. Kein Fall darf durch eine Toleranz bestehen. Die Golden-Matrix
-(252/252/216) bleibt in Belastungswochen unverändert.
+| Datei | Änderung |
+|---|---|
+| `shared/domain/peki/scientific/adapt.ts` | G-1 bis G-4; Auslagerung `reductionPlan` (G-5, verhaltensgleich); Undo R-0 bis R-6 in `previewRevisionUndo` |
+| `shared/domain/peki/scientific/revision.ts` | `protectedDays`, `planReference`, `classifyProtectedDay` (K-Tabelle), deterministischer Aufbau; V-1 bis V-7; neue Verletzungscodes `plan_metadata_changed`, `growth_in_protected_period`, `protected_change_not_comparable`, `upgrade_growth_marker`; Feld `rules` in Revisions- und Undo-Einträgen |
+| `shared/domain/peki/scientific/server.ts` | **minimal**: `B2Context` berechnen und an `serverValidateNext` übergeben; `status` meldet den Regelstand (§10.1) |
+| `shared/domain/peki/scientific/library.ts`, `planner.ts`, `config.ts` | nur gelesen (`buildWorkout`, `longVariants`, `H.taper`); keine neuen Werte; Version unverändert |
+| `shared/domain/peki/scientific/planDocument.ts` | keine Änderung (L-8/L-9 werden für geschützte Tage über den deterministischen Aufbau abgedeckt; eine allgemeine Verschärfung wäre ein eigener Befund) |
+| `supabase/functions/peki-scientific/*` | keine Codeänderung; Deploy nur mit Freigabe und Gates §10.2 |
+| `supabase/migrations/*` | **keine** |
+| `src/features/peki/*` | keine (generische Fehlermeldung, bestehende Undo-Status) |
+| Tests | §8 |
 
 ---
 
@@ -373,116 +443,221 @@ Spalten: **Erw.** = erwartete Entscheidung; **Inv.** = zu prüfende Invariante.
 
 | Gegenstand | Behandlung |
 |---|---|
-| **Gespeicherte 2.0.0-Pläne** | Keine automatische Änderung, keine Migration, keine Neustempelung. Früher bestätigte Erhöhungen an geschützten Tagen bleiben bestehen (V-6). Der Nutzer kann sie per Undo zurücknehmen (U-1). |
-| **Neue Vorschauen nach Deploy** | Durchlaufen Stufe 1 und 2 |
-| **Vor dem Deploy gespeicherte Vorschauen** | Sie würden beim Commit **nicht** erneut auf B-2 geprüft (L-4; gleiche Engine-Version). Behandlung **organisatorisch**: (1) `mode = off` vor dem Deploy der Edge Function. Das ist der Ist-Zustand produktiv. Die Abschaltung blockiert neue Vorschauen (`store_preview`) **und** jede ausstehende Bestätigung (`commit` prüft den Zugriff). (2) Vor dem Wiedereinschalten müssen alle Vorschauen abgelaufen sein. Höchstens 31 min (`store_preview` begrenzt `expires_at`) bzw. bis zum Zürcher Tageswechsel; Kontrolle per Read-only-Zählung offener, nicht verbrauchter Vorschauen. (3) Erst danach `mode = pilot`. **Keine Datenänderung nötig.** |
-| **Technische Alternative (nicht für B-2 empfohlen)** | Regelstand in der Vorschauzeile und Prüfung im Commit (§9 V-B), was eine Migration erfordert |
-| **Produktiv heute** | `mode = off` → es existieren keine 2.x-Vorschauen. Die Kontrolle (2) bleibt trotzdem Teil der späteren Rollout-Checkliste. |
+| Gespeicherte 2.0.0-Pläne | keine automatische Änderung, keine Migration, keine Neustempelung; frühere Erhöhungen bleiben (V-6) und können per Undo nach §4 zurückgenommen werden |
+| Historische Anpassungen | ohne `change.rules`; gelten als «vor B-2»; vollständig lesbar und auditierbar |
+| Neue Vorschauen nach Deploy | Stufe 1 und 2 |
+| Vor dem Deploy gespeicherte Vorschauen | nicht erneut geprüft (L-4) → Rollout-Gates §10.2 |
+| Produktiv heute | `mode = off`; die Gates bleiben Teil jeder späteren Freigabe |
 
 ---
 
-## 8. Abgrenzung B-2 ↔ B-4 und Folgespezifikation B-4
+## 8. Risikoorientierte Testmatrix (P2-1) – **geplant, nicht implementiert [T]**
 
-### 8.1 Schnittstelle
+Jeder Fall nennt **Eingabe**, **Codepfad**, **erwartete Entscheidung** und **Invariante**. Profile stammen aus
+`repro-9-5d8b3/profiles.json` (synthetisch), sofern nicht anders angegeben. Fälle mit `×` sind parametrisiert;
+die Zahl in der letzten Spalte ist die Anzahl Einzelfälle.
 
-| | B-2 | B-4 |
-|---|---|---|
-| Schützt | geschützte Tage (Entlastung, Taper, Rennen) | normale Belastungswochen |
-| Gegenstand | **jede** Belastungserhöhung (Λ) | **Wiederverwendung derselben Progressionsnachweise** |
-| Regelart | absolute Sperre relativ zu `prev` | Nachweisverbrauch |
-| Reihenfolge | zuerst; unabhängig von B-4 | danach; setzt B-2 voraus |
-| Gemeinsam genutzt | Λ (§2.3), `ref(d)` (§4.1), Matrix-Harness | – |
+### Ebene 1 – Vergleichsregel (Unit, reine Funktionen in `revision.ts`)
 
-B-11 (§6.2) markiert die Grenze: Eine Steigerung an einem ungeschützten Tag ist B-2-konform. Ob sie zulässig ist,
-entscheidet B-4.
+| ID | Eingabe | Erwartung | Invariante | n |
+|---|---|---|---|---|
+| 1.1 | `protectedDays`: P-a je Distanz (4), nur P-b, nur Deload, nur `TAPER_PROTECT`, keine Quelle | Tage exakt wie §2.1 | Vereinigung | 8 |
+| 1.2 | K0 identischer Tag | unverändert | – | 1 |
+| 1.3 | K1 Drop; Drop einer von zwei Einheiten | Reduktion | K1 | 2 |
+| 1.4 | K2: 5K-2 W22 «5» → W06 «20» (Distanz fehlend → vorhanden, ctx `reduced`); Stufe I W07 «30» → W04 «20» | Reduktion | K2, Distanzsemantik | 2 |
+| 1.5 | K2-Umgehungen: Reason-Code ohne Auslöser im ctx; Variante «25»; Pace-Band verändert; `p` nicht fordernd; falsche ID; ctx fehlt | nicht vergleichbar | K2 nur autoritativ, V-5 | 6 |
+| 1.6 | K3: W13 «4x3»→«3x3» (belegt); W22 «7»→«5» und W16 «4x2.5»→«5x2» (nicht belegt) | Reduktion / nicht vergleichbar / nicht vergleichbar | Rückstufungstabelle | 3 |
+| 1.7 | K4: W08 «60»→«55» (E); W10 «150»→«110» (X) | Reduktion | K4 | 2 |
+| 1.8 | Erhöhungen: W13 «3x3»→«4x3»; Long Run +5 min; zusätzliche Einheit; W05 → W22 «5» | Erhöhung | V-2 | 4 |
+| 1.9 | nicht vergleichbar: W13 → W15 (Zonenwechsel), `racePace`-Wechsel, schnelleres Pace-Band, anderer `templateVersion`-String, unbekannte Zone, vertauschte Segmente | nicht vergleichbar (die letzten beiden scheitern bereits an der Dokumentvalidierung) | keine Hierarchie | 6 |
+| 1.10 | Distanz: vorhanden/vorhanden, fehlend→vorhanden, vorhanden→fehlend, beidseitig fehlend, NaN, negativ, `min > max` | §2.4 | fehlend ≠ 0 | 7 |
+| 1.11 | Mehrfacheinheiten: zwei Einheiten, eine K2 + eine unverändert; zwei Einheiten, eine erhöht; Verlagerung A→B | Reduktion / Erhöhung / Erhöhung an B | Zuordnung je Tag | 3 |
+| 1.12 | Reduktion an A + Erhöhung an B (beide geschützt) | abgelehnt | V-4 | 1 |
+| 1.13 | 1.1 erneut unter `TZ=UTC` | identisch | Datumsstrings | 8 |
+| | | | **Summe** | **53** |
 
-### 8.2 B-4 – kurze technische Folgespezifikation (nur Optionen, keine Entscheidung)
+### Ebene 2 – Echte Engine-Adaptionspfade (`adaptScientificPlan`)
 
-**Befund:**
-- Der Long-Run-Schritt verlangt `≥ 2` vertragene, abgeschlossene Long Runs in 28 Tagen mit einer Dauer
-  `≥ nextLong.durationSeconds` (`adapt.ts:157–160`).
-- Bereits verlängerte und dann gelaufene Einheiten zählen als Nachweis, und dieselben Nachweise gelten für jeden
-  weiteren Check. Das führt zum Stapeln: M-2 täglich 115 statt 105 min in Belastungswochen.
-- Qualitätsprogression: `byTemplate`-Zählung vertragener Einheiten (`adapt.ts:126–128`), gleiches Muster.
+| ID | Eingabe | Erwartung | Invariante | n |
+|---|---|---|---|---|
+| 2.1 | `progress_long` mit Zieltag in Entlastung bzw. Taper × 4 Distanzen (Längsschnitt wie `progression-diagnostics`) | kein Vorschlag, `info` | G-1 | 8 |
+| 2.2 | `progress_quality` (10K-1, W13) mit Zieltag in Entlastung bzw. Taper | kein Vorschlag | G-1 | 2 |
+| 2.3 | `intro_quality`: morgen Belastungsphase, Zieltag Entlastung bzw. Taper | kein Vorschlag | G-3 | 2 |
+| 2.4 | dieselben drei Pfade in Belastungswochen | byte-gleich zu Base | keine Regression | 3 |
+| 2.5 | nächster Long Run geschützt, übernächster nicht | kein Vorschlag | G-2 | 1 |
+| 2.6 | an geschützten Tagen: `reduced`, `hold`, Lastsignal (negatives Feedback, Spike, Wochenbudget), Kalender über Profil-Wochentag × 4 Distanzen; Stufe I einmal | Vorschau entsteht und besteht Stufe 2 | K1/K2 | 21 |
+| 2.7 | `stop` | nur Overlay | unverändert | 1 |
+| 2.8 | alle 96 verschiedenen instanziierten Reduktionsübergänge aus `review-corrections-results.json` | Stufe 2 akzeptiert | keine Fehlblockade | 96 |
+| | | | **Summe** | **134** |
 
-**Mögliche Nachweisidentitäten:**
+### Ebene 3 – Vollständige Planrevisionen (`validateScientificRevision`, manipuliertes `next`)
 
-| Option | Identität | Bewertung |
-|---|---|---|
-| N-1 | ID der geplanten Einheit (`workout.id`) mit `status = completed` und Feedback | heute schon die Grundlage; stabil |
-| N-2 | `linkedActivityId` (MYLVL-UUID oder `garmin-import:<id>`) | belegt eine echte Aktivität. Achtung: Status und Feedback sind ausserhalb des Commits schreibbar (Guard-Maske); ein Nachweis ohne Link beruht auf Selbstangabe. |
-| N-3 | Kombination N-1 + N-2, wo vorhanden | höchste Nachvollziehbarkeit |
+| ID | Eingabe | Erwartung | Invariante | n |
+|---|---|---|---|---|
+| 3.1 | `next` ändert Deload-Marke, `phases`, `pace`, `racePaceSecondsPerKm`, Wochenphase, `revision` +2 | `plan_metadata_changed` | V-1 | 6 |
+| 3.2 | Reduktion an A (geschützt) + Steigerung an B (ungeschützt); dasselbe mit B geschützt | akzeptiert / abgelehnt | Grenze zu B-4, V-4 | 2 |
+| 3.3 | historische Erhöhung an geschütztem Tag besteht; neue Reduktion anderswo | akzeptiert | V-6 | 1 |
+| 3.4 | Verlagerung von ungeschütztem auf geschützten Tag | abgelehnt | V-2 | 1 |
+| 3.5 | geschützt: W22 «5»→«7» (gleiche Dauer); W11 «4x15s»→«5x15s»; W08 «50»→W22 «5» | abgelehnt | V-2 | 3 |
+| | | | **Summe** | **13** |
 
-**Mögliche Verbrauchsmarker:**
+### Ebene 4 – Undo (`previewRevisionUndo`, echter Pfad)
 
-| Option | Speicherort | Bewertung |
-|---|---|---|
-| M-1 | im Revisionseintrag `change.evidence = [Nachweis-IDs]` | append-only, vertrauenswürdig, auditierbar, **keine Migration**. Undo gibt die Nachweise wieder frei. |
-| M-2 | abgeleitet: nur Nachweise mit Datum **nach** dem letzten bestätigten Schritt derselben Achse | keine Speicherung nötig; aber Rückwirkungen, wenn Aktivitäten nachträglich importiert werden |
-| M-3 | eigene Tabelle | Migration; nicht nötig |
+| ID | Eingabe | Erwartung | Invariante | n |
+|---|---|---|---|---|
+| 4.1 | Progression W13 (Reproduktion 10K-1 bzw. «3x3»→«2x3»): `hold`, `reduced`, `normal`, `stop` | `safety`, `safety`, zulässig, `safety` | R-1, R-3 | 4 |
+| 4.2 | Undo `intro_quality` (easy zurück): `hold`; `stop` | zulässig; `safety` | R-2, R-1 | 2 |
+| 4.3 | Undo Sicherheitsreduktion: `normal`; weiter `reduced`; `normal` + Lastsignal; `normal` + Ermüdungsvorsicht mit Qualitätseinheit im Horizont; dasselbe mit Long Run; `normal` + Fussball heute aufgezeichnet, fordernde Einheit morgen | zulässig, `safety`, `safety`, `safety`, zulässig, `safety` | R-3, R-4 | 6 |
+| 4.4 | geschützter Tag: Wiederherstellung = `ref(d)`; historische Erhöhung über `ref(d)`; K3-Rückstufung | zulässig, `invalid`, zulässig | R-5, K5 | 3 |
+| 4.5 | kombinierter Eintrag (Reproduktion 5K-2): eine Einheit scheitert; beide bestehen | ganz abgelehnt; zulässig | atomar je Einheit | 2 |
+| 4.6 | Ersatzeinheit verknüpft bzw. abgeschlossen | `linked_or_reviewed` | R-0 | 1 |
+| 4.7 | historischer Eintrag unlesbar, geschützter Tag | `invalid` | V-5 | 1 |
+| | | | **Summe** | **19** |
 
-**Neu hinzugekommene Aktivitäten:**
-- Neu importierte bzw. verknüpfte Aktivitäten werden nur dann zum Nachweis, wenn sie nicht bereits verbraucht sind (M-1).
-- Bei M-2: nur, wenn ihr Datum nach dem letzten Schritt liegt.
-- Nachträglich importierte, ältere Aktivitäten dürfen einen verbrauchten Zeitraum **nicht** erneut öffnen.
+### Ebene 5 – Legacy-Upgrade (`previewScientificUpgrade` + `serverValidateNext`)
 
-**Offen (fachlich, SW-29 d):**
-- Darf ein Nachweis mehrfach verwendet werden?
-- Wie viele Nachweise braucht ein Schritt?
+| ID | Eingabe | Erwartung | Invariante | n |
+|---|---|---|---|---|
+| 5.1 | Legacy-Plan, Wettkampf in 9 Tagen, `fresh` × 4 Distanzen | zulässig, V-1/V-2 nicht angewendet, keine Wachstums-Codes | UP-a bis UP-e | 4 |
+| 5.2 | dasselbe `reduced` | keine fordernde Einheit im Horizont | UP-b | 1 |
+| 5.3 | dasselbe `hold` | `blocked` | UP-b | 1 |
+| 5.4 | Upgrade eines 2.x-Plans | `current_version` | UP-a | 1 |
+| 5.5 | erste Revision nach Upgrade im Taper mit Wachstumskandidat | kein Vorschlag; manipuliert abgelehnt | V-1, V-2 nach Upgrade | 1 |
+| 5.6 | manipuliertes Upgrade-`next` mit `LONG_RUN_STEP_CANDIDATE` | `upgrade_growth_marker` | UP-d | 1 |
+| | | | **Summe** | **9** |
 
-B-4 legt **keine** Raten, Cooldowns oder Schwellen fest.
+### Ebene 6 – Server-Integration (`handleScientificAction` + `tests/support/scientificDbFake.mjs`)
+
+| ID | Eingabe | Erwartung | Invariante | n |
+|---|---|---|---|---|
+| 6.1 | Request mit Feld `events` | 400 `invalid_request` | kein Client-Kalender | 1 |
+| 6.2 | Revision an geschütztem Tag: Wachstum nicht vorgeschlagen; Reduktion gespeichert und bestätigt | kein Vorschlag / 200 | Stufe 1+2 im Server | 2 |
+| 6.3 | eingeschleuste erhöhende Vorschau (Double) bei `mode = off` bestätigen | 403 `not_enabled` | Gate §10.2 | 1 |
+| 6.4 | zwei Checks parallel | 200, dann 409 `stale_state` | CAS | 1 |
+| 6.5 | neue Fremdsportaktivität zwischen Vorschau und Commit | 409 `stale_basis` | Fingerprint | 1 |
+| 6.6 | Status-/Feedback-Änderung zwischen Vorschau und Commit | 409 `stale_state` | CAS | 1 |
+| 6.7 | TTL bzw. Zürcher Tageswechsel | 410 `expired` | unverändert | 1 |
+| 6.8 | Replay derselben `requestId` | 200 `replayed` | idempotent | 1 |
+| 6.9 | `status` meldet Regelstand `cp-b2-1` | – | Gate 6 | 1 |
+| 6.10 | Undo und Plan-Check parallel | einer 200, anderer 409 | CAS | 1 |
+| | | | **Summe** | **11** |
+
+### Ebene 7 – Datenbank und Commit (bestehender Integrations-Workflow, `tests/fixtures/peki-scientific-server-assertions.sql`)
+
+| ID | Eingabe | Erwartung | n |
+|---|---|---|---|
+| 7.1–7.5 | CAS `stale_state`; `expired`; `mode = off` blockiert ausstehende Bestätigung; Guard-Trigger blockiert Inhaltsänderung ausserhalb des Commits; Protokoll append-only | wie heute | 5 |
+| 7.6 | Eintrag mit `change.rules` besteht `document_errors` und Guard | akzeptiert | 1 |
+| | | **Summe** | **6** |
+
+### Ebene 8 – Regression gegen die unveränderte Base `9e7d2df`
+
+| ID | Eingabe | Erwartung | n |
+|---|---|---|---|
+| 8.1 | Golden-Matrix 252/252/216 und `reductionPlan`-Auslagerung | byte-gleich in Belastungswochen | 1 |
+| 8.2 | bestehende Scientific-Testsuiten | grün | 1 |
+| 8.3 | historischer Plan mit Einträgen ohne `rules`: öffnen; Revision ausserhalb des Schutzes | unverändert lesbar; akzeptiert | 2 |
+| 8.4 | von Base-Code gespeicherte Vorschau, Commit mit neuem Code bei `mode = pilot` | wird **ohne** B-2-Prüfung bestätigt (dokumentierte Grenze; deshalb Gate 4/5) | 1 |
+| 8.5 | Rollback: Base-Code liest Einträge mit `rules` (Undo-Parsing, Dokumentvalidierung) | lesbar, kein Fehler | 2 |
+| | | **Summe** | **7** |
+
+### Fallzahl
+
+| Ebene | n |
+|---|---|
+| 1 Vergleichsregel | 53 |
+| 2 Engine-Pfade | 134 (davon 96 datengetrieben aus den instanziierten Übergängen) |
+| 3 Planrevisionen | 13 |
+| 4 Undo | 19 |
+| 5 Legacy-Upgrade | 9 |
+| 6 Server-Integration | 11 |
+| 7 Datenbank/Commit | 6 |
+| 8 Regression | 7 |
+| **Summe** | **252** |
+
+Die frühere Kreuzung aller 7 260 Vorlagenwechsel (K-1, 14 520 Fälle) entfällt. In der K-Regel ist kein Vorlagenwechsel
+ausser K2/K4 zulässig; das prüfen 1.5, 1.7 und 1.9 gezielt. **Akzeptanz:** alle Fälle exakt wie erwartet, keine
+Toleranz.
 
 ---
 
-## 9. Versionsstrategie (E-3)
+## 9. B-4 als zwingende Pilotvoraussetzung (P1-6)
 
-### 9.1 Begriffe (Codex-Empfehlung)
-
-| Begriff | Heute | Bedeutung |
-|---|---|---|
-| **Planversion** | `plan.engineVersion` = `plan.scientific.engineVersion` | Version des Generators, der den Plan erzeugt hat. Bleibt bei Revisionen gleich (`adapt.ts:189`). |
-| **Implementierungsversion** | `SCIENTIFIC_ENGINE_VERSION` | Vertrag Browser ↔ Edge Function (`clientEngine`, `server.ts:181`), Wert in `previews.engine_version`, Commit-Vergleich |
-| **Kopplung** | `store_preview`: `next.plan.engineVersion = p_engine_version` | vermischt beide Begriffe (L-6) |
-
-### 9.2 Varianten
-
-| Variante | Inhalt | Bestehende 2.0.0-Pläne bearbeitbar | Neustempelung | Audit | Kompatibilität | Migration |
-|---|---|---|---|---|---|---|
-| **V-A minimalinvasiv (empfohlen für B-2)** | `SCIENTIFIC_ENGINE_VERSION` bleibt `2.0.0`. Jeder neue Revisions- und Undo-Eintrag bekommt in `change` (JSON-String) das Feld `rules` mit einem Regelstand-Bezeichner (Wert in der Implementierung festzulegen). Umstellung organisatorisch (§7). | ja | nein | ja: Jeder Eintrag zeigt, unter welchem Regelstand er erzeugt wurde; fehlendes Feld = vor B-2 (U-5) | voll; `clientEngine` unverändert, Browser und Edge Function in beliebiger Deploy-Reihenfolge | nein |
-| **V-B langfristig** | Trennung in der Datenbank: Spalte `implementation_version` in `peki_scientific_previews`, Commit verlangt die aktuelle Implementierungsversion. `store_preview` prüft die Planversion nur noch auf `^2\.`. `SCIENTIFIC_SERVER_PROTOCOL` → 2. Optional `plan.scientific.lastRevisionImplementation`. | ja | nein | vollständig, auch für Vorschauen | Protokollsprung, koordinierter Deploy | **ja** (eigener Auftrag) |
-| **V-C** Patch 2.0.1 mit Neustempelung bei Revision | – | ja | **ja** (verletzt das Ziel) | Herkunft verwischt | Deploy-Reihenfolge kritisch (409 `engine_version_mismatch`) | nein |
-| **V-D** Patch 2.0.1 ohne Neustempelung | – | **nein**: `store_preview` lehnt ab (Planversion ≠ Implementierungsversion) | nein | – | – | nein |
-
-### 9.3 Empfehlung
-
-- **Für B-2: V-A.** Sie erfüllt alle Ziele ohne Migration. Die einzige Lücke, nämlich Vorschauen aus der Zeit vor dem
-  Deploy, wird durch die bestehende Abschaltung geschlossen (§7).
-- **Langfristig: V-B**, als eigener Architekturauftrag vor der ersten Änderung, die Vorschauen während eines laufenden
-  Pilots inhaltlich ungültig machen würde (z. B. F6 oder B-4 bei aktivem Pilot).
-- **V-C und V-D:** verworfen.
+- B-4 ist ein **eigenständiges technisches Arbeitspaket** und muss **nicht** im selben PR wie B-2 umgesetzt werden.
+- B-4 ist **vor jedem Scientific-Pilot** technisch zu korrigieren und unabhängig zu prüfen.
+- Die reproduzierte Wiederverwendung derselben Progressionsnachweise ist ein **technischer Befund** **[R]**
+  (`adapt.ts:126–128`, `157–160`; `progression-results.json`: Stapeln auch in Belastungswochen).
+- Künftige Progressionsraten und weitergehende Regeln bleiben Gegenstand von **SW-29**.
+- Die Optionen aus der Vorversion bleiben gültig und werden hier nicht erweitert:
+  - Nachweisidentitäten N-1 (geplante Einheit), N-2 (`linkedActivityId`), N-3 (beides);
+  - Verbrauchsmarker M-1 (`change.evidence`, ohne Migration), M-2 (abgeleitet), M-3 (Tabelle);
+  - neue Aktivitäten dürfen einen verbrauchten Zeitraum nicht erneut öffnen.
+- B-2 schützt Entlastung und Taper; B-4 verhindert Wiederverwendung auch in Belastungswochen. Testfall 3.2 markiert
+  die Grenze.
 
 ---
 
-## 10. Verbleibende Entscheidungen
+## 10. Versionsstrategie und Rollout (P2-2)
+
+### 10.1 V-A (übernommen)
+
+- `SCIENTIFIC_ENGINE_VERSION` bleibt **2.0.0**. Keine Neustempelung bestehender Pläne. Keine Migration.
+- Jeder neue Revisions- und Undo-Eintrag erhält in `change` den festen, unveränderlichen Bezeichner
+  **`"rules": "cp-b2-1"`**. Ein fehlendes Feld bedeutet «vor B-2».
+- `status` meldet den Regelstand (`rules: "cp-b2-1"`), damit die tatsächlich aktive Edge-Version ohne Codezugriff
+  prüfbar ist.
+- Der Marker ist ein **Auditmerkmal, kein Schutzmechanismus**. Der Schutz liegt allein in Stufe 1, Stufe 2, CAS und
+  den Gates.
+- Die langfristige Trennung von Plan- und Implementierungsversion (V-B: Spalte `implementation_version`, Protokoll 2,
+  Migration) bleibt ein **separater Architekturauftrag**. V-C und V-D bleiben verworfen.
+
+### 10.2 Verbindliche Rollout- und Rollback-Gates
+
+Vor jedem Deployment **und** jeder Rücknahme einer sicherheitsrelevanten Version von `peki-scientific`:
+
+| Gate | Inhalt | Prüfung |
+|---|---|---|
+| 1 | Scientific-Modus deaktivieren bzw. den deaktivierten Zustand verifizieren | Read-only-Abfrage des Zugriffsmodus = `off` |
+| 2 | Neue Vorschauen und Bestätigungen gesperrt | folgt aus `off`: `store_preview` und `commit` prüfen den Zugriff (Migration 9.5d5, Zeilen 491–617) |
+| 3 | Laufende Requests berücksichtigen | Wartezeit nach Gate 1, mindestens bis kein Request der alten Version mehr läuft (Funktionslogs) |
+| 4 | Alte Vorschauen vollständig auslaufen lassen | ≥ 31 min nach Gate 1 bzw. Zürcher Tageswechsel |
+| 5 | Offene, unverbrauchte Vorschauen read-only kontrollieren | Anzahl nicht verbrauchter, nicht abgelaufener Vorschauen = 0 |
+| 6 | Tatsächlich aktive Edge-Version verifizieren | Funktionsversion in Supabase und `status.rules` (`cp-b2-1` bzw. fehlend nach Rollback) |
+| 7 | Scientific nicht ohne separate Freigabe wieder aktivieren | `mode = pilot` nur nach eigener Freigabe |
+
+- Ein Rollback auf eine Version ohne B-2-Schutz führt **nie** automatisch zur Wiederaktivierung eines Pilots; Gate 7
+  gilt auch dann.
+- Einträge mit `rules` bleiben nach einem Rollback erhalten und lesbar (Test 8.5). Der alte Code ignoriert das Feld.
+- Pro Paket möglichst ein gebündeltes Deployment. Jede Aktion an Produktion braucht die Freigaben nach CLAUDE.md.
+
+---
+
+## 11. Entscheidungsmatrix
 
 | ID | Entscheidung | Empfehlung | Zuständig |
 |---|---|---|---|
-| **E-4** | Scope gemäss §2: alle Erhöhungsarten, Entlastung und Taper, Λ mit 13 Komponenten | annehmen | PO |
-| **E-4b** | Renntag und Tage danach | bereits gesperrt (`workout_after_event`) bzw. P-a; keine Zusatzregel | – |
-| **E-U1** | Undo einer Progression auch unter `hold`/`reduced` zulässig (Verhaltensänderung zu `adapt.ts:220`) | zulassen (reine Reduktion) | PO |
-| **E-U2** | Undo-Ablehnungen mit bestehenden Status `safety`/`invalid` statt neuen Texten | bestehende Status (keine UI-Änderung) | PO |
-| **E-3a** | Versionsstrategie für B-2 | V-A | PO |
-| **E-3b** | Zeitpunkt V-B | eigener Auftrag vor dem ersten aktiven Pilot mit inhaltlichen Regeländerungen | PO |
-| **E-5** | B-4 Nachweisverbrauch | getrennt; Optionen §8.2; fachlich SW-29 d | SW, dann PO |
+| **E-4** | Scope §2 mit konservativer Übergangsregel (K0–K5), Entlastung und Taper; kein Belastungsvektor als Zulassungskriterium | annehmen | PO |
+| **E-U1** (neu gefasst) | Undo-Regel §4.3: keine Lockerung; neue Sperren R-1 (Stopp), R-3 (Ermüdungsvorsicht, Lastsignal, Kalender), R-4 (Probelauf), R-5 (bis `ref(d)`) | annehmen | PO |
+| **E-U2** | Ablehnungen mit bestehenden Status `safety`/`invalid`/`linked_or_reviewed` | bestehende Status (keine UI-Änderung) | PO |
+| **E-K1** (neu) | Kalender: Option B für B-2; Option A nur auf Wunsch nach Einzelereignissen, als eigenes Paket vor dem Pilot | B | PO |
+| **E-3a** | Versionsstrategie V-A mit Marker `cp-b2-1` und Gates §10.2 | annehmen (Review: GO) | PO |
+| **E-3b** | Zeitpunkt V-B | eigener Architekturauftrag vor der ersten Regeländerung bei aktivem Pilot | PO |
 | **E-S1** | SQL-Spiegel von V-2 | nicht für B-2 (Logikdopplung) | PO |
+| **E-5** | B-4: eigenes Paket, zwingend vor jedem Pilot; Raten und Regeln über SW-29 | so festhalten | SW, dann PO |
 
 ---
 
-## 11. GO / NO-GO
+## 12. GO / NO-GO
 
 | Gegenstand | Entscheid | Bedingungen |
 |---|---|---|
-| **Spätere Implementierung B-2** (separater Draft-PR) | **GO**, sobald E-4, E-U1 und E-3a bestätigt sind | rein einschränkend; keine neuen Parameter; keine Migration; Engine 2.0.0; Matrix §6 grün; unabhängiges Review vor dem Merge; Deploy nur mit separater Freigabe und Ablauf §7 |
-| B-4 | **NO-GO** für die Umsetzung | erst nach SW-29 d und einer eigenen Spezifikation auf Basis von §8.2 |
-| V-B (Versionsarchitektur) | **NO-GO** in diesem Schritt | eigener Auftrag mit Migration |
-| Scientific-Pilot | **NO-GO** | erst nach umgesetztem und geprüftem B-2 **und** F6 sowie den offenen SW-/MED-Entscheidungen |
+| **Späterer Implementierungsbeginn B-2** (eigener Draft-PR) | **GO**, sobald E-4, E-U1, E-K1 und E-3a bestätigt sind | rein einschränkend; keine neuen Parameter; keine Migration; Engine 2.0.0; Matrix §8 grün; unabhängiges Review vor dem Merge; Deploy nur mit Freigabe und Gates §10.2 |
+| B-4 | **NO-GO** in diesem Schritt; **Pflicht vor jedem Pilot** | eigenes Paket, unabhängiges Review |
+| Option A Kalender | NO-GO für B-2 | nur nach E-K1 |
+| V-B | NO-GO in diesem Schritt | eigener Auftrag mit Migration |
+| Scientific-Pilot | **NO-GO** | erst nach umgesetztem und geprüftem B-2, B-4 und F6 sowie den offenen SW-/MED-Entscheidungen |
+
+**Nicht unabhängig überprüft [U]:** die Fallzahlen in §8 (rechnerisch aus den Tabellen). Die Annahme, dass
+`buildWorkout` deterministisch ist, ist **[D]** belegt: 465 Planer-Einheiten der 12 Profile und 1 487 instanziierte
+Ersetzungen, 0 Abweichungen (`determinism`). Nicht belegt ist sie für jede denkbare Plan-Pace; die Implementierung
+prüft sie deshalb je Einheit, statt sie vorauszusetzen.
