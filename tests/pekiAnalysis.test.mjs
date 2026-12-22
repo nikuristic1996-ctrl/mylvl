@@ -104,7 +104,7 @@ test("missing timestamps and timestamps outside the completed analysis window ar
   assert.ok(result.weeks.every((week) => week.distanceKm === null));
 });
 
-test("plan statuses, feedback, goal and additional sports are read without mutating saved plan", () => {
+test("plan statuses, feedback and goal are read without mutating saved plan; other sports are not counted (Running Only)", () => {
   const activities = activityFixture();
   activities.push({
     id: "cycle", type: "Cycling", date: "2026-12-02T12:00:00Z", duration: 50, distance: 15, xp: 0, source: "manual",
@@ -117,8 +117,11 @@ test("plan statuses, feedback, goal and additional sports are read without mutat
   assert.equal(result.feedback.medianRpe, 7);
   assert.equal(result.feedback.painReports, 1);
   assert.equal(result.feedback.veryTiredReports, 1);
-  assert.equal(result.scheduledAdditionalSportDaysPerWeek, 2);
-  assert.equal(result.additionalSportSessionCount, 1);
+  // Running Only (E-K1): no other-sport counts in the active analysis, neither scheduled days nor recorded sessions.
+  assert.equal("scheduledAdditionalSportDaysPerWeek" in result, false);
+  assert.equal("additionalSportSessionCount" in result, false);
+  const withoutCycle = analyzePekiTraining(activityFixture(), plan, AS_OF);
+  assert.deepEqual({ ...result, generatedAt: 0 }, { ...withoutCycle, generatedAt: 0 }, "a non-running activity does not change the analysis");
   assert.equal(result.goal.distanceKm, 21.1);
   assert.equal(result.goal.daysRemaining, 55);
   assert.deepEqual(plan, before);
@@ -127,8 +130,8 @@ test("plan statuses, feedback, goal and additional sports are read without mutat
 test("relevant summaries cite existing evidence and expose explicit limitations", () => {
   const result = analyzePekiTraining(activityFixture(), planFixture(), AS_OF);
   assert.ok(result.evidence.some((entry) => entry.claimId === "progressive-load-individual" && entry.sources.length > 0));
-  assert.ok(result.evidence.some((entry) => entry.claimId === "football-load"));
+  assert.equal(result.evidence.some((entry) => entry.claimId === "football-load"), false, "Running Only: no football evidence for stored football days");
   assert.ok(result.evidence.some((entry) => entry.claimId === "race-preparation-cautious"));
   assert.ok(result.limitations.some((entry) => entry.includes("diagnose fatigue")));
-  assert.ok(result.limitations.some((entry) => entry.includes("Other sport sessions")));
+  assert.ok(result.limitations.some((entry) => entry.includes("Running Only")));
 });

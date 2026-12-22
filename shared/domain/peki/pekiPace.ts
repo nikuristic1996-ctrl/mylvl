@@ -22,7 +22,6 @@ export type PekiPaceRecommendations = {
   recentRunCount: number;
   recentRunWeeks: number;
   recentWeeklyKm: number | null;
-  otherSportSessions14d: number;
   zones: TrainingPaceZone[];
   warnings: string[];
   method: { name: string; sourceTitle: string; sourceUrl: string; evidenceGrade: string };
@@ -79,17 +78,6 @@ function hasRecentPainOrFatigue(plan: PekiPlan | null | undefined, today: string
   const rpe = feedback.map((entry) => entry?.rpe).filter((value): value is number => Number.isFinite(value) && value! >= 0 && value! <= 10);
   return rpe.length >= 2 && (median(rpe) ?? 0) >= 8;
 }
-function countedOtherSports(activities: Activity[], today: string): number {
-  const start = addDays(today, -14);
-  const ids = new Set<string>();
-  for (const item of activities) {
-    const day = localDay(item.date);
-    if (!item.id || !day || day < start || day > today || String(item.type).toLowerCase() === "running" ||
-        item.demo || item.validationStatus === "rejected" || item.validationStatus === "demo") continue;
-    ids.add(item.id);
-  }
-  return ids.size;
-}
 function paceFromFraction(vdot: number, fraction: number): number | null {
   const target = vdot * fraction;
   const a = 0.000104, b = 0.182258, c = -4.6 - target;
@@ -143,25 +131,25 @@ export function recommendPekiPaces(
 ): PekiPaceRecommendations {
   const today = localDay(asOf);
   if (!today) throw new Error("A valid pace analysis timestamp is required.");
-  const fallback = (reason: PekiPaceReason, runs: ReturnType<typeof recentTrustedRuns>, otherSports: number, warnings: string[] = []): PekiPaceRecommendations => ({
+  const fallback = (reason: PekiPaceReason, runs: ReturnType<typeof recentTrustedRuns>, warnings: string[] = []): PekiPaceRecommendations => ({
     status: "effort_fallback", reason, performance: null, recentRunCount: runs.length,
     recentRunWeeks: weekCount(runs),
     recentWeeklyKm: runs.length ? Math.round(runs.reduce((sum, run) => sum + run.distanceKm, 0) / 6 * 10) / 10 : null,
-    otherSportSessions14d: otherSports, zones: FALLBACK_ZONES(), warnings, method: methodMeta(),
+    zones: FALLBACK_ZONES(), warnings, method: methodMeta(),
   });
   const runs = recentTrustedRuns(activities, today);
-  const otherSports = countedOtherSports(activities, today);
-  if (profile?.performanceDistanceKm == null || profile.performanceTimeMinutes == null) return fallback("missing_performance", runs, otherSports, ["race-or-test-result-missing"]);
-  if (!profile.performanceDate || !dateDay(profile.performanceDate)) return fallback("missing_performance_date", runs, otherSports, ["performance-date-required"]);
+  // Running Only (E-K1): other sports are neither counted nor converted into running load here.
+  if (profile?.performanceDistanceKm == null || profile.performanceTimeMinutes == null) return fallback("missing_performance", runs, ["race-or-test-result-missing"]);
+  if (!profile.performanceDate || !dateDay(profile.performanceDate)) return fallback("missing_performance_date", runs, ["performance-date-required"]);
   const performanceDate = dateDay(profile.performanceDate)!;
   const ageDays = Math.floor((new Date(today + "T00:00:00Z").getTime() - new Date(performanceDate + "T00:00:00Z").getTime()) / DAY);
   const distanceKm = profile.performanceDistanceKm, timeMinutes = profile.performanceTimeMinutes;
-  if (ageDays < 0) return fallback("invalid_performance", runs, otherSports, ["performance-date-is-in-future"]);
-  if (ageDays > MAX_PERFORMANCE_AGE_DAYS) return fallback("old_performance", runs, otherSports, ["performance-result-is-stale"]);
+  if (ageDays < 0) return fallback("invalid_performance", runs, ["performance-date-is-in-future"]);
+  if (ageDays > MAX_PERFORMANCE_AGE_DAYS) return fallback("old_performance", runs, ["performance-result-is-stale"]);
   if (!Number.isFinite(distanceKm) || distanceKm < 1.5 || distanceKm > 21.1 ||
       !Number.isFinite(timeMinutes) || timeMinutes < 10 || timeMinutes > 180 ||
       timeMinutes / distanceKm < 2.5 || timeMinutes / distanceKm > 20) {
-    return fallback("invalid_performance", runs, otherSports, ["performance-distance-time-outside-supported-range"]);
+    return fallback("invalid_performance", runs, ["performance-distance-time-outside-supported-range"]);
   }
   const weeksWithRuns = new Set(runs.map((run) => {
     const d = new Date(run.day + "T00:00:00Z");
@@ -169,22 +157,22 @@ export function recommendPekiPaces(
     return d.toISOString().slice(0, 10);
   }));
   if (runs.length < 4 || weeksWithRuns.size < 3 || !runs.some((run) => run.day >= addDays(today, -21))) {
-    return fallback("insufficient_recent_history", runs, otherSports, ["need-four-confirmed-runs-across-three-weeks-and-a-recent-run"]);
+    return fallback("insufficient_recent_history", runs, ["need-four-confirmed-runs-across-three-weeks-and-a-recent-run"]);
   }
   const windowStart = addDays(today, -28);
   const recentWeeklyKm = Math.round(runs.filter((run) => run.day >= windowStart).reduce((sum, run) => sum + run.distanceKm, 0) / 4 * 10) / 10;
   if (profile.currentWeeklyKm > 0 && recentWeeklyKm > 0 &&
       Math.abs(recentWeeklyKm - profile.currentWeeklyKm) / profile.currentWeeklyKm > 0.6) {
-    return fallback("conflicting_load", runs, otherSports, ["profile-and-recent-running-volume-conflict"]);
+    return fallback("conflicting_load", runs, ["profile-and-recent-running-volume-conflict"]);
   }
   if (hasRecentPainOrFatigue(plan, today)) {
-    return fallback("recent_recovery_signal", runs, otherSports, ["recent-pain-or-high-fatigue-feedback"]);
+    return fallback("recent_recovery_signal", runs, ["recent-pain-or-high-fatigue-feedback"]);
   }
   const speed = distanceKm * 1000 / timeMinutes;
   const vo2Cost = -4.6 + 0.182258 * speed + 0.000104 * speed * speed;
   const sustainableFraction = 0.8 + 0.1894393 * Math.exp(-0.012778 * timeMinutes) + 0.2989558 * Math.exp(-0.1932605 * timeMinutes);
   const vdot = vo2Cost / sustainableFraction;
-  if (!Number.isFinite(vdot) || vdot < 20 || vdot > 90) return fallback("invalid_performance", runs, otherSports, ["performance-model-outside-supported-range"]);
+  if (!Number.isFinite(vdot) || vdot < 20 || vdot > 90) return fallback("invalid_performance", runs, ["performance-model-outside-supported-range"]);
 
   const zones: TrainingPaceZone[] = [
     { id: "recovery", pace: null, effortKey: "Pace effort recovery", basisKey: "Pace basis recovery fallback", quality: "context_only" },
@@ -196,7 +184,6 @@ export function recommendPekiPaces(
     { id: "race", pace: null, effortKey: "Pace effort race", basisKey: "Pace basis race fallback", quality: "context_only" },
   ];
   const warnings = ["vdot-is-a-model-score-not-measured-vo2max", "pace-bands-are-estimates-use-effort-and-conditions"];
-  if (otherSports > 0) warnings.push("other-sport-load-is-not-converted-to-running-load");
   if (profile.goalTimeMinutes && profile.distanceKm === distanceKm) {
     const goalPace = profile.goalTimeMinutes * 60 / profile.distanceKm;
     const currentPace = timeMinutes * 60 / distanceKm;
@@ -216,6 +203,6 @@ export function recommendPekiPaces(
     status: "estimated", reason: "ready",
     performance: { distanceKm, timeMinutes, date: performanceDate, ageDays },
     recentRunCount: runs.length, recentRunWeeks: weeksWithRuns.size, recentWeeklyKm,
-    otherSportSessions14d: otherSports, zones, warnings, method: methodMeta(),
+    zones, warnings, method: methodMeta(),
   };
 }

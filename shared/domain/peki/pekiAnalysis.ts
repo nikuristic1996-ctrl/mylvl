@@ -66,8 +66,6 @@ export type PekiTrainingAnalysis = {
   heartRateSampleCount: number;
   planCheckIn: { completed: number; missed: number; stillPlanned: number } | null;
   feedback: { sampleCount: number; medianRpe: number | null; painReports: number; veryTiredReports: number };
-  scheduledAdditionalSportDaysPerWeek: number | null;
-  additionalSportSessionCount: number;
   goal: { distanceKm: number; daysRemaining: number; goalTimeMinutes?: number } | null;
   dataQuality: {
     weeklyLoad: "trusted" | "context_only" | "unusable";
@@ -127,14 +125,6 @@ export function analyzePekiTraining(
   const { today: generatedDay, currentMonday, windowStart, windowEnd } = pekiAnalysisWindow(asOf);
   const weekStarts = Array.from({ length: 8 }, (_, index) => addDays(windowStart, index * 7));
   const weekMap = new Map(weekStarts.map((start) => [start, { startsOn: start, endsOn: addDays(start, 6), runs: [] as PekiAnalysisRun[] }]));
-  const otherSportIds = new Set(activities.flatMap((activity) => {
-    const type = String(activity.type).toLowerCase();
-    const day = localDay(activity.date);
-    return type !== "running" && day !== null && day >= windowStart && day <= windowEnd &&
-      !activity.demo && activity.validationStatus !== "rejected" && activity.validationStatus !== "demo" && activity.id
-      ? [activity.id] : [];
-  }));
-  const validOtherSportSessions = otherSportIds.size;
   const selection = selectPekiRuns(activities, { from: windowStart, to: windowEnd });
   const currentSelection = selectPekiRuns(activities, { from: currentMonday, to: generatedDay });
   const duplicateInputCount = selection.decisions.filter((item) => item.reason === "repeated_entry").length;
@@ -192,9 +182,6 @@ export function analyzePekiTraining(
   const workouts = plan?.weeks.flatMap((week) => week.workouts) ?? [];
   const recentWorkouts = workouts.filter((workout) => workout.date >= addDays(generatedDay, -55) && workout.date <= generatedDay);
   const feedbackEntries = recentWorkouts.flatMap((workout) => workout.feedback ? [workout.feedback] : []);
-  const plannedAdditionalSportDays = plan?.profile
-    ? new Set([...(plan.profile.footballDays ?? []), ...(plan.profile.otherSportDays ?? [])]).size
-    : null;
   const eventDay = plan?.profile?.eventDate ? localDay(plan.profile.eventDate + "T12:00:00") : null;
   const goalDays = eventDay ? Math.floor((utcDay(eventDay).getTime() - utcDay(generatedDay).getTime()) / DAY_MS) : null;
   const goal = plan && eventDay && goalDays !== null && goalDays >= 0 && goalDays <= 366
@@ -204,7 +191,6 @@ export function analyzePekiTraining(
     evidenceFor("weekly mileage progression and training frequency", "progressive-load-individual"),
     evidenceFor("long run marathon", "long-run-context"),
     evidenceFor("recovery overtraining pain", "recovery-overtraining"),
-    ...(plannedAdditionalSportDays ? [evidenceFor("football running training load", "football-load")] : []),
     ...(goal ? [evidenceFor("race preparation prediction limits", "race-preparation-cautious")] : []),
   ].filter((item): item is PekiAnalysisEvidence => item !== null);
   const weeklyQualityLabel: AnalysisQuality = weeklyQuality.recommendationUse;
@@ -259,8 +245,6 @@ export function analyzePekiTraining(
       painReports: feedbackEntries.filter((entry) => entry.pain === "mild" || entry.pain === "affects_workout").length,
       veryTiredReports: feedbackEntries.filter((entry) => entry.recovery === "very_tired").length,
     },
-    scheduledAdditionalSportDaysPerWeek: plannedAdditionalSportDays,
-    additionalSportSessionCount: validOtherSportSessions,
     goal,
     dataQuality: { weeklyLoad: weeklyQualityLabel, weeklyLoadWarnings: weeklyQuality.warnings, latestRunDate },
     evidence: evidenceCandidates,
@@ -268,7 +252,7 @@ export function analyzePekiTraining(
       "Only activities already present in the supplied MYLVL activity history are analyzed; absent imports are not inferred.",
       "Calculated pace is derived from recorded duration and distance; comparisons use medians from similar-distance runs, without controlling terrain, weather, route, or effort.",
       "Weekly history uses eight completed Europe/Zurich calendar weeks; empty weeks mean no run is present in this data view, not proof of rest.",
-      "Other sport sessions are counted as sessions only; their duration and intensity are not converted into running load.",
+      "Coach Peki analyses running only (Running Only scope); other sports are not counted or converted into running load.",
       "This report is descriptive only. It does not diagnose fatigue or injury, predict VO2max or race performance, prescribe individual pace, or change a saved plan.",
     ],
   };

@@ -1,12 +1,16 @@
 import type { PekiPlan, TrainingWeek } from "../pekiEngine.ts";
 import { pekiAddDays } from "../pekiRunEligibility.ts";
-import { additionalLoadsOnWeekday, knownAdditionalLoads, type AdditionalLoadSource } from "./additionalLoad.ts";
 import { externalEventsOn, hardDayConflict, isHardLoad, weekday } from "./calendar.ts";
 
 /**
  * Phase 9.5d.8b.1 (PO-D15 A): explanations for a scientific plan, derived only from what the stored plan already
- * contains (week and workout reason codes, plan reasons, profile, dates) and from the existing calendar rules of
- * layer B. Nothing here plans, scores or changes a workout, and no new threshold or load rule is introduced.
+ * contains (week and workout reason codes, plan reasons, profile, dates) and from the existing calendar rules.
+ * Nothing here plans, scores or changes a workout, and no new threshold or load rule is introduced.
+ *
+ * Running Only (E-K1, `cp-ro-1`): the calendar rules are the race day and the spacing of demanding runs. Other sports
+ * and the historical profile fields `footballDays`, `footballMatchDays`, `otherSportDays` are not explained as a
+ * planning factor; stored week reason codes (for example `SAME_OR_ADJACENT_HARD_DAY` of a historical plan) are still
+ * explained from the plan itself.
  *
  * Alternatives are hints that the existing calendar rules would allow; they are never applied here. The UI offers
  * them only as a way back to the profile form, which leads to a new preview that the user has to confirm.
@@ -23,7 +27,8 @@ export type MissingCause =
   | "readiness" // no current check-in or fatigue caution inside the review horizon
   | "no_run_days"; // no available running day in this plan week
 export type MissingItem = { item: "long" | "quality"; causes: MissingCause[] };
-export type BlockedDay = { date: string; rule: "additional_load_day" | "next_to_additional_load" | "next_to_race"; sources: AdditionalLoadSource[] };
+/** A running day without a demanding run because it is directly next to the race. */
+export type BlockedDay = { date: string; rule: "next_to_race" };
 export type DataGap = "pace_reference" | "history_partial" | "self_reported_basis" | "readiness_unknown" | "baseline_required" | "preparation_gap" | "duplicates";
 export type Alternative =
   | { kind: "add_run_day"; weekday: number; for: "long" | "quality" }
@@ -73,7 +78,7 @@ export function explainWeek(plan: PekiPlan, week: TrainingWeek): WeekExplanation
   const codes = new Set(week.scientific.reasonCodes);
   const raceWeek = isRaceWeek(plan, week);
   const days = weekDays(week);
-  const runDays = days.filter((d) => d !== profile.eventDate && profile.trainingDays.includes(weekday(d)) && additionalLoadsOnWeekday(profile, weekday(d)).length === 0);
+  const runDays = days.filter((d) => d !== profile.eventDate && profile.trainingDays.includes(weekday(d)));
   const plannedHard = new Set(plan.weeks.flatMap((w) => w.workouts).filter((w) => DEMANDING.has(w.kind)).map((w) => w.date));
 
   const planned: WorkoutWhy[] = week.workouts.filter((w) => w.kind !== "race").map((w) => ({
@@ -110,21 +115,17 @@ export function explainWeek(plan: PekiPlan, week: TrainingWeek): WeekExplanation
   const blockedDays: BlockedDay[] = [];
   for (const d of days) {
     if (!profile.trainingDays.includes(weekday(d)) || d === profile.eventDate) continue;
-    const own = additionalLoadsOnWeekday(profile, weekday(d));
-    if (own.length) { blockedDays.push({ date: d, rule: "additional_load_day", sources: own.map((l) => l.source) }); continue; }
     const hasDemanding = week.workouts.some((w) => w.date === d && DEMANDING.has(w.kind));
     if (hasDemanding) continue;
-    const neighbours = [pekiAddDays(d, -1), pekiAddDays(d, 1)].flatMap((n) => externalEventsOn(profile, n).filter((e) => isHardLoad(e.load)));
-    if (!neighbours.length) continue;
-    const sources = [...new Set(neighbours.filter((e) => e.label !== "race").map((e) => e.label as AdditionalLoadSource))];
-    blockedDays.push({ date: d, rule: sources.length ? "next_to_additional_load" : "next_to_race", sources });
+    const nextToRace = [pekiAddDays(d, -1), pekiAddDays(d, 1)].some((n) => externalEventsOn(profile, n).some((e) => isHardLoad(e.load)));
+    if (nextToRace) blockedDays.push({ date: d, rule: "next_to_race" });
   }
 
   const dataGaps = planDataGaps(plan);
   const alternatives: Alternative[] = [];
   const calendarMissing = missing.filter((m) => m.causes.includes("calendar_conflict") || m.causes.includes("no_run_days"));
   if (calendarMissing.length) {
-    const free = days.filter((d) => !profile.trainingDays.includes(weekday(d)) && additionalLoadsOnWeekday(profile, weekday(d)).length === 0 &&
+    const free = days.filter((d) => !profile.trainingDays.includes(weekday(d)) &&
       d < pekiAddDays(profile.eventDate, -1) && hardDayConflict(profile, d, plannedHard) === null);
     const seen = new Set<number>();
     for (const d of free) {
@@ -137,25 +138,20 @@ export function explainWeek(plan: PekiPlan, week: TrainingWeek): WeekExplanation
   return { weekNumber: week.number, planned, missing, blockedDays, dataGaps, alternatives };
 }
 
-/** Plan-wide summary for the preview: which weeks lack a long run or quality, every known additional load and data gaps. */
+/** Plan-wide summary for the preview: which weeks lack a long run or quality, calendar conflicts and data gaps. */
 export type PlanExplanation = {
   weeksWithoutLong: number[];
   weeksWithoutQuality: number[];
   calendarConflictWeeks: number[];
-  additionalLoads: ReturnType<typeof knownAdditionalLoads>;
-  runDaysWithAdditionalLoad: number[];
   dataGaps: DataGap[];
 };
 export function explainPlan(plan: PekiPlan): PlanExplanation | null {
   if (!plan.scientific) return null;
   const weeks = plan.weeks.map((week) => explainWeek(plan, week)).filter((x): x is WeekExplanation => x !== null);
-  const loads = knownAdditionalLoads(plan.profile);
   return {
     weeksWithoutLong: weeks.filter((w) => w.missing.some((m) => m.item === "long")).map((w) => w.weekNumber),
     weeksWithoutQuality: weeks.filter((w) => w.missing.some((m) => m.item === "quality")).map((w) => w.weekNumber),
     calendarConflictWeeks: weeks.filter((w) => w.missing.some((m) => m.causes.includes("calendar_conflict"))).map((w) => w.weekNumber),
-    additionalLoads: loads,
-    runDaysWithAdditionalLoad: [...new Set(loads.map((l) => l.weekday).filter((d) => plan.profile.trainingDays.includes(d)))],
     dataGaps: planDataGaps(plan),
   };
 }

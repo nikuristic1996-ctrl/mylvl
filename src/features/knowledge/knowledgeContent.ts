@@ -51,8 +51,10 @@ export const KNOWLEDGE_ARTICLES: readonly KnowledgeArticle[] = [
       "Coach Peki is a fixed, traceable rule engine – not generative AI. Your event, date, training days and current volume become a weekly plan with phases, recovery weeks and a taper."),
     sections: {
       meaning: [
-        l("Du gibst Wettkampf, Distanz, Datum (höchstens ein Jahr voraus), 2–6 Trainingstage, aktuellen Wochenumfang, längsten Lauf und Erfahrung an. Optional: Zielzeit, Ergebnisse, langer-Lauf-Tag, Fussball- oder andere Sporttage.",
-          "You enter event, distance, date (at most one year ahead), 2–6 training days, current weekly volume, longest recent run and experience. Optional: goal time, results, long-run day, football or other sport days."),
+        l("Du gibst Wettkampf, Distanz, Datum (höchstens ein Jahr voraus), 2–6 Trainingstage, aktuellen Wochenumfang, längsten Lauf und Erfahrung an. Optional: Zielzeit, Ergebnisse, langer-Lauf-Tag.",
+          "You enter event, distance, date (at most one year ahead), 2–6 training days, current weekly volume, longest recent run and experience. Optional: goal time, results, long-run day."),
+        l("Coach Peki plant dein Lauftraining. Andere körperliche Belastungen werden nur über deine Angaben zu Müdigkeit, Beschwerden und Erholung im Check-in berücksichtigt.",
+          "Coach Peki plans your running training. Other physical demands are only taken into account through your check-in responses about fatigue, discomfort and recovery."),
         l("Der Plan durchläuft Grundlage, Aufbau, wettkampfspezifische Phase, Spitze, Taper und Wettkampfwoche.",
           "The plan moves through base, build, event-specific, peak, taper and race week."),
       ],
@@ -63,8 +65,8 @@ export const KNOWLEDGE_ARTICLES: readonly KnowledgeArticle[] = [
       cp: [
         l("CP-Regeln (Produktheuristiken, keine Forschungsgrenzwerte): jede 4. Woche ist eine Erholungswoche mit rund 16 % weniger Umfang; der Taper dauert 1–3 Wochen (etwa 15 % der Planlänge); der lange Lauf wächst höchstens um 10 % pro Woche; höchstens eine kontrollierte Qualitätseinheit pro Woche und nur, wenn deine Laufhistorie sie trägt.",
           "CP rules (product heuristics, not research thresholds): every 4th week is a recovery week with about 16 % less volume; the taper lasts 1–3 weeks (about 15 % of the plan); the long run grows by at most 10 % per week; at most one controlled quality session per week, and only when your running history supports it."),
-        l("Der Spitzenumfang ist eine Schätzung aus Ausgangsumfang, Konstanz, Erfahrung, Lauftagen, Erholung, anderen Sportarten und Vorbereitungszeit. Er ist kein sicherer Maximalwert.",
-          "Peak volume is an estimate from baseline volume, consistency, experience, running days, recovery, other sports and preparation time. It is not a safe maximum."),
+        l("Der Spitzenumfang ist eine Schätzung aus Ausgangsumfang, Konstanz, Erfahrung, Lauftagen, Erholung und Vorbereitungszeit. Er ist kein sicherer Maximalwert.",
+          "Peak volume is an estimate from baseline volume, consistency, experience, running days, recovery and preparation time. It is not a safe maximum."),
         l("Ein bestehender Plan bleibt aktiv, während du einen Ersatz vorschaust. Ersetzen braucht deine Bestätigung; der bisherige Plan bleibt im Verlauf gespeichert.",
           "An existing plan stays active while you preview a replacement. Replacing it needs your confirmation; the previous plan is kept in the history."),
       ],
@@ -88,14 +90,12 @@ export const KNOWLEDGE_ARTICLES: readonly KnowledgeArticle[] = [
       meaning: [
         l("Geprüft wird beim Öffnen von CP, nach neuen Aktivitäten, nach Rückmeldungen oder verpassten Einheiten und alle 6 Stunden, solange CP offen ist. Ist die App geschlossen, läuft keine Prüfung.",
           "Reviews run when you open CP, after new activities, after feedback or missed sessions, and every 6 hours while CP is open. When the app is closed, no review runs."),
-        l("Reihenfolge der Gründe: Schmerzen, wiederholt hohe Anstrengung oder grosse Müdigkeit, Fussball, sinnvolles Verteilen nach einer verpassten Einheit, eine vorsichtige Verlängerung des langen Laufs, dann Tempohinweise. Sicherheitssignale stoppen jede Steigerung.",
-          "Order of reasons: pain, repeated high effort or strong fatigue, football, sensible redistribution after a missed session, a cautious long-run extension, then pace guidance. Safety signals stop any progression."),
+        l("Reihenfolge der Gründe: Schmerzen, wiederholt hohe Anstrengung oder grosse Müdigkeit, sinnvolles Verteilen nach einer verpassten Einheit, eine vorsichtige Verlängerung des langen Laufs, dann Tempohinweise. Sicherheitssignale stoppen jede Steigerung.",
+          "Order of reasons: pain, repeated high effort or strong fatigue, sensible redistribution after a missed session, a cautious long-run extension, then pace guidance. Safety signals stop any progression."),
       ],
       why: [
         l("HRV-gesteuerte Ansätze hängen stark von der Methode ab. Anpassungen sollten mehrere Signale verbinden und Unsicherheit berücksichtigen, statt auf einen einzelnen Messwert zu reagieren.",
           "HRV-guided approaches depend strongly on the method. Adjustments should combine several signals and account for uncertainty instead of reacting to a single reading."),
-        l("Fussball bringt zusätzliche intermittierende, intensive Belastung. Übersichtsarbeiten liefern dafür Kontext, aber keine individuelle Umrechnung in Laufkilometer.",
-          "Football adds intermittent, high-intensity load. Reviews provide context for this, but no individual conversion into running distance."),
       ],
       cp: [
         l("Nie geändert werden: abgeschlossene und verpasste Einheiten, Wettkampf- und Tapereinheiten, verknüpfte Läufe, dein Profil und andere Wochen.",
@@ -110,7 +110,7 @@ export const KNOWLEDGE_ARTICLES: readonly KnowledgeArticle[] = [
           "The rules are deterministic coaching heuristics, not a diagnosis. Missing values count as unknown, not as bad."),
       ],
     },
-    sources: ["hrv-guidance-2023", "hrv-guided-training-2021", "football-concurrent-2021", "football-concurrent-2024"],
+    sources: ["hrv-guidance-2023", "hrv-guided-training-2021"],
   },
   // ---------------------------------------------------------------- Training science
   {
@@ -466,8 +466,8 @@ export const KNOWLEDGE_FAQ: readonly KnowledgeFaq[] = [
       "Only when the server release and your setting are both on. CP reviews on opening, after new activities or feedback and every 6 hours while CP is open, and changes at most one future session per review.") },
   { id: "coach-why", category: "coach", article: "coach-adaptive",
     q: l("Warum verändert CP meine Trainingseinheiten?", "Why does CP change my sessions?"),
-    a: l("Wegen Schmerzen, wiederholt hoher Anstrengung oder Müdigkeit, Fussball, einer verpassten Einheit oder gut vertragenen langen Läufen. Der Grund steht immer im Verlauf. Ein einzelner schneller Lauf ändert den Plan nicht.",
-      "Because of pain, repeated high effort or fatigue, football, a missed session or well-tolerated long runs. The reason is always shown in the history. A single fast run does not change the plan.") },
+    a: l("Wegen Schmerzen, wiederholt hoher Anstrengung oder Müdigkeit, einer verpassten Einheit oder gut vertragenen langen Läufen. Der Grund steht immer im Verlauf. Ein einzelner schneller Lauf ändert den Plan nicht.",
+      "Because of pain, repeated high effort or fatigue, a missed session or well-tolerated long runs. The reason is always shown in the history. A single fast run does not change the plan.") },
   { id: "coach-missed", category: "coach",
     q: l("Was passiert bei verpassten Einheiten?", "What happens with missed sessions?"),
     a: l("Du kannst eine geplante Einheit ab ihrem Datum als verpasst markieren, solange kein Lauf verknüpft und keine Rückmeldung gespeichert ist. CP holt nichts nach und stapelt keine Kilometer; höchstens wird eine lockere Einheit sinnvoll verschoben.",

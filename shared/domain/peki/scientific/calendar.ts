@@ -1,33 +1,31 @@
 import type { PekiProfile } from "../pekiEngine.ts";
 import { pekiAddDays } from "../pekiRunEligibility.ts";
 import type { LoadClass } from "./types.ts";
-import { additionalLoadsOnWeekday, type AdditionalLoadSource } from "./additionalLoad.ts";
 
 /**
- * S5 AD-09–12 / S6 C07: general safety and recovery layer (layer B) – the conflict resolver for demanding days.
- * Known additional loads come only through the adapter in `additionalLoad.ts` (Running First, 9.5d.8b.1); this file
- * does not read sport-specific profile fields. No load is converted into running kilometres. External events are
- * never moved or deleted.
- * A new demanding/high run must not be on the same day or a directly adjacent local day (including Sun→Mon across
- * the week boundary) as any demanding/high/unknown load.
+ * S5 AD-09–12 / S6 C07: conflict resolver for demanding days of the running calendar.
+ *
+ * Running Only (PO scope decision, E-K1, audit marker `cp-ro-1`): Coach Peki plans running only. The calendar knows
+ * exactly two sources, both authoritative on the server: the race day (`profile.eventDate`, stored in the profile) and
+ * the demanding runs already planned in the plan. Other sports, external events and the historical profile fields
+ * `footballDays`, `footballMatchDays` and `otherSportDays` are not read here and never create calendar load. Other
+ * physical demands reach the engine only through the check-in (fatigue, complaints, recovery).
+ *
+ * A new demanding/high run must not be on the same day or a directly adjacent local day (including Sun→Mon across the
+ * week boundary) as the race or another planned demanding run.
  */
 export const weekday = (day: string) => new Date(day + "T00:00:00Z").getUTCDay();
-export type ExternalEvent = { date: string; label: AdditionalLoadSource | "race"; load: LoadClass };
+export type ExternalEvent = { date: string; label: "race"; load: LoadClass };
 
-export function externalEventsOn(profile: PekiProfile, day: string): ExternalEvent[] {
-  const wd = weekday(day);
-  const out: ExternalEvent[] = [];
-  for (const load of additionalLoadsOnWeekday(profile, wd)) out.push({ date: day, label: load.source, load: load.load });
-  if (day === profile.eventDate) out.push({ date: day, label: "race", load: "high" });
-  return out;
+/** Calendar load on a day: only the race day. */
+export function externalEventsOn(profile: Pick<PekiProfile, "eventDate">, day: string): ExternalEvent[] {
+  return day === profile.eventDate ? [{ date: day, label: "race", load: "high" }] : [];
 }
 export const isHardLoad = (load: LoadClass) => load === "demanding" || load === "high" || load === "unknown";
-export const hasExternalHardLoad = (profile: PekiProfile, day: string) => externalEventsOn(profile, day).some((event) => isHardLoad(event.load));
-/** Day with a known additional load (not the race): no run is planned on it. */
-export const isSportDay = (profile: PekiProfile, day: string) => additionalLoadsOnWeekday(profile, weekday(day)).length > 0;
+export const hasExternalHardLoad = (profile: Pick<PekiProfile, "eventDate">, day: string) => externalEventsOn(profile, day).some((event) => isHardLoad(event.load));
 
-/** Same or adjacent day with external demanding/high/unknown load or an already planned demanding run. */
-export function hardDayConflict(profile: PekiProfile, day: string, plannedHard: ReadonlySet<string>): "external" | "planned" | null {
+/** Same or adjacent day with the race or an already planned demanding run. */
+export function hardDayConflict(profile: Pick<PekiProfile, "eventDate">, day: string, plannedHard: ReadonlySet<string>): "external" | "planned" | null {
   for (const offset of [-1, 0, 1]) {
     const other = pekiAddDays(day, offset);
     if (hasExternalHardLoad(profile, other)) return "external";
@@ -35,9 +33,9 @@ export function hardDayConflict(profile: PekiProfile, day: string, plannedHard: 
   }
   return null;
 }
-/** Day after a demanding/high day (external or planned): an easy run there is a recovery run (W06). */
-export const followsHardDay = (profile: PekiProfile, day: string, plannedHard: ReadonlySet<string>) =>
+/** Day after a demanding/high day (race or planned run): an easy run there is a recovery run (W06). */
+export const followsHardDay = (profile: Pick<PekiProfile, "eventDate">, day: string, plannedHard: ReadonlySet<string>) =>
   hasExternalHardLoad(profile, pekiAddDays(day, -1)) || plannedHard.has(pekiAddDays(day, -1));
-/** Day directly before or after an external demanding/high/unknown event (known additional load or race). */
-export const nextToExternalHardLoad = (profile: PekiProfile, day: string) =>
+/** Day directly before or after the race. */
+export const nextToExternalHardLoad = (profile: Pick<PekiProfile, "eventDate">, day: string) =>
   hasExternalHardLoad(profile, pekiAddDays(day, -1)) || hasExternalHardLoad(profile, pekiAddDays(day, 1));

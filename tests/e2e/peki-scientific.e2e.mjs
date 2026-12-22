@@ -237,7 +237,7 @@ test("the kill switch between preview and confirmation stops the commit", { skip
   await card.getByTestId("peki-plan-upgrade-preview").waitFor();
   app.double.scientific.setMode("off");
   await card.getByTestId("peki-upgrade-confirm").click();
-  // The page re-reads the status and hides the card; the plan stays 1.1.0.
+  // The page re-reads the status and hides the card; the legacy plan stays unchanged.
   await page.getByTestId("peki-plan-upgrade").waitFor({ state: "detached" });
   assert.deepEqual(storedState(user), state);
 });

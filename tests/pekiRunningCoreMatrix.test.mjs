@@ -1,5 +1,5 @@
-// Phase 9.5d.8b.2a: reproducible comparison of the scientific running core against the base commit
-// 435549157ad870156b0f7c3f198b4849ffbbbdc7: per goal distance (5 km, 10 km, half marathon, marathon) 63 plans,
+// Phase 9.5d.8b.2a: reproducible comparison of the scientific running core against the base commit (Running Only:
+// 9e7d2df46844b1a09a067b622f70ff4a8becead3, main before the Running Only implementation): per goal distance (5 km, 10 km, half marathon, marathon) 63 plans,
 // 63 adaptations and 63 legacy upgrades (preview or recorded legacy refusal) of a legacy plan for the SAME distance.
 // The golden record holds the SHA-256 of every complete engine output of the base (generated from an unmodified checkout
 // of the base, see tests/tools/peki-running-core-matrix.mjs). Nothing is normalised: any byte difference fails, unless
@@ -8,12 +8,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ADAPT_SCENARIOS, BASES, buildRunningCoreMatrix, GOALS, matrixRecord, MATRIX_BASE_COMMIT, NOW, READINESS, VARIANTS } from "./support/runningCoreMatrix.mjs";
+import { maskedSha } from "./support/runningOnlyCompare.mjs";
 
 const golden = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.golden.json", import.meta.url), "utf8"));
 const deviations = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.deviations.json", import.meta.url), "utf8"));
-const current = matrixRecord(await buildRunningCoreMatrix());
+const currentCases = await buildRunningCoreMatrix();
+const current = matrixRecord(currentCases);
+const currentById = new Map(currentCases.map((c) => [c.id, c]));
 const entries = Object.entries(current.cases);
 const ofKind = (prefix) => entries.filter(([id]) => id.startsWith(prefix));
+// Since Running Only, accepted and refused legacy inputs share the id prefix "upgrade|"; the kind tells them apart.
+const legacyOfKind = (kind) => ofKind("upgrade|").filter(([id]) => currentById.get(id).kind === kind);
 const PER_GOAL = VARIANTS.length * BASES.length * READINESS.length; // 63
 
 test("fixed inputs and provenance: same base, calendar and matrix definition as the golden record from the unmodified base", () => {
@@ -22,8 +27,12 @@ test("fixed inputs and provenance: same base, calendar and matrix definition as 
   assert.deepEqual(golden.generatedFrom, { commit: MATRIX_BASE_COMMIT, unmodified: true, engineModulesFrom: "base checkout", matrixDefinition: "tests/support/runningCoreMatrix.mjs (this repository)" });
   assert.deepEqual(Object.keys(current.cases).sort(), Object.keys(golden.cases).sort(), "same case ids as the base");
   for (const [id, c] of entries) assert.equal(c.inputSha256, golden.cases[id].inputSha256, `${id}: same input as when the golden record was generated`);
-  assert.deepEqual(current.counts, golden.counts);
-  assert.equal(current.counts.plan + current.counts.adapt + current.counts.upgrade + current.counts.upgradeRefused, 4 * 3 * PER_GOAL);
+  // Running Only: the 36 legacy inputs the base refused (input cleanup, L-3) are accepted now; nothing else moved.
+  const cleanup = Object.values(deviations.cases).filter((d) => d.reason === "input-cleanup").length;
+  const { upgradeRefused, ...goldenAccepted } = golden.counts;
+  assert.deepEqual(current.counts, { ...goldenAccepted, upgrade: golden.counts.upgrade + cleanup });
+  assert.equal(golden.counts.upgradeRefused, cleanup);
+  assert.equal(current.counts.plan + current.counts.adapt + current.counts.upgrade + (current.counts.upgradeRefused ?? 0), 4 * 3 * PER_GOAL);
 });
 
 test("coverage per goal distance: plans, adaptations, legacy upgrade previews and legacy refusals are counted separately", () => {
@@ -31,15 +40,15 @@ test("coverage per goal distance: plans, adaptations, legacy upgrade previews an
     const count = (prefix) => ofKind(prefix).filter(([, c]) => c.meta.goal === goal).length;
     assert.equal(count("plan|"), PER_GOAL, `${goal} plans`);
     assert.equal(count("adapt|"), PER_GOAL, `${goal} adaptations`);
-    assert.equal(count("upgrade|") + count("upgrade-refused|"), PER_GOAL, `${goal} upgrades + refusals`);
-    assert.ok(count("upgrade|") > 0, `${goal}: at least one upgrade preview`);
+    assert.equal(count("upgrade|"), PER_GOAL, `${goal} upgrades + refusals`);
+    assert.ok(legacyOfKind("upgrade").some(([, c]) => c.meta.goal === goal), `${goal}: at least one upgrade preview`);
     for (const [id, c] of ofKind("plan|").filter(([, c]) => c.meta.goal === goal)) if (c.summary.status === "planCandidate") assert.equal(c.summary.distanceKm, km, id);
-    for (const [id, c] of ofKind("upgrade|").filter(([, c]) => c.meta.goal === goal)) {
+    for (const [id, c] of legacyOfKind("upgrade").filter(([, c]) => c.meta.goal === goal)) {
       assert.equal(c.summary.legacyDistanceKm, km, `${id}: legacy plan distance`);
       assert.equal(c.summary.previewDistanceKm, km, `${id}: upgrade preview distance`);
       assert.equal(c.summary.ok, true, `${id}: upgrade preview accepted`);
     }
-    for (const [id, c] of ofKind("upgrade-refused|").filter(([, c]) => c.meta.goal === goal)) {
+    for (const [id, c] of legacyOfKind("upgradeRefused").filter(([, c]) => c.meta.goal === goal)) {
       assert.equal(c.summary.attemptedDistanceKm, km, id);
       assert.ok(c.summary.legacyError, `${id}: the refusal reason is recorded`);
     }
@@ -56,12 +65,10 @@ test("coverage per goal distance: plans, adaptations, legacy upgrade previews an
 });
 
 test("input combinations are unique: no two case ids hide the same input", () => {
-  for (const prefix of ["plan|", "adapt|", "upgrade|", "upgrade-refused|"]) {
+  for (const prefix of ["plan|", "adapt|", "upgrade|"]) {
     const hashes = ofKind(prefix).map(([, c]) => c.inputSha256);
-    assert.equal(new Set(hashes).size, hashes.length, `${prefix} inputs unique`);
+    assert.equal(new Set(hashes).size, hashes.length, `${prefix} inputs unique (legacy: across previews and refusals)`);
   }
-  const legacyInputs = [...ofKind("upgrade|"), ...ofKind("upgrade-refused|")];
-  assert.equal(new Set(legacyInputs.map(([, c]) => c.inputSha256)).size, legacyInputs.length, "legacy inputs unique across previews and refusals");
   // The case id matches its input (goal, variant, base, check-in).
   for (const [id, c] of entries) {
     const parts = id.split("|");
@@ -86,32 +93,46 @@ test("every output equals the base byte for byte, except documented, attributed 
   for (const id of Object.keys(deviations.cases)) assert.ok(current.cases[id], `deviation ${id} still exists in the matrix`);
 });
 
-const LOAD_NUMBERS = ["totalSeconds", "peakWeekSeconds", "longestLongRunSeconds", "qualitySessions", "qualityWorkSeconds", "maxRpe"];
-test("deviations: only RC-08 (attributed by counter-check), only level X -> E, and never a higher training load", () => {
+// Running Only (cp-ro-1): every recorded deviation was classified against the unmodified base by
+// tests/tools/peki-running-core-matrix.mjs --running-only (report: docs/scientific-training/CP_SCIENTIFIC_RUNNING_ONLY_GOLDEN.md).
+// Without the base checkout, CI re-checks the recorded counter-check hash and the class constraints.
+const RO_REASONS = ["version", "S-1", "S-2", "input-cleanup"];
+test("Running Only deviations: only version, S-1, S-2 or input cleanup, each reproduced by the base without sport fields", () => {
   const cases = Object.entries(deviations.cases);
   assert.ok(cases.length > 0);
-  assert.deepEqual(Object.keys(deviations.attribution), ["RC-08-missing-consistency-not-12-weeks"]);
-  assert.equal(deviations.attribution["RC-08-missing-consistency-not-12-weeks"].reproduced, cases.length, "every deviation reproduced by base + RC-08 alone");
-  assert.match(deviations.attribution["RC-08-missing-consistency-not-12-weeks"].counterCheck, /^base 435549157ad870156b0f7c3f198b4849ffbbbdc7 \+ only: shared\/domain\/peki\/scientific\/observation\.ts$/);
+  assert.deepEqual(Object.keys(deviations.reasons).sort(), [...RO_REASONS].sort());
+  assert.equal(deviations.base, MATRIX_BASE_COMMIT);
+  assert.equal(deviations.counts.unexplained, undefined, "no unexplained difference");
   for (const [id, d] of cases) {
-    const c = current.cases[id];
-    assert.equal(d.reason, "RC-08-missing-consistency-not-12-weeks", id);
-    assert.equal(c.meta.base, "strong-6w", `${id}: only the strong base without a consistency self-report reaches X`);
-    assert.ok(["5k", "10k"].includes(c.meta.goal), `${id}: HM/M on the strong base report 12 weeks`);
-    assert.equal(d.base.level, "X", id); assert.equal(d.now.level, "E", id); assert.equal(c.summary.level, "E", id);
-    if (id.startsWith("plan|") || id.startsWith("adapt|")) assert.equal(d.now.status, d.base.status, id);
-    if (id.startsWith("adapt|")) assert.equal(d.now.preview, true, `${id}: only adaptations carrying a plan preview differ`);
-    if (id.startsWith("upgrade|")) { assert.equal(d.now.ok, true, id); assert.equal(d.now.previewDistanceKm, d.base.previewDistanceKm, id); }
-    const [b, n] = [d.base.load, d.now.load];
-    for (const k of LOAD_NUMBERS) assert.ok(n[k] <= b[k], `${id}: ${k} ${b[k]} -> ${n[k]} must not increase`);
-    for (const [cls, count] of Object.entries(n.loadClasses)) assert.ok(cls in b.loadClasses, `${id}: no new load class ${cls}`) ;
-    const hard = (l) => (l.loadClasses.high ?? 0) + (l.loadClasses.demanding ?? 0);
-    assert.ok(hard(n) <= hard(b), `${id}: no more demanding/high sessions`);
-    assert.deepEqual(n.paceBasis, b.paceBasis, `${id}: pace basis unchanged`);
-    assert.deepEqual(n.safety, b.safety, `${id}: safety state unchanged`);
+    const c = currentById.get(id);
+    assert.ok(RO_REASONS.includes(d.reason), `${id}: ${d.reason}`);
+    assert.equal(maskedSha(c), d.maskedSha256, `${id}: masked output as recorded`);
+    if (d.reason !== "version") assert.equal(d.maskedSha256, d.stripMaskedSha256, `${id}: equals the base computed without the sport fields`);
+    const variant = c.meta.variant;
+    if (d.reason === "version") {
+      // Version-only: identical training content, so the recorded summary (without version strings) is unchanged.
+      assert.deepEqual(d.now.load ?? null, d.base.load ?? null, `${id}: no load change`);
+    }
+    if (d.reason === "S-1") assert.ok(id.startsWith("plan|") || id.startsWith("adapt|"), id);
+    if (d.reason === "S-1" && variant === "none") assert.equal(c.meta.scenario, "tired_checkin_with_event", `${id}: without sport fields only the removed event can matter`);
+    if (d.reason === "S-2") { assert.ok(id.startsWith("upgrade|"), id); assert.ok(["fb-tue-thu", "fb-tue-thu-match-sun", "other-wed", "runs-mon-wed-sat-fb-tue"].includes(variant), id); }
+    if (d.reason === "input-cleanup") { assert.equal(d.baseKind, "upgradeRefused", id); assert.equal(c.kind, "upgrade", id); assert.equal(variant, "fb-on-all-run-days", id); }
+    // Safety state and pace basis never change.
+    const n = d.comparison.scientificLoad;
+    if (n) { assert.equal(n.safetyEqual, true, `${id}: safety state unchanged`); assert.equal(n.paceBasisEqual, true, `${id}: pace basis unchanged`); }
   }
-  // HM/marathon on the strong base (12 reported consistent weeks) stay X: the self-report is still honoured.
-  for (const [id, c] of ofKind("plan|")) if (c.meta.base === "strong-6w" && ["hm", "m"].includes(c.meta.goal)) assert.equal(c.summary.level, "X", id);
+  // Profiles without sport fields: plans and legacy plans are byte-identical; upgrades differ only in the version.
+  for (const [id, c] of entries) {
+    if (c.meta.variant !== "none") continue;
+    const d = deviations.cases[id];
+    if (id.startsWith("plan|")) assert.equal(d, undefined, `${id}: plan without sport fields unchanged`);
+    if (id.startsWith("upgrade|")) assert.equal(d?.reason, "version", `${id}: only the legacy engine version`);
+  }
+  // P3: match days alone never reached the legacy deduction (S-2 counted footballDays ∪ otherSportDays only).
+  for (const [id] of ofKind("upgrade|").filter(([, c]) => c.meta.variant === "match-sat-runs-mon-tue-thu-fri")) assert.equal(deviations.cases[id]?.reason, "version", id);
+  // S-3: football/soccer/futsal ≤ 48 h produced account_for_sport in the base; now the result without the activity.
+  assert.equal(deviations.s3.length, 12);
+  for (const r of deviations.s3) { assert.equal(r.baseAction, "account_for_sport"); assert.notEqual(r.headAction, "account_for_sport"); assert.equal(r.headEqualsBaseWithoutSport, true); }
 });
 
 test("the matrix is deterministic: identical records under other process time zones", async () => {

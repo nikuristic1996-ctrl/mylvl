@@ -39,10 +39,7 @@ import { undoableRevisions } from "../../../shared/domain/peki/scientific/server
 import { isPlanChangeRecord, latestPlanChange, type AdaptationEventRow } from "./planChanges";
 import { PekiPlanChange } from "./PekiPlanChange";
 import { scrollBehavior } from "../../components/cp/motion";
-import { PekiExtraLoadCheck, PekiExtraLoadFields } from "./PekiExtraLoads";
-import { extraLoadFingerprint } from "./extraLoads";
-import { PekiPlanDataQuality, PekiPlanInfluences, PekiWeekExplanation } from "./PekiPlanExplanation";
-import { hasKnownAdditionalLoads } from "../../../shared/domain/peki/scientific/additionalLoad.ts";
+import { PekiPlanDataQuality, PekiPlanInfluences, PekiRunningOnlyNote, PekiWeekExplanation } from "./PekiPlanExplanation";
 
 type Saved = SavedPekiState;
 type Props = { scope: SessionScope; activities: Activity[] };
@@ -141,12 +138,10 @@ export function PekiPage({ scope, activities }: Props) {
     },
     onSaved: () => { setEditing(false); setPendingPlan(null); setPendingRequestId(null); setNotice(c.savedNotice); },
   });
-  // Phase 9.5d.8b.1 (Running First): additional loads live in a collapsed optional section; a preview that uses stored
-  // loads asks once whether they are still current (D19 C). The answer is kept for exactly these entries.
-  const [extraOpen, setExtraOpen] = useState(false);
-  const [extraAck, setExtraAck] = useState<string | null>(null);
-  const startEdit = (target: number, openExtras = false) => {
-    setEditing(true); setStep(target); setExtraOpen(openExtras); setPendingPlan(null); setPendingRequestId(null);
+  // Running Only (E-K1): there are no additional-load inputs and no confirmation of stored loads any more. Historical
+  // multisport fields of an older profile are neither shown nor required; the engines ignore them.
+  const startEdit = (target: number) => {
+    setEditing(true); setStep(target); setPendingPlan(null); setPendingRequestId(null);
     setScrollTarget("peki-builder");
   };
   function toggle(field: "trainingDays", day: number, on: boolean) {
@@ -199,7 +194,6 @@ export function PekiPage({ scope, activities }: Props) {
   }
   async function confirmPlan() {
     if (!pendingPlan) return;
-    if (hasKnownAdditionalLoads(pendingPlan.profile) && extraAck !== extraLoadFingerprint(pendingPlan.profile)) return;
     if (pendingRequestId) {
       // Server plan: confirmation commits the copy stored at preview time (only the request id is sent).
       const code = await confirmScientific(pendingRequestId);
@@ -399,7 +393,6 @@ export function PekiPage({ scope, activities }: Props) {
     ...(volumeChecks.length > 0 ? [{ key: "volume", target: "peki-volume-check", label: t("More running than planned") }] : []),
     ...(planWarnings.safety.length > 0 ? [{ key: "safety", target: "peki-safety-notes", label: tFormat("{count} load and safety note(s)", { count: planWarnings.safety.length }) }] : []),
   ] : [];
-  const pendingNeedsExtraAnswer = Boolean(pendingPlan && hasKnownAdditionalLoads(pendingPlan.profile) && extraAck !== extraLoadFingerprint(pendingPlan.profile));
   const builderBlock = <>
     {scientific.status && scientific.status.access.mode === "pilot" && scientific.status.access.granted && (!saved || editing) &&
       <PekiPilotCard optedIn={scientific.status.access.optedIn} busy={scientific.busy} onChange={(optIn) => void scientific.setOptIn(optIn)} />}
@@ -451,7 +444,6 @@ export function PekiPage({ scope, activities }: Props) {
             <label className="peki-checkbox"><input type="checkbox" checked={Boolean(form.readiness?.medicalStop)} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, medicalStop: event.target.checked } })} />{t("A doctor advised me not to run")}</label>
           </fieldset>}
           </fieldset>
-          <PekiExtraLoadFields form={form} onChange={setForm} dayLabel={(day) => dayLabel(day, locale)} open={extraOpen} onToggle={setExtraOpen} showMatches={scientificActive} />
         </div>}
         <div className="peki-form-actions">
           {step > 0 && <CpButton variant="secondary" onClick={() => setStep(step - 1)}>{c.back}</CpButton>}
@@ -466,12 +458,10 @@ export function PekiPage({ scope, activities }: Props) {
       <div className="peki-preview-stat"><span>{c.peak}</span><strong>{pendingPlan.loadAssessment?.calculatedPeakKm ? km(pendingPlan.loadAssessment.calculatedPeakKm) : c.timeBasedPlan}</strong><small>{c.evidence}: {pendingPlan.loadAssessment?.confidence === "strong" ? c.confidenceStrong : pendingPlan.loadAssessment?.confidence === "moderate" ? c.confidenceModerate : c.confidenceLimited}</small></div>
       <p className="peki-estimate-note">{c.estimateNote}</p>
       {warnings.length > 0 && <div className="peki-notes"><h3>{c.warnings}</h3>{warnings.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</div>}
-      {pendingPlan.scientific && <PekiPlanInfluences plan={pendingPlan} dayLabel={(day) => dayLabel(day, locale)} />}
+      <PekiRunningOnlyNote />
+      {pendingPlan.scientific && <PekiPlanInfluences plan={pendingPlan} />}
       {pendingPlan.scientific && <PekiPlanDataQuality plan={pendingPlan} />}
-      <PekiExtraLoadCheck profile={pendingPlan.profile} dayLabel={(day) => dayLabel(day, locale)} answered={extraAck === extraLoadFingerprint(pendingPlan.profile)}
-        onCurrent={() => setExtraAck(extraLoadFingerprint(pendingPlan.profile))} onEdit={() => startEdit(2, true)} />
-      {pendingNeedsExtraAnswer && <p className="cp-muted" data-testid="peki-extra-load-pending">{t("Please confirm first whether your additional loads are still current.")}</p>}
-      <div className="peki-form-actions"><CpButton loading={saving} disabled={pendingNeedsExtraAnswer} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
+      <div className="peki-form-actions"><CpButton loading={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
     </section>}
   </>;
   const tabs: Array<{ value: CpView; label: string; icon: ReactNode }> = [
@@ -600,12 +590,11 @@ export function PekiPage({ scope, activities }: Props) {
           })}</ol>
         </div> : null}
         {planWarnings.other.length > 0 && <details className="peki-notes peki-saved-notes"><summary>{t("More plan notes")} <span>{planWarnings.other.length}</span></summary>{planWarnings.other.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</details>}
+        <PekiRunningOnlyNote />
         <PekiPaceTiles result={paces} observed={observed} />
         {saved.plan.scientific ? <PekiPlanDataQuality plan={saved.plan} /> : null}
       </CpCard>
       {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()}
-        dayLabel={(day) => dayLabel(day, locale)} extraLoadsAnswered={extraAck === extraLoadFingerprint(saved.plan.profile)}
-        onExtraLoadsCurrent={() => setExtraAck(extraLoadFingerprint(saved.plan.profile))} onEditExtraLoads={() => startEdit(2, true)}
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} />}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {volumeChecks.length > 0 && <section className="panel peki-volume-note" id="peki-volume-check" data-testid="peki-volume-check">

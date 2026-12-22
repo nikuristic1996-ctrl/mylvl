@@ -11,6 +11,16 @@ export const SCIENTIFIC_ENGINE_VERSION = "2.0.0";
 export const SCIENTIFIC_CONFIG_VERSION = "s4-draft-1+s5-draft-1+s6-c01-c12";
 export const SCIENTIFIC_TEMPLATES_VERSION = "s4-draft-1";
 export const CP_RPE_SCALE = "cp-0-10-v1";
+/**
+ * Audit marker of the Running Only scope (PO decision E-K1/E-RO3). It is NOT a safety mechanism and changes no rule.
+ * Semantics: the entry was produced by the running-only engine (calendar = race day + planned demanding runs; other
+ * sports, external events and the historical fields footballDays/footballMatchDays/otherSportDays are no planning
+ * factor). Storage: key `scope` inside the `change` JSON of every new `peki-revision:` (revision and undo) and
+ * `peki-upgrade:` entry, and the `scope` field of the server `status` response. A missing key means "before Running
+ * Only"; historical entries are never rewritten. The later B-2 marker uses its own key (`rules: "cp-b2-1"`), so it can
+ * never overwrite this one. The engine version stays 2.0.0.
+ */
+export const SCIENTIFIC_SCOPE_MARKER = "cp-ro-1";
 
 /** Release gates (S6 §9). Changing one of these is a product/medical decision, never a code default. */
 export const SCIENTIFIC_APPROVAL = Object.freeze({

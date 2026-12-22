@@ -29,7 +29,6 @@ const reasonLabels: Record<string, string> = {
 export const paceWarningLabels: Record<string, string> = {
   "vdot-is-a-model-score-not-measured-vo2max": "Estimated VDOT model score; not measured VO₂max.",
   "pace-bands-are-estimates-use-effort-and-conditions": "Pace bands are estimates; effort and conditions still matter.",
-  "other-sport-load-is-not-converted-to-running-load": "Other sport load is not converted to running load.",
   "goal-is-faster-than-current-same-distance-performance": "Goal is faster than current performance.",
   "goal-distance-not-matched-to-performance-anchor": "Goal distance does not match the performance result.",
   "race-or-test-result-missing": "Race or test result missing",
@@ -50,7 +49,7 @@ const requirementLabels: Record<PaceRequirement["key"], string> = {
   recovery: "No recent pain or very high fatigue",
 };
 /** Only warnings that change how a runner uses the numbers stay visible; model caveats live in the methodology. */
-const visibleWarnings = new Set(["goal-is-faster-than-current-same-distance-performance", "goal-distance-not-matched-to-performance-anchor", "other-sport-load-is-not-converted-to-running-load"]);
+const visibleWarnings = new Set(["goal-is-faster-than-current-same-distance-performance", "goal-distance-not-matched-to-performance-anchor"]);
 
 /**
  * Phase 9.5e: one compact tile per existing pace range. Only values the pace model (estimated) or the observation

@@ -13,9 +13,9 @@
  * In 8b.2a every parameter is `null`, nothing is documented and nothing is enabled, so `foundationStatus` is
  * `not_approved` for every block and the 2.0.0 behaviour stays in force.
  *
- * Roadmap mapping (approvals/CP_SCIENTIFIC_9_5D8_CONCEPT.md): R1–R7, A1–A3 and RC-09. R8 (explanations, D15) and A4
- * (additional loads as layer B, D19 C) are implemented in explain.ts and additionalLoad.ts; RC-08 data quality in
- * dataQuality.ts.
+ * Roadmap mapping (approvals/CP_SCIENTIFIC_9_5D8_CONCEPT.md): R1–R7, A1–A3 and RC-09. R8 (explanations, D15) is
+ * implemented in explain.ts; RC-08 data quality in dataQuality.ts. A4 (additional loads as layer B, D19 C) is withdrawn
+ * by the Running Only scope decision (E-K1, cp-ro-1): other sports are no planning factor (backlog).
  */
 import type { GoalKey } from "./config.ts";
 
@@ -185,7 +185,7 @@ export const RUNNING_FOUNDATIONS: Readonly<Record<FoundationKey, FoundationSpec>
     proposal: "Move existing volume to an additional available day after confirmed tolerance.",
     basis: ["S4 §5.4", "Audit RC-07"], approvals: ["SW-29"], decisions: [],
     parameters: { toleratedWeeksBeforeExtraDay: slot("weeks", "SW-29") },
-    invariants: ["only on an available run day without additional load", "moves existing volume, adds none", "one growth axis per plan check"],
+    invariants: ["only on an available run day", "moves existing volume, adds none", "one growth axis per plan check"],
     acceptanceTests: ["AT8-12"], version: null,
   }),
 } satisfies Record<FoundationKey, FoundationSpec>);

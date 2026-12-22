@@ -1,4 +1,7 @@
 // Phase 9.5d.8b.2a: deterministic comparison matrix for the scientific running core.
+// Running Only (cp-ro-1): the golden base moved to 9e7d2df (main before the Running Only implementation), case ids are
+// stable for refused and accepted legacy inputs, and `{ stripSport: true }` builds the same cases without the historical
+// sport fields and adaptation events – the counter-check for Running Only deviations (tests/tools/running-only-compare.mjs).
 //
 // 4 goals × 7 additional-load variants × 3 training bases × 3 readiness states = 252 cases.
 // Each case produces: one plan candidate (generateScientificPlan), one adaptation (adaptScientificPlan, four rotating
@@ -13,7 +16,7 @@
 // `root` lets the same matrix run against another checkout (e.g. a worktree of the comparison base).
 import { createHash } from "node:crypto";
 
-export const MATRIX_BASE_COMMIT = "435549157ad870156b0f7c3f198b4849ffbbbdc7";
+export const MATRIX_BASE_COMMIT = "9e7d2df46844b1a09a067b622f70ff4a8becead3";
 export const NOW = "2026-06-10T08:00:00.000Z";
 const PLAN_ID = "11111111-2222-4333-8444-555555555555";
 const LEGACY_CREATED = "2026-06-02T08:00:00.000Z";
@@ -82,13 +85,13 @@ function profile(goal, variant, readiness, base) {
 }
 
 /** Deterministic adaptation input for a plan candidate. */
-function adaptInput(scenario, plan, activities, readiness, context, caseId) {
+function adaptInput(scenario, plan, activities, readiness, context, caseId, stripSport = false) {
   const requestId = `req-matrix-${caseId}`.replace(/[^A-Za-z0-9_-]/g, "_");
   if (scenario === "same_day") return { state: { schemaVersion: 1, plan, history: [] }, activities, now: NOW, context, requestId, readiness };
   if (scenario === "tired_checkin_with_event") {
     return { state: { schemaVersion: 1, plan, history: [] }, activities, now: NOW, context, requestId,
       readiness: { reportedAt: "2026-06-10T07:30:00.000Z", recovery: "tired", complaints: "mild" },
-      events: [{ date: addDays(TODAY, 3), label: "other_sport", load: "high" }] };
+      ...(stripSport ? {} : { events: [{ date: addDays(TODAY, 3), label: "other_sport", load: "high" }] }) };
   }
   // after_week_*: eight days later, the workouts of the first seven days are completed with feedback and a matching run.
   const good = scenario === "after_week_good";
@@ -108,7 +111,7 @@ function adaptInput(scenario, plan, activities, readiness, context, caseId) {
 }
 
 /** Runs the matrix against the checkout at `root` (absolute path, default: this repository). */
-export async function buildRunningCoreMatrix(root = new URL("../..", import.meta.url).pathname.replace(/\/$/, "")) {
+export async function buildRunningCoreMatrix(root = new URL("../..", import.meta.url).pathname.replace(/\/$/, ""), { stripSport = false } = {}) {
   const { generateScientificPlan } = await import(root + "/shared/domain/peki/scientific/planner.ts");
   const { TEST_ONLY_CONTEXT } = await import(root + "/shared/domain/peki/scientific/config.ts");
   const { adaptScientificPlan } = await import(root + "/shared/domain/peki/scientific/adapt.ts");
@@ -116,7 +119,9 @@ export async function buildRunningCoreMatrix(root = new URL("../..", import.meta
   const { generatePekiPlan } = await import(root + "/shared/domain/peki/pekiEngine.ts");
   const cases = [];
   let index = 0;
-  for (const goal of Object.keys(GOALS)) for (const variant of VARIANTS) for (const base of BASES) for (const readiness of READINESS) {
+  for (const goal of Object.keys(GOALS)) for (const fullVariant of VARIANTS) for (const base of BASES) for (const readiness of READINESS) {
+    // stripSport keeps the case id and run days but drops football, match and other-sport days (counter-check only).
+    const variant = stripSport ? { id: fullVariant.id, ...(fullVariant.trainingDays ? { trainingDays: fullVariant.trainingDays } : {}) } : fullVariant;
     const id = `${goal}|${variant.id}|${base.id}|${readiness.id}`;
     const p = profile(goal, variant, readiness.value, base);
     const planArgs = { profile: p, activities: base.activities, now: NOW, context: TEST_ONLY_CONTEXT, planId: PLAN_ID, createdAt: NOW };
@@ -126,7 +131,7 @@ export async function buildRunningCoreMatrix(root = new URL("../..", import.meta
     const scenario = ADAPT_SCENARIOS[index % ADAPT_SCENARIOS.length];
     if (plan.status === "planCandidate") {
       // Errors are part of the output (never swallowed into a pass).
-      const adaptArgs = adaptInput(scenario, plan.plan, base.activities, readiness.value, TEST_ONLY_CONTEXT, `${index}`);
+      const adaptArgs = adaptInput(scenario, plan.plan, base.activities, readiness.value, TEST_ONLY_CONTEXT, `${index}`, stripSport);
       let adapt;
       try { adapt = adaptScientificPlan(adaptArgs); }
       catch (error) { adapt = { thrown: String(error?.message ?? error) }; }
@@ -136,14 +141,16 @@ export async function buildRunningCoreMatrix(root = new URL("../..", import.meta
     const legacyArgs = legacyInput(goal, variant, base);
     let legacy = null, legacyError = null;
     try { legacy = generatePekiPlan(legacyArgs); } catch (error) { legacyError = String(error?.message ?? error); }
+    // One case id and one input per legacy case, whether the legacy engine accepts or refuses the input (Running Only
+    // turned refused multisport inputs into accepted ones; the comparison must see the same case on both sides).
+    const upgradeRequest = { activities: base.activities, now: NOW, context: TEST_ONLY_CONTEXT, requestId: `req-upgrade-${index}`, readiness: readiness.value };
+    const legacyCaseInput = { legacyArgs, upgradeArgs: { ...upgradeRequest, state: undefined } };
     if (legacy) {
       legacy.planId = PLAN_ID; legacy.createdAt = LEGACY_CREATED;
-      const upgradeArgs = { state: { schemaVersion: 1, plan: legacy, history: [] }, activities: base.activities, now: NOW, context: TEST_ONLY_CONTEXT,
-        requestId: `req-upgrade-${index}`, readiness: readiness.value };
-      const upgrade = previewScientificUpgrade(upgradeArgs);
+      const upgrade = previewScientificUpgrade({ state: { schemaVersion: 1, plan: legacy, history: [] }, ...upgradeRequest });
       // The legacy plan is part of the compared output, so its distance and content are checked byte for byte too.
-      cases.push({ id: "upgrade|" + id, kind: "upgrade", meta, input: { legacyArgs, upgradeArgs: { ...upgradeArgs, state: undefined } }, output: { legacy, upgrade } });
-    } else cases.push({ id: "upgrade-refused|" + id, kind: "upgradeRefused", meta, input: { legacyArgs, readiness: readiness.value }, output: { legacyError } });
+      cases.push({ id: "upgrade|" + id, kind: "upgrade", meta, input: legacyCaseInput, output: { legacy, upgrade } });
+    } else cases.push({ id: "upgrade|" + id, kind: "upgradeRefused", meta, input: legacyCaseInput, output: { legacyError } });
     index += 1;
   }
   return cases;

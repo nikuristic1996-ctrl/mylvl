@@ -1,5 +1,5 @@
 {
- "base": "435549157ad870156b0f7c3f198b4849ffbbbdc7",
+ "base": "9e7d2df46844b1a09a067b622f70ff4a8becead3",
  "now": "2026-06-10T08:00:00.000Z",
  "counts": {
   "plan": 252,
@@ -585,7 +585,7 @@
    }
   },
   "plan|5k|none|strong-6w|fresh": {
-   "sha256": "6275b7c2a9c1cc81f9403c9f53b460f3f930af6e19146ad482dd32b03d348bd6",
+   "sha256": "f625a46c5236e17c5dc734fe9fbb0e51b10130d6ca196982fb2ae34393f1ce95",
    "inputSha256": "3ffb9369c193bfe16f653136836e12d4452e31111b142c369ad03aa6d3123e21",
    "meta": {
     "goal": "5k",
@@ -595,16 +595,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,long,quality,race",
-    "seconds": 106050,
+    "seconds": 96750,
     "reasons": 2,
     "load": {
-     "totalSeconds": 106050,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 96750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 10,
      "qualityWorkSeconds": 2820,
      "maxRpe": 8,
@@ -623,7 +623,7 @@
    }
   },
   "adapt|after_week_negative|5k|none|strong-6w|fresh": {
-   "sha256": "36b524ae59cb1207fd5426e780f09e603beb6bfd09ebabf49b9b6ea225001b01",
+   "sha256": "78d3c4a67b5461767bf74663a09e85e234657df288cf5a7c4ea889158776697c",
    "inputSha256": "29c5cf284f0dbec779a725993707af4ebc09f824a5c148afdda103138429822d",
    "meta": {
     "goal": "5k",
@@ -636,11 +636,11 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 105150,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 95850,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -659,7 +659,7 @@
    }
   },
   "upgrade|5k|none|strong-6w|fresh": {
-   "sha256": "54e2f6e42c396654c36a64f21dde9d5a5618e1db3afb5956f0d1734c56c3b615",
+   "sha256": "3e2fbd9cc47bc74827eb6113766fb7236f969655dd85a12bffd8ba51a19da477",
    "inputSha256": "e7c1a0027fffb9eedb743dd19a89d1b77dcb9ba1b557147fb8c37d619c213a47",
    "meta": {
     "goal": "5k",
@@ -673,12 +673,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
-     "totalSeconds": 106050,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 96750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 10,
      "qualityWorkSeconds": 2820,
      "maxRpe": 8,
@@ -698,7 +698,7 @@
    }
   },
   "plan|5k|none|strong-6w|none": {
-   "sha256": "bd15da877918d9ad95d6a8d6365932941bc98a1dcd379b29168b93b1042041c2",
+   "sha256": "921b4b2a9cdb7b99a7af425bca386d759ebb14a84e8850dac01713851e36bf15",
    "inputSha256": "553adfa3fc841dab8cce64f4021d9ba787df2128fae719840072867c4da9eb36",
    "meta": {
     "goal": "5k",
@@ -708,16 +708,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,long,quality,race",
-    "seconds": 121950,
+    "seconds": 112650,
     "reasons": 3,
     "load": {
-     "totalSeconds": 121950,
-     "peakWeekSeconds": 13200,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 112650,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -754,7 +754,7 @@
    }
   },
   "upgrade|5k|none|strong-6w|none": {
-   "sha256": "39300535e4a806a4577d88e5eaf1c7a5190cd1fd2302e2d1d3439a4e5560cdc4",
+   "sha256": "aa1c0c7f9abca9fc02e7fccdd058936390f78532139920eb625b543cc06e26d4",
    "inputSha256": "1269ba1061a05be899578e0b3eea665fc223126176afbf7a9d8139ccd7bc1107",
    "meta": {
     "goal": "5k",
@@ -768,12 +768,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
-     "totalSeconds": 121950,
-     "peakWeekSeconds": 13200,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 112650,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -793,7 +793,7 @@
    }
   },
   "plan|5k|none|strong-6w|tired": {
-   "sha256": "2a4ece358715b61eae978527e2e337e1b198eccd488835cb6a9ad156b26479eb",
+   "sha256": "ab9dec130c47ea49d68795526fa5cd676b93d05af5319f70880945c3dd6d1963",
    "inputSha256": "e63b2f483bab67778e51ba1700fb41e0ff6e40fa3631f40abc102fab6fd2bea3",
    "meta": {
     "goal": "5k",
@@ -803,16 +803,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,long,quality,race",
-    "seconds": 124050,
+    "seconds": 113550,
     "reasons": 3,
     "load": {
-     "totalSeconds": 124050,
-     "peakWeekSeconds": 13200,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 113550,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -849,7 +849,7 @@
    }
   },
   "upgrade|5k|none|strong-6w|tired": {
-   "sha256": "a4ac4a51f6d7d6d4d772fd611bb261674a5a624f2c9530160be03017fc64859c",
+   "sha256": "4c9403cc3aba670aa903bf4e9e921027b080a27a148ecb07b2b33ab87860f91b",
    "inputSha256": "f6c13d0a507201b987849074847b0fc34876ab87a1ca7b1fbb5a6b245c594a24",
    "meta": {
     "goal": "5k",
@@ -863,12 +863,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
-     "totalSeconds": 124050,
-     "peakWeekSeconds": 13200,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 113550,
+     "peakWeekSeconds": 12000,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -1482,7 +1482,7 @@
    }
   },
   "plan|5k|fb-tue-thu|strong-6w|fresh": {
-   "sha256": "1439450b23b1ddeca162342960270f547c5b220903d6d6dd3ed379462ef5ec23",
+   "sha256": "8929ac7bd6bdc3974732e2b1d75c1e518df306d814dec432af2283f1e023c924",
    "inputSha256": "393ce98cc506a8fb02c0738510d71c9de8791840c8e8f32c2b78e1ce180f8ea9",
    "meta": {
     "goal": "5k",
@@ -1492,7 +1492,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,quality,race",
@@ -1520,7 +1520,7 @@
    }
   },
   "adapt|tired_checkin_with_event|5k|fb-tue-thu|strong-6w|fresh": {
-   "sha256": "cde729a46d0788b15ad5b806fe6864a87d9cd0560c00f3b717d7b290f262cf2f",
+   "sha256": "e60d752e63a5252287b94637aa2ecf2c11589edd4db39e4ea9cccddb73604e33",
    "inputSha256": "d38f4108bdc7bbbd8caed6fb423200b8d582ab27522af9cab426fba85c2a7601",
    "meta": {
     "goal": "5k",
@@ -1533,7 +1533,7 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
      "totalSeconds": 61650,
      "peakWeekSeconds": 6600,
@@ -1556,7 +1556,7 @@
    }
   },
   "upgrade|5k|fb-tue-thu|strong-6w|fresh": {
-   "sha256": "ff99b32ab7acbc19b923f47b44fc2f4bfc5442912e82c814b7cc23213404c61f",
+   "sha256": "2262cafe07e751ce840fb404b7fe0aa5404bf25fa6642d1764a6856408e1008a",
    "inputSha256": "72b25184c4f6f159fddb8a2e09979db68fd431b7e75f83188b13fdd819ce97e4",
    "meta": {
     "goal": "5k",
@@ -1570,7 +1570,7 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
      "totalSeconds": 62550,
@@ -1595,7 +1595,7 @@
    }
   },
   "plan|5k|fb-tue-thu|strong-6w|none": {
-   "sha256": "40ef8ce2ae2ae608337b1fe3d1c19b510be1e3a07a4b1744acad65e11abda5c3",
+   "sha256": "23578b5fbae1d2f6a2f39abdfae83e51dc3c5ca43a6a1461ac03cdc50c60877b",
    "inputSha256": "6ec3bf02a3ee0d7333d02f723be7f4ef0eaa0f686c0c1392a6b76ecd12464a81",
    "meta": {
     "goal": "5k",
@@ -1605,7 +1605,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,quality,race",
@@ -1651,7 +1651,7 @@
    }
   },
   "upgrade|5k|fb-tue-thu|strong-6w|none": {
-   "sha256": "cb712621ea808ab704556bc1aa09e6a1fa85994ea0c3ff2229e1ca129dab3eaf",
+   "sha256": "d4f07488547b8e2cfdca11ead9a86da4418b45703d99dd586b182c2a001bb0fe",
    "inputSha256": "1a14c8db89c6018e4537bbfc0175e0a3c8036a61daa85e56629239609345b002",
    "meta": {
     "goal": "5k",
@@ -1665,7 +1665,7 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
      "totalSeconds": 63450,
@@ -1690,7 +1690,7 @@
    }
   },
   "plan|5k|fb-tue-thu|strong-6w|tired": {
-   "sha256": "804b31948bfd263fec8d5074a846a880b9b135969f657ede7b42976670b14d08",
+   "sha256": "680d1cd3ac02e262a549e447409459ea91a586f74bf97920573d9dd3be943dae",
    "inputSha256": "d2f61c3c7981a40b502fe105de27d5f2087c080f4ac6bc32e51d73f7d19cdaad",
    "meta": {
     "goal": "5k",
@@ -1700,16 +1700,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,long,quality,race",
-    "seconds": 65550,
+    "seconds": 64350,
     "reasons": 3,
     "load": {
-     "totalSeconds": 65550,
+     "totalSeconds": 64350,
      "peakWeekSeconds": 6600,
-     "longestLongRunSeconds": 5100,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -1746,7 +1746,7 @@
    }
   },
   "upgrade|5k|fb-tue-thu|strong-6w|tired": {
-   "sha256": "1702fe226f3a35f188d4996dd95f6e51f328f6acf5937e332821576ce8094339",
+   "sha256": "7e102b0ff1e0e241fcd448ab7134c4d61c49aed1cf2387bd720467b56295aa31",
    "inputSha256": "4236b32a18269faef035b46884e0c8f4266b23d23aac662e9f6acee624b2fefc",
    "meta": {
     "goal": "5k",
@@ -1760,12 +1760,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
-     "totalSeconds": 65550,
+     "totalSeconds": 64350,
      "peakWeekSeconds": 6600,
-     "longestLongRunSeconds": 5100,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -2337,7 +2337,7 @@
    }
   },
   "plan|5k|fb-tue-thu-match-sun|strong-6w|fresh": {
-   "sha256": "b3b9315807f82da66621e88b2b641336ea27b7553a92701431099c08dadafc4a",
+   "sha256": "b62719edf39cae0f606eac57eeefa2545c797db165bb9e439ec6e3765397a98c",
    "inputSha256": "0955c133bbb8bec0b6a4604c03ab769a48b40e40720fa93028b75c57c7a598b1",
    "meta": {
     "goal": "5k",
@@ -2347,7 +2347,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,race",
@@ -2391,7 +2391,7 @@
    }
   },
   "upgrade|5k|fb-tue-thu-match-sun|strong-6w|fresh": {
-   "sha256": "850d09c0b15d43fb9611324ec1322edbdcec4cc865c0a49159a9ac10f6244ff9",
+   "sha256": "a312a5eccb7edd6c28cc9cc2345944189c0cabdfaa4b4ba21e48dd1142c3ce7f",
    "inputSha256": "a045bd8fae06b46ead52e30c675729cda6c44c5975834027d2d2da815067e26b",
    "meta": {
     "goal": "5k",
@@ -2405,7 +2405,7 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
      "totalSeconds": 62550,
@@ -2430,7 +2430,7 @@
    }
   },
   "plan|5k|fb-tue-thu-match-sun|strong-6w|none": {
-   "sha256": "f6e400ad310dc7469c18c14e69133deafd1d3f41f48a886f8b84c83881e75fd7",
+   "sha256": "fce43735eeb4d774e1d9a992055fe3e4f8dea180de4e793e9ed929d86431c13c",
    "inputSha256": "0e3d1f52fc1eefa0e7577bde50906517a60d9a279a32e0562572cc8bc640b6ac",
    "meta": {
     "goal": "5k",
@@ -2440,7 +2440,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,race",
@@ -2484,7 +2484,7 @@
    }
   },
   "upgrade|5k|fb-tue-thu-match-sun|strong-6w|none": {
-   "sha256": "2872aa4079ca907cccb83cb0c5bb963662584c17950e4a6db460ace25c2c831b",
+   "sha256": "89bb6cabdcfbc0a5e5c0a612d03ab09313354caeb80aecc241a60e9cf6c017e2",
    "inputSha256": "91326c5e258a11035ef90b67d7de4d3b25453d77ca64baf36d3dcd35b2df74fd",
    "meta": {
     "goal": "5k",
@@ -2498,7 +2498,7 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
      "totalSeconds": 63450,
@@ -2523,7 +2523,7 @@
    }
   },
   "plan|5k|fb-tue-thu-match-sun|strong-6w|tired": {
-   "sha256": "22e519ea73157726087a3c32d6823335cbef727066a337cc6daade88cb39a45d",
+   "sha256": "b0b359e620bcb988df4f4c959cfe8ded54af55bcd3d83b578f3a122eefe33ea4",
    "inputSha256": "f866da839a516fca7e851e6e0a2b519ba93e53743db5e33ea96c75cfd2c7ad14",
    "meta": {
     "goal": "5k",
@@ -2533,7 +2533,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 40,
     "kinds": "easy,race",
@@ -2577,7 +2577,7 @@
    }
   },
   "upgrade|5k|fb-tue-thu-match-sun|strong-6w|tired": {
-   "sha256": "c3d1c2a18611d3f3b3de48dfd897d328d36383ea81450b373bba65f133db959b",
+   "sha256": "3dd98d3a54aedfaf379335980b636505333e94ad379be933c0212baa14a32142",
    "inputSha256": "045029c0ec4c62294c595f8ea6e3262121bc2df3a1dc43c0081095a952be1281",
    "meta": {
     "goal": "5k",
@@ -2591,12 +2591,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 45,
     "load": {
-     "totalSeconds": 65550,
+     "totalSeconds": 64350,
      "peakWeekSeconds": 6600,
-     "longestLongRunSeconds": 5100,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -3192,7 +3192,7 @@
    }
   },
   "plan|5k|other-wed|strong-6w|fresh": {
-   "sha256": "ef74e543906cd070900e51119c38306c06d265a7851a06f67c1d2ca5c42284d5",
+   "sha256": "3b2ad8258c3f965388c4f3cc55137f71decd2a550f77e4c8f4a555be5e4adb97",
    "inputSha256": "404fe87572b92aa9af5d62be2d819020e71b990d8159d8a25272e6bb39f52860",
    "meta": {
     "goal": "5k",
@@ -3202,16 +3202,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 31,
     "kinds": "easy,long,quality,race",
-    "seconds": 79050,
+    "seconds": 69750,
     "reasons": 2,
     "load": {
-     "totalSeconds": 79050,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 69750,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 10,
      "qualityWorkSeconds": 2820,
      "maxRpe": 8,
@@ -3248,7 +3248,7 @@
    }
   },
   "upgrade|5k|other-wed|strong-6w|fresh": {
-   "sha256": "c6632994084d48fe34536530c8ecc9bafb69dfc715817e3964a4982b620785e7",
+   "sha256": "e655e3f22320b2bf556dc3861c94cf18ed9fcf357fb0ed35081636dbe8935767",
    "inputSha256": "104dee8b67eff6e0f95d635432db1cb9a5ecf3ef847d161b504a4ce965dd2f48",
    "meta": {
     "goal": "5k",
@@ -3262,12 +3262,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 34,
     "load": {
-     "totalSeconds": 79050,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 69750,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 10,
      "qualityWorkSeconds": 2820,
      "maxRpe": 8,
@@ -3287,7 +3287,7 @@
    }
   },
   "plan|5k|other-wed|strong-6w|none": {
-   "sha256": "f232acf8721f49df3077ee693a5e11c1e53b6c624b3cdaa18a2121ef75568728",
+   "sha256": "180628b543c24d6c9e5a4b919a0ee42393573aaca5c4124a7dea90744574cbb2",
    "inputSha256": "ef9f7cb2f82972f5522b38479f6e4d535b12642653da4bf876fbdccc9875faba",
    "meta": {
     "goal": "5k",
@@ -3297,16 +3297,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 31,
     "kinds": "easy,long,quality,race",
-    "seconds": 79350,
+    "seconds": 71250,
     "reasons": 3,
     "load": {
-     "totalSeconds": 79350,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 71250,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -3325,7 +3325,7 @@
    }
   },
   "adapt|after_week_negative|5k|other-wed|strong-6w|none": {
-   "sha256": "060a119ffc63671dec28f95516dbf2518367829352785993df180546866d7ac5",
+   "sha256": "5c47618002c44c0b5142369095c825c5ae2a2c29eb0395f89db7446a788d3b1b",
    "inputSha256": "029676fc96438eeef3a5446d8c8b00b99d3249cfa220b5ad34524cab42d59f61",
    "meta": {
     "goal": "5k",
@@ -3338,11 +3338,11 @@
     "status": "proposals",
     "proposals": "info,safety_overlay,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 78450,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 70350,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 8,
      "qualityWorkSeconds": 2220,
      "maxRpe": 8,
@@ -3361,7 +3361,7 @@
    }
   },
   "upgrade|5k|other-wed|strong-6w|none": {
-   "sha256": "ad94f9dd685e8d8156f08f9d3b524834c006e88be97ae177e4d2d9bfa0576f31",
+   "sha256": "c0a4af8f346c1f684edd2f603e7c7ba05c9e53a2307587012d112bc2325f82ad",
    "inputSha256": "eddca57db4c93a0f3143910c6c70d3bb316334fc16c4129b58ca08899b3c494f",
    "meta": {
     "goal": "5k",
@@ -3375,12 +3375,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 34,
     "load": {
-     "totalSeconds": 79350,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 71250,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -3400,7 +3400,7 @@
    }
   },
   "plan|5k|other-wed|strong-6w|tired": {
-   "sha256": "f64c2467fc33b551e0ff43ca664d732dd11f3164c0ad67960463789c477d7a19",
+   "sha256": "eb4b1771f3a92386ac7c80f849be204ace56c3971d7c091b555245e0aac8b375",
    "inputSha256": "8a7e6dedb8212748a78b86820da5517fda27da2bced0bd9f775d29906357dde2",
    "meta": {
     "goal": "5k",
@@ -3410,16 +3410,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 31,
     "kinds": "easy,long,quality,race",
-    "seconds": 83550,
+    "seconds": 73050,
     "reasons": 3,
     "load": {
-     "totalSeconds": 83550,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 73050,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -3438,7 +3438,7 @@
    }
   },
   "adapt|tired_checkin_with_event|5k|other-wed|strong-6w|tired": {
-   "sha256": "87302df90c0b2e4c46493996f1c8f28039814b5a7d14f2885b4effe65b8d84b7",
+   "sha256": "47e2cfbcb3da40a41ad4a7a93d3b07648736c8be97e2c10ee703f1620179e8e4",
    "inputSha256": "877292dfde559e4e1f222d23251493fe860e4c563423f93cff976d87d33ea68f",
    "meta": {
     "goal": "5k",
@@ -3451,11 +3451,11 @@
     "status": "proposals",
     "proposals": "info,reduce,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 75750,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 67650,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -3474,7 +3474,7 @@
    }
   },
   "upgrade|5k|other-wed|strong-6w|tired": {
-   "sha256": "2ac7cb244987f5da69b3ccdeecd07897aca02f11783f9d3603ca081f77f94603",
+   "sha256": "073e44ce36726ab52b4e52cff5a2314c196812777e973c8663b151bc65962c96",
    "inputSha256": "9633965c2f69e2cc1885816db9ecc6995a95f4c525107c96d7b51ea401db53ab",
    "meta": {
     "goal": "5k",
@@ -3488,12 +3488,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 34,
     "load": {
-     "totalSeconds": 83550,
-     "peakWeekSeconds": 8700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 73050,
+     "peakWeekSeconds": 7500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -4089,7 +4089,7 @@
    }
   },
   "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
-   "sha256": "e8f659009fa04fd35bf333948cc71c6551eca14f458420a4f850fcb4f0dbd0bd",
+   "sha256": "bb6c210bd164fe32ce8d6da097f658629745f0da7685d8b89aa2913939e6eaa1",
    "inputSha256": "7625a17c3298cba90a1e5c2d3bbe6c457ce3e209d37d82ae6f11a403e62c8658",
    "meta": {
     "goal": "5k",
@@ -4099,16 +4099,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 41,
     "kinds": "easy,long,quality,race",
-    "seconds": 109050,
+    "seconds": 99750,
     "reasons": 2,
     "load": {
-     "totalSeconds": 109050,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 99750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 10,
      "qualityWorkSeconds": 2820,
      "maxRpe": 8,
@@ -4127,7 +4127,7 @@
    }
   },
   "adapt|after_week_negative|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
-   "sha256": "050b8f9756c8bc2fb39c1e25e060e525328ecc89c1e49470db471cbf2aecb2a7",
+   "sha256": "4f98d10f31af808c7189e15f59cbbae6d197f1a24bb364c8e6b271810d9d04f9",
    "inputSha256": "747c952d2b64e41b13ef2e48ae1cc71e7b3e4b3d0d7be2eb2fab7ee82e27414e",
    "meta": {
     "goal": "5k",
@@ -4140,11 +4140,11 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 105150,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 97050,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 10,
      "qualityWorkSeconds": 2820,
      "maxRpe": 8,
@@ -4163,7 +4163,7 @@
    }
   },
   "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
-   "sha256": "98fda9c33c80e3cd2f1046742d0b52966883ced18fbaa69a9fc32939653ba78b",
+   "sha256": "ae3a502a3ec6202f136ba890f0c8a6a9d8da64ddaad4699cbac29977d38a5b67",
    "inputSha256": "8042a6dc747ea95146f59747baeee4ce61397eabae173965f7dc2a463f0453e1",
    "meta": {
     "goal": "5k",
@@ -4177,12 +4177,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 46,
     "load": {
-     "totalSeconds": 109050,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 99750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 10,
      "qualityWorkSeconds": 2820,
      "maxRpe": 8,
@@ -4202,7 +4202,7 @@
    }
   },
   "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
-   "sha256": "55d31c0452fee6983b9091c03378541ac86faa5fd5667fa4f24791a8c7639e3b",
+   "sha256": "7fe4fe28fc4d10025f5911b469609cf2fcdc1e7cc24ca5895218cbd6116fa4ea",
    "inputSha256": "714ce8939da5c9688e055136a77b09685bbc00e3700019dc83edc161153ccd43",
    "meta": {
     "goal": "5k",
@@ -4212,16 +4212,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 41,
     "kinds": "easy,long,quality,race",
-    "seconds": 107850,
+    "seconds": 99750,
     "reasons": 3,
     "load": {
-     "totalSeconds": 107850,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 99750,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -4258,7 +4258,7 @@
    }
   },
   "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
-   "sha256": "053ae193c7b0f5509378873d22f1d4a3232dcc1b2ba415880770812e232aed53",
+   "sha256": "6ad17d161f5cc1e928bbfa9b058156cd19d78d5393de157f95137ab5bc5bf2fb",
    "inputSha256": "788e01249260be91a3492510087d3d29a578b94e60b29be5f8f8bfb86be0199e",
    "meta": {
     "goal": "5k",
@@ -4272,12 +4272,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 46,
     "load": {
-     "totalSeconds": 109350,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 101250,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -4297,7 +4297,7 @@
    }
   },
   "plan|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
-   "sha256": "965afbe6789551706c0d4ca1f482ee00364bfd98596cde35c3e18de780a9acc6",
+   "sha256": "3fb187c1ca150a2bd8130176eeeb63b8d55b18732a22da228423dbe758f54cf7",
    "inputSha256": "f5915bb087d978ae713c0f638c8fa401f0587c1196bf745602c64c88e93af880",
    "meta": {
     "goal": "5k",
@@ -4307,16 +4307,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 41,
     "kinds": "easy,long,quality,race",
-    "seconds": 112050,
+    "seconds": 101550,
     "reasons": 3,
     "load": {
-     "totalSeconds": 112050,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 101550,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -4353,7 +4353,7 @@
    }
   },
   "upgrade|5k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
-   "sha256": "d8b3cf00b21be383211e80b784fe965424b6ca792bde8f6bab22f90b98922a6b",
+   "sha256": "36d42ea96b299fa4b75a4478afabb7b00b866813656255a2b12f57d61da18c85",
    "inputSha256": "35e58ca6e5dd41f17ad4c421250bc712b283375bf08fd641784cce2fec1e66fb",
    "meta": {
     "goal": "5k",
@@ -4367,12 +4367,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 46,
     "load": {
-     "totalSeconds": 113550,
-     "peakWeekSeconds": 11700,
-     "longestLongRunSeconds": 5100,
+     "totalSeconds": 103050,
+     "peakWeekSeconds": 10500,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -4443,9 +4443,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|regular-4w|fresh": {
+  "upgrade|5k|fb-on-all-run-days|regular-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "1fe51927ee0fa81234b22bfe34a5ccd8581af0cd2d3ff1d408c502ad132ec2eb",
+   "inputSha256": "53fa29d3bc4d5b7aab3cf4effa643b13a6108b6af0907f994262e4b2e2c0a70b",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4509,9 +4509,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|regular-4w|none": {
+  "upgrade|5k|fb-on-all-run-days|regular-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "0b7e97dd11bec0d499f2e01b4809cafb625df9de9f98b42bd9591ec77cd601b6",
+   "inputSha256": "d6574fff7c619e9b937ed87ccb55628646644e60407789a7cfd5db94ab5a7630",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4575,9 +4575,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|regular-4w|tired": {
+  "upgrade|5k|fb-on-all-run-days|regular-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "4c090eec38e7ade180f1b7d18a4e6cb8cfddcf381817dfcdd5ca4e01e00d5c74",
+   "inputSha256": "5930f412dca2d947183b262c2daefbbe103de33f1ba542fb04e8d009c5854ab2",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4641,9 +4641,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|light-4w|fresh": {
+  "upgrade|5k|fb-on-all-run-days|light-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "ef4d322de644c5b4dfb85da77a19e35d8fbe2029733d39a412def7dc3f29e3cf",
+   "inputSha256": "714a70fcd11d30021a598a887641ce193a26e98dc267ce3321c7f61140c4d28e",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4707,9 +4707,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|light-4w|none": {
+  "upgrade|5k|fb-on-all-run-days|light-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "3cb51d3909e1250e3597c1100a80c5977c38b02cda9c267f37fd27c1c8d6ce03",
+   "inputSha256": "b847fbe6c331281ff427cfa0a68b91156edaa20fa571c34b4007b44be3ca2be7",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4773,9 +4773,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|light-4w|tired": {
+  "upgrade|5k|fb-on-all-run-days|light-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "8f21b8eb035dd6501b251c20ed1a7a83442ce5db9b863bded0c15c03e50d29a5",
+   "inputSha256": "93705216e189ae8f7efb8e6fb3e755615782a39abdd214cf788ab85aa2997ce2",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4788,7 +4788,7 @@
    }
   },
   "plan|5k|fb-on-all-run-days|strong-6w|fresh": {
-   "sha256": "824a6987561811f0a44255b58c2a64ca81c26e70efd7529e5a63d24f2694ef10",
+   "sha256": "d040ca42711ae121edfe0e6e236487f6d58a70e5e4776138f527971e949e069f",
    "inputSha256": "422c99b7ba65bc0af4a88dc0010408761cbb8320306857c9a0073c7a7b16ec96",
    "meta": {
     "goal": "5k",
@@ -4798,7 +4798,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 1,
     "kinds": "race",
@@ -4839,9 +4839,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|strong-6w|fresh": {
+  "upgrade|5k|fb-on-all-run-days|strong-6w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "d653428e93115a27d12de9c2cc02fb5fe55677d996ad7b64fb8f6f7dc2fcf207",
+   "inputSha256": "a80c5e7aa96542a49415ca1dadfc01213d40665e72363746f44983ed7af337d7",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4854,7 +4854,7 @@
    }
   },
   "plan|5k|fb-on-all-run-days|strong-6w|none": {
-   "sha256": "99cb4a8ebb2b9bd7134b7755a910606e693e2b8b1049c2e8e36a7573242270a3",
+   "sha256": "ed274a58115818fadad5fc591a8140914be86614a29982d3bed1cc53b7b0fcc5",
    "inputSha256": "0fbec10db57e72f2b9888d297a23b5c815c6f57876881407f31a5735627cc0ce",
    "meta": {
     "goal": "5k",
@@ -4864,7 +4864,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 1,
     "kinds": "race",
@@ -4905,9 +4905,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|strong-6w|none": {
+  "upgrade|5k|fb-on-all-run-days|strong-6w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "a0367862762b2429361da7c70ac6bd8a41c1b0d76aa4e18e19e5da9a56fc24fc",
+   "inputSha256": "1ceeea820c50c526f865d6902f13005a8ae44f146d39966197929d932ab8d7aa",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -4920,7 +4920,7 @@
    }
   },
   "plan|5k|fb-on-all-run-days|strong-6w|tired": {
-   "sha256": "bd41e55f9eedd7b01b2142c61920eac0ba8119dab3d607727b196ccd0c5a15ef",
+   "sha256": "9c145d086919440e19083e686bdad743a7d1e3581cd171a67a07c61032658fea",
    "inputSha256": "19d532052328d84128e9a50b71613d784b97ef669d2068217e52a500561f603d",
    "meta": {
     "goal": "5k",
@@ -4930,7 +4930,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 1,
     "kinds": "race",
@@ -4971,9 +4971,9 @@
     "load": null
    }
   },
-  "upgrade-refused|5k|fb-on-all-run-days|strong-6w|tired": {
+  "upgrade|5k|fb-on-all-run-days|strong-6w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "ff66a6f22d216269717bd7cd108878c6203e41ac9af8ac16fba68cf73a1b5cc1",
+   "inputSha256": "1c389e007bdc1c7796805a6824d0cabdcd79fc01450fc146149f149a7dfa90d1",
    "meta": {
     "goal": "5k",
     "variant": "fb-on-all-run-days",
@@ -5562,7 +5562,7 @@
    }
   },
   "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
-   "sha256": "5378438c78e45b63a456cb5632b56f8d6aec9893d9c1d766ac1d4382e5508776",
+   "sha256": "843cd025a82ab8a065b8c4fea35fa55cf03d925ce7d61b4b60274b1c62ecf2a2",
    "inputSha256": "af024f975a63c0848184df6cb5c74911d620ae7b82a00dad72bd442b8bc78785",
    "meta": {
     "goal": "5k",
@@ -5572,7 +5572,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 30,
     "kinds": "easy,quality,race",
@@ -5618,7 +5618,7 @@
    }
   },
   "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
-   "sha256": "c66bc78af26c30141adb98dbdf37552d2e8432b67f463cb33b74c72dac44c596",
+   "sha256": "1942a38d9ef821804d047464453efdfbb07342f570c9d255612ae3ac10bf52fb",
    "inputSha256": "9a50b16cb807876d8795125afbf08d44f43982696845f210645de8a20b9b4d75",
    "meta": {
     "goal": "5k",
@@ -5632,7 +5632,7 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 34,
     "load": {
      "totalSeconds": 47550,
@@ -5657,7 +5657,7 @@
    }
   },
   "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
-   "sha256": "5e8bb8df51809fa54090391388543ac00913d0d5661aec1d0bed8739900b451b",
+   "sha256": "3107ec926c3920fb730fc493aca9a76d1fee95642a8b9d94a677e61452a28527",
    "inputSha256": "02068a9643d412cdc37b7f02e00ffc3386f75ff1f3e8ee663ce994bb9faf0fd9",
    "meta": {
     "goal": "5k",
@@ -5667,7 +5667,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 30,
     "kinds": "easy,quality,race",
@@ -5713,7 +5713,7 @@
    }
   },
   "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
-   "sha256": "7e0b5deb034135943218468da72869a4c4f2d4e2ec7ce742fa633866409156d9",
+   "sha256": "9167637a3822ed5de30f85b365162d6a3e34bcaac31a18399530be88aadff33d",
    "inputSha256": "77bad446c22a542b111970fb2ed2d5f8a7c006e36e7068a4662933e7bf490521",
    "meta": {
     "goal": "5k",
@@ -5727,7 +5727,7 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 34,
     "load": {
      "totalSeconds": 48450,
@@ -5752,7 +5752,7 @@
    }
   },
   "plan|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
-   "sha256": "9f915500e473aac815c2361f36be27a69b68bf75b3efaa649887d4d03c2d6ae8",
+   "sha256": "d1d28e55aaf17ba1a73a2ecc980d8726a769d02a2ea9e30ad895404d1d9b00c3",
    "inputSha256": "813498edda8979808acd1a51404d4f5488727ca58deb6dc4eeae7291bffc5a08",
    "meta": {
     "goal": "5k",
@@ -5762,16 +5762,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 5,
     "workouts": 30,
     "kinds": "easy,long,quality,race",
-    "seconds": 50550,
+    "seconds": 49350,
     "reasons": 3,
     "load": {
-     "totalSeconds": 50550,
+     "totalSeconds": 49350,
      "peakWeekSeconds": 5100,
-     "longestLongRunSeconds": 5100,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -5790,7 +5790,7 @@
    }
   },
   "adapt|after_week_negative|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
-   "sha256": "6fe803410abf5e6a8e6cc7c958e5df474968f6ec9b8691ea8f40617e192c9571",
+   "sha256": "39624ab3597b82e97edbd5a51415de0c9071c4d72f387b256356e5ac1720ff9b",
    "inputSha256": "5d611287921ae9fff54d9e2e9e82afca5c1b4634bcd8208df244c5250a7dd412",
    "meta": {
     "goal": "5k",
@@ -5803,11 +5803,11 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 49650,
+     "totalSeconds": 48450,
      "peakWeekSeconds": 5100,
-     "longestLongRunSeconds": 5100,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 8,
      "qualityWorkSeconds": 2220,
      "maxRpe": 8,
@@ -5826,7 +5826,7 @@
    }
   },
   "upgrade|5k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
-   "sha256": "a8f4e51c23a575ca648490bf28730fbdb7b1f47b2fa181e90f9da567a0b70034",
+   "sha256": "3b6f64d488f47c31691f0afd41088bf36d1a3411b729ca5bbb7fc8d2542c31e9",
    "inputSha256": "dc672f65f6e2e5015911c2307f35005b3fabb61c0d3d3b5a20bfee4ea18f8301",
    "meta": {
     "goal": "5k",
@@ -5840,12 +5840,12 @@
     "legacyDistanceKm": 5,
     "legacyEventDate": "2026-08-19",
     "previewDistanceKm": 5,
-    "level": "X",
+    "level": "E",
     "workouts": 34,
     "load": {
-     "totalSeconds": 50550,
+     "totalSeconds": 49350,
      "peakWeekSeconds": 5100,
-     "longestLongRunSeconds": 5100,
+     "longestLongRunSeconds": 3900,
      "qualitySessions": 9,
      "qualityWorkSeconds": 2520,
      "maxRpe": 8,
@@ -6441,7 +6441,7 @@
    }
   },
   "plan|10k|none|strong-6w|fresh": {
-   "sha256": "5f120d96162ae671ccad345a1ed345a2b600dfac777df0dec4a13968f25f08a2",
+   "sha256": "97d707b759103b68930b9544b43c03fafa40bb217a65e61e13066c1131448ea2",
    "inputSha256": "4a48f53ad1d6895443c9d3cc149151e990e85c2791f4880ae4beb8291356eaab",
    "meta": {
     "goal": "10k",
@@ -6451,16 +6451,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,long,quality,race",
-    "seconds": 135090,
+    "seconds": 125490,
     "reasons": 2,
     "load": {
-     "totalSeconds": 135090,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 125490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 12,
      "qualityWorkSeconds": 4020,
      "maxRpe": 8,
@@ -6497,7 +6497,7 @@
    }
   },
   "upgrade|10k|none|strong-6w|fresh": {
-   "sha256": "d0a78e618efeeedbee16077fdcf912700a2d3b4beb50b5ec5b8bc44d23854a0c",
+   "sha256": "1bb11fafac1e911ecf38aff04583a258e8e1fbf678d51031e790b2d762499ee1",
    "inputSha256": "de5a5283982ce7e2f1ab496a2ad35ae24bb39715bb22ee11a1e2226aa6ff19ef",
    "meta": {
     "goal": "10k",
@@ -6511,12 +6511,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
-     "totalSeconds": 135090,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 125490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 12,
      "qualityWorkSeconds": 4020,
      "maxRpe": 8,
@@ -6536,7 +6536,7 @@
    }
   },
   "plan|10k|none|strong-6w|none": {
-   "sha256": "7bdc18bff910c35e4f746212139ca8c230893d357e2789b705b0c5738a22a40f",
+   "sha256": "2854bbb32a15a196afa24cc6622426558e9fbdc4e2640fa4c8a73d59d0993ece",
    "inputSha256": "4b15aa46ad3c628fa243146f7e6e0895d1ca6e91da7bfa9ea01b77a5fff7d697",
    "meta": {
     "goal": "10k",
@@ -6546,16 +6546,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,long,quality,race",
-    "seconds": 153990,
+    "seconds": 144390,
     "reasons": 3,
     "load": {
-     "totalSeconds": 153990,
-     "peakWeekSeconds": 13800,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 144390,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -6574,7 +6574,7 @@
    }
   },
   "adapt|after_week_negative|10k|none|strong-6w|none": {
-   "sha256": "db4f781225d2b5e0f06de3c54324660ec7b67e35a7df54a248d94dbdc55cccb8",
+   "sha256": "94c8a5116582bc8d4fb38742ce31688f440c632996d908d5e2f60a367dd857df",
    "inputSha256": "84923e87711e8b8e91d4f8a013be08a762171c689111af18c7c51b4d780a0b52",
    "meta": {
     "goal": "10k",
@@ -6587,11 +6587,11 @@
     "status": "proposals",
     "proposals": "info,safety_overlay,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 149490,
-     "peakWeekSeconds": 13800,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 140790,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -6610,7 +6610,7 @@
    }
   },
   "upgrade|10k|none|strong-6w|none": {
-   "sha256": "68593a97e789833ac4af80f9004353cb7b9db0e013b958785566369cebd4e01d",
+   "sha256": "8e7f76bf067da9624e8cc5a099347659caf2eb9bd30188b9bedc6739fbd966f6",
    "inputSha256": "86e77fbbad251e0b176ccfdb63a4d0a11a347c10273456436dfaddaba3e5f2d9",
    "meta": {
     "goal": "10k",
@@ -6624,12 +6624,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
-     "totalSeconds": 153990,
-     "peakWeekSeconds": 13800,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 144390,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -6649,7 +6649,7 @@
    }
   },
   "plan|10k|none|strong-6w|tired": {
-   "sha256": "745cd535d451d282e6f74529e07aa7e051b2af729db4a1485088a8e10b2065b9",
+   "sha256": "6e6862bd1da8ec556c715e9a442b457a40692363ad64bbcf0ca9461ecd14beaa",
    "inputSha256": "9672e9200a5ee61e2847c0b367cb285519d4775a025c0f111047a5ca5ab9101d",
    "meta": {
     "goal": "10k",
@@ -6659,16 +6659,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,long,quality,race",
-    "seconds": 156690,
+    "seconds": 146190,
     "reasons": 3,
     "load": {
-     "totalSeconds": 156690,
-     "peakWeekSeconds": 13800,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 146190,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -6687,7 +6687,7 @@
    }
   },
   "adapt|tired_checkin_with_event|10k|none|strong-6w|tired": {
-   "sha256": "c6c6b384ecf373636d26c0ab25d9dde5ae38cb96615649bef334aa64389bc571",
+   "sha256": "d12b4a9e2d03b90b35c4a04905b3615d7fcc8ef8da6ac00ae8f06bfc181d1ccd",
    "inputSha256": "5798032f0b491d2777fc781ddfa4c5b987ea9dff82da0fc9c52c03162ee0ab84",
    "meta": {
     "goal": "10k",
@@ -6700,11 +6700,11 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 152190,
-     "peakWeekSeconds": 13800,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 142590,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -6723,7 +6723,7 @@
    }
   },
   "upgrade|10k|none|strong-6w|tired": {
-   "sha256": "d16cbe760e09d8410d37d4c399e4ed5bfe521d1e4e0224612163b8df5ae39df0",
+   "sha256": "3a35e033efb75b57d1b05773d13e41a904267eee137132906bd98555d83681e4",
    "inputSha256": "94fff707330f2be1db1902dd1b840be05fbf800341703c45d2f9b986f7ed5eb3",
    "meta": {
     "goal": "10k",
@@ -6737,12 +6737,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
-     "totalSeconds": 156690,
-     "peakWeekSeconds": 13800,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 146190,
+     "peakWeekSeconds": 12900,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -7338,7 +7338,7 @@
    }
   },
   "plan|10k|fb-tue-thu|strong-6w|fresh": {
-   "sha256": "1cf463b983b6a34b904db2378943c4708c602cf0f6215f845cfc22ab46313a9a",
+   "sha256": "31014c41d44660b2a01d5c0f5e39f3150392329c3459ce22ea6d1b58493dabb6",
    "inputSha256": "c02947812552150c6cedfe8e70a052a7dac4a75e9e9d8157938ec7729d76c520",
    "meta": {
     "goal": "10k",
@@ -7348,7 +7348,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,quality,race",
@@ -7376,7 +7376,7 @@
    }
   },
   "adapt|after_week_negative|10k|fb-tue-thu|strong-6w|fresh": {
-   "sha256": "fc0980312692f4c21a8d92f56c1ac3e16b26f922d6e4aeef6ff80e12cc87d38f",
+   "sha256": "47dcb37d1a858d545b40c6711278916ba3d4159dfd0227d7739bf9df9788d161",
    "inputSha256": "93edcd869e4e1ae9d8d59cf361ed7070b6c801a2aa20cad3a93df367171801b2",
    "meta": {
     "goal": "10k",
@@ -7389,7 +7389,7 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
      "totalSeconds": 74490,
      "peakWeekSeconds": 6600,
@@ -7412,7 +7412,7 @@
    }
   },
   "upgrade|10k|fb-tue-thu|strong-6w|fresh": {
-   "sha256": "a327107a098641d98550c5e77af1117c36eac8f03c7ba04e9f6ee8f4a6bd7a1c",
+   "sha256": "6bcf67abb120054b0ad4ccffb192a62c3f2a06594e100b92455b14b6b868ce62",
    "inputSha256": "24ab144956ce704febb9f67e2c8aa3833cdbb32c903c5ec96aea9926b48ce82d",
    "meta": {
     "goal": "10k",
@@ -7426,7 +7426,7 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
      "totalSeconds": 75390,
@@ -7451,7 +7451,7 @@
    }
   },
   "plan|10k|fb-tue-thu|strong-6w|none": {
-   "sha256": "7d96c6c567412495b59edd94399b2a4f531f88a90c0c73eda64d2951e6c9bfd3",
+   "sha256": "4a78a587d6ffc955b7d2489fb8f4b7a3045255efbc8ab182cdbb6c1c48f0c264",
    "inputSha256": "1b2db64c2cfb10e1f1b935c543dbc5f93d5543e926e5fee2cdffbd45463e4553",
    "meta": {
     "goal": "10k",
@@ -7461,7 +7461,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,quality,race",
@@ -7507,7 +7507,7 @@
    }
   },
   "upgrade|10k|fb-tue-thu|strong-6w|none": {
-   "sha256": "4b466e26479b0d96f1d1ee67dbc0446ee754857b087e9e1e02285e7322efc701",
+   "sha256": "707843bbda53ab4ad98b0dc2eb664735199bd1645faa1072ed1b6e405b0004a3",
    "inputSha256": "b19b58360a318e8e2d8e96335f20c4fede4bc3be02d7be0337f137ac8187e3f9",
    "meta": {
     "goal": "10k",
@@ -7521,7 +7521,7 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
      "totalSeconds": 76290,
@@ -7546,7 +7546,7 @@
    }
   },
   "plan|10k|fb-tue-thu|strong-6w|tired": {
-   "sha256": "1522f15651876e61ab1f4f2e207bd83f651292691ce5fd51b7379f2dc6cb51f6",
+   "sha256": "5e226375f0b8a6eee3ca6204d4ffe54551ce3f5a136577e9f0069f527799c793",
    "inputSha256": "847356377a1a47067096e9176f812c5614a2b99f707a3570c3363acf59005163",
    "meta": {
     "goal": "10k",
@@ -7556,16 +7556,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,long,quality,race",
-    "seconds": 78990,
+    "seconds": 78090,
     "reasons": 3,
     "load": {
-     "totalSeconds": 78990,
-     "peakWeekSeconds": 7200,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 78090,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -7602,7 +7602,7 @@
    }
   },
   "upgrade|10k|fb-tue-thu|strong-6w|tired": {
-   "sha256": "fd983b26d1ba2e1824fe3b9cbd84915503712739dc61a1ce23b30f33e513340a",
+   "sha256": "4c68d2a1a2cd7e1a8be1e8c679bdc47f0e7636608495e7cf45b9f8d4bd23f337",
    "inputSha256": "f6187b38c522585d819f2d6d863f6aae005d9c2f0236fad689612b20d267a909",
    "meta": {
     "goal": "10k",
@@ -7616,12 +7616,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
-     "totalSeconds": 78990,
-     "peakWeekSeconds": 7200,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 78090,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -8193,7 +8193,7 @@
    }
   },
   "plan|10k|fb-tue-thu-match-sun|strong-6w|fresh": {
-   "sha256": "6bf3ea2c7c05eb3967b28b70db92713380fe9680949cde54ee40e6c2cfc64707",
+   "sha256": "1dd070d4f2eb02d8f5a267512e5c541d0b8fdb016fc5fc356c73124b93a62e8f",
    "inputSha256": "707d3ddcfcbc8ffa5ef30260d55d8889781118aabb23574015003c97e545d8a2",
    "meta": {
     "goal": "10k",
@@ -8203,7 +8203,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,race",
@@ -8247,7 +8247,7 @@
    }
   },
   "upgrade|10k|fb-tue-thu-match-sun|strong-6w|fresh": {
-   "sha256": "791a7e4c5f429744d436f0a062d91ef0b418a74326e387c88e38e13f90b26b7d",
+   "sha256": "b56fa40165b7439ab5fd4dfeb04ae39e627a9cc70268010c21dc5e97f2269b96",
    "inputSha256": "76ddcbb9f88df8c412906e3c047c3e2ccf4e34e9028ea6f3a3bae7451e806f3d",
    "meta": {
     "goal": "10k",
@@ -8261,7 +8261,7 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
      "totalSeconds": 75390,
@@ -8286,7 +8286,7 @@
    }
   },
   "plan|10k|fb-tue-thu-match-sun|strong-6w|none": {
-   "sha256": "49f85d93c99ecd476b817359809bbdf75ea1b473a36b7c2ea960ad5121fdc90d",
+   "sha256": "fc536e518e98338d2d33a97bb364de34547de38447bb89772aa9d6ed4dbf69c1",
    "inputSha256": "4b12032816b1f4d958f66fa809701d6afcb6ad8ddeed0baec92981037bc52cbe",
    "meta": {
     "goal": "10k",
@@ -8296,7 +8296,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,race",
@@ -8340,7 +8340,7 @@
    }
   },
   "upgrade|10k|fb-tue-thu-match-sun|strong-6w|none": {
-   "sha256": "9190a994b720e89b2cb32ab457db86b898460ff1939cccad2293d2b21c61befe",
+   "sha256": "66c1559a0cb9f56aa3ad790ebdb9136b79469b4dddb1d2203f82229ad2237d2d",
    "inputSha256": "81cbdc4f73fbf6dd3dec59e435e526dd222ce1ce712fa6118fbc9579f0667fcd",
    "meta": {
     "goal": "10k",
@@ -8354,7 +8354,7 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
      "totalSeconds": 76290,
@@ -8379,7 +8379,7 @@
    }
   },
   "plan|10k|fb-tue-thu-match-sun|strong-6w|tired": {
-   "sha256": "c05a815dbbe6ae9be49ba2e316d841a66fe76afa7ac4094ff999927387702b24",
+   "sha256": "4a78289426814dc973c66b3c6fdacefdeefff289cf8facdce43e910e7bc0a29a",
    "inputSha256": "8004073fa0a95e71a2011180aefd0469886e1dc13f816035fb4679f2d311227e",
    "meta": {
     "goal": "10k",
@@ -8389,7 +8389,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 48,
     "kinds": "easy,race",
@@ -8433,7 +8433,7 @@
    }
   },
   "upgrade|10k|fb-tue-thu-match-sun|strong-6w|tired": {
-   "sha256": "3b0efd7c6051a08ce3510c52b792faeaee0444a32deb274e9e276379fca7f792",
+   "sha256": "f5d734c9a16342956d12f6f294207174ff5d596d2fe6a1647daa4b9cb9c81333",
    "inputSha256": "2fd42d8b30ae9f02c231443952a8015074d2a31529cf4dc19e51c67b56976658",
    "meta": {
     "goal": "10k",
@@ -8447,12 +8447,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 53,
     "load": {
-     "totalSeconds": 78990,
-     "peakWeekSeconds": 7200,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 78090,
+     "peakWeekSeconds": 6600,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -9048,7 +9048,7 @@
    }
   },
   "plan|10k|other-wed|strong-6w|fresh": {
-   "sha256": "20efb9aa952d4561b38dbef0a2669fc9e51c869ed4a21c35be5de8937e7a711c",
+   "sha256": "8e1130aac825ffe36a2e1b49e0ad940694894ed891ab557652d5be8916d2e8be",
    "inputSha256": "0b73178ce6b8c8d7659c94cc8e75b5d6e9ece806be21234b199136efea12d9f5",
    "meta": {
     "goal": "10k",
@@ -9058,16 +9058,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 37,
     "kinds": "easy,long,quality,race",
-    "seconds": 102090,
+    "seconds": 92490,
     "reasons": 2,
     "load": {
-     "totalSeconds": 102090,
-     "peakWeekSeconds": 9300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 92490,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 12,
      "qualityWorkSeconds": 4020,
      "maxRpe": 8,
@@ -9104,7 +9104,7 @@
    }
   },
   "upgrade|10k|other-wed|strong-6w|fresh": {
-   "sha256": "b4dd36c9b586078b57fec03a5c324a0e62da4e0d331aa75815daf6af74778e08",
+   "sha256": "552bbe45cb8bfbb23185eda6d5763e53a0c170e7402861e22cdbf5c8adb541c0",
    "inputSha256": "aeaa8187d6aa9d1f96c62e5a64bf29cd59ca889a280d57509659da9eb23b0422",
    "meta": {
     "goal": "10k",
@@ -9118,12 +9118,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 40,
     "load": {
-     "totalSeconds": 102090,
-     "peakWeekSeconds": 9300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 92490,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 12,
      "qualityWorkSeconds": 4020,
      "maxRpe": 8,
@@ -9143,7 +9143,7 @@
    }
   },
   "plan|10k|other-wed|strong-6w|none": {
-   "sha256": "7adaccd3d28a7414f80eac376f3fa0cec779db4de5ef471059277f337d7a60ee",
+   "sha256": "a9f585f01c2821b575620763b919064399a13a803679ea90a3a9acaeb6fb282b",
    "inputSha256": "97124c9e9eb72ece8d9c0e0289a037d4d3187073b7a85ac7303ec57c7369c21d",
    "meta": {
     "goal": "10k",
@@ -9153,16 +9153,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 37,
     "kinds": "easy,long,quality,race",
-    "seconds": 101790,
+    "seconds": 93090,
     "reasons": 3,
     "load": {
-     "totalSeconds": 101790,
-     "peakWeekSeconds": 9300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 93090,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -9199,7 +9199,7 @@
    }
   },
   "upgrade|10k|other-wed|strong-6w|none": {
-   "sha256": "d5a3fed435dca9fba01a49569bb196c70987075f54e5b367dc6a693d46cdae18",
+   "sha256": "a26620ecec551361419541b7660cf917635b8b22b27d1865e92c8c4b845e97a5",
    "inputSha256": "9101edae5e70507f1cc85587d950d298e37a40ad99683d5fc2d2049fb3662dc5",
    "meta": {
     "goal": "10k",
@@ -9213,12 +9213,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 40,
     "load": {
-     "totalSeconds": 101790,
-     "peakWeekSeconds": 9300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 93090,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -9238,7 +9238,7 @@
    }
   },
   "plan|10k|other-wed|strong-6w|tired": {
-   "sha256": "23ba294905d8a7666031fb53405cd04de7901091abf95edf82e9d8c3e0053b10",
+   "sha256": "fbba26b9d88393acaf88c4a57410b5069290deb258bb614d5188a943f8263a07",
    "inputSha256": "a8e6a02f8fb9d07ad78d964873c6d294492ff44090d7f2e0e4ebbb3fd8d1445d",
    "meta": {
     "goal": "10k",
@@ -9248,16 +9248,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 37,
     "kinds": "easy,long,quality,race",
-    "seconds": 107190,
+    "seconds": 96690,
     "reasons": 3,
     "load": {
-     "totalSeconds": 107190,
-     "peakWeekSeconds": 9300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 96690,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -9276,7 +9276,7 @@
    }
   },
   "adapt|after_week_negative|10k|other-wed|strong-6w|tired": {
-   "sha256": "6a72677a3e64075dd0e9bed9831047eda48362e134ce0d38a26f9f1697c9d54f",
+   "sha256": "37a64786d170c3642850b9e08839c6a986b6c812f9f7659ab1d89c629d2dff38",
    "inputSha256": "a42340eb109a767e51933027a0b9d82b0facf199ab856d36f49f50d790138ca0",
    "meta": {
     "goal": "10k",
@@ -9289,11 +9289,11 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 106290,
-     "peakWeekSeconds": 9300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 95790,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 10,
      "qualityWorkSeconds": 3420,
      "maxRpe": 8,
@@ -9312,7 +9312,7 @@
    }
   },
   "upgrade|10k|other-wed|strong-6w|tired": {
-   "sha256": "12bc7e7012d274398e3b543d110b24dfeda36825b6bfc6cca25a99f216c7a7ca",
+   "sha256": "9120e2956c400b92007d16b5890de7c3b74512f305d5208ba72d3308a69f6671",
    "inputSha256": "aaad867f5cc610ebd36ae199cb8c6febda30e8673b453cd3af325344f745d07b",
    "meta": {
     "goal": "10k",
@@ -9326,12 +9326,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 40,
     "load": {
-     "totalSeconds": 107190,
-     "peakWeekSeconds": 9300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 96690,
+     "peakWeekSeconds": 8400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -9945,7 +9945,7 @@
    }
   },
   "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
-   "sha256": "ff19bd8569b2210220adaafb418f2a191a46ab569327372e93fc4b1d73e79b7a",
+   "sha256": "8cb4c03058bbc132d44d9e3ecf544e48788766f7dfb1c4745b592b65baa68aef",
    "inputSha256": "d22158cc9b1d9e76d1ebcf4905e3f5932be69de8e664fe928f06abfaf187d921",
    "meta": {
     "goal": "10k",
@@ -9955,16 +9955,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 49,
     "kinds": "easy,long,quality,race",
-    "seconds": 138090,
+    "seconds": 128490,
     "reasons": 2,
     "load": {
-     "totalSeconds": 138090,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 128490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 12,
      "qualityWorkSeconds": 4020,
      "maxRpe": 8,
@@ -10001,7 +10001,7 @@
    }
   },
   "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|fresh": {
-   "sha256": "2b72015465394707c9ebdcf57585a94653bbab79d68fc5cce0ba1e6777f8fe53",
+   "sha256": "e0fe3c08679db0038c96dc4fe946678064d6108ee97dc42990644aba20d8eb7d",
    "inputSha256": "9fc251d57c60690380a0d67bfefdfccb470e4bb7c7f556550f678a5731984c03",
    "meta": {
     "goal": "10k",
@@ -10015,12 +10015,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 54,
     "load": {
-     "totalSeconds": 138090,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 128490,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 12,
      "qualityWorkSeconds": 4020,
      "maxRpe": 8,
@@ -10040,7 +10040,7 @@
    }
   },
   "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
-   "sha256": "998ca536a9d917564cce391430db0c69361c8638d999506fb82cf4252134d3e7",
+   "sha256": "43142d487d216972fdf38c66affef694671490ec7e093707acaccd144cdc6d9c",
    "inputSha256": "8f6ca5446a3946f330d3819ad4103a039e54dcd8b4e35112de5a0d2949f855f2",
    "meta": {
     "goal": "10k",
@@ -10050,16 +10050,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 49,
     "kinds": "easy,long,quality,race",
-    "seconds": 136290,
+    "seconds": 127590,
     "reasons": 3,
     "load": {
-     "totalSeconds": 136290,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 127590,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -10078,7 +10078,7 @@
    }
   },
   "adapt|after_week_negative|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
-   "sha256": "1ba39b42d6118cfd99d967ca920331eedb30e57f2679f6f97fa85be4595f792e",
+   "sha256": "a5257f549918663ee99fd8d3d0ed9e79806d5227417fdf5f742da0c924fb399a",
    "inputSha256": "b64cc8b2ca951cbe30cf27c56222694c717b7ee398b0e66392b9f12f8bd39a2f",
    "meta": {
     "goal": "10k",
@@ -10091,11 +10091,11 @@
     "status": "proposals",
     "proposals": "info,safety_overlay,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 131790,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 123990,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -10114,7 +10114,7 @@
    }
   },
   "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|none": {
-   "sha256": "56856d2f6a34d97bb8d5c652782a004aee3b8e528dec15c746078f0eadf61b38",
+   "sha256": "b06f862bddf3583c204a7d1bca4d6efdc2a573ecb996cbdcf65fa59b258395f6",
    "inputSha256": "0f17b8d67f8ad03b6c342f1ebded4f51e0f37b261a6741e48563f855b4f612de",
    "meta": {
     "goal": "10k",
@@ -10128,12 +10128,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 54,
     "load": {
-     "totalSeconds": 137790,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 129090,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -10153,7 +10153,7 @@
    }
   },
   "plan|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
-   "sha256": "b2f8e91d81b4a6f7bfd8821ed36e770a88dfc37b73450138065522da55520e4a",
+   "sha256": "81e86408a4a687256c7f88eae9afbca2c95c2d263ca2fb310055d88edbdb8366",
    "inputSha256": "a7992ca22e27fd233f8c45368d8d5ded76c4ac07fdf1acb96b87349befdb2275",
    "meta": {
     "goal": "10k",
@@ -10163,16 +10163,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 49,
     "kinds": "easy,long,quality,race",
-    "seconds": 141690,
+    "seconds": 131190,
     "reasons": 3,
     "load": {
-     "totalSeconds": 141690,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 131190,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -10191,7 +10191,7 @@
    }
   },
   "adapt|tired_checkin_with_event|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
-   "sha256": "32d35d5eb28334481d7ae10789d50a7f10a63c6def7a355a1be5dae9a819d03e",
+   "sha256": "5f95f59bf2d6e43053e67ec362b50dbd98f6fd01b2e69656478317f11519601e",
    "inputSha256": "03d2eb341d30afcb8da6a565c6be784b7300c2665f749289e85cc1eadade83ec",
    "meta": {
     "goal": "10k",
@@ -10204,11 +10204,11 @@
     "status": "proposals",
     "proposals": "info,reduce,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
-     "totalSeconds": 132690,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 123990,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -10227,7 +10227,7 @@
    }
   },
   "upgrade|10k|match-sat-runs-mon-tue-thu-fri|strong-6w|tired": {
-   "sha256": "c9658999a0b465e2d5d26906ddca141b1b2d9304d7685cba60330bb9b4138ddb",
+   "sha256": "d0900268be04f68e967fe21b19983e8dc262e22bd506d511ac2957f77b9a6a26",
    "inputSha256": "ecec51edbdd0fdd720d77b9e90cbc99006b87a165534f88d06fbb8b90ca43eb0",
    "meta": {
     "goal": "10k",
@@ -10241,12 +10241,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 54,
     "load": {
-     "totalSeconds": 143190,
-     "peakWeekSeconds": 12300,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 132690,
+     "peakWeekSeconds": 11400,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -10317,9 +10317,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|regular-4w|fresh": {
+  "upgrade|10k|fb-on-all-run-days|regular-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "56b9966ba6c4041899be98d2ddb3818cb03af4ff06ce4bcf075a26dcd0b331d4",
+   "inputSha256": "f70834a17bcf22ea50b106a6e6e9db01089056f7683aca9929344a8c0ee426d3",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10383,9 +10383,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|regular-4w|none": {
+  "upgrade|10k|fb-on-all-run-days|regular-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "c9260820dba67a8f1600aa8d66abe6bfd21ffcbc78dd469b1ff125e2becf4d16",
+   "inputSha256": "0b8a13aaca294b267d07ab8b2aabfe8af4b38b4e168895387c88ff34af04fb31",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10449,9 +10449,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|regular-4w|tired": {
+  "upgrade|10k|fb-on-all-run-days|regular-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "50ef9c18865ee245d681d5d54706f0d58421133032a0cc4daeda757bb21fc32b",
+   "inputSha256": "3cf3bc9a05f25a39ee754c3d1495a1ca08574d95559c3c6c6b20d3111e894a15",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10515,9 +10515,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|light-4w|fresh": {
+  "upgrade|10k|fb-on-all-run-days|light-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "46594ca5bcf91d432eaed446f59a798d5e3519d110f41a8ab4d600d763fd1b43",
+   "inputSha256": "c03ff5295ab3d62e139fd16fcfceefc09e90010f7f269d8b02299887ce497824",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10581,9 +10581,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|light-4w|none": {
+  "upgrade|10k|fb-on-all-run-days|light-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "a73ce66f3d24a6a1d89c63fe99a5228a170ba3b299a6b44db179a83dc9c58c4e",
+   "inputSha256": "2cda22ad3534f42fb0059ffce1684060c0b9e36f1946358dc3e6310a5807c7f0",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10647,9 +10647,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|light-4w|tired": {
+  "upgrade|10k|fb-on-all-run-days|light-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "c53bd2231ac21a096780ba427021b78029b7a4a75ff19a33cab92eaa65056817",
+   "inputSha256": "f7e229c6e7bf0c9fe2dc802e25728b6547e8cedaebc97c7e2ebe2478b08f6d6f",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10662,7 +10662,7 @@
    }
   },
   "plan|10k|fb-on-all-run-days|strong-6w|fresh": {
-   "sha256": "bc6b8956a12dbcb2041e21840927ced2214d4e40899efadbe88fad0213e6f07b",
+   "sha256": "cd62aa49d3a1bc1228f44cf10c20451c6a00e0fc09d784a74986ce529b06745d",
    "inputSha256": "ad595caa91b06c3929d1997bab08dfce85d1e2177f62c1f06f61d99158e07c39",
    "meta": {
     "goal": "10k",
@@ -10672,7 +10672,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 1,
     "kinds": "race",
@@ -10713,9 +10713,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|strong-6w|fresh": {
+  "upgrade|10k|fb-on-all-run-days|strong-6w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "ff0cd825289ff06af7cbe8452848ce6901007db86a252b1b064cc35af8a8b340",
+   "inputSha256": "4d0c37e84b135ad41adb399f33bafb6e80eca1a6f218c5385ef93662643f670b",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10728,7 +10728,7 @@
    }
   },
   "plan|10k|fb-on-all-run-days|strong-6w|none": {
-   "sha256": "2ebcda7563265a6a85ac7633b73ef156296d6d52ad9ce11f5d327b9770da9b0a",
+   "sha256": "652fd1384475a3c553b8a1deb73dce4ae72b1e2c24039dc402bc9f402af979aa",
    "inputSha256": "df74659359fe76b1a57d215a4de813f33dbe846223bc709d5f5f35f159daa8cc",
    "meta": {
     "goal": "10k",
@@ -10738,7 +10738,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 1,
     "kinds": "race",
@@ -10779,9 +10779,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|strong-6w|none": {
+  "upgrade|10k|fb-on-all-run-days|strong-6w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "f1348643c8ea06d93c55037bba336a2144f1ede216d4725a37786d5c9f854f0c",
+   "inputSha256": "c3b7a27eee38e0c8425da936dc44560a5ce3a27491211df21bfd34d308c5a99b",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -10794,7 +10794,7 @@
    }
   },
   "plan|10k|fb-on-all-run-days|strong-6w|tired": {
-   "sha256": "f43539b49ca963076a2b06512ad8a1c7614fbcb45774ad5eba7d5f6435779e65",
+   "sha256": "a1330984c98cf475b432db52d333109c3bb091def9c1e7b4269eda98983bef46",
    "inputSha256": "9932dfdf8ae4b8432c34beb039bf1620375c5c0f2cc416f7f77f57820f4625dd",
    "meta": {
     "goal": "10k",
@@ -10804,7 +10804,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 1,
     "kinds": "race",
@@ -10845,9 +10845,9 @@
     "load": null
    }
   },
-  "upgrade-refused|10k|fb-on-all-run-days|strong-6w|tired": {
+  "upgrade|10k|fb-on-all-run-days|strong-6w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "51a992a0c6d53b9f51a8c598af9a649e011a083254829f6fdee9521ab9dbe888",
+   "inputSha256": "81010e95441f013998f6bf1e6d5ac16dd7ff692e75bc9e4b99b5b3d948fa1370",
    "meta": {
     "goal": "10k",
     "variant": "fb-on-all-run-days",
@@ -11454,7 +11454,7 @@
    }
   },
   "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
-   "sha256": "1467c329ebee2b18973a5debf185f0c0f1d3b676e06e931ec8d48ac121d85384",
+   "sha256": "5b74d29dce8b510b3140ab207d5884ad40c3d48a5c96ef9e824dde77b91c1fb2",
    "inputSha256": "6cf4b95a4840d3c2b9560b2a96fe2859e559b16c0e77f425e72da4a8d96a3706",
    "meta": {
     "goal": "10k",
@@ -11464,7 +11464,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 36,
     "kinds": "easy,quality,race",
@@ -11492,7 +11492,7 @@
    }
   },
   "adapt|tired_checkin_with_event|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
-   "sha256": "b52f4eebf83cfc896ecc45fdf802d58945a7f5b3dd831687839023637f7b2556",
+   "sha256": "42061e05867a8949abe645f69f11535f78039d785c1c1815bd9b9a75436ee8d1",
    "inputSha256": "d870e090aa2ce1e0b835ea73e7fd85b3f8c2916cb5cba9316cd0f0604399d629",
    "meta": {
     "goal": "10k",
@@ -11505,7 +11505,7 @@
     "status": "proposals",
     "proposals": "info,reduce",
     "preview": true,
-    "level": "X",
+    "level": "E",
     "load": {
      "totalSeconds": 56490,
      "peakWeekSeconds": 5100,
@@ -11528,7 +11528,7 @@
    }
   },
   "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|fresh": {
-   "sha256": "181a14b3c11c500b0beceb6e570ba8fb9b6ab9388be0004570ed6fbb0e8f2017",
+   "sha256": "eb85c88690b3e34fa4f221046a24dd132bba8b5803ab83d15a37b83b413675e3",
    "inputSha256": "e5df7b57b707baea2e288cdba5f7300525a69d60112969cd706109ff7e22cbab",
    "meta": {
     "goal": "10k",
@@ -11542,7 +11542,7 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 40,
     "load": {
      "totalSeconds": 57390,
@@ -11567,7 +11567,7 @@
    }
   },
   "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
-   "sha256": "3d2e1327ba171e707fc1d716bebd0345f7a88ee246ed598d4cd7226dcae1f9cc",
+   "sha256": "7bb233ec7a0aa3305fc8af9049d15c382cf275737ffe88ea197be13fa011035c",
    "inputSha256": "4ce537d1ae273e38291e502d9f5ebef87f668fe14ca09608a9330eedb28eb6ae",
    "meta": {
     "goal": "10k",
@@ -11577,7 +11577,7 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 36,
     "kinds": "easy,quality,race",
@@ -11623,7 +11623,7 @@
    }
   },
   "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|none": {
-   "sha256": "e6f219c9b258b4dceb9fe51f17064f00d242a05f6f501cc5ffe2b1017bb9f79e",
+   "sha256": "bdcf5bf50f06cd553310a523b741f07411ad6033ee635b443bc74ff61c118b55",
    "inputSha256": "540d499e0eecf97407c9fab1028d09479a2019d45e3352ba78f0ad34e4159a94",
    "meta": {
     "goal": "10k",
@@ -11637,7 +11637,7 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 40,
     "load": {
      "totalSeconds": 58290,
@@ -11662,7 +11662,7 @@
    }
   },
   "plan|10k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
-   "sha256": "18aa05817770bd5c21e2df5e03b5b13412e6fd12bb5f3c078ee910d74f0b8189",
+   "sha256": "8ebd5135fb6e5890ccf9e3ae5a9bb816a51892eb9ef2fbcb9f7729b2c68cf241",
    "inputSha256": "f12b1359e5e359112a2c22842b4076fcd5cf3e920b59ae73e8f94a8833cbd8e1",
    "meta": {
     "goal": "10k",
@@ -11672,16 +11672,16 @@
    },
    "summary": {
     "status": "planCandidate",
-    "level": "X",
+    "level": "E",
     "distanceKm": 10,
     "workouts": 36,
     "kinds": "easy,long,quality,race",
-    "seconds": 60990,
+    "seconds": 60090,
     "reasons": 3,
     "load": {
-     "totalSeconds": 60990,
-     "peakWeekSeconds": 5700,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 60090,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -11718,7 +11718,7 @@
    }
   },
   "upgrade|10k|runs-mon-wed-sat-fb-tue|strong-6w|tired": {
-   "sha256": "008cdaa555a84bdbab95089a9f4560f11614365b99a776c1bec980dfb2becc74",
+   "sha256": "0627415e1b734ca7cc88492d69741a8d081757f21beb73b3c4b0f5f6aa0587a3",
    "inputSha256": "b466f5ce1d1fdbd7ef955123fcf64f0d6ef2c4b83ad4011d7d5b581e9c4a8735",
    "meta": {
     "goal": "10k",
@@ -11732,12 +11732,12 @@
     "legacyDistanceKm": 10,
     "legacyEventDate": "2026-09-02",
     "previewDistanceKm": 10,
-    "level": "X",
+    "level": "E",
     "workouts": 40,
     "load": {
-     "totalSeconds": 60990,
-     "peakWeekSeconds": 5700,
-     "longestLongRunSeconds": 5700,
+     "totalSeconds": 60090,
+     "peakWeekSeconds": 5100,
+     "longestLongRunSeconds": 4800,
      "qualitySessions": 11,
      "qualityWorkSeconds": 3720,
      "maxRpe": 8,
@@ -16191,9 +16191,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|regular-4w|fresh": {
+  "upgrade|hm|fb-on-all-run-days|regular-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "56286c1e383204953f22ca5068d29206f55c78eb543f843aceec4970202dd5d8",
+   "inputSha256": "ca2ca6511d0c62a0086a52ac67997f0ff797d69300700e2ba490d00b343d4ed8",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16257,9 +16257,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|regular-4w|none": {
+  "upgrade|hm|fb-on-all-run-days|regular-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "f77c924bd8adc513e52a6d7ebdfe65ecbbcb711a1ec054291faa388a47bf4a79",
+   "inputSha256": "3a4865b7d63def33dfff835ff278e61f4d1589eb19be706e3f15dc61f95622f7",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16323,9 +16323,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|regular-4w|tired": {
+  "upgrade|hm|fb-on-all-run-days|regular-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "5760d0bb6e35e1935aa55bf731a72f18c64df1a6d2c14a26083c880529cef144",
+   "inputSha256": "aeb2fe644dacdbe8b145ba7d444087614e4ea989addbf30e6cacefa807b16975",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16389,9 +16389,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|light-4w|fresh": {
+  "upgrade|hm|fb-on-all-run-days|light-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "c2d0cde6913a99a39cab30129c14a6927a0f84449828b3ad78abbca96cb1df02",
+   "inputSha256": "b44a6b07ffd89f8f3526129e40f4b68239571161d220099586a5eeeac6ea38a9",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16455,9 +16455,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|light-4w|none": {
+  "upgrade|hm|fb-on-all-run-days|light-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "2493b8d5a5d7355ad84b7c2fe17a21700a0eb3474d469183978c321938a86c7d",
+   "inputSha256": "5f75cbac1b0075ff58b45092c9789414545aaa8c9faed653ddf274c78ac94009",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16521,9 +16521,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|light-4w|tired": {
+  "upgrade|hm|fb-on-all-run-days|light-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "c2b8fb186b2bfa4890082d9d83602dabf76f83fd4a4a6b8c71afd97b26f97e7e",
+   "inputSha256": "e39a78c1ca8d9116b4fecbd2eb61a6e9724400640cc161c8ebd7b106c0944ad5",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16587,9 +16587,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|strong-6w|fresh": {
+  "upgrade|hm|fb-on-all-run-days|strong-6w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "5139a9fcaf5324d9b7c07dbf0cb30234f887b5b97db18a57243c201c472dc5e6",
+   "inputSha256": "28f7794a450ae58ec08d9a4eab8ee9d2a99366ff74af73002b02c89f98bb8580",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16653,9 +16653,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|strong-6w|none": {
+  "upgrade|hm|fb-on-all-run-days|strong-6w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "ec59f31410cc8d220adf10010e1e6ecfad39ba114c5ea3d112352c0da45fc6c1",
+   "inputSha256": "243afe1c1bce51706cd49d54bca876611d96218fe888214eab127dd090181878",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -16719,9 +16719,9 @@
     "load": null
    }
   },
-  "upgrade-refused|hm|fb-on-all-run-days|strong-6w|tired": {
+  "upgrade|hm|fb-on-all-run-days|strong-6w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "ddda1d922d1964034421b5aab5192f14687dacf21b380424c189edbf5bdfa895",
+   "inputSha256": "42d62b6b413000971119394fbe712424c3f3209b0a1b81f6732154078b3bd43c",
    "meta": {
     "goal": "hm",
     "variant": "fb-on-all-run-days",
@@ -22027,9 +22027,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|regular-4w|fresh": {
+  "upgrade|m|fb-on-all-run-days|regular-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "e893c648a59193df8f1e4d2a04c30fb37cb14f840ea6133f11ec0da0b679e7ef",
+   "inputSha256": "dc0c27a44527c4ab7aad418abd024fbac072cffeb37d8f58dc3a9ded94147f04",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22093,9 +22093,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|regular-4w|none": {
+  "upgrade|m|fb-on-all-run-days|regular-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "d43600733cf7ad7cac2a2b1a2358fdf05be07925aa1f117a94bd5e3a92ce6d04",
+   "inputSha256": "50d6900c2c537569b1fa17cc770d2542ec75d70880360d4626d0f6fdd1afebf7",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22159,9 +22159,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|regular-4w|tired": {
+  "upgrade|m|fb-on-all-run-days|regular-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "1b719fffca0b162a3e8c56a3ffc9f7dd994a252ff1d3c2e946c8add76ff564e6",
+   "inputSha256": "e7762b43196f18c7d04331fa3274e5c1a624281797229638528e9c263336ac6f",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22225,9 +22225,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|light-4w|fresh": {
+  "upgrade|m|fb-on-all-run-days|light-4w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "7b45cbaad4f3bb91f180641fa7a57fb2101adebfe468a4e9f99a5fd631ea868e",
+   "inputSha256": "444097548e666810b35e11887c1b84f2d6d8259c3829e96644198e0766e28beb",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22291,9 +22291,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|light-4w|none": {
+  "upgrade|m|fb-on-all-run-days|light-4w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "4d26bf02413a93a347328e054b1402f54a6036b5a0684ce5ae338df6d3bf1448",
+   "inputSha256": "81a983bdc9ec6e0e6c5f1679b3fb35f4ecbf9e7bdd844b24a6a2de690850d736",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22357,9 +22357,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|light-4w|tired": {
+  "upgrade|m|fb-on-all-run-days|light-4w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "717476b40ecf5302768f8749c412496b0ba91ba207c9ee9fa98b04ad9ce34728",
+   "inputSha256": "1718320c680fbcac54aa93575ed683434dbb0f8f2e8f53ae1991ea3d7c34de70",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22423,9 +22423,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|strong-6w|fresh": {
+  "upgrade|m|fb-on-all-run-days|strong-6w|fresh": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "7da3898f4323b8870c67a5b187211073f707424ecd62208bf79595c9ebc36042",
+   "inputSha256": "1e9d5250cb53814d449a27538b37bb5a951bd63f0603d44c96630868523cf050",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22489,9 +22489,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|strong-6w|none": {
+  "upgrade|m|fb-on-all-run-days|strong-6w|none": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "9c4a8720f64a81cc09a612a60ebaccf5138bd772e8935b77db52e31ecb748d3e",
+   "inputSha256": "6ac291fc32f2b3b354894d746e44047adac0bba25f227458ea140f506d27932e",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -22555,9 +22555,9 @@
     "load": null
    }
   },
-  "upgrade-refused|m|fb-on-all-run-days|strong-6w|tired": {
+  "upgrade|m|fb-on-all-run-days|strong-6w|tired": {
    "sha256": "b85be2cdb68db8442e675e06bcf93da3b78c4937873961ef991caf22e3b7c691",
-   "inputSha256": "8ccdbffd99b79511e3a0581fccd0607e95be8fccf43ffacd9a79a872045c3eaf",
+   "inputSha256": "9f0a7792e2679b8ff3eb4c34033370cb303ce37623ae1fdf0ccd86bcde0fcd09",
    "meta": {
     "goal": "m",
     "variant": "fb-on-all-run-days",
@@ -23453,7 +23453,7 @@
   }
  },
  "generatedFrom": {
-  "commit": "435549157ad870156b0f7c3f198b4849ffbbbdc7",
+  "commit": "9e7d2df46844b1a09a067b622f70ff4a8becead3",
   "unmodified": true,
   "engineModulesFrom": "base checkout",
   "matrixDefinition": "tests/support/runningCoreMatrix.mjs (this repository)"

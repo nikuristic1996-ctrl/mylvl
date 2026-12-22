@@ -39,7 +39,7 @@ test("policy: approval flags stay closed; production context never activates the
   assert.equal(plan(profile({ readiness: freshCheckIn() }), observedBase(), { context: PRODUCTION_CONTEXT }).status, "policyUnapproved");
   assert.equal(previewScientificUpgrade({ state: legacy(), activities: [], now: NOW, context: PRODUCTION_CONTEXT, requestId: "r" }).ok, false);
   assert.equal(adaptScientificPlan({ state: legacy(), activities: [], now: NOW, context: PRODUCTION_CONTEXT, requestId: "r" }).status, "policyUnapproved");
-  assert.equal(PEKI_ENGINE_VERSION, "1.1.0", "the production default engine stays 1.1.0");
+  assert.equal(PEKI_ENGINE_VERSION, "1.3.0", "the production default engine is the legacy engine (Running Only 1.3.0, E-RO3)");
   assert.equal(SCIENTIFIC_ENGINE_VERSION, "2.0.0");
 });
 
@@ -200,31 +200,36 @@ test("phases: reference calendars and taper lengths (S4 §6.1), no compression f
   assert.equal(phaseCalendar("m", "E", day(1), day(30)).gap, true, "four weeks before a marathon is a preparation gap");
 });
 
-// ---------- Calendar and football (A-T19/A-T20, football question) ----------
-test("A-T19: a Sunday match blocks a Monday interval across the week boundary", () => {
-  const p = profile({ footballMatchDays: [0] });
+// ---------- Calendar (Running Only, E-K1/cp-ro-1; formerly A-T19/A-T20 and the football question) ----------
+// A-T19, A-T20 and the football question were multisport acceptance cases (S-1). Since Running Only, football training,
+// matches and other sport days are no calendar load: they block no day and the plan equals the plan without them.
+// The race day and the spacing of demanding runs stay protected.
+test("RO-S: a Sunday match no longer blocks a Monday interval; the race day still does", () => {
+  const p = profile({ footballMatchDays: [0], footballDays: [1, 2, 3, 4, 5, 6], otherSportDays: [0] });
   const sunday = "2026-06-14", monday = "2026-06-15";
-  assert.equal(hardDayConflict(p, monday, new Set()), "external");
-  assert.equal(hardDayConflict(p, sunday, new Set()), "external");
+  assert.equal(hardDayConflict(p, monday, new Set()), null);
+  assert.equal(hardDayConflict(p, sunday, new Set()), null);
+  assert.equal(hardDayConflict({ ...p, eventDate: sunday }, monday, new Set()), "external", "the race day keeps its neighbours easy");
+  assert.equal(hardDayConflict(p, monday, new Set([sunday])), "planned", "spacing of demanding runs stays");
 });
 
-test("A-T20: Tue/Thu football training plus a Sunday match forces no extra hard run", () => {
-  const result = plan(profile({ goal: "m", trainingDays: [1, 3, 5, 6], footballDays: [2, 4], footballMatchDays: [0], readiness: freshCheckIn() }));
-  assert.equal(result.status, "planCandidate");
-  for (const w of allWorkouts(result.plan)) {
-    if (w.kind === "race") continue;
-    assert.equal(hardDayConflict(result.plan.profile, w.date, new Set()) !== null && w.scientific.load !== "low", false, `${w.date} ${w.scientific.templateId}`);
-  }
+test("RO-S: Tue/Thu football plus a Sunday match leave the plan identical to the running-only plan", () => {
+  const base = profile({ goal: "m", trainingDays: [1, 3, 5, 6], readiness: freshCheckIn() });
+  const withSport = { ...base, footballDays: [2, 4], footballMatchDays: [0], otherSportDays: [3], otherSportLabel: "Synthetic" };
+  const a = plan(withSport), b = plan(base);
+  assert.equal(a.status, "planCandidate");
+  assert.deepEqual(a.plan.weeks, b.plan.weeks);
+  assert.deepEqual(a.plan.scientific, b.plan.scientific);
 });
 
-test("football question (1.2.0 zero quality): with Tue/Thu football an established HM runner gets quality in alternate weeks, never forced", () => {
-  const result = plan(profile({ goal: "hm", footballDays: [2, 4], readiness: freshCheckIn() }));
-  const qualityWeeks = result.plan.weeks.filter((w) => w.workouts.some((x) => x.scientific?.qualityWorkSeconds > 0));
-  const longWeeks = result.plan.weeks.filter((w) => w.workouts.some((x) => x.kind === "long"));
-  assert.ok(qualityWeeks.length >= 3, "quality is possible with a suitable base and recovery");
-  assert.ok(longWeeks.length >= 3);
+test("RO-S: with football on running days an established HM runner gets the same plan as without, never forced", () => {
+  const base = profile({ goal: "hm", trainingDays: [1, 2, 3, 4, 6], readiness: freshCheckIn() });
+  const result = plan({ ...base, footballDays: [2, 4] });
+  assert.deepEqual(result.plan.weeks, plan(base).plan.weeks);
   assert.equal(validatePlanInvariants(result.plan, TODAY), null);
-  for (const w of allWorkouts(result.plan)) assert.ok(![2, 4].includes(new Date(w.date + "T00:00:00Z").getUTCDay()), "no run on football days");
+  const qualityWeeks = result.plan.weeks.filter((w) => w.workouts.some((x) => x.scientific?.qualityWorkSeconds > 0));
+  assert.ok(qualityWeeks.length >= 3, "quality is possible with a suitable base and recovery");
+  assert.equal(result.plan.scientific.reasonCodes.includes("CONGESTED_CALENDAR"), false);
 });
 
 // ---------- Quality and tolerance (A-T27–A-T31, TR-05/AD-15) ----------

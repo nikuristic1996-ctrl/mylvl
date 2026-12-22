@@ -2,12 +2,10 @@ import { CpButton } from "../../components/cp/ui";
 import { normalizeExperience, type PekiPlan, type TrainingWeek } from "../../../shared/domain/peki/pekiEngine.ts";
 import { explainPlan, explainWeek, type DataGap, type MissingCause } from "../../../shared/domain/peki/scientific/explain.ts";
 import { weekday } from "../../../shared/domain/peki/scientific/calendar.ts";
-import type { AdditionalLoadSource } from "../../../shared/domain/peki/scientific/additionalLoad.ts";
 import { performanceStatus, trainingHistory, type HistoryWeekState, type PerformanceReference } from "../../../shared/domain/peki/scientific/dataQuality.ts";
 import { formatLocaleDate, t, tFormat, type TranslationKey } from "../../i18n/i18n";
 import { formatDurationSeconds } from "./pekiDisplay";
 import { reasonLabels } from "./scientificDisplay";
-import { extraLoadSummary, loadName } from "./extraLoads";
 
 /**
  * Phase 9.5d.8b.1 (PO-D15 A): why a week of a scientific plan looks the way it does. Everything shown comes from the
@@ -48,7 +46,6 @@ export function PekiWeekExplanation({ plan, week, dayLabel, onAdjust }: WeekProp
   const info = explainWeek(plan, week);
   if (!info) return null;
   const dayOf = (date: string) => dayLabel(weekday(date));
-  const loadsText = (sources: AdditionalLoadSource[]) => sources.map((s) => loadName(s, plan.profile.otherSportLabel)).join(", ");
   const runDayAlternatives = info.alternatives.filter((a): a is Extract<typeof a, { kind: "add_run_day" }> => a.kind === "add_run_day");
   return <details className="peki-explain" data-testid="peki-week-explanation">
     <summary>{t("Why does this week look like this?")}</summary>
@@ -61,9 +58,7 @@ export function PekiWeekExplanation({ plan, week, dayLabel, onAdjust }: WeekProp
       {item.causes.length ? <span>{" " + item.causes.map((cause) => t(causeKey[cause])).join(" ")}</span> : <span>{" " + t("Explain cause none")}</span>}
     </li>)}</ul></div>}
     {info.blockedDays.length > 0 && <div data-testid="peki-explain-rules"><h4>{t("Calendar and safety rules this week")}</h4><ul>{info.blockedDays.map((d) => <li key={d.date}>{
-      d.rule === "additional_load_day" ? tFormat("{day}: running day with {loads} – no run planned.", { day: dayOf(d.date), loads: loadsText(d.sources) })
-        : d.rule === "next_to_additional_load" ? tFormat("{day}: next to {loads} – no demanding run.", { day: dayOf(d.date), loads: loadsText(d.sources) })
-          : tFormat("{day}: next to the race – no demanding run.", { day: dayOf(d.date) })}</li>)}</ul></div>}
+      tFormat("{day}: next to the race – no demanding run.", { day: dayOf(d.date) })}</li>)}</ul></div>}
     {info.dataGaps.length > 0 && <div data-testid="peki-explain-data"><h4>{t("For a more reliable plan")}</h4><ul>{info.dataGaps.map((gap) => <li key={gap}>{t(dataGapKey[gap])}</li>)}</ul></div>}
     {runDayAlternatives.length > 0 && <div data-testid="peki-explain-alternatives"><h4>{t("Possible within the current rules")}</h4><ul>{runDayAlternatives.map((a) => <li key={a.weekday}>
       {tFormat(a.for === "long" ? "With {day} as an additional running day, a long run would fit the calendar rules." : "With {day} as an additional running day, a quality session would fit the calendar rules.", { day: dayLabel(a.weekday) })}</li>)}</ul></div>}
@@ -74,21 +69,28 @@ export function PekiWeekExplanation({ plan, week, dayLabel, onAdjust }: WeekProp
   </details>;
 }
 
-/** Preview summary: what shapes the new plan (D15, D19 – every influence of additional loads is named). */
-export function PekiPlanInfluences({ plan, dayLabel }: { plan: PekiPlan; dayLabel: DayLabel }) {
+/**
+ * Running Only (E-RO2, cp-ro-1): the one neutral scope note of the plan explanation. Shown exactly once per plan view
+ * (preview of a new plan of either engine, and the saved plan card). It promises no automatic detection of other loads.
+ */
+export function PekiRunningOnlyNote() {
+  return <p className="cp-muted peki-running-only-note" data-testid="peki-running-only-note">{t("Running only scope note")}</p>;
+}
+
+/** Preview summary: what shapes the new plan (D15). Since Running Only, only running and the race calendar shape it. */
+export function PekiPlanInfluences({ plan }: { plan: PekiPlan; dayLabel?: DayLabel }) {
   const info = explainPlan(plan);
   if (!info) return null;
   const weeks = (list: number[]) => list.join(", ");
-  const loads = extraLoadSummary(plan.profile, dayLabel);
+  const items = [info.weeksWithoutLong.length, info.weeksWithoutQuality.length, info.calendarConflictWeeks.length].some(Boolean);
+  if (!items && !info.dataGaps.length) return null;
   return <div className="peki-notes peki-influences" data-testid="peki-plan-influences">
     <h3>{t("What shapes this plan")}</h3>
-    <ul>
-      {loads.length ? <li>{tFormat("Known additional loads: {loads}", { loads: loads.join(" · ") })}</li> : <li data-testid="peki-running-only">{t("No additional loads entered: the plan uses your running only.")}</li>}
-      {info.runDaysWithAdditionalLoad.length > 0 && <li>{tFormat("Running days with an additional load get no run: {days}", { days: info.runDaysWithAdditionalLoad.map(dayLabel).join(", ") })}</li>}
+    {items && <ul>
       {info.weeksWithoutLong.length > 0 && <li>{tFormat("Weeks without a long run: {weeks}", { weeks: weeks(info.weeksWithoutLong) })}</li>}
       {info.weeksWithoutQuality.length > 0 && <li>{tFormat("Weeks without a quality session: {weeks}", { weeks: weeks(info.weeksWithoutQuality) })}</li>}
       {info.calendarConflictWeeks.length > 0 && <li>{tFormat("Weeks with calendar conflicts: {weeks}", { weeks: weeks(info.calendarConflictWeeks) })}</li>}
-    </ul>
+    </ul>}
     {info.dataGaps.length > 0 && <><h4>{t("For a more reliable plan")}</h4><ul>{info.dataGaps.map((gap) => <li key={gap}>{t(dataGapKey[gap])}</li>)}</ul></>}
     <p className="cp-muted">{t("The details for each week are in the plan under «Why does this week look like this?».")}</p>
   </div>;

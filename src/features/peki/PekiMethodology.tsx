@@ -40,6 +40,16 @@ const forecastSources = [
 ];
 
 /**
+ * Running Only (E-K1): the football claim and the sources used only by it stay in the register (stored proposals of
+ * rule version ≤ 6.10.9.2 cite it), but the methodology no longer presents them as an active part of Coach Peki.
+ */
+const ACTIVE_CLAIMS = PEKI_CLAIMS.filter((claim) => claim.topic !== "football");
+const activeSourceIds = new Set(ACTIVE_CLAIMS.flatMap((claim) => claim.sourceIds));
+const retiredSourceIds = new Set(PEKI_CLAIMS.filter((claim) => claim.topic === "football").flatMap((claim) => claim.sourceIds)
+  .filter((id) => !activeSourceIds.has(id)));
+const ACTIVE_SOURCES = PEKI_SOURCES.filter((source) => !retiredSourceIds.has(source.id));
+
+/**
  * Reference area for PEKI's scientific basis, models and limits. Everything that used to be spread across the
  * daily training panels lives here unchanged in substance, so the training view can stay short.
  */
@@ -102,8 +112,8 @@ export function PekiMethodology({ analysis, paces }: Props) {
     </details>
 
     <details>
-      <summary>{tFormat("Evidence register · {claimCount} statements", { claimCount: PEKI_CLAIMS.length })}</summary>
-      <ul className="peki-methodology-claims">{PEKI_CLAIMS.map((claim) => {
+      <summary>{tFormat("Evidence register · {claimCount} statements", { claimCount: ACTIVE_CLAIMS.length })}</summary>
+      <ul className="peki-methodology-claims">{ACTIVE_CLAIMS.map((claim) => {
         const sources = PEKI_SOURCES.filter((source) => claim.sourceIds.includes(source.id));
         return <li key={claim.id}>
           <strong>{t(topicLabel[claim.topic])}</strong>
@@ -116,14 +126,14 @@ export function PekiMethodology({ analysis, paces }: Props) {
     </details>
 
     <details>
-      <summary>{tFormat("All sources · {sourceCount}", { sourceCount: PEKI_SOURCES.length })}</summary>
-      <ol className="peki-methodology-sources">{PEKI_SOURCES.map((source) => <li key={source.id}>
+      <summary>{tFormat("All sources · {sourceCount}", { sourceCount: ACTIVE_SOURCES.length })}</summary>
+      <ol className="peki-methodology-sources">{ACTIVE_SOURCES.map((source) => <li key={source.id}>
         <a href={source.url} target="_blank" rel="noreferrer">{source.authors} ({source.year}). {source.title}. {source.journal}</a>
         <small>{tSafe(source.population)} · {tSafe(source.limits)}</small>
       </li>)}</ol>
     </details>
 
-    <small>{tFormat("Version {version} · {sourceCount} sources · {claimCount} statements", { version: PEKI_KNOWLEDGE_VERSION, sourceCount: PEKI_SOURCES.length, claimCount: PEKI_CLAIMS.length })}</small>
+    <small>{tFormat("Version {version} · {sourceCount} sources · {claimCount} statements", { version: PEKI_KNOWLEDGE_VERSION, sourceCount: ACTIVE_SOURCES.length, claimCount: ACTIVE_CLAIMS.length })}</small>
     <p><strong>{t("Descriptive analysis does not diagnose fatigue or injury or estimate VO₂max. The race forecast uses dated results and is not a guarantee.")}</strong></p>
   </section>;
 }

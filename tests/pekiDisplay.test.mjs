@@ -109,9 +109,14 @@ test("load and safety warnings are separated from informational plan notes", () 
     experience: "beginner", trainingDays: [1, 3, 6], footballDays: [2], goalTimeMinutes: 240, limitationNote: "knee", today: TODAY });
   const split = splitPlanWarnings(cautious.warnings);
   assert.deepEqual([...split.safety, ...split.other].sort(), [...cautious.warnings].sort());
-  for (const prefix of ["Your longest recent run is high", "Preparation time is short", "Reported running volume is low", "Football and other demanding sports", "You entered a training limitation"]) {
+  for (const prefix of ["Your longest recent run is high", "Preparation time is short", "Reported running volume is low", "You entered a training limitation"]) {
     assert.ok(split.safety.some((w) => w.startsWith(prefix)), prefix);
   }
+  // Running Only (engine 1.3.0): stored football days produce no football warning any more.
+  assert.equal(cautious.warnings.some((w) => /football|other sport/i.test(w)), false);
+  // A plan created before 1.3.0 keeps its stored football note readable, but as an informational note only.
+  const historical = splitPlanWarnings(["Football and other demanding sports count as additional workload, not running distance. Keep recovery around them."]);
+  assert.deepEqual(historical, { safety: [], other: ["Football and other demanding sports count as additional workload, not running distance. Keep recovery around them."] });
   assert.ok(split.other.some((w) => w.startsWith("Goal pace is arithmetic only")));
   assert.ok(!split.safety.some((w) => w.startsWith("Goal pace")));
 });

@@ -20,7 +20,6 @@
     "shared/domain/peki/pekiSimulation.ts",
     "shared/domain/peki/pekiState.ts",
     "shared/domain/peki/scientific/adapt.ts",
-    "shared/domain/peki/scientific/additionalLoad.ts",
     "shared/domain/peki/scientific/calendar.ts",
     "shared/domain/peki/scientific/config.ts",
     "shared/domain/peki/scientific/library.ts",
