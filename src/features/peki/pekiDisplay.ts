@@ -104,9 +104,11 @@ export function profileWithBenchmark(profile: PekiProfile, entry: { distanceKm: 
 
 const SAFETY_WARNING_PREFIXES = [
   "No reliable current running base", "Training history is limited", "Your longest recent run is high",
-  "Preparation time is short", "Reported running volume is low", "Football and other demanding sports",
+  "Preparation time is short", "Reported running volume is low",
   "You entered a training limitation",
 ];
+// Running Only: the football warning of plans created before engine 1.3.0 ("Football and other demanding sports …")
+// stays readable as a stored plan note, but is no longer shown as an active load and safety note.
 /** Load and safety notes stay visible; informational caveats move to the collapsible notes. */
 export function splitPlanWarnings(warnings: string[]): { safety: string[]; other: string[] } {
   const safety = warnings.filter((warning) => SAFETY_WARNING_PREFIXES.some((prefix) => warning.startsWith(prefix)));

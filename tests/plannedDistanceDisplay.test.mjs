@@ -35,7 +35,7 @@ test("display rounding is half-up to the nearest 0.5 km at every boundary", () =
 test("internal plan distances and weekly volumes are identical to the original engine", () => {
   scenarios.forEach((scenario, index) => {
     const plan = generatePekiPlan({ ...base, ...scenario });
-    assert.equal(plan.engineVersion, "1.1.0");
+    assert.equal(plan.engineVersion, "1.3.0"); // Running Only (E-RO3): version only; distances stay identical
     assert.deepEqual(plan.weeks.map((w) => w.plannedKm), GOLDEN[index].weeks);
     assert.deepEqual(plan.weeks.map((w) => w.workouts.find((k) => k.kind === "long")?.distanceKm ?? null), GOLDEN[index].long);
   });

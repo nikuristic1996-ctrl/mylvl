@@ -144,7 +144,11 @@ test("short preparation and sparse history are explicit and cautious", () => {
 test("validation rejects impossible dates, unsupported distances, incomplete performance and unavailable recovery schedule", () => {
   assert.throws(() => generatePekiPlan({ ...reference, eventDate: "2026-11-30" }), /two weeks/);
   assert.throws(() => generatePekiPlan({ ...reference, distanceKm: 8 }), /supported/);
-  assert.throws(() => generatePekiPlan({ ...reference, trainingDays: [5, 1], footballDays: [5, 1] }), /at least two/);
+  // Running Only (1.3.0): football on every training day is no longer refused ("Keep at least two training days clear
+  // of football …" is removed); the historical fields are ignored and the plan equals the plan without them.
+  const strip = (p) => ({ ...p, planId: "-", createdAt: "-" });
+  assert.deepEqual(strip(generatePekiPlan({ ...reference, footballDays: reference.trainingDays, otherSportDays: [0], footballMatchDays: [2], otherSportLabel: "x" })), strip(generatePekiPlan(reference)));
+  assert.throws(() => generatePekiPlan({ ...reference, trainingDays: [5] }), /two and six/);
   assert.throws(() => generatePekiPlan({ ...reference, currentWeeklyKm: 500 }), /between/);
   assert.throws(() => generatePekiPlan({ ...reference, performanceDistanceKm: 5 }), /both recent performance/);
   assert.throws(() => generatePekiPlan({ ...reference, longRunDay: 3 }), /available for running/);

@@ -106,16 +106,16 @@ test("PEKI analysis labels are translated in both locales", () => {
     "Pace effort race", "Pace basis race fallback", "Pace basis estimated benchmark", "Pace basis long estimate",
     "Pace basis marathon reference", "Pace basis tempo estimate", "Pace basis interval estimate",
     "Pace basis race goal reference", "Pace basis ambitious goal", "Recent running history: {count} confirmed runs across {weeks} weeks",
-    "Other sport sessions in the last 14 days: {count}", "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.",
+    "No individual lactate threshold or heart-rate zone is inferred. Missing sleep, HRV, resting heart rate or wearable VO₂max is not treated as a negative finding.",
     "Pace quality estimated", "Pace quality context only", "Training zone recovery", "Training zone easy", "Training zone long", "Training zone steady", "Training zone tempo", "Training zone intervals", "Training zone race", "min/km",
     "No pace target available.", "Sample-based model; use as a guide, not a guarantee.",
     "Estimated VDOT model score; not measured VO₂max.", "Pace bands are estimates; effort and conditions still matter.",
-    "Other sport load is not converted to running load.", "Goal is faster than current performance.",
+    "Goal is faster than current performance.",
     "Goal distance does not match the performance result.", "Race or test result missing", "Performance date required",
     "Performance result is too old", "Performance result is invalid or implausible", "Recent running history is insufficient",
     "Recorded and reported training volume conflict", "Recent pain or high fatigue was reported", "Performance result is self-reported; review its accuracy.",
     "VDOT training-pace evaluation (2018)", "Performance result date", "Recent running history",
-    "Recent weekly running distance", "Other sport sessions in the last 14 days", "Basis",
+    "Recent weekly running distance", "Basis",
     "Pace basis recovery fallback", "Pace basis steady fallback"
   ];
   for (const key of keys) {

@@ -1,6 +1,7 @@
-// Phase 9.5d.8b.1 (Running First): simulated browser tests with the Supabase test double (synthetic data, no network).
-// Running planning without football, optional and collapsed additional loads, the one-time "still current?" question
-// in the preview (D19 C), week explanations (D15), DE locale and a narrow viewport.
+// Phase 9.5d.8b.1 (Running First), Running Only (cp-ro-1): simulated browser tests with the Supabase test double
+// (synthetic data, no network). Running planning without any multisport question (RO-U1), the one neutral scope note
+// (RO-U2), saving and upgrading a historical profile with football days without a question (RO-U3), week explanations
+// (D15), DE locale and a narrow viewport.
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
@@ -17,7 +18,9 @@ const garminOrExpCalls = () => app.double.requests.filter((r) => /garmin|exp_awa
 
 function legacyFootballState() {
   const plan = generatePekiPlan({ eventName: "E2E Legacy 10k", eventDate: localDay(70), distanceKm: 10, currentWeeklyKm: 25, recentLongestKm: 10,
-    experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [2, 4], otherSportDays: [], performanceResults: [], today: localDay(-3) });
+    experience: "experienced", trainingDays: [1, 3, 5, 6], performanceResults: [], today: localDay(-3) });
+  // A plan saved before Running Only (engine 1.1.0) with football days; today's engine never stores sport days.
+  plan.engineVersion = "1.1.0"; plan.profile.footballDays = [2, 4];
   return { schemaVersion: 1, plan, history: [] };
 }
 function syntheticRuns() {
@@ -60,27 +63,42 @@ async function fillToRunDays(page, { name, weekly = "30", days = [1, 3, 5, 6] })
   for (const index of days) await runDays.nth(index).check();
 }
 
-test("running only: additional loads are collapsed and optional, the plan is created without football data", { skip: skipReason }, async () => {
+const NOTE_EN = "Coach Peki plans your running training. Other physical demands are only taken into account through your check-in responses about fatigue, discomfort and recovery.";
+const NOTE_DE = "Coach Peki plant dein Lauftraining. Andere körperliche Belastungen werden nur über deine Angaben zu Müdigkeit, Beschwerden und Erholung im Check-in berücksichtigt.";
+/** RO-U1: no multisport question, setting, disabled field or "coming soon" anywhere on the current page. */
+async function assertNoMultisportUi(page) {
+  for (const id of ["peki-extra-loads", "peki-extra-load-check", "peki-extra-load-current", "peki-extra-loads-count"]) assert.equal(await page.getByTestId(id).count(), 0, id);
+  const text = await page.locator("main").innerText();
+  assert.doesNotMatch(text, /football|soccer|futsal|Fussball|other sports?|andere Sportarten|weitere regelmässige Belastungen|additional loads|coming soon|demnächst/i);
+  assert.equal(await page.locator(".peki-builder input:disabled, .peki-builder select:disabled").count(), 0, "no disabled form field");
+}
+
+test("RO-U1/RO-U2: the builder asks only about running; the preview and saved plan show the neutral note once", { skip: skipReason }, async () => {
   const { user, page } = await pekiPage("e2e-rf-running-only@example.test", { scientific: true, activities: syntheticRuns() });
   await fillToRunDays(page, { name: "E2E Running only" });
-  const extras = page.getByTestId("peki-extra-loads");
-  await extras.waitFor();
-  assert.equal(await extras.evaluate((el) => el.open), false, "collapsed by default");
-  assert.equal(await page.getByTestId("peki-builder-capacity").count(), 1);
+  await page.getByText("Choose the days you can usually run.").waitFor();
+  await assertNoMultisportUi(page);
+  assert.equal(await page.getByTestId("peki-builder-capacity").count(), 1, "the recovery capacity question stays");
   await page.getByRole("button", { name: "Preview my plan" }).click();
-  await page.getByTestId("peki-running-only").waitFor();
-  assert.equal(await page.getByTestId("peki-extra-load-check").count(), 0, "no question without known loads");
+  const note = page.getByTestId("peki-running-only-note");
+  await note.waitFor();
+  assert.equal(await note.count(), 1, "exactly once in the preview");
+  assert.equal((await note.textContent()).trim(), NOTE_EN);
+  await assertNoMultisportUi(page);
   await page.getByRole("button", { name: "Confirm and save plan" }).click();
   await page.getByText("New plan saved. Your previous version remains in history.").waitFor();
   const [preview] = scientificCalls("preview").filter((call) => call.userId === user.id);
-  assert.deepEqual(preview.body.profile.footballDays, [], "v1-compatible empty list, no invented days");
-  assert.equal(preview.body.profile.otherSportDays, undefined);
+  assert.deepEqual(preview.body.profile.footballDays, [], "v1-compatible empty list (the deployed server still requires it), no invented days");
+  for (const key of ["footballMatchDays", "otherSportDays", "otherSportLabel"]) assert.equal(preview.body.profile[key], undefined, key);
+  assert.equal("events" in preview.body, false, "no events are sent");
   const stored = storedState(user);
   assert.equal(stored.plan.engineVersion, "2.0.0");
-  // Week explanation is reachable in the plan view.
+  // Week explanation and the note in the saved plan view.
   await page.goto("/peki?view=plan");
   await page.locator("#peki-week-view").waitFor();
   await page.getByTestId("peki-week-explanation").first().waitFor();
+  assert.equal(await page.getByTestId("peki-running-only-note").count(), 1, "exactly once in the saved plan");
+  await assertNoMultisportUi(page);
   // 9.5d.8b.2a (RC-08, D20): data basis with observed weeks, own details and goal vs. performance.
   const quality = page.getByTestId("peki-data-quality");
   await quality.locator("summary").click();
@@ -92,36 +110,29 @@ test("running only: additional loads are collapsed and optional, the plan is cre
   assert.equal(garminOrExpCalls().length, 0, "no Garmin or EXP actions");
 });
 
-test("existing football days are kept; the preview asks once whether they are still current before saving", { skip: skipReason }, async () => {
+test("RO-U3: editing a legacy plan with historical football days saves without a question; the new plan stores empty lists", { skip: skipReason }, async () => {
   const state = legacyFootballState();
   const { user, page } = await pekiPage("e2e-rf-legacy-football@example.test", { state, path: "/peki?view=plan" });
   await page.getByRole("button", { name: "Edit event / preview a replacement" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  const extras = page.getByTestId("peki-extra-loads");
-  await extras.waitFor();
-  assert.equal(await page.getByTestId("peki-extra-loads-count").textContent().then((s) => s.trim().length > 0), true, "the count shows stored loads");
+  await assertNoMultisportUi(page);
   await page.getByRole("button", { name: "Preview my plan" }).click();
-  const check = page.getByTestId("peki-extra-load-check");
-  await check.waitFor();
-  await page.getByTestId("peki-extra-load-pending").waitFor();
   const confirm = page.getByRole("button", { name: "Confirm and save plan" });
-  assert.equal(await confirm.isDisabled(), true, "no save before the answer");
-  // "Change entries" goes back to the form with the section open; nothing is lost.
-  await check.getByTestId("peki-extra-load-edit").click();
-  await page.waitForFunction(() => document.querySelector('[data-testid="peki-extra-loads"]')?.open === true);
-  await page.getByRole("button", { name: "Preview my plan" }).click();
-  await page.getByTestId("peki-extra-load-current").click();
-  await page.getByTestId("peki-extra-load-confirmed").waitFor();
-  assert.equal(await confirm.isDisabled(), false);
+  await confirm.waitFor();
+  assert.equal(await confirm.isDisabled(), false, "no hidden question blocks the save");
+  await assertNoMultisportUi(page);
   await confirm.click();
   await page.getByText("New plan saved. Your previous version remains in history.").waitFor();
   const [save] = saveCalls().filter((call) => call.userId === user.id);
-  assert.deepEqual(save.body.p_state.plan.profile.footballDays, [2, 4], "stored football days are kept");
+  const next = save.body.p_state.plan;
+  assert.equal(next.engineVersion, "1.3.0");
+  assert.deepEqual([next.profile.footballDays, next.profile.otherSportDays], [[], []], "the new plan carries no sport days");
+  assert.deepEqual(save.body.p_state.history.at(-1).profile.footballDays, [2, 4], "the previous plan in the history is unchanged");
   assert.equal(garminOrExpCalls().length, 0);
 });
 
-test("the plan update with stored football days requires the answer before confirmation", { skip: skipReason }, async () => {
+test("RO-U3: the plan update of a legacy plan with historical football days needs no extra answer", { skip: skipReason }, async () => {
   const state = legacyFootballState();
   const { user, page } = await pekiPage("e2e-rf-upgrade@example.test", { state, path: "/peki?view=plan", scientific: true, activities: syntheticRuns() });
   const card = page.getByTestId("peki-plan-upgrade");
@@ -129,34 +140,41 @@ test("the plan update with stored football days requires the answer before confi
   await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
   await card.getByTestId("peki-upgrade-open").click();
   await card.getByTestId("peki-plan-upgrade-preview").waitFor();
-  await card.getByTestId("peki-extra-load-check").waitFor();
-  assert.equal(await card.getByTestId("peki-upgrade-confirm").isDisabled(), true);
-  await card.getByTestId("peki-extra-load-current").click();
-  assert.equal(await card.getByTestId("peki-upgrade-confirm").isDisabled(), false);
+  assert.equal(await card.getByTestId("peki-extra-load-check").count(), 0);
+  assert.equal(await card.getByTestId("peki-upgrade-confirm").isDisabled(), false, "confirmable right away");
+  assert.doesNotMatch(await card.innerText(), /football|Fussball|other sport/i);
   await card.getByTestId("peki-upgrade-confirm").click();
   await card.getByTestId("peki-upgrade-done").waitFor();
   const stored = storedState(user);
+  // Identity contract: the upgrade keeps the profile byte for byte (historical, not planning-relevant fields included).
   assert.deepEqual(stored.plan.profile.footballDays, [2, 4]);
   assert.equal(stored.plan.planId, state.plan.planId);
+  assert.equal(JSON.parse(stored.plan.adjustments.at(-1).change).scope, "cp-ro-1", "upgrade audit marker");
 });
 
-test("German locale and a 360 px viewport: the builder shows the German texts and does not scroll horizontally", { skip: skipReason }, async () => {
+test("German locale and a 360 px viewport: running-only builder and the German note, no horizontal scroll", { skip: skipReason }, async () => {
+  // Production default (scientific mode off), as before Running Only. (With the pilot enabled, the check-in select and
+  // the capacity fieldset overflow at 360 px in German – unchanged since before Running Only, reported separately.)
   const { page } = await pekiPage("e2e-rf-de@example.test", { locale: "de", viewport: { width: 360, height: 780 } });
   await page.locator(".peki-builder").waitFor();
-  // Go to the run-day step with the German labels.
   await page.locator('.peki-builder input[type="date"]').first().fill(localDay(70));
   await page.locator(".peki-builder input[maxlength='100']").fill("E2E Stadtlauf");
-  const next = page.locator(".peki-form-actions button").last();
-  await next.click();
   await page.locator(".peki-form-actions button").last().click();
-  const extras = page.getByTestId("peki-extra-loads");
-  await extras.waitFor();
-  await extras.getByText("Weitere regelmässige Belastungen (optional)").waitFor();
+  await page.locator(".peki-builder input[type='number']").first().fill("30");
+  await page.locator(".peki-form-actions button").last().click();
+  await page.getByText("Wähle die Tage, an denen du üblicherweise laufen kannst.").waitFor();
+  await assertNoMultisportUi(page);
+  const runDays = page.locator(".peki-builder fieldset").filter({ has: page.locator('input[type="checkbox"]') }).first().locator('input[type="checkbox"]');
+  for (const index of [1, 3, 5, 6]) await runDays.nth(index).check();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 1, `no horizontal scroll (overflow ${overflow}px)`);
-  await extras.locator("summary").click();
-  const overflowOpen = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  assert.ok(overflowOpen <= 1, `no horizontal scroll with the section open (overflow ${overflowOpen}px)`);
+  await page.locator(".peki-form-actions button").last().click();
+  const note = page.getByTestId("peki-running-only-note");
+  await note.waitFor();
+  assert.equal((await note.textContent()).trim(), NOTE_DE);
+  await assertNoMultisportUi(page);
+  const overflowPreview = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(overflowPreview <= 1, `no horizontal scroll in the preview (overflow ${overflowPreview}px)`);
 });
 
 // 9.5d.8b.2a (Codex P2, D20): the real create path stores the benchmark twice (modern list + legacy scalar fields of the

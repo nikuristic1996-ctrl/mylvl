@@ -1,15 +1,16 @@
-# PEKI – synthetische Beispielpläne 1.1.0 vs. 2.0.0 (Phase 9.5d.5)
+# PEKI – synthetische Beispielpläne Legacy vs. 2.0.0 (Phase 9.5d.5, Stand Running Only)
 
 > **Nur synthetische Daten.** Alle Profile und Aktivitäten sind erfunden; keine Produktionsdaten. Erzeugt mit
 > `node --experimental-strip-types tests/tools/pekiScientificExamples.mjs` (fester Stichtag 2027-01-11, Europe/Zurich).
 > 2.0.0 wird über den echten Serverkern (`handleScientificAction`, Vorschau → Bestätigung) berechnet und strukturell geprüft.
 > Die Pläne sind **technische Beispiele**, keine fachlich/medizinisch freigegebenen Trainingsempfehlungen.
+> Running Only (cp-ro-1): Fussball- und andere Sporttage sind historische Felder und beeinflussen keinen Plan mehr.
 
 ## 5 km, Einsteiger (`5k-beginner`)
 
 Profil: Ziel 5 km am 2027-03-08, 8 km/Woche angegeben, längster Lauf 4 km, Erfahrung `beginner`, Lauftage [1,3,6], Fussball []. Synthetische Aktivitäten: 12 Einträge (letzte 38 Tage).
 
-**1.1.0 (Produktionsstandard):** 9 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 9 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
@@ -42,7 +43,7 @@ Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
 Profil: Ziel 10 km am 2027-03-22, 22 km/Woche angegeben, längster Lauf 10 km, Erfahrung `experienced`, Lauftage [1,3,5,6], Fussball []. Synthetische Aktivitäten: 18 Einträge (letzte 40 Tage).
 
-**1.1.0 (Produktionsstandard):** 11 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 11 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
@@ -75,7 +76,7 @@ Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
 Profil: Ziel 21.0975 km am 2027-04-05, 32 km/Woche angegeben, längster Lauf 15 km, Erfahrung `experienced`, Lauftage [1,3,5,6], Fussball []. Synthetische Aktivitäten: 24 Einträge (letzte 42 Tage).
 
-**1.1.0 (Produktionsstandard):** 13 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 13 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
@@ -108,7 +109,7 @@ Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
 Profil: Ziel 42.195 km am 2027-05-03, 12 km/Woche angegeben, längster Lauf 7 km, Erfahrung `beginner`, Lauftage [1,3,6], Fussball []. Synthetische Aktivitäten: 6 Einträge (letzte 17 Tage).
 
-**1.1.0 (Produktionsstandard):** 17 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 17 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
@@ -141,7 +142,7 @@ Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
 Profil: Ziel 42.195 km am 2027-05-03, 60 km/Woche angegeben, längster Lauf 28 km, Erfahrung `pro`, Lauftage [1,2,4,5,6], Fussball []. Synthetische Aktivitäten: 30 Einträge (letzte 44 Tage).
 
-**1.1.0 (Produktionsstandard):** 17 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 17 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
@@ -170,44 +171,44 @@ Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 - 2027-01-15 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
 - 2027-01-16 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
 
-## Marathon mit Fussball (`marathon-football`)
+## Marathon mit historischen Fussballfeldern (Running Only: nicht planungswirksam) (`marathon-football`)
 
 Profil: Ziel 42.195 km am 2027-05-03, 38 km/Woche angegeben, längster Lauf 20 km, Erfahrung `experienced`, Lauftage [1,3,6], Fussball [2,4], Matchtag [5]. Synthetische Aktivitäten: 18 Einträge (letzte 40 Tage).
 
-**1.1.0 (Produktionsstandard):** 17 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 17 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
 | 1 | 3 | 38.3 | 19.9 | easy, easy, long |
-| 2 | 3 | 39.4 | 20 | easy, easy, long |
-| 3 | 3 | 40.6 | 20 | easy, easy, long |
-| 4 | 3 | 35.3 | 18.3 | easy, easy, long |
-| 5 | 3 | 43.2 | 20 | easy, easy, long |
-| 6 | 3 | 44.4 | 20 | easy, easy, long |
+| 2 | 3 | 39.8 | 20 | easy, easy, long |
+| 3 | 3 | 41.2 | 20 | easy, easy, long |
+| 4 | 3 | 35.9 | 18.7 | easy, easy, long |
+| 5 | 3 | 44.4 | 20 | easy, easy, long |
+| 6 | 3 | 46 | 20 | easy, easy, long |
 
 **2.0.0 (Serverpilot):** 17 Wochen, Policy `pilot`, strukturelle Prüfung: bestanden. Gründe: READINESS_UNKNOWN, BASIS_OBSERVED, PACE_REFERENCE_MISSING.
 
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
-| 1 | 2 | 50 | 0 | W06, W06 |
-| 2 | 3 | 75 | 0 | W06, W06, W06 |
-| 3 | 3 | 75 | 0 | W06, W06, W06 |
-| 4 | 3 | 75 | 0 | W06, W06, W06 |
-| 5 | 3 | 75 | 0 | W06, W06, W06 |
-| 6 | 3 | 75 | 0 | W06, W06, W06 |
+| 1 | 2 | 100 | 0 | W05, W05 |
+| 2 | 3 | 195 | 110 | W22, W05, W09 |
+| 3 | 3 | 185 | 110 | W11, W05, W09 |
+| 4 | 3 | 165 | 85 | W22, W05, W09 |
+| 5 | 3 | 195 | 110 | W22, W05, W09 |
+| 6 | 3 | 193 | 110 | W13, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
-- 2027-01-13 W06 25: 25 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 15′ RPE 1–2 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
-- 2027-01-16 W06 25: 25 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 15′ RPE 1–2 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
-- 2027-01-18 W06 25: 25 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 15′ RPE 1–2 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe PROVISIONAL
-- 2027-01-20 W06 25: 25 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 15′ RPE 1–2 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe PROVISIONAL
+- 2027-01-13 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
+- 2027-01-16 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
+- 2027-01-18 W22 5: 35 min, Belastung demanding, Qualität 5 min; warmup 5′ RPE 1–2 · easy 20′ RPE 2–3 · work 5′ RPE 4–5 · cooldown 5′ RPE 1–2; kein Pace-Band (RPE-gesteuert); Gründe QUALITY_INTRO_ELIGIBLE, PROVISIONAL
+- 2027-01-20 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe PROVISIONAL
 
 ## Hohe Müdigkeit / Beschwerden (Halbmarathon) (`fatigue-complaints`)
 
 Profil: Ziel 21.0975 km am 2027-04-05, 32 km/Woche angegeben, längster Lauf 15 km, Erfahrung `experienced`, Lauftage [1,3,5,6], Fussball [], Check-in {"recovery":"very_tired","complaints":"mild"}. Synthetische Aktivitäten: 24 Einträge (letzte 42 Tage).
 
-**1.1.0 (Produktionsstandard):** 13 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 13 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
@@ -240,32 +241,32 @@ Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
 Profil: Ziel 42.195 km am 2027-05-31, 35 km/Woche angegeben, längster Lauf 21 km, Erfahrung `experienced`, Lauftage [1,3,5,6], Fussball [2]. Synthetische Aktivitäten: 30 Einträge (davon 6 manuelle Doppelerfassungen von Garmin-Läufen, die nur einmal zählen dürfen) (letzte 42 Tage).
 
-**1.1.0 (Produktionsstandard):** 21 Wochen, Engine 1.1.0.
+**Legacy (Produktionsstandard):** 21 Wochen, Engine 1.3.0.
 
 | Woche | Einheiten | km (geplant) | Long Run (km) | Typen |
 |---|---|---|---|---|
 | 1 | 4 | 44.9 | 20.6 | easy, easy, easy, long |
 | 2 | 4 | 46.4 | 20.6 | easy, easy, easy, long |
-| 3 | 4 | 47.6 | 20.6 | easy, easy, easy, long |
-| 4 | 4 | 41.3 | 20.6 | easy, easy, easy, long |
-| 5 | 4 | 50.6 | 20.6 | easy, easy, easy, long |
-| 6 | 4 | 51.8 | 20.6 | easy, easy, easy, long |
+| 3 | 4 | 47.9 | 20.6 | easy, easy, easy, long |
+| 4 | 4 | 41.6 | 20.6 | easy, easy, easy, long |
+| 5 | 4 | 50.9 | 20.6 | easy, easy, easy, long |
+| 6 | 4 | 52.4 | 20.6 | easy, easy, easy, long |
 
 **2.0.0 (Serverpilot):** 21 Wochen, Policy `pilot`, strukturelle Prüfung: bestanden. Gründe: READINESS_UNKNOWN, DUPLICATE_UNRESOLVED, BASIS_OBSERVED, PACE_REFERENCE_MISSING.
 
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
-| 1 | 3 | 125 | 0 | W06, W05, W05 |
-| 2 | 4 | 215 | 115 | W06, W06, W05, W09 |
-| 3 | 4 | 215 | 115 | W06, W06, W05, W09 |
-| 4 | 4 | 190 | 90 | W06, W06, W05, W09 |
-| 5 | 4 | 215 | 115 | W06, W06, W05, W09 |
-| 6 | 4 | 215 | 115 | W06, W06, W05, W09 |
+| 1 | 3 | 150 | 0 | W05, W05, W05 |
+| 2 | 4 | 250 | 115 | W22, W05, W05, W09 |
+| 3 | 4 | 240 | 115 | W11, W05, W05, W09 |
+| 4 | 4 | 200 | 90 | W11, W05, W05, W09 |
+| 5 | 4 | 250 | 115 | W22, W05, W05, W09 |
+| 6 | 4 | 250 | 115 | W22, W05, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
-- 2027-01-13 W06 25: 25 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 15′ RPE 1–2 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
+- 2027-01-13 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
 - 2027-01-15 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
 - 2027-01-16 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
-- 2027-01-18 W06 25: 25 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 15′ RPE 1–2 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe PROVISIONAL
+- 2027-01-18 W22 5: 35 min, Belastung demanding, Qualität 5 min; warmup 5′ RPE 1–2 · easy 20′ RPE 2–3 · work 5′ RPE 4–5 · cooldown 5′ RPE 1–2; kein Pace-Band (RPE-gesteuert); Gründe QUALITY_INTRO_ELIGIBLE, PROVISIONAL
 

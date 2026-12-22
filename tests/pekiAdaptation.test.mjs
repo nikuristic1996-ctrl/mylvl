@@ -163,12 +163,20 @@ test("pain feedback takes priority over pace improvement and suggests rest witho
   assert.ok(result.proposals[0].heuristicKeys[0].includes("not a diagnosis"));
 });
 
-test("recent football near a hard workout lowers effort without converting sport to running km", () => {
-  const football = { id: "football-1", date: "2026-12-07T10:00:00Z", type: "football", source: "manual", validationStatus: "user_confirmed" };
-  const result = runPreview([football], analysis(), pace(), plan(), "2026-12-07T12:00:00Z");
-  assert.equal(result.proposals[0]?.action, "account_for_sport");
-  assert.equal(result.proposals[0]?.before.distanceKm, result.proposals[0]?.after.distanceKm);
-  assert.ok(result.proposals[0].heuristicKeys[0].includes("not converted"));
+// Running Only (E-RO1, rule version 6.11.0): formerly "recent football near a hard workout lowers effort" (S-3). The
+// 48-hour football/soccer/futsal signal is removed: a recorded non-running activity yields exactly the result of the
+// same input without it; it only changes the input fingerprint (staleness of an open preview).
+test("RO-E: a recent football, soccer or futsal activity no longer creates account_for_sport or a recovery signal", () => {
+  const now = "2026-12-07T12:00:00Z";
+  const without = runPreview([], analysis(), pace(), plan(), now);
+  const shape = (result) => ({ status: result.status, reason: result.reason, proposals: result.proposals.map((p) => ({ action: p.action, target: p.targetWorkoutId, before: p.before, after: p.after })) });
+  for (const type of ["football", "soccer", "futsal", "Fussball"]) {
+    const sport = { id: "sport-" + type, date: "2026-12-07T10:00:00Z", type, source: "manual", validationStatus: "user_confirmed" };
+    const result = runPreview([sport], analysis(), pace(), plan(), now);
+    assert.deepEqual(shape(result), shape(without), type);
+    assert.equal(result.proposals.some((p) => p.action === "account_for_sport"), false, type);
+    assert.equal(result.proposals.every((p) => p.ruleVersion === "6.11.0"), true);
+  }
 });
 
 test("missed workload is not caught up; crowded remaining sessions can move only an easy session", () => {

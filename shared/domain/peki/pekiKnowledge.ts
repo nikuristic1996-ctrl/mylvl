@@ -1,4 +1,4 @@
-export const PEKI_KNOWLEDGE_VERSION = "1.2.0" as const;
+export const PEKI_KNOWLEDGE_VERSION = "1.2.1" as const;
 export type EvidenceGrade = "A" | "B" | "C" | "D" | "H";
 export type EvidenceClass = "evidence" | "consensus" | "practice" | "product_heuristic";
 export type SourceKind = "systematic_review" | "meta_analysis" | "consensus" | "position_stand" | "observational" | "trial" | "practice" | "guideline";
@@ -30,7 +30,9 @@ const lexicon:Record<KnowledgeTopic,string[]>={
  taper:["taper","tapering","vor dem marathon weniger trainieren","vor einem marathon weniger trainieren","marathon tapering"],
  nutrition_hydration:["ernährung","kohlenhydrate","verpflegung","hydrierung","nutrition","carbohydrate","fueling","hydration"],
  adaptive_planning:["anpassung","trainingsplan anpassen","herzfrequenzvariabilität","adaptive training","hrv"],
- football:["fußball","fussball","fußballtraining","football","soccer","marathonvorbereitung mit fussball","concurrent training"],
+ // Running Only (E-K1, knowledge 1.2.1): football questions no longer retrieve an active recommendation. The claim
+ // "football-load" and its sources stay in the register so stored proposals of rule version ≤ 6.10.9.2 remain explainable.
+ football:[],
  pace_prescription:["trainingstempo","tempozonen","pace prescription","training pace"]
 };
 const norm=(s:string)=>s.toLocaleLowerCase("de-CH").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");

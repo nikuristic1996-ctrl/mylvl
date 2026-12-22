@@ -86,11 +86,14 @@ test("recent pain or very high fatigue feedback suppresses numerical pace guidan
   assert.ok(result.zones.every((zone) => zone.pace === null));
 });
 
-test("other sport is counted as context, never converted into running-equivalent load", () => {
+// Running Only (E-K1): formerly "other sport is counted as context". Other sports are neither counted nor converted, and
+// no multisport pace warning is shown; the pace result equals the result without the non-running activity.
+test("RO-E: other sport is neither counted nor converted, and no multisport pace warning is produced", () => {
   const sport = { id: "football", type: "Other", date: "2026-12-05T10:00:00Z", duration: 60, xp: 0, source: "manual" };
   const result = recommendPekiPaces(profile(), [...recentRuns(), sport], null, AS_OF);
-  assert.equal(result.otherSportSessions14d, 1);
-  assert.ok(result.warnings.includes("other-sport-load-is-not-converted-to-running-load"));
+  assert.deepEqual(result, recommendPekiPaces(profile(), recentRuns(), null, AS_OF));
+  assert.equal("otherSportSessions14d" in result, false);
+  assert.equal(result.warnings.includes("other-sport-load-is-not-converted-to-running-load"), false);
 });
 
 test("missing optional sleep, HRV and VO2max data is not treated as a negative signal", () => {

@@ -2,8 +2,8 @@ import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
-import { H, SCIENTIFIC_ENGINE_VERSION, scientificPolicyStatus, type ReasonCode, type ScientificContext } from "./config.ts";
-import { externalEventsOn, hardDayConflict, isHardLoad, type ExternalEvent } from "./calendar.ts";
+import { H, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, scientificPolicyStatus, type ReasonCode, type ScientificContext } from "./config.ts";
+import { externalEventsOn, hardDayConflict, isHardLoad } from "./calendar.ts";
 import { longVariants, template } from "./library.ts";
 import { assessBasis, assessPace, dayDiff, observedRuns, singleRunSpikeReview, toleratedQuality } from "./observation.ts";
 import { buildWorkout, goalKey, longRunCaps, qualityDoseAllowed } from "./planner.ts";
@@ -15,6 +15,12 @@ import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision
  * a revision preview (AD-18) that only an explicit confirmation can apply (AD-17: newPolicyAutoApply = FALSE).
  * Scope: open, unlinked workouts from tomorrow to today + 6 (C11); today only gets the safety overlay.
  * Never: catch-up of missed work, simultaneous growth of two dose axes, progression from planned load, km from sport.
+ *
+ * Running Only (E-K1, cp-ro-1): the calendar step knows only the race day and the planned demanding runs. External
+ * sport events are no input (an `events` field of older callers is ignored), the historical profile fields
+ * footballDays/footballMatchDays/otherSportDays are not read, and recorded non-running activities never count as runs,
+ * evidence or load signal. They still invalidate an older check-in (AD-07, safety.ts) and are part of the data-basis
+ * fingerprint (staleness only, revision.ts).
  */
 export type AdaptAction = "safety_overlay" | "drop" | "reduce" | "intro_quality" | "progress_quality" | "progress_long" | "info";
 export type AdaptProposal = { action: AdaptAction; reason: ReasonCode; workoutId?: string; date?: string; before?: string; after?: string; requiresConfirmation: boolean };
@@ -29,8 +35,6 @@ export type AdaptResult = {
 export type AdaptInput = {
   state: SavedPekiState; activities: Activity[]; now: string; context: ScientificContext; requestId: string;
   readiness?: PekiReadiness;
-  /** Extra calendar events (e.g. a match entered after planning) – external events are never moved. */
-  events?: ExternalEvent[];
 };
 
 const isDemanding = (w: PlannedWorkout) => w.kind !== "race" && (w.scientific?.load === "demanding" || w.scientific?.load === "high");
@@ -54,8 +58,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
   const tolerated = toleratedQuality(plan, today);
   const level = plan.scientific.basis.level;
   const pace = plan.scientific.pace;
-  const events = input.events ?? [];
-  const extraHard = (day: string) => events.some((e) => e.date === day && isHardLoad(e.load)) || externalEventsOn(profile, day).some((e) => isHardLoad(e.load));
+  const extraHard = (day: string) => externalEventsOn(profile, day).some((e) => isHardLoad(e.load));
   const rev = plan.scientific.revision + 1;
   const newId = (date: string, tid: string) => "sci" + rev + "-" + date + "-" + tid.toLowerCase();
   const easyReplacement = (w: PlannedWorkout, reasons: ReasonCode[]) => buildWorkout({ id: newId(w.date, "W06"), date: w.date, week: w.week,
@@ -84,12 +87,14 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     if (open.some(isDemanding)) proposals.push({ action: "safety_overlay", reason: "READINESS_UNKNOWN", requiresConfirmation: false });
   }
 
-  // 2) Calendar conflicts with new or extra events (AD-11/12, A-T19/A-T21): external events are never moved.
+  // 2) Calendar conflict with the race day (AD-11/12): a demanding run on or next to the race day is reduced.
   for (const w of open.filter(isDemanding)) {
     if (replace.has(w.id)) continue;
     const conflict = [-1, 0, 1].some((o) => extraHard(pekiAddDays(w.date, o)));
     if (conflict) {
-      const r = easyReplacement(w, ["SAME_OR_ADJACENT_HARD_DAY", "MATCH_RECOVERY_UNCONFIRMED"]); replace.set(w.id, r);
+      // Running Only (E-7/E-14): MATCH_RECOVERY_UNCONFIRMED stays in the catalogue for historical documents but is no
+      // longer produced; the only remaining external hard day is the race.
+      const r = easyReplacement(w, ["SAME_OR_ADJACENT_HARD_DAY"]); replace.set(w.id, r);
       proposals.push({ action: "reduce", reason: "SAME_OR_ADJACENT_HARD_DAY", workoutId: w.id, date: w.date, before: label(w), after: label(r), requiresConfirmation: true });
     }
   }
@@ -179,7 +184,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     scientific: { ...plan.scientific, revision: rev },
     adjustments: [...plan.adjustments, { id: REVISION_PREFIX + requestId, createdAt: now,
       reason: "Confirmed scientific revision " + rev + " (" + [...new Set(proposals.filter((p) => p.requiresConfirmation).map((p) => p.reason))].join(", ") + ").",
-      change: JSON.stringify({ revision: rev, engine: SCIENTIFIC_ENGINE_VERSION, before: [...replace.keys()].map((id) => workouts.find((w) => w.id === id)),
+      change: JSON.stringify({ revision: rev, engine: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, before: [...replace.keys()].map((id) => workouts.find((w) => w.id === id)),
         after: [...replace.values()].filter(Boolean), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }) }],
   };
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
@@ -224,7 +229,7 @@ export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId
   const nextPlan: PekiPlan = {
     ...plan, scientific: { ...plan.scientific!, revision: rev },
     weeks: plan.weeks.map((week) => ({ ...week, workouts: [...week.workouts.filter((w) => !afterIds.has(w.id)), ...restored.filter((w) => w.week === week.number)].sort((a, b) => a.date.localeCompare(b.date)) })),
-    adjustments: [...plan.adjustments, { id: REVISION_PREFIX + input.requestId, createdAt: input.now, reason: "Undo of " + entry.id, change: JSON.stringify({ undo: entry.id, before: change.after, after: restored }) }],
+    adjustments: [...plan.adjustments, { id: REVISION_PREFIX + input.requestId, createdAt: input.now, reason: "Undo of " + entry.id, change: JSON.stringify({ undo: entry.id, scope: SCIENTIFIC_SCOPE_MARKER, before: change.after, after: restored }) }],
   };
   const next = { ...input.state, plan: nextPlan };
   const violation = validateScientificRevision(input.state, next, today, workoutsOf(plan).filter((w) => w.linkedActivityId).map((w) => w.id));

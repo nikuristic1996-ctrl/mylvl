@@ -1,0 +1,132 @@
+# Coach Peki – Running Only: Implementierung (cp-ro-1)
+
+> Stand 22.12.2026. Grundlage: `CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md`, `CP_SCIENTIFIC_9_5D8B4A1_B2_FINAL_SPEC.md` und
+> `TECHNICAL_BACKLOG.md` auf dem Stand von Draft-PR #76 (`bc85b85`). **Abhängigkeit:** Dieser PR setzt die
+> Scope-Entscheidung aus PR #76 um. PR #76 bleibt unverändert und sollte vor oder zusammen mit diesem PR gemergt werden.
+> PO-Freigaben: E-RO1 (S-1/S-2/S-3 entfallen, Restrisiko akzeptiert), E-RO2 (einmaliger neutraler Hinweis), E-RO3
+> (neue Legacy-Versionen, Scientific bleibt 2.0.0 mit Marker `cp-ro-1`), E-RO4 (eigener PR vor B-2), E-K1 (externe
+> Kalender entfernt). **Nur Implementierung und Draft-PR: keine Merge-, Deployment- oder Pilotfreigabe.**
+> Nur synthetische Daten.
+
+## 1. Umfang
+
+| Bereich | Änderung |
+|---|---|
+| Scientific-Kalender (S-1) | `calendar.ts`: einziges externes Ereignis ist der Renntag. `additionalLoad.ts` entfernt. Planer, Anpassung (Schritt 2), Upgrade-Konfliktprüfung und Erklärung ohne Sporttage. `CONGESTED_CALENDAR` und `MATCH_RECOVERY_UNCONFIRMED` werden nicht mehr erzeugt (bleiben im Katalog für historische Dokumente). |
+| Scientific-Server | `events` im Request weiterhin 400. Gesendete historische Listen (`footballDays`, `footballMatchDays`, `otherSportDays`) werden als `[]` gespeichert, `otherSportLabel` entfällt. Statusantwort meldet `scope: "cp-ro-1"`. |
+| Legacy-Engine (S-2) | `1.1.0 → 1.3.0`: kein Progressionsabschlag, kein Sporttag-Ausschluss, keine Sortierung nach Sporttagen, keine Fussballwarnung, keine Validierung «zwei Lauftage ohne Fussball». Neue Pläne speichern `footballDays: []`, `otherSportDays: []`. |
+| Legacy-Anpassung (S-3) | `6.10.9.2 → 6.11.0`: kein 48-h-Fussballsignal, kein neuer `account_for_sport`-Vorschlag. Schmerz, wiederholt hohe RPE und `very_tired` unverändert. Aktionstyp bleibt für historische Einträge. |
+| Analyse, Pace, Wissen | keine Zählung anderer Sportarten, keine Multisport-Pace-Warnung, kein aktiver Fussball-Claim in Methodik und Wissensbibliothek (Claim und Quellen bleiben registriert, `PEKI_KNOWLEDGE_VERSION 1.2.1`). |
+| UI | `PekiExtraLoads`/`extraLoads.ts` entfernt, keine Rückfrage, keine verdeckte Sperre beim Speichern oder Upgrade, neutraler Text im Lauftage-Schritt, neutraler Hinweis einmal je Planansicht. DE/EN-Katalog: 26 aktive Multisport-Schlüssel entfernt, historische Anzeigeschlüssel behalten. |
+
+**Unverändert:** Renntagschutz (±1), Abstand harter Läufe, Lauftage, Deload/Taper, Laufbelastungssignale,
+Schmerz/Müdigkeit/Check-in, Zustände normal/reduced/hold/stop, Schutz erledigter und verknüpfter Einheiten,
+Undo-Sperren, AD-07 (neuer Check-in nach jeder neuen Aktivität, auch Nicht-Lauf), Fingerabdruck mit Nicht-Lauf-Aktivitäten
+(`stale_basis`). Nicht betroffen: Aktivitäten, EXP, Level, Avatar, Garmin, Strava, Health, Screenshot-Import,
+Fitnessstatistik, andere Sportarten als Aktivitäten.
+
+**Nicht enthalten:** B-2, B-3, B-4, B-5, F6, neue Trainingsparameter, SW/MED-Freigaben, Aktivierung der 13 Bausteine,
+Migration, Datenänderung.
+
+## 2. Korrektur P3 (S-2)
+
+Der Legacy-Abschlag zählte die **verschiedenen Wochentage von `footballDays ∪ otherSportDays`** (je Tag −5 %, höchstens
+−18 % auf den Progressionsfaktor). `footballMatchDays` allein hatte **keine** Wirkung. Belegt durch den Golden-Vergleich:
+Die Variante `match-sat-runs-mon-tue-thu-fri` (nur Spieltag) zeigt bei allen 36 Legacy-Upgrades nur die Versionsänderung,
+keine S-2-Abweichung.
+
+## 3. Versionen und Marker
+
+| Grösse | alt | neu | Bedeutung |
+|---|---|---|---|
+| `PEKI_ENGINE_VERSION` (Legacy) | 1.1.0 | **1.3.0** | 1.2.0 ist durch den verworfenen Entwurf belegt (`docs/PEKI_ENGINE_1_2_0.md`) und wird übersprungen. |
+| `PEKI_ADAPTATION_RULE_VERSION` | 6.10.9.2 | **6.11.0** | alte Vorschläge (6.10.9.2) lehnt `preparePekiAppliedState` ab → technische Versionssperre für Legacy-Anwendungen. |
+| `PEKI_KNOWLEDGE_VERSION` | 1.2.0 | 1.2.1 | Fussball-Lexikon leer. |
+| `SCIENTIFIC_ENGINE_VERSION` | 2.0.0 | **2.0.0** | unverändert (E-RO3); Client-Server-Vertrag `clientEngine` bleibt gültig. |
+| `SCIENTIFIC_SCOPE_MARKER` | – | **`cp-ro-1`** | Audit-Kennzeichnung, **kein Sicherheitsmechanismus**. |
+
+**Semantik von `cp-ro-1`:** Ein Eintrag mit `scope: "cp-ro-1"` wurde nach den Running-Only-Regeln berechnet (keine
+Sporttage, keine externen Ereignisse ausser dem Rennen). Ein fehlender Marker heisst «vor Running Only oder unbekannt»,
+nie «Running Only».
+
+**Ablage:** Schlüssel `scope` im JSON `change` jedes neuen Eintrags `peki-revision:` (Revision und Undo:
+`{undo, scope, before, after}`) und `peki-upgrade:`; zusätzlich `scope` in der Statusantwort von `peki-scientific`. Die
+Planerstellung hat keinen Audit-Eintrag (bestehendes Verhalten). **B-2** schreibt später seinen eigenen Schlüssel
+`rules` (z. B. `cp-b2-1`) **neben** `scope`; `cp-b2-1` darf `scope` nicht überschreiben (Spezifikation B-2 entsprechend
+umsetzen). Bestehende Einträge werden nie nachträglich markiert.
+
+## 4. Historische Daten und Kompatibilität
+
+Keine Migration, keine Löschung, keine automatische Neuberechnung, keine Einheitenänderung. Historische Typen
+(`PekiProfile`-Felder), Reason-Codes (`MATCH_RECOVERY_UNCONFIRMED`, `CONGESTED_CALENDAR`) und Aktionen
+(`account_for_sport`) bleiben lesbar, validierbar und übersetzt.
+
+| Fall | Verhalten | Beleg |
+|---|---|---|
+| Legacy-Plan 1.1.0 mit Sporttagen | lesbar, unverändert; `isRevisionViaSavePath` verhindert Restamp der Version | RO-C1, RO-C2 |
+| Legacy-Plan neu erstellen / bearbeiten | ohne Rückfrage; neuer Plan 1.3.0 mit leeren Listen; Vorplan in der Historie unverändert | E2E RO-U3 |
+| Upgrade Legacy → 2.x | ohne Rückfrage; Profil byte-identisch übernommen (Identitätsvertrag), historische Felder planungsunwirksam; Marker im Upgrade-Eintrag | E2E RO-U3, Matrix |
+| 2.x-Plan mit historischen Feldern: Revision | ohne Fehler, ohne Sporttag-Reduktion; Profil unverändert | RO-S2 |
+| Undo | nach **aktuellen** Regeln, nur auf ausdrückliche Bestätigung (kein automatisches Undo) | RO-S2 |
+| Historische Revision mit `MATCH_RECOVERY_UNCONFIRMED` | validiert und anzeigbar («Die Erholung nach dem Spiel ist noch nicht bestätigt.» bleibt als historischer Text) | RO-C3 |
+| Historischer `account_for_sport` | anzeigbar («Account for recent football»); SQL `peki_apply_adaptation` erlaubt die Aktion weiter (keine Migration) | RO-C3 |
+| Offener alter `account_for_sport`-Vorschlag (6.10.9.2) | nicht mehr anwendbar (Versionssperre); `peki-adaptive` berechnet ohnehin serverseitig neu | `preparePekiAppliedState` |
+| Alte API-Payloads mit Multisport-Listen | 200, gespeichert als `[]` | RO-S1 |
+| `events` im Request | 400 | RO-S3 |
+
+**Folge von S-1 bei Undo (akzeptiert):** Das Undo einer früheren Fussball-Kalenderreduktion kann jetzt im Zustand
+`normal` bestehen, weil der Renntag die einzige externe harte Last ist. Die Undo-Sicherheitsprüfung (AD-19,
+Check-in, Zustand) bleibt.
+
+## 5. Alte Frontend-Sitzungen und Mischzustände (§9)
+
+**PWA:** `vite.config.ts` registriert den Service Worker mit `registerType: "prompt"`. Ein offener Tab oder eine
+installierte PWA behält das alte Bundle, bis der Nutzer die Aktualisierung bestätigt oder neu lädt. **Es gibt keine
+technische Versionssperre für Legacy-Speicherungen:** `peki_save_coach_state` prüft die Engine-Version nicht. Ein bloss
+angenommener Browser-Refresh ist kein Nachweis.
+
+| Kombination | Verhalten | Bewertung |
+|---|---|---|
+| altes Frontend + neues `peki-adaptive` | Vorschläge werden serverseitig mit 6.11.0 berechnet und angewendet; das alte Frontend kann lokal noch einen `account_for_sport`-Vorschlag **anzeigen**, er wird nicht angewendet (Server rechnet neu, Versionssperre). | sicher, Anzeige kann kurz abweichen |
+| altes Frontend, Legacy-Plan speichern | alter Code erzeugt 1.1.0 mit S-2 und speichert ihn; zulässig | konservativer (mehr Abschlag); kein Sicherheitsrisiko |
+| altes Frontend + neues `peki-scientific` | alte Listen → `[]`; alte UI-Rückfrage ist nur clientseitig; Statusfeld `scope` wird ignoriert | sicher |
+| neues Frontend + altes `peki-scientific` (v1) | Client sendet `footballDays: []` (v1 verlangt das Feld), keine anderen Listen → neue Pläne ohne Sporttage; Revisionen historischer 2.x-Pläne rechnen auf dem alten Server noch mit Sporttagen | konservativ; nur im Pilot (Modus `off`) |
+| neues Frontend + altes `peki-adaptive` | Server rechnet noch 6.10.9.2 inkl. S-3 | konservativ, bis zum Edge-Update |
+| offene Vorschau (`peki_scientific_previews`) vor dem Edge-Update | Bestätigung nach Update: gleicher `clientEngine` 2.0.0; Fingerabdruck und Digest werden geprüft (`stale_state`/`stale_basis`/`expired`, TTL 30 min) | sicher |
+
+**Rollout-Reihenfolge (später, mit separater Freigabe):** 1. Vercel-Frontend (main). 2. `peki-adaptive`.
+3. `peki-scientific`. Alle Zwischenstände sind oben bewertet und konservativ. **Rollback** in umgekehrter Reihenfolge
+(Edge vor Frontend); gespeicherte 1.3.0-Pläne und `cp-ro-1`-Einträge bleiben gültig, weil die alte Software
+leere Listen und unbekannte JSON-Schlüssel akzeptiert. Kein Rollback ohne separate Freigabe (CLAUDE.md §5).
+
+## 6. Deployment-Gate (read-only, vor einem späteren Deployment)
+
+Vor einem Deployment read-only bestätigen (keine Datenänderung):
+
+1. `peki_scientific_settings`: Modus `off`.
+2. `peki_coach_state`: keine produktiven Pläne mit `engineVersion` 2.x.
+3. `peki_scientific_previews`: keine offenen (nicht abgelaufenen, nicht bestätigten) Vorschauen.
+
+**Kann einer dieser Punkte nicht verifiziert werden, ist das ein Deployment-Blocker.** In diesem PR wurde nichts davon
+abgefragt (keine Produktionsabfrage freigegeben).
+
+## 7. Golden-Vergleich
+
+Siehe `CP_SCIENTIFIC_RUNNING_ONLY_GOLDEN.md` (generiert). Basis `9e7d2df` unverändert, 756 Fälle: 203 unverändert,
+82 nur Version, 291 S-1, 144 S-2, 36 Eingabe-Bereinigung, **0 ungeklärt**. Jede Abweichung entspricht exakt der
+unveränderten Basis ohne Sportfelder; Profile ohne Multisport bleiben bis auf Versionsmetadaten unverändert.
+S-3: 12 Fälle (4 Distanzen × football/soccer/futsal) gegen die Basis-Regeln gegengeprüft.
+
+## 8. E-K1 und Restrisiko
+
+E-K1 ist durch die Scope-Entscheidung geschlossen: externe Kalender (A4) werden nicht umgesetzt. **Coach Peki
+garantiert keine Konfliktfreiheit mit externen Kalendern oder anderen Sportarten.** Restrisiko (akzeptiert, E-RO1): Wer
+regelmässig Fussball spielt und sich frisch meldet, kann am Tag nach einem Spiel eine fordernde Laufeinheit erhalten.
+Andere Belastungen wirken nur über den Check-in (Müdigkeit, Beschwerden, Erholung), worauf der neutrale Hinweis
+hinweist.
+
+## 9. Bekannter, unabhängiger Befund
+
+Bei aktivem Scientific-Pilot, deutscher Sprache und 360 px Breite läuft der Planassistent im Lauftage-Schritt um
+etwa 116 px horizontal über (Check-in-Select und Belastbarkeits-Fieldset mit langen deutschen Optionstexten). Markup und
+CSS sind gegenüber `9e7d2df` unverändert. Das ist nicht Teil von Running Only und wird separat behoben.

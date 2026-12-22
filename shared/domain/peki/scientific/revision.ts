@@ -2,9 +2,8 @@ import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
-import { H, SCIENTIFIC_ENGINE_VERSION, scientificPolicyStatus, type GoalKey, type ReasonCode, type ScientificContext } from "./config.ts";
+import { H, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, scientificPolicyStatus, type GoalKey, type ReasonCode, type ScientificContext } from "./config.ts";
 import { hardDayConflict } from "./calendar.ts";
-import { withoutAdditionalLoads } from "./additionalLoad.ts";
 import { template } from "./library.ts";
 import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
 import { toleratedQuality } from "./observation.ts";
@@ -192,7 +191,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   const usedIds = new Set([...workouts.map((w) => w.id), ...(state.history ?? []).flatMap((h) => workoutsOf(h).map((w) => w.id))]);
   for (const week of fresh.weeks) {
     week.workouts = week.workouts.filter((w) => !keptFuture.some((k) => k.date === w.date) &&
-      !(w.scientific && (w.scientific.load === "demanding" || w.scientific.load === "high") && w.kind !== "race" && hardDayConflict(withoutAdditionalLoads(plan.profile), w.date, keptHard) === "planned") &&
+      !(w.scientific && (w.scientific.load === "demanding" || w.scientific.load === "high") && w.kind !== "race" && hardDayConflict(plan.profile, w.date, keptHard) === "planned") &&
       !usedIds.has(w.id));
   }
   const weeks = mergeWeeks(plan, kept, fresh);
@@ -202,7 +201,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
     adjustments: [...plan.adjustments, {
       id: UPGRADE_PREFIX + requestId, createdAt: now,
       reason: "Confirmed update from engine " + plan.engineVersion + " to the scientific engine " + SCIENTIFIC_ENGINE_VERSION + ".",
-      change: canonical({ from: plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION, replaced: open.map((w) => w.id), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }),
+      change: canonical({ from: plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, replaced: open.map((w) => w.id), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }),
     }],
   };
   // D20 (9.5d.8b.2a): a legacy goal pace (derived from the goal time) is not carried into the 2.x plan; only a race pace

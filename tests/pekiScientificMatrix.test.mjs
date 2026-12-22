@@ -7,7 +7,7 @@ import { generateScientificPlan, longRunCaps } from "../shared/domain/peki/scien
 import { validatePlanInvariants, validateScientificRevision, workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
 import { adaptScientificPlan } from "../shared/domain/peki/scientific/adapt.ts";
 import { validateScientificDocument } from "../shared/domain/peki/scientific/planDocument.ts";
-import { hardDayConflict, isSportDay } from "../shared/domain/peki/scientific/calendar.ts";
+import { hardDayConflict } from "../shared/domain/peki/scientific/calendar.ts";
 import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
 import { AUDIT_SCENARIOS, runAudit, runScientificAudit } from "./tools/peki-plan-audit.mjs";
 import { GOALS, NOW, TODAY, allWorkouts, day, freshCheckIn, observedBase, profile, run } from "./support/scientificFixtures.mjs";
@@ -23,8 +23,10 @@ const BASES = {
 const CALENDARS = {
   "3 days": { trainingDays: [2, 4, 6] },
   "5 days": { trainingDays: [1, 2, 3, 5, 6] },
-  "Tue/Thu sport": { trainingDays: [1, 3, 5, 6], footballDays: [2, 4] },
-  "Tue/Thu sport + Sun match": { trainingDays: [1, 3, 5, 6], footballDays: [2, 4], footballMatchDays: [0] },
+  // Running Only (E-K1): these two calendars carry historical sport fields; they must plan exactly like the same run
+  // days without them (RO-E1). The former "no run on a sport day" assertion is obsolete (S-1 removed).
+  "Tue/Thu sport (historical fields)": { trainingDays: [1, 3, 5, 6], footballDays: [2, 4] },
+  "Tue/Thu sport + Sun match (historical fields)": { trainingDays: [1, 3, 5, 6], footballDays: [2, 4], footballMatchDays: [0] },
 };
 const SIGNALS = {
   normal: () => freshCheckIn("fresh"),
@@ -46,6 +48,10 @@ test("S6 §7 matrix: 4 goals × 5 bases × 4 calendars × 5 signals = 400 combin
     const p = profile({ goal, ...cal, readiness: readiness(), ...base.extra });
     const result = generateScientificPlan({ profile: p, activities: base.activities(), now: NOW, context: TEST_ONLY_CONTEXT, planId: PLAN_ID });
     statuses[result.status] = (statuses[result.status] ?? 0) + 1;
+    if (cal.footballDays) {
+      const plain = generateScientificPlan({ profile: { ...p, footballDays: [], footballMatchDays: [] }, activities: base.activities(), now: NOW, context: TEST_ONLY_CONTEXT, planId: PLAN_ID });
+      assert.deepEqual({ ...result, plan: result.plan && { ...result.plan, profile: null } }, { ...plain, plan: plain.plan && { ...plain.plan, profile: null } }, label + ": RO-E1 equal to the plan without sport fields");
+    }
     if (signal === "stop") { assert.equal(result.status, "blocked", label + ": a stop never yields a plan"); continue; }
     if (result.status !== "planCandidate") { assert.equal(result.status, "needsInput", label); assert.ok(result.missing.length > 0, label); continue; }
     const plan = result.plan;
@@ -58,7 +64,6 @@ test("S6 §7 matrix: 4 goals × 5 bases × 4 calendars × 5 signals = 400 combin
     for (const w of workouts) {
       assert.ok(w.date > TODAY && w.date <= p.eventDate, `${label}: ${w.date} inside tomorrow..event (C11)`);
       if (w.kind === "race") continue;
-      assert.ok(!isSportDay(p, w.date), `${label}: no run on a sport day ${w.date}`);
       const sum = w.scientific.segments.reduce((a, s) => a + s.seconds, 0);
       assert.equal(sum, w.scientific.durationSeconds, `${label}: segment sum = duration`);
       assert.ok(Number.isFinite(w.distanceKm) && Number.isFinite(w.durationMinutes), label);
@@ -97,9 +102,11 @@ test("audit: 12 synthetic scenarios before (1.1.0) and after (2.0.0) – the 7 a
   assert.ok(after["po-marathon"].qualitySessions > 0);
   // B2: with six consistency weeks 1.1.0 placed quality the day after the long run (17 ×); never in 2.0.0.
   assert.ok(before["po-marathon-consistency-6"].qualityAfterLong > 0);
-  // Football (Tue/Thu): 1.1.0 had hard sessions on consecutive days; 2.0.0 none, quality only in suitable weeks.
-  assert.ok(before["football-hm"].hardOnConsecutiveDays > 0);
-  assert.ok(after["football-hm"].qualitySessions > 0 && after["football-hm"].qualitySessions < before["football-hm"].kinds.quality);
+  // Football (Tue/Thu): the 1.1.0 finding (hard sessions on consecutive days next to football) is historical. Since
+  // Running Only (1.3.0 / cp-ro-1) both engines ignore the sport days; 2.0.0 still never plans hard sessions on
+  // consecutive days (loop above) and plans quality for this established runner.
+  assert.equal(before["football-hm"].engineVersion, "1.3.0");
+  assert.ok(after["football-hm"].qualitySessions > 0);
   // Complaints affecting running: 1.1.0 planned 16 quality sessions; 2.0.0 plans nothing until the complaint is resolved.
   assert.equal(after["tired-pain"].status, "blocked");
   // Advanced marathon: 1.1.0 long run up to 49.1 km; 2.0.0 stays inside the absolute caps (≤ 180 min, < 42.195 km).

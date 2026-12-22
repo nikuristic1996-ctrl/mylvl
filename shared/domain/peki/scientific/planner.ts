@@ -5,7 +5,7 @@ import {
   CP_RPE_SCALE, H, SCIENTIFIC_APPROVAL, SCIENTIFIC_CONFIG_VERSION, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_TEMPLATES_VERSION,
   scientificPolicyStatus, type BaseLevel, type GoalKey, type ReasonCode, type ScientificContext,
 } from "./config.ts";
-import { followsHardDay, hardDayConflict, isSportDay, nextToExternalHardLoad, weekday } from "./calendar.ts";
+import { followsHardDay, hardDayConflict, nextToExternalHardLoad, weekday } from "./calendar.ts";
 import { longVariants, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
 import { assessBasis, assessPace, dayDiff, paceAxis } from "./observation.ts";
 import { allowsDemanding, evaluateSafety } from "./safety.ts";
@@ -13,7 +13,7 @@ import type { BasisSummary, PaceBasis, PlanScience, SciPhase, ScientificResult, 
 
 /**
  * S6 §3 single decision path: normalize → safety → basis/coverage → phase/target → templates/pace → dose →
- * calendar incl. sport → validate the whole candidate → reason codes. Pure: no persistence, no clock, no randomness.
+ * running calendar (race day, spacing of demanding runs) → validate the whole candidate → reason codes. Pure: no persistence, no clock, no randomness.
  *
  * Volume principle (C04/C09, AD-16): every week is planned at the confirmed representative basis (flat), reduced in
  * deload and taper weeks. Planned load is never used as evidence for later growth; dose increases are proposals of
@@ -300,8 +300,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       factor = 1 - (lastWeek ? reductions[reductions.length - 1] : reductions[0]);
       weekReasons.push("TAPER_PROTECT");
     }
-    const runDays = days.filter((d) => d !== profile.eventDate && profile.trainingDays.includes(weekday(d)) && !isSportDay(profile, d));
-    if (days.some((d) => isSportDay(profile, d))) weekReasons.push("CONGESTED_CALENDAR");
+    // Running Only (E-K1, cp-ro-1): every available running day except the race day is a run day. Other sports and the
+    // historical profile fields footballDays/footballMatchDays/otherSportDays are no planning factor. The reason code
+    // CONGESTED_CALENDAR is no longer produced; it stays in the catalogue so historical plans remain valid.
+    const runDays = days.filter((d) => d !== profile.eventDate && profile.trainingDays.includes(weekday(d)));
     const weekWorkouts: PlannedWorkout[] = [];
     const statusOf = (d: string): "active" | "provisional" => d <= horizonEnd ? "active" : "provisional";
     const demandingAllowedOn = (d: string) => d > horizonEnd ? safety.state === "normal" || safety.state === "unknown" || safety.state === "reduced" : allowsDemanding(safety.state);

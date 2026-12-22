@@ -1,4 +1,4 @@
-// Phase 9.5d.5: synthetic example plans, engine 1.1.0 (production default) vs. 2.0.0 (server pilot).
+// Phase 9.5d.5: synthetic example plans, legacy engine (production default; 1.3.0 since Running Only) vs. 2.0.0 (server pilot).
 // SYNTHETIC ONLY: every profile and activity below is invented; no production account data.
 // 2.0.0 plans are computed through the real shared server core (handleScientificAction) with a fixed clock, exactly
 // like the Edge Function would (server-side training basis, strict validation, preview → confirm).
@@ -43,7 +43,7 @@ export const EXAMPLES = [
     activities: runs({ weeks: 3, perWeek: 2, minutes: 30, longMinutes: 45, paceSecPerKm: 400 }) },
   { key: "marathon-experienced", title: "Erfahrener Marathonläufer", profile: { eventName: "Synth M exp", eventDate: day(112), distanceKm: 42.195, currentWeeklyKm: 60, recentLongestKm: 28, experience: "pro", trainingDays: [1, 2, 4, 5, 6], footballDays: [] },
     activities: runs({ perWeek: 5, minutes: 55, longMinutes: 140, paceSecPerKm: 300, source: "garmin" }) },
-  { key: "marathon-football", title: "Marathon mit Fussball", profile: { eventName: "Synth M football", eventDate: day(112), distanceKm: 42.195, currentWeeklyKm: 38, recentLongestKm: 20, experience: "experienced", trainingDays: [1, 3, 6], footballDays: [2, 4], footballMatchDays: [5] },
+  { key: "marathon-football", title: "Marathon mit historischen Fussballfeldern (Running Only: nicht planungswirksam)", profile: { eventName: "Synth M football", eventDate: day(112), distanceKm: 42.195, currentWeeklyKm: 38, recentLongestKm: 20, experience: "experienced", trainingDays: [1, 3, 6], footballDays: [2, 4], footballMatchDays: [5] },
     activities: runs({ perWeek: 3, minutes: 50, longMinutes: 110, paceSecPerKm: 330 }) },
   { key: "fatigue-complaints", title: "Hohe Müdigkeit / Beschwerden (Halbmarathon)", profile: { eventName: "Synth HM tired", eventDate: day(84), distanceKm: 21.0975, currentWeeklyKm: 32, recentLongestKm: 15, experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [] },
     readiness: { recovery: "very_tired", complaints: "mild" }, activities: runs({ perWeek: 4, minutes: 45, longMinutes: 85, paceSecPerKm: 330 }) },
@@ -82,18 +82,19 @@ function weekRows(plan, maxWeeks = 6) {
 
 export async function renderExamples() {
   const lines = [];
-  lines.push("# PEKI – synthetische Beispielpläne 1.1.0 vs. 2.0.0 (Phase 9.5d.5)", "");
+  lines.push("# PEKI – synthetische Beispielpläne Legacy vs. 2.0.0 (Phase 9.5d.5, Stand Running Only)", "");
   lines.push("> **Nur synthetische Daten.** Alle Profile und Aktivitäten sind erfunden; keine Produktionsdaten. Erzeugt mit",
     "> `node --experimental-strip-types tests/tools/pekiScientificExamples.mjs` (fester Stichtag " + EXAMPLE_TODAY + ", Europe/Zurich).",
     "> 2.0.0 wird über den echten Serverkern (`handleScientificAction`, Vorschau → Bestätigung) berechnet und strukturell geprüft.",
-    "> Die Pläne sind **technische Beispiele**, keine fachlich/medizinisch freigegebenen Trainingsempfehlungen.", "");
+    "> Die Pläne sind **technische Beispiele**, keine fachlich/medizinisch freigegebenen Trainingsempfehlungen.",
+    "> Running Only (cp-ro-1): Fussball- und andere Sporttage sind historische Felder und beeinflussen keinen Plan mehr.", "");
   for (const ex of EXAMPLES) {
     lines.push(`## ${ex.title} (\`${ex.key}\`)`, "");
     const p = ex.profile;
     lines.push(`Profil: Ziel ${p.distanceKm} km am ${p.eventDate}, ${p.currentWeeklyKm} km/Woche angegeben, längster Lauf ${p.recentLongestKm} km, Erfahrung \`${p.experience}\`, Lauftage ${JSON.stringify(p.trainingDays)}, Fussball ${JSON.stringify(p.footballDays)}${p.footballMatchDays ? ", Matchtag " + JSON.stringify(p.footballMatchDays) : ""}${ex.readiness ? ", Check-in " + JSON.stringify(ex.readiness) : ""}. Synthetische Aktivitäten: ${ex.activities.length} Einträge${ex.activities.some((a) => a.id.endsWith("-manual")) ? " (davon " + ex.activities.filter((a) => a.id.endsWith("-manual")).length + " manuelle Doppelerfassungen von Garmin-Läufen, die nur einmal zählen dürfen)" : ""} (letzte ${Math.max(...ex.activities.map((a) => Math.ceil((Date.parse(EXAMPLE_NOW) - Date.parse(a.date)) / 864e5)))} Tage).`, "");
     const legacy = legacyPlan(ex);
     const sci = await scientificExample(ex);
-    lines.push(`**1.1.0 (Produktionsstandard):** ${legacy.weeks.length} Wochen, Engine ${PEKI_ENGINE_VERSION}.`, "");
+    lines.push(`**Legacy (Produktionsstandard):** ${legacy.weeks.length} Wochen, Engine ${PEKI_ENGINE_VERSION}.`, "");
     lines.push("| Woche | Einheiten | km (geplant) | Long Run (km) | Typen |", "|---|---|---|---|---|");
     for (const r of weekRows(legacy)) lines.push(`| ${r.number} | ${r.count} | ${r.km} | ${r.longKm} | ${r.types} |`);
     lines.push("");

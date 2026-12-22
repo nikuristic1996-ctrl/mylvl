@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { PEKI_ENGINE_VERSION, generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
 import { AUDIT_SCENARIOS, summarizePlan } from "./tools/peki-plan-audit.mjs";
 
-const skip = PEKI_ENGINE_VERSION !== "1.1.0" ? "engine changed; audit characterization applies to 1.1.0 only" : false;
+// Running Only (1.3.0) only removed the multisport deduction; profiles without sport fields plan byte-identically to
+// 1.1.0 (running-core matrix), so the characterization still applies and keeps running.
+const skip = !["1.1.0", "1.3.0"].includes(PEKI_ENGINE_VERSION) ? "engine changed; audit characterization applies to 1.1.0 (and 1.3.0, identical without sport fields) only" : false;
 const scenario = (id) => AUDIT_SCENARIOS.find((entry) => entry.id === id).input;
 const summary = (id) => summarizePlan(generatePekiPlan(scenario(id)));
 

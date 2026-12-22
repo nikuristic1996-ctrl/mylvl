@@ -26,8 +26,8 @@ export function parseScientificStatus(reply: ScientificReply): ScientificStatus 
 }
 
 const PROFILE_KEYS = new Set(["eventName", "eventDate", "distanceKm", "goalTimeMinutes", "currentWeeklyKm", "recentLongestKm", "experience",
-  "trainingDays", "footballDays", "otherSportDays", "footballMatchDays", "recentConsistencyWeeks", "performanceDistanceKm", "performanceTimeMinutes",
-  "performanceDate", "performanceResults", "easyPaceSecondsPerKm", "easyPaceDate", "otherSportLabel", "longRunDay", "recoveryBaseline",
+  "trainingDays", "recentConsistencyWeeks", "performanceDistanceKm", "performanceTimeMinutes",
+  "performanceDate", "performanceResults", "easyPaceSecondsPerKm", "easyPaceDate", "longRunDay", "recoveryBaseline",
   "limitationNote", "automaticAdaptationEnabled"]);
 
 /**
@@ -42,9 +42,10 @@ export function scientificProfilePayload(form: Record<string, unknown>): Record<
     if ((key === "goalTimeMinutes" || key === "performanceTimeMinutes" || key === "easyPaceSecondsPerKm") && !value) continue;
     out[key] = value;
   }
-  // Running First (9.5d.8b.1): football days are optional; a missing list means the same as an empty one. The empty
-  // list is still sent because the deployed peki-scientific v1 (9.5d.7a) requires the key until it is redeployed.
-  if (!Array.isArray(out.footballDays)) out.footballDays = [];
+  // Running Only (E-K1, cp-ro-1): historical multisport fields of an older profile (footballDays, footballMatchDays,
+  // otherSportDays, otherSportLabel) are never sent. Only an empty football list is kept because the deployed
+  // peki-scientific v1 (9.5d.7a) requires the key until it is redeployed; empty means "no additional load" there.
+  out.footballDays = [];
   return out;
 }
 

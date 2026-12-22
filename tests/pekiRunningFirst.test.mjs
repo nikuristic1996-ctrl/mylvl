@@ -1,18 +1,17 @@
-// Phase 9.5d.8b.1 (Running First): running planning without football context, layer-B adapter for known additional loads
-// and the D15 explanations. Synthetic data only. No plan output may change compared with 2.0.0 (equivalence tests below).
+// Phase 9.5d.8b.1 (Running First), reduced to Running Only (E-K1, cp-ro-1): the layer-B adapter for additional loads,
+// the D15 additional-load rules and the D19 C confirmation are removed (classification «obsolete multisport»). What stays
+// here: compatibility of profiles without sport fields, the explanations, the architecture boundary and the prepared
+// running-core blocks. The Running Only acceptance criteria RO-* live in tests/pekiRunningOnly.test.mjs.
+// Synthetic data only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { handleScientificAction, sanitizeProfile } from "../shared/domain/peki/scientific/server.ts";
 import { SCIENTIFIC_ENGINE_VERSION, TEST_ONLY_CONTEXT } from "../shared/domain/peki/scientific/config.ts";
 import { generateScientificPlan } from "../shared/domain/peki/scientific/planner.ts";
-import { additionalLoadsOnWeekday, knownAdditionalLoads, hasKnownAdditionalLoads, withoutAdditionalLoads } from "../shared/domain/peki/scientific/additionalLoad.ts";
-import { hardDayConflict, hasExternalHardLoad, isSportDay, weekday } from "../shared/domain/peki/scientific/calendar.ts";
 import { explainPlan, explainWeek } from "../shared/domain/peki/scientific/explain.ts";
 import { validateScientificDocument } from "../shared/domain/peki/scientific/planDocument.ts";
 import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
-import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
-import { scientificProfilePayload } from "../src/features/peki/scientificProtocol.ts";
 import { createScientificDb } from "./support/scientificDbFake.mjs";
 import { GOALS, NOW, TODAY, day, freshCheckIn, observedBase, profile } from "./support/scientificFixtures.mjs";
 
@@ -25,9 +24,8 @@ const runningOnly = (goal, extra = {}) => {
   return p;
 };
 const allWorkouts = (p) => p.weeks.flatMap((w) => w.workouts);
-const DEMANDING = new Set(["quality", "long", "race"]);
 
-test("server profile validation accepts a profile without football or other sports, and still rejects invalid values", () => {
+test("server profile validation accepts a profile without sport fields and still rejects invalid running values", () => {
   for (const goal of Object.keys(GOALS)) {
     const p = runningOnly(goal, { readiness: undefined });
     const clean = sanitizeProfile(p, TODAY);
@@ -37,14 +35,17 @@ test("server profile validation accepts a profile without football or other spor
     assert.ok(sanitizeProfile({ ...p, footballDays: null }, TODAY), "null is treated as missing");
   }
   const p = runningOnly("10k", { readiness: undefined });
-  assert.equal(sanitizeProfile({ ...p, footballDays: [9] }, TODAY), null);
-  assert.equal(sanitizeProfile({ ...p, otherSportDays: ["Tue"] }, TODAY), null);
+  // Running Only: historical sport fields are no planning input any more, so even malformed values of older clients
+  // never block a save; they are stored as empty lists (RO-S1).
+  assert.deepEqual(sanitizeProfile({ ...p, footballDays: [9] }, TODAY).footballDays, []);
+  assert.deepEqual(sanitizeProfile({ ...p, otherSportDays: ["Tue"] }, TODAY).otherSportDays, []);
   assert.equal(sanitizeProfile({ ...p, trainingDays: [] }, TODAY), null, "run days stay required");
+  assert.equal(sanitizeProfile({ ...p, trainingDays: [9] }, TODAY), null, "run days stay validated");
   const { trainingDays, ...noDays } = p;
   assert.equal(sanitizeProfile(noDays, TODAY), null);
 });
 
-test("missing and empty sport lists plan identically for all four goals", () => {
+test("missing and empty sport lists plan identically for all four goals; no load block exists", () => {
   for (const goal of Object.keys(GOALS)) {
     const missing = plan(runningOnly(goal));
     const empty = plan({ ...runningOnly(goal), footballDays: [], footballMatchDays: [], otherSportDays: [] });
@@ -54,15 +55,15 @@ test("missing and empty sport lists plan identically for all four goals", () => 
     assert.deepEqual(missing.plan.warnings, empty.plan.warnings, goal);
     const kinds = new Set(allWorkouts(missing.plan).map((w) => w.kind));
     assert.ok(kinds.has("easy") && kinds.has("race"), goal);
-    assert.equal(explainPlan(missing.plan).additionalLoads.length, 0, `${goal}: no artificial load`);
+    assert.equal("additionalLoads" in explainPlan(missing.plan), false, `${goal}: the explanation has no additional-load part`);
     for (const w of missing.plan.weeks) {
       const e = explainWeek(missing.plan, w);
-      assert.equal(e.blockedDays.filter((b) => b.rule !== "next_to_race").length, 0, `${goal}: no load block without loads`);
+      assert.equal(e.blockedDays.filter((b) => b.rule !== "next_to_race").length, 0, `${goal}: only the race blocks days`);
     }
   }
 });
 
-test("all four goals can be created and confirmed on the server without football context", async () => {
+test("all four goals can be created and confirmed on the server without sport fields", async () => {
   for (const goal of Object.keys(GOALS)) {
     const db = createScientificDb({ userId: "00000000-0000-4000-8000-0000000000a1", now: () => NOW, state: null, activities: observedBase({ perWeek: 4, minutes: 50, longMinutes: 100 }) });
     db.setMode("pilot"); db.setGrant("00000000-0000-4000-8000-0000000000a1", true); db.setOptIn(true);
@@ -79,65 +80,7 @@ test("all four goals can be created and confirmed on the server without football
   }
 });
 
-test("existing sport data is kept: stored profile, adapter helper and client payload never drop it", () => {
-  const p = profile({ goal: "hm", experience: "experienced", footballDays: [2, 4], footballMatchDays: [0], otherSportDays: [3], otherSportLabel: "Swimming", readiness: freshCheckIn() });
-  const snapshot = structuredClone(p);
-  const stripped = withoutAdditionalLoads(p);
-  assert.deepEqual(p, snapshot, "withoutAdditionalLoads does not mutate");
-  assert.deepEqual([stripped.footballDays, stripped.footballMatchDays, stripped.otherSportDays], [[], [], []]);
-  const r = plan(p);
-  assert.equal(r.status, "planCandidate");
-  assert.deepEqual(r.plan.profile.footballDays, [2, 4]);
-  assert.deepEqual(r.plan.profile.footballMatchDays, [0]);
-  assert.deepEqual(r.plan.profile.otherSportDays, [3]);
-  assert.equal(r.plan.profile.otherSportLabel, "Swimming");
-  const payload = scientificProfilePayload({ ...p });
-  assert.deepEqual(payload.footballDays, [2, 4]);
-  assert.deepEqual(payload.otherSportDays, [3]);
-  // Deployed Edge Function v1 still lists footballDays as required: the client sends an empty list when it is missing.
-  const noFootball = scientificProfilePayload(runningOnly("10k"));
-  assert.deepEqual(noFootball.footballDays, []);
-});
-
-test("adapter classifies known loads exactly like 2.0.0 (match high, training and other sports unknown)", () => {
-  const p = profile({ footballDays: [2, 0], footballMatchDays: [0], otherSportDays: [4] });
-  assert.deepEqual(additionalLoadsOnWeekday(p, 0), [{ weekday: 0, source: "football_match", load: "high" }]);
-  assert.deepEqual(additionalLoadsOnWeekday(p, 2), [{ weekday: 2, source: "football_training", load: "unknown" }]);
-  assert.deepEqual(additionalLoadsOnWeekday(p, 4), [{ weekday: 4, source: "other_sport", load: "unknown" }]);
-  assert.deepEqual(additionalLoadsOnWeekday(p, 1), []);
-  assert.deepEqual(knownAdditionalLoads(p).map((l) => l.weekday), [2, 4, 0], "Monday first");
-  assert.equal(hasKnownAdditionalLoads(p), true);
-  assert.equal(hasKnownAdditionalLoads(runningOnly("10k")), false);
-  assert.equal(hasKnownAdditionalLoads({ ...runningOnly("10k"), footballDays: [] }), false);
-  // Calendar rules still see the loads (conservative handling unchanged).
-  const tue = (() => { let d = TODAY; while (weekday(d) !== 2) d = pekiAddDays(d, 1); return d; })();
-  assert.equal(isSportDay(p, tue), true);
-  assert.equal(hasExternalHardLoad(p, tue), true, "unknown load counts as hard");
-  assert.equal(hardDayConflict(p, pekiAddDays(tue, 1), new Set()), "external");
-  assert.equal(hardDayConflict(withoutAdditionalLoads(p), pekiAddDays(tue, 1), new Set()), null);
-});
-
-test("known loads are never silently ignored: no run on a load day, no demanding run on or next to one", () => {
-  const variants = [
-    { footballDays: [2, 4] }, { footballDays: [2, 4], footballMatchDays: [6] }, { otherSportDays: [1, 3] }, { footballDays: [5], otherSportDays: [2] },
-  ];
-  for (const goal of Object.keys(GOALS)) for (const v of variants) {
-    const p = profile({ goal, experience: "experienced", trainingDays: [0, 1, 2, 3, 4, 5, 6], readiness: freshCheckIn(), ...v });
-    const r = plan(p);
-    if (r.status !== "planCandidate") continue;
-    for (const w of allWorkouts(r.plan)) {
-      if (w.kind === "race") continue;
-      assert.equal(isSportDay(p, w.date), false, `${goal} ${JSON.stringify(v)}: run on load day ${w.date}`);
-      if (DEMANDING.has(w.kind)) {
-        for (const o of [-1, 0, 1]) assert.equal(hasExternalHardLoad(p, pekiAddDays(w.date, o)), false, `${goal} ${JSON.stringify(v)}: ${w.kind} next to load`);
-      }
-    }
-    const e = explainPlan(r.plan);
-    assert.ok(e.additionalLoads.length > 0, "the explanation lists the known loads");
-  }
-});
-
-test("explanations are pure, name calendar conflicts and only offer alternatives that satisfy the rules", () => {
+test("explanations are pure, name only race and running rules and only offer alternatives that satisfy them", () => {
   const p = profile({ goal: "m", experience: "experienced", footballDays: [2, 4], footballMatchDays: [0], readiness: freshCheckIn() });
   const r = plan(p);
   assert.equal(r.status, "planCandidate");
@@ -145,23 +88,18 @@ test("explanations are pure, name calendar conflicts and only offer alternatives
   const whole = explainPlan(r.plan);
   const weeks = r.plan.weeks.map((w) => explainWeek(r.plan, w));
   assert.deepEqual(r.plan, before, "explanations do not mutate the plan");
-  assert.ok(whole.calendarConflictWeeks.length > 0);
-  const withConflict = weeks.filter((e) => e.missing.some((m) => m.causes.includes("calendar_conflict")));
-  assert.ok(withConflict.length > 0);
-  assert.ok(weeks.some((e) => e.blockedDays.some((b) => (b.rule === "additional_load_day" || b.rule === "next_to_additional_load") && b.sources.length)));
+  assert.equal("runDaysWithAdditionalLoad" in whole, false);
   for (const [i, e] of weeks.entries()) {
+    assert.equal(e.blockedDays.some((b) => b.rule !== "next_to_race"), false, `week ${i + 1}: no sport-day block`);
     for (const a of e.alternatives) {
       if (a.kind !== "add_run_day") continue;
-      assert.equal(p.trainingDays.includes(a.weekday), false);
-      assert.equal(additionalLoadsOnWeekday(p, a.weekday).length, 0, `alternative ${a.weekday} in week ${i + 1} is a load day`);
+      assert.equal(p.trainingDays.includes(a.weekday), false, `alternative ${a.weekday} in week ${i + 1} is already a run day`);
     }
   }
-  // Running only: no load-driven conflict anywhere, missing quality for beginners is explained by the base level.
   const beginner = plan(profile({ goal: "5k", experience: "beginner", readiness: freshCheckIn() }), observedBase({ perWeek: 2, minutes: 25, longMinutes: 0 }));
   if (beginner.status === "planCandidate") {
     for (const w of beginner.plan.weeks) {
       const e = explainWeek(beginner.plan, w);
-      assert.equal(e.blockedDays.some((b) => b.rule !== "next_to_race"), false);
       const q = e.missing.find((m) => m.item === "quality");
       if (q) assert.deepEqual(q.causes, ["base_level"]);
     }
@@ -178,36 +116,20 @@ test("legacy engine and document validation work without sport fields", () => {
   assert.equal(validateScientificDocument({ schemaVersion: 1, plan: r.plan, history: [] }, TODAY), null);
 });
 
-test("architecture: only the adapter, validation and server read sport fields; no EXP, Garmin or award actions", () => {
-  const SPORT = /footballDays|footballMatchDays|otherSportDays/;
-  for (const file of ["planner.ts", "calendar.ts", "adapt.ts", "revision.ts", "explain.ts"]) {
+test("architecture: planning modules never read sport fields; the additional-load adapter and UI are gone", () => {
+  const READ = /\.(footballDays|footballMatchDays|otherSportDays|otherSportLabel)\b|\[\s*["'](footballDays|footballMatchDays|otherSportDays)["']\s*\]/;
+  for (const file of ["planner.ts", "calendar.ts", "adapt.ts", "revision.ts", "explain.ts", "observation.ts", "safety.ts"]) {
     const src = readFileSync(new URL(`../shared/domain/peki/scientific/${file}`, import.meta.url), "utf8");
-    assert.equal(SPORT.test(src), false, `${file} must read additional loads through additionalLoad.ts`);
+    assert.equal(READ.test(src), false, `${file} must not read historical sport fields`);
+    assert.equal(src.includes("additionalLoad"), false, `${file} must not use the removed adapter`);
+  }
+  for (const file of ["shared/domain/peki/scientific/additionalLoad.ts", "src/features/peki/extraLoads.ts", "src/features/peki/PekiExtraLoads.tsx"]) {
+    assert.equal(existsSync(new URL(`../${file}`, import.meta.url)), false, `${file} is removed`);
   }
   const FORBIDDEN = /from\s+"[^"]*(\/(exp|Exp)(\/|\.|"|[A-Z])|[Gg]armin|[Aa]ward|supabase)|\.rpc\(/;
-  for (const file of ["shared/domain/peki/scientific/additionalLoad.ts", "shared/domain/peki/scientific/explain.ts", "src/features/peki/extraLoads.ts",
-    "src/features/peki/PekiExtraLoads.tsx", "src/features/peki/PekiPlanExplanation.tsx"]) {
+  for (const file of ["shared/domain/peki/scientific/explain.ts", "src/features/peki/PekiPlanExplanation.tsx"]) {
     const imports = readFileSync(new URL(`../${file}`, import.meta.url), "utf8").split("\n").filter((l) => /^\s*import\b/.test(l)).join("\n");
     assert.equal(FORBIDDEN.test(imports), false, `${file} imports: ${imports}`);
-  }
-});
-
-test("UI: extra loads are optional and collapsed, the preview asks once whether they are still current (DE/EN keys)", () => {
-  const page = readFileSync(new URL("../src/features/peki/PekiPage.tsx", import.meta.url), "utf8");
-  const extra = readFileSync(new URL("../src/features/peki/PekiExtraLoads.tsx", import.meta.url), "utf8");
-  const upgrade = readFileSync(new URL("../src/features/peki/PekiPlanUpgradeCard.tsx", import.meta.url), "utf8");
-  assert.match(extra, /<details[^>]*className="peki-extra-loads"/);
-  assert.match(page, /useState\(false\)/, "extra section starts collapsed");
-  assert.match(page, /PekiExtraLoadCheck/);
-  assert.match(page, /disabled=\{[^}]*pendingNeedsExtraAnswer/);
-  assert.match(upgrade, /needsExtraAnswer/);
-  const explanation = readFileSync(new URL("../src/features/peki/PekiPlanExplanation.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(extra + explanation, /\bPEKI\b/, "new UI text uses Coach Peki, never PEKI");
-  const de = readFileSync(new URL("../src/i18n/catalog.de-CH.ts", import.meta.url), "utf8");
-  const en = readFileSync(new URL("../src/i18n/catalog.en.ts", import.meta.url), "utf8");
-  for (const key of ["Additional regular training load (optional)", "Yes, still current", "Change entries", "Your load capacity"]) {
-    assert.ok(de.includes(JSON.stringify(key)) || de.includes(`"${key}"`), `de-CH: ${key}`);
-    assert.ok(en.includes(`"${key}"`), `en: ${key}`);
   }
 });
 

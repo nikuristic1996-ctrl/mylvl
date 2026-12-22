@@ -9,7 +9,13 @@ import { classifyPekiRun, pekiLocalDay, selectPekiRuns } from "./pekiRunEligibil
  * Phase 6.10.9 preview rules. All thresholds below are product heuristics,
  * not universal safety limits or medical advice. This module never writes a plan.
  */
-export const PEKI_ADAPTATION_RULE_VERSION = "6.10.9.2";
+/**
+ * 6.11.0 (Running Only, E-RO1/E-RO3): the football/soccer/futsal 48-hour signal (S-3) is removed – no new
+ * `account_for_sport` proposal and no recovery signal from a non-running activity. Pain, repeated high effort and
+ * very tired recovery stay unchanged. Proposals of 6.10.9.2 can no longer be applied (version gate in
+ * preparePekiAppliedState); stored adjustments and events of older versions stay readable.
+ */
+export const PEKI_ADAPTATION_RULE_VERSION = "6.11.0";
 const DAY_MS = 86_400_000;
 /**
  * Version gate (S6 §6.2, C10): plans of the scientific engine (2.x) are never read or mutated by this legacy
@@ -38,6 +44,7 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 const addDays = (day: string, days: number) =>
   new Date(new Date(day + "T00:00:00.000Z").getTime() + days * DAY_MS).toISOString().slice(0, 10);
 
+/** `account_for_sport` is historical (≤ 6.10.9.2): never produced since 6.11.0, kept so stored entries stay readable. */
 export type AdaptationAction =
   | "hold_for_pain" | "rest_for_pain" | "reduce_effort" | "account_for_sport"
   | "redistribute_remaining" | "progress_long_run" | "refresh_pace";
@@ -208,6 +215,8 @@ export function previewPekiAdaptations(
   if (feedback.invalid) return empty("insufficient_data", "Recent workout feedback is incomplete or inconsistent.");
   const future = futurePlanned(plan, today);
   if (!future.length) return empty("no_change", "There are no future planned workouts to review.", "trusted");
+  // Recent non-running activities are part of the input fingerprint only (staleness of a preview). Since 6.11.0
+  // (Running Only) they are never a recovery signal or a reason for a proposal.
   const recentSports = activities.filter((activity) => {
     const day = localDay(activity.date);
     return Boolean(day && day <= today && day >= addDays(today, -2) &&
@@ -232,14 +241,9 @@ export function previewPekiAdaptations(
   const hardRecent = feedback.entries.filter((entry) => entry.savedAtDay >= addDays(today, -28))
     .sort((a, b) => b.savedAtDay.localeCompare(a.savedAtDay)).slice(0, 3);
   const highEffortRepeated = hardRecent.filter((entry) => entry.rpe >= 8 || entry.workout.feedback?.recovery === "very_tired").length >= 2;
-  const lastFootball = recentSports.filter((activity) => /football|soccer|futsal|fussball/i.test(activity.type))
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   const upcomingHard = future.find((workout) => workout.kind === "quality" || workout.kind === "long");
-  const footballCloseToHard = Boolean(lastFootball && upcomingHard &&
-    dayDiff(upcomingHard.date, String(lastFootball.date)) >= 0 &&
-    dayDiff(upcomingHard.date, String(lastFootball.date)) <= 2);
   const proposals: PekiAdaptationProposal[] = [];
-  let recoverySignal = Boolean(newestPain || highEffortRepeated || footballCloseToHard);
+  const recoverySignal = Boolean(newestPain || highEffortRepeated);
 
   if (newestPain && upcomingHard) {
     const affects = newestPain.workout.feedback?.pain === "affects_workout";
@@ -266,16 +270,6 @@ export function previewPekiAdaptations(
       heuristicKeys: ["The 15% session reduction is a review heuristic, not a universal safety threshold."],
       evidenceClaimIds: ["recovery-overtraining", "progressive-load-individual"], confidence: "moderate",
       inputFingerprint: fingerprint, generatedAt,
-    });
-    if (item) proposals.push(item);
-  } else if (lastFootball && upcomingHard && footballCloseToHard) {
-    const item = proposal({
-      plan, workout: upcomingHard, action: "account_for_sport",
-      after: { date: upcomingHard.date, distanceKm: round1(upcomingHard.distanceKm), effort: "Easy conversational effort; consider the recorded football session." },
-      reasonKey: "A recent football session is close to the next demanding workout.",
-      dataBasisKeys: ["A non-running football/soccer/futsal activity was recorded in the previous 48 hours."],
-      heuristicKeys: ["Sport duration and intensity are unknown and are not converted into running kilometres."],
-      evidenceClaimIds: ["football-load"], confidence: "limited", inputFingerprint: fingerprint, generatedAt,
     });
     if (item) proposals.push(item);
   }

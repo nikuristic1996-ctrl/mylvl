@@ -4,7 +4,7 @@ import { deriveObservedTraining } from "../pekiObservedTraining.ts";
 import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
 import { decodePekiState, type SavedPekiState } from "../pekiState.ts";
 import { adaptScientificPlan, previewRevisionUndo } from "./adapt.ts";
-import { H, SCIENTIFIC_CONFIG_VERSION, SCIENTIFIC_ENGINE_VERSION, type ReasonCode, type ScientificContext } from "./config.ts";
+import { H, SCIENTIFIC_CONFIG_VERSION, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, type ReasonCode, type ScientificContext } from "./config.ts";
 import { isCalendarDate, validateScientificDocument } from "./planDocument.ts";
 import { generateScientificPlan } from "./planner.ts";
 import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
@@ -87,7 +87,7 @@ const PROFILE_RULES: Record<string, (v: unknown, today: string) => boolean> = {
   currentWeeklyKm: (v) => num(v, 0, 300),
   recentLongestKm: (v) => num(v, 0, 100),
   experience: (v) => EXPERIENCE.includes(v as string),
-  trainingDays: days, footballDays: days, otherSportDays: days, footballMatchDays: days,
+  trainingDays: days,
   recentConsistencyWeeks: (v) => int(v, 0, 52),
   performanceDistanceKm: (v) => DISTANCES.includes(v as number),
   performanceTimeMinutes: (v) => num(v, 10, 1440),
@@ -98,12 +98,19 @@ const PROFILE_RULES: Record<string, (v: unknown, today: string) => boolean> = {
     (r.kind === "race_best" || r.kind === "training_test") && r.source === "self_reported"),
   easyPaceSecondsPerKm: (v) => int(v, 120, 1200),
   easyPaceDate: (v, today) => isCalendarDate(v) && v <= today,
-  otherSportLabel: (v) => str(v, 60),
   longRunDay: (v) => int(v, 0, 6),
   recoveryBaseline: (v) => RECOVERY.includes(v as string),
   limitationNote: (v) => str(v, 500),
   automaticAdaptationEnabled: (v) => typeof v === "boolean",
 };
+
+/**
+ * Running Only (E-K1, cp-ro-1): profile fields of the former multisport input. Older clients may still send them; they
+ * never cause an error and never reach planning: a sent list is stored empty (RO-S1), the label is dropped, a missing
+ * list stays missing. Stored profiles of existing plans are not touched (the profile is immutable in revisions) and
+ * stay readable.
+ */
+export const RETIRED_PROFILE_KEYS: readonly string[] = ["footballDays", "footballMatchDays", "otherSportDays", "otherSportLabel"];
 
 /** Whitelisted profile for a new plan. `observedTraining` is never trusted: the server derives it from its own data. */
 export function sanitizeProfile(value: unknown, today: string): PekiProfile | null {
@@ -112,11 +119,15 @@ export function sanitizeProfile(value: unknown, today: string): PekiProfile | nu
   for (const [key, item] of Object.entries(value)) {
     if (item === undefined || item === null) continue;
     if (key === "observedTraining") continue;
+    if (RETIRED_PROFILE_KEYS.includes(key)) {
+      // RO-S1: a historical list sent by an older client is stored empty (never a planning input); the label is dropped.
+      if (key !== "otherSportLabel") out[key] = [];
+      continue;
+    }
     const rule = PROFILE_RULES[key];
     if (!rule || !rule(item, today)) return null;
     out[key] = item;
   }
-  // Running First (9.5d.8b.1): football and other sports are optional; a missing list equals an empty one.
   for (const required of ["eventName", "eventDate", "distanceKm", "currentWeeklyKm", "recentLongestKm", "experience", "trainingDays"]) {
     if (!(required in out)) return null;
   }
@@ -176,7 +187,7 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     const access = await deps.readAccess();
     const active = scientificAccessActive(access);
     const versions = { engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, protocol: SCIENTIFIC_SERVER_PROTOCOL };
-    if (action === "status") return reply(200, { ...versions, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
+    if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
     // Version contract between browser, Edge Function and database (the commit checks the engine version again).
     if (body.clientEngine !== SCIENTIFIC_ENGINE_VERSION) return fail(409, "engine_version_mismatch", versions);
     if (typeof body.requestId !== "string" || !REQUEST_ID.test(body.requestId)) return fail(400, "invalid_request_id");
