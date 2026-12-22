@@ -10,6 +10,20 @@ Reviews: `8d18b3104db915f4f5bd5d9107b565510a601b1e`.
 > - Keine Änderung an Engine, Verträgen, Datenbank oder Deployment. Der F6-Fix ist hier **nur spezifiziert**, nicht
 >   umgesetzt.
 > - Eine Produktfreigabe durch den PO ersetzt keine sportwissenschaftliche oder medizinische Freigabe.
+>
+> **Nachtrag nach dem Codex-Nachreview (Abschluss 9.5d.8b.3):** Ergebnis war «NO-GO finale Fachvorlage, GO Vorbereitung
+> eines technischen Korrektur-PRs, NO-GO Scientific-Pilot». Gezielt korrigiert:
+> - F6 betrifft alle vier Distanzen und ist Voraussetzung vor **jedem** Scientific-Pilot (§3.1).
+> - Die Minimum-Faktor-Regel ist nur eine mögliche **befristete Übergangsregel**; die 5-Prozentpunkte-Toleranz ist
+>   **offen** (§3.4).
+> - Die Aussage «nur einmalig +5 min» war zu allgemein; wiederholte Plan-Checks können Schritte stapeln (§8.2, §9).
+> - Der mögliche Zirkelschluss in A1 ist dokumentiert, mit drei Varianten (§4.5).
+> - Diagnose-Defaults und die Herkunft der Fixtures sind offengelegt (§2.1, §2.2).
+> - Der Quellenstatus ist ergänzt (§7).
+>
+> Die technische Spezifikation für F6 und B-2 steht in
+> [CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md](CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md). Sie ersetzt §3.4 als massgebliche
+> technische Vorlage.
 
 ## Inhalt
 
@@ -31,7 +45,7 @@ Reviews: `8d18b3104db915f4f5bd5d9107b565510a601b1e`.
 | Befund | Kurzbeschreibung | Status | Ort der Korrektur |
 |---|---|---|---|
 | **P1-1** | Leistungsstufen HM-2, HM-3, M-2, M-3 nicht reproduzierbar | korrigiert: Ursache dokumentiert, Eingaben vollständig offengelegt, alle 12 Profile neu gerechnet | §2, `repro-9-5d8b3/` |
-| **P1-2** | F6: Marathon-Taper am Montag | korrigiert: als verbindlicher technischer Korrekturpunkt vor dem Marathon-Pilot eingestuft, für alle Distanzen analysiert, Korrekturspezifikation erstellt | §3 |
+| **P1-2** | F6: Marathon-Taper am Montag | korrigiert: als verbindlicher technischer Korrekturpunkt vor **jedem** Scientific-Pilot eingestuft (alle vier Distanzen betroffen), für alle Distanzen analysiert, Korrekturspezifikation erstellt | §3 |
 | **P2-1** | A1: Definition einer beobachteten Woche unklar | korrigiert: Begriffe, Varianten, bevorzugte Variante | §4 |
 | **P2-2** | 5/10 km uneinheitlich («ausreichend» vs. «nicht beurteilbar») | korrigiert: einheitlich «Nicht beurteilt» | §5 |
 | **P2-3** | Q20 falsch interpretiert und falsch eingeordnet | korrigiert, und weitere Stellen mit demselben Fehler | §6 |
@@ -57,10 +71,15 @@ Reviews: `8d18b3104db915f4f5bd5d9107b565510a601b1e`.
   - der Check-in «frisch» um 07:30Z;
   - bei Profilen mit «4 × … + Long Run» **8 Tage mit zwei Läufen am selben Tag** (der 4. Lauf und der Long Run fallen
     auf denselben Tag; Artefakt des Generators, nicht beabsichtigt).
-- **Die Eingaben wurden nicht verändert.**
-  - Sie sind jetzt vollständig dokumentiert und unverändert wie ursprünglich gerechnet.
-  - Die Doppel-Lauftage bleiben erhalten, damit die Rechnung exakt reproduzierbar ist. Sie sind in der Beschreibung
-    nun ausdrücklich genannt.
+- **Herkunft der Fixtures (präzisiert nach Nachreview):**
+  - `profiles.json` gibt nach Angabe des Autors die Eingaben wieder, mit denen die Erstfassung gerechnet wurde.
+    Erzeugt wurden sie mit einem Generator-Skript ausserhalb des Repositorys.
+  - **Im vorherigen PR-Head (`8d18b31`) lagen keine maschinenlesbaren Eingaben vor.** Die Behauptung «unverändert
+    gegenüber der Erstfassung» ist daher **nicht vollständig unabhängig nachweisbar**.
+  - Unabhängig nachweisbar ist nur: Die Fixtures ergeben auf `9e7d2df` deterministisch die dokumentierten Ausgaben.
+    Codex hat das byte-genau und über vier Zeitzonen reproduziert.
+  - Die **Doppel-Lauftage** (4. Lauf am Long-Run-Tag) sind bekannte **synthetische Generatorartefakte**. Sie bleiben
+    unverändert, damit die dokumentierten Ergebnisse reproduzierbar bleiben.
   - Zusätzlich zeigt eine **Sensitivitätsrechnung** jedes betroffene Profil ohne `recentConsistencyWeeks`.
 
 ### 2.2 Fixtures und Ausführungsweg
@@ -83,7 +102,14 @@ node --experimental-strip-types --no-warnings docs/scientific-training/repro-9-5
 cmp /tmp/out.json docs/scientific-training/repro-9-5d8b3/results.json
 ```
 
-Nicht gesetzte Profilfelder sind in der Engine optional und werden nicht stillschweigend ersetzt:
+**Engine-Defaults, die der Runner bewusst nicht setzt** (sie gelten deshalb implizit; in die Fixtures übernommen
+werden sie nicht, damit die Ausgaben unverändert bleiben):
+- `firstDay` = Folgetag des Stichtags (`planner.ts`: `input.firstDay ?? pekiAddDays(today, 1)`), also `2026-06-11`
+  für die Profile und `2026-06-16` für die Taper-Fixture (Stichtag 2026-06-15).
+- `idPrefix` = Engine-Default `sci` (`planner.ts`: `input.idPrefix ?? "sci"`).
+- Zeitzone: Europe/Zurich ist in der Engine fest verdrahtet (`pekiLocalDay`), kein Eingabeparameter.
+
+Weitere nicht gesetzte Profilfelder sind in der Engine optional und werden nicht stillschweigend ersetzt:
 - `goalTimeMinutes` (nur wo angegeben);
 - `observedTraining`, `longRunDay`, `easyPace*`, `performanceDistanceKm/TimeMinutes/Date`, `limitationNote`,
   `recoveryBaseline`, `automaticAdaptationEnabled`.
@@ -144,9 +170,10 @@ Die Ampelklassen ändern sich zwischen X (mit Selbstauskunft) und E (ohne) bei k
 
 ### 3.1 Einstufung (neue Vorgabe)
 
-- **F6 ist ein verbindlicher technischer Korrekturpunkt vor jedem wissenschaftlichen Marathon-Pilot.**
+- **F6 betrifft alle vier Wettkampfdistanzen und ist deshalb eine verbindliche technische Voraussetzung vor jedem
+  Scientific-Pilot**, nicht nur vor einem Marathon-Pilot (Korrektur nach Nachreview).
 - Der bisherige Taper wird **nicht** als vollständig korrekt bestätigt.
-- Die **Taperparameter** (Tage, Reduktionen) bleiben bis zur fachlichen Freigabe (SW-12) unverändert.
+- Die **Taperparameter** (Tage, Reduktionen) bleiben unverändert und **nicht freigegeben**, bis SW-12 entschieden ist.
 - Die **Kalenderzuordnung** (welcher Tag welche Reduktion erhält) ist ein davon getrennter technischer Punkt. Er
   braucht keine neue wissenschaftliche Festlegung, wohl aber einen eigenen PR mit Review.
 
@@ -204,6 +231,9 @@ Referenz:
 
 ### 3.4 Technische Korrekturspezifikation (für einen späteren, separaten PR)
 
+> **Ersetzt** durch [CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md](CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md) (Phase 9.5d.8b.4a).
+> Der folgende Text bleibt zur Nachvollziehbarkeit stehen. Er ist mit den Korrekturen des Nachreviews versehen.
+
 **Ziel:** Die freigegebenen bzw. heutigen Taperparameter werden **tagesgenau** relativ zum Renntag angewendet. Die
 Parameter selbst bleiben unverändert.
 
@@ -220,10 +250,13 @@ Parameter selbst bleiben unverändert.
 - Damit sind angebrochene Wochen (Planbeginn mitten in der Woche, Rennwoche, Fenstergrenzen mitten in der Woche)
   ohne Sonderfall abgedeckt.
 
-**K-3 Keine Erhöhung gegenüber 2.0.0 (konservative Variante, empfohlen):**
+**K-3 Keine Erhöhung gegenüber 2.0.0 (konservative Variante; nur mögliche befristete Übergangsregel):**
 - Tagesfaktor = **min(Faktor 2.0.0, Faktor nach K-1)**.
 - Tage, die heute schon reduziert sind (zu früher Taperbeginn), bleiben reduziert. Die fehlende Reduktion in den
   letzten 7 Tagen kommt hinzu.
+- **Einschränkung:** Diese Regel kann zu einem **längeren oder stärkeren Taper** führen als spezifiziert, denn die
+  frühe 2.0.0-Reduktion bleibt bestehen und die tagesgenaue kommt hinzu. Sie ist **keine endgültige
+  sportwissenschaftliche Lösung**, sondern höchstens eine befristete Übergangsregel bis zur Entscheidung SW-12.
 - **Variante strikt** (nur K-1): würde zu früh reduzierte Tage wieder auf volle Last setzen und damit die Belastung
   gegenüber 2.0.0 erhöhen. Das ist nur nach fachlicher Freigabe (SW-12) zulässig.
 
@@ -247,7 +280,7 @@ Parameter selbst bleiben unverändert.
 - Check-in-Zustände (stop/hold/reduced), Lastsignale und Plan-Check-Reduktionen wirken zusätzlich.
 - Es gilt immer die stärkere Reduktion (Minimum der Faktoren). Kein Taperfaktor hebt eine Sicherheitsreduktion auf.
 
-**K-9 Plan-Check im Taper:** Auch der Long-Run-Schritt (+5 min) im Taper muss unterbleiben (siehe §9, B-2). Das
+**K-9 Plan-Check im Taper:** Auch der Long-Run-Schritt (+5 min) in Taper- und Entlastungswochen muss serverseitig unterbleiben (siehe §9, B-2). Das
 gehört entweder in denselben PR oder in einen direkt folgenden.
 
 **K-10 Determinismus und Version:** Engine-Patch (z. B. 2.0.1), Konfigurationsversion unverändert, Abweichungen
@@ -257,8 +290,8 @@ dokumentiert.
 
 | # | Kriterium |
 |---|---|
-| T-1 | Für alle 4 Ziele × 7 Wettkampftage × 3 Basen gilt: Reduktion in [Rennen − 7, Rennen − 1] ≥ spezifizierte letzte Reduktion − 5 Prozentpunkte. Die Toleranz deckt Rundung auf Vorlagen-Varianten ab und ist selbst zu bestätigen. |
-| T-2 | Marathon: Reduktion in [Rennen − 17, Rennen − 8] ≥ 27,5 % − 5 Prozentpunkte. |
+| T-1 | *(offen, kein freigegebener Akzeptanzwert)* Für alle 4 Ziele × 7 Wettkampftage × 3 Basen: Reduktion in [Rennen − 7, Rennen − 1] ≥ spezifizierte letzte Reduktion − Toleranz. Die Toleranz von 5 Prozentpunkten ist ein **offener Vorschlag** und darf nicht als technischer Erfolgsnachweis verwendet werden. Die Spezifikation 8b.4a nutzt stattdessen exakte technische Kriterien (Faktorzuordnung je Tag). |
+| T-2 | *(offen, wie T-1)* Marathon: Reduktion in [Rennen − 17, Rennen − 8] ≥ 27,5 % − Toleranz. |
 | T-3 | Keine Woche und kein Tag hat mehr geplante Minuten als in 2.0.0 (deterministische Vergleichsmatrix 252/252/216 plus Taper-Matrix 4 × 7). |
 | T-4 | Anzahl Einheiten pro Woche ≤ 2.0.0; keine neue Vorlage im Taper. |
 | T-5 | Sicherheitszustände und Plan-Check-Reduktionen unverändert stärker oder gleich. |
@@ -327,8 +360,40 @@ Paket A freigebbar (technischer Fehler).
   3. Es gibt kein Lastsignal und keinen Check-in stop/hold/reduced.
 - **Alternative:** zwei vertragene Qualitätseinheiten (wie `progressAfterToleratedOccurrences`). Strenger, verzögert
   das Wettkampftempo aber um mindestens eine Woche.
+- **Achtung:** Bedingung 2 kann zu einer Dauersperre führen, wenn keine zulässige Qualitätseinheit verfügbar ist; siehe
+  §4.5 (Varianten Z-1–Z-3).
 
 Keine Änderung der Engine-Definitionen; nur Vorschlag zur Prüfung unter SW-34.
+
+### 4.5 Möglicher Zirkelschluss bei der Bestätigung (Nachreview)
+
+**Problem:**
+- Wird Wettkampftempo erst nach einer vertragenen Qualitätseinheit freigegeben, muss vorher eine **zulässige**
+  Qualitätseinheit verfügbar sein.
+- Ist keine verfügbar, entsteht eine dauerhafte Sperre. Gründe dafür können sein:
+  - Kalenderkonflikte, z. B. M-2 mit Fussball Di und Spiel So (bisher keine Qualität im Plan);
+  - Stufe I (keine Qualität ausser der Einführung);
+  - Ermüdungsvorsicht;
+  - ein dauerhaft «reduced»-Check-in.
+- Zudem führt die Engine eine Qualitätseinführung (`intro_quality`) heute nur aus, wenn **keine** vertragene Qualität
+  vorliegt und im Horizont keine Qualität geplant ist.
+
+**Varianten (fachlich zu prüfen; keine freigegeben, keine implementiert):**
+
+| Variante | Nachweis | Anfänger (Stufe I / selbsterklärte Einsteiger) | Erfahrene mit kurzer Aufzeichnungshistorie | Risiko |
+|---|---|---|---|---|
+| **Z-1** Dokumentierte vertragene Qualität | Eine bereits vorhandene, vertragene Qualitätseinheit (heutige `toleratedQuality`-Definition: 28 Tage, RPE ≤ 8, keine Beschwerden), unabhängig davon, ob sie im Plan stand | wirkt selten, weil Anfänger kaum Qualität haben → Sperre bleibt | wirkt, sobald eine Qualitätseinheit erfasst ist; ältere Qualität vor Aufzeichnungsbeginn zählt nicht | geringe Belastung; kann bei fehlender Qualität dauerhaft sperren |
+| **Z-2** Kontrollierte Einführungseinheit ohne Wettkampftempo | Eine zulässige Einführungseinheit (heute W22/W13/W15 in der Startvariante, ≤ 9 min Arbeit) wird geplant und vertragen; danach gilt der Nachweis | für Stufe I erst nach `introWeeksBeforeIntervals` (Paket B) zulässig; sonst keine | unmittelbar möglich, sofern Kalender und Check-in es zulassen | neue Intensität; Kalenderkonflikte (z. B. Fussball) können die Einführung weiterhin verhindern |
+| **Z-3** Konsistente, verträgliche Grundlagenläufe | V2 erfüllt **und** in den letzten 28 Tagen ≥ N vertragene lockere Läufe und ≥ 2 vertragene Long Runs ohne Lastsignal (N fachlich festzulegen) | Wettkampftempo würde ohne jede Intensitätserfahrung möglich → für Anfänger **nicht** empfohlen, ohne zusätzliche Bedingung | passend: Regelmässigkeit wird belegt, ohne Qualität zu erzwingen | bestätigt Verträglichkeit von Umfang, nicht von Intensität |
+
+**Grundsätze für alle Varianten:**
+- Fehlende Aufzeichnungen werden **nicht** automatisch als bestätigte Trainingspause interpretiert. Eine Pause gilt
+  nur mit `confirmedBreakSince`.
+- Ohne verfügbaren Nachweis zeigt die App einen Hinweis («Wettkampftempo folgt nach bestätigter Verträglichkeit»)
+  statt einer stillen Dauersperre.
+- Kein stiller Ersatz durch höhere Intensität.
+
+Entscheidung: SW-34 (mit SW-05/SW-08 für Anfänger).
 
 ---
 
@@ -380,6 +445,9 @@ Keine Änderung der Engine-Definitionen; nur Vorschlag zur Prüfung unter SW-34.
     - Übertragung auf Einsteigertraining nur indirekt.
   - **Einordnung:** eine **einzelne RCT** und nur indirekte Evidenz. **Nicht** Expertenkonsens.
   - **Gelesen:** Abstract und Sekundärzusammenfassungen, Volltext nicht.
+  - **Nicht unabhängig bestätigt (Nachreview):** Die Stichprobengrösse (n = 42) und der p-Wert (0,377) stammen aus
+    Abstract bzw. Sekundärzusammenfassungen. Die unabhängige Prüfung durch Codex war teilweise durch HTTP 403
+    blockiert; beide Werte sind daher **nicht unabhängig bestätigt**.
 
 ### 6.2 Weitere Stellen mit demselben Interpretationsfehler (korrigiert)
 
@@ -402,6 +470,14 @@ Keine Änderung der Engine-Definitionen; nur Vorschlag zur Prüfung unter SW-34.
   Suchergebnissen und Repositorien.
 - Ein funktionierender DOI bestätigt nur die Existenz der Publikation, nicht die Interpretation. Keine formale
   GRADE-Bewertung.
+
+**Status des Registers (Nachreview):**
+- **Keine vollständige Volltextprüfung** – für keine Quelle.
+- **Keine formale GRADE-Bewertung.**
+- Die **externe unabhängige Quellenprüfung durch Codex war teilweise durch HTTP 403 blockiert**. Nicht jede Angabe
+  konnte unabhängig gegengeprüft werden.
+- **Q20:** Stichprobengrösse und p-Wert sind **nicht unabhängig bestätigt** (§6.1).
+- Das Register ist **keine sportwissenschaftliche oder medizinische Freigabe**.
 
 Legende:
 - «✔» = in dieser Prüfung bestätigt.
@@ -446,7 +522,7 @@ Legende:
 | Aktuell geplante Belastung | Minuten und Long Run des generierten Plans; flach auf Basisniveau | `generateScientificPlan` |
 | Tatsächlich absolvierte Belastung | beobachtete Läufe der letzten 28/30 Tage | `assessBasis` |
 | Theoretische Obergrenze | Deckel: absoluter Long-Run-Deckel je Ziel und Stufe, persönlicher Faktor 1,10 auf D30/L30, Wochenhülle 1,05 × Basis | `longRunCaps`, `config.ts` |
-| Bedingt erreichbare Entwicklung | was die heutigen Plan-Check-Regeln bei voller Verträglichkeit maximal vorschlagen | `adaptScientificPlan` |
+| Bedingt erreichbare Entwicklung | was die heutigen Plan-Check-Regeln in einem **dokumentierten Szenario** (Annahmen §8.3) vorschlagen; keine garantierte Engine-Obergrenze | `adaptScientificPlan` |
 | Bestätigte Progression | tatsächlich bestätigte Vorschauen | Planhistorie |
 
 ### 8.2 Prüfung der bisherigen Rechnung
@@ -459,8 +535,22 @@ Legende:
     - der Check-in frisch ist und weder Lastsignal noch Ermüdungsvorsicht besteht;
     - die Stufe E/X ist und keine Qualitätsprogression im selben Check ansteht;
     - die Zieldauer als Variante existiert und unter dem Deckel liegt.
-  - Alle späteren Long Runs bleiben auf der Plandauer. Der nächste Check rechnet wieder ab der Plandauer.
-  - **Die Schritte summieren sich nicht.**
+  - Alle späteren Long Runs bleiben auf der Plandauer. Ein Check rechnet ab der **geplanten** Dauer der nächsten
+    offenen Long-Run-Einheit.
+  - **Präzisierung (Nachreview):** Das ist **keine** allgemeine Begrenzung auf einen einmaligen Schritt von 5 min.
+    - Ist die nächste offene Long-Run-Einheit bereits durch einen früheren, bestätigten Schritt verlängert, rechnet
+      ein weiterer Plan-Check ab dieser verlängerten Dauer.
+    - **Mehrere bestätigte Schritte in unterschiedlichen Plan-Checks sind möglich**, auch auf derselben Einheit, wenn
+      genügend vertragene Long Runs mit mindestens dieser Dauer vorliegen.
+    - Belegt durch [`repro-9-5d8b4a/progression-results.json`](repro-9-5d8b4a/progression-results.json), Szenario
+      «daily» (täglicher Plan-Check, sonst gleiche Annahmen): bis zu 6 Schritte auf derselben Einheit. M-2 erreicht in
+      Belastungswochen 115 min bei einem Planmaximum von 105 min.
+  - **Wöchentlicher Check (Szenario §8.3):** Unter diesen dokumentierten Fixture-Annahmen blieb der maximale Long Run
+    in Belastungswochen höchstens 5 min über dem ursprünglichen Planmaximum.
+  - **Eine allgemeine Obergrenze für alle möglichen Engine-Pfade wurde nicht bewiesen.**
+    - Aus dem Code ergibt sich eine serverseitige Prüfung (`validatePlanInvariants`): Long Run ≤ min(absoluter
+      Deckel, 1,10 × D30 bei Planerstellung). Alle Diagnose-Werte liegen darunter.
+    - Das ist ein Ergebnis der Codelektüre, kein Beweis über alle Pfade.
 
 ### 8.3 Simulation (echter Planer + Plan-Check, `results.json` → `longitudinal`)
 
@@ -472,7 +562,8 @@ Legende:
 - **jede Vorschau bestätigt**;
 - keine Zusatzlast über die Profilangaben hinaus.
 
-Die Ergebnisse sind damit eine **Obergrenze unter den heutigen Regeln**, keine Prognose.
+Die Ergebnisse sind ein **hypothetisches Szenario unter dokumentierten Annahmen**, keine garantierte Engine-Obergrenze und
+keine Prognose. Bei häufigeren Plan-Checks (Szenario «daily», §8.2) liegen die Werte teils höher.
 
 | Profil | Plan-Long-Run (max) | höchster Long Run nach allen bestätigten Schritten (Belastungswochen) | höchste Wochenminuten (Belastungswochen) |
 |---|---|---|---|
@@ -493,8 +584,8 @@ Stufe-I-Profile (5K-1, 10K-2) erhalten keine Wachstumsvorschläge (`canGrow` nur
 | Einfluss | Wirkung heute |
 |---|---|
 | Zwei bestätigte verträgliche Ausführungen | nötig; Feedback fehlt → kein Schritt |
-| Entlastung | Plan-Long-Run −20 %. Ein Schritt wird **trotzdem** vorgeschlagen (§9 B-2) |
-| Taperbeginn | ein Schritt wird **trotzdem** vorgeschlagen (§9 B-2) |
+| Entlastung | Plan-Long-Run −20 %. Ein Schritt wird **trotzdem** vorgeschlagen (§9 B-2); bei täglichen Checks bis über das Planmaximum (HM-3: 115 min in einer Entlastungswoche bei Planmaximum 110 min) |
+| Taperbeginn | ein Schritt wird **trotzdem** vorgeschlagen (§9 B-2); bei täglichen Checks z. B. HM-2 80 statt 50 min im Taper |
 | Persönliche und absolute Deckel | begrenzen (HM-1, M-1: `LONG_RUN_CAP`) |
 | Wochenhülle | Lastsignal `WEEK_BUDGET_REVIEW` blockiert Wachstum (M-1: 5 Signale, §9 B-3) |
 | Fehlende Rückmeldungen | kein Schritt |
@@ -505,21 +596,26 @@ Stufe-I-Profile (5K-1, 10K-2) erhalten keine Wachstumsvorschläge (`canGrow` nur
 ### 8.5 Konsequenz für A2 und A4
 
 - **A2:**
-  - Die Ampel verwendet als «erreichbar» künftig das Ergebnis dieser Simulation (bzw. dieselbe Logik
-    deterministisch nachgebildet) und nicht mehr die vereinfachte Rechnung.
-  - Unter heutigen Regeln ist das praktisch der **aktuelle Plan-Long-Run + höchstens 5 min**.
+  - Die Ampel verwendet als «erreichbar» ein **dokumentiertes Szenario** (wöchentlicher Check, Annahmen §8.3) und
+    nicht mehr die vereinfachte Rechnung.
+  - In diesem Szenario lag der Long Run höchstens 5 min über dem Planmaximum. Das ist **keine** allgemeine
+    Engine-Obergrenze (§8.2).
+  - Welches Szenario die Ampel verwenden soll, ist eine offene Fach- und Produktfrage. Nach der Korrektur von B-2
+    (keine Schritte in Entlastung und Taper) ist neu zu rechnen.
   - Die Ampel ist damit eine Momentaufnahme der aktuellen Basis, solange keine kumulative Progression freigegeben ist
     (Bausteine `long_run_progression`, `basis_rebasing`, `weekly_volume_progression`, Welle 3).
   - Ergebnis: HM-1 und M-2 werden strenger eingestuft (§2.4).
 - **A4:**
-  - Ein Korridor «bis etwa X min bis Woche Y» ist unter heutigen Regeln **nicht** begründbar, weil die Engine keine
-    kumulative Steigerung vorschlägt.
-  - **Neue Empfehlung:** Bis zur Freigabe einer kumulativen Progression zeigt A4 nur «Der Long Run kann nach zwei gut
-    vertragenen Läufen einmalig um 5 Minuten verlängert werden; weitere Steigerungen sind in dieser Version nicht
-    vorgesehen.»
+  - Ein Korridor «bis etwa X min bis Woche Y» ist unter heutigen Regeln **nicht** belastbar begründbar:
+    - Die Plan-Struktur ist flach.
+    - Die Schritte hängen von der Häufigkeit der Plan-Checks ab (§8.2).
+    - Eine allgemeine Obergrenze ist nicht bewiesen.
+  - **Neue Empfehlung:** Bis zur Freigabe einer geregelten Progression (Welle 3) zeigt A4 keine Zahl. Text: «Der Long
+    Run kann nach gut vertragenen Läufen in kleinen Schritten von 5 Minuten verlängert werden; jeder Schritt braucht
+    deine Bestätigung.»
   - Die Formulierung mit X/Y wird erst mit Welle 3 relevant.
-- **Darstellung:** Jede Zahl zu «erreichbar» wird als **«hypothetische Obergrenze unter heutigen Regeln, bei voller
-  Verträglichkeit»** bezeichnet, nie als Engine-Prognose.
+- **Darstellung:** Jede Zahl zu «erreichbar» wird als **«hypothetisches Szenario unter dokumentierten Annahmen»**
+  bezeichnet, nie als garantierte Engine-Obergrenze oder Engine-Prognose.
 
 ---
 
@@ -527,9 +623,9 @@ Stufe-I-Profile (5K-1, 10K-2) erhalten keine Wachstumsvorschläge (`canGrow` nur
 
 | ID | Beobachtung | Belege | Risiko | Vorschlag |
 |---|---|---|---|---|
-| **B-1** | Long-Run-Schritte summieren sich nicht (§8.2) | `adapt.ts`; Simulation | kein Sicherheitsrisiko; aber «Progression» ist faktisch auf +5 min begrenzt (Befund F2/RC-01 bleibt bestehen) | Fachentscheid SW-29 (Welle 3), kein Fix |
-| **B-2** | Long-Run-Schritt +5 min auch in **Entlastungs- und Taperwochen** | Simulation (`results.json` → `longitudinal.stepsInDeloadOrTaper`): bei 9 von 12 Profilen (alle E/X-Profile mit Long Run) werden +5-min-Schritte für Entlastungs- oder Taperwochen vorgeschlagen, z. B. HM-2 an 5, M-1/M-2/M-3 an je 6 Plan-Check-Daten | widerspricht «keine Steigerung im Taper»; geringe Lasterhöhung | technische Korrektur zusammen mit F6 (K-9): kein Schritt in Entlastungs-/Taperwoche |
-| **B-3** | Das 7-Tage-Lastsignal zählt [heute − 7, heute] = **8 Kalendertage** | `adapt.ts` (`w7`); M-1: 5 × `WEEK_BUDGET_REVIEW` bei planmässigem Laufen | falsch-positive Lastsignale → Wachstum blockiert und Einheiten reduziert (konservativ) | technische Prüfung; Fenster auf 7 Tage abstimmen (eigener PR, Vergleichsmatrix) |
+| **B-1** *(präzisiert)* | Die Plan-Struktur bleibt flach; Schritte entstehen nur je Plan-Check auf der nächsten offenen Einheit. Bei wöchentlichem Check blieb der Long Run im Szenario ≤ Planmaximum + 5 min; bei täglichem Check **stapeln** sich Schritte (bis 6 auf derselben Einheit) | `adapt.ts`; `repro-9-5d8b4a/progression-results.json` | Progression hängt von der Check-Häufigkeit ab statt von einer Regel; Obergrenze nur über die serverseitige Deckel-Prüfung | Fachentscheid SW-29 d (Welle 3); technische Stapel-Frage als **B-4** in der Spezifikation 8b.4a §4.5 |
+| **B-2** | Long-Run-Schritt +5 min auch in **Entlastungs- und Taperwochen** | Simulation (`results.json` → `longitudinal.stepsInDeloadOrTaper`): bei 9 von 12 Profilen (alle E/X-Profile mit Long Run) werden +5-min-Schritte für Entlastungs- oder Taperwochen vorgeschlagen, z. B. HM-2 an 5, M-1/M-2/M-3 an je 6 Plan-Check-Daten | widerspricht «keine Steigerung im Taper». Bei täglichen Checks kann die Entlastungs- bzw. Taperreduktion **vollständig aufgehoben** werden (HM-3 Entlastung 115 min > Planmaximum 110; HM-2 Taper 80 statt 50 min) | technische Korrektur zusammen mit F6: kein Schritt in Entlastungs-/Taperwoche, **serverseitig** (Spezifikation 8b.4a §4) |
+| **B-3** | Das 7-Tage-Lastsignal zählt [heute − 7, heute] = **8 Kalendertage** | `adapt.ts` (`w7`); M-1: 5 × `WEEK_BUDGET_REVIEW` bei planmässigem Laufen | falsch-positive Lastsignale → Wachstum blockiert und Einheiten reduziert (konservativ) | **separat** von F6/B-2 untersuchen (Spezifikation 8b.4a §7). Eine Korrektur kann Warnungen entfernen und damit mehr Belastung zulassen; sie braucht ein unabhängiges Review |
 
 ---
 
@@ -537,10 +633,10 @@ Stufe-I-Profile (5K-1, 10K-2) erhalten keine Wachstumsvorschläge (`canGrow` nur
 
 | Entscheidung | Änderung |
 |---|---|
-| A1 SW-34 | Wochendefinition präzisiert, bevorzugt V2 (§4) |
+| A1 SW-34 | Wochendefinition präzisiert, bevorzugt V2 (§4); Zirkelschluss dokumentiert, Varianten Z-1–Z-3 (§4.5) |
 | A2 SW-30/SW-04 | «erreichbar» = Simulation unter heutigen Regeln (§8); 5/10 km «Nicht beurteilt»; Q5-Marathonwert nicht verifiziert |
 | A3 MED-19 | unverändert; betrifft jetzt im Beispielsatz M-1 und HM-1 |
-| A4 SW-29 c/e | Korridor-Anzeige auf «einmalig +5 min» reduziert; X/Y erst mit Welle 3. **F6-Fix und B-2 werden Pilotvoraussetzung** |
+| A4 SW-29 c/e | keine Korridorzahl bis Welle 3 (Schritte hängen von der Check-Häufigkeit ab; keine bewiesene Obergrenze). **F6-Fix und B-2 sind Voraussetzung vor jedem Scientific-Pilot** |
 | A5 SW-10 | unverändert (Bestätigung); K-7: Entlastung vor Taper bleibt Fachfrage |
-| A6 SW-12 | **keine pauschale Bestätigung**; Parameter unverändert bis zur Freigabe; F6 als technischer Pflichtpunkt vor dem Marathon-Pilot |
+| A6 SW-12 | **keine pauschale Bestätigung**; Parameter unverändert und nicht freigegeben; F6 als technischer Pflichtpunkt vor **jedem** Scientific-Pilot; Minimum-Faktor-Regel nur befristete Übergangsregel |
 | A7 SW-31 | unverändert |

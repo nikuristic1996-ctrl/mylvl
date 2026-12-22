@@ -1,0 +1,1007 @@
+{
+ "schema": "cp-scientific-taper-variant-model/v1",
+ "engineVersion": "2.0.0",
+ "note": "analytisches Faktormodell (Datumszuordnung), kein Engine-Ergebnis; Entlastungswochen und Budgetverdichtung ignoriert; Lastwerte in Prozent einer Basiswoche",
+ "taperConfig": {
+  "5k": {
+   "days": 7,
+   "reductions": [
+    0.3
+   ]
+  },
+  "10k": {
+   "days": 7,
+   "reductions": [
+    0.35
+   ]
+  },
+  "hm": {
+   "days": 10,
+   "reductions": [
+    0.4
+   ]
+  },
+  "m": {
+   "days": 17,
+   "reductions": [
+    0.275,
+    0.5
+   ]
+  }
+ },
+ "results": [
+  {
+   "goal": "5k",
+   "raceWeekday": "Mo",
+   "f200": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "A": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   }
+  },
+  {
+   "goal": "5k",
+   "raceWeekday": "Di",
+   "f200": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 4.3,
+    "reducedDays": 8,
+    "earliestReducedDayBeforeRace": 8,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   },
+   "A": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 4.3,
+    "maxDayAbove200PctOfDay": 30,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 4.3,
+    "reducedDays": 8,
+    "earliestReducedDayBeforeRace": 8,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   }
+  },
+  {
+   "goal": "5k",
+   "raceWeekday": "Mi",
+   "f200": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 8.6,
+    "reducedDays": 9,
+    "earliestReducedDayBeforeRace": 9,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   },
+   "A": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 8.6,
+    "maxDayAbove200PctOfDay": 30,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 8.6,
+    "reducedDays": 9,
+    "earliestReducedDayBeforeRace": 9,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   }
+  },
+  {
+   "goal": "5k",
+   "raceWeekday": "Do",
+   "f200": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 12.9,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   },
+   "A": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 12.9,
+    "maxDayAbove200PctOfDay": 30,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 12.9,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   }
+  },
+  {
+   "goal": "5k",
+   "raceWeekday": "Fr",
+   "f200": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 11,
+    "earliestReducedDayBeforeRace": 11,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   },
+   "A": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 17.1,
+    "maxDayAbove200PctOfDay": 30,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 11,
+    "earliestReducedDayBeforeRace": 11,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   }
+  },
+  {
+   "goal": "5k",
+   "raceWeekday": "Sa",
+   "f200": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 21.4,
+    "reducedDays": 12,
+    "earliestReducedDayBeforeRace": 12,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   },
+   "A": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 21.4,
+    "maxDayAbove200PctOfDay": 30,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 21.4,
+    "reducedDays": 12,
+    "earliestReducedDayBeforeRace": 12,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   }
+  },
+  {
+   "goal": "5k",
+   "raceWeekday": "So",
+   "f200": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 25.7,
+    "reducedDays": 13,
+    "earliestReducedDayBeforeRace": 13,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   },
+   "A": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 25.7,
+    "maxDayAbove200PctOfDay": 30,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 30,
+    "reductionDays8to14Pct": 25.7,
+    "reducedDays": 13,
+    "earliestReducedDayBeforeRace": 13,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   }
+  },
+  {
+   "goal": "10k",
+   "raceWeekday": "Mo",
+   "f200": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "A": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   }
+  },
+  {
+   "goal": "10k",
+   "raceWeekday": "Di",
+   "f200": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 5,
+    "reducedDays": 8,
+    "earliestReducedDayBeforeRace": 8,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   },
+   "A": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 5,
+    "maxDayAbove200PctOfDay": 35,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 5,
+    "reducedDays": 8,
+    "earliestReducedDayBeforeRace": 8,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   }
+  },
+  {
+   "goal": "10k",
+   "raceWeekday": "Mi",
+   "f200": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 10,
+    "reducedDays": 9,
+    "earliestReducedDayBeforeRace": 9,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   },
+   "A": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 10,
+    "maxDayAbove200PctOfDay": 35,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 10,
+    "reducedDays": 9,
+    "earliestReducedDayBeforeRace": 9,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   }
+  },
+  {
+   "goal": "10k",
+   "raceWeekday": "Do",
+   "f200": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 15,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   },
+   "A": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 15,
+    "maxDayAbove200PctOfDay": 35,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 15,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   }
+  },
+  {
+   "goal": "10k",
+   "raceWeekday": "Fr",
+   "f200": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 20,
+    "reducedDays": 11,
+    "earliestReducedDayBeforeRace": 11,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   },
+   "A": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 20,
+    "maxDayAbove200PctOfDay": 35,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 20,
+    "reducedDays": 11,
+    "earliestReducedDayBeforeRace": 11,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   }
+  },
+  {
+   "goal": "10k",
+   "raceWeekday": "Sa",
+   "f200": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 25,
+    "reducedDays": 12,
+    "earliestReducedDayBeforeRace": 12,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   },
+   "A": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 25,
+    "maxDayAbove200PctOfDay": 35,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 25,
+    "reducedDays": 12,
+    "earliestReducedDayBeforeRace": 12,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   }
+  },
+  {
+   "goal": "10k",
+   "raceWeekday": "So",
+   "f200": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 30,
+    "reducedDays": 13,
+    "earliestReducedDayBeforeRace": 13,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   },
+   "A": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 0,
+    "reducedDays": 7,
+    "earliestReducedDayBeforeRace": 7,
+    "loadWindowVs200PctOfWeek": 30,
+    "maxDayAbove200PctOfDay": 35,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 35,
+    "reductionDays8to14Pct": 30,
+    "reducedDays": 13,
+    "earliestReducedDayBeforeRace": 13,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   }
+  },
+  {
+   "goal": "hm",
+   "raceWeekday": "Mo",
+   "f200": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 40,
+    "reducedDays": 14,
+    "earliestReducedDayBeforeRace": 14,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   },
+   "A": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 22.9,
+    "maxDayAbove200PctOfDay": 40,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 40,
+    "reducedDays": 14,
+    "earliestReducedDayBeforeRace": 14,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   }
+  },
+  {
+   "goal": "hm",
+   "raceWeekday": "Di",
+   "f200": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 40,
+    "reducedDays": 15,
+    "earliestReducedDayBeforeRace": 15,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   },
+   "A": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 28.6,
+    "maxDayAbove200PctOfDay": 40,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 40,
+    "reducedDays": 15,
+    "earliestReducedDayBeforeRace": 15,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   }
+  },
+  {
+   "goal": "hm",
+   "raceWeekday": "Mi",
+   "f200": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 40,
+    "reducedDays": 16,
+    "earliestReducedDayBeforeRace": 16,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   },
+   "A": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 34.3,
+    "maxDayAbove200PctOfDay": 40,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 40,
+    "reducedDays": 16,
+    "earliestReducedDayBeforeRace": 16,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   }
+  },
+  {
+   "goal": "hm",
+   "raceWeekday": "Do",
+   "f200": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "A": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   }
+  },
+  {
+   "goal": "hm",
+   "raceWeekday": "Fr",
+   "f200": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 22.9,
+    "reducedDays": 11,
+    "earliestReducedDayBeforeRace": 11,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   },
+   "A": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 5.7,
+    "maxDayAbove200PctOfDay": 40,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 22.9,
+    "reducedDays": 11,
+    "earliestReducedDayBeforeRace": 11,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   }
+  },
+  {
+   "goal": "hm",
+   "raceWeekday": "Sa",
+   "f200": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 28.6,
+    "reducedDays": 12,
+    "earliestReducedDayBeforeRace": 12,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   },
+   "A": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 11.4,
+    "maxDayAbove200PctOfDay": 40,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 28.6,
+    "reducedDays": 12,
+    "earliestReducedDayBeforeRace": 12,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   }
+  },
+  {
+   "goal": "hm",
+   "raceWeekday": "So",
+   "f200": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 34.3,
+    "reducedDays": 13,
+    "earliestReducedDayBeforeRace": 13,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   },
+   "A": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 17.1,
+    "reducedDays": 10,
+    "earliestReducedDayBeforeRace": 10,
+    "loadWindowVs200PctOfWeek": 17.1,
+    "maxDayAbove200PctOfDay": 40,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 40,
+    "reductionDays8to14Pct": 34.3,
+    "reducedDays": 13,
+    "earliestReducedDayBeforeRace": 13,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   }
+  },
+  {
+   "goal": "m",
+   "raceWeekday": "Mo",
+   "f200": {
+    "reductionLast7Pct": 27.5,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 21,
+    "earliestReducedDayBeforeRace": 21,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   },
+   "A": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": -6.8,
+    "maxDayAbove200PctOfDay": 27.5,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 21,
+    "earliestReducedDayBeforeRace": 21,
+    "loadWindowVs200PctOfWeek": -22.5,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 4
+   }
+  },
+  {
+   "goal": "m",
+   "raceWeekday": "Di",
+   "f200": {
+    "reductionLast7Pct": 30.7,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 22,
+    "earliestReducedDayBeforeRace": 22,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   },
+   "A": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": 0.4,
+    "maxDayAbove200PctOfDay": 27.5,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 22,
+    "earliestReducedDayBeforeRace": 22,
+    "loadWindowVs200PctOfWeek": -19.3,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 5
+   }
+  },
+  {
+   "goal": "m",
+   "raceWeekday": "Mi",
+   "f200": {
+    "reductionLast7Pct": 33.9,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 23,
+    "earliestReducedDayBeforeRace": 23,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   },
+   "A": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": 7.5,
+    "maxDayAbove200PctOfDay": 27.5,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 23,
+    "earliestReducedDayBeforeRace": 23,
+    "loadWindowVs200PctOfWeek": -16.1,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 6
+   }
+  },
+  {
+   "goal": "m",
+   "raceWeekday": "Do",
+   "f200": {
+    "reductionLast7Pct": 37.1,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "A": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": -12.9,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": -12.9,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   }
+  },
+  {
+   "goal": "m",
+   "raceWeekday": "Fr",
+   "f200": {
+    "reductionLast7Pct": 40.4,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 18,
+    "earliestReducedDayBeforeRace": 18,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   },
+   "A": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": -5.7,
+    "maxDayAbove200PctOfDay": 27.5,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 18,
+    "earliestReducedDayBeforeRace": 18,
+    "loadWindowVs200PctOfWeek": -9.6,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 1
+   }
+  },
+  {
+   "goal": "m",
+   "raceWeekday": "Sa",
+   "f200": {
+    "reductionLast7Pct": 43.6,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 19,
+    "earliestReducedDayBeforeRace": 19,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   },
+   "A": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": 1.4,
+    "maxDayAbove200PctOfDay": 27.5,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 19,
+    "earliestReducedDayBeforeRace": 19,
+    "loadWindowVs200PctOfWeek": -6.4,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 2
+   }
+  },
+  {
+   "goal": "m",
+   "raceWeekday": "So",
+   "f200": {
+    "reductionLast7Pct": 46.8,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 20,
+    "earliestReducedDayBeforeRace": 20,
+    "loadWindowVs200PctOfWeek": 0,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   },
+   "A": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 17,
+    "earliestReducedDayBeforeRace": 17,
+    "loadWindowVs200PctOfWeek": 8.6,
+    "maxDayAbove200PctOfDay": 27.5,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 0
+   },
+   "B": {
+    "reductionLast7Pct": 50,
+    "reductionDays8to14Pct": 27.5,
+    "reductionDays8to17Pct": 27.5,
+    "reducedDays": 20,
+    "earliestReducedDayBeforeRace": 20,
+    "loadWindowVs200PctOfWeek": -3.2,
+    "maxDayAbove200PctOfDay": 0,
+    "daysAboveBaseDay": 0,
+    "daysBelowSpec": 3
+   }
+  }
+ ]
+}

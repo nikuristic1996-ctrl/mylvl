@@ -11,7 +11,8 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
 > **Korrigiert nach unabhängigem Review (22.12.2026):** [Korrekturdokument](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md)
 > mit reproduzierbaren Profilen, F6-Analyse und Korrekturspezifikation, Wochendefinition A1, vollständigem
 > Quellenverzeichnis Q1–Q20 (Prüfstatus) und Simulation des erreichbaren Umfangs. Wo dieser Entwurf und das
-> Korrekturdokument abweichen, gilt das Korrekturdokument.
+> Korrekturdokument abweichen, gilt das Korrekturdokument. Nachreview-Korrekturen und die technische Spezifikation
+> [8b.4a (F6/B-2)](CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md) sind dort verlinkt.
 >
 > **Status: Entwurf zur Prüfung.** Dieses Dokument ist **keine Freigabe** und ersetzt weder die sportwissenschaftliche
 > Prüfung (SW-…) noch die medizinische Prüfung (MED-…) noch einen PO-Entscheid. Es ändert keinen Code, keinen Parameter
@@ -34,7 +35,8 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
 - **Am besten vorbereitet** sind die Bausteine, die nur anzeigen oder ausschliesslich bremsen:
   - `short_history`, `progression_corridor`, `goal_capacity_check` / `build_up_plan` und `goal_time_check`;
   - dazu die Bestätigung der heutigen Entlastungswerte (`deload_and_taper`). Der Taper wird **nicht** pauschal
-    bestätigt: Befund F6 (Kalenderzuordnung) ist ein verbindlicher technischer Korrekturpunkt vor dem Marathon-Pilot.
+    bestätigt: Befund F6 (Kalenderzuordnung) betrifft alle vier Distanzen und ist ein verbindlicher technischer
+    Korrekturpunkt vor **jedem** Scientific-Pilot.
 - **Am wenigsten vorbereitet** sind die Bausteine, die Intensität oder Tempo verändern: `pace_from_reference` und
   `race_specific_quality`. Ihre Kalibrierung für Freizeitläufer ist offen.
 - **Lücken in den Verträgen** (Details §1.3):
@@ -42,8 +44,8 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
   - Für `beginner_plan` fehlt eine Mindestdauer pro Einheit.
   - Der Mindestkorridor von `goal_capacity_check` kollidiert mit den bestehenden Long-Run-Deckeln (SW-04).
 - **Empfohlene erste Freigabevorlage** (§5.3): **Paket A**, bestehend aus SW-34, SW-30 mit MED-19, SW-29(c) für die
-  Korridoranzeige, SW-10 als Bestätigung und SW-12 mit unveränderten Parametern plus technischem F6-Fix vor dem
-  Marathon-Pilot. Diese Punkte erhöhen keine Trainingsbelastung, klären
+  Korridoranzeige, SW-10 als Bestätigung und SW-12 mit unveränderten Parametern plus technischem F6-Fix vor jedem
+  Scientific-Pilot. Diese Punkte erhöhen keine Trainingsbelastung, klären
   aber den Kern von PO-D12 B («flache Marathonplanung vor dem Pilot klären») und PO-D2 C.
 
 ---
@@ -197,9 +199,10 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
    - Es gibt nur `RACE_PREPARATION_GAP` aus der verfügbaren Zeit.
    - R7-LOW (erster Marathon, Long Run 45 min) und R5 (HM, 55 min) laufen ohne Hinweis.
 2. **Verbesserung:** Eine Ampel bewertet den **erreichbaren** Long Run und Wochenumfang gegenüber einem zielbezogenen
-   Mindestkorridor. «Erreichbar» = hypothetische Obergrenze unter den heutigen Plan-Check-Regeln bei voller
-   Verträglichkeit (Simulation; Korrekturdokument §8). Unter heutigen Regeln ist das praktisch der geplante Long Run
-   + höchstens 5 min, weil der Long-Run-Schritt nicht kumulativ ist.
+   Mindestkorridor. «Erreichbar» = hypothetisches Szenario unter den heutigen Plan-Check-Regeln und dokumentierten
+   Annahmen (wöchentlicher Check, volle Verträglichkeit; Korrekturdokument §8). In diesem Szenario blieb der Long Run
+   höchstens 5 min über dem Planmaximum. Mehrere bestätigte Schritte in unterschiedlichen Plan-Checks sind möglich; eine
+   allgemeine Obergrenze für alle Engine-Pfade ist nicht bewiesen.
 3. **IDs:** SW-30 (abhängig von SW-04 und SW-29 für die Schrittregeln); PO D2 C ✔.
 4. **Quellen:** Q5 (Leistungsassoziationen HM/M), Q4, S4 §6.1 (Warnung statt Kompression).
 5. **Parameter.** Alle Werte sind **[P]**: Sie orientieren sich an Q5, sind aber nicht daraus abgeleitet. Sie sind in
@@ -261,9 +264,10 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 4. **Quellen:** S4 §5.4 (keine serielle Kette ohne Bestätigung); Kommunikationsfrage, keine Trainingsevidenz nötig.
 5. **Parameter:**
    - `corridorHorizonWeeks`: bis zum Taperbeginn, gedeckelt durch den Long-Run-Deckel **[P]**.
-   - Die Berechnung muss dieselben Regeln verwenden wie der Plan-Check. **Korrektur:** Diese steigern den Long Run heute
-     nur **einmalig** um 5 min (nicht kumulativ). Bis zur Freigabe einer kumulativen Progression (Welle 3) zeigt die
-     Anzeige deshalb nur «einmalig +5 min nach zwei gut vertragenen Läufen»; X/Y ist erst danach begründbar.
+   - Die Berechnung muss dieselben Regeln verwenden wie der Plan-Check. **Korrektur (Nachreview):** Diese erzeugen Schritte
+     je Plan-Check; die Summe hängt von der Check-Häufigkeit ab, und eine allgemeine Obergrenze ist nicht bewiesen. Bis
+     zur Freigabe einer geregelten Progression (Welle 3) zeigt die Anzeige deshalb keine Zahl, nur den Hinweis auf
+     bestätigungspflichtige 5-min-Schritte; X/Y ist erst danach begründbar.
 6. **Evidenz:** nicht erforderlich (reine Anzeige). Unsicherheit liegt in der Wahrnehmung.
 7. **Risiken:**
    - Erwartungsdruck. Grenze: Formulierung als Obergrenze («bis etwa»), nie als Ziel.
@@ -430,10 +434,11 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 2. **Verbesserung:**
    - **Befund F6 (Review-Korrektur):** Die Reduktion wird pro Kalenderwoche statt tagesgenau vergeben. Bei allen vier
      Distanzen ist die Reduktion in den letzten 7 Tagen für die meisten Wettkampfwochentage deutlich kleiner als
-     spezifiziert (Marathon am Montag: −50 % wirkt nie). F6 ist ein **verbindlicher technischer Korrekturpunkt vor dem
-     wissenschaftlichen Marathon-Pilot** (Spezifikation: Korrekturdokument §3.4). Der heutige Taper wird **nicht**
+     spezifiziert (Marathon am Montag: −50 % wirkt nie). F6 ist ein **verbindlicher technischer Korrekturpunkt vor jedem
+     Scientific-Pilot** (Spezifikation: [8b.4a](CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md)). Eine konservative
+     Minimum-Faktor-Regel wäre nur eine befristete Übergangsregel; sie kann den Taper verlängern oder verstärken. Der heutige Taper wird **nicht**
      pauschal bestätigt.
-   - Die Parameter bleiben bis zur Freigabe SW-12 unverändert; die Kalenderzuordnung ist davon getrennt.
+   - Die Parameter bleiben unverändert und nicht freigegeben bis SW-12; die Kalenderzuordnung ist davon getrennt.
 3. **IDs:** SW-10 (Entlastung), SW-12 (Taper).
 4. **Quellen:** Q1, Q2, Q3 (Taper); Q19, S2 R12, S4 §6.2 (Entlastung: kein starrer 3:1-Rhythmus belegt).
 5. **Parameter:**
@@ -465,7 +470,7 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
    - zusätzlich: keine Qualität neu im Taper.
 10. **Reihenfolge:**
     - Entlastung: **Welle 1 als Bestätigung** (kein Code nötig, wenn akzeptiert);
-    - Taper: **F6-Fix als separater technischer PR vor dem Marathon-Pilot**, Parameter unverändert;
+    - Taper: **F6-Fix als separater technischer PR vor jedem Scientific-Pilot**, Parameter unverändert;
     - **Welle 2**, falls Werte geändert werden.
 
 ### 3.10 `basis_rebasing` (A2/P2) – Neuberechnung der Wochenbasis
@@ -588,7 +593,7 @@ Matrixabweichungen.
 
 | Welle | Bausteine | Charakter | Freigaben |
 |---|---|---|---|
-| **1** | `short_history` → `goal_capacity_check` → `build_up_plan` → `progression_corridor`; `deload_and_taper`: Entlastung als Bestätigung, Taper-Parameter unverändert; **F6-Fix technisch vor dem Marathon-Pilot** | nur Anzeige oder Bremse; Δ Belastung ≤ 0 | SW-34, SW-30 (+ SW-04), MED-19, SW-29 (c), SW-10/SW-12 |
+| **1** | `short_history` → `goal_capacity_check` → `build_up_plan` → `progression_corridor`; `deload_and_taper`: Entlastung als Bestätigung, Taper-Parameter unverändert; **F6-Fix + B-2 technisch vor jedem Scientific-Pilot** | nur Anzeige oder Bremse; Δ Belastung ≤ 0 | SW-34, SW-30 (+ SW-04), MED-19, SW-29 (c), SW-10/SW-12 |
 | **1b** | `goal_time_check` (nur gleiche Distanz) | Anzeige | SW-31 (b, c) |
 | **2** | `beginner_plan`; `basis_rebasing` nur abwärts; ggf. geänderte Taperwerte | belastungsneutral bzw. reduzierend | SW-33, SW-08, SW-29 (b), SW-12 |
 | **3** | `long_run_progression` (Easy) → `basis_rebasing` aufwärts + `weekly_volume_progression` → `frequency_adjustment` | kleine, bestätigungspflichtige Wachstumsachsen | SW-29 (a, b, d), SW-07 |
@@ -613,9 +618,9 @@ Matrixabweichungen.
 | 1 | `short_history` | **Fachliche Entscheidung** (Sicherheitsannahme) | `minObservedWeeks = 4` [S/P] | SW-34 | 1 |
 | 2 | `goal_capacity_check` | **Fachliche Entscheidung** + **Validierung** | HM 90/150, M 120/210 min; `tightMarginShare 0,8` [P] | SW-30 (+ SW-04) | 1 |
 | 3 | `build_up_plan` | **Medizinische Freigabe** + fachliche Entscheidung | Formulierungsentwurf [MED] | SW-30, MED-19 | 1 |
-| 4 | `progression_corridor` | **Fachliche Entscheidung** (Kommunikation) | bis Welle 3 nur «einmalig +5 min»; X/Y-Horizont erst mit kumulativer Progression [P] | SW-29 (c) | 1 |
+| 4 | `progression_corridor` | **Fachliche Entscheidung** (Kommunikation) | bis Welle 3 keine Korridorzahl; X/Y-Horizont erst mit geregelter Progression [P] | SW-29 (c) | 1 |
 | 5 | `goal_time_check` | **Fachliche Entscheidung**; Richtung wissenschaftlich gestützt | `plausibilityBand 0,05` [P]; M zuerst mit Abschlag [E-nah] | SW-30, SW-31 | 1b / 4 |
-| 6 | `deload_and_taper` | **Wissenschaftlich gestützt** (Taper-Prinzip); Entlastung fachlich | Taper-Parameter unverändert bis zur Freigabe, F6 technisch korrigieren; danach ggf. M-Woche 1 −30–35 % [E/P]; Entlastung 4/−20 % [K/P] | SW-10, SW-12 | F6 vor M-Pilot / 1 (Entlastung) / 2 |
+| 6 | `deload_and_taper` | **Wissenschaftlich gestützt** (Taper-Prinzip); Entlastung fachlich | Taper-Parameter unverändert bis zur Freigabe, F6 technisch korrigieren; danach ggf. M-Woche 1 −30–35 % [E/P]; Entlastung 4/−20 % [K/P] | SW-10, SW-12 | F6 vor jedem Scientific-Pilot / 1 (Entlastung) / 2 |
 | 7 | `beginner_plan` | **Fachliche Entscheidung** (Konsens) | 2 Einheiten, 15 min Minimum (neu), 4 Einführungswochen [K/P] | SW-08, SW-33 | 2 |
 | 8 | `basis_rebasing` | **Wissenschaftlich gestütztes Prinzip**, Fenster fachlich | `medianWindowDays = 28` [K/P] | SW-29 (b) | 2 / 3 |
 | 9 | `weekly_volume_progression` | **Fachliche Entscheidung** (keine validierte Grenze) | `envelopeFactor = 1,05` [K/P] | SW-29 (b) | 3 |
@@ -654,7 +659,8 @@ Matrixabweichungen.
 3. **MED-19:** Formulierung des Aufbauplan-Hinweises (Entwurf in 3.3).
 4. **SW-29 (c) und (e):** Korridoranzeige als Obergrenze; Klärung, was vor dem Pilot umgesetzt sein muss.
 5. **SW-10 und SW-12:** Bestätigung der heutigen Entlastungswerte. Taper: **keine pauschale Bestätigung**; Parameter
-   unverändert bis zur Freigabe; **F6 ist ein verbindlicher technischer Fix vor dem Marathon-Pilot** (separater PR).
+   unverändert bis zur Freigabe; **F6 ist ein verbindlicher technischer Fix vor jedem Scientific-Pilot** (separater PR; alle vier
+   Distanzen betroffen).
    Die optionale Taperanpassung für den Marathon bewertet die Fachperson.
 
 **Paket B** (danach):
