@@ -8,6 +8,11 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
 > sportwissenschaftliche oder medizinische Freigabe. Freigabevorlage für die ersten Entscheidungen:
 > [Paket A](CP_SCIENTIFIC_9_5D8B3_PACKAGE_A.md) (dort zusätzlich die Vertragslücken F-10 bis F-12).
 >
+> **Korrigiert nach unabhängigem Review (22.12.2026):** [Korrekturdokument](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md)
+> mit reproduzierbaren Profilen, F6-Analyse und Korrekturspezifikation, Wochendefinition A1, vollständigem
+> Quellenverzeichnis Q1–Q20 (Prüfstatus) und Simulation des erreichbaren Umfangs. Wo dieser Entwurf und das
+> Korrekturdokument abweichen, gilt das Korrekturdokument.
+>
 > **Status: Entwurf zur Prüfung.** Dieses Dokument ist **keine Freigabe** und ersetzt weder die sportwissenschaftliche
 > Prüfung (SW-…) noch die medizinische Prüfung (MED-…) noch einen PO-Entscheid. Es ändert keinen Code, keinen Parameter
 > und keine Engine-Version. Alle Zahlen in §3 sind **Vorschläge**. Jeder Vorschlag ist gekennzeichnet:
@@ -28,7 +33,8 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
     (Vickers & Vertosick 2016).
 - **Am besten vorbereitet** sind die Bausteine, die nur anzeigen oder ausschliesslich bremsen:
   - `short_history`, `progression_corridor`, `goal_capacity_check` / `build_up_plan` und `goal_time_check`;
-  - dazu die blosse Bestätigung der heutigen Entlastungs- und Taperwerte (`deload_and_taper`).
+  - dazu die Bestätigung der heutigen Entlastungswerte (`deload_and_taper`). Der Taper wird **nicht** pauschal
+    bestätigt: Befund F6 (Kalenderzuordnung) ist ein verbindlicher technischer Korrekturpunkt vor dem Marathon-Pilot.
 - **Am wenigsten vorbereitet** sind die Bausteine, die Intensität oder Tempo verändern: `pace_from_reference` und
   `race_specific_quality`. Ihre Kalibrierung für Freizeitläufer ist offen.
 - **Lücken in den Verträgen** (Details §1.3):
@@ -36,7 +42,8 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
   - Für `beginner_plan` fehlt eine Mindestdauer pro Einheit.
   - Der Mindestkorridor von `goal_capacity_check` kollidiert mit den bestehenden Long-Run-Deckeln (SW-04).
 - **Empfohlene erste Freigabevorlage** (§5.3): **Paket A**, bestehend aus SW-34, SW-30 mit MED-19, SW-29(c) für die
-  Korridoranzeige sowie SW-10 und SW-12 als reine Bestätigung. Diese Punkte erhöhen keine Trainingsbelastung, klären
+  Korridoranzeige, SW-10 als Bestätigung und SW-12 mit unveränderten Parametern plus technischem F6-Fix vor dem
+  Marathon-Pilot. Diese Punkte erhöhen keine Trainingsbelastung, klären
   aber den Kern von PO-D12 B («flache Marathonplanung vor dem Pilot klären») und PO-D2 C.
 
 ---
@@ -113,22 +120,22 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
 | Q2 | Wang et al. 2023, *PLoS One* ([PubMed 37163550](https://pubmed.ncbi.nlm.nih.gov/37163550/)) – S1 `taper-2023` | Metaanalyse | Taper ≤ 21 Tage, Volumen schrittweise −41–60 %, Intensität und Frequenz unverändert, wirksam für Zeitfahrleistung | überwiegend Männer, heterogene Sportarten |
 | Q3 | Smyth & Lawlor 2021, *Front Sports Act Living* (S1, separate Quelle) | Beobachtung, > 158 000 Freizeitmarathons | konsequentere und bis 3 Wochen lange Taper mit besseren Zeiten assoziiert | Beobachtung, Selbstselektion |
 | Q4 | Doherty et al. 2020, *J Sci Med Sport* ([PubMed 31704026](https://pubmed.ncbi.nlm.nih.gov/31704026/)) – S1 `doherty-marathon-2020` | Metaanalyse/Metaregression, 85 Studien | Wochendistanz, Anzahl Läufe pro Woche und grösste Wochendistanz mit schnellerer Marathonzeit assoziiert | überwiegend Beobachtungsdaten, keine Dosisgrenze |
-| Q5 | Fokkema et al. 2020, *Scand J Med Sci Sports* ([PMC7496388](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496388)) – S2-11 | prospektive Kohorte, 556 HM / 441 M | HM: > 32 km/Woche und längster Lauf > 21 km mit schnellerer Zeit assoziiert; M: < 40 km/Woche und längster Lauf < 25 km mit langsamerer Zeit; **kein** Zusammenhang mit Verletzungen | Leistung, nicht Bereitschaft oder Sicherheit; eine Population |
+| Q5 | Fokkema et al. 2020, *Scand J Med Sci Sports* ([PMC7496388](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496388)) – S2-11 | prospektive Kohorte, 556 HM / 441 M | HM: > 32 km/Woche und längster Lauf > 21 km mit schnellerer Zeit assoziiert; M: < 40 km/Woche mit langsamerer Zeit (Wert «längster Lauf < 25 km» nicht erneut verifiziert); kein statistisch nachgewiesener Zusammenhang mit Verletzungen | Leistung, nicht Bereitschaft oder Sicherheit; eine Population |
 | Q6 | Frandsen et al. 2025, *Br J Sports Med* ([PubMed 40623829](https://pubmed.ncbi.nlm.nih.gov/40623829/)) – S1 `load-injury-2025` | prospektive Kohorte, 5 205 Läufer | Distanzsprünge einzelner Läufe gegenüber dem längsten Lauf der letzten 30 Tage mit Überlastungsverletzungen assoziiert; Wochenvergleich nicht signifikant | Assoziation, Selbstbericht, überwiegend Männer |
 | Q7 | Nielsen et al. 2014, *J Orthop Sports Phys Ther* ([AAU](https://vbn.aau.dk/da/publications/excessive-progression-in-weekly-running-distance-and-risk-of-runn)) | prospektive Kohorte, 874 Laufanfänger | > 30 % Wochensteigerung über 2 Wochen: Tendenz zu mehr distanzbezogenen Verletzungen (HR 1,59; 95 %-KI 0,96–2,66); Gesamtrate nicht verschieden | nicht signifikant, Anfänger |
 | Q8 | Damsted et al. 2019, *J Orthop Sports Phys Ther* ([LIH](https://researchportal.lih.lu/en/publications/the-association-between-changes-in-weekly-running-distance-and-ru/)) | prospektive Kohorte, 261 HM-Vorbereitung | Steigerung der Wochendistanz um 20–60 % vs. < 20 %: höheres Verletzungsrisiko nach 21 Tagen | Beobachtung, kleines Kollektiv |
-| Q9 | Buist et al. 2008, *Am J Sports Med* 36:33 ([RUG](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/)) | RCT, 532 Anfänger | ein nach der 10-%-Regel abgestuftes 13-Wochen-Programm senkte Verletzungen nicht (20,8 % vs. 20,3 %) | kurze Zieldistanz (6,7 km) |
-| Q10 | Videbæk et al. 2015, *Sports Med* 45:1017 ([PubMed 25951917](https://pubmed.ncbi.nlm.nih.gov/25951917/)) | Metaanalyse | Verletzungen pro 1000 h: Anfänger 17,8 vs. Freizeitläufer 7,7 | heterogene Studien; die Anfängerstudie mit dem Höchstwert stammt aus einem Spezialkollektiv |
+| Q9 | Buist et al. 2008, *Am J Sports Med* 36:33 ([RUG](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/)) | RCT, 532 Anfänger | ein nach der 10-%-Regel abgestuftes 13-Wochen-Programm zeigte keinen statistisch signifikanten Unterschied der Verletzungsrate (20,8 % vs. 20,3 %); eine Schutzwirkung ist nicht nachgewiesen, Gleichwertigkeit aber auch nicht belegt | kurze Zieldistanz (6,7 km) |
+| Q10 | Videbæk et al. 2015, *Sports Med* 45:1017 ([PubMed 25951917](https://pubmed.ncbi.nlm.nih.gov/25951917/)) | Metaanalyse | Verletzungen pro 1000 h: Anfänger 17,8 vs. Freizeitläufer 7,7 | heterogene Studien und Verletzungsdefinitionen |
 | Q11 | Vickers & Vertosick 2016, *BMC Sports Sci Med Rehabil* 8:26 ([PMC5000509](https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509)) – S1 `race-prediction-2019` | Beobachtung, 2 303 Freizeitläufer | Riegel bis HM gut kalibriert; Marathon bei der Hälfte mindestens 10 min zu schnell geschätzt; Wochenumfang und Vorleistungen verbessern die Vorhersage | Online-Befragung, Selbstselektion |
 | Q12 | Keogh et al. 2019, *Int J Sports Physiol Perform* – S1 `marathon-equations-review-2019` | systematischer Review, 114 Gleichungen | kein universell bestes Modell; distanzspezifisch kalibrieren | heterogene Gütemasse |
 | Q13 | Tanda 2011, *J Hum Sport Exerc* 6:511 ([DOI](https://doi.org/10.4100/jhse.2011.63.05)) | Beobachtung | Marathontempo aus Wochenumfang und Trainingstempo der letzten 8 Wochen schätzbar | kleine Stichproben, schnellere Läufer |
 | Q14 | Casado et al. 2022, *Int J Sports Physiol Perform* 17:820 ([PubMed 35418513](https://pubmed.ncbi.nlm.nih.gov/35418513/)) | systematischer Review | hochtrainierte und Eliteläufer überwiegend pyramidal; Marathonläufer eher pyramidal | Eliteniveau, nicht Freizeit |
-| Q15 | Rosenblat et al. 2025, *Sports Med* – S1 `rosenblat-polarized-2025` | IPD-Netzwerk-Metaanalyse | keine generelle Überlegenheit polarisiert gegenüber pyramidal | kleine Gesamtstichprobe |
+| Q15 | Rosenblat et al. 2025, *Sports Med* – S1 `rosenblat-polarized-2025` | IPD-Netzwerk-Metaanalyse | kein statistisch signifikanter Unterschied polarisiert vs. pyramidal (Subgruppe: Freizeitathleten eher pyramidal) | kleine Gesamtstichprobe |
 | Q16 | Esteve-Lanao et al. 2007, *J Strength Cond Res* 21:943 | RCT, 12 subelitäre Läufer | mehr Zeit locker (≈ 80 %) bei gleichem Hochintensitätsanteil → grössere Verbesserung | sehr klein, keine Freizeitläufer |
-| Q17 | Ramskov et al. 2018, *BMJ Open Sport Exerc Med* 4:e000333 ([AAU](https://vbn.aau.dk/da/publications/progression-in-running-intensity-or-running-volume-and-the-develo)) | RCT, Freizeitläufer | Progression der Intensität vs. des Umfangs: kein Unterschied im Verletzungsrisiko | eine Studie, spezifische Programme |
+| Q17 | Ramskov et al. 2018, *BMJ Open Sport Exerc Med* 4:e000333 ([AAU](https://vbn.aau.dk/da/publications/progression-in-running-intensity-or-running-volume-and-the-develo)) | RCT, Freizeitläufer | Progression der Intensität vs. des Umfangs: kein statistisch signifikanter Unterschied im Verletzungsrisiko (kein Äquivalenznachweis) | eine Studie, spezifische Programme |
 | Q18 | Knopp et al. 2024, *Sports Med Open* 10:50 ([PMC11065819](https://pmc.ncbi.nlm.nih.gov/articles/PMC11065819/)) | Analyse von 92 veröffentlichten Plänen | Praxispläne pyramidal, mit klar zielspezifischen Anteilen | **keine** Wirksamkeitsstudie |
 | Q19 | Bell et al. 2023, *Sports Med Open* 9:87 ([PMC10511399](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/)) | Delphi-Konsens (Kraftsport) | Definition des Deloads; die optimale Integration ist unbekannt | Kraft- und Physiquesport, nicht Laufen |
-| Q20 | Hottenrott et al. 2016, *J Sci Med Sport* – S4-E01 | RCT, 42 Marathonläufer | Lauf-Geh-Strategie: gleiche Zeit, weniger Beschwerden | Wettkampf, nicht Anfängertraining |
+| Q20 | Hottenrott et al. 2016, *J Sci Med Sport* 19(1):64–68 ([PubMed 25467199](https://pubmed.ncbi.nlm.nih.gov/25467199/)) – S4-E01 | **einzelne** randomisierte Studie, 42 nicht-elitäre Marathonläufer | Lauf-Geh-Strategie im Wettkampf: **kein statistisch signifikanter Zeitunterschied** (4:14:25 vs. 4:07:40 h; p = 0,377; kein Äquivalenznachweis); weniger Muskelschmerz/Ermüdung (p = 0,006); kardiale Biomarker ähnlich | klein; Wettkampf, nicht Anfängertraining; Strategie vom Protokoll vorgegeben |
 
 ### 2.3 Evidenzlage nach Kategorien
 
@@ -137,10 +144,11 @@ Stand: 22.12.2026 · Basis: `main` `9e7d2df46844b1a09a067b622f70ff4a8becead3` ·
 | **Gut belegte Trainingsprinzipien** | Taper mit deutlicher Volumenreduktion bei erhaltener Intensität und Frequenz verbessert die Leistung | Q1, Q2 (Q3 stützend für Freizeitmarathon) | alle Distanzen; am besten belegt für trainierte Athleten |
 | | Umfang, Häufigkeit und lange Läufe hängen mit der HM-/M-Leistung zusammen | Q4, Q5 | Freizeitläufer HM/M; Assoziation |
 | | Eine überwiegend lockere Intensitätsverteilung ist bei Ausdauerläufern verbreitet und wirksam, ohne dass eine starre Quote überlegen wäre | Q14, Q15, Q16, S1 `zone-methods-2021` | Elite bis subelitär; Übertragung auf Freizeit plausibel |
-| **Plausible, begrenzt belegte Heuristiken** | Kleine, bestätigte Steigerungsschritte; Vergleich mit tatsächlich gelaufener Last statt Planlast | Q6, Q7, Q8 (keine validierte Prozentgrenze; Q9: 10-%-Regel ohne Schutzwirkung) | alle; Anfänger stärker gefährdet (Q10) |
+| **Plausible, begrenzt belegte Heuristiken** | Kleine, bestätigte Steigerungsschritte; Vergleich mit tatsächlich gelaufener Last statt Planlast | Q6, Q7, Q8 (keine validierte Prozentgrenze; Q9: Schutzwirkung der 10-%-Regel nicht nachgewiesen) | alle; Anfänger stärker gefährdet (Q10) |
 | | Renntempo aus kürzerer Distanz mit Abschlag | Q11, Q12, Q13 | bis HM brauchbar; Marathon systematisch zu optimistisch |
 | | Zielspezifische Qualität in der spezifischen Phase | Q14, Q18, S4 §5.3/§7 | eher Praxis als Wirksamkeitsnachweis |
-| **Expertenkonsens** | Phasenmodell, Entlastungswochen, Lauf-Geh-Einstieg, «eine Achse pro Steigerung» | S4 §5.4/§6, Q19, Q20, S2 R10/R12 | allgemein |
+| | Gehpausen als legitime Option (indirekt) | Q20 (einzelne RCT im Marathonwettkampf, nicht Anfängertraining) | indirekte Übertragung |
+| **Expertenkonsens** | Phasenmodell, Entlastungswochen, Lauf-Geh-Einstieg, «eine Achse pro Steigerung» | S4 §5.4/§6, Q19 (Kraftsport-Analogie), S2 R10/R12 | allgemein |
 | **Sicherheitsorientierte Annahmen** | kurze Historie vorsichtig behandeln; Zielzeit nie als Dosis; Korridor nur als Obergrenze; Abwärtsanpassung sofort | S2, S6 C02, PO D20 A/D16 A | alle |
 | **Medizinische Beurteilung nötig** | Teilnahmehinweis beim Aufbauplan (MED-19); generell keine Diagnose- oder Startfreigabe-Aussagen | MED-Katalog | alle |
 
@@ -188,18 +196,20 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 1. **Aktuell:**
    - Es gibt nur `RACE_PREPARATION_GAP` aus der verfügbaren Zeit.
    - R7-LOW (erster Marathon, Long Run 45 min) und R5 (HM, 55 min) laufen ohne Hinweis.
-2. **Verbesserung:** Eine Ampel bewertet den bis zum Taper **erreichbaren** Long Run und Wochenumfang nach den
-   bestehenden Schrittregeln (ohne Kompression) gegenüber einem zielbezogenen Mindestkorridor.
+2. **Verbesserung:** Eine Ampel bewertet den **erreichbaren** Long Run und Wochenumfang gegenüber einem zielbezogenen
+   Mindestkorridor. «Erreichbar» = hypothetische Obergrenze unter den heutigen Plan-Check-Regeln bei voller
+   Verträglichkeit (Simulation; Korrekturdokument §8). Unter heutigen Regeln ist das praktisch der geplante Long Run
+   + höchstens 5 min, weil der Long-Run-Schritt nicht kumulativ ist.
 3. **IDs:** SW-30 (abhängig von SW-04 und SW-29 für die Schrittregeln); PO D2 C ✔.
 4. **Quellen:** Q5 (Leistungsassoziationen HM/M), Q4, S4 §6.1 (Warnung statt Kompression).
 5. **Parameter.** Alle Werte sind **[P]**: Sie orientieren sich an Q5, sind aber nicht daraus abgeleitet. Sie sind in
-   Minuten angegeben, weil die Engine dauerbasiert plant. Schwellen nur für HM/M; für 5/10 km gibt die Ampel
-   «ausreichend» bzw. «nicht beurteilbar» aus.
+   Minuten angegeben, weil die Engine dauerbasiert plant. Schwellen nur für HM/M; für 5/10 km lautet der Status
+   einheitlich **«Nicht beurteilt»** (nie «ausreichend»).
 
    | Ziel | `minLongRunMinutes` (ausreichend) | `minWeeklyMinutes` (ausreichend) | Bezug |
    |---|---|---|---|
    | HM | 90 | 150 | Q5: längster Lauf > 21 km bzw. > 32 km/Woche mit besserer Zeit; 90 min ist bei 6:00–7:00 min/km ein Lauf von ca. 13–15 km, also eine bewusst tiefere Mindest-, keine Leistungsmarke |
-   | Marathon | 120 | 210 | muss unter dem E-Deckel von 150 min liegen (F-2); Q5: < 25 km bzw. < 40 km/Woche mit langsamerer Zeit assoziiert |
+   | Marathon | 120 | 210 | muss unter dem E-Deckel von 150 min liegen (F-2); Q5: < 40 km/Woche mit langsamerer Zeit assoziiert (Long-Run-Wert < 25 km nicht erneut verifiziert) |
 
    - `tightMarginShare = 0,8` **[P]**: Ab 80 % des Mindestwerts gilt «knapp», darunter «nicht ausreichend».
    - Beide Bedingungen müssen erfüllt sein; der schwächere Wert bestimmt die Ampel.
@@ -210,7 +220,7 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 7. **Risiken:**
    - Falsche Sicherheit. Grenze: Die Ampel ist keine Prognose und keine Startfreigabe und verändert nie die Dosis.
    - «Ausreichend» darf nie mehr verlangen, als die Deckel nach SW-04 erlauben.
-8. **Distanzen:** 5/10 km praktisch ohne Wirkung; HM/M: neue Hinweise bei kleiner Basis. Δ Belastung 0.
+8. **Distanzen:** 5/10 km «Nicht beurteilt», ohne Wirkung; HM/M: neue Hinweise bei kleiner Basis. Δ Belastung 0.
 9. **Akzeptanz:**
    - AT8-01 (R7-LOW → «nicht ausreichend»);
    - AT8-02 (R5 nie stillschweigend «ausreichend»);
@@ -251,8 +261,9 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 4. **Quellen:** S4 §5.4 (keine serielle Kette ohne Bestätigung); Kommunikationsfrage, keine Trainingsevidenz nötig.
 5. **Parameter:**
    - `corridorHorizonWeeks`: bis zum Taperbeginn, gedeckelt durch den Long-Run-Deckel **[P]**.
-   - Die Berechnung muss dieselben Regeln verwenden wie der Plan-Check, also +5 min nach 2 vertragenen Ausführungen
-     und den Deckel.
+   - Die Berechnung muss dieselben Regeln verwenden wie der Plan-Check. **Korrektur:** Diese steigern den Long Run heute
+     nur **einmalig** um 5 min (nicht kumulativ). Bis zur Freigabe einer kumulativen Progression (Welle 3) zeigt die
+     Anzeige deshalb nur «einmalig +5 min nach zwei gut vertragenen Läufen»; X/Y ist erst danach begründbar.
 6. **Evidenz:** nicht erforderlich (reine Anzeige). Unsicherheit liegt in der Wahrnehmung.
 7. **Risiken:**
    - Erwartungsdruck. Grenze: Formulierung als Obergrenze («bis etwa»), nie als Ziel.
@@ -344,8 +355,8 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
    - als **Ersatz**, nicht zusätzlich;
    - höchstens 1 Qualität pro 7 Tage (SW-05).
 3. **IDs:** SW-05, SW-32 (Vertragslücke F-5: RPE-gesteuertes Marathontempo, SW-32 d).
-4. **Quellen:** Q14, Q15, Q16 (lockere Basis, ausreichende Hochintensität), Q17 (Intensitätsprogression nicht
-   gefährlicher als Umfangsprogression), Q18 (Praxis), S4 §7.
+4. **Quellen:** Q14, Q15, Q16 (lockere Basis, ausreichende Hochintensität), Q17 (Intensitäts- vs. Umfangsprogression: kein
+   statistisch signifikanter Unterschied im Verletzungsrisiko; kein Äquivalenznachweis), Q18 (Praxis), S4 §7.
 5. **Parameter:**
    - `specificQualityPerLoadingWeek = 1` für alle Ziele, nur in Belastungswochen der spezifischen Phase **[K/P]**.
      Das ist **keine** zusätzliche Einheit, sondern die Typwahl der ohnehin erlaubten Qualität.
@@ -381,9 +392,9 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 3. **IDs:** SW-08, SW-33 (Vertragslücke F-4: Mindestdauer).
 4. **Quellen:**
    - Q10 (Anfänger höheres Risiko pro Stunde);
-   - Q9 (eine langsamere Steigerung allein schützt nicht);
+   - Q9 (Schutzwirkung einer langsameren Steigerung nicht nachgewiesen);
    - Q7 (grosse Wochensprünge vermeiden);
-   - Q20 (Gehpausen legitim);
+   - Q20 (einzelne RCT im Marathonwettkampf: Gehpausen ohne statistisch signifikanten Zeitunterschied; indirekt);
    - S4 W01–W06.
 5. **Parameter:**
    - `minSessionsPerWeek = 2` **[K/P]**, höchstens die beobachtete Häufigkeit, maximal 3, möglichst nicht an
@@ -416,8 +427,13 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
      - 10 km: 7 Tage, −35 %;
      - HM: 10 Tage, −40 %;
      - M: 17 Tage, erste Woche −27,5 %, letzte Woche −50 %.
-2. **Verbesserung:** Die heutigen Werte bestätigen oder freigegebene Werte setzen. Ohne Freigabe gibt es keine
-   Änderung.
+2. **Verbesserung:**
+   - **Befund F6 (Review-Korrektur):** Die Reduktion wird pro Kalenderwoche statt tagesgenau vergeben. Bei allen vier
+     Distanzen ist die Reduktion in den letzten 7 Tagen für die meisten Wettkampfwochentage deutlich kleiner als
+     spezifiziert (Marathon am Montag: −50 % wirkt nie). F6 ist ein **verbindlicher technischer Korrekturpunkt vor dem
+     wissenschaftlichen Marathon-Pilot** (Spezifikation: Korrekturdokument §3.4). Der heutige Taper wird **nicht**
+     pauschal bestätigt.
+   - Die Parameter bleiben bis zur Freigabe SW-12 unverändert; die Kalenderzuordnung ist davon getrennt.
 3. **IDs:** SW-10 (Entlastung), SW-12 (Taper).
 4. **Quellen:** Q1, Q2, Q3 (Taper); Q19, S2 R12, S4 §6.2 (Entlastung: kein starrer 3:1-Rhythmus belegt).
 5. **Parameter:**
@@ -439,15 +455,17 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
    oder Höhe.
 7. **Risiken:**
    - Zu wenig Taper: Ermüdung am Renntag.
-   - Zu viel Taper: Formverlust ist bei ≤ 21 Tagen in Q2 nicht beobachtet.
+   - Zu viel Taper: Q2 fand bei ≤ 21 Tagen keine signifikante Verschlechterung von VO2max und Laufökonomie;
+     Formverlust ist damit nicht ausgeschlossen.
    - Grenze: kein Nachholen, keine neue Vorlage im Taper.
 8. **Distanzen:** HM und M betroffen, wenn eine Anpassung gewählt wird. Δ Belastung ≤ 0 (nur zusätzliche Reduktion).
 9. **Akzeptanz:**
    - AT8-19;
-   - zusätzlich: Marathon am Montag (Befund F6) mit korrekter Wochenzuordnung;
+   - zusätzlich: F6-Matrix 4 Ziele × 7 Wettkampftage (T-1–T-7, Korrekturdokument §3.4);
    - zusätzlich: keine Qualität neu im Taper.
 10. **Reihenfolge:**
-    - **Welle 1 als Bestätigung** (kein Code nötig, wenn akzeptiert);
+    - Entlastung: **Welle 1 als Bestätigung** (kein Code nötig, wenn akzeptiert);
+    - Taper: **F6-Fix als separater technischer PR vor dem Marathon-Pilot**, Parameter unverändert;
     - **Welle 2**, falls Werte geändert werden.
 
 ### 3.10 `basis_rebasing` (A2/P2) – Neuberechnung der Wochenbasis
@@ -483,7 +501,7 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 3. **IDs:** SW-29 (b).
 4. **Quellen:**
    - Q7, Q8 (Steigerungen > 20–30 % mit Verletzungen assoziiert);
-   - Q9 (10-%-Regel ohne Schutzwirkung);
+   - Q9 (Schutzwirkung der 10-%-Regel nicht nachgewiesen);
    - S1 `load-change-review-2018`, `running-injury-2021` (kein validierter Prozentwert).
 5. **Parameter:** `envelopeFactor = 1,05` **[K/P]**: unverändert. Liegt deutlich unter den in Q7/Q8 auffälligen
    Bereichen, ohne dass ein Schutz behauptet wird.
@@ -503,8 +521,8 @@ Für jeden Baustein gelten weiter die Invarianten aus `runningFoundations.ts` un
 2. **Verbesserung:** Zusätzliche Achse «+n min in einer lockeren Einheit» nach vertragenen Wochen. Pro Plan-Check gilt
    weiterhin genau eine Achse.
 3. **IDs:** SW-29 (b, d), SW-07; PO D12 B ✔.
-4. **Quellen:** S4 §5.4 (+2–5 min), Q6, Q7, Q8, Q9; Q17 (Art der Progression ohne Unterschied im
-   Verletzungsrisiko).
+4. **Quellen:** S4 §5.4 (+2–5 min), Q6, Q7, Q8, Q9; Q17 (Art der Progression ohne statistisch
+   signifikanten Unterschied im Verletzungsrisiko).
 5. **Parameter:**
    - `easyStepMinutes = 5` **[K]**: oberes Ende des S4-Kandidatenbereichs.
      - Bei einer Woche von 200 min sind das ca. 2,5 %.
@@ -554,7 +572,7 @@ Skala: ++ sehr günstig · + günstig · 0 neutral · − ungünstig.
 | `build_up_plan` | ++ | ++ | 0 | capacity, MED-19 | + | + (Plantext ändert sich) | keines (weniger Intensität) |
 | `progression_corridor` | + | + | ++ | Schrittregeln | ++ | ++ (Anzeige) | keines |
 | `goal_time_check` | + | + | + | Referenzlogik | ++ | ++ (Anzeige) | keines |
-| `deload_and_taper` (Bestätigung) | + | + | + | keine | ++ | ++ | keines |
+| `deload_and_taper` (Entlastung bestätigt; Taper: F6-Fix, Parameter unverändert) | + | + | + | keine | ++ | ++ | keines |
 | `beginner_plan` | + | ++ | 0 | keine | + | + | gering (gleiche Minuten) |
 | `basis_rebasing` (nur abwärts) | ++ | + | + | keine | + | + (nur offene Wochen per Vorschau) | keines |
 | `basis_rebasing` (aufwärts) + `weekly_volume_progression` | 0 | + | ++ | Rebasing | + | + | gering, begrenzt (+5 %/Check) |
@@ -570,7 +588,7 @@ Matrixabweichungen.
 
 | Welle | Bausteine | Charakter | Freigaben |
 |---|---|---|---|
-| **1** | `short_history` → `goal_capacity_check` → `build_up_plan` → `progression_corridor`; `deload_and_taper` nur als Bestätigung | nur Anzeige oder Bremse; Δ Belastung ≤ 0 | SW-34, SW-30 (+ SW-04), MED-19, SW-29 (c), SW-10/SW-12 |
+| **1** | `short_history` → `goal_capacity_check` → `build_up_plan` → `progression_corridor`; `deload_and_taper`: Entlastung als Bestätigung, Taper-Parameter unverändert; **F6-Fix technisch vor dem Marathon-Pilot** | nur Anzeige oder Bremse; Δ Belastung ≤ 0 | SW-34, SW-30 (+ SW-04), MED-19, SW-29 (c), SW-10/SW-12 |
 | **1b** | `goal_time_check` (nur gleiche Distanz) | Anzeige | SW-31 (b, c) |
 | **2** | `beginner_plan`; `basis_rebasing` nur abwärts; ggf. geänderte Taperwerte | belastungsneutral bzw. reduzierend | SW-33, SW-08, SW-29 (b), SW-12 |
 | **3** | `long_run_progression` (Easy) → `basis_rebasing` aufwärts + `weekly_volume_progression` → `frequency_adjustment` | kleine, bestätigungspflichtige Wachstumsachsen | SW-29 (a, b, d), SW-07 |
@@ -595,9 +613,9 @@ Matrixabweichungen.
 | 1 | `short_history` | **Fachliche Entscheidung** (Sicherheitsannahme) | `minObservedWeeks = 4` [S/P] | SW-34 | 1 |
 | 2 | `goal_capacity_check` | **Fachliche Entscheidung** + **Validierung** | HM 90/150, M 120/210 min; `tightMarginShare 0,8` [P] | SW-30 (+ SW-04) | 1 |
 | 3 | `build_up_plan` | **Medizinische Freigabe** + fachliche Entscheidung | Formulierungsentwurf [MED] | SW-30, MED-19 | 1 |
-| 4 | `progression_corridor` | **Fachliche Entscheidung** (Kommunikation) | Horizont bis Taperbeginn [P] | SW-29 (c) | 1 |
+| 4 | `progression_corridor` | **Fachliche Entscheidung** (Kommunikation) | bis Welle 3 nur «einmalig +5 min»; X/Y-Horizont erst mit kumulativer Progression [P] | SW-29 (c) | 1 |
 | 5 | `goal_time_check` | **Fachliche Entscheidung**; Richtung wissenschaftlich gestützt | `plausibilityBand 0,05` [P]; M zuerst mit Abschlag [E-nah] | SW-30, SW-31 | 1b / 4 |
-| 6 | `deload_and_taper` | **Wissenschaftlich gestützt** (Taper-Prinzip); Entlastung fachlich | Taper unverändert oder M-Woche 1 −30–35 % [E/P]; Entlastung 4/−20 % [K/P] | SW-10, SW-12 | 1 (Bestätigung) / 2 |
+| 6 | `deload_and_taper` | **Wissenschaftlich gestützt** (Taper-Prinzip); Entlastung fachlich | Taper-Parameter unverändert bis zur Freigabe, F6 technisch korrigieren; danach ggf. M-Woche 1 −30–35 % [E/P]; Entlastung 4/−20 % [K/P] | SW-10, SW-12 | F6 vor M-Pilot / 1 (Entlastung) / 2 |
 | 7 | `beginner_plan` | **Fachliche Entscheidung** (Konsens) | 2 Einheiten, 15 min Minimum (neu), 4 Einführungswochen [K/P] | SW-08, SW-33 | 2 |
 | 8 | `basis_rebasing` | **Wissenschaftlich gestütztes Prinzip**, Fenster fachlich | `medianWindowDays = 28` [K/P] | SW-29 (b) | 2 / 3 |
 | 9 | `weekly_volume_progression` | **Fachliche Entscheidung** (keine validierte Grenze) | `envelopeFactor = 1,05` [K/P] | SW-29 (b) | 3 |
@@ -635,8 +653,9 @@ Matrixabweichungen.
    - Aufbauplan ohne W18–W21.
 3. **MED-19:** Formulierung des Aufbauplan-Hinweises (Entwurf in 3.3).
 4. **SW-29 (c) und (e):** Korridoranzeige als Obergrenze; Klärung, was vor dem Pilot umgesetzt sein muss.
-5. **SW-10 und SW-12:** Bestätigung der heutigen Entlastungs- und Taperwerte für den Pilot. Die optionale
-   Taperanpassung für den Marathon bewertet die Fachperson.
+5. **SW-10 und SW-12:** Bestätigung der heutigen Entlastungswerte. Taper: **keine pauschale Bestätigung**; Parameter
+   unverändert bis zur Freigabe; **F6 ist ein verbindlicher technischer Fix vor dem Marathon-Pilot** (separater PR).
+   Die optionale Taperanpassung für den Marathon bewertet die Fachperson.
 
 **Paket B** (danach):
 - SW-29 (a, b, d) für Easy-Achse, Rebasing und Hülle;

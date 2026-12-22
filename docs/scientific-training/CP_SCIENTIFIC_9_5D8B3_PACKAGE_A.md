@@ -12,6 +12,15 @@ Grundlage: [Entscheidungsentwurf 9.5d.8b.3](CP_SCIENTIFIC_9_5D8B3_DECISION_DRAFT
 >   Freigabe** (PO D8 B, D13 A).
 > - Kein Trainingsumfang, keine Ampel und kein Hinweis in diesem Dokument garantiert eine sichere
 >   Wettkampfteilnahme.
+>
+> **Korrigiert nach unabhängigem Review (22.12.2026):** siehe
+> [Korrekturdokument](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md).
+> - Profile sind mit vollständigen Fixtures reproduzierbar (`repro-9-5d8b3/`).
+> - «Erreichbar» ist jetzt eine Simulation unter den heutigen Plan-Check-Regeln.
+> - 5/10 km haben einheitlich den Status «Nicht beurteilt».
+> - F6 ist ein verbindlicher technischer Korrekturpunkt vor dem Marathon-Pilot.
+> - Das Quellenverzeichnis ist vervollständigt; nicht signifikante Ergebnisse werden nicht mehr als Gleichwertigkeit
+>   formuliert.
 
 **Kennzeichnung jedes Werts:**
 
@@ -46,7 +55,7 @@ Grundlage: [Entscheidungsentwurf 9.5d.8b.3](CP_SCIENTIFIC_9_5D8B3_DECISION_DRAFT
 | **A3** | Aufbauplan und Teilnahmehinweis | `build_up_plan` | SW-30 + **MED-19** | ≤ 0 (W18–W21 entfallen) |
 | **A4** | Entwicklungskorridor und Pilotvoraussetzungen | `progression_corridor` | SW-29 (c, e) | 0 (Anzeige) |
 | **A5** | Entlastungswochen | `deload_and_taper` | SW-10 | 0 bei Bestätigung |
-| **A6** | Taper | `deload_and_taper` | SW-12 | 0 bei Bestätigung, sonst ≤ 0 |
+| **A6** | Taper (Parameter unverändert; F6-Kalenderfix technisch, vor dem M-Pilot) | `deload_and_taper` | SW-12; F6: technischer Review | F6-Fix ≤ 0 (konservative Variante); Parameteränderung ≤ 0 |
 | **A7** | Zielzeit-Plausibilität (gesondert, teilweise blockiert) | `goal_time_check` | SW-30, SW-31 | 0 (Anzeige) |
 
 Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
@@ -61,6 +70,8 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 |---|---|
 | **Aktuelles Verhalten** | Die Basis stammt aus dem Median der letzten 28 Tage (4 Wochenblöcke) und dem längsten Lauf der letzten 30 Tage. Bei Lücken erscheint `HISTORY_PARTIAL`. Seit 8b.2a ersetzt eine fehlende Konstanzangabe keine 12 Wochen mehr, und die Historie wird wochenweise ausgewiesen. Ausser einer möglichen tieferen Stufe hat eine kurze Historie keine Wirkung auf Wettkampftempo oder Hinweise. |
 | **Konkretes Problem** | Drei beobachtete Wochen erzeugen denselben Plan wie acht (Audit R8-H3). Eine Wettkampftempo-Einheit kann auf einer Basis entstehen, die erst kurz besteht. |
+| **Wochendefinition** | Siehe [Korrekturdokument §4](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md#4-p2--a1-definition-einer-beobachteten-woche). «Woche» = gleitender 7-Tage-Block der Engine (keine angebrochenen Wochen). Es wird unterschieden zwischen beobachtetem Block (≥ 1 gültiger Lauf), konsistentem Block (≥ 2 Läufe), Block ohne Lauf, bestätigter Pause, fehlender Synchronisation und dem Zeitraum vor Beginn der Aufzeichnungen; die letzten drei sind für die Engine nicht unterscheidbar. **Bevorzugt (V2, [S/P], nicht freigegeben):** 4 von 4 Blöcken beobachtet **und** ≥ 3 davon konsistent (= heutiger Konsistenzhinweis). Blöcke ohne Lauf und bestätigte Pausen zählen nicht. |
+| **Bestätigung für Wettkampftempo** | Vorschlag [S/P]: V2 erfüllt, ≥ 1 vertragene Qualitätseinheit in 28 Tagen (heutige `toleratedQuality`-Definition), kein Lastsignal, kein Check-in stop/hold/reduced. Alternative: 2 vertragene Einheiten. |
 | **Empfohlene Lösung** | Bei weniger als `minObservedWeeks` beobachteten Wochen mit Läufen: Hinweis «Trainingshistorie noch kurz – der Plan wird nach den nächsten Wochen überprüft» und **kein Wettkampftempo (W18–W21)**, bis ein Plan-Check eine vertragene Ausführung bestätigt. Gilt für alle Ziele. |
 | **Parameter** | `minObservedWeeks = 4` Wochen **[S/P]**. Begründung: Das Beobachtungsfenster der Engine umfasst genau 4 Wochenblöcke; weniger Wochen füllen es nicht. Geltungsbereich: alle Ziele **[P]**. |
 | **Alternativen** | (a) 4 Wochen, nur für HM/M. (b) 6 Wochen für den Marathon, 4 Wochen sonst **[P]**. (c) Zusätzlich Stufe begrenzen (höchstens I) **[S]**. |
@@ -79,12 +90,12 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 |---|---|
 | **Aktuelles Verhalten** | `RACE_PREPARATION_GAP` entsteht nur aus der verfügbaren Zeit (bei I/R für HM/M immer). Es gibt keine Prüfung, ob der erreichbare Long Run und Wochenumfang zur Zieldistanz passen; die Engine kennt nur Obergrenzen (SW-04). |
 | **Konkretes Problem** | Ein erster Marathon mit 45-min-Long-Run (Audit R7-LOW; Beispiel M-1) oder ein HM mit 50–55-min-Long-Run (R5; Beispiel HM-1) erhält einen normalen Wettkampfplan ohne Hinweis. |
-| **Empfohlene Lösung** | Eine Ampel «ausreichend / knapp / nicht ausreichend» aus dem bis zum Taperbeginn **erreichbaren** Long Run und Wochenumfang. «Erreichbar» heisst: nach den bestehenden Schrittregeln (+5 min nach 2 vertragenen Ausführungen, persönliche und absolute Deckel), ohne Kompression, unter der Annahme, dass alle Schritte vertragen werden. Der Wert ist damit eine **Obergrenze**. Massgebend ist der schwächere der beiden Werte. Nur für HM und Marathon; für 5/10 km gibt es keine Ampel. Die Ampel ist **keine** Prognose, keine Startfreigabe und ändert keine Dosis. |
+| **Empfohlene Lösung** | Eine Ampel «ausreichend / knapp / nicht ausreichend» aus dem bis zum Taperbeginn **erreichbaren** Long Run und Wochenumfang. «Erreichbar» heisst: höchster Long Run bzw. höchste Wochenminuten in Belastungswochen, die die **heutigen Plan-Check-Regeln** bei voller Verträglichkeit und Bestätigung jeder Vorschau vorschlagen würden (deterministische Simulation, [Korrekturdokument §8](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md#8-a2a4--erreichbarer-trainingsumfang)). Weil der Long-Run-Schritt heute **nicht kumulativ** ist, ist das praktisch der geplante Long Run + höchstens 5 min. Der Wert ist eine **hypothetische Obergrenze unter heutigen Regeln**, keine Prognose; geplante, tatsächlich absolvierte, theoretisch maximale (Deckel), bedingt erreichbare und bestätigte Belastung werden getrennt ausgewiesen. Massgebend ist der schwächere der beiden Werte. Nur für HM und Marathon; 5/10 km: **«Nicht beurteilt»**. Die Ampel ist **keine** Prognose, keine Startfreigabe und ändert keine Dosis. |
 | **Parameter (HM)** | `minLongRunMinutes = 90` min **[P]** · `minWeeklyMinutes = 150` min/Woche **[P]** |
 | **Parameter (Marathon)** | `minLongRunMinutes = 120` min **[P]** · `minWeeklyMinutes = 210` min/Woche **[P]** |
 | **Knapp-Grenze** | `tightMarginShare = 0,8` (Anteil am Mindestwert) **[P]**: ≥ 100 % ausreichend, 80–99 % knapp, < 80 % nicht ausreichend |
-| **5 km / 10 km** | **[offen]** Keine Mindestwerte. Begründung: Für Kurzdistanzen gibt es weder eine belastbare Mindestbasis noch eine Gefährdung durch fehlenden Long Run, die einen Wettkampf-Hinweis rechtfertigen würde. Die bestehende Zeitprüfung (`RACE_PREPARATION_GAP`) bleibt. |
-| **Begründung der Werte** | Orientierung, **keine Ableitung**: Fokkema 2020 fand Leistungsassoziationen (HM: längster Lauf > 21 km, > 32 km/Woche schneller; M: längster Lauf < 25 km, < 40 km/Woche langsamer). Die vorgeschlagenen Werte liegen bewusst **darunter**, weil sie eine Mindest- und keine Leistungsmarke sind und unter den Deckeln SW-04 liegen müssen (§4.1). 120 min entspricht bei 6:00–7:00 min/km ca. 17–20 km, 90 min ca. 13–15 km. |
+| **5 km / 10 km** | **[offen]** Keine Mindestwerte; Status einheitlich **«Nicht beurteilt»** (nie «ausreichend»). Begründung: Für Kurzdistanzen gibt es weder eine belastbare Mindestbasis noch eine Gefährdung durch fehlenden Long Run, die einen Wettkampf-Hinweis rechtfertigen würde. Die bestehende Zeitprüfung (`RACE_PREPARATION_GAP`) bleibt. |
+| **Begründung der Werte** | Orientierung, **keine Ableitung**: Fokkema 2020 fand Leistungsassoziationen (HM: längster Lauf > 21 km, > 32 km/Woche schneller; M: < 40 km/Woche langsamer; der M-Wert «längster Lauf < 25 km» ist in der Quellenprüfung **nicht erneut verifiziert**, siehe Korrekturdokument §7). Die vorgeschlagenen Werte liegen bewusst **darunter**, weil sie eine Mindest- und keine Leistungsmarke sind und unter den Deckeln SW-04 liegen müssen (§4.1). 120 min entspricht bei 6:00–7:00 min/km ca. 17–20 km, 90 min ca. 13–15 km. |
 | **Alternativen** | (a) Distanzbasiert statt dauerbasiert (HM 14 km, M 21 km) **[P]**: näher an der Literatur, aber die Engine plant dauerbasiert, und langsame Läufer würden benachteiligt. (b) Höhere Werte: M 150 min / 240 min (entspricht dem E-Deckel) **[P]**: strenger, aber «ausreichend» wäre für Stufe E nur am Deckel erreichbar. (c) Werte je Stufe **[P]**: genauer, aber mehr Parameter ohne Evidenz. (d) Nur der Long Run, ohne Wochenumfang **[P]**: einfacher, übersieht aber Läufer mit einem langen und sonst wenigen Läufen. |
 | **Vor- und Nachteile** | Empfohlen: konservativ, unter den Deckeln, einfach erklärbar. Nachteil: Die Werte sind nicht evidenzbasiert und müssen an Profilen und Pilotdaten validiert werden. **Konsequenz**: Stufe I kann für HM/M nie «ausreichend» erreichen (Deckel 60 min < 90/120 min); siehe §4.1, Entscheidung durch SW-04/SW-25. |
 | **Quellen** | Fokkema 2020; Doherty 2020; S4 §6.1 («keine Kompression … Ziel als unklar/ambitioniert markieren … keine sichere Startfreigabe»); S6 C02. |
@@ -121,10 +132,10 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 |---|---|
 | **Aktuelles Verhalten** | Die Planung ist flach: Long Run = zuletzt gelaufene Dauer, Wochenbasis fix. Spätere Wochen sind nur als «vorläufig» markiert. Wachstum entsteht nur über bestätigte Plan-Checks. |
 | **Konkretes Problem** | Der Plan wirkt, als gäbe es keine Progression (Befund F2). Die Person sieht nicht, wohin der Plan bei guter Verträglichkeit führen kann. |
-| **Empfohlene Lösung (c)** | Anzeige in vorläufigen Wochen: «Wächst nur nach bestätigter Verträglichkeit – bis etwa X min Long Run bis Woche Y.» X und Y werden mit **denselben Regeln** wie der Plan-Check berechnet (+5 min nach 2 vertragenen Ausführungen, persönlicher Deckel 1,10 × Referenz, absoluter Deckel). **Nur Anzeige**: Die geplanten Minuten bleiben flach. Keine Anzeige bei Check-in stop/hold/reduced oder offenem Lastsignal. |
+| **Empfohlene Lösung (c)** | Anzeige in vorläufigen Wochen: «Wächst nur nach bestätigter Verträglichkeit – bis etwa X min Long Run bis Woche Y.» X und Y werden mit **denselben Regeln** wie der Plan-Check berechnet. **Korrektur (Review):** Die heutigen Regeln steigern den Long Run nur **einmalig um 5 min** (nicht kumulativ, [Korrekturdokument §8](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md#8-a2a4--erreichbarer-trainingsumfang)). Bis zur Freigabe einer kumulativen Progression (SW-29 a/b/d, Welle 3) zeigt A4 deshalb nur: «Der Long Run kann nach zwei gut vertragenen Läufen einmalig um 5 Minuten verlängert werden; weitere Steigerungen sind in dieser Version nicht vorgesehen.» Die Form «bis etwa X min bis Woche Y» wird erst mit Welle 3 relevant. **Nur Anzeige**: Die geplanten Minuten bleiben flach. Keine Anzeige bei Check-in stop/hold/reduced oder offenem Lastsignal. |
 | **Parameter** | `corridorHorizonWeeks`: **[offen]** als Konstante. Empfehlung: kein fester Wert, sondern «bis Taperbeginn» **[P]**. Ein fester Horizont hat keine fachliche Grundlage, und der Taperbeginn ist ohnehin der Endpunkt jeder Steigerung. |
 | **Formulierung** | Immer als Obergrenze («bis etwa», «höchstens»), nie als Ziel oder Erwartung. |
-| **Empfehlung zu (e) – Pilotvoraussetzungen** | Vor dem Ein-Personen-Pilot (Marathonvorbereitung des PO) sollten umgesetzt sein: **A1, A2, A3, A4-Anzeige**. Begründung: Sie verhindern falsche Sicherheit und machen die flache Planung verständlich, ohne Last zu erhöhen. **Nicht** vor dem Pilot nötig sind die Wachstumsachsen (Easy-Volumen, Rebasing, Frequenz), weil im Pilot wöchentliche Plan-Checks (D12 B, D11 B) die Progression steuern. Bedingung: Die Fachperson bestätigt unter SW-29 (a), dass der heutige Korridor für den Pilot vertretbar ist. |
+| **Empfehlung zu (e) – Pilotvoraussetzungen** | Vor dem Ein-Personen-Pilot (Marathonvorbereitung des PO) sollten umgesetzt sein: **A1, A2, A3, A4-Anzeige** sowie **verbindlich der technische F6-Fix** (tagesgenauer Taper, Korrekturdokument §3) und kein Long-Run-Schritt in Entlastungs-/Taperwochen (B-2). Begründung: Sie verhindern falsche Sicherheit und machen die flache Planung verständlich, ohne Last zu erhöhen. **Nicht** vor dem Pilot nötig sind die Wachstumsachsen (Easy-Volumen, Rebasing, Frequenz), weil im Pilot wöchentliche Plan-Checks (D12 B, D11 B) die Progression steuern. Bedingung: Die Fachperson bestätigt unter SW-29 (a), dass der heutige Korridor für den Pilot vertretbar ist. |
 | **Alternativen** | (a) Fester Horizont von 12 Wochen **[P]**. (b) Keine Anzeige, nur Erklärtext **[P]**: kein Erwartungsdruck, aber F2 bleibt. (c) Vorgeplante bedingte Schritte (P5): **nicht empfohlen**, widerspricht S4 §5.4 («keine geplante serielle Kette ohne Bestätigung»). Für (e): Pilot erst nach Welle 3 (Wachstumsachsen): späterer Pilotstart. |
 | **Vor- und Nachteile** | Empfohlen: transparent, keine Last. Nachteil: Erwartungsdruck; darum die Obergrenzen-Formulierung und keine Anzeige bei Lastsignal. |
 | **Quellen** | S4 §5.4; Frandsen 2025 (persönlicher Deckel relativ zum längsten Lauf der letzten 30 Tage). Die Anzeige selbst braucht keine Trainingsevidenz. |
@@ -158,8 +169,8 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 | Feld | Inhalt |
 |---|---|
 | **Aktuelles Verhalten** | 5 km 7 Tage −30 % · 10 km 7 Tage −35 % · HM 10 Tage −40 % · Marathon 17 Tage, erste Taperwoche −27,5 %, letzte Woche −50 % (jeweils gegenüber der repräsentativen Basis); nur vertraute Reize in kleinster Variante. |
-| **Konkretes Problem** | Die Werte liegen in den S4-Fenstern. Die mittlere Reduktion (vor allem beim Marathon, im Mittel ca. 39 %) liegt jedoch unter dem in Metaanalysen wirksamsten Bereich von 41–60 %. Befund F6: Bei einem Marathon am Montag wirkt die −50-%-Stufe nur in der Rennwoche. |
-| **Empfohlene Lösung** | **Für den Pilot die heutigen Werte bestätigen.** Zur allgemeinen Freigabe (Welle 2) prüfen: Marathon, erste Taperwoche **−30–35 %** statt −27,5 %; letzte Woche −50 % unverändert; F6 korrigieren (die −50-%-Stufe auf die letzten 7 Tage vor dem Rennen beziehen, nicht auf die Kalenderwoche). |
+| **Konkretes Problem** | Die Werte liegen in den S4-Fenstern. Die mittlere Reduktion (vor allem beim Marathon, im Mittel ca. 39 %) liegt jedoch unter dem in Metaanalysen wirksamsten Bereich von 41–60 %. **Befund F6 (Review-Korrektur):** Die Reduktion wird pro Kalenderwoche vergeben. Bei einem Marathon am Montag wirkt die −50-%-Stufe nie; bei allen vier Distanzen ist die Reduktion in den letzten 7 Tagen für die meisten Wettkampfwochentage deutlich kleiner als spezifiziert (z. B. 5 km Do–Sa 5–6 % statt 30 %, Marathon Do/Fr 8 % statt 50 %), und der Taper beginnt bis zu 6 Tage zu früh ([Korrekturdokument §3](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md#3-p1--f6-taper-kalender)). |
+| **Empfohlene Lösung** | **Keine pauschale Bestätigung des heutigen Tapers.** (1) **F6 ist ein verbindlicher technischer Korrekturpunkt vor dem wissenschaftlichen Marathon-Pilot** (eigener PR, Spezifikation K-1–K-10 und Akzeptanz T-1–T-7 im Korrekturdokument §3.4; konservative Variante: kein Tag über 2.0.0). (2) Die **Parameter** (Tage, Reduktionen) bleiben bis zur Freigabe SW-12 unverändert; die Kalenderzuordnung ist davon getrennt. (3) Zur allgemeinen Freigabe (Welle 2) fachlich prüfen: Marathon, erste Taperwoche −30–35 % statt −27,5 %; letzte −50 % unverändert. |
 | **Parameter** | `taperDays` je Ziel: 5 km **7** · 10 km **7** · HM **10** · M **17** Tage **[E für das Prinzip / P für den Wert]**. Reduktion: siehe §3; der Vertrag hat dafür noch keinen Slot (§4.2, F-10). |
 | **Alternativen** | (a) HM 14 Tage **[E-nah]** (Bosquet 2007: ca. 2 Wochen am wirksamsten). (b) Marathon 21 Tage **[E-nah]** (Wang 2023: ≤ 21 Tage; Smyth & Lawlor 2021: längere, konsequente Taper bei Freizeitmarathonläufern mit besseren Zeiten assoziiert). (c) Reduktion für alle Distanzen auf 41–60 % im Mittel **[E-nah]**: am nächsten an den Metaanalysen, aber diese stammen überwiegend von trainierten Athleten und anderen Sportarten. |
 | **Vor- und Nachteile** | Empfohlen: getestet, keine Umstellung vor dem Pilot. Die Alternativen sind näher an der Evidenz, ändern aber Phasenlängen (SW-13) und alle Taperwochen der Matrix. |
@@ -168,7 +179,7 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 | **Unsicherheiten** | Übertragbarkeit auf Freizeitläufer mit geringer Basis; das Zusammenspiel mit dem Entlastungsrhythmus vor dem Taper. |
 | **Sicherheitsgrenzen** | Keine neue Vorlage und keine zusätzliche Qualität im Taper; kein Nachholen; das Rennen wird separat als Ereignislast geführt. |
 | **Betroffene Bausteine** | `deload_and_taper` |
-| **Akzeptanztests** | AT8-19; zusätzlich: Marathon am Montag (F6); keine neue Qualität im Taper |
+| **Akzeptanztests** | AT8-19; zusätzlich F6-Matrix 4 Ziele × 7 Wettkampftage (T-1–T-7); keine neue Qualität im Taper; kein Long-Run-Schritt im Taper |
 | **Freigabe** | SW-12 (sportwissenschaftlich); Änderungen der Tage zusätzlich mit SW-13 (Phasenkalender) abstimmen |
 
 ### A7 – Zielzeit-Plausibilität (gesondert; SW-30, SW-31; `goal_time_check`)
@@ -196,8 +207,9 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 > - «Heute» = Engine 2.0.0 (`config.ts`, SW-Katalog). «Vorschlag» = Paket A, **nicht freigegeben**.
 > - Alle Mindestwerte sind **Mindest-, keine Zielwerte**. Ihr Erreichen garantiert **keine** sichere
 >   Wettkampfteilnahme.
-> - Ampelwerte beziehen sich auf den bis zum Taperbeginn **erreichbaren** Wert (Obergrenze unter der Annahme, dass
->   alle Steigerungen vertragen werden).
+> - Ampelwerte beziehen sich auf den **erreichbaren** Wert: hypothetische Obergrenze unter den heutigen
+>   Plan-Check-Regeln bei voller Verträglichkeit (Simulation, Korrekturdokument §8).
+> - 5 km / 10 km: Status einheitlich **«Nicht beurteilt»**.
 > - Stufen: **I** Einstieg · **E** etabliert · **X** erfahren. Eingangsschwelle für E heute: beobachtet
 >   ≥ 75 min/Woche und D30 ≥ 35 min; für X zusätzlich D30 ≥ 90 min und Konstanz ≥ 12 Wochen oder zwei vertragene
 >   Qualitätseinheiten.
@@ -209,10 +221,10 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 | Long-Run-Deckel I / E / X | 45 / 75 / 90 min (6 / 12 / 15 km) | unverändert |
 | Mindest-Long-Run (Ampel) | – | **[offen]** keine Ampel für 5 km |
 | Mindest-Wochenumfang | – | **[offen]**, Begründung in A2 |
-| Ausreichend / knapp / nicht ausreichend | – | nicht beurteilt; nur die bestehende Zeitprüfung |
+| Ausreichend / knapp / nicht ausreichend | – | **Nicht beurteilt**; nur die bestehende Zeitprüfung |
 | Mindesthistorie | `HISTORY_PARTIAL` bei Lücken | 4 Wochen; darunter Hinweis und kein Wettkampftempo (W18) bis zur Bestätigung [S/P] |
 | Entlastung | jede 4. Belastungswoche −20 % | bestätigen [K/P] |
-| Taper | 7 Tage, −30 % | bestätigen [E/P] |
+| Taper | 7 Tage, −30 % | Parameter unverändert bis SW-12; F6 (letzte 7 Tage heute nur 5–26 %) technisch korrigieren |
 | Typischer Planungshorizont (S4) | ca. 8 Wochen (Referenzphasen 2/3/2) | unverändert |
 
 ### 3.2 10 km
@@ -222,10 +234,10 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 | Long-Run-Deckel I / E / X | 50 / 90 / 105 min (7 / 14 / 17 km) | unverändert |
 | Mindest-Long-Run (Ampel) | – | **[offen]** keine Ampel für 10 km |
 | Mindest-Wochenumfang | – | **[offen]** |
-| Ausreichend / knapp / nicht ausreichend | – | nicht beurteilt |
+| Ausreichend / knapp / nicht ausreichend | – | **Nicht beurteilt**; nur die bestehende Zeitprüfung |
 | Mindesthistorie | `HISTORY_PARTIAL` | 4 Wochen; kein Wettkampftempo (W19) bis zur Bestätigung [S/P] |
 | Entlastung | jede 4. Belastungswoche −20 % | bestätigen [K/P] |
-| Taper | 7 Tage, −35 % | bestätigen [E/P] |
+| Taper | 7 Tage, −35 % | Parameter unverändert bis SW-12; F6 (letzte 7 Tage heute nur 8–31 %) technisch korrigieren |
 | Typischer Planungshorizont (S4) | ca. 10–12 Wochen (3/4/3) | unverändert |
 
 ### 3.3 Halbmarathon
@@ -239,7 +251,7 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 | Bei «nicht ausreichend» | normaler Plan | Aufbauplan ohne W20, Hinweis, Alternativen (A3) |
 | Mindesthistorie | `HISTORY_PARTIAL` | 4 Wochen; kein W20 bis zur Bestätigung [S/P] |
 | Entlastung | jede 4. Belastungswoche −20 % | bestätigen [K/P] |
-| Taper | 10 Tage, −40 % | für den Pilot bestätigen; Alternative 14 Tage [E-nah] |
+| Taper | 10 Tage, −40 % | Parameter unverändert bis SW-12; F6 (letzte 7 Tage heute 12–40 %) technisch korrigieren; Alternative 14 Tage [E-nah] |
 | Typischer Planungshorizont (S4) | ca. 12–16 Wochen (4/5/4) | unverändert |
 
 ### 3.4 Marathon
@@ -253,7 +265,7 @@ Kein Punkt des Pakets erhöht Umfang, Intensität oder Häufigkeit eines Plans.
 | Bei «nicht ausreichend» | normaler Plan | Aufbauplan ohne W21, Hinweis, Alternativen (A3) |
 | Mindesthistorie | `HISTORY_PARTIAL` | 4 Wochen (Alternative: 6 Wochen) [S/P] |
 | Entlastung | jede 4. Belastungswoche −20 % | bestätigen [K/P] |
-| Taper | 17 Tage: erste Woche −27,5 %, letzte −50 % | Pilot: bestätigen. Danach prüfen: erste Woche −30–35 % [E-nah/P]; F6 korrigieren; Alternative 21 Tage [E-nah] |
+| Taper | 17 Tage: erste Woche −27,5 %, letzte −50 % | **F6 vor dem Pilot technisch korrigieren** (letzte 7 Tage heute 8–51 %, Montag nie −50 %); Parameter unverändert bis SW-12; danach prüfen: erste Woche −30–35 % [E-nah/P]; Alternative 21 Tage [E-nah] |
 | Typischer Planungshorizont (S4) | ca. 16–22 Wochen (5/6/5 + 2) | unverändert |
 
 ---
@@ -328,52 +340,68 @@ umbenennen. Die Umbenennung betrifft nur Bezeichner und Dokumentation; das Verha
 ## 5. Praxisbeispiele (12 synthetische Profile)
 
 > **HYPOTHETISCHE AUSWERTUNG – NICHT IMPLEMENTIERTES ENGINE-VERHALTEN.**
-> - Die Spalte «Heute» wurde mit dem echten Planer von Engine 2.0.0 (`generateScientificPlan`, `main` `9e7d2df`)
->   gerechnet: Testkontext, Stichtag 2026-06-10, Check-in «frisch».
-> - Die Spalte «Vorschlag» wendet die Paket-A-Regeln von Hand bzw. per Skript an; diese Regeln sind **nicht** in der
->   Engine umgesetzt.
-> - «Erreichbar» ist eine Näherung: +5 min Long Run pro 2 Belastungswochen bis zum Deckel der Stufe; der
->   Wochenumfang wächst um dieselben Minuten. Das ist eine Obergrenze unter der Annahme, dass alle Steigerungen
->   vertragen werden.
-> - Alle Profile sind erfunden. Spalte «Läufe/Wo.» zeigt die höchste Anzahl in einer vollständigen Woche.
+> - **Reproduzierbar (Review-Korrektur):** Alle Eingaben liegen vollständig in
+>   [`repro-9-5d8b3/profiles.json`](repro-9-5d8b3/profiles.json). Die Ausgabe des Runners
+>   [`run-diagnostics.mjs`](repro-9-5d8b3/run-diagnostics.mjs) steht in [`results.json`](repro-9-5d8b3/results.json).
+>   Ausführungsweg und Abweichungen: [Korrekturdokument §2](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md#2-p1--reproduzierbare-praxisprofile).
+> - Die Spalte «Heute» wurde mit dem echten Planer von Engine 2.0.0 gerechnet (`generateScientificPlan`, `main` `9e7d2df`):
+>   Testkontext, Stichtag 2026-06-10 08:00Z, Europe/Zurich, Check-in «frisch» um 07:30Z.
+> - Die Spalte «Vorschlag» wendet die Paket-A-Regeln per Skript an. Diese Regeln sind **nicht** in der Engine umgesetzt.
+> - «Erreichbar» = höchster Long Run und höchste Wochenminuten in Belastungswochen nach einer **idealisierten
+>   Simulation** der heutigen Plan-Checks: jede Einheit wie geplant, gut vertragen, jede Vorschau bestätigt. Das ist eine
+>   **hypothetische Obergrenze unter heutigen Regeln**, keine Prognose (Korrekturdokument §8).
+> - Alle Profile sind erfunden.
 
 ### 5.1 Profile
 
-| ID | Profil | Basis (beobachtet) | Ziel / Vorlauf | Zusatzbelastung |
-|---|---|---|---|---|
-| 5K-1 | Einsteigerin | 2 × 20–25 min/Woche, 4 Wochen | 5 km, 10 Wochen | – |
-| 5K-2 | Regelmässiger Freizeitläufer | 3 × 35 + 55 min, 6 Wochen; 5 km 26:30 vor 30 Tagen | 5 km, Ziel 25:00, 10 Wochen | – |
-| 5K-3 | Erfahrene Läuferin, kurze Vorbereitung | 4 × 45 + 75 min, 8 Wochen; 5 km 21:00 | 5 km, **3 Wochen** | Fussball Di/Do |
-| 10K-1 | Selbsterklärter Einsteiger | 3 × 30–40 min, 5 Wochen | 10 km, 12 Wochen | – |
-| 10K-2 | Regelmässige Läuferin, **kurze Historie** | 3 × 40 + 65 min, **2 Wochen** | 10 km, 12 Wochen | – |
-| 10K-3 | Erfahrener Läufer, **unrealistisches Ziel** | 4 × 45 + 80 min, 8 Wochen; 10 km 50:00 vor 3 Wochen | 10 km, Ziel **40:00** | – |
-| HM-1 | Einsteigerin | 2 × 30 + 50 min, 5 Wochen | HM, 16 Wochen | – |
-| HM-2 | Freizeitläufer | 3 × 40 + 90 min, 8 Wochen; 10 km 52:00 vor 4 Wochen | HM, Ziel 1:55, 14 Wochen | andere Sportart Mi |
-| HM-3 | Erfahrene Läuferin, **zu kurze Vorbereitung** | 4 × 50 + 110 min, 8 Wochen | HM, **6 Wochen** | – |
-| M-1 | Erster Marathon, kleine Basis | 2 × 30/45 min, 4 Wochen | M, 20 Wochen | – |
-| M-2 | Freizeitläufer | 3 × 45 + 105 min, 8 Wochen; HM 2:05 vor 40 Tagen | M, Ziel 4:30, 18 Wochen | Fussball Di + Spiel So |
-| M-3 | Erfahrener Marathonläufer, **unrealistisches Ziel** | 4 × 55 + 150 min, 8 Wochen; HM 1:38 vor 30 Tagen | M, Ziel **3:00**, 16 Wochen | – |
+Sp. «Selbstausk.» = Profilangaben `experience` / `recentConsistencyWeeks`. Diese Angaben waren in der Erstfassung
+**nicht dokumentiert** und sind die Ursache des P1-Befunds: Ohne sie sind HM-2, HM-3, M-2 und M-3 Stufe E statt X.
+
+| ID | Profil | Basis (beobachtet, synthetisch) | Selbstausk. | Ziel / Vorlauf | Zusatzbelastung |
+|---|---|---|---|---|---|
+| 5K-1 | Einsteigerin | 2 × 20–25 min/Woche, 4 Wochen | beginner / – | 5 km, 10 Wochen | – |
+| 5K-2 | Regelmässiger Freizeitläufer | 3 × 35 + 55 min, 6 Wochen; 5 km 26:30 vor 30 Tagen | experienced / 12 | 5 km, Ziel 25:00, 10 Wochen | – |
+| 5K-3 | Erfahrene Läuferin, kurze Vorbereitung | 4 × 45 + 75 min, 8 Wochen (**der 4. Lauf fällt auf den Long-Run-Tag**: effektiv 5 Läufe, 2 am selben Tag); 5 km 21:00 | experienced / 12 | 5 km, **3 Wochen** | Fussball Di/Do |
+| 10K-1 | Selbsterklärter Einsteiger | 3 × 30–40 min, 5 Wochen | beginner / – | 10 km, 12 Wochen | – |
+| 10K-2 | Regelmässige Läuferin, **kurze Historie** | 3 × 40 + 65 min, **2 Wochen** | experienced / 12 | 10 km, 12 Wochen | – |
+| 10K-3 | Erfahrener Läufer, **unrealistisches Ziel** | 4 × 45 + 80 min, 8 Wochen (Doppel-Lauftag wie 5K-3); 10 km 50:00 vor 3 Wochen | experienced / 12 | 10 km, Ziel **40:00** | – |
+| HM-1 | Einsteigerin | 2 × 30 + 50 min, 5 Wochen | beginner / – | HM, 16 Wochen | – |
+| HM-2 | Freizeitläufer | 3 × 40 + 90 min, 8 Wochen; 10 km 52:00 vor 4 Wochen | experienced / 12 | HM, Ziel 1:55, 14 Wochen | andere Sportart Mi |
+| HM-3 | Erfahrene Läuferin, **zu kurze Vorbereitung** | 4 × 50 + 110 min, 8 Wochen (Doppel-Lauftag) | experienced / 12 | HM, **6 Wochen** | – |
+| M-1 | Erster Marathon, kleine Basis | 2 × 30/45 min, 4 Wochen | beginner / – | M, 20 Wochen | – |
+| M-2 | Freizeitläufer | 3 × 45 + 105 min, 8 Wochen; HM 2:05 vor 40 Tagen | experienced / 12 | M, Ziel 4:30, 18 Wochen | Fussball Di + Spiel So |
+| M-3 | Erfahrener Marathonläufer, **unrealistisches Ziel** | 4 × 55 + 150 min, 8 Wochen (Doppel-Lauftag); HM 1:38 vor 30 Tagen | experienced / 12 | M, Ziel **3:00**, 16 Wochen | – |
+
+Die exakten Daten, Dauern, Distanzen und Trainingstage stehen in `profiles.json`. Die Angaben `experience` und
+`recentConsistencyWeeks` entsprechen den Feldnamen dort.
 
 ### 5.2 Heute (Engine 2.0.0, gerechnet) gegenüber Vorschlag (hypothetisch)
 
-| ID | Heute: Stufe · Woche (min) · Long Run (min) · Läufe/Wo. | Heute: Qualität im Plan | Heute: Hinweise | Vorschlag: Historie (A1) | Vorschlag: Ampel (A2) | Vorschlag: Plan (A3) | Vorschlag: Zielzeit (A7) |
+Woche und Long Run als Spanne über die vollständigen Trainingswochen (ohne Rennwoche); «erreichbar» = Long Run /
+Wochenminuten aus der Simulation.
+
+| ID | Heute: Stufe (ohne Selbstausk.) · Woche (min) · Long Run (min) · Läufe/Wo. | Heute: Qualität im Plan | Heute: Hinweise | Vorschlag: Historie (A1) | Vorschlag: Ampel (A2) | Vorschlag: Plan (A3) | Vorschlag: Zielzeit (A7) |
 |---|---|---|---|---|---|---|---|
-| 5K-1 | I · 25 · – · 1 | keine | keine WK-Pace | 4 Wo. ✔ | nicht beurteilt (5 km) | unverändert (Einsteigerhäufigkeit erst mit `beginner_plan`, Paket B) | – |
-| 5K-2 | E · 150 · 55 · 4 | W18 2×, W15 2×, W16, W22 3×, W11 2× | – | 4 Wo. ✔ | nicht beurteilt | unverändert | Ziel 25:00 vs. 26:30 = 5,7 % schneller → **ambitioniert** |
-| 5K-3 | E · 109 · – · 4 | W18 2×, W16 | `RACE_PREPARATION_GAP` | 4 Wo. ✔ | nicht beurteilt | unverändert; Zeithinweis bleibt | – (keine Zielzeit) |
-| 10K-1 | E · 105 · 40 · 4 | W13 4×, W15 2×, W16, W22 3×, W11 2× | keine WK-Pace | 4 Wo. ✔ | nicht beurteilt | unverändert (Intervalle für Einsteiger erst mit `beginner_plan`, Paket B) | – |
-| 10K-2 | I · 90 · 40 · 3 | keine | `HISTORY_PARTIAL`, keine WK-Pace | **2 Wo. → Hinweis «kurze Historie»**, kein W19 bis zur Bestätigung | nicht beurteilt | sonst unverändert | – |
-| 10K-3 | E · 180 · 70 · 4 | W13 4×, W15 2×, W16, W22 3×, W11 2× | – (Renntempo 5:01 min/km aus der 10-km-Referenz) | 4 Wo. ✔ | nicht beurteilt | unverändert (Renntempo aus der Referenz, nie aus dem Ziel) | 40:00 vs. 50:00 = 20 % schneller → **ambitioniert** |
-| HM-1 | E · 110 · 50 · 4 | W12 4×, W13 5×, W22 3×, W11 3× | keine WK-Pace | 4 Wo. ✔ | erreichbar ≈ 85 / 145 min → **knapp** | Hinweis «knapp», kein Aufbauplan | – |
-| HM-2 | X · 190 · 90 · 3 | W12 4×, W13 5×, W22, W11 3× | keine WK-Pace | 4 Wo. ✔ | ≈ 120 / 220 min → **ausreichend** | unverändert | gleiche Distanz fehlt → **nicht beurteilbar** (10 km → HM blockiert bis SW-31 a) |
-| HM-3 | X · 260 · 110 · 4 | W12 2×, W13 3× | `RACE_PREPARATION_GAP` | 4 Wo. ✔ | ≈ 120 / 270 min → **ausreichend** | Zeithinweis bleibt; die Kapazität ist ausreichend, die **Zeit** nicht | – |
-| M-1 | E · 75–78 · 40–45 · 2 | W13 4×, W22 10×, W11 5× | keine WK-Pace (**kein** Hinweis auf geringe Basis) | 4 Wo. ✔ | ≈ 85 / 118 min → **nicht ausreichend** | **Aufbauplan**, Hinweis und Alternativen (W21 wäre ohnehin nicht geplant) | – |
-| M-2 | X · 180 · 105 · 4 | **keine** (Fussball Di und Spiel So blockieren alle Tage für Qualität) | keine WK-Pace | 4 Wo. ✔ | ≈ 140 / 215 min → **ausreichend** | unverändert; Erklärkarte (8b.1, D15) nennt den Grund für fehlende Qualität | HM → M blockiert bis SW-31 a → **nicht beurteilbar** |
-| M-3 | X · 285 · 150 · 4 | W13 4×, W22 8×, W11 3× | keine WK-Pace | 4 Wo. ✔ | ≈ 180 / 315 min → **ausreichend** | unverändert | heute nicht beurteilbar (HM → M blockiert). **Nach** SW-31 a hypothetisch: HM 1:38 → Riegel 3:24 → +5 % ≈ 3:34; Ziel 3:00 ≈ 16 % schneller → **ambitioniert** |
+| 5K-1 | I · 25 · – · 1 | keine | keine WK-Pace | 4 Blöcke ✔ | **Nicht beurteilt** | unverändert (Einsteigerhäufigkeit erst mit `beginner_plan`, Paket B) | – |
+| 5K-2 | E (E) · 109–150 · 35–55 · 4 | W22 3×, W11 2×, W15 2×, W16, W18 2× | – (Band 5:10–5:26 /km) | 4 Blöcke ✔ | **Nicht beurteilt** | unverändert | Ziel 25:00 vs. 26:30 = 5,7 % schneller → **ambitioniert** |
+| 5K-3 | E (E) · 109 · – · 4 | W18 2×, W16 | `RACE_PREPARATION_GAP` | 4 Blöcke ✔ | **Nicht beurteilt** | unverändert; Zeithinweis bleibt | – (keine Zielzeit) |
+| 10K-1 | E · 64–105 · 30–40 · 4 | W13 4×, W15 2×, W16, W22 3×, W11 2× | keine WK-Pace | 4 Blöcke ✔ | **Nicht beurteilt** | unverändert (Intervalle für Einsteiger erst mit `beginner_plan`, Paket B) | – |
+| 10K-2 | I (I) · 75–90 · 30–40 · 3 | keine | `HISTORY_PARTIAL`, keine WK-Pace | **2 Blöcke → Hinweis «kurze Historie»**, kein W18–W21 bis zur Bestätigung | **Nicht beurteilt** | sonst unverändert | – |
+| 10K-3 | E (E) · 149–180 · 45–70 · 4 | W13 4×, W15 2×, W16, W22 3×, W11 2× | – (Band 4:53–5:08 /km, Mitte 5:01 aus der 10-km-Referenz) | 4 Blöcke ✔ | **Nicht beurteilt** | unverändert (Renntempo aus der Referenz, nie aus dem Ziel) | 40:00 vs. 50:00 = 20 % schneller → **ambitioniert** |
+| HM-1 | E · 55–110 · 30–50 · 4 | W12 4×, W13 5×, W22 3×, W11 3× | keine WK-Pace | 4 Blöcke ✔ | erreichbar 50 / 110 min → **nicht ausreichend** (bisher «knapp») | **Aufbauplan**, Hinweis, Alternativen | – |
+| HM-2 | **X (E)** · 123–190 · 50–90 · 3 | W12 4×, W13 5×, W22, W11 3× | keine WK-Pace | 4 Blöcke ✔ | 95 / 190 min → **ausreichend** | unverändert | gleiche Distanz fehlt → **nicht beurteilbar** (10 km → HM blockiert bis SW-31 a) |
+| HM-3 | **X (E)** · 183–260 · 65–110 · 4 | W12 2×, W13 3× | `RACE_PREPARATION_GAP` | 4 Blöcke ✔ | 110 / 260 min (als E: 95 / 245) → **ausreichend** | Zeithinweis bleibt; die Kapazität ist ausreichend, die **Zeit** nicht | – |
+| M-1 | E · 55–78 · 30–45 · 2 | W13 4×, W22 10×, W11 5× | keine WK-Pace (**kein** Hinweis auf geringe Basis) | 4 Blöcke ✔ | 45 / 80 min → **nicht ausreichend** | **Aufbauplan**, Hinweis und Alternativen | – |
+| M-2 | **X (E)** · 150–180 · 75–105 · 4 | **keine** (Fussball Di und Spiel So blockieren alle Tage für Qualität) | keine WK-Pace | 4 Blöcke ✔ | 110 / 185 min → **knapp** (bisher «ausreichend») | Hinweis «knapp», kein Aufbauplan; Erklärkarte (8b.1, D15) nennt den Grund für fehlende Qualität | HM → M blockiert bis SW-31 a → **nicht beurteilbar** |
+| M-3 | **X (E)** · 230–285 · 105–150 · 4 | W13 4×, W22 8×, W11 3× | keine WK-Pace | 4 Blöcke ✔ | 155 / 290 min (als E: 125 / 260) → **ausreichend** | unverändert | heute nicht beurteilbar (HM → M blockiert). **Nach** SW-31 a hypothetisch: HM 1:38 → Riegel 3:24 → +5 % ≈ 3:34; Ziel 3:00 ≈ 16 % schneller → **ambitioniert** |
+
+Alle Sicherheitszustände: normal. Ohne die Selbstauskunft ändert sich bei keinem Profil die Ampelklasse
+(`results.json` → `sensitivity`).
 
 **Beobachtungen:**
-1. **Nur M-1 erhält einen Aufbauplan**, und nur HM-1 ist «knapp». Paket A trifft damit genau die Fälle aus dem Audit
-   (RC-05), ohne erfahrene Läufer zu verändern.
+1. **M-1 und HM-1 erhalten einen Aufbauplan, M-2 ist «knapp».** Die Erstfassung hatte das Erreichbare mit einer nicht
+   regelkonformen Rechnung überschätzt (Korrekturdokument §8). Paket A trifft weiterhin die Audit-Fälle (RC-05). Die
+   strengere Einstufung von HM-1 und M-2 folgt daraus, dass die heutige Engine keine kumulative Steigerung vorschlägt.
 2. **HM-3 und 5K-3:** Zeitmangel und Kapazität sind verschiedene Fragen. Die Ampel ersetzt `RACE_PREPARATION_GAP`
    nicht.
 3. **10K-2:** Die Engine stuft eine 2-Wochen-Historie heute schon als I ein. A1 ergänzt Hinweis und Renntempo-Sperre;
@@ -384,6 +412,8 @@ umbenennen. Die Umbenennung betrifft nur Bezeichner und Dokumentation; das Verha
    «nicht beurteilbar». Das ist ehrlich, aber in der Wirkung begrenzt.
 6. **5K-1, 10K-1:** Die Einsteigerprobleme (1 Lauf pro Woche bzw. Intervalle) löst Paket A **nicht**; das gehört zu
    Paket B (SW-33/SW-08).
+7. **Stufe X hängt bei vier Profilen allein von der Selbstauskunft ab.** Das ist heutiges Engine-Verhalten
+   (`xBySelf`), kein Teil von Paket A.
 
 ---
 
@@ -393,20 +423,20 @@ Alle Entscheidungen: **Status `not_approved`.** Eine Produktfreigabe ersetzt kei
 
 | ID | Empfohlener Wert | Alternativwerte | Evidenzqualität | Offene Fragen | Benötigte Freigabe | Abhängigkeiten | Reihenfolge |
 |---|---|---|---|---|---|---|---|
-| A1 SW-34 | `minObservedWeeks = 4`, alle Ziele; Hinweis und kein Wettkampftempo bis zur Bestätigung | nur HM/M; M 6 Wochen; zusätzlich Stufe ≤ I | keine direkte; Sicherheitsannahme [S/P] | Geltungsbereich; was genau eine «Bestätigung» ist | SW | keine | **1** |
-| A2 SW-30 + SW-04 | HM 90 / 150 min, M 120 / 210 min, knapp ≥ 80 %; 5/10 km ohne Ampel | distanzbasiert (HM 14 km, M 21 km); M 150 / 240 min; je Stufe | gering (Beobachtung zu Leistung) [P] | Stufe I bei HM/M immer Aufbauplan? Werte unter den Deckeln? | SW (beide Punkte gemeinsam) | SW-04, SW-29 d, SW-25/SW-08 | **2** |
+| A1 SW-34 | `minObservedWeeks = 4`, alle Ziele; Wochendefinition V2 (4 beobachtete Blöcke, ≥ 3 mit ≥ 2 Läufen); Hinweis und kein Wettkampftempo bis zur Bestätigung (≥ 1 vertragene Qualitätseinheit) | V1 (≥ 1 Lauf), V3 (alle ≥ 2), V4 (3 von 4); 2 vertragene Einheiten; nur HM/M; M 6 Wochen; zusätzlich Stufe ≤ I | keine direkte; Sicherheitsannahme [S/P] | Geltungsbereich; V2 vs. V1; Umgang mit Sync-Lücken | SW | keine | **1** |
+| A2 SW-30 + SW-04 | HM 90 / 150 min, M 120 / 210 min, knapp ≥ 80 %; «erreichbar» = Simulation unter heutigen Regeln; 5/10 km «Nicht beurteilt» | distanzbasiert (HM 14 km, M 21 km); M 150 / 240 min; je Stufe | gering (Beobachtung zu Leistung) [P] | Stufe I bei HM/M immer Aufbauplan? Werte unter den Deckeln? | SW (beide Punkte gemeinsam) | SW-04, SW-29 d, SW-25/SW-08 | **2** |
 | A3 SW-30 + MED-19 | Aufbauplan ohne W18–W21, Formulierung aus A3 | nur Hinweis; zusätzlich ohne Schwelle/Intervalle; stärkere Formulierung | Konsens [K/S]; Formulierung [MED] | Formulierung; Ton; Alternativen | SW **und MED** | A2 | **3** |
-| A4 SW-29 c | Korridor bis Taperbeginn, nur Anzeige, als Obergrenze | fester Horizont 12 Wochen; nur Erklärtext | n. a. (Kommunikation) | Formulierung; Verhalten bei Lastsignal | SW | SW-29 d, SW-07 | **4** |
-| A4 SW-29 e | vor dem Pilot: A1–A4 umgesetzt; Wachstumsachsen nach dem Pilot | Pilot erst nach Welle 3 | n. a. | Reicht der heutige Korridor für den Pilot (SW-29 a)? | SW; danach PO | SW-29 a, D12 B | mit 4 |
+| A4 SW-29 c | bis Welle 3 nur «einmalig +5 min nach 2 vertragenen Läufen»; Korridor X/Y erst mit kumulativer Progression | fester Horizont 12 Wochen; nur Erklärtext | n. a. (Kommunikation) | Formulierung; Verhalten bei Lastsignal | SW | SW-29 d, SW-07 | **4** |
+| A4 SW-29 e | vor dem Pilot: A1–A4 umgesetzt **und F6-Fix + B-2 (technisch, verbindlich)**; Wachstumsachsen nach dem Pilot | Pilot erst nach Welle 3 | n. a. | Reicht der heutige Korridor für den Pilot (SW-29 a)? | SW; danach PO | SW-29 a, D12 B | mit 4 |
 | A5 SW-10 | 4 Belastungswochen, −20 % (bestätigen) | 3 Wochen; −15 % / −25 %; nur bedarfsorientiert | keine laufspezifische; Konsens [K/P] | fester vs. bedarfsorientierter Rhythmus | SW | SW-29 | **1** (Bestätigung, kein Code) |
-| A6 SW-12 | Pilot: 7 / 7 / 10 / 17 Tage, Reduktion wie heute (bestätigen); danach M Woche 1 −30–35 %, F6 korrigieren | HM 14 Tage; M 21 Tage; im Mittel −41–60 % | Prinzip gut belegt [E]; Werte [P] | Übertragbarkeit auf Freizeitläufer; F6 | SW (+ SW-13 bei Tagen) | SW-13; F-10 (Vertrag) | **1** (Bestätigung) / Welle 2 (Änderung) |
+| A6 SW-12 | Parameter 7 / 7 / 10 / 17 Tage, Reduktion wie heute **unverändert bis zur Freigabe, keine pauschale Bestätigung**; F6 (Kalenderzuordnung) als **technischer Pflicht-Fix vor dem Marathon-Pilot**; danach fachlich M Woche 1 −30–35 % prüfen | HM 14 Tage; M 21 Tage; im Mittel −41–60 %; F6 strikt (Variante ohne min-Regel) | Prinzip gut belegt [E]; Werte [P] | Übertragbarkeit auf Freizeitläufer; Entlastung direkt vor Taper (K-7) | SW (+ SW-13 bei Tagen); F6-Fix: technischer Review | SW-13; F-10 (Vertrag) | F6-Fix **vor dem M-Pilot**; Parameter Welle 2 |
 | A7 SW-31 b, c | gleiche Distanz, Band 5 %, «plausibel / ambitioniert / nicht beurteilbar» | 3 % / 8 %; erst nach Freigabe der Umrechnung | mittel (Richtung), gering (Band) [E-nah/P] | Band; ob «unrealistisch» je sinnvoll ist | SW | keine (gleiche Distanz) | **5** (optional, Welle 1b) |
 | A7-blockiert SW-31 a + SW-30 | distanzübergreifend: 1 Stufe, Riegel 1,06, Abschlag 2 % / 5 %, M nur bei «ausreichend» | anderer Exponent; Modelle mit Wochenumfang | gering bis mittel; **Validierung nötig** | Kalibrierung für Freizeitläufer | SW | A2, A1, F-3 | Paket C (Welle 4) |
 
 **Empfohlene Umsetzungsreihenfolge nach Freigabe** (je Baustein eine eigene Teilphase mit PR, Tests,
 Vergleichsmatrix und Engine 2.1.x):
 
-1. A5/A6 als reine Bestätigung (Dokumentation, kein Code);
+1. A5 als reine Bestätigung (Dokumentation, kein Code); **F6-Fix + B-2 als separater technischer PR** (A6-Parameter unverändert);
 2. A1;
 3. A2;
 4. A3;
@@ -437,5 +467,9 @@ Vergleichsmatrix und Engine 2.1.x):
 | Damsted 2018 | Damsted C et al. Is there evidence for an association between changes in training load and running-related injuries? A systematic review. *Int J Sports Phys Ther* 2018 | [PMID 30534459](https://pubmed.ncbi.nlm.nih.gov/30534459/) |
 | Framework | S1 Quellenaudit, S3 §10, S4 §5–§6, S6 C02 | `docs/scientific-training/CP_SCIENTIFIC_FRAMEWORK_S*.md` |
 
-Bibliografische Angaben wurden über PubMed, den Verlag oder institutionelle Repositorien bestätigt. Einzelne
-Studiendetails stammen aus Abstracts. Keine formale GRADE-Bewertung.
+Das **vollständige Quellenverzeichnis** mit Referenz, DOI/PMID, Studientyp, Population, Aussage,
+Einschränkungen und Prüfstatus steht im [Korrekturdokument §7](CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md#7-p2--vollständiges-quellenverzeichnis-q1q20).
+Für **keine** Quelle wurde der Volltext gelesen; die Angaben stammen aus Abstracts und Repositorien. Nicht bestätigt
+sind: PMID von Rosenblat 2025, PMID und DOI von Buist 2008, PMID von Nielsen 2014, Damsted 2019, Esteve-Lanao 2007, der
+Marathon-Wert «längster Lauf < 25 km» bei Fokkema 2020. Nicht signifikante Ergebnisse werden als «kein statistisch
+signifikanter Unterschied» berichtet, nie als Gleichwertigkeit. Keine formale GRADE-Bewertung.
