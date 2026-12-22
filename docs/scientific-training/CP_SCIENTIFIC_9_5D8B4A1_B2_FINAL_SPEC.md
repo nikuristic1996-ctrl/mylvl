@@ -1,7 +1,10 @@
 # Coach Peki – Phase 9.5d.8b.4a.1: Finale technische Spezifikation B-2 (keine Belastungserhöhung in Entlastung und Taper)
 
-> **Status:** Revision 2 nach dem unabhängigen Review des Heads `c3c13f7`. Implementierungsreif formuliert, **nicht
-> umgesetzt**. Alle Tests in §8 sind **geplant**, keiner ist implementiert.
+> **Status:** Revision 3 (Running Only). Revision 2 entstand nach dem unabhängigen Review des Heads `c3c13f7`; Revision 3
+> setzt nur den verbindlichen PO-Scope-Entscheid «Running Only» um ([Scope-Dokument](CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md)):
+> §5 Kalender, R-3, K2(d), `B2Context.calendarHard`, E-K1 und die betroffenen Matrixfälle. Alle anderen akzeptierten
+> B-2-Regeln bleiben unverändert. Implementierungsreif formuliert, **nicht umgesetzt**. Alle Tests in §8 sind
+> **geplant**, keiner ist implementiert.
 >
 > **Was dieses Dokument nicht tut:**
 > - keine produktive Codeänderung, keine Implementierung von B-2 oder B-4;
@@ -45,11 +48,11 @@ Skripte (lesen nur, schreiben nichts ausser stdout, verändern keine Engine-Date
 | **Beleg Sicherheitsersetzungen** | **[D]** 1 487 tatsächlich instanziierte Reduktionen (12 Profile, 4 Auslöser, 96 verschiedene Übergänge): die vorgeschlagene Regel lässt alle zu. Der frühere 13-Komponenten-Vektor mit «fehlend = 0» hätte **346** davon blockiert, **126** an geschützten Tagen (§2.5). |
 | **Undo (P1-3)** | Vollständige Neubewertung jedes wiederhergestellten Tages gegen die aktuelle Sicherheitslogik (Probelauf der Reduktionspfade). Keine pauschale Freigabe; die frühere Regel «Progression rückgängig immer zulässig» ist gestrichen. **Keine Lockerung** bestehender Sperren, nur Verschärfungen (§4). |
 | **Upgrade (P1-4)** | Vier Pfade getrennt. Metadaten-Invariante und Tagesvergleich gelten nur für bestehende 2.x-Pläne; das Upgrade hat eigene Invarianten und ist kein Umweg (§3.4). |
-| **Kalender (P1-5)** | Der Server kennt nur Profil-Wochentage und das Rennen; Einzelereignisse erreichen ihn nicht. Empfehlung: konservative Regel nur auf serverseitig vorhandenen Daten (Option B), minimale Änderung in `server.ts`, keine DB-Änderung (§5). |
+| **Kalender (P1-5, E-K1)** | **PO-Scope-Entscheid Running Only:** Externe Sportereignisse und andere Sportarten sind kein Planungsfaktor mehr (Backlog). B-2 verwendet nur serverseitig autoritative Kalenderdaten: Renntag (Profil, CAS) und geplante Läufe (Plan). `calendarHard(day)` = Renntag. Keine Behauptung von Konfliktfreiheit mit anderen Sportarten. P1-5 ist damit geschlossen (§5). |
 | **B-4 (P1-6)** | Eigenes Arbeitspaket, nicht im B-2-PR, aber **zwingende Pilotvoraussetzung** (§9). |
 | **Matrix (P2-1)** | 252 geplante Fälle in 8 Ebenen statt 15 212 abstrakter Vergleiche (§8). |
 | **Version (P2-2)** | V-A übernommen: 2.0.0 bleibt, fester Regelstandsmarker, verbindliche Rollout- und Rollback-Gates (§10). |
-| **GO/NO-GO** | **GO** für den späteren Implementierungsbeginn von B-2 nach Bestätigung von E-4, E-U1, E-K1 und E-3a. **NO-GO** für Pilot, B-4-Umsetzung in diesem Schritt und V-B (§12). |
+| **GO/NO-GO** | **GO** für den späteren Implementierungsbeginn von B-2 nach Bestätigung von E-4, E-U1 und E-3a (E-K1 ist durch den PO entschieden) und **nach** dem Running-only-Bereinigungs-PR (Reihenfolge A, §5.4). **NO-GO** für Pilot, B-4-Umsetzung in diesem Schritt und V-B (§12). |
 
 ---
 
@@ -88,7 +91,7 @@ Skripte (lesen nur, schreiben nichts ausser stdout, verändern keine Engine-Date
 | **L-7** | Dieselben Nachweise rechtfertigen beliebig viele Progressionsschritte | `adapt.ts:126–128`, `157–160` | [R] `progression-results.json` (B-4) |
 | **L-8** | `paceBand` wird nur auf Wertebereich geprüft, nicht gegen die Plan-Pace; ein schnelleres Band bei gleicher Vorlage besteht die Dokumentvalidierung | `planDocument.ts:127–128` | [R] Probe `faster_pace_band` |
 | **L-9** | Segmentgleichheit mit der Vorlage wird nur für die aktuelle `templateVersion` geprüft; ein anderer Versionsstring umgeht sie | `planDocument.ts:109` | [R] Probe `legacy_template_version_zone_swap` |
-| **L-10** | Kalender: Einzelereignisse erreichen den Server nicht; aufgezeichnete Fremdsportaktivitäten zählen nicht als Kalenderlast | `server.ts:168–172`, `243`; `adapt.ts:58` | [R] §5 |
+| **L-10** | Kalender: Einzelereignisse erreichen den Server nicht; aufgezeichnete Fremdsportaktivitäten zählen nicht als Kalenderlast. **Rev. 3:** durch Running Only gegenstandslos; bleibt nur als Konsistenzbedingung (§5.4) | `server.ts:168–172`, `243`; `adapt.ts:58` | [R] §5 |
 
 ---
 
@@ -129,7 +132,7 @@ Geprüft wird je Tag; jede neue Einheit `n` braucht eine eigene alte Einheit `p`
 |---|---|---|
 | **K0** unverändert | `canonical(n) = canonical(p)` | – |
 | **K1** Entfernung | `p` entfällt, keine Einheit tritt an ihre Stelle | `drop` bei `hold` |
-| **K2** autoritative Sicherheitsersetzung | (a) `p` fordernd (`load ∈ {demanding, high}`, nicht `race`); (b) `n` ist byte-gleich mit der Ersetzung, die der Validator **selbst** aufbaut: Vorlage `W06` (Stufe E/X) bzw. `W04` (Stufe I), Variante `20`, ID `sci{rev}-{d}-w06`, gleiche Woche, Plan-Pace, Profil; (c) Reason-Codes exakt einer der Auslöserlisten aus `adapt.ts` (`RECOVERY_REDUCE` / `SAME_OR_ADJACENT_HARD_DAY`+`MATCH_RECOVERY_UNCONFIRMED` / `DISTANCE_SPIKE_REVIEW` / `WEEK_BUDGET_REVIEW`); (d) der **serverseitig berechnete Kontext** (§3.3, `B2Context`) bestätigt genau diesen Auslöser für `p`: Sicherheitszustand `reduced`; oder serverbekannter Kalenderkonflikt an `d±1`; oder aktives Lastsignal und `p` ist die früheste offene fordernde Einheit ohne andere Ersetzung; (e) der vollständige resultierende Plan besteht `validatePlanInvariants` | `reduce` aus Sicherheit, Kalender, Lastsignal |
+| **K2** autoritative Sicherheitsersetzung | (a) `p` fordernd (`load ∈ {demanding, high}`, nicht `race`); (b) `n` ist byte-gleich mit der Ersetzung, die der Validator **selbst** aufbaut: Vorlage `W06` (Stufe E/X) bzw. `W04` (Stufe I), Variante `20`, ID `sci{rev}-{d}-w06`, gleiche Woche, Plan-Pace, Profil; (c) Reason-Codes exakt einer der Auslöserlisten aus `adapt.ts` (`RECOVERY_REDUCE` / `SAME_OR_ADJACENT_HARD_DAY`+`MATCH_RECOVERY_UNCONFIRMED` / `DISTANCE_SPIKE_REVIEW` / `WEEK_BUDGET_REVIEW`; die Kalenderliste bleibt aus Kompatibilitätsgründen unverändert); (d) der **serverseitig berechnete Kontext** (§3.3, `B2Context`) bestätigt genau diesen Auslöser für `p`: Sicherheitszustand `reduced`; oder Renntag an `d±1` (Running Only, §5); oder aktives Lastsignal und `p` ist die früheste offene fordernde Einheit ohne andere Ersetzung; (e) der vollständige resultierende Plan besteht `validatePlanInvariants` | `reduce` aus Sicherheit, Kalender, Lastsignal |
 | **K3** belegte Rückstufung in der Vorlage | gleiche `templateId` und aktuelle `templateVersion`; Variantenindex von `n` kleiner als von `p`; `n` deterministisch aufgebaut (§2.4); das Paar steht in der geprüften Rückstufungstabelle (281 von 286 Paaren, §2.5) | Undo einer `progress_quality` |
 | **K4** kürzerer Long Run | beide aus der Long-Run-Familie W07–W10, aktuelle `templateVersion`, `n` kürzer, deterministisch aufgebaut, Paar in der geprüften Tabelle (657 von 657 Paaren) | Undo eines `progress_long` |
 | **K5** Wiederherstellung der Planreferenz | **nur bei `undo`**: `n` ist bis auf die ID gleich der Referenzeinheit `ref(d)` (§4.2) **und** die Undo-Neubewertung (§4.3) ist bestanden | Undo einer Reduktion |
@@ -181,7 +184,8 @@ ist deterministisch, und das Modell der K-Regel ordnet K2 zu **[M]**.
 
 **Tatsächlich instanziierte Ersetzungen [D]** (`p1_1_instantiated`): 12 Profile, Prüftage alle 3 Tage bis vor den
 Wettkampf, Auslöser `reduced`, `hold`, Lastsignal (negatives Feedback) und Kalender. Der Kalenderauslöser läuft über
-`input.events` direkt; der Serverpfad übergibt keine Events (§5).
+`input.events` direkt; der Serverpfad übergibt keine Events (§5). Rev. 3: Die Kalenderübergänge sind strukturell
+identisch mit denen am Renntag (gleiche Ersetzung W06/W04 «20»); die K-Regel und die Zahlen ändern sich dadurch nicht.
 
 | Grösse | Wert |
 |---|---|
@@ -260,7 +264,7 @@ Neue Signatur: `validateScientificRevision(prev, next, today, linkedIds, ctx?: B
 B2Context = {
   safety: SafetyState, fatigueCaution: boolean,             // evaluateSafety mit bereinigtem Check-in
   loadSignal: ReasonCode | null,                             // dieselbe Berechnung wie adapt.ts:97–109
-  calendarHard(day): boolean,                                // nur serverbekannte Quellen (§5)
+  calendarHard(day): boolean,                                // Rev. 3: nur Renntag (eventDate), §5
   rulesId: "cp-b2-1"                                         // Regelstand (§10)
 }
 ```
@@ -307,7 +311,7 @@ F6/Planergegenstand (keine Änderung hier). Die Upgrade-Funktion selbst bleibt u
 |---|---|---|
 | Persistierte Vorschau | enthält das in Stufe 2 geprüfte `next`; Bestätigung nennt nur `requestId` | nein |
 | Veraltete Vorschau | `stale_state` (MP409), `stale_basis`, `expired` (MP410) | nein |
-| Kalender-/Datenänderung zwischen Vorschau und Commit | Profil ist Teil von `expected_state` (CAS) und in Revisionen unveränderlich (`profile_changed`). Aufgezeichnete Aktivitäten, auch Fremdsport, ändern den Fingerprint (**[R]** `fingerprintChangesWithRecordedFootball = true`) → `stale_basis` | nein |
+| Kalender-/Datenänderung zwischen Vorschau und Commit | Profil (mit Renntag) ist Teil von `expected_state` (CAS) und in Revisionen unveränderlich (`profile_changed`). Aufgezeichnete Aktivitäten, auch Nicht-Lauf-Aktivitäten, ändern den Fingerprint (**[R]** `fingerprintChangesWithRecordedFootball = true`) → `stale_basis`. Das bleibt unter Running Only als reine Veraltungserkennung erhalten; es ist keine Kalenderlast | nein |
 | Konkurrierende Checks, Undo parallel | erste Bestätigung gewinnt, zweite scheitert am CAS | nein |
 | Guard-Trigger | verhindert inhaltliche Änderungen ausserhalb des Commits; B-2 muss nicht in SQL nachgebaut werden | nein |
 | Vor dem Deploy gespeicherte Vorschauen | werden beim Commit nicht erneut auf B-2 geprüft (L-4) → Gates §10.2 | organisatorisch |
@@ -359,7 +363,7 @@ Eintrag bleibt atomar: Scheitert eine Einheit, wird das ganze Undo abgelehnt. Ei
 | **R-0** Identität | Ersatzeinheiten noch offen, unverknüpft, ohne Feedback, in der Zukunft (bestehend, `adapt.ts:214–216`) | `linked_or_reviewed` |
 | **R-1** Stopp | Zustand `stopEmergency`/`stopMedical`: **jedes** Undo abgelehnt (wie `adapt.ts`: keine Planänderung unter Stopp) | `safety` (neu verschärft) |
 | **R-2** nicht fordernde Einheit | `r` nicht fordernd: in jedem Zustand ausser Stopp zulässig, weiter mit R-5 | – |
-| **R-3** fordernde Einheit | zulässig nur, wenn **alle** gelten: Zustand `normal`; bei `qualityWorkSeconds > 0` und `d ≤ horizonEnd` keine Ermüdungsvorsicht; kein aktives Lastsignal; kein serverbekannter Kalenderkonflikt an `d±1` (§5) | `safety` |
+| **R-3** fordernde Einheit | zulässig nur, wenn **alle** gelten: Zustand `normal`; bei `qualityWorkSeconds > 0` und `d ≤ horizonEnd` keine Ermüdungsvorsicht; kein aktives Lastsignal; kein Renntag an `d±1` (§5) und kein anderer geplanter fordernder Lauf an `d±1` (`validatePlanInvariants`) | `safety` |
 | **R-4** Probelauf | `reductionPlan(undoErgebnis, ctx)` (= Schritte 1–3 aus `adapt.ts`) darf **keine** wiederhergestellte Einheit reduzieren oder streichen. Diese Prüfung ist massgebend, R-3 erläutert sie. | `safety` |
 | **R-5** geschützter Tag | Übergang aktuell → wiederhergestellt ist K0–K5 (§2.3). Über K5 höchstens bis `ref(d)`; eine historische Erhöhung über `ref(d)` wird nicht wiederhergestellt | `invalid` |
 | **R-6** Gesamtplan | `validateScientificRevision` mit V-1 bis V-6 und `validatePlanInvariants` | `invalid` |
@@ -388,38 +392,82 @@ aktuelle Zustand. Sie ist deshalb eng begrenzt:
 - nie über `ref(d)` hinaus.
 
 **Gelockert wird nichts.** Gegenüber heute kommen nur Sperren dazu: R-1 für nicht fordernde Undos unter Stopp, R-3
-für Ermüdungsvorsicht, Lastsignal und Kalender, R-4, R-5.
+für Ermüdungsvorsicht, Lastsignal und Renntag, R-4, R-5. Eine multisportspezifische Undo-Konfliktprüfung gibt es nicht
+(Running Only); ein Undo einer früher fussballbedingten Reduktion wird nur nach R-0 bis R-6 neu bewertet.
 
 ---
 
-## 5. Autoritative Kalenderereignisse (P1-5)
+## 5. Kalender unter Running Only (P1-5, E-K1)
 
-### 5.1 Befund [R]
+### 5.1 Befund [R] (unverändert aus Rev. 2)
 
 | Frage | Antwort | Beleg |
 |---|---|---|
 | Welche Kalenderereignisse kennt der Server? | Wöchentliche Zusatzlasten aus dem gespeicherten Profil (`footballDays`, `footballMatchDays`, `otherSportDays`) und den Renntag (`calendar.ts:17–23`, `additionalLoad.ts`) | Code |
-| Was steht im Profil? | genau diese Wochentage; in Revisionen unveränderlich (`profile_changed`) | `revision.ts:251` |
-| Einzelereignisse nur im Client? | Im Scientific-Pfad gibt es heute **keine** Eingabe für Einzelereignisse (keine `ExternalEvent`-Nutzung unter `src/`). `adaptScientificPlan` akzeptiert `events`, der Server übergibt sie nicht (`server.ts:243`) und lehnt ein Feld `events` ab | [R] `serverRequestWithEvents = 400 invalid_request` |
-| Aktuelle Fussballtermine serverseitig? | nur als Wochentagsmuster im Profil | Code |
-| Kalender Teil der Datenbasis/des Fingerprints? | Profil: über `expected_state` (CAS). Aufgezeichnete Fremdsportaktivitäten: im Fingerprint (`basisFingerprint`, Feld `other`) | [R] |
+| Einzelereignisse nur im Client? | Im Scientific-Pfad gibt es keine Eingabe für Einzelereignisse. `adaptScientificPlan` akzeptiert `events`, der Server übergibt sie nicht (`server.ts:243`) und lehnt ein Feld `events` ab | [R] `serverRequestWithEvents = 400 invalid_request` |
+| Wirkt eine aufgezeichnete Fremdsportaktivität als Kalenderlast? | nein | [R] `recordedFootballTodayDemandingTomorrow = []` |
 | Änderung zwischen Vorschau und Commit erkannt? | Profiländerung → `stale_state`; neue Aktivität → `stale_basis` | [R] |
-| Wirkt eine aufgezeichnete Fremdsportaktivität als Kalenderlast? | **nein**: Fussball heute aufgezeichnet, fordernde Einheit morgen → keine Reduktion | [R] `recordedFootballTodayDemandingTomorrow = []` |
-| Direkte API mit Event | reduziert (`2026-06-12 SAME_OR_ADJACENT_HARD_DAY`) | [R] |
 
-### 5.2 Optionen
+### 5.2 PO-Scope-Entscheid E-K1: Running Only
 
-| | A: Serverpfad um Einzelereignisse erweitern | B: konservative Regel nur auf serverseitigen Daten (empfohlen) |
-|---|---|---|
-| Inhalt | neue Ereignisquelle (Tabelle oder Profilfeld), Request-Feld, Bereinigung, Fingerprint, UI | `calendarHard(day)` = Profil-Wochentagslast ∪ Renntag ∪ **aufgezeichnete Nicht-Lauf-Aktivität am Tag** (Last `unknown` → hart, `isHardLoad`) |
-| Änderungen | `server.ts`, Edge Function, Datenbasis-RPC, **Migration**, UI | `server.ts` (Kontext berechnen), `adapt.ts`/`revision.ts` (Nutzung im Undo und in K2d); keine DB-, Edge-Deps- oder UI-Änderung |
-| Fehlende Information | wird zur Pflichtangabe | gilt **nicht** als konfliktfrei: Die Undo-Regel stützt sich nur auf vorhandene Daten, und die UI darf keinen Kalendercheck behaupten |
-| Umfang | eigenes Arbeitspaket | Teil von B-2 |
+Coach Peki Scientific ist ein reiner Laufcoach. Andere Sportarten, externe Sportereignisse und sportartübergreifende
+Kalender-, Belastungs- und Erholungsberechnung sind kein Planungsfaktor mehr und liegen im Backlog
+([Scope-Dokument §8](CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md), [TECHNICAL_BACKLOG.md](../TECHNICAL_BACKLOG.md)). Das ist
+eine **ausdrückliche PO-Scope-Entscheidung**, keine technische Lösung eines Fremdkalenders.
 
-**Empfehlung: B für B-2.** `calendarHard` wird **nur** im Undo (R-3/R-4) und in K2d verwendet. Die
-Kalenderreduktion in `adapt.ts` bleibt unverändert (G-5); eine Ausweitung auf aufgezeichnete Aktivitäten wäre eine
-fachliche Änderung und gehört nicht zu B-2. Option A wird vor einem Pilot nur dann nötig, wenn der PO Einzelereignisse
-als Eingabe verlangt (Entscheidung E-K1).
+**Entfernt** gegenüber Rev. 2:
+- Option A (Einzelereignisse im Serverpfad);
+- der Fremdsportteil von Option B (Profil-Wochentagslast, aufgezeichnete Nicht-Lauf-Aktivität als Kalenderlast);
+- jede Vollständigkeitsanforderung an externe Kalender und jede autoritative externe Kalenderquelle;
+- CLEAR/CONFLICT/UNKNOWN für externe Ereignisse;
+- multisportspezifische Undo-Konfliktprüfungen.
+
+**Bleibt:**
+- interner Laufkalender (geplante Läufe, Abstand zwischen fordernden Einheiten, `validatePlanInvariants`);
+- Renndatum und Renntagsschutz (Renntag ±1);
+- geschützte Phasen (Entlastung, Taper, Rennen) und K0–K5;
+- allgemeine Sicherheit (Check-in, Zustände, Ermüdungsvorsicht, AD-07);
+- Laufbelastungssignale (`adapt.ts:97–109`, nur Läufe);
+- vollständige Undo-Neubewertung (§4.3) und Wachstumsschutz.
+
+### 5.3 Regel [V]
+
+```text
+calendarHard(day) := day ∈ { profile.eventDate }          // Renntag, Last "high"
+```
+
+- Verwendet in K2(d) (Kalenderauslöser nur, wenn `d±1` der Renntag ist) und in R-3/R-4.
+- Den Abstand zu geplanten fordernden Läufen prüft weiterhin `validatePlanInvariants` (`revision.ts:302`, Zweig
+  `planned`). Er ist nicht Teil von `calendarHard`.
+- Aufgezeichnete Nicht-Lauf-Aktivitäten bleiben im Fingerprint (§3.5), wirken aber nie als Kalenderlast.
+- Historische Profilfelder (`footballDays`, `footballMatchDays`, `otherSportDays`) werden von B-2 **nicht** gelesen.
+- Die UI darf weder eine Kalenderprüfung noch Konfliktfreiheit mit anderen Sportarten behaupten.
+
+### 5.4 Konsistenzbedingung und Reihenfolge
+
+`adapt.ts` Schritt 2 erzeugt heute Kalenderreduktionen auch für Profil-Sporttage (`adapt.ts:58`, `externalEventsOn`).
+Würde B-2 mit `calendarHard` = Renntag **vor** der Running-only-Bereinigung umgesetzt, wäre die Lage für historische
+Profile mit Sporttagen so:
+- `adapt.ts` schlägt weiter eine Kalenderreduktion vor;
+- K2(d) bestätigt den Auslöser nicht → der Server lehnt eine **Sicherheitsreduktion** ab.
+
+Das wäre fail-closed in die falsche Richtung. Deshalb gilt:
+- **Vorbedingung für B-2:** Der Running-only-Bereinigungs-PR ist umgesetzt, sodass Engine und `B2Context` dieselbe
+  Kalenderquelle verwenden ([Scope-Dokument §10](CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md), Reihenfolge A).
+- **Test 2.6:** Für jeden Kalenderauslöser, den `adapt.ts` erzeugt, bestätigt `B2Context` denselben Auslöser.
+  Bei Abweichung schlägt der Test fehl.
+
+### 5.5 Ist P1-5 geschlossen?
+
+**Ja.** Alle verbleibenden Kalenderquellen sind serverseitig autoritativ: der Renntag im Profil (CAS, in Revisionen
+unveränderlich) und die geplanten Läufe im Plan. Ein Client-Kalender existiert nicht.
+
+**Verbleibende allgemeine Sicherheitspunkte:**
+- die Konsistenzbedingung §5.4. Sie ist kein offener Befund, sondern eine Reihenfolge-Vorbedingung;
+- das benannte Restrisiko des Scopes: Belastung aus anderen Sportarten erkennt Coach Peki nur über den Check-in
+  ([Scope-Dokument §4.3](CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md)). Durch E-K1 akzeptiert.
+
+Weitere P1-Blocker sind nicht bekannt.
 
 ---
 
@@ -485,7 +533,7 @@ die Zahl in der letzten Spalte ist die Anzahl Einzelfälle.
 | 2.3 | `intro_quality`: morgen Belastungsphase, Zieltag Entlastung bzw. Taper | kein Vorschlag | G-3 | 2 |
 | 2.4 | dieselben drei Pfade in Belastungswochen | byte-gleich zu Base | keine Regression | 3 |
 | 2.5 | nächster Long Run geschützt, übernächster nicht | kein Vorschlag | G-2 | 1 |
-| 2.6 | an geschützten Tagen: `reduced`, `hold`, Lastsignal (negatives Feedback, Spike, Wochenbudget), Kalender über Profil-Wochentag × 4 Distanzen; Stufe I einmal | Vorschau entsteht und besteht Stufe 2 | K1/K2 | 21 |
+| 2.6 | an geschützten Tagen: `reduced`, `hold`, Lastsignal (negatives Feedback, Spike, Wochenbudget), Kalender über Renntag ±1 (Rev. 3) × 4 Distanzen; Stufe I einmal; zusätzlich: `B2Context` bestätigt jeden von `adapt.ts` erzeugten Kalenderauslöser (§5.4) | Vorschau entsteht und besteht Stufe 2 | K1/K2 | 21 |
 | 2.7 | `stop` | nur Overlay | unverändert | 1 |
 | 2.8 | alle 96 verschiedenen instanziierten Reduktionsübergänge aus `review-corrections-results.json` | Stufe 2 akzeptiert | keine Fehlblockade | 96 |
 | | | | **Summe** | **134** |
@@ -507,7 +555,7 @@ die Zahl in der letzten Spalte ist die Anzahl Einzelfälle.
 |---|---|---|---|---|
 | 4.1 | Progression W13 (Reproduktion 10K-1 bzw. «3x3»→«2x3»): `hold`, `reduced`, `normal`, `stop` | `safety`, `safety`, zulässig, `safety` | R-1, R-3 | 4 |
 | 4.2 | Undo `intro_quality` (easy zurück): `hold`; `stop` | zulässig; `safety` | R-2, R-1 | 2 |
-| 4.3 | Undo Sicherheitsreduktion: `normal`; weiter `reduced`; `normal` + Lastsignal; `normal` + Ermüdungsvorsicht mit Qualitätseinheit im Horizont; dasselbe mit Long Run; `normal` + Fussball heute aufgezeichnet, fordernde Einheit morgen | zulässig, `safety`, `safety`, `safety`, zulässig, `safety` | R-3, R-4 | 6 |
+| 4.3 | Undo Sicherheitsreduktion: `normal`; weiter `reduced`; `normal` + Lastsignal; `normal` + Ermüdungsvorsicht mit Qualitätseinheit im Horizont; dasselbe mit Long Run; `normal` + Renntag an `d+1` (Rev. 3; ersetzt den Fall «Fussball heute aufgezeichnet») | zulässig, `safety`, `safety`, `safety`, zulässig, `safety` | R-3, R-4 | 6 |
 | 4.4 | geschützter Tag: Wiederherstellung = `ref(d)`; historische Erhöhung über `ref(d)`; K3-Rückstufung | zulässig, `invalid`, zulässig | R-5, K5 | 3 |
 | 4.5 | kombinierter Eintrag (Reproduktion 5K-2): eine Einheit scheitert; beide bestehen | ganz abgelehnt; zulässig | atomar je Einheit | 2 |
 | 4.6 | Ersatzeinheit verknüpft bzw. abgeschlossen | `linked_or_reviewed` | R-0 | 1 |
@@ -530,11 +578,11 @@ die Zahl in der letzten Spalte ist die Anzahl Einzelfälle.
 
 | ID | Eingabe | Erwartung | Invariante | n |
 |---|---|---|---|---|
-| 6.1 | Request mit Feld `events` | 400 `invalid_request` | kein Client-Kalender | 1 |
+| 6.1 | Request mit Feld `events` | 400 `invalid_request` | kein Client-Kalender (bleibt unter Running Only) | 1 |
 | 6.2 | Revision an geschütztem Tag: Wachstum nicht vorgeschlagen; Reduktion gespeichert und bestätigt | kein Vorschlag / 200 | Stufe 1+2 im Server | 2 |
 | 6.3 | eingeschleuste erhöhende Vorschau (Double) bei `mode = off` bestätigen | 403 `not_enabled` | Gate §10.2 | 1 |
 | 6.4 | zwei Checks parallel | 200, dann 409 `stale_state` | CAS | 1 |
-| 6.5 | neue Fremdsportaktivität zwischen Vorschau und Commit | 409 `stale_basis` | Fingerprint | 1 |
+| 6.5 | neue Nicht-Lauf-Aktivität zwischen Vorschau und Commit | 409 `stale_basis` | Fingerprint (Veraltung, keine Kalenderlast) | 1 |
 | 6.6 | Status-/Feedback-Änderung zwischen Vorschau und Commit | 409 `stale_state` | CAS | 1 |
 | 6.7 | TTL bzw. Zürcher Tageswechsel | 410 `expired` | unverändert | 1 |
 | 6.8 | Replay derselben `requestId` | 200 `replayed` | idempotent | 1 |
@@ -550,7 +598,11 @@ die Zahl in der letzten Spalte ist die Anzahl Einzelfälle.
 | 7.6 | Eintrag mit `change.rules` besteht `document_errors` und Guard | akzeptiert | 1 |
 | | | **Summe** | **6** |
 
-### Ebene 8 – Regression gegen die unveränderte Base `9e7d2df`
+### Ebene 8 – Regression gegen die Base
+
+Rev. 3: Bei Reihenfolge A ist die Base der Stand **nach** dem Running-only-Bereinigungs-PR, nicht mehr `9e7d2df`. Die
+Golden-Matrix wird dort einmal neu erzeugt (Scope-Dokument §9.1); B-2 vergleicht danach dagegen.
+
 
 | ID | Eingabe | Erwartung | n |
 |---|---|---|---|
@@ -574,6 +626,11 @@ die Zahl in der letzten Spalte ist die Anzahl Einzelfälle.
 | 7 Datenbank/Commit | 6 |
 | 8 Regression | 7 |
 | **Summe** | **252** |
+
+Die Running-only-Abnahmekriterien (RO-E1 bis RO-C4, 20 Fälle) gehören zum Bereinigungs-PR und sind im
+[Scope-Dokument §9.2](CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md) geführt. Sie sind nicht in den 252 Fällen enthalten. Kein
+B-2-Fall hängt vollständig von Multisport ab; 2.6 und 4.3 wurden auf den Renntag umgestellt, 6.5 bleibt als
+Veraltungstest.
 
 Die frühere Kreuzung aller 7 260 Vorlagenwechsel (K-1, 14 520 Fälle) entfällt. In der K-Regel ist kein Vorlagenwechsel
 ausser K2/K4 zulässig; das prüfen 1.5, 1.7 und 1.9 gezielt. **Akzeptanz:** alle Fälle exakt wie erwartet, keine
@@ -637,9 +694,10 @@ Vor jedem Deployment **und** jeder Rücknahme einer sicherheitsrelevanten Versio
 | ID | Entscheidung | Empfehlung | Zuständig |
 |---|---|---|---|
 | **E-4** | Scope §2 mit konservativer Übergangsregel (K0–K5), Entlastung und Taper; kein Belastungsvektor als Zulassungskriterium | annehmen | PO |
-| **E-U1** (neu gefasst) | Undo-Regel §4.3: keine Lockerung; neue Sperren R-1 (Stopp), R-3 (Ermüdungsvorsicht, Lastsignal, Kalender), R-4 (Probelauf), R-5 (bis `ref(d)`) | annehmen | PO |
+| **E-U1** (neu gefasst) | Undo-Regel §4.3: keine Lockerung; neue Sperren R-1 (Stopp), R-3 (Ermüdungsvorsicht, Lastsignal, Renntag), R-4 (Probelauf), R-5 (bis `ref(d)`) | annehmen | PO |
 | **E-U2** | Ablehnungen mit bestehenden Status `safety`/`invalid`/`linked_or_reviewed` | bestehende Status (keine UI-Änderung) | PO |
-| **E-K1** (neu) | Kalender: Option B für B-2; Option A nur auf Wunsch nach Einzelereignissen, als eigenes Paket vor dem Pilot | B | PO |
+| **E-K1** | **Entschieden (PO-Scope, Rev. 3):** Running Only. Kalender = Renntag und interner Laufkalender; externe Ereignisse und andere Sportarten → Backlog «Multisport-aware Coach Peki & External Calendar Integration» | – | PO (entschieden) |
+| **E-RO4** | Reihenfolge: Running-only-Bereinigungs-PR vor B-2 (§5.4) | A | PO |
 | **E-3a** | Versionsstrategie V-A mit Marker `cp-b2-1` und Gates §10.2 | annehmen (Review: GO) | PO |
 | **E-3b** | Zeitpunkt V-B | eigener Architekturauftrag vor der ersten Regeländerung bei aktivem Pilot | PO |
 | **E-S1** | SQL-Spiegel von V-2 | nicht für B-2 (Logikdopplung) | PO |
@@ -651,9 +709,9 @@ Vor jedem Deployment **und** jeder Rücknahme einer sicherheitsrelevanten Versio
 
 | Gegenstand | Entscheid | Bedingungen |
 |---|---|---|
-| **Späterer Implementierungsbeginn B-2** (eigener Draft-PR) | **GO**, sobald E-4, E-U1, E-K1 und E-3a bestätigt sind | rein einschränkend; keine neuen Parameter; keine Migration; Engine 2.0.0; Matrix §8 grün; unabhängiges Review vor dem Merge; Deploy nur mit Freigabe und Gates §10.2 |
+| **Späterer Implementierungsbeginn B-2** (eigener Draft-PR) | **GO**, sobald E-4, E-U1 und E-3a bestätigt sind und der Running-only-Bereinigungs-PR umgesetzt ist (§5.4) | rein einschränkend; keine neuen Parameter; keine Migration; Engine 2.0.0; Matrix §8 grün; unabhängiges Review vor dem Merge; Deploy nur mit Freigabe und Gates §10.2 |
 | B-4 | **NO-GO** in diesem Schritt; **Pflicht vor jedem Pilot** | eigenes Paket, unabhängiges Review |
-| Option A Kalender | NO-GO für B-2 | nur nach E-K1 |
+| Option A Kalender / Multisport | **NO-GO** (Running Only) | Backlog, Deferred |
 | V-B | NO-GO in diesem Schritt | eigener Auftrag mit Migration |
 | Scientific-Pilot | **NO-GO** | erst nach umgesetztem und geprüftem B-2, B-4 und F6 sowie den offenen SW-/MED-Entscheidungen |
 
