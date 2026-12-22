@@ -1,0 +1,5862 @@
+{
+ "schema": "cp-scientific-repro-9-5d8b3-output/v1",
+ "engineVersion": "2.0.0",
+ "root": "(Repository-Checkout)",
+ "profiles": [
+  {
+   "id": "5K-1",
+   "label": "5-km-Einsteigerin",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "I",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 45,
+    "d30Minutes": 25,
+    "l30Km": 3.3,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 2,
+      "minutes": 45,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 2,
+      "minutes": 45,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 2,
+      "minutes": 45,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 2,
+      "minutes": 45,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 11,
+    "fullWeekMinutes": {
+     "min": 25,
+     "max": 25
+    },
+    "longRun": {
+     "min": null,
+     "max": null
+    },
+    "runsPerWeekMax": 1,
+    "qualityCount": {},
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "WEEK_BUDGET_REVIEW"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "5K-2",
+   "label": "Regelmässiger Freizeitläufer, Zielzeit 25:00",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "E",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 160,
+    "d30Minutes": 55,
+    "l30Km": 9.2,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 4,
+      "minutes": 160,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 4,
+      "minutes": 160,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 4,
+      "minutes": 160,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 4,
+      "minutes": 160,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": {
+     "min": 310,
+     "max": 326
+    },
+    "raceReference": {
+     "distanceKm": 5,
+     "timeMinutes": 26.5,
+     "date": "2026-05-11",
+     "ageDays": 30
+    },
+    "racePaceMidpointSecondsPerKm": 318,
+    "weeksTotal": 11,
+    "fullWeekMinutes": {
+     "min": 109,
+     "max": 150
+    },
+    "longRun": {
+     "min": 35,
+     "max": 55
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {
+     "W22": 3,
+     "W11": 2,
+     "W15": 2,
+     "W16": 1,
+     "W18": 2
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 2,
+      "minutes": 60,
+      "longRun": null,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 150,
+      "longRun": 55,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 145,
+      "longRun": 55,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 4,
+      "minutes": 120,
+      "longRun": 40,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 150,
+      "longRun": 55,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 146,
+      "longRun": 55,
+      "quality": [
+       "W15"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 146,
+      "longRun": 55,
+      "quality": [
+       "W15"
+      ]
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 4,
+      "minutes": 124,
+      "longRun": 40,
+      "quality": [
+       "W16"
+      ]
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 149,
+      "longRun": 55,
+      "quality": [
+       "W18"
+      ]
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 4,
+      "minutes": 109,
+      "longRun": 35,
+      "quality": [
+       "W18"
+      ]
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 50,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "5K-3",
+   "label": "Erfahrene Läuferin, 3 Wochen Vorlauf, Fussball Di/Do",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "E",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 255,
+    "d30Minutes": 75,
+    "l30Km": 15,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 5,
+      "minutes": 255,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 5,
+      "minutes": 255,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 5,
+      "minutes": 255,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 5,
+      "minutes": 255,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "RACE_PREPARATION_GAP"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "RACE_PREPARATION_GAP"
+    ],
+    "preparationGap": true,
+    "racePaceBandSecondsPerKm": {
+     "min": 246,
+     "max": 258
+    },
+    "raceReference": {
+     "distanceKm": 5,
+     "timeMinutes": 21,
+     "date": "2026-05-21",
+     "ageDays": 20
+    },
+    "racePaceMidpointSecondsPerKm": 252,
+    "weeksTotal": 4,
+    "fullWeekMinutes": {
+     "min": 109,
+     "max": 109
+    },
+    "longRun": {
+     "min": null,
+     "max": null
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {
+     "W18": 2,
+     "W16": 1
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 2,
+      "minutes": 59,
+      "longRun": null,
+      "quality": [
+       "W18"
+      ]
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 4,
+      "minutes": 109,
+      "longRun": null,
+      "quality": [
+       "W18"
+      ]
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 4,
+      "minutes": 109,
+      "longRun": null,
+      "quality": [
+       "W16"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "10K-1",
+   "label": "Selbsterklärter Einsteiger",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "E",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 105,
+    "d30Minutes": 40,
+    "l30Km": 5.9,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 3,
+      "minutes": 105,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 3,
+      "minutes": 105,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 3,
+      "minutes": 105,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 3,
+      "minutes": 105,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 13,
+    "fullWeekMinutes": {
+     "min": 64,
+     "max": 105
+    },
+    "longRun": {
+     "min": 30,
+     "max": 40
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {
+     "W22": 3,
+     "W11": 2,
+     "W13": 4,
+     "W15": 2,
+     "W16": 1
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 2,
+      "minutes": 60,
+      "longRun": null,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 105,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 105,
+      "longRun": 40,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 3,
+      "minutes": 80,
+      "longRun": 30,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 105,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 103,
+      "longRun": 40,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 103,
+      "longRun": 40,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 3,
+      "minutes": 81,
+      "longRun": 30,
+      "quality": [
+       "W15"
+      ]
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 101,
+      "longRun": 40,
+      "quality": [
+       "W15"
+      ]
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 103,
+      "longRun": 40,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 103,
+      "longRun": 40,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 2,
+      "minutes": 64,
+      "longRun": null,
+      "quality": [
+       "W16"
+      ]
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 50,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "10K-2",
+   "label": "Regelmässige Läuferin, nur 2 Wochen aufgezeichnet",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "I",
+    "basisSource": "observed",
+    "consistencyHint": false,
+    "weeklyMinutesBasis": 185,
+    "d30Minutes": 65,
+    "l30Km": 10.8,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 4,
+      "minutes": 185,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 4,
+      "minutes": 185,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 0,
+      "minutes": 0,
+      "coverage": "unknown"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 0,
+      "minutes": 0,
+      "coverage": "unknown"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "HISTORY_PARTIAL",
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "HISTORY_PARTIAL",
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 13,
+    "fullWeekMinutes": {
+     "min": 75,
+     "max": 90
+    },
+    "longRun": {
+     "min": 30,
+     "max": 40
+    },
+    "runsPerWeekMax": 3,
+    "qualityCount": {},
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 65,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 3,
+      "minutes": 80,
+      "longRun": 30,
+      "quality": []
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 3,
+      "minutes": 80,
+      "longRun": 30,
+      "quality": []
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 3,
+      "minutes": 90,
+      "longRun": 40,
+      "quality": []
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 3,
+      "minutes": 75,
+      "longRun": null,
+      "quality": []
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "10K-3",
+   "label": "Erfahrener Läufer, Zielzeit 40:00 bei 10 km in 50:00",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "E",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 260,
+    "d30Minutes": 80,
+    "l30Km": 14.8,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 5,
+      "minutes": 260,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 5,
+      "minutes": 260,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 5,
+      "minutes": 260,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 5,
+      "minutes": 260,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": {
+     "min": 293,
+     "max": 308
+    },
+    "raceReference": {
+     "distanceKm": 10,
+     "timeMinutes": 50,
+     "date": "2026-05-20",
+     "ageDays": 21
+    },
+    "racePaceMidpointSecondsPerKm": 301,
+    "weeksTotal": 13,
+    "fullWeekMinutes": {
+     "min": 149,
+     "max": 180
+    },
+    "longRun": {
+     "min": 45,
+     "max": 70
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {
+     "W22": 3,
+     "W11": 2,
+     "W13": 4,
+     "W15": 2,
+     "W16": 1
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 2,
+      "minutes": 60,
+      "longRun": null,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 70,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 170,
+      "longRun": 70,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 4,
+      "minutes": 155,
+      "longRun": 55,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 70,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 178,
+      "longRun": 70,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 178,
+      "longRun": 70,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 4,
+      "minutes": 161,
+      "longRun": 55,
+      "quality": [
+       "W15"
+      ]
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "build",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 176,
+      "longRun": 70,
+      "quality": [
+       "W15"
+      ]
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 178,
+      "longRun": 70,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [],
+      "runs": 4,
+      "minutes": 178,
+      "longRun": 70,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 4,
+      "minutes": 149,
+      "longRun": 45,
+      "quality": [
+       "W16"
+      ]
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 50,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "HM-1",
+   "label": "HM-Einsteigerin",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "E",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 110,
+    "d30Minutes": 50,
+    "l30Km": 7.4,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 3,
+      "minutes": 110,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 3,
+      "minutes": 110,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 3,
+      "minutes": 110,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 3,
+      "minutes": 110,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 17,
+    "fullWeekMinutes": {
+     "min": 55,
+     "max": 110
+    },
+    "longRun": {
+     "min": 30,
+     "max": 50
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {
+     "W22": 3,
+     "W11": 3,
+     "W13": 5,
+     "W12": 4
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 2,
+      "minutes": 60,
+      "longRun": null,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 110,
+      "longRun": 50,
+      "quality": []
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 110,
+      "longRun": 50,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 85,
+      "longRun": 40,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 110,
+      "longRun": 50,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 110,
+      "longRun": 50,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 108,
+      "longRun": 50,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 73,
+      "longRun": 40,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 108,
+      "longRun": 50,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 108,
+      "longRun": 50,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 108,
+      "longRun": 50,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "specific",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 73,
+      "longRun": 40,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 108,
+      "longRun": 50,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 14,
+      "startsOn": "2026-09-07",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 108,
+      "longRun": 50,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 15,
+      "startsOn": "2026-09-14",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 58,
+      "longRun": 30,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 16,
+      "startsOn": "2026-09-21",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 55,
+      "longRun": 30,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 17,
+      "startsOn": "2026-09-28",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 50,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "HM-2",
+   "label": "Freizeitläufer, Zielzeit 1:55, andere Sportart Mi",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "X",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 210,
+    "d30Minutes": 90,
+    "l30Km": 15.3,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 4,
+      "minutes": 210,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 4,
+      "minutes": 210,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 4,
+      "minutes": 210,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 4,
+      "minutes": 210,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 15,
+    "fullWeekMinutes": {
+     "min": 123,
+     "max": 190
+    },
+    "longRun": {
+     "min": 50,
+     "max": 90
+    },
+    "runsPerWeekMax": 3,
+    "qualityCount": {
+     "W22": 1,
+     "W11": 3,
+     "W13": 5,
+     "W12": 4
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 2,
+      "minutes": 60,
+      "longRun": null,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 190,
+      "longRun": 90,
+      "quality": []
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 165,
+      "longRun": 90,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 145,
+      "longRun": 70,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 173,
+      "longRun": 90,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 173,
+      "longRun": 90,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 168,
+      "longRun": 90,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 148,
+      "longRun": 70,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 173,
+      "longRun": 90,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 173,
+      "longRun": 90,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 173,
+      "longRun": 90,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "specific",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 3,
+      "minutes": 148,
+      "longRun": 70,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR"
+      ],
+      "runs": 3,
+      "minutes": 123,
+      "longRun": 50,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 14,
+      "startsOn": "2026-09-07",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR"
+      ],
+      "runs": 3,
+      "minutes": 125,
+      "longRun": 50,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 15,
+      "startsOn": "2026-09-14",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR"
+      ],
+      "runs": 1,
+      "minutes": 50,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "HM-3",
+   "label": "Erfahrene Läuferin, 6 Wochen Vorlauf",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "X",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 310,
+    "d30Minutes": 110,
+    "l30Km": 20.8,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 5,
+      "minutes": 310,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 5,
+      "minutes": 310,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 5,
+      "minutes": 310,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 5,
+      "minutes": 310,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING",
+     "RACE_PREPARATION_GAP"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING",
+     "RACE_PREPARATION_GAP"
+    ],
+    "preparationGap": true,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 7,
+    "fullWeekMinutes": {
+     "min": 183,
+     "max": 260
+    },
+    "longRun": {
+     "min": 65,
+     "max": 110
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {
+     "W13": 3,
+     "W12": 2
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 2,
+      "minutes": 58,
+      "longRun": null,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY"
+      ],
+      "runs": 4,
+      "minutes": 260,
+      "longRun": 110,
+      "quality": []
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 243,
+      "longRun": 110,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "specific",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK"
+      ],
+      "runs": 4,
+      "minutes": 213,
+      "longRun": 85,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 4,
+      "minutes": 183,
+      "longRun": 65,
+      "quality": [
+       "W12"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 4,
+      "minutes": 183,
+      "longRun": 65,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 50,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "M-1",
+   "label": "Erster Marathon, kleine Basis",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "E",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 75,
+    "d30Minutes": 45,
+    "l30Km": 6.6,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 2,
+      "minutes": 75,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 2,
+      "minutes": 75,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 2,
+      "minutes": 75,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 2,
+      "minutes": 75,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 21,
+    "fullWeekMinutes": {
+     "min": 55,
+     "max": 78
+    },
+    "longRun": {
+     "min": 30,
+     "max": 45
+    },
+    "runsPerWeekMax": 2,
+    "qualityCount": {
+     "W22": 10,
+     "W11": 5,
+     "W13": 4
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 45,
+      "quality": []
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 70,
+      "longRun": 45,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 60,
+      "longRun": 35,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 70,
+      "longRun": 45,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 70,
+      "longRun": 35,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 78,
+      "longRun": 45,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 78,
+      "longRun": 45,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 70,
+      "longRun": 35,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 14,
+      "startsOn": "2026-09-07",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 15,
+      "startsOn": "2026-09-14",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "WEEK_BUDGET_REVIEW",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 75,
+      "longRun": 40,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 16,
+      "startsOn": "2026-09-21",
+      "phase": "specific",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 68,
+      "longRun": 35,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 17,
+      "startsOn": "2026-09-28",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 78,
+      "longRun": 45,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 18,
+      "startsOn": "2026-10-05",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 65,
+      "longRun": 30,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 19,
+      "startsOn": "2026-10-12",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 55,
+      "longRun": 30,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 20,
+      "startsOn": "2026-10-19",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 55,
+      "longRun": 30,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 21,
+      "startsOn": "2026-10-26",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 35,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "M-2",
+   "label": "Freizeitläufer, Zielzeit 4:30, Fussball Di + Spiel So",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "X",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 240,
+    "d30Minutes": 105,
+    "l30Km": 16.7,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 4,
+      "minutes": 240,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 4,
+      "minutes": 240,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 4,
+      "minutes": 240,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 4,
+      "minutes": 240,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 19,
+    "fullWeekMinutes": {
+     "min": 150,
+     "max": 180
+    },
+    "longRun": {
+     "min": 75,
+     "max": 105
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {},
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 130,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "base",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 155,
+      "longRun": 80,
+      "quality": []
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 155,
+      "longRun": 80,
+      "quality": []
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "specific",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 155,
+      "longRun": 80,
+      "quality": []
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 14,
+      "startsOn": "2026-09-07",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 15,
+      "startsOn": "2026-09-14",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 180,
+      "longRun": 105,
+      "quality": []
+     },
+     {
+      "number": 16,
+      "startsOn": "2026-09-21",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR",
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 150,
+      "longRun": 75,
+      "quality": []
+     },
+     {
+      "number": 17,
+      "startsOn": "2026-09-28",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 150,
+      "longRun": 75,
+      "quality": []
+     },
+     {
+      "number": 18,
+      "startsOn": "2026-10-05",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 150,
+      "longRun": 75,
+      "quality": []
+     },
+     {
+      "number": 19,
+      "startsOn": "2026-10-12",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "CONGESTED_CALENDAR"
+      ],
+      "runs": 1,
+      "minutes": 25,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "M-3",
+   "label": "Erfahrener Marathonläufer, Zielzeit 3:00",
+   "result": {
+    "status": "planCandidate",
+    "engineVersion": "2.0.0",
+    "level": "X",
+    "basisSource": "observed",
+    "consistencyHint": true,
+    "weeklyMinutesBasis": 370,
+    "d30Minutes": 150,
+    "l30Km": 28.8,
+    "observedBlocks": [
+     {
+      "from": "2026-06-03",
+      "to": "2026-06-09",
+      "runs": 5,
+      "minutes": 370,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-27",
+      "to": "2026-06-02",
+      "runs": 5,
+      "minutes": 370,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-20",
+      "to": "2026-05-26",
+      "runs": 5,
+      "minutes": 370,
+      "coverage": "observed"
+     },
+     {
+      "from": "2026-05-13",
+      "to": "2026-05-19",
+      "runs": 5,
+      "minutes": 370,
+      "coverage": "observed"
+     }
+    ],
+    "safetyState": "normal",
+    "planReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "scientificReasons": [
+     "BASIS_OBSERVED",
+     "PACE_REFERENCE_MISSING"
+    ],
+    "preparationGap": false,
+    "racePaceBandSecondsPerKm": null,
+    "raceReference": null,
+    "racePaceMidpointSecondsPerKm": null,
+    "weeksTotal": 17,
+    "fullWeekMinutes": {
+     "min": 230,
+     "max": 285
+    },
+    "longRun": {
+     "min": 105,
+     "max": 150
+    },
+    "runsPerWeekMax": 4,
+    "qualityCount": {
+     "W22": 8,
+     "W11": 3,
+     "W13": 4
+    },
+    "weeks": [
+     {
+      "number": 1,
+      "startsOn": "2026-06-08",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "SAME_OR_ADJACENT_HARD_DAY",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 2,
+      "minutes": 200,
+      "longRun": 150,
+      "quality": []
+     },
+     {
+      "number": 2,
+      "startsOn": "2026-06-15",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 285,
+      "longRun": 150,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 3,
+      "startsOn": "2026-06-22",
+      "phase": "base",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 275,
+      "longRun": 150,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 4,
+      "startsOn": "2026-06-29",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 255,
+      "longRun": 120,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 5,
+      "startsOn": "2026-07-06",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 285,
+      "longRun": 150,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 6,
+      "startsOn": "2026-07-13",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 283,
+      "longRun": 150,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 7,
+      "startsOn": "2026-07-20",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 283,
+      "longRun": 150,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 8,
+      "startsOn": "2026-07-27",
+      "phase": "build",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 255,
+      "longRun": 120,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 9,
+      "startsOn": "2026-08-03",
+      "phase": "build",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 285,
+      "longRun": 150,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 10,
+      "startsOn": "2026-08-10",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 285,
+      "longRun": 150,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 11,
+      "startsOn": "2026-08-17",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 285,
+      "longRun": 150,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 12,
+      "startsOn": "2026-08-24",
+      "phase": "specific",
+      "deload": true,
+      "reasons": [
+       "DELOAD_WEEK",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 253,
+      "longRun": 120,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 13,
+      "startsOn": "2026-08-31",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 283,
+      "longRun": 150,
+      "quality": [
+       "W13"
+      ]
+     },
+     {
+      "number": 14,
+      "startsOn": "2026-09-07",
+      "phase": "specific",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 4,
+      "minutes": 240,
+      "longRun": 105,
+      "quality": [
+       "W22"
+      ]
+     },
+     {
+      "number": 15,
+      "startsOn": "2026-09-14",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 230,
+      "longRun": 105,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 16,
+      "startsOn": "2026-09-21",
+      "phase": "taper",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT",
+       "LONG_SHARE_REVIEW"
+      ],
+      "runs": 4,
+      "minutes": 230,
+      "longRun": 105,
+      "quality": [
+       "W11"
+      ]
+     },
+     {
+      "number": 17,
+      "startsOn": "2026-09-28",
+      "phase": "race",
+      "deload": false,
+      "reasons": [
+       "TAPER_PROTECT"
+      ],
+      "runs": 1,
+      "minutes": 50,
+      "longRun": null,
+      "quality": []
+     }
+    ]
+   }
+  }
+ ],
+ "sensitivity": [
+  {
+   "id": "5K-2",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "E",
+   "longRunMax": 55,
+   "fullWeekMinutesMax": 150,
+   "qualityCount": {
+    "W22": 3,
+    "W11": 2,
+    "W15": 2,
+    "W16": 1,
+    "W18": 2
+   },
+   "longitudinalMaxLongRun": 55,
+   "longitudinalMaxWeekMinutes": 150
+  },
+  {
+   "id": "5K-3",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "E",
+   "longRunMax": null,
+   "fullWeekMinutesMax": 109,
+   "qualityCount": {
+    "W18": 2,
+    "W16": 1
+   },
+   "longitudinalMaxLongRun": null,
+   "longitudinalMaxWeekMinutes": 109
+  },
+  {
+   "id": "10K-2",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "I",
+   "longRunMax": 40,
+   "fullWeekMinutesMax": 90,
+   "qualityCount": {},
+   "longitudinalMaxLongRun": 40,
+   "longitudinalMaxWeekMinutes": 90
+  },
+  {
+   "id": "10K-3",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "E",
+   "longRunMax": 70,
+   "fullWeekMinutesMax": 180,
+   "qualityCount": {
+    "W22": 3,
+    "W11": 2,
+    "W13": 4,
+    "W15": 2,
+    "W16": 1
+   },
+   "longitudinalMaxLongRun": 70,
+   "longitudinalMaxWeekMinutes": 183
+  },
+  {
+   "id": "HM-2",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "E",
+   "longRunMax": 90,
+   "fullWeekMinutesMax": 190,
+   "qualityCount": {
+    "W22": 1,
+    "W11": 3,
+    "W13": 5,
+    "W12": 4
+   },
+   "longitudinalMaxLongRun": 95,
+   "longitudinalMaxWeekMinutes": 190
+  },
+  {
+   "id": "HM-3",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "E",
+   "longRunMax": 95,
+   "fullWeekMinutesMax": 245,
+   "qualityCount": {
+    "W13": 3,
+    "W12": 2
+   },
+   "longitudinalMaxLongRun": 95,
+   "longitudinalMaxWeekMinutes": 245
+  },
+  {
+   "id": "M-2",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "E",
+   "longRunMax": 105,
+   "fullWeekMinutesMax": 180,
+   "qualityCount": {},
+   "longitudinalMaxLongRun": 110,
+   "longitudinalMaxWeekMinutes": 185
+  },
+  {
+   "id": "M-3",
+   "removed": {
+    "recentConsistencyWeeks": 12
+   },
+   "level": "E",
+   "longRunMax": 125,
+   "fullWeekMinutesMax": 260,
+   "qualityCount": {
+    "W22": 8,
+    "W11": 3,
+    "W13": 4
+   },
+   "longitudinalMaxLongRun": 125,
+   "longitudinalMaxWeekMinutes": 260
+  }
+ ],
+ "longitudinal": [
+  {
+   "id": "5K-1",
+   "assumedPaceMinPerKm": 7.58,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "base",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": null,
+   "maxWeekMinutesLoadingWeeks": 25,
+   "stepsInDeloadOrTaper": [],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "5K-2",
+   "assumedPaceMinPerKm": 6.03,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 150,
+     "longRun": 55
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 145,
+     "longRun": 55
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 125,
+     "longRun": 45
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_quality:QUALITY_PROGRESSION_CANDIDATE → W22 7 · 35 min"
+     ],
+     "weekMinutes": 150,
+     "longRun": 55
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 146,
+     "longRun": 55
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 146,
+     "longRun": 55
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 129,
+     "longRun": 45
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 149,
+     "longRun": 55
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 40 · 40 min"
+     ],
+     "weekMinutes": 114,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 50,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 55,
+   "maxWeekMinutesLoadingWeeks": 150,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27",
+    "2026-08-10"
+   ],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "5K-3",
+   "assumedPaceMinPerKm": 5,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 109,
+     "longRun": null
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 109,
+     "longRun": null
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": null,
+   "maxWeekMinutesLoadingWeeks": 109,
+   "stepsInDeloadOrTaper": [],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "10K-1",
+   "assumedPaceMinPerKm": 6.82,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 105,
+     "longRun": 40
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 105,
+     "longRun": 40
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 35 · 35 min"
+     ],
+     "weekMinutes": 85,
+     "longRun": 35
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_quality:QUALITY_PROGRESSION_CANDIDATE → W22 7 · 35 min"
+     ],
+     "weekMinutes": 105,
+     "longRun": 40
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 103,
+     "longRun": 40
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 103,
+     "longRun": 40
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 35 · 35 min"
+     ],
+     "weekMinutes": 86,
+     "longRun": 35
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 101,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_quality:QUALITY_PROGRESSION_CANDIDATE → W13 4x3 · 38 min"
+     ],
+     "weekMinutes": 108,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_quality:QUALITY_PROGRESSION_CANDIDATE → W13 4x3 · 38 min"
+     ],
+     "weekMinutes": 108,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 64,
+     "longRun": null
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 50,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 40,
+   "maxWeekMinutesLoadingWeeks": 108,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27"
+   ],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "10K-2",
+   "assumedPaceMinPerKm": 5.97,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 80,
+     "longRun": 30
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 80,
+     "longRun": 30
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 90,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "base",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 75,
+     "longRun": null
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 40,
+   "maxWeekMinutesLoadingWeeks": 90,
+   "stepsInDeloadOrTaper": [],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "10K-3",
+   "assumedPaceMinPerKm": 5.42,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 180,
+     "longRun": 70
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 170,
+     "longRun": 70
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 60 · 60 min"
+     ],
+     "weekMinutes": 160,
+     "longRun": 60
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_quality:QUALITY_PROGRESSION_CANDIDATE → W22 7 · 35 min"
+     ],
+     "weekMinutes": 180,
+     "longRun": 70
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 178,
+     "longRun": 70
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 178,
+     "longRun": 70
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 60 · 60 min"
+     ],
+     "weekMinutes": 166,
+     "longRun": 60
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 176,
+     "longRun": 70
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_quality:QUALITY_PROGRESSION_CANDIDATE → W13 4x3 · 38 min"
+     ],
+     "weekMinutes": 183,
+     "longRun": 70
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_quality:QUALITY_PROGRESSION_CANDIDATE → W13 4x3 · 38 min"
+     ],
+     "weekMinutes": 183,
+     "longRun": 70
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 50 · 50 min"
+     ],
+     "weekMinutes": 154,
+     "longRun": 50
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 50,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 70,
+   "maxWeekMinutesLoadingWeeks": 183,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27",
+    "2026-08-24"
+   ],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "HM-1",
+   "assumedPaceMinPerKm": 6.82,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 110,
+     "longRun": 50
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 110,
+     "longRun": 50
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 90,
+     "longRun": 45
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 110,
+     "longRun": 50
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 110,
+     "longRun": 50
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 108,
+     "longRun": 50
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 78,
+     "longRun": 45
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 108,
+     "longRun": 50
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 108,
+     "longRun": 50
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 108,
+     "longRun": 50
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "specific",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 78,
+     "longRun": 45
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 108,
+     "longRun": 50
+    },
+    {
+     "day": "2026-09-07",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 108,
+     "longRun": 50
+    },
+    {
+     "day": "2026-09-14",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 35 · 35 min"
+     ],
+     "weekMinutes": 63,
+     "longRun": 35
+    },
+    {
+     "day": "2026-09-21",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 35 · 35 min"
+     ],
+     "weekMinutes": 60,
+     "longRun": 35
+    },
+    {
+     "day": "2026-09-28",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 50,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 50,
+   "maxWeekMinutesLoadingWeeks": 110,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27",
+    "2026-08-24",
+    "2026-09-14",
+    "2026-09-21"
+   ],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "HM-2",
+   "assumedPaceMinPerKm": 5.88,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 190,
+     "longRun": 90
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 165,
+     "longRun": 90
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 75 · 75 min"
+     ],
+     "weekMinutes": 150,
+     "longRun": 75
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 95 · 95 min"
+     ],
+     "weekMinutes": 178,
+     "longRun": 95
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 95 · 95 min"
+     ],
+     "weekMinutes": 178,
+     "longRun": 95
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 95 · 95 min"
+     ],
+     "weekMinutes": 173,
+     "longRun": 95
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 75 · 75 min"
+     ],
+     "weekMinutes": 153,
+     "longRun": 75
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 95 · 95 min"
+     ],
+     "weekMinutes": 178,
+     "longRun": 95
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 95 · 95 min"
+     ],
+     "weekMinutes": 178,
+     "longRun": 95
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 95 · 95 min"
+     ],
+     "weekMinutes": 178,
+     "longRun": 95
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "specific",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 75 · 75 min"
+     ],
+     "weekMinutes": 153,
+     "longRun": 75
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 55 · 55 min"
+     ],
+     "weekMinutes": 128,
+     "longRun": 55
+    },
+    {
+     "day": "2026-09-07",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 55 · 55 min"
+     ],
+     "weekMinutes": 130,
+     "longRun": 55
+    },
+    {
+     "day": "2026-09-14",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 50,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 95,
+   "maxWeekMinutesLoadingWeeks": 190,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27",
+    "2026-08-24",
+    "2026-08-31",
+    "2026-09-07"
+   ],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "HM-3",
+   "assumedPaceMinPerKm": 5.32,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 260,
+     "longRun": 110
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 243,
+     "longRun": 110
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "specific",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 90 · 90 min"
+     ],
+     "weekMinutes": 218,
+     "longRun": 90
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 70 · 70 min"
+     ],
+     "weekMinutes": 188,
+     "longRun": 70
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W08 70 · 70 min"
+     ],
+     "weekMinutes": 188,
+     "longRun": 70
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 50,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 110,
+   "maxWeekMinutesLoadingWeeks": 260,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-06",
+    "2026-07-13"
+   ],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "M-1",
+   "assumedPaceMinPerKm": 6.82,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "reduce:WEEK_BUDGET_REVIEW → W06 20 · 20 min"
+     ],
+     "weekMinutes": 55,
+     "longRun": null
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 70,
+     "longRun": 45
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 40 · 40 min"
+     ],
+     "weekMinutes": 65,
+     "longRun": 40
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 80,
+     "longRun": 45
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "reduce:WEEK_BUDGET_REVIEW → W06 20 · 20 min"
+     ],
+     "weekMinutes": 55,
+     "longRun": null
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 70,
+     "longRun": 45
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 40 · 40 min"
+     ],
+     "weekMinutes": 75,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 80,
+     "longRun": 45
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "reduce:WEEK_BUDGET_REVIEW → W06 20 · 20 min"
+     ],
+     "weekMinutes": 53,
+     "longRun": null
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 78,
+     "longRun": 45
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 40 · 40 min"
+     ],
+     "weekMinutes": 75,
+     "longRun": 40
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 80,
+     "longRun": 45
+    },
+    {
+     "day": "2026-09-07",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "reduce:WEEK_BUDGET_REVIEW → W06 20 · 20 min"
+     ],
+     "weekMinutes": 55,
+     "longRun": null
+    },
+    {
+     "day": "2026-09-14",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 45 · 45 min"
+     ],
+     "weekMinutes": 80,
+     "longRun": 45
+    },
+    {
+     "day": "2026-09-21",
+     "phase": "specific",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "reduce:WEEK_BUDGET_REVIEW → W06 20 · 20 min"
+     ],
+     "weekMinutes": 53,
+     "longRun": null
+    },
+    {
+     "day": "2026-09-28",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [
+      "info:LONG_RUN_CAP"
+     ],
+     "weekMinutes": 78,
+     "longRun": 45
+    },
+    {
+     "day": "2026-10-05",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 35 · 35 min"
+     ],
+     "weekMinutes": 70,
+     "longRun": 35
+    },
+    {
+     "day": "2026-10-12",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 35 · 35 min"
+     ],
+     "weekMinutes": 60,
+     "longRun": 35
+    },
+    {
+     "day": "2026-10-19",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W07 35 · 35 min"
+     ],
+     "weekMinutes": 60,
+     "longRun": 35
+    },
+    {
+     "day": "2026-10-26",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 35,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 45,
+   "maxWeekMinutesLoadingWeeks": 80,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27",
+    "2026-08-24",
+    "2026-10-05",
+    "2026-10-12",
+    "2026-10-19"
+   ],
+   "weekBudgetSignals": [
+    "2026-06-15",
+    "2026-07-13",
+    "2026-08-10",
+    "2026-09-07",
+    "2026-09-21"
+   ]
+  },
+  {
+   "id": "M-2",
+   "assumedPaceMinPerKm": 6.34,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 180,
+     "longRun": 105
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "base",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 85 · 85 min"
+     ],
+     "weekMinutes": 160,
+     "longRun": 85
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 85 · 85 min"
+     ],
+     "weekMinutes": 160,
+     "longRun": 85
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "specific",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 85 · 85 min"
+     ],
+     "weekMinutes": 160,
+     "longRun": 85
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-09-07",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-09-14",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 185,
+     "longRun": 110
+    },
+    {
+     "day": "2026-09-21",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 80 · 80 min"
+     ],
+     "weekMinutes": 155,
+     "longRun": 80
+    },
+    {
+     "day": "2026-09-28",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 80 · 80 min"
+     ],
+     "weekMinutes": 155,
+     "longRun": 80
+    },
+    {
+     "day": "2026-10-05",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W09 80 · 80 min"
+     ],
+     "weekMinutes": 155,
+     "longRun": 80
+    },
+    {
+     "day": "2026-10-12",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 25,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 110,
+   "maxWeekMinutesLoadingWeeks": 185,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27",
+    "2026-08-24",
+    "2026-09-21",
+    "2026-09-28",
+    "2026-10-05"
+   ],
+   "weekBudgetSignals": []
+  },
+  {
+   "id": "M-3",
+   "assumedPaceMinPerKm": 5.19,
+   "checks": [
+    {
+     "day": "2026-06-15",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 285,
+     "longRun": 150
+    },
+    {
+     "day": "2026-06-22",
+     "phase": "base",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 280,
+     "longRun": 155
+    },
+    {
+     "day": "2026-06-29",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 125 · 125 min"
+     ],
+     "weekMinutes": 260,
+     "longRun": 125
+    },
+    {
+     "day": "2026-07-06",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 290,
+     "longRun": 155
+    },
+    {
+     "day": "2026-07-13",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 288,
+     "longRun": 155
+    },
+    {
+     "day": "2026-07-20",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 288,
+     "longRun": 155
+    },
+    {
+     "day": "2026-07-27",
+     "phase": "build",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 125 · 125 min"
+     ],
+     "weekMinutes": 260,
+     "longRun": 125
+    },
+    {
+     "day": "2026-08-03",
+     "phase": "build",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 290,
+     "longRun": 155
+    },
+    {
+     "day": "2026-08-10",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 290,
+     "longRun": 155
+    },
+    {
+     "day": "2026-08-17",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 290,
+     "longRun": 155
+    },
+    {
+     "day": "2026-08-24",
+     "phase": "specific",
+     "deload": true,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 125 · 125 min"
+     ],
+     "weekMinutes": 258,
+     "longRun": 125
+    },
+    {
+     "day": "2026-08-31",
+     "phase": "specific",
+     "deload": false,
+     "taper": false,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 155 · 155 min"
+     ],
+     "weekMinutes": 288,
+     "longRun": 155
+    },
+    {
+     "day": "2026-09-07",
+     "phase": "specific",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 245,
+     "longRun": 110
+    },
+    {
+     "day": "2026-09-14",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 235,
+     "longRun": 110
+    },
+    {
+     "day": "2026-09-21",
+     "phase": "taper",
+     "deload": false,
+     "taper": true,
+     "status": "proposals",
+     "proposals": [
+      "progress_long:LONG_RUN_STEP_CANDIDATE → W10 110 · 110 min"
+     ],
+     "weekMinutes": 235,
+     "longRun": 110
+    },
+    {
+     "day": "2026-09-28",
+     "phase": "race",
+     "deload": false,
+     "taper": true,
+     "status": "noChange",
+     "proposals": [],
+     "weekMinutes": 50,
+     "longRun": null
+    }
+   ],
+   "maxLongRunLoadingWeeks": 155,
+   "maxWeekMinutesLoadingWeeks": 290,
+   "stepsInDeloadOrTaper": [
+    "2026-06-29",
+    "2026-07-27",
+    "2026-08-24",
+    "2026-09-07",
+    "2026-09-14",
+    "2026-09-21"
+   ],
+   "weekBudgetSignals": []
+  }
+ ],
+ "hypothetical": [
+  {
+   "id": "5K-1",
+   "goal": "5k",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 0,
+   "reachableWeekMinutes": 25,
+   "capacity": "nicht beurteilt",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "keine Zielzeit"
+  },
+  {
+   "id": "5K-2",
+   "goal": "5k",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 55,
+   "reachableWeekMinutes": 150,
+   "capacity": "nicht beurteilt",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "ambitioniert"
+  },
+  {
+   "id": "5K-3",
+   "goal": "5k",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 0,
+   "reachableWeekMinutes": 109,
+   "capacity": "nicht beurteilt",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "keine Zielzeit"
+  },
+  {
+   "id": "10K-1",
+   "goal": "10k",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 40,
+   "reachableWeekMinutes": 108,
+   "capacity": "nicht beurteilt",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "keine Zielzeit"
+  },
+  {
+   "id": "10K-2",
+   "goal": "10k",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 40,
+   "reachableWeekMinutes": 90,
+   "capacity": "nicht beurteilt",
+   "observedWeeksWithRun": 2,
+   "shortHistory": true,
+   "goalTime": "keine Zielzeit"
+  },
+  {
+   "id": "10K-3",
+   "goal": "10k",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 70,
+   "reachableWeekMinutes": 183,
+   "capacity": "nicht beurteilt",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "ambitioniert"
+  },
+  {
+   "id": "HM-1",
+   "goal": "hm",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 50,
+   "reachableWeekMinutes": 110,
+   "capacity": "nicht ausreichend",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "keine Zielzeit"
+  },
+  {
+   "id": "HM-2",
+   "goal": "hm",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 95,
+   "reachableWeekMinutes": 190,
+   "capacity": "ausreichend",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "nicht beurteilbar (keine Referenz gleicher Distanz)"
+  },
+  {
+   "id": "HM-3",
+   "goal": "hm",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 110,
+   "reachableWeekMinutes": 260,
+   "capacity": "ausreichend",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "keine Zielzeit"
+  },
+  {
+   "id": "M-1",
+   "goal": "m",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 45,
+   "reachableWeekMinutes": 80,
+   "capacity": "nicht ausreichend",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "keine Zielzeit"
+  },
+  {
+   "id": "M-2",
+   "goal": "m",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 110,
+   "reachableWeekMinutes": 185,
+   "capacity": "knapp",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "nicht beurteilbar (keine Referenz gleicher Distanz)"
+  },
+  {
+   "id": "M-3",
+   "goal": "m",
+   "basis": "longitudinal (idealisierte Obergrenze unter heutigen Regeln)",
+   "reachableLongRun": 155,
+   "reachableWeekMinutes": 290,
+   "capacity": "ausreichend",
+   "observedWeeksWithRun": 4,
+   "shortHistory": false,
+   "goalTime": "nicht beurteilbar (keine Referenz gleicher Distanz)"
+  }
+ ],
+ "taper": [
+  {
+   "goal": "5k",
+   "race": "2026-08-24",
+   "weekday": "Mo",
+   "specifiedTaperFrom": "2026-08-17",
+   "effectiveReductionFrom": "2026-08-17",
+   "reducedDaysBeforeRace": 7,
+   "referenceWeekMinutes": 169,
+   "reductionLast7DaysPct": 26,
+   "reductionDays8to14Pct": 0,
+   "runsInRaceWeekBeforeRace": 0,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    125,
+    0
+   ]
+  },
+  {
+   "goal": "5k",
+   "race": "2026-08-25",
+   "weekday": "Di",
+   "specifiedTaperFrom": "2026-08-18",
+   "effectiveReductionFrom": "2026-08-17",
+   "reducedDaysBeforeRace": 8,
+   "referenceWeekMinutes": 169,
+   "reductionLast7DaysPct": 9,
+   "reductionDays8to14Pct": 12,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    129,
+    50
+   ]
+  },
+  {
+   "goal": "5k",
+   "race": "2026-08-26",
+   "weekday": "Mi",
+   "specifiedTaperFrom": "2026-08-19",
+   "effectiveReductionFrom": "2026-08-17",
+   "reducedDaysBeforeRace": 9,
+   "referenceWeekMinutes": 169,
+   "reductionLast7DaysPct": 9,
+   "reductionDays8to14Pct": 12,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    129,
+    50
+   ]
+  },
+  {
+   "goal": "5k",
+   "race": "2026-08-27",
+   "weekday": "Do",
+   "specifiedTaperFrom": "2026-08-20",
+   "effectiveReductionFrom": "2026-08-17",
+   "reducedDaysBeforeRace": 10,
+   "referenceWeekMinutes": 169,
+   "reductionLast7DaysPct": 6,
+   "reductionDays8to14Pct": 24,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    129,
+    100
+   ]
+  },
+  {
+   "goal": "5k",
+   "race": "2026-08-28",
+   "weekday": "Fr",
+   "specifiedTaperFrom": "2026-08-21",
+   "effectiveReductionFrom": "2026-08-17",
+   "reducedDaysBeforeRace": 11,
+   "referenceWeekMinutes": 169,
+   "reductionLast7DaysPct": 6,
+   "reductionDays8to14Pct": 24,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    129,
+    100
+   ]
+  },
+  {
+   "goal": "5k",
+   "race": "2026-08-29",
+   "weekday": "Sa",
+   "specifiedTaperFrom": "2026-08-22",
+   "effectiveReductionFrom": "2026-08-17",
+   "reducedDaysBeforeRace": 12,
+   "referenceWeekMinutes": 169,
+   "reductionLast7DaysPct": 5,
+   "reductionDays8to14Pct": 24,
+   "runsInRaceWeekBeforeRace": 3,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    129,
+    135
+   ]
+  },
+  {
+   "goal": "5k",
+   "race": "2026-08-30",
+   "weekday": "So",
+   "specifiedTaperFrom": "2026-08-23",
+   "effectiveReductionFrom": "2026-08-17",
+   "reducedDaysBeforeRace": 13,
+   "referenceWeekMinutes": 169,
+   "reductionLast7DaysPct": 20,
+   "reductionDays8to14Pct": 24,
+   "runsInRaceWeekBeforeRace": 4,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    129,
+    135
+   ]
+  },
+  {
+   "goal": "10k",
+   "race": "2026-09-07",
+   "weekday": "Mo",
+   "specifiedTaperFrom": "2026-08-31",
+   "effectiveReductionFrom": "2026-08-31",
+   "reducedDaysBeforeRace": 7,
+   "referenceWeekMinutes": 173,
+   "reductionLast7DaysPct": 31,
+   "reductionDays8to14Pct": 14,
+   "runsInRaceWeekBeforeRace": 0,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    120,
+    0
+   ]
+  },
+  {
+   "goal": "10k",
+   "race": "2026-09-08",
+   "weekday": "Di",
+   "specifiedTaperFrom": "2026-09-01",
+   "effectiveReductionFrom": "2026-08-31",
+   "reducedDaysBeforeRace": 8,
+   "referenceWeekMinutes": 173,
+   "reductionLast7DaysPct": 11,
+   "reductionDays8to14Pct": 20,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    124,
+    50
+   ]
+  },
+  {
+   "goal": "10k",
+   "race": "2026-09-09",
+   "weekday": "Mi",
+   "specifiedTaperFrom": "2026-09-02",
+   "effectiveReductionFrom": "2026-08-31",
+   "reducedDaysBeforeRace": 9,
+   "referenceWeekMinutes": 173,
+   "reductionLast7DaysPct": 11,
+   "reductionDays8to14Pct": 20,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    124,
+    50
+   ]
+  },
+  {
+   "goal": "10k",
+   "race": "2026-09-10",
+   "weekday": "Do",
+   "specifiedTaperFrom": "2026-09-03",
+   "effectiveReductionFrom": "2026-08-31",
+   "reducedDaysBeforeRace": 10,
+   "referenceWeekMinutes": 173,
+   "reductionLast7DaysPct": 8,
+   "reductionDays8to14Pct": 29,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    124,
+    100
+   ]
+  },
+  {
+   "goal": "10k",
+   "race": "2026-09-11",
+   "weekday": "Fr",
+   "specifiedTaperFrom": "2026-09-04",
+   "effectiveReductionFrom": "2026-08-31",
+   "reducedDaysBeforeRace": 11,
+   "referenceWeekMinutes": 173,
+   "reductionLast7DaysPct": 8,
+   "reductionDays8to14Pct": 29,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    124,
+    100
+   ]
+  },
+  {
+   "goal": "10k",
+   "race": "2026-09-12",
+   "weekday": "Sa",
+   "specifiedTaperFrom": "2026-09-05",
+   "effectiveReductionFrom": "2026-08-31",
+   "reducedDaysBeforeRace": 12,
+   "referenceWeekMinutes": 173,
+   "reductionLast7DaysPct": 13,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 3,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    124,
+    125
+   ]
+  },
+  {
+   "goal": "10k",
+   "race": "2026-09-13",
+   "weekday": "So",
+   "specifiedTaperFrom": "2026-09-06",
+   "effectiveReductionFrom": "2026-08-31",
+   "reducedDaysBeforeRace": 13,
+   "referenceWeekMinutes": 173,
+   "reductionLast7DaysPct": 28,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 4,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    124,
+    125
+   ]
+  },
+  {
+   "goal": "hm",
+   "race": "2026-10-05",
+   "weekday": "Mo",
+   "specifiedTaperFrom": "2026-09-25",
+   "effectiveReductionFrom": "2026-09-21",
+   "reducedDaysBeforeRace": 14,
+   "referenceWeekMinutes": 193,
+   "reductionLast7DaysPct": 40,
+   "reductionDays8to14Pct": 41,
+   "runsInRaceWeekBeforeRace": 0,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    113,
+    115,
+    0
+   ]
+  },
+  {
+   "goal": "hm",
+   "race": "2026-10-06",
+   "weekday": "Di",
+   "specifiedTaperFrom": "2026-09-26",
+   "effectiveReductionFrom": "2026-09-21",
+   "reducedDaysBeforeRace": 15,
+   "referenceWeekMinutes": 193,
+   "reductionLast7DaysPct": 27,
+   "reductionDays8to14Pct": 43,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    113,
+    115,
+    50
+   ]
+  },
+  {
+   "goal": "hm",
+   "race": "2026-10-07",
+   "weekday": "Mi",
+   "specifiedTaperFrom": "2026-09-27",
+   "effectiveReductionFrom": "2026-09-21",
+   "reducedDaysBeforeRace": 16,
+   "referenceWeekMinutes": 193,
+   "reductionLast7DaysPct": 27,
+   "reductionDays8to14Pct": 43,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    113,
+    115,
+    50
+   ]
+  },
+  {
+   "goal": "hm",
+   "race": "2026-10-08",
+   "weekday": "Do",
+   "specifiedTaperFrom": "2026-09-28",
+   "effectiveReductionFrom": "2026-09-28",
+   "reducedDaysBeforeRace": 10,
+   "referenceWeekMinutes": 193,
+   "reductionLast7DaysPct": 12,
+   "reductionDays8to14Pct": 27,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    115,
+    100
+   ]
+  },
+  {
+   "goal": "hm",
+   "race": "2026-10-09",
+   "weekday": "Fr",
+   "specifiedTaperFrom": "2026-09-29",
+   "effectiveReductionFrom": "2026-09-28",
+   "reducedDaysBeforeRace": 11,
+   "referenceWeekMinutes": 193,
+   "reductionLast7DaysPct": 15,
+   "reductionDays8to14Pct": 26,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    113,
+    100
+   ]
+  },
+  {
+   "goal": "hm",
+   "race": "2026-10-10",
+   "weekday": "Sa",
+   "specifiedTaperFrom": "2026-09-30",
+   "effectiveReductionFrom": "2026-09-28",
+   "reducedDaysBeforeRace": 12,
+   "referenceWeekMinutes": 193,
+   "reductionLast7DaysPct": 17,
+   "reductionDays8to14Pct": 34,
+   "runsInRaceWeekBeforeRace": 3,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    113,
+    115
+   ]
+  },
+  {
+   "goal": "hm",
+   "race": "2026-10-11",
+   "weekday": "So",
+   "specifiedTaperFrom": "2026-10-01",
+   "effectiveReductionFrom": "2026-09-28",
+   "reducedDaysBeforeRace": 13,
+   "referenceWeekMinutes": 193,
+   "reductionLast7DaysPct": 40,
+   "reductionDays8to14Pct": 41,
+   "runsInRaceWeekBeforeRace": 4,
+   "deloadWeekDirectlyBeforeTaper": true,
+   "taperWeekMinutes": [
+    113,
+    115
+   ]
+  },
+  {
+   "goal": "m",
+   "race": "2026-11-02",
+   "weekday": "Mo",
+   "specifiedTaperFrom": "2026-10-16",
+   "effectiveReductionFrom": "2026-10-12",
+   "reducedDaysBeforeRace": 21,
+   "referenceWeekMinutes": 195,
+   "reductionLast7DaysPct": 28,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 0,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    140,
+    140,
+    140,
+    0
+   ]
+  },
+  {
+   "goal": "m",
+   "race": "2026-11-03",
+   "weekday": "Di",
+   "specifiedTaperFrom": "2026-10-17",
+   "effectiveReductionFrom": "2026-10-12",
+   "reducedDaysBeforeRace": 22,
+   "referenceWeekMinutes": 195,
+   "reductionLast7DaysPct": 15,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    140,
+    140,
+    140,
+    50
+   ]
+  },
+  {
+   "goal": "m",
+   "race": "2026-11-04",
+   "weekday": "Mi",
+   "specifiedTaperFrom": "2026-10-18",
+   "effectiveReductionFrom": "2026-10-12",
+   "reducedDaysBeforeRace": 23,
+   "referenceWeekMinutes": 195,
+   "reductionLast7DaysPct": 15,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 1,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    140,
+    140,
+    140,
+    50
+   ]
+  },
+  {
+   "goal": "m",
+   "race": "2026-11-05",
+   "weekday": "Do",
+   "specifiedTaperFrom": "2026-10-19",
+   "effectiveReductionFrom": "2026-10-19",
+   "reducedDaysBeforeRace": 17,
+   "referenceWeekMinutes": 195,
+   "reductionLast7DaysPct": 8,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    140,
+    140,
+    95
+   ]
+  },
+  {
+   "goal": "m",
+   "race": "2026-11-06",
+   "weekday": "Fr",
+   "specifiedTaperFrom": "2026-10-20",
+   "effectiveReductionFrom": "2026-10-19",
+   "reducedDaysBeforeRace": 18,
+   "referenceWeekMinutes": 195,
+   "reductionLast7DaysPct": 8,
+   "reductionDays8to14Pct": 31,
+   "runsInRaceWeekBeforeRace": 2,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    140,
+    140,
+    95
+   ]
+  },
+  {
+   "goal": "m",
+   "race": "2026-11-07",
+   "weekday": "Sa",
+   "specifiedTaperFrom": "2026-10-21",
+   "effectiveReductionFrom": "2026-10-19",
+   "reducedDaysBeforeRace": 19,
+   "referenceWeekMinutes": 195,
+   "reductionLast7DaysPct": 26,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 3,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    140,
+    140,
+    95
+   ]
+  },
+  {
+   "goal": "m",
+   "race": "2026-11-08",
+   "weekday": "So",
+   "specifiedTaperFrom": "2026-10-22",
+   "effectiveReductionFrom": "2026-10-19",
+   "reducedDaysBeforeRace": 20,
+   "referenceWeekMinutes": 195,
+   "reductionLast7DaysPct": 51,
+   "reductionDays8to14Pct": 28,
+   "runsInRaceWeekBeforeRace": 4,
+   "deloadWeekDirectlyBeforeTaper": false,
+   "taperWeekMinutes": [
+    140,
+    140,
+    95
+   ]
+  }
+ ]
+}

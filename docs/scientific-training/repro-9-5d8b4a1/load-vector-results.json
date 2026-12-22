@@ -1,0 +1,38 @@
+{
+ "schema": "cp-scientific-load-vector-check/v1",
+ "engineVersion": "2.0.0",
+ "templatesVersion": "s4-draft-1",
+ "components": [
+  "count",
+  "sec>=T0",
+  "sec>=T1",
+  "sec>=T2",
+  "sec>=T3",
+  "sec>=T4",
+  "sec>=T5",
+  "workReps",
+  "maxWorkSegmentSec",
+  "maxRpe",
+  "rpeSeconds",
+  "loadRank"
+ ],
+ "safetyReplacements": {
+  "pairs": 148,
+  "notDominated": []
+ },
+ "variantSteps": {
+  "total": 66,
+  "detected": 66,
+  "sameDurationDetected": [
+   "W03:5x1.5/1.5→W03:5x2/1",
+   "W22:5→W22:7",
+   "W23:8→W23:10"
+  ],
+  "undetected": []
+ },
+ "templateSwitches": {
+  "orderedPairs": 7260,
+  "detectedAsIncreaseOrIncomparable": 5490,
+  "dominatedAllowed": 1770
+ }
+}

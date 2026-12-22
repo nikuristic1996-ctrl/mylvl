@@ -1,0 +1,3154 @@
+{
+ "schema": "cp-scientific-repro-9-5d8b3/v1",
+ "note": "Synthetische Eingaben. Identisch mit den Eingaben, die für PR #76 (Commit 8d18b31) gerechnet wurden. Keine Produktionsdaten.",
+ "engineBaseCommit": "9e7d2df46844b1a09a067b622f70ff4a8becead3",
+ "common": {
+  "now": "2026-06-10T08:00:00.000Z",
+  "localToday": "2026-06-10",
+  "timeZone": "Europe/Zurich (PEKI_TIME_ZONE, fest in der Engine)",
+  "context": "TEST_ONLY_CONTEXT",
+  "planId": "11111111-2222-4333-8444-555555555555",
+  "createdAt": "2026-06-10T08:00:00.000Z",
+  "existingPlan": null,
+  "toleratedQualityFeedback": [],
+  "planHistory": []
+ },
+ "profiles": [
+  {
+   "id": "5K-1",
+   "label": "5-km-Einsteigerin",
+   "profile": {
+    "eventName": "5K-1",
+    "eventDate": "2026-08-19",
+    "distanceKm": 5,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "beginner"
+   },
+   "activities": [
+    {
+     "id": "a-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 20,
+     "distance": 2.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "a-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 25,
+     "distance": 3.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "a-3",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 20,
+     "distance": 2.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "a-4",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 25,
+     "distance": 3.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "a-5",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 20,
+     "distance": 2.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "a-6",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 25,
+     "distance": 3.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "a-7",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 20,
+     "distance": 2.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "a-8",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 25,
+     "distance": 3.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "5K-2",
+   "label": "Regelmässiger Freizeitläufer, Zielzeit 25:00",
+   "profile": {
+    "eventName": "5K-2",
+    "eventDate": "2026-08-19",
+    "distanceKm": 5,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [
+     {
+      "distanceKm": 5,
+      "timeMinutes": 26.5,
+      "date": "2026-05-11",
+      "kind": "race_best",
+      "source": "self_reported"
+     }
+    ],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12,
+    "goalTimeMinutes": 25
+   },
+   "activities": [
+    {
+     "id": "b-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 55,
+     "distance": 9.2,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-5",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-6",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-7",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-8",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 55,
+     "distance": 9.2,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-9",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-10",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-11",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-12",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 55,
+     "distance": 9.2,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-13",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-14",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-15",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-16",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 55,
+     "distance": 9.2,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-17",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-18",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-19",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-20",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 55,
+     "distance": 9.2,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-21",
+     "type": "running",
+     "date": "2026-05-05T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-22",
+     "type": "running",
+     "date": "2026-05-03T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-23",
+     "type": "running",
+     "date": "2026-05-01T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "b-24",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 55,
+     "distance": 9.2,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "5K-3",
+   "label": "Erfahrene Läuferin, 3 Wochen Vorlauf, Fussball Di/Do",
+   "profile": {
+    "eventName": "5K-3",
+    "eventDate": "2026-07-01",
+    "distanceKm": 5,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [
+     2,
+     4
+    ],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [
+     {
+      "distanceKm": 5,
+      "timeMinutes": 21,
+      "date": "2026-05-21",
+      "kind": "race_best",
+      "source": "self_reported"
+     }
+    ],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12
+   },
+   "activities": [
+    {
+     "id": "c-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-5",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-6",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-7",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-8",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-9",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-10",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-11",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-12",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-13",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-14",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-15",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-16",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-17",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-18",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-19",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-20",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-21",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-22",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-23",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-24",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-25",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-26",
+     "type": "running",
+     "date": "2026-05-05T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-27",
+     "type": "running",
+     "date": "2026-05-03T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-28",
+     "type": "running",
+     "date": "2026-05-01T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-29",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-30",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-31",
+     "type": "running",
+     "date": "2026-04-28T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-32",
+     "type": "running",
+     "date": "2026-04-26T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-33",
+     "type": "running",
+     "date": "2026-04-24T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-34",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-35",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-36",
+     "type": "running",
+     "date": "2026-04-21T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-37",
+     "type": "running",
+     "date": "2026-04-19T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-38",
+     "type": "running",
+     "date": "2026-04-17T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-39",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 45,
+     "distance": 9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "c-40",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 75,
+     "distance": 15,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "10K-1",
+   "label": "Selbsterklärter Einsteiger",
+   "profile": {
+    "eventName": "10K-1",
+    "eventDate": "2026-09-02",
+    "distanceKm": 10,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "beginner"
+   },
+   "activities": [
+    {
+     "id": "d-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 40,
+     "distance": 5.9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-4",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-5",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-6",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 40,
+     "distance": 5.9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-7",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-8",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-9",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 40,
+     "distance": 5.9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-10",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-11",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-12",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 40,
+     "distance": 5.9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-13",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-14",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 35,
+     "distance": 5.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "d-15",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 40,
+     "distance": 5.9,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "10K-2",
+   "label": "Regelmässige Läuferin, nur 2 Wochen aufgezeichnet",
+   "profile": {
+    "eventName": "10K-2",
+    "eventDate": "2026-09-02",
+    "distanceKm": 10,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12
+   },
+   "activities": [
+    {
+     "id": "e-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "e-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "e-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "e-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 65,
+     "distance": 10.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "e-5",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "e-6",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "e-7",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "e-8",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 65,
+     "distance": 10.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "10K-3",
+   "label": "Erfahrener Läufer, Zielzeit 40:00 bei 10 km in 50:00",
+   "profile": {
+    "eventName": "10K-3",
+    "eventDate": "2026-09-02",
+    "distanceKm": 10,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [
+     {
+      "distanceKm": 10,
+      "timeMinutes": 50,
+      "date": "2026-05-20",
+      "kind": "race_best",
+      "source": "self_reported"
+     }
+    ],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12,
+    "goalTimeMinutes": 40
+   },
+   "activities": [
+    {
+     "id": "f-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-5",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-6",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-7",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-8",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-9",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-10",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-11",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-12",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-13",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-14",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-15",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-16",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-17",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-18",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-19",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-20",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-21",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-22",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-23",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-24",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-25",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-26",
+     "type": "running",
+     "date": "2026-05-05T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-27",
+     "type": "running",
+     "date": "2026-05-03T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-28",
+     "type": "running",
+     "date": "2026-05-01T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-29",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-30",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-31",
+     "type": "running",
+     "date": "2026-04-28T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-32",
+     "type": "running",
+     "date": "2026-04-26T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-33",
+     "type": "running",
+     "date": "2026-04-24T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-34",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-35",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-36",
+     "type": "running",
+     "date": "2026-04-21T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-37",
+     "type": "running",
+     "date": "2026-04-19T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-38",
+     "type": "running",
+     "date": "2026-04-17T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-39",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 45,
+     "distance": 8.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "f-40",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 80,
+     "distance": 14.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "HM-1",
+   "label": "HM-Einsteigerin",
+   "profile": {
+    "eventName": "HM-1",
+    "eventDate": "2026-09-30",
+    "distanceKm": 21.0975,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "beginner"
+   },
+   "activities": [
+    {
+     "id": "g-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-3",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 50,
+     "distance": 7.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-4",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-5",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-6",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 50,
+     "distance": 7.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-7",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-8",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-9",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 50,
+     "distance": 7.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-10",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-11",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-12",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 50,
+     "distance": 7.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-13",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-14",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "g-15",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 50,
+     "distance": 7.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "HM-2",
+   "label": "Freizeitläufer, Zielzeit 1:55, andere Sportart Mi",
+   "profile": {
+    "eventName": "HM-2",
+    "eventDate": "2026-09-16",
+    "distanceKm": 21.0975,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [
+     3
+    ],
+    "performanceResults": [
+     {
+      "distanceKm": 10,
+      "timeMinutes": 52,
+      "date": "2026-05-13",
+      "kind": "race_best",
+      "source": "self_reported"
+     }
+    ],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12,
+    "goalTimeMinutes": 115
+   },
+   "activities": [
+    {
+     "id": "h-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-5",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-6",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-7",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-8",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-9",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-10",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-11",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-12",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-13",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-14",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-15",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-16",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-17",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-18",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-19",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-20",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-21",
+     "type": "running",
+     "date": "2026-05-05T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-22",
+     "type": "running",
+     "date": "2026-05-03T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-23",
+     "type": "running",
+     "date": "2026-05-01T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-24",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-25",
+     "type": "running",
+     "date": "2026-04-28T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-26",
+     "type": "running",
+     "date": "2026-04-26T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-27",
+     "type": "running",
+     "date": "2026-04-24T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-28",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-29",
+     "type": "running",
+     "date": "2026-04-21T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-30",
+     "type": "running",
+     "date": "2026-04-19T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-31",
+     "type": "running",
+     "date": "2026-04-17T05:00:00.000Z",
+     "duration": 40,
+     "distance": 6.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "h-32",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 90,
+     "distance": 15.3,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "HM-3",
+   "label": "Erfahrene Läuferin, 6 Wochen Vorlauf",
+   "profile": {
+    "eventName": "HM-3",
+    "eventDate": "2026-07-22",
+    "distanceKm": 21.0975,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12
+   },
+   "activities": [
+    {
+     "id": "i-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-5",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-6",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-7",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-8",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-9",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-10",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-11",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-12",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-13",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-14",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-15",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-16",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-17",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-18",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-19",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-20",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-21",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-22",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-23",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-24",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-25",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-26",
+     "type": "running",
+     "date": "2026-05-05T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-27",
+     "type": "running",
+     "date": "2026-05-03T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-28",
+     "type": "running",
+     "date": "2026-05-01T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-29",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-30",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-31",
+     "type": "running",
+     "date": "2026-04-28T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-32",
+     "type": "running",
+     "date": "2026-04-26T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-33",
+     "type": "running",
+     "date": "2026-04-24T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-34",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-35",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-36",
+     "type": "running",
+     "date": "2026-04-21T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-37",
+     "type": "running",
+     "date": "2026-04-19T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-38",
+     "type": "running",
+     "date": "2026-04-17T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-39",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 50,
+     "distance": 9.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "i-40",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 110,
+     "distance": 20.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "M-1",
+   "label": "Erster Marathon, kleine Basis",
+   "profile": {
+    "eventName": "M-1",
+    "eventDate": "2026-10-28",
+    "distanceKm": 42.195,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "beginner"
+   },
+   "activities": [
+    {
+     "id": "j-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "j-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 45,
+     "distance": 6.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "j-3",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "j-4",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 45,
+     "distance": 6.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "j-5",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "j-6",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 45,
+     "distance": 6.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "j-7",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 30,
+     "distance": 4.4,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "j-8",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 45,
+     "distance": 6.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "M-2",
+   "label": "Freizeitläufer, Zielzeit 4:30, Fussball Di + Spiel So",
+   "profile": {
+    "eventName": "M-2",
+    "eventDate": "2026-10-14",
+    "distanceKm": 42.195,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [
+     2
+    ],
+    "footballMatchDays": [
+     0
+    ],
+    "otherSportDays": [],
+    "performanceResults": [
+     {
+      "distanceKm": 21.0975,
+      "timeMinutes": 125,
+      "date": "2026-05-01",
+      "kind": "race_best",
+      "source": "self_reported"
+     }
+    ],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12,
+    "goalTimeMinutes": 270
+   },
+   "activities": [
+    {
+     "id": "k-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-5",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-6",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-7",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-8",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-9",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-10",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-11",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-12",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-13",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-14",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-15",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-16",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-17",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-18",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-19",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-20",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-21",
+     "type": "running",
+     "date": "2026-05-05T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-22",
+     "type": "running",
+     "date": "2026-05-03T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-23",
+     "type": "running",
+     "date": "2026-05-01T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-24",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-25",
+     "type": "running",
+     "date": "2026-04-28T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-26",
+     "type": "running",
+     "date": "2026-04-26T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-27",
+     "type": "running",
+     "date": "2026-04-24T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-28",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-29",
+     "type": "running",
+     "date": "2026-04-21T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-30",
+     "type": "running",
+     "date": "2026-04-19T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-31",
+     "type": "running",
+     "date": "2026-04-17T05:00:00.000Z",
+     "duration": 45,
+     "distance": 7.1,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "k-32",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 105,
+     "distance": 16.7,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  },
+  {
+   "id": "M-3",
+   "label": "Erfahrener Marathonläufer, Zielzeit 3:00",
+   "profile": {
+    "eventName": "M-3",
+    "eventDate": "2026-09-30",
+    "distanceKm": 42.195,
+    "currentWeeklyKm": 0,
+    "recentLongestKm": 0,
+    "trainingDays": [
+     1,
+     3,
+     5,
+     6
+    ],
+    "footballDays": [],
+    "footballMatchDays": [],
+    "otherSportDays": [],
+    "performanceResults": [
+     {
+      "distanceKm": 21.0975,
+      "timeMinutes": 98,
+      "date": "2026-05-11",
+      "kind": "race_best",
+      "source": "self_reported"
+     }
+    ],
+    "readiness": {
+     "reportedAt": "2026-06-10T07:30:00.000Z",
+     "recovery": "fresh",
+     "complaints": "none"
+    },
+    "experience": "experienced",
+    "recentConsistencyWeeks": 12,
+    "goalTimeMinutes": 180
+   },
+   "activities": [
+    {
+     "id": "l-1",
+     "type": "running",
+     "date": "2026-06-09T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-2",
+     "type": "running",
+     "date": "2026-06-07T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-3",
+     "type": "running",
+     "date": "2026-06-05T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-4",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-5",
+     "type": "running",
+     "date": "2026-06-03T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-6",
+     "type": "running",
+     "date": "2026-06-02T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-7",
+     "type": "running",
+     "date": "2026-05-31T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-8",
+     "type": "running",
+     "date": "2026-05-29T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-9",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-10",
+     "type": "running",
+     "date": "2026-05-27T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-11",
+     "type": "running",
+     "date": "2026-05-26T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-12",
+     "type": "running",
+     "date": "2026-05-24T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-13",
+     "type": "running",
+     "date": "2026-05-22T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-14",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-15",
+     "type": "running",
+     "date": "2026-05-20T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-16",
+     "type": "running",
+     "date": "2026-05-19T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-17",
+     "type": "running",
+     "date": "2026-05-17T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-18",
+     "type": "running",
+     "date": "2026-05-15T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-19",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-20",
+     "type": "running",
+     "date": "2026-05-13T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-21",
+     "type": "running",
+     "date": "2026-05-12T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-22",
+     "type": "running",
+     "date": "2026-05-10T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-23",
+     "type": "running",
+     "date": "2026-05-08T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-24",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-25",
+     "type": "running",
+     "date": "2026-05-06T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-26",
+     "type": "running",
+     "date": "2026-05-05T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-27",
+     "type": "running",
+     "date": "2026-05-03T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-28",
+     "type": "running",
+     "date": "2026-05-01T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-29",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-30",
+     "type": "running",
+     "date": "2026-04-29T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-31",
+     "type": "running",
+     "date": "2026-04-28T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-32",
+     "type": "running",
+     "date": "2026-04-26T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-33",
+     "type": "running",
+     "date": "2026-04-24T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-34",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-35",
+     "type": "running",
+     "date": "2026-04-22T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-36",
+     "type": "running",
+     "date": "2026-04-21T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-37",
+     "type": "running",
+     "date": "2026-04-19T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-38",
+     "type": "running",
+     "date": "2026-04-17T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-39",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 55,
+     "distance": 10.6,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    },
+    {
+     "id": "l-40",
+     "type": "running",
+     "date": "2026-04-15T05:00:00.000Z",
+     "duration": 150,
+     "distance": 28.8,
+     "source": "screenshot",
+     "validationStatus": "user_confirmed"
+    }
+   ]
+  }
+ ]
+}
