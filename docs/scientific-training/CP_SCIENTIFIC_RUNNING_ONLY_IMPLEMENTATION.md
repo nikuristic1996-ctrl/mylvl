@@ -107,8 +107,23 @@ Vor einem Deployment read-only bestätigen (keine Datenänderung):
 2. `peki_coach_state`: keine produktiven Pläne mit `engineVersion` 2.x.
 3. `peki_scientific_previews`: keine offenen (nicht abgelaufenen, nicht bestätigten) Vorschauen.
 
-**Kann einer dieser Punkte nicht verifiziert werden, ist das ein Deployment-Blocker.** In diesem PR wurde nichts davon
-abgefragt (keine Produktionsabfrage freigegeben).
+**Kann einer dieser Punkte nicht verifiziert werden, ist das ein Deployment-Blocker.**
+
+**Read-only-Preflight, Stand 2026-12-22 22:16 UTC** (nur Aggregate, keine Nutzerdaten, keine Änderung; muss unmittelbar
+vor einem Deployment erneut bestätigt werden):
+
+| Prüfpunkt | Ergebnis |
+|---|---|
+| Produktiver `main` | `9e7d2df` (PR #75) |
+| Scientific-Rollout-Modus | `off` (zuletzt geändert 2026-12-20) |
+| Produktive Pläne mit `engineVersion` 2.x | 0 (alle gespeicherten Pläne: 1.1.0) |
+| Scientific-Vorschauen (gesamt / offen / unbestätigt) | 0 / 0 / 0 |
+| `peki-adaptive` (Edge, produktiv) | Version 8, ACTIVE |
+| `peki-scientific` (Edge, produktiv) | Version 2, ACTIVE |
+| Vercel-Produktion | READY, Commit `9e7d2df` |
+| Rollback-Referenzen | Frontend: vorheriges Produktionsdeployment (Commit `4355491`, PR #72) bzw. Redeploy von `9e7d2df`; Edge: manueller Deploy-Workflow (PR #70) mit exaktem `main`-SHA `9e7d2df` für `peki-adaptive` und `peki-scientific` |
+
+Rollback des Frontends und der Edge Functions bleibt eine separat freizugebende Produktionsaktion (CLAUDE.md §5).
 
 ## 7. Golden-Vergleich
 
@@ -129,4 +144,13 @@ hinweist.
 
 Bei aktivem Scientific-Pilot, deutscher Sprache und 360 px Breite läuft der Planassistent im Lauftage-Schritt um
 etwa 116 px horizontal über (Check-in-Select und Belastbarkeits-Fieldset mit langen deutschen Optionstexten). Markup und
-CSS sind gegenüber `9e7d2df` unverändert. Das ist nicht Teil von Running Only und wird separat behoben.
+CSS sind gegenüber `9e7d2df` unverändert. Das ist nicht Teil von Running Only und ist als separate Backlog-Aufgabe erfasst
+(`docs/TECHNICAL_BACKLOG.md`, Abschnitt «Mobile UI: horizontaler Überlauf …»); die unabhängige Verifikation gegen die
+Base steht noch aus.
+
+## 10. Abnahmenachweise – Abgrenzung (Codex-Nachreview, P2)
+
+| Kriterium | Tatsächlich erbrachter Nachweis | Nicht abgedeckt |
+|---|---|---|
+| RO-E4 / RO-E4b | Dynamisch: Legacy-Adaption (`previewPekiAdaptations`, Regeln 6.11.0) mit drei abgeschlossenen Feedback-Einträgen `very_tired` bei RPE 5 ergibt `reduce_effort` für die nächste Qualitäts-/Long-Einheit; identisches Ergebnis mit Fussball-/Soccer-/Futsal-Aktivität ≤ 48 h und mit historischen Multisport-Profilfeldern. Kontrollfall ohne `very_tired` ergibt kein `reduce_effort`. Mutationsprobe: Entfernen des `very_tired`-Zweigs in `highEffortRepeated` lässt den Test fehlschlagen (nicht committet). | – |
+| RO-E7 | Nur der **Basisplan** (Scientific 2.0.0, 4 Distanzen, mit historischen Sportfeldern): Deload-Wochen liegen unter der Vorwoche, Taper- und Rennwochen unter dem Aufbau-Peak. Running Only verändert die bestehenden Entlastungs- und Taperregeln des Basisplans nicht. | Schutz vor **adaptiven** Belastungssteigerungen (Revision/AD-Regeln) in Deload-, Taper- und Rennphasen: Gegenstand von **B-2, weiterhin offen**. Taper-Kalender (F6) unverändert und offen. |

@@ -90,9 +90,17 @@ test("RO-E3: non-running activities are never runs, evidence or load signals (sc
 
 // Legacy adaptation fixture: a recorded football/soccer/futsal session on Friday, the day before the Saturday long run.
 const LEGACY_ASOF = "2026-12-11T12:00:00Z";
-function legacyAdapt({ sportType, pain = false } = {}) {
+function legacyAdapt({ sportType, pain = false, veryTired = false, sportProfile = false } = {}) {
   const plan = generatePekiPlan({ ...legacyInput("hm"), eventDate: "2027-04-25", today: "2026-11-23" });
   plan.planId = PLAN_ID; plan.createdAt = "2026-11-23T08:00:00.000Z";
+  // Historical multisport profile fields (as stored by engine 1.1.0); not planning-relevant under Running Only.
+  if (sportProfile) Object.assign(plan.profile, { footballDays: [2, 4], footballMatchDays: [0], otherSportDays: [3], otherSportLabel: "Synthetic cycling" });
+  if (veryTired) {
+    // Three latest completed feedback entries: RPE 5 (below the RPE-8 threshold) and recovery "very_tired", no pain.
+    const past = plan.weeks.flatMap((w) => w.workouts).filter((w) => w.date < "2026-12-11" && w.kind !== "race").slice(-3);
+    assert.equal(past.length, 3);
+    past.forEach((w, i) => { w.status = "completed"; w.feedback = { rpe: 5, recovery: "very_tired", pain: "none", savedAt: `2026-12-${String(8 + i).padStart(2, "0")}T18:00:00Z` }; });
+  }
   if (pain) {
     const past = plan.weeks.flatMap((w) => w.workouts).filter((w) => w.date < "2026-12-11" && w.kind !== "race").at(-1);
     past.status = "completed"; past.feedback = { rpe: 5, recovery: "normal", pain: "affects_workout", savedAt: "2026-12-10T18:00:00Z" };
@@ -119,6 +127,26 @@ test("RO-E4: legacy football ≤ 48 h creates no account_for_sport and no recove
   assert.match(rules, /const recoverySignal = Boolean\(newestPain \|\| highEffortRepeated\)/);
   assert.match(rules, /very_tired/);
   assert.doesNotMatch(rules, /lastFootball|footballCloseToHard/);
+});
+
+// Codex P2: dynamic regression for the very_tired recovery reaction (the case reproduced in the review): three
+// relevant feedback entries with very_tired at RPE 5 → reduce_effort on the next quality/long workout. RPE 5 is below
+// the RPE-8 threshold, so only the very_tired branch of highEffortRepeated can trigger the proposal.
+test("RO-E4b: three very_tired feedback entries at RPE 5 yield reduce_effort, independent of football or multisport inputs", () => {
+  const baseline = legacyAdapt();
+  assert.ok(!baseline.proposals.some((p) => p.action === "reduce_effort"), "control: without very_tired feedback there is no reduce_effort");
+  const tired = legacyAdapt({ veryTired: true });
+  assert.equal(tired.proposals[0]?.action, "reduce_effort", "very_tired at RPE 5 → reduce_effort");
+  const r = tired.proposals[0];
+  assert.equal(r.reasonKey, "Repeated high effort or very tired recovery was reported.");
+  assert.ok(r.after.distanceKm < r.before.distanceKm, "the proposed session is shorter");
+  assert.ok(!tired.proposals.some((p) => p.action === "account_for_sport"));
+  // Same proposal with a recent football/soccer/futsal session and/or historical multisport profile fields.
+  for (const sportType of [undefined, "football", "soccer", "futsal"]) for (const sportProfile of [false, true]) {
+    if (!sportType && !sportProfile) continue;
+    const v = legacyAdapt({ veryTired: true, sportType, sportProfile });
+    assert.deepEqual(shape(v), shape(tired), `${sportType ?? "no activity"} / profile fields ${sportProfile}`);
+  }
 });
 
 test("RO-E5: fatigue and complaint states are unchanged by sport fields (normal / reduced / hold / stop)", () => {
@@ -164,9 +192,12 @@ test("RO-E6: a demanding run next to the race is reduced by the adaptation, with
   assert.doesNotMatch(step2.replace(/\/\/.*$/gm, ""), /MATCH_RECOVERY_UNCONFIRMED/);
 });
 
-// Deload weeks drop below the previous week; taper and race weeks stay below the build peak. (The taper calendar
-// itself, F6, is out of scope and unchanged: this only checks that Running Only adds no progression.)
-test("RO-E7: no progression in deload or taper weeks", () => {
+// Scope of this evidence (Codex P2): RO-E7 checks the planned weekly minutes of the generated BASE plan only –
+// deload weeks drop below the previous week, taper and race weeks stay below the build peak, with historical sport
+// fields present. It shows that Running Only leaves the existing deload and taper rules of the base plan unchanged.
+// It does NOT cover adaptive load increases (revision/AD rules) in deload, taper or race phases: that protection is
+// the subject of B-2 and remains open. The taper calendar itself (F6) is out of scope and unchanged as well.
+test("RO-E7: base plan – Running Only leaves the deload and taper rules unchanged (adaptive protection: B-2, open)", () => {
   for (const goal of Object.keys(GOALS)) {
     const plan = sci(profile({ goal, experience: "experienced", readiness: freshCheckIn(), ...SPORT })).plan;
     const minutes = (w) => w.scientific.plannedMinutes;
