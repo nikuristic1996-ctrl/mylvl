@@ -1,0 +1,2615 @@
+{
+ "schema": "cp-scientific-repro-9-5d8b4a/v1",
+ "engineVersion": "2.0.0",
+ "fixtures": "../repro-9-5d8b3/profiles.json",
+ "scenarios": {
+  "weekly": [
+   {
+    "id": "5K-1",
+    "level": "I",
+    "maxPlannedLong": null,
+    "maxLongAfter": {
+     "loading": null,
+     "deload": null,
+     "taper": null
+    },
+    "plannedDeloadLongMax": null,
+    "plannedTaperLongMax": null,
+    "stepCount": 0,
+    "stepsInDeloadOrTaper": 0,
+    "maxStepsOnOneWorkout": 0,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 27.500000000000004,
+    "steps": []
+   },
+   {
+    "id": "5K-2",
+    "level": "E",
+    "maxPlannedLong": 55,
+    "maxLongAfter": {
+     "loading": 55,
+     "deload": 45,
+     "taper": 40
+    },
+    "plannedDeloadLongMax": 40,
+    "plannedTaperLongMax": 35,
+    "stepCount": 3,
+    "stepsInDeloadOrTaper": 3,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 1,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 60.50000000000001,
+    "steps": [
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-10",
+      "workoutDate": "2026-08-12",
+      "weekType": "taper",
+      "before": 35,
+      "after": 40
+     }
+    ]
+   },
+   {
+    "id": "5K-3",
+    "level": "E",
+    "maxPlannedLong": null,
+    "maxLongAfter": {
+     "loading": null,
+     "deload": null,
+     "taper": null
+    },
+    "plannedDeloadLongMax": null,
+    "plannedTaperLongMax": null,
+    "stepCount": 0,
+    "stepsInDeloadOrTaper": 0,
+    "maxStepsOnOneWorkout": 0,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 75,
+    "steps": []
+   },
+   {
+    "id": "10K-1",
+    "level": "E",
+    "maxPlannedLong": 40,
+    "maxLongAfter": {
+     "loading": 40,
+     "deload": 35,
+     "taper": null
+    },
+    "plannedDeloadLongMax": 30,
+    "plannedTaperLongMax": null,
+    "stepCount": 2,
+    "stepsInDeloadOrTaper": 2,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 3,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 44,
+    "steps": [
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 30,
+      "after": 35
+     }
+    ]
+   },
+   {
+    "id": "10K-2",
+    "level": "I",
+    "maxPlannedLong": 40,
+    "maxLongAfter": {
+     "loading": 40,
+     "deload": 30,
+     "taper": null
+    },
+    "plannedDeloadLongMax": 30,
+    "plannedTaperLongMax": null,
+    "stepCount": 0,
+    "stepsInDeloadOrTaper": 0,
+    "maxStepsOnOneWorkout": 0,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 50,
+    "steps": []
+   },
+   {
+    "id": "10K-3",
+    "level": "E",
+    "maxPlannedLong": 70,
+    "maxLongAfter": {
+     "loading": 70,
+     "deload": 60,
+     "taper": 50
+    },
+    "plannedDeloadLongMax": 55,
+    "plannedTaperLongMax": 45,
+    "stepCount": 3,
+    "stepsInDeloadOrTaper": 3,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 3,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 88,
+    "steps": [
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 55,
+      "after": 60
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 55,
+      "after": 60
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-26",
+      "weekType": "taper",
+      "before": 45,
+      "after": 50
+     }
+    ]
+   },
+   {
+    "id": "HM-1",
+    "level": "E",
+    "maxPlannedLong": 50,
+    "maxLongAfter": {
+     "loading": 50,
+     "deload": 45,
+     "taper": 35
+    },
+    "plannedDeloadLongMax": 40,
+    "plannedTaperLongMax": 30,
+    "stepCount": 5,
+    "stepsInDeloadOrTaper": 5,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 55.00000000000001,
+    "steps": [
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-09-14",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-09-21",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     }
+    ]
+   },
+   {
+    "id": "HM-2",
+    "level": "X",
+    "maxPlannedLong": 90,
+    "maxLongAfter": {
+     "loading": 95,
+     "deload": 75,
+     "taper": 55
+    },
+    "plannedDeloadLongMax": 70,
+    "plannedTaperLongMax": 50,
+    "stepCount": 11,
+    "stepsInDeloadOrTaper": 5,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 99.00000000000001,
+    "steps": [
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-07-06",
+      "workoutDate": "2026-07-11",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-13",
+      "workoutDate": "2026-07-18",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-20",
+      "workoutDate": "2026-07-25",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-08-03",
+      "workoutDate": "2026-08-08",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-10",
+      "workoutDate": "2026-08-15",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-17",
+      "workoutDate": "2026-08-22",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-08-31",
+      "workoutDate": "2026-09-05",
+      "weekType": "taper",
+      "before": 50,
+      "after": 55
+     },
+     {
+      "check": "2026-09-07",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 50,
+      "after": 55
+     }
+    ]
+   },
+   {
+    "id": "HM-3",
+    "level": "X",
+    "maxPlannedLong": 110,
+    "maxLongAfter": {
+     "loading": 110,
+     "deload": 90,
+     "taper": 70
+    },
+    "plannedDeloadLongMax": 85,
+    "plannedTaperLongMax": 65,
+    "stepCount": 3,
+    "stepsInDeloadOrTaper": 3,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 121.00000000000001,
+    "steps": [
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-07-06",
+      "workoutDate": "2026-07-11",
+      "weekType": "taper",
+      "before": 65,
+      "after": 70
+     },
+     {
+      "check": "2026-07-13",
+      "workoutDate": "2026-07-18",
+      "weekType": "taper",
+      "before": 65,
+      "after": 70
+     }
+    ]
+   },
+   {
+    "id": "M-1",
+    "level": "E",
+    "maxPlannedLong": 45,
+    "maxLongAfter": {
+     "loading": 45,
+     "deload": 40,
+     "taper": 35
+    },
+    "plannedDeloadLongMax": 35,
+    "plannedTaperLongMax": 30,
+    "stepCount": 10,
+    "stepsInDeloadOrTaper": 6,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 49.50000000000001,
+    "steps": [
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-07-06",
+      "workoutDate": "2026-07-11",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-08-03",
+      "workoutDate": "2026-08-08",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-08-31",
+      "workoutDate": "2026-09-05",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-09-14",
+      "workoutDate": "2026-09-19",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-10-05",
+      "workoutDate": "2026-10-10",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-10-12",
+      "workoutDate": "2026-10-17",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-10-19",
+      "workoutDate": "2026-10-24",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     }
+    ]
+   },
+   {
+    "id": "M-2",
+    "level": "X",
+    "maxPlannedLong": 105,
+    "maxLongAfter": {
+     "loading": 110,
+     "deload": 85,
+     "taper": 80
+    },
+    "plannedDeloadLongMax": 80,
+    "plannedTaperLongMax": 75,
+    "stepCount": 16,
+    "stepsInDeloadOrTaper": 6,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 115.50000000000001,
+    "steps": [
+     {
+      "check": "2026-06-22",
+      "workoutDate": "2026-06-26",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-03",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-07-06",
+      "workoutDate": "2026-07-10",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-13",
+      "workoutDate": "2026-07-17",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-20",
+      "workoutDate": "2026-07-24",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-07-31",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-08-03",
+      "workoutDate": "2026-08-07",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-10",
+      "workoutDate": "2026-08-14",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-17",
+      "workoutDate": "2026-08-21",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-28",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-08-31",
+      "workoutDate": "2026-09-04",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-07",
+      "workoutDate": "2026-09-11",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-14",
+      "workoutDate": "2026-09-18",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-21",
+      "workoutDate": "2026-09-25",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-09-28",
+      "workoutDate": "2026-10-02",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-10-05",
+      "workoutDate": "2026-10-09",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     }
+    ]
+   },
+   {
+    "id": "M-3",
+    "level": "X",
+    "maxPlannedLong": 150,
+    "maxLongAfter": {
+     "loading": 155,
+     "deload": 125,
+     "taper": 110
+    },
+    "plannedDeloadLongMax": 120,
+    "plannedTaperLongMax": 105,
+    "stepCount": 14,
+    "stepsInDeloadOrTaper": 6,
+    "maxStepsOnOneWorkout": 1,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 165,
+    "steps": [
+     {
+      "check": "2026-06-22",
+      "workoutDate": "2026-06-27",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-07-06",
+      "workoutDate": "2026-07-11",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-07-13",
+      "workoutDate": "2026-07-18",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-07-20",
+      "workoutDate": "2026-07-25",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-08-03",
+      "workoutDate": "2026-08-08",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-08-10",
+      "workoutDate": "2026-08-15",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-08-17",
+      "workoutDate": "2026-08-22",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-08-31",
+      "workoutDate": "2026-09-05",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-09-07",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-14",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-21",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 105,
+      "after": 110
+     }
+    ]
+   }
+  ],
+  "daily": [
+   {
+    "id": "5K-1",
+    "level": "I",
+    "maxPlannedLong": null,
+    "maxLongAfter": {
+     "loading": null,
+     "deload": null,
+     "taper": null
+    },
+    "plannedDeloadLongMax": null,
+    "plannedTaperLongMax": null,
+    "stepCount": 0,
+    "stepsInDeloadOrTaper": 0,
+    "maxStepsOnOneWorkout": 0,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 27.500000000000004,
+    "steps": []
+   },
+   {
+    "id": "5K-2",
+    "level": "E",
+    "maxPlannedLong": 55,
+    "maxLongAfter": {
+     "loading": 55,
+     "deload": 55,
+     "taper": 55
+    },
+    "plannedDeloadLongMax": 40,
+    "plannedTaperLongMax": 35,
+    "stepCount": 10,
+    "stepsInDeloadOrTaper": 10,
+    "maxStepsOnOneWorkout": 4,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 1,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 60.50000000000001,
+    "steps": [
+     {
+      "check": "2026-06-25",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-06-26",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 45,
+      "after": 50
+     },
+     {
+      "check": "2026-06-27",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 50,
+      "after": 55
+     },
+     {
+      "check": "2026-07-23",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-24",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 45,
+      "after": 50
+     },
+     {
+      "check": "2026-07-25",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 50,
+      "after": 55
+     },
+     {
+      "check": "2026-08-06",
+      "workoutDate": "2026-08-12",
+      "weekType": "taper",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-08-07",
+      "workoutDate": "2026-08-12",
+      "weekType": "taper",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-08",
+      "workoutDate": "2026-08-12",
+      "weekType": "taper",
+      "before": 45,
+      "after": 50
+     },
+     {
+      "check": "2026-08-09",
+      "workoutDate": "2026-08-12",
+      "weekType": "taper",
+      "before": 50,
+      "after": 55
+     }
+    ]
+   },
+   {
+    "id": "5K-3",
+    "level": "E",
+    "maxPlannedLong": null,
+    "maxLongAfter": {
+     "loading": null,
+     "deload": null,
+     "taper": null
+    },
+    "plannedDeloadLongMax": null,
+    "plannedTaperLongMax": null,
+    "stepCount": 0,
+    "stepsInDeloadOrTaper": 0,
+    "maxStepsOnOneWorkout": 0,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 75,
+    "steps": []
+   },
+   {
+    "id": "10K-1",
+    "level": "E",
+    "maxPlannedLong": 40,
+    "maxLongAfter": {
+     "loading": 40,
+     "deload": 40,
+     "taper": null
+    },
+    "plannedDeloadLongMax": 30,
+    "plannedTaperLongMax": null,
+    "stepCount": 2,
+    "stepsInDeloadOrTaper": 2,
+    "maxStepsOnOneWorkout": 2,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 3,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 44,
+    "steps": [
+     {
+      "check": "2026-07-23",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-07-24",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     }
+    ]
+   },
+   {
+    "id": "10K-2",
+    "level": "I",
+    "maxPlannedLong": 40,
+    "maxLongAfter": {
+     "loading": 40,
+     "deload": 30,
+     "taper": null
+    },
+    "plannedDeloadLongMax": 30,
+    "plannedTaperLongMax": null,
+    "stepCount": 0,
+    "stepsInDeloadOrTaper": 0,
+    "maxStepsOnOneWorkout": 0,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 50,
+    "steps": []
+   },
+   {
+    "id": "10K-3",
+    "level": "E",
+    "maxPlannedLong": 70,
+    "maxLongAfter": {
+     "loading": 70,
+     "deload": 70,
+     "taper": 70
+    },
+    "plannedDeloadLongMax": 55,
+    "plannedTaperLongMax": 45,
+    "stepCount": 11,
+    "stepsInDeloadOrTaper": 11,
+    "maxStepsOnOneWorkout": 5,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 3,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 88,
+    "steps": [
+     {
+      "check": "2026-06-25",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 55,
+      "after": 60
+     },
+     {
+      "check": "2026-06-26",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 60,
+      "after": 65
+     },
+     {
+      "check": "2026-06-27",
+      "workoutDate": "2026-07-01",
+      "weekType": "deload",
+      "before": 65,
+      "after": 70
+     },
+     {
+      "check": "2026-07-23",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 55,
+      "after": 60
+     },
+     {
+      "check": "2026-07-24",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 60,
+      "after": 65
+     },
+     {
+      "check": "2026-07-25",
+      "workoutDate": "2026-07-29",
+      "weekType": "deload",
+      "before": 65,
+      "after": 70
+     },
+     {
+      "check": "2026-08-20",
+      "workoutDate": "2026-08-26",
+      "weekType": "taper",
+      "before": 45,
+      "after": 50
+     },
+     {
+      "check": "2026-08-21",
+      "workoutDate": "2026-08-26",
+      "weekType": "taper",
+      "before": 50,
+      "after": 55
+     },
+     {
+      "check": "2026-08-22",
+      "workoutDate": "2026-08-26",
+      "weekType": "taper",
+      "before": 55,
+      "after": 60
+     },
+     {
+      "check": "2026-08-23",
+      "workoutDate": "2026-08-26",
+      "weekType": "taper",
+      "before": 60,
+      "after": 65
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-26",
+      "weekType": "taper",
+      "before": 65,
+      "after": 70
+     }
+    ]
+   },
+   {
+    "id": "HM-1",
+    "level": "E",
+    "maxPlannedLong": 50,
+    "maxLongAfter": {
+     "loading": 50,
+     "deload": 50,
+     "taper": 50
+    },
+    "plannedDeloadLongMax": 40,
+    "plannedTaperLongMax": 30,
+    "stepCount": 12,
+    "stepsInDeloadOrTaper": 12,
+    "maxStepsOnOneWorkout": 4,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 2,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 55.00000000000001,
+    "steps": [
+     {
+      "check": "2026-07-26",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 45,
+      "after": 50
+     },
+     {
+      "check": "2026-08-23",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 45,
+      "after": 50
+     },
+     {
+      "check": "2026-09-13",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-09-14",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-09-15",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-09-16",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 45,
+      "after": 50
+     },
+     {
+      "check": "2026-09-20",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-09-21",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-09-22",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-09-23",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 45,
+      "after": 50
+     }
+    ]
+   },
+   {
+    "id": "HM-2",
+    "level": "X",
+    "maxPlannedLong": 90,
+    "maxLongAfter": {
+     "loading": 95,
+     "deload": 95,
+     "taper": 80
+    },
+    "plannedDeloadLongMax": 70,
+    "plannedTaperLongMax": 50,
+    "stepCount": 33,
+    "stepsInDeloadOrTaper": 27,
+    "maxStepsOnOneWorkout": 6,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 3,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 99.00000000000001,
+    "steps": [
+     {
+      "check": "2026-06-28",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-06-30",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-07-01",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-07-02",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-05",
+      "workoutDate": "2026-07-11",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-12",
+      "workoutDate": "2026-07-18",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-19",
+      "workoutDate": "2026-07-25",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-26",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-07-29",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-07-30",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-07-31",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-02",
+      "workoutDate": "2026-08-08",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-09",
+      "workoutDate": "2026-08-15",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-16",
+      "workoutDate": "2026-08-22",
+      "weekType": "loading",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-23",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-08-25",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-08-26",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-08-27",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-30",
+      "workoutDate": "2026-09-05",
+      "weekType": "taper",
+      "before": 50,
+      "after": 55
+     },
+     {
+      "check": "2026-08-31",
+      "workoutDate": "2026-09-05",
+      "weekType": "taper",
+      "before": 55,
+      "after": 60
+     },
+     {
+      "check": "2026-09-01",
+      "workoutDate": "2026-09-05",
+      "weekType": "taper",
+      "before": 60,
+      "after": 65
+     },
+     {
+      "check": "2026-09-02",
+      "workoutDate": "2026-09-05",
+      "weekType": "taper",
+      "before": 65,
+      "after": 70
+     },
+     {
+      "check": "2026-09-03",
+      "workoutDate": "2026-09-05",
+      "weekType": "taper",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-09-04",
+      "workoutDate": "2026-09-05",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-09-06",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 50,
+      "after": 55
+     },
+     {
+      "check": "2026-09-07",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 55,
+      "after": 60
+     },
+     {
+      "check": "2026-09-08",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 60,
+      "after": 65
+     },
+     {
+      "check": "2026-09-09",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 65,
+      "after": 70
+     },
+     {
+      "check": "2026-09-10",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-09-11",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     }
+    ]
+   },
+   {
+    "id": "HM-3",
+    "level": "X",
+    "maxPlannedLong": 110,
+    "maxLongAfter": {
+     "loading": 110,
+     "deload": 115,
+     "taper": 95
+    },
+    "plannedDeloadLongMax": 85,
+    "plannedTaperLongMax": 65,
+    "stepCount": 16,
+    "stepsInDeloadOrTaper": 16,
+    "maxStepsOnOneWorkout": 6,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 2
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 121.00000000000001,
+    "steps": [
+     {
+      "check": "2026-06-28",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-06-30",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 95,
+      "after": 100
+     },
+     {
+      "check": "2026-07-01",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 100,
+      "after": 105
+     },
+     {
+      "check": "2026-07-02",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-03",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-07-05",
+      "workoutDate": "2026-07-11",
+      "weekType": "taper",
+      "before": 65,
+      "after": 70
+     },
+     {
+      "check": "2026-07-06",
+      "workoutDate": "2026-07-11",
+      "weekType": "taper",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-07-09",
+      "workoutDate": "2026-07-11",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-07-10",
+      "workoutDate": "2026-07-11",
+      "weekType": "taper",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-07-12",
+      "workoutDate": "2026-07-18",
+      "weekType": "taper",
+      "before": 65,
+      "after": 70
+     },
+     {
+      "check": "2026-07-13",
+      "workoutDate": "2026-07-18",
+      "weekType": "taper",
+      "before": 70,
+      "after": 75
+     },
+     {
+      "check": "2026-07-14",
+      "workoutDate": "2026-07-18",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-07-15",
+      "workoutDate": "2026-07-18",
+      "weekType": "taper",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-07-16",
+      "workoutDate": "2026-07-18",
+      "weekType": "taper",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-07-17",
+      "workoutDate": "2026-07-18",
+      "weekType": "taper",
+      "before": 90,
+      "after": 95
+     }
+    ]
+   },
+   {
+    "id": "M-1",
+    "level": "E",
+    "maxPlannedLong": 45,
+    "maxLongAfter": {
+     "loading": 45,
+     "deload": 45,
+     "taper": 45
+    },
+    "plannedDeloadLongMax": 35,
+    "plannedTaperLongMax": 30,
+    "stepCount": 22,
+    "stepsInDeloadOrTaper": 16,
+    "maxStepsOnOneWorkout": 3,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 49.50000000000001,
+    "steps": [
+     {
+      "check": "2026-06-28",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-05",
+      "workoutDate": "2026-07-11",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-12",
+      "workoutDate": "2026-07-18",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-07-26",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-02",
+      "workoutDate": "2026-08-08",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-23",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-08-30",
+      "workoutDate": "2026-09-05",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-09-06",
+      "workoutDate": "2026-09-12",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-09-13",
+      "workoutDate": "2026-09-19",
+      "weekType": "loading",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-09-20",
+      "workoutDate": "2026-09-26",
+      "weekType": "deload",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-09-21",
+      "workoutDate": "2026-09-26",
+      "weekType": "deload",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-10-04",
+      "workoutDate": "2026-10-10",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-10-05",
+      "workoutDate": "2026-10-10",
+      "weekType": "taper",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-10-11",
+      "workoutDate": "2026-10-17",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-10-12",
+      "workoutDate": "2026-10-17",
+      "weekType": "taper",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-10-13",
+      "workoutDate": "2026-10-17",
+      "weekType": "taper",
+      "before": 40,
+      "after": 45
+     },
+     {
+      "check": "2026-10-18",
+      "workoutDate": "2026-10-24",
+      "weekType": "taper",
+      "before": 30,
+      "after": 35
+     },
+     {
+      "check": "2026-10-19",
+      "workoutDate": "2026-10-24",
+      "weekType": "taper",
+      "before": 35,
+      "after": 40
+     },
+     {
+      "check": "2026-10-20",
+      "workoutDate": "2026-10-24",
+      "weekType": "taper",
+      "before": 40,
+      "after": 45
+     }
+    ]
+   },
+   {
+    "id": "M-2",
+    "level": "X",
+    "maxPlannedLong": 105,
+    "maxLongAfter": {
+     "loading": 115,
+     "deload": 110,
+     "taper": 105
+    },
+    "plannedDeloadLongMax": 80,
+    "plannedTaperLongMax": 75,
+    "stepCount": 55,
+    "stepsInDeloadOrTaper": 36,
+    "maxStepsOnOneWorkout": 6,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 115.50000000000001,
+    "steps": [
+     {
+      "check": "2026-06-20",
+      "workoutDate": "2026-06-26",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-06-27",
+      "workoutDate": "2026-07-03",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-06-28",
+      "workoutDate": "2026-07-03",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-03",
+      "weekType": "deload",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-06-30",
+      "workoutDate": "2026-07-03",
+      "weekType": "deload",
+      "before": 95,
+      "after": 100
+     },
+     {
+      "check": "2026-07-01",
+      "workoutDate": "2026-07-03",
+      "weekType": "deload",
+      "before": 100,
+      "after": 105
+     },
+     {
+      "check": "2026-07-02",
+      "workoutDate": "2026-07-03",
+      "weekType": "deload",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-04",
+      "workoutDate": "2026-07-10",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-05",
+      "workoutDate": "2026-07-10",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-07-11",
+      "workoutDate": "2026-07-17",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-12",
+      "workoutDate": "2026-07-17",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-07-18",
+      "workoutDate": "2026-07-24",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-07-19",
+      "workoutDate": "2026-07-24",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-07-25",
+      "workoutDate": "2026-07-31",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-07-26",
+      "workoutDate": "2026-07-31",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-07-31",
+      "weekType": "deload",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-07-28",
+      "workoutDate": "2026-07-31",
+      "weekType": "deload",
+      "before": 95,
+      "after": 100
+     },
+     {
+      "check": "2026-07-29",
+      "workoutDate": "2026-07-31",
+      "weekType": "deload",
+      "before": 100,
+      "after": 105
+     },
+     {
+      "check": "2026-07-30",
+      "workoutDate": "2026-07-31",
+      "weekType": "deload",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-01",
+      "workoutDate": "2026-08-07",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-02",
+      "workoutDate": "2026-08-07",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-08-08",
+      "workoutDate": "2026-08-14",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-09",
+      "workoutDate": "2026-08-14",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-08-15",
+      "workoutDate": "2026-08-21",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-16",
+      "workoutDate": "2026-08-21",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-08-22",
+      "workoutDate": "2026-08-28",
+      "weekType": "deload",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-08-23",
+      "workoutDate": "2026-08-28",
+      "weekType": "deload",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-28",
+      "weekType": "deload",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-08-25",
+      "workoutDate": "2026-08-28",
+      "weekType": "deload",
+      "before": 95,
+      "after": 100
+     },
+     {
+      "check": "2026-08-26",
+      "workoutDate": "2026-08-28",
+      "weekType": "deload",
+      "before": 100,
+      "after": 105
+     },
+     {
+      "check": "2026-08-27",
+      "workoutDate": "2026-08-28",
+      "weekType": "deload",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-29",
+      "workoutDate": "2026-09-04",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-08-30",
+      "workoutDate": "2026-09-04",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-09-05",
+      "workoutDate": "2026-09-11",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-06",
+      "workoutDate": "2026-09-11",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-09-12",
+      "workoutDate": "2026-09-18",
+      "weekType": "loading",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-13",
+      "workoutDate": "2026-09-18",
+      "weekType": "loading",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-09-19",
+      "workoutDate": "2026-09-25",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-09-20",
+      "workoutDate": "2026-09-25",
+      "weekType": "taper",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-09-21",
+      "workoutDate": "2026-09-25",
+      "weekType": "taper",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-09-22",
+      "workoutDate": "2026-09-25",
+      "weekType": "taper",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-09-23",
+      "workoutDate": "2026-09-25",
+      "weekType": "taper",
+      "before": 95,
+      "after": 100
+     },
+     {
+      "check": "2026-09-24",
+      "workoutDate": "2026-09-25",
+      "weekType": "taper",
+      "before": 100,
+      "after": 105
+     },
+     {
+      "check": "2026-09-26",
+      "workoutDate": "2026-10-02",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-09-27",
+      "workoutDate": "2026-10-02",
+      "weekType": "taper",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-09-28",
+      "workoutDate": "2026-10-02",
+      "weekType": "taper",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-09-29",
+      "workoutDate": "2026-10-02",
+      "weekType": "taper",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-09-30",
+      "workoutDate": "2026-10-02",
+      "weekType": "taper",
+      "before": 95,
+      "after": 100
+     },
+     {
+      "check": "2026-10-01",
+      "workoutDate": "2026-10-02",
+      "weekType": "taper",
+      "before": 100,
+      "after": 105
+     },
+     {
+      "check": "2026-10-03",
+      "workoutDate": "2026-10-09",
+      "weekType": "taper",
+      "before": 75,
+      "after": 80
+     },
+     {
+      "check": "2026-10-04",
+      "workoutDate": "2026-10-09",
+      "weekType": "taper",
+      "before": 80,
+      "after": 85
+     },
+     {
+      "check": "2026-10-05",
+      "workoutDate": "2026-10-09",
+      "weekType": "taper",
+      "before": 85,
+      "after": 90
+     },
+     {
+      "check": "2026-10-06",
+      "workoutDate": "2026-10-09",
+      "weekType": "taper",
+      "before": 90,
+      "after": 95
+     },
+     {
+      "check": "2026-10-07",
+      "workoutDate": "2026-10-09",
+      "weekType": "taper",
+      "before": 95,
+      "after": 100
+     },
+     {
+      "check": "2026-10-08",
+      "workoutDate": "2026-10-09",
+      "weekType": "taper",
+      "before": 100,
+      "after": 105
+     }
+    ]
+   },
+   {
+    "id": "M-3",
+    "level": "X",
+    "maxPlannedLong": 150,
+    "maxLongAfter": {
+     "loading": 155,
+     "deload": 150,
+     "taper": 135
+    },
+    "plannedDeloadLongMax": 120,
+    "plannedTaperLongMax": 105,
+    "stepCount": 42,
+    "stepsInDeloadOrTaper": 34,
+    "maxStepsOnOneWorkout": 6,
+    "otherGrowthByWeekType": {
+     "progress_quality": {
+      "loading": 4,
+      "deload": 1,
+      "taper": 1
+     },
+     "intro_quality": {
+      "loading": 0,
+      "deload": 0,
+      "taper": 0
+     }
+    },
+    "serverValidationLongRunBoundMinutes": 165,
+    "steps": [
+     {
+      "check": "2026-06-21",
+      "workoutDate": "2026-06-27",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-06-28",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-06-29",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 125,
+      "after": 130
+     },
+     {
+      "check": "2026-07-01",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 130,
+      "after": 135
+     },
+     {
+      "check": "2026-07-02",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 135,
+      "after": 140
+     },
+     {
+      "check": "2026-07-03",
+      "workoutDate": "2026-07-04",
+      "weekType": "deload",
+      "before": 140,
+      "after": 145
+     },
+     {
+      "check": "2026-07-05",
+      "workoutDate": "2026-07-11",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-07-12",
+      "workoutDate": "2026-07-18",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-07-19",
+      "workoutDate": "2026-07-25",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-07-26",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-07-27",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 125,
+      "after": 130
+     },
+     {
+      "check": "2026-07-29",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 130,
+      "after": 135
+     },
+     {
+      "check": "2026-07-30",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 135,
+      "after": 140
+     },
+     {
+      "check": "2026-07-31",
+      "workoutDate": "2026-08-01",
+      "weekType": "deload",
+      "before": 140,
+      "after": 145
+     },
+     {
+      "check": "2026-08-02",
+      "workoutDate": "2026-08-08",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-08-09",
+      "workoutDate": "2026-08-15",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-08-16",
+      "workoutDate": "2026-08-22",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-08-23",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-08-24",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 125,
+      "after": 130
+     },
+     {
+      "check": "2026-08-25",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 130,
+      "after": 135
+     },
+     {
+      "check": "2026-08-26",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 135,
+      "after": 140
+     },
+     {
+      "check": "2026-08-27",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 140,
+      "after": 145
+     },
+     {
+      "check": "2026-08-28",
+      "workoutDate": "2026-08-29",
+      "weekType": "deload",
+      "before": 145,
+      "after": 150
+     },
+     {
+      "check": "2026-08-30",
+      "workoutDate": "2026-09-05",
+      "weekType": "loading",
+      "before": 150,
+      "after": 155
+     },
+     {
+      "check": "2026-09-06",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-07",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-09-08",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 115,
+      "after": 120
+     },
+     {
+      "check": "2026-09-09",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-09-10",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 125,
+      "after": 130
+     },
+     {
+      "check": "2026-09-11",
+      "workoutDate": "2026-09-12",
+      "weekType": "taper",
+      "before": 130,
+      "after": 135
+     },
+     {
+      "check": "2026-09-13",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-14",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-09-15",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 115,
+      "after": 120
+     },
+     {
+      "check": "2026-09-16",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-09-17",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 125,
+      "after": 130
+     },
+     {
+      "check": "2026-09-18",
+      "workoutDate": "2026-09-19",
+      "weekType": "taper",
+      "before": 130,
+      "after": 135
+     },
+     {
+      "check": "2026-09-20",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 105,
+      "after": 110
+     },
+     {
+      "check": "2026-09-21",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 110,
+      "after": 115
+     },
+     {
+      "check": "2026-09-22",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 115,
+      "after": 120
+     },
+     {
+      "check": "2026-09-23",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 120,
+      "after": 125
+     },
+     {
+      "check": "2026-09-24",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 125,
+      "after": 130
+     },
+     {
+      "check": "2026-09-25",
+      "workoutDate": "2026-09-26",
+      "weekType": "taper",
+      "before": 130,
+      "after": 135
+     }
+    ]
+   }
+  ]
+ }
+}

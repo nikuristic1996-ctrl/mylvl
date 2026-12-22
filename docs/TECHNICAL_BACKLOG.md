@@ -119,6 +119,32 @@ UI-Abnahme 9.5h und vor Phase 10 (Reihenfolge bei der Planung bestätigen); unab
   Provider-Ausfall, Duplikat zu Screenshot, historische Aktivität, Kontoisolation), danach separat freigegebener Pilot
   nur für das PO-Konto. Keine Code-, DB-, Secret-, Cron- oder Produktionsänderung vor Freigabe.
 
+### Multisport-aware Coach Peki & External Calendar Integration (Nice-to-have, Deferred / Out of Scope)
+
+- **Status:** Deferred / Out of Scope (PO-Scope-Entscheid «Running Only», 22.12.2026). **Keine Aktivierung**, keine
+  Vorarbeiten im Code.
+- **Priorität:** Nice-to-have. **Zeitpunkt:** frühestens nach dem Release von Coach Peki Scientific.
+- **Herkunft:** [CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md](scientific-training/CP_SCIENTIFIC_RUNNING_ONLY_SCOPE.md); B-2 §5
+  ([CP_SCIENTIFIC_9_5D8B4A1_B2_FINAL_SPEC.md](scientific-training/CP_SCIENTIFIC_9_5D8B4A1_B2_FINAL_SPEC.md)).
+- **Verknüpfte ruhende Fachfreigaben:** SW-27, SW-28, MED-18 (sportartspezifische Belastung; bisher «ruhend,
+  Multisport-Modul», [8b.1 §4](scientific-training/CP_SCIENTIFIC_9_5D8B1_FOUNDATIONS.md)).
+- **Inhalt bei einer späteren Wiederaufnahme:**
+  - Fussballtraining und -spiele, andere Mannschaftssportarten;
+  - andere Sportarten (Kraft, Rad, Schwimmen) als Planungsfaktor;
+  - sportartübergreifende Belastung und Erholung;
+  - wiederkehrende und einzelne externe Ereignisse;
+  - autoritative serverseitige Kalenderquelle;
+  - Vollständigkeits- und Aktualitätsprüfung (CLEAR/CONFLICT/UNKNOWN);
+  - automatische Anpassung und Verschiebung;
+  - sportartübergreifende Undo-Konfliktprüfung;
+  - Wiedereinführung in die UI (Onboarding, Einstellungen, Plan, Erklärung, Upgrade, DE/EN);
+  - eigene sportwissenschaftliche Validierung (SW-27, SW-28, MED-18);
+  - eigenes technisches Sicherheitsreview.
+- **Ausgangslage im Code (Stand `9e7d2df`, unverändert):** Die Profilfelder `footballDays`, `footballMatchDays`,
+  `otherSportDays` und `otherSportLabel` bleiben aus Kompatibilitätsgründen lesbar. Der Adapter `additionalLoad.ts`
+  ist die einzige Engine-Stelle, die sie liest. Die Running-only-Bereinigung macht diese Felder nicht mehr
+  planungswirksam (Scope-Dokument §2).
+
 ### Spätere Produktbereiche (PO, Phase 9.5c)
 
 - **CP Admin Panel (geplant für Phase 14, PO 9.5c – nur dokumentiert):** Der Product Owner verwaltet den laufenden

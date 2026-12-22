@@ -1,0 +1,1681 @@
+{
+ "schema": "cp-scientific-b2-review-corrections/v1",
+ "engineVersion": "2.0.0",
+ "now": "2026-06-10T08:00:00.000Z",
+ "p1_1_example": {
+  "reproduced": true,
+  "path": "adaptScientificPlan → reduced → easyReplacement",
+  "adaptStatus": "proposals",
+  "safety": "reduced",
+  "before": {
+   "id": "sci-2026-06-12-w22",
+   "template": "W22 5",
+   "seconds": 2100,
+   "distanceBandKm": null,
+   "load": "demanding"
+  },
+  "after": {
+   "id": "sci1-2026-06-12-w06",
+   "template": "W06 20",
+   "seconds": 1200,
+   "distanceBandKm": {
+    "min": 3.2,
+    "max": 3.4
+   },
+   "load": "low",
+   "reasons": [
+    "RECOVERY_REDUCE"
+   ]
+  },
+  "lambda12Dominated": true,
+  "lambda13MissingAsZeroDominated": false,
+  "deterministicBuild": true,
+  "modelK2": "K2"
+ },
+ "p1_1_instantiated": {
+  "reproduced": true,
+  "note": "Prüftage alle 3 Tage ab 11.06.2026 bis vor dem Wettkampf; calendarEventDirectApi nutzt input.events direkt (der Serverpfad übergibt keine Events, siehe p1_5).",
+  "occurrences": 1487,
+  "onProtectedDays": 512,
+  "byTrigger": {
+   "reduced": 453,
+   "hold": 453,
+   "loadSignal": 285,
+   "calendarEventDirectApi": 296
+  },
+  "byDistanceCase": [
+   {
+    "case": "missing→present",
+    "n": 346
+   },
+   {
+    "case": "missing→removed",
+    "n": 201
+   },
+   {
+    "case": "present→present",
+    "n": 688
+   },
+   {
+    "case": "present→removed",
+    "n": 252
+   }
+  ],
+  "lambda12Blocks": 0,
+  "lambda13MissingAsZeroBlocks": 346,
+  "lambda13BlocksOnProtectedDays": 126,
+  "nonDeterministicReplacements": 0,
+  "modelVerdicts": {
+   "reduction": 1487
+  },
+  "distinctTransitions": [
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W07 30",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "I",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W07 30",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W07 35",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W07 40",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "I",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W07 40",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W07 45",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W08 50",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W08 50",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W08 55",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W08 65",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W08 70",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W08 70",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W08 75",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W09 105",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W09 80",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W09 85",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W09 90",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W10 110",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W10 120",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W10 150",
+    "after": null,
+    "distance": "present→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W11 4x15s",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W11 4x15s",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W12 8",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W12 8",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W13 2x3",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W13 3x3",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W13 3x3",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W15 6x30s",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W16 4x2",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W18 4x2",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W22 5",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_HOLD",
+    "action": "drop",
+    "before": "W22 5",
+    "after": null,
+    "distance": "missing→removed",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K1"
+    ]
+   },
+   {
+    "level": "I",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W07 30",
+    "after": "W04 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W07 30",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W07 35",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "I",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W07 40",
+    "after": "W04 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W07 40",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W07 45",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W08 50",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W08 50",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W08 55",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W08 65",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W08 70",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W08 70",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W08 75",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W09 105",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W09 80",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W09 85",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W09 90",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W10 110",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W10 120",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W10 150",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W11 4x15s",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W11 4x15s",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W12 8",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W12 8",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W13 2x3",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W13 3x3",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W13 3x3",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W15 6x30s",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W16 4x2",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W18 4x2",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W22 5",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "RECOVERY_REDUCE",
+    "action": "reduce",
+    "before": "W22 5",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "I",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W07 30",
+    "after": "W04 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W07 30",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W07 35",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "I",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W07 40",
+    "after": "W04 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W07 40",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W07 45",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W08 50",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W08 50",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W08 55",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W08 65",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W08 70",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W08 70",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W08 75",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W09 105",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W09 80",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W09 85",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W09 90",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W10 110",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W10 120",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W10 150",
+    "after": "W06 20",
+    "distance": "present→present",
+    "l12": true,
+    "l13zero": true,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W11 4x15s",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W11 4x15s",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W12 8",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W12 8",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W13 2x3",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W13 3x3",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W13 3x3",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W15 6x30s",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W16 4x2",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W18 4x2",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "E",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W22 5",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   },
+   {
+    "level": "X",
+    "reason": "SAME_OR_ADJACENT_HARD_DAY",
+    "action": "reduce",
+    "before": "W22 5",
+    "after": "W06 20",
+    "distance": "missing→present",
+    "l12": true,
+    "l13zero": false,
+    "model": "reduction",
+    "kinds": [
+     "K2"
+    ]
+   }
+  ]
+ },
+ "p1_2_probes": [
+  {
+   "name": "faster_pace_band",
+   "description": "gleiche Vorlage/Dauer, Pace-Band 20 s/km schneller",
+   "lambda12": "equal (not detected)",
+   "documentValidation": "passes",
+   "model": "not_comparable"
+  },
+  {
+   "name": "pace_band_removed",
+   "description": "Pace-Band entfernt (fehlender Wert)",
+   "lambda12": "equal (not detected)",
+   "documentValidation": "passes",
+   "model": "not_comparable"
+  },
+  {
+   "name": "distance_band_added_to_quality",
+   "description": "Distanzband bei Qualitätseinheit ergänzt",
+   "lambda12": "equal (not detected)",
+   "documentValidation": "passes",
+   "model": "not_comparable"
+  },
+  {
+   "name": "threshold_to_fastAerobic",
+   "description": "Wechsel threshold → fastAerobic bei gleichen Segmentdauern",
+   "lambda12": "equal (not detected)",
+   "documentValidation": "workout_segments",
+   "model": "not_comparable"
+  },
+  {
+   "name": "threshold_to_racePace",
+   "description": "Wechsel threshold → racePace",
+   "lambda12": "increase detected",
+   "documentValidation": "workout_segments",
+   "model": "increase"
+  },
+  {
+   "name": "shorter_recovery_longer_cooldown",
+   "description": "kürzere Pausen (–60 s), Gesamtdauer gleich",
+   "lambda12": "equal (not detected)",
+   "documentValidation": "workout_segments",
+   "model": "not_comparable"
+  },
+  {
+   "name": "segment_order_swapped",
+   "description": "Segmentreihenfolge verändert",
+   "lambda12": "equal (not detected)",
+   "documentValidation": "workout_segments",
+   "model": "not_comparable"
+  },
+  {
+   "name": "legacy_template_version_zone_swap",
+   "description": "älterer templateVersion-String + Zonenwechsel (Segmentgleichheit wird dann nicht geprüft)",
+   "lambda12": "equal (not detected)",
+   "documentValidation": "passes",
+   "model": "not_comparable"
+  },
+  {
+   "name": "unknown_zone",
+   "description": "unbekannte Zone",
+   "lambda12": "dominated (counted as reduction)",
+   "documentValidation": "workout_segments",
+   "model": "not_comparable"
+  },
+  {
+   "name": "missing_rpe",
+   "description": "fehlende RPE in einem Segment",
+   "lambda12": "increase detected",
+   "documentValidation": "workout_segments",
+   "model": "increase"
+  },
+  {
+   "name": "next_variant_same_template",
+   "description": "nächste Variante (progress_quality)",
+   "lambda12": "increase detected",
+   "documentValidation": "passes",
+   "model": "increase"
+  },
+  {
+   "name": "second_workout_same_day",
+   "description": "zusätzliche Einheit am selben Tag",
+   "lambda12": "increase detected",
+   "documentValidation": "passes",
+   "model": "increase"
+  }
+ ],
+ "p1_2_templateSwitches": {
+  "orderedPairs": 7260,
+  "lambda12Dominated": 1770,
+  "zoneWiseDominated": 1222,
+  "dominatedOnlyThroughTierOrder": 548
+ },
+ "stepDowns": {
+  "note": "D enthält den Arbeitsanteil (Dichte); D2 ohne Dichte ist die Grundlage der Tabelle K3/K4.",
+  "withinTemplate": {
+   "pairs": 286,
+   "dominatedWithDensity": 268,
+   "dominatedWithoutDensity": 281,
+   "notDominatedWithoutDensity": [
+    "W03:5x2/1→W03:5x1.5/1.5",
+    "W16:4x2.5→W16:5x2",
+    "W21:X-2x10-in-long→W21:2x10",
+    "W22:7→W22:5",
+    "W23:10→W23:8"
+   ],
+   "onlyDensityBlocks": [
+    "W02:6x1/2→W02:5x1/2",
+    "W11:5x15s→W11:4x15s",
+    "W13:3x3→W13:2x3",
+    "W13:4x3→W13:2x3",
+    "W13:4x3→W13:3x3",
+    "W14:4x6→W14:3x6",
+    "W15:7x30s→W15:6x30s",
+    "W15:8x30s→W15:6x30s",
+    "W15:8x30s→W15:7x30s",
+    "W16:5x2→W16:4x2",
+    "W17:5x3→W17:4x3",
+    "W18:5x2→W18:4x2",
+    "W19:4x4→W19:3x4"
+   ]
+  },
+  "longRunFamily": {
+   "E": {
+    "pairs": 300,
+    "dominated": 300,
+    "withoutDensityDominated": 300,
+    "notDominated": []
+   },
+   "X": {
+    "pairs": 351,
+    "dominated": 351,
+    "withoutDensityDominated": 351,
+    "notDominated": []
+   },
+   "I": {
+    "pairs": 6,
+    "dominated": 6,
+    "withoutDensityDominated": 6,
+    "notDominated": []
+   }
+  }
+ },
+ "p1_3_undo": {
+  "reproduced": true,
+  "profile": "10K-1",
+  "progressionConfirmedOn": "2026-08-10",
+  "progression": "W13 3x3 · 33 min → W13 4x3 · 38 min",
+  "restoredUnit": "W13 3x3",
+  "restoredDemanding": true,
+  "lambda12RestoredLeqCurrent": true,
+  "currentCode": {
+   "hold": "safety",
+   "reduced": "safety",
+   "normal": "allowed"
+  },
+  "formerRuleU1_wouldAllowUnderHold": true,
+  "recheckOfRestoredStateUnderHold": [
+   "drop:RECOVERY_HOLD"
+  ],
+  "combined": {
+   "profile": "5K-2",
+   "day": "2026-06-11",
+   "units": [
+    {
+     "date": "2026-06-12",
+     "before": "W22 5 · 35 min",
+     "after": "W06 20 · 20 min",
+     "protectedDay": false
+    },
+    {
+     "date": "2026-06-17",
+     "before": "W08 55 · 55 min",
+     "after": "W06 20 · 20 min",
+     "protectedDay": false
+    }
+   ],
+   "undo": {
+    "hold": "rejected",
+    "reduced": "rejected",
+    "normal": "allowed",
+    "normalWithFatigueCaution": "allowed"
+   },
+   "fatigueCautionState": {
+    "state": "normal",
+    "fatigueCaution": true
+   },
+   "recheckAfterUndoWithFatigueCaution": {
+    "status": "noChange",
+    "growthBlocked": true,
+    "reductions": 0
+   }
+  },
+  "codexVariantPair": {
+   "from": "W13 3x3",
+   "to": "W13 2x3",
+   "toDemanding": true,
+   "note": "alle W13-Varianten haben load=high; derselbe Mechanismus"
+  }
+ },
+ "p1_4_upgrade": {
+  "reproduced": true,
+  "eventDate": "2026-06-19",
+  "legacyEngine": "1.1.0",
+  "results": {
+   "fresh": {
+    "ok": true,
+    "validateScientificRevision": "passes",
+    "legacyHasScientific": false,
+    "newPhases": [
+     "taper:2026-06-11..2026-06-18",
+     "race:2026-06-19..2026-06-19"
+    ],
+    "openUnits": 4,
+    "openOnProtectedDays": 4,
+    "demandingWithinHorizon": [
+     "2026-06-13 W07 30"
+    ],
+    "adaptGrowthReasonCodesPresent": [],
+    "naiveMetadataRuleWouldReject": true
+   },
+   "reduced": {
+    "ok": true,
+    "validateScientificRevision": "passes",
+    "legacyHasScientific": false,
+    "newPhases": [
+     "taper:2026-06-11..2026-06-18",
+     "race:2026-06-19..2026-06-19"
+    ],
+    "openUnits": 4,
+    "openOnProtectedDays": 4,
+    "demandingWithinHorizon": [],
+    "adaptGrowthReasonCodesPresent": [],
+    "naiveMetadataRuleWouldReject": true
+   },
+   "hold": {
+    "ok": false,
+    "reason": "blocked"
+   }
+  },
+  "upgradeOfScientificPlan": "current_version"
+ },
+ "p1_5_calendar": {
+  "reproduced": true,
+  "serverRequestWithEvents": {
+   "status": 400,
+   "code": "invalid_request"
+  },
+  "directApiWithEvent": [
+   "2026-06-12 SAME_OR_ADJACENT_HARD_DAY"
+  ],
+  "recordedFootballTodayDemandingTomorrow": [],
+  "fingerprintChangesWithRecordedFootball": true,
+  "profileCalendarFields": {
+   "footballDays": [],
+   "footballMatchDays": [],
+   "otherSportDays": []
+  }
+ },
+ "determinism": {
+  "plannerUnits": 465,
+  "nonDeterministic": 0,
+  "examples": []
+ }
+}
