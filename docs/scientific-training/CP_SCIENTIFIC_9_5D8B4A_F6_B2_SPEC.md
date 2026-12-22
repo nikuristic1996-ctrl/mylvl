@@ -184,6 +184,9 @@ Risiken von C:
 
 ## 4. B-2 – Keine Steigerung in Entlastungs- und Taperwochen (serverseitig)
 
+> **Ersetzt** durch die finale Spezifikation [8b.4a.1](CP_SCIENTIFIC_9_5D8B4A1_B2_FINAL_SPEC.md). Der folgende Text bleibt zur
+> Nachvollziehbarkeit stehen.
+
 ### 4.1 Befund (echte Engine, `progression-results.json`)
 
 | Szenario | Profil | Plan: Entlastung / Taper (max. Long Run) | Nach bestätigten Schritten | Weitere Steigerungen |
