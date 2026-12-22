@@ -95,9 +95,36 @@ angenommener Browser-Refresh ist kein Nachweis.
 | offene Vorschau (`peki_scientific_previews`) vor dem Edge-Update | Bestätigung nach Update: gleicher `clientEngine` 2.0.0; Fingerabdruck und Digest werden geprüft (`stale_state`/`stale_basis`/`expired`, TTL 30 min) | sicher |
 
 **Rollout-Reihenfolge (später, mit separater Freigabe):** 1. Vercel-Frontend (main). 2. `peki-adaptive`.
-3. `peki-scientific`. Alle Zwischenstände sind oben bewertet und konservativ. **Rollback** in umgekehrter Reihenfolge
-(Edge vor Frontend); gespeicherte 1.3.0-Pläne und `cp-ro-1`-Einträge bleiben gültig, weil die alte Software
-leere Listen und unbekannte JSON-Schlüssel akzeptiert. Kein Rollback ohne separate Freigabe (CLAUDE.md §5).
+3. `peki-scientific`. Alle Zwischenstände sind oben bewertet und konservativ. Gespeicherte 1.3.0-Pläne und
+`cp-ro-1`-Einträge bleiben auch nach einem Rollback gültig, weil die alte Software leere Listen und unbekannte
+JSON-Schlüssel akzeptiert. Kein Rollback ohne separate Freigabe (CLAUDE.md §5).
+
+### 5.1 Ausführbarer Rollback (Codex-P2-Korrektur)
+
+Der Workflow `.github/workflows/peki-edge-deploy.yml` deployt nur, wenn **alle** Bedingungen des Jobs
+`deploy-production` erfüllt sind: `workflow_dispatch` auf `refs/heads/main`, `confirm_production_deployment == true` und
+`expected_main_commit == github.sha`, also dem **aktuellen vollständigen** `main`-SHA zum Zeitpunkt des Starts; danach
+prüft ein Schritt nochmals `git rev-parse HEAD == expected_main_commit` (40 Hex-Zeichen) und erlaubt nur
+`peki-adaptive` oder `peki-scientific`. Ein älterer Commit (z. B. `9e7d2df`) kann damit **nicht** direkt deployt
+werden, sobald `main` weitergegangen ist. Der Rollback läuft deshalb über einen Revert auf `main`:
+
+1. **Revert-PR:** Neuer Branch von aktuellem `main`; `git revert <Squash-Commit von PR #77>` (nur dieser eine Commit).
+   Zwischenzeitliche, unabhängige Commits auf `main` bleiben dadurch erhalten. Bei Konflikten nicht pauschal auflösen,
+   sondern stoppen und einzeln prüfen. PR #76 (nur Doku) wird nicht zurückgenommen.
+2. **CI und Wiederherstellung prüfen:** volle CI auf dem Revert-PR grün; zusätzlich `git diff <Squash-Parent von PR #77>
+   <Revert-Head> -- src shared supabase` enthält nur die zwischenzeitlichen unabhängigen Änderungen (keine Running-only-
+   Reste), Legacy-Engine wieder 1.1.0, Regeln 6.10.9.2.
+3. **Merge** des Revert-PR (Squash). **Frontend:** Vercel deployt `main` automatisch (`vercel.json` erlaubt nur `main`);
+   auf READY mit dem neuen `main`-SHA prüfen. Damit bleiben Repository und Frontend konsistent; ein Vercel-„Instant
+   Rollback“ auf ein älteres Deployment wird nicht verwendet, weil Produktion sonst von `main` abweicht.
+4. **Neuen vollständigen `main`-SHA ermitteln** (`gh api repos/<repo>/commits/main --jq .sha`) und sicherstellen, dass
+   seit dem Merge kein weiterer Commit auf `main` liegt.
+5. **Edge Functions** über den bestehenden Workflow mit genau diesem SHA neu deployen, je ein Lauf:
+   `peki-scientific`, dann `peki-adaptive` (`edge_function`, `expected_main_commit=<SHA>`,
+   `confirm_production_deployment=true`, Ref `main`). Andere Edge Functions nicht redeployen.
+6. **Prüfen:** beide Functions ACTIVE mit neuer Version; Vercel READY; Scientific-Modus weiterhin `off`.
+
+Zwischenzustand nach Schritt 3 (altes Frontend + neue Edge Functions) ist in der Tabelle oben als sicher bewertet.
 
 ## 6. Deployment-Gate (read-only, vor einem späteren Deployment)
 
@@ -121,7 +148,7 @@ vor einem Deployment erneut bestätigt werden):
 | `peki-adaptive` (Edge, produktiv) | Version 8, ACTIVE |
 | `peki-scientific` (Edge, produktiv) | Version 2, ACTIVE |
 | Vercel-Produktion | READY, Commit `9e7d2df` |
-| Rollback-Referenzen | Frontend: vorheriges Produktionsdeployment (Commit `4355491`, PR #72) bzw. Redeploy von `9e7d2df`; Edge: manueller Deploy-Workflow (PR #70) mit exaktem `main`-SHA `9e7d2df` für `peki-adaptive` und `peki-scientific` |
+| Rollback-Pfad | Revert des Running-only-Squash-Commits auf `main` (Abschnitt 5.1): Vercel deployt den neuen `main` automatisch, danach Edge-Workflow mit dem **neuen aktuellen** `main`-SHA (ein direkter Deploy von `9e7d2df` ist nach weiteren `main`-Commits nicht möglich) |
 
 Rollback des Frontends und der Edge Functions bleibt eine separat freizugebende Produktionsaktion (CLAUDE.md §5).
 
