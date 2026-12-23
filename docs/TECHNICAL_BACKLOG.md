@@ -108,6 +108,17 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Verbesserung: den Digest des maskierten Vorher-Zustands neu berechnen und vergleichen, statt ihn zu ersetzen.
   Matrixgenerator und Fixture bleiben bis dahin unverändert.
 
+### Coach Peki: rollierende 7-Tage-Summe am Planstart (B-5-Rest, P3, nicht blockierend)
+
+- Seit B-3 gilt das Wochenbudget je Kalenderwoche (Mo–So); bereits gelaufene Minuten der laufenden Kalenderwoche werden
+  vom Budget der ersten Planwoche abgezogen (B-5-Fix). Kalenderwoche 1 überschreitet Basis × 1,05 damit in keinem der
+  252 simulierten Fälle mehr (vorher 42, max. 1,205).
+- Verbleibend: Ein rollierendes 7-Tage-Fenster über den Wochenwechsel (Historie der Vorwoche + erste Planeinheiten) kann
+  bis 1,23 × Basis erreichen (48/252 Fälle, vorher 69/252, max. 1,28). Keine Regel wird verletzt: keine harten Einheiten
+  an Folgetagen, ≤ 1 Qualität pro 7 Tage, Einzellauf-Spitze unverändert aktiv.
+- Eine rollierende Minutengrenze wäre ein neuer wissenschaftlicher Grenzwert und braucht eine fachliche Freigabe.
+  Details: [CP_SCIENTIFIC_B3_B5_CALENDAR_WEEK.md](scientific-training/CP_SCIENTIFIC_B3_B5_CALENDAR_WEEK.md).
+
 ### Character Engine (geplant, nach Phase 8.4a)
 
 Seit Phase 8.4a zeigt CP die freigegebenen Figuren als **statische** WebP-Grafiken (`src/components/cp/Character.tsx`).

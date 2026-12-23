@@ -1,11 +1,11 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
-import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_RULES_MARKER, SCIENTIFIC_TEMPLATES_VERSION, type ReasonCode } from "./config.ts";
 import { externalEventsOn, isHardLoad } from "./calendar.ts";
 import { template } from "./library.ts";
-import { observedRuns, singleRunSpikeReview } from "./observation.ts";
+import { calendarWeekRuns, dayDiff, observedRuns, singleRunSpikeReview } from "./observation.ts";
 import { buildWorkout, goalKey } from "./planner.ts";
 import { evaluateSafety, type SafetyResult } from "./safety.ts";
 
@@ -39,7 +39,27 @@ export type B2Context = {
   loadSignal: ReasonCode | null;
   /** Running Only (E-K1): the only calendar load is the race day. */
   calendarHard: (day: string) => boolean;
+  /** B-3: Sunday of the current calendar week; the weekly-budget reaction stays inside this week. */
+  weekEnd: string;
+  /**
+   * B-3 (short-term check, separate from the calendar-week budget): demanding units actually completed in the last 7
+   * local days, on the day they were run (linked activity, Europe/Zurich) – a moved unit counts on its real day, also
+   * across the turn of a calendar week. Unlinked activities have no known intensity and are not classified.
+   */
+  executedHard: Array<{ id: string; day: string; quality: boolean }>;
 };
+
+/** A completed or linked demanding unit (scientific load demanding/high, or a kept legacy quality/long session). */
+const executedDemanding = (w: PlannedWorkout) => w.kind !== "race" && (w.status === "completed" || Boolean(w.linkedActivityId)) &&
+  (w.scientific ? w.scientific.load === "demanding" || w.scientific.load === "high" : w.kind === "quality" || w.kind === "long");
+export function executedHardUnits(plan: PekiPlan, activities: Activity[], today: string): B2Context["executedHard"] {
+  const byId = new Map(activities.map((a) => [a.id, a]));
+  return workoutsOf(plan).filter(executedDemanding).map((w) => {
+    const activity = w.linkedActivityId ? byId.get(w.linkedActivityId) : undefined;
+    const day = (activity && pekiLocalDay(activity.date)) || w.date;
+    return { id: w.id, day, quality: (w.scientific?.qualityWorkSeconds ?? 0) > 0 || (!w.scientific && w.kind === "quality") };
+  }).filter((e) => e.day >= pekiAddDays(today, -7) && e.day <= today).sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
+}
 
 export function b2Context(state: SavedPekiState, activities: Activity[], now: string, readiness?: PekiReadiness): B2Context {
   const plan = state.plan;
@@ -56,10 +76,13 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
     return singleRunSpikeReview(run.km, l30) === true;
   });
   const weekly = plan.scientific?.basis.weeklyMinutes;
-  const w7 = recentRuns.reduce((s, r) => s + r.minutes, 0);
+  // B-3: the weekly budget is the current calendar week (Monday–today, completed runs only), the same unit as the basis
+  // (complete calendar weeks, observation.ts). Short-term peaks are a separate check (spike, executedHard spacing).
+  const w7 = calendarWeekRuns(activities, today, now).reduce((s, r) => s + r.minutes, 0);
   const overBudget = weekly !== undefined && w7 > weekly * H.weeklyEnvelopeReviewRatio.value;
   const loadSignal: ReasonCode | null = negative ? "RECOVERY_REDUCE" : spike ? "DISTANCE_SPIKE_REVIEW" : overBudget ? "WEEK_BUDGET_REVIEW" : null;
-  return { rulesId: SCIENTIFIC_RULES_MARKER, today, now, safety, loadSignal, calendarHard: (day) => externalEventsOn(plan.profile, day).some((e) => isHardLoad(e.load)) };
+  return { rulesId: SCIENTIFIC_RULES_MARKER, today, now, safety, loadSignal, calendarHard: (day) => externalEventsOn(plan.profile, day).some((e) => isHardLoad(e.load)),
+    weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today) };
 }
 
 export type ReductionPlan = { stop: boolean; replace: Map<string, PlannedWorkout | null>; proposals: AdaptProposal[] };
@@ -109,9 +132,24 @@ export function reductionPlan(state: SavedPekiState, ctx: B2Context): ReductionP
     }
   }
 
+  // 2b) B-3 short-term spacing against units actually run (also moved ones and across the week boundary), existing
+  // rules only: no demanding run on the same or an adjacent day of another demanding day, ≤ 1 quality per rolling 7 days.
+  for (const w of open.filter(isDemanding).sort((a, b) => a.date.localeCompare(b.date))) {
+    if (replace.has(w.id)) continue;
+    const adjacent = ctx.executedHard.some((e) => e.id !== w.id && Math.abs(dayDiff(e.day, w.date)) <= 1);
+    const quality = (w.scientific?.qualityWorkSeconds ?? 0) > 0;
+    const spacing = quality && ctx.executedHard.some((e) => e.id !== w.id && e.quality && Math.abs(dayDiff(e.day, w.date)) < 7);
+    if (!adjacent && !spacing) continue;
+    const reason: ReasonCode = adjacent ? "SAME_OR_ADJACENT_HARD_DAY" : "QUALITY_SPACING";
+    const r = easyReplacement(w, [reason]); replace.set(w.id, r);
+    proposals.push({ action: "reduce", reason, workoutId: w.id, date: w.date, before: workoutLabel(w), after: workoutLabel(r), requiresConfirmation: true });
+  }
+
   // 3) Load signals: negative feedback, single-run spike (TR-10), weekly envelope → the earliest open demanding run.
+  // B-3: the weekly-budget signal concerns the current calendar week only; it never reduces a run of the next week.
   if (ctx.loadSignal) {
-    const next = open.filter((w) => isDemanding(w) && !replace.has(w.id)).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const inScope = (w: PlannedWorkout) => ctx.loadSignal !== "WEEK_BUDGET_REVIEW" || w.date <= ctx.weekEnd;
+    const next = open.filter((w) => isDemanding(w) && !replace.has(w.id) && inScope(w)).sort((a, b) => a.date.localeCompare(b.date))[0];
     if (next) {
       const r = easyReplacement(next, [ctx.loadSignal]); replace.set(next.id, r);
       proposals.push({ action: "reduce", reason: ctx.loadSignal, workoutId: next.id, date: next.date, before: workoutLabel(next), after: workoutLabel(r), requiresConfirmation: true });

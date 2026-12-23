@@ -7,7 +7,7 @@ import {
 } from "./config.ts";
 import { followsHardDay, hardDayConflict, nextToExternalHardLoad, weekday } from "./calendar.ts";
 import { longVariants, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
-import { assessBasis, assessPace, dayDiff, paceAxis } from "./observation.ts";
+import { assessBasis, assessPace, calendarWeekRuns, dayDiff, paceAxis } from "./observation.ts";
 import { allowsDemanding, evaluateSafety } from "./safety.ts";
 import type { BasisSummary, PaceBasis, PlanScience, SciPhase, ScientificResult, ToleratedQuality } from "./types.ts";
 
@@ -289,6 +289,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   let lastQuality: string | undefined;
   const idPrefix = input.idPrefix ?? "sci";
   const firstMonday = pekiMondayOf(firstDay);
+  // B-5 (calendar-week budget, B-3): running time already completed in the current calendar week before the plan starts
+  // counts against the budget of that week; the remaining plan days never receive a full weekly budget on top of it.
+  const currentMonday = pekiMondayOf(today!);
+  const doneThisWeek = calendarWeekRuns(activities, today!, now).reduce((sum, run) => sum + run.minutes, 0);
   const raceMonday = pekiMondayOf(profile.eventDate);
   const weeks: TrainingWeek[] = [];
   let loadingWeeks = 0;
@@ -409,7 +413,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     }
     // 3) Easy runs fill the remaining time budget; no forced frequency, no fictitious kilometres.
     const remainingDays = runDays.filter((d) => !used.has(d));
-    const target = taperWeek ? proratedBudget(beforeRace) : weeklyBase !== undefined ? weeklyBase * factor : undefined;
+    // B-5: in the (non-taper) week that contains today, minutes already run this calendar week are deducted.
+    const alreadyRun = !taperWeek && monday === currentMonday ? doneThisWeek : 0;
+    const target = taperWeek ? proratedBudget(beforeRace) : weeklyBase !== undefined ? Math.max(0, weeklyBase * factor - alreadyRun) : undefined;
     let slots = Math.min(remainingDays.length, Math.max(0, maxRuns - weekWorkouts.filter((w) => w.kind !== "race").length));
     if (cap === "I") {
       // Introductory: up to three sessions on non-adjacent days where possible.
@@ -458,7 +464,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     // 4) Weekly envelope review (C04): +5 % is a review ratio, never a target; trim the week instead of exceeding it.
     if (weeklyBase !== undefined) {
       // F-3: in taper/transition weeks the envelope applies to the prorated budget of the week.
-      const capMinutes = (taperWeek ? proratedBudget(beforeRace)! : weeklyBase) * H.weeklyEnvelopeReviewRatio.value;
+      const capMinutes = (taperWeek ? proratedBudget(beforeRace)! : weeklyBase) * H.weeklyEnvelopeReviewRatio.value - alreadyRun;
       let total = weekWorkouts.filter((w) => w.kind !== "race").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
       while (total > capMinutes + 1e-6) {
         const easyRuns = weekWorkouts.filter((w) => w.kind === "easy" && !w.scientific!.qualityWorkSeconds);

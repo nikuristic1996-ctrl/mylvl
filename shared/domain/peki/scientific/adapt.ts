@@ -80,8 +80,11 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
   const canGrow = allowsDemanding(safety.state) && !safety.fatigueCaution && !loadSignal && replace.size === 0 && goal !== null && (level === "E" || level === "X");
   const phaseOf = (d: string) => plan.scientific!.phases.find((p) => d >= p.from && d <= p.to)?.phase ?? "base";
   if (canGrow) {
-    const plannedHard = new Set(workouts.filter((w) => w.date >= pekiAddDays(today, -1) && w.status !== "missed" && isDemanding(w)).map((w) => w.date));
-    const lastQuality = workouts.filter((w) => (w.scientific?.qualityWorkSeconds ?? 0) > 0 && w.status !== "missed" && w.date <= horizonEnd).map((w) => w.date).sort().pop();
+    // B-3: units actually run count on their real day (moved units, also across the week boundary).
+    const plannedHard = new Set([...workouts.filter((w) => w.date >= pekiAddDays(today, -1) && w.status !== "missed" && isDemanding(w)).map((w) => w.date),
+      ...ctx.executedHard.map((e) => e.day)]);
+    const lastQuality = [...workouts.filter((w) => (w.scientific?.qualityWorkSeconds ?? 0) > 0 && w.status !== "missed" && w.date <= horizonEnd).map((w) => w.date),
+      ...ctx.executedHard.filter((e) => e.quality).map((e) => e.day)].sort().pop();
     const qualityInHorizon = open.some((w) => (w.scientific?.qualityWorkSeconds ?? 0) > 0);
     // B-4: only unconsumed tolerated units count for a progression; a target that only consumed evidence would reach
     // gives the info EVIDENCE_CONSUMED (no proposal). The intro rule and the base status still see all tolerated units.

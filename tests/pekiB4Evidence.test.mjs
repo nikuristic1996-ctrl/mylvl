@@ -23,9 +23,9 @@ const adapt = (s, activities, day, requestId, readiness = readinessAt(day)) =>
 const linkedOf = (plan) => workoutsOf(plan).filter((w) => w.linkedActivityId).map((w) => w.id);
 
 /** A confirmed progression of `kind` in a loading week of a real plan (seeded tolerated executions, lead 1 day). */
-function confirmed(goal, kind) {
+function confirmed(goal, kind, accept = () => true) {
   const plan = makePlan(goal);
-  const targets = workoutsOf(plan).filter((w) => w.status === "planned" && !protectionOf(plan, w.date) && (kind === "quality" ? isQuality(w) : w.kind === "long"));
+  const targets = workoutsOf(plan).filter((w) => w.status === "planned" && !protectionOf(plan, w.date) && (kind === "quality" ? isQuality(w) : w.kind === "long") && accept(plan, w));
   for (const target of targets) {
     const today = pekiAddDays(target.date, -1);
     let seeded;
@@ -157,7 +157,9 @@ function forge(prev, target, templateId, variant, { evidence, rules = true, extr
 
 test("B4-6 stage 2 rejects growth without, with invalid or with consumed evidence (quality and long run)", () => {
   // Quality: the engine's own confirmed progression gives a valid base; forge a second progression of the next unit.
-  const q = confirmed("10k", "quality");
+  // A target that has a later unprotected unit of the same template (the forged second progression needs one).
+  const laterSame = (plan, w) => workoutsOf(plan).some((x) => x.status === "planned" && x.date > w.date && x.scientific?.templateId === w.scientific.templateId && !protectionOf(plan, x.date));
+  const q = confirmed("10k", "quality", laterSame) ?? confirmed("hm", "quality", laterSame) ?? confirmed("m", "quality", laterSame);
   const s1 = q.s1, plan = s1.plan;
   const today = q.today;
   const tid = q.target.scientific.templateId;

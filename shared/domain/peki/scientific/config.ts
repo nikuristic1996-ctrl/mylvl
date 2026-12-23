@@ -72,7 +72,7 @@ export type BaseLevel = "U" | "I" | "R" | "E" | "X";
 
 /** All H candidates of S3/S4/S5 with stable keys (S6 §3: config contains source/rule ids, class, status). */
 export const H = Object.freeze({
-  observationWindowDays: h("observationWindowDays", 28, ["TR-03", "TR-04", "AD-04"], ["S3 §10"], "W0…W3: four disjoint completed 7-day blocks before today (C01)."),
+  observationWindowDays: h("observationWindowDays", 28, ["TR-03", "TR-04", "AD-04"], ["S3 §10"], "W0…W3: four complete calendar weeks (Monday–Sunday, local) before the current week (C01, B-3)."),
   consistencyHint: h("consistencyHint", { blocks: 3, runsPerBlock: 2 }, ["TR-04", "AD-05"], ["S3 §10"], "Hint for regular running, not a gate; self-report is an alternative."),
   recentLongestRunDays: h("recentLongestRunDays", 30, ["TR-10", "AD-04"], ["S1 load-injury-2025 (Frandsen)"], "L30 = [today−29, today], completed before the reference time (C01)."),
   singleRunSpikeReviewRatio: h("singleRunSpikeReviewRatio", 1.10, ["TR-10"], ["S1 load-injury-2025"], "Review trigger strictly > 1.10; not a safe limit."),
@@ -88,7 +88,7 @@ export const H = Object.freeze({
   qualityTimeCaps: h("qualityTimeCaps", { introE: [9, 9], establishedE: [20, 25], X: [30, 40] } as Record<string, [number, number]>, ["TR-05", "S4 §5.3"], ["S4 §5.3"], "[per workout, per 7 days] minutes of demanding main work."),
   typeCaps: h("typeCaps", { E: { threshold: 20, fastAerobic: 12 }, X: { threshold: 24, fastAerobic: 16 } }, ["S4 §5.3"], ["S4 §5.3"], "Threshold and fast aerobic interval work per workout."),
   qualitySessionsPer7Days: h("qualitySessionsPer7Days", { E: 1, X: 1 }, ["TR-05", "S4 §5.3"], ["S4 §5.3"], "X = 2 only after coach review (experiencedSecondQuality)."),
-  weeklyEnvelopeReviewRatio: h("weeklyEnvelopeReviewRatio", 1.05, ["TR-12", "C04"], ["S4 §5.3"], "maxWeeklyVolumeIncreaseReviewRatio: review cap, never an automatic increase."),
+  weeklyEnvelopeReviewRatio: h("weeklyEnvelopeReviewRatio", 1.05, ["TR-12", "C04"], ["S4 §5.3"], "maxWeeklyVolumeIncreaseReviewRatio: review cap, never an automatic increase. B-3: compared per calendar week (Monday–Sunday)."),
   longRunShareReview: h("longRunShareReview", 0.45, ["S4 §5.3", "C08"], ["S4 §5.3"], "Review hint only; never adds runs to improve the share."),
   progressAfterToleratedOccurrences: h("progressAfterToleratedOccurrences", 2, ["AD-15", "S4 §5.4"], ["S4 §5.4"], "Two comparable, tolerated, recent executions before any dose extension."),
   toleranceWindowDays: h("toleranceWindowDays", 28, ["AD-15"], ["S5 §9"], "Recent occurrences count only within 28 local days."),
@@ -129,5 +129,7 @@ export const REASON_CODES = [
   "BASIS_SELF_REPORTED", "FATIGUE_CAUTION", "EVENT_PASSED", "CONFIGURATION_UNAPPROVED",
   // B-4: a progression whose tolerated units were already the basis of an earlier progression (info only).
   "EVIDENCE_CONSUMED",
+  // B-3: an open quality session within 7 days of an actually completed quality session (existing qualitySessionsPer7Days).
+  "QUALITY_SPACING",
 ] as const;
 export type ReasonCode = typeof REASON_CODES[number];

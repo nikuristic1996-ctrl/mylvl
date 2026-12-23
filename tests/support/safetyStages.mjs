@@ -7,13 +7,14 @@
 // Each safety stage (one commit per task) is compared with the previous stage by tests/tools/peki-safety-matrix.mjs. A
 // case may only change in a stage if the change satisfies that stage's predicate below; anything else is "unexplained"
 // and nothing is recorded. The test (tests/pekiRunningCoreMatrix.test.mjs) re-checks the chain of hashes.
-import { firstDifference, sha256 } from "./runningCoreMatrix.mjs";
+import { firstDifference, NOW, sha256 } from "./runningCoreMatrix.mjs";
 
 export const SAFETY_BASE_COMMIT = "959d12e58203a3f4db2e6935a05331c67d76dfa4";
 export const SAFETY_REASONS = {
   "B-2": "No load increase in deload, taper and race periods (rules cp-b2-1). Allowed differences against the previous stage: (marker) the audit marker \"rules\":\"cp-b2-1\" in revision/undo change entries and the next-state digest derived from it; (growth-blocked) a growth proposal (progress_quality, progress_long, intro_quality) whose target day is protected is replaced by an info TAPER_PROTECT / DELOAD_WEEK for that day. Plans and upgrades are unchanged.",
   "B-4": "Evidence is used once (B-4). Allowed differences against the previous stage: (marker) the evidence record of a growth revision in its change entry and the next-state digest derived from it; (evidence-consumed) a growth proposal whose evidence was already consumed is replaced by the info EVIDENCE_CONSUMED. Plans and upgrades are unchanged.",
   F6: "Taper anchored to the race date (F6). Allowed differences against the previous stage: only the transition week (the week containing the first taper day) and later weeks of a plan; every earlier week, the phases, the profile, the pace basis and the plan metadata stay byte-identical; no week gains a unit (K-Z). Adaptations change only through their F6-changed input plan, and never in proposals before the transition week. Legacy plans are unchanged.",
+  "B-3": "Calendar-week budget and executed-unit spacing (B-3, B-5). Allowed differences against the previous stage: (calendar-blocks) the basis blocks are Monday–Sunday calendar weeks, so only the blocks (dates, and runs that move into another calendar week) and the digests derived from them change while every derived basis value (weekly base, level, axes, long run) stays identical; (week-1-budget) in addition only the first plan week (the week that contains today) may lose running time for minutes already run in that calendar week (B-5): no unit added, total duration not higher; (budget-signal) an adaptation loses a WEEK_BUDGET_REVIEW proposal (rolling 8 days replaced by the calendar week) or gains a reduction for SAME_OR_ADJACENT_HARD_DAY / QUALITY_SPACING next to an executed unit; nothing else changes. Legacy plans are unchanged.",
 };
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
@@ -89,6 +90,7 @@ export function classifyStage(reason, prev, cur, ctx) {
     if (removed.length && removed.every((p) => GROWTH.has(p.action)) && (cur.output.proposals ?? []).some((q) => q.action === "info" && q.reason === "EVIDENCE_CONSUMED")) return "evidence-consumed";
     return null;
   }
+  if (reason === "B-3") return classifyB3(prev, cur, ctx);
   if (reason === "F6") {
     if (cur.kind === "plan") return prev.output.status === "planCandidate" && cur.output.status === "planCandidate" && unchangedOutsideTaper(prev.output.plan, cur.output.plan, ctx.taper) &&
       noExtraUnits(prev.output.plan, cur.output.plan) ? "taper-weeks" : null;
@@ -113,3 +115,62 @@ export function classifyStage(reason, prev, cur, ctx) {
 
 export const outputSha = (c) => sha256(JSON.stringify(c.output));
 export { firstDifference };
+
+/** B-3: masks the content of the basis blocks (calendar weeks now) and the digests that cover them; the basis derived from them stays compared. */
+function maskBlocks(output) {
+  const walk = (v, key) => {
+    if (key === "nextDigest" && typeof v === "string") return "DIGEST";
+    if (key === "blocks" && Array.isArray(v)) return v.map((b) => ({ index: b.index }));
+    if (Array.isArray(v)) return v.map((x) => walk(x));
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)]));
+    return v;
+  };
+  return walk(clone(output));
+}
+/** Monday of the matrix day (the calendar week that contains today). */
+const CURRENT_MONDAY = (() => { const d = new Date(NOW.slice(0, 10) + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+/** Plans equal after masking; only the week that contains today may lose running time (no unit added, duration not higher). */
+function b3Plan(a, b) {
+  if (!a?.weeks || !b?.weeks) return equal(a, b) ? "calendar-blocks" : null;
+  const ma = maskBlocks(a), mb = maskBlocks(b);
+  if (equal(ma, mb)) return "calendar-blocks";
+  const { weeks: wa, ...ra } = ma, { weeks: wb, ...rb } = mb;
+  if (!equal(ra, rb) || wa.length !== wb.length) return null;
+  const i = wa.findIndex((w) => w.startsOn === CURRENT_MONDAY);
+  if (i < 0 || !wa.every((w, j) => j === i || equal(w, wb[j]))) return null;
+  const units = (w) => w.workouts.filter((x) => x.kind !== "race");
+  const minutes = (w) => units(w).reduce((sum, x) => sum + (x.scientific?.durationSeconds ?? 0), 0);
+  const head = (w) => ({ ...w, workouts: null, plannedKm: null, scientific: { ...w.scientific, plannedMinutes: null, qualityMinutes: null, reasonCodes: (w.scientific?.reasonCodes ?? []).filter((r) => r !== "WEEK_BUDGET_REVIEW") } });
+  if (!equal(head(wa[i]), head(wb[i])) || units(wb[i]).length > units(wa[i]).length || minutes(wb[i]) > minutes(wa[i])) return null;
+  const before = new Map(units(wa[i]).map((x) => [x.id, x]));
+  return units(wb[i]).every((x) => equal(before.get(x.id), x)) ? "week-1-budget" : null;
+}
+function classifyB3(prev, cur, ctx) {
+  if (cur.kind === "plan") return prev.output.status === cur.output.status ? b3Plan(prev.output.plan, cur.output.plan) : null;
+  if (cur.kind === "upgrade") {
+    if (!equal(prev.output.legacy, cur.output.legacy)) return null;
+    const a = prev.output.upgrade, b = cur.output.upgrade;
+    if (!a?.next || !b?.next) return null;
+    const strip = (u) => ({ ...u, next: null, nextDigest: "DIGEST", weeks: null, added: null, kept: null, replaced: null, reasons: null });
+    if (!equal(strip(a), strip(b))) return null;
+    const { plan: pa, ...na } = a.next, { plan: pb, ...nb } = b.next;
+    return equal(maskBlocks(na), maskBlocks(nb)) ? b3Plan(pa, pb) : null;
+  }
+  if (cur.kind === "adapt") {
+    const key = (p) => p.action + "|" + p.reason + "|" + p.workoutId;
+    const before = prev.output.proposals ?? [], after = cur.output.proposals ?? [];
+    const removed = before.filter((p) => !after.some((q) => key(q) === key(p)));
+    const added = after.filter((q) => !before.some((p) => key(p) === key(q)));
+    if (!removed.every((p) => p.reason === "WEEK_BUDGET_REVIEW")) return null;
+    if (!added.every((q) => q.action === "reduce" && (q.reason === "SAME_OR_ADJACENT_HARD_DAY" || q.reason === "QUALITY_SPACING"))) return null;
+    const { preview: va, proposals: _pa, status: sa, ...ra } = prev.output, { preview: vb, proposals: _pb, status: sb, ...rb } = cur.output;
+    if (!equal(maskBlocks(ra), maskBlocks(rb))) return null;
+    // The status follows the proposals: without an actionable proposal left it is noChange.
+    if (removed.length || added.length) return sa === sb || (sb === "noChange" && after.every((q) => q.action === "info")) ? "budget-signal" : null;
+    if (sa !== sb) return null;
+    // Unchanged proposals: the preview may differ only through the B-3-changed input plan.
+    if (equal(maskBlocks(va), maskBlocks(vb))) return "calendar-blocks";
+    return equal(ctx.planPrev.output, ctx.planCur.output) ? null : "week-1-budget";
+  }
+  return null;
+}
