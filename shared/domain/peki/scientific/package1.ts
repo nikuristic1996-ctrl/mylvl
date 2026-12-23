@@ -1,9 +1,9 @@
 import type { PekiPlan } from "../pekiEngine.ts";
-import { H, type BaseLevel, type GoalKey } from "./config.ts";
-import { goalKey, longRunCaps } from "./planner.ts";
+import { H, type GoalKey } from "./config.ts";
+import { goalKey } from "./planner.ts";
 import { trainingHistory, storedPerformanceReferences, sameDistance } from "./dataQuality.ts";
 import { dayDiff } from "./observation.ts";
-import { foundationStatus, type ApprovalId, type FoundationContext, type FoundationKey } from "./runningFoundations.ts";
+import { DOCUMENTED_APPROVALS, foundationStatus, type ApprovalId, type FoundationContext, type FoundationKey } from "./runningFoundations.ts";
 
 /**
  * Package 1 (docs/scientific-training/CP_SCIENTIFIC_PACKAGE1_DECISIONS.md §5.1): purely informative checks of a stored
@@ -90,18 +90,21 @@ export function shortHistory(plan: PekiPlan, ctx: FoundationContext = {}, p = PA
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// E-7 progression_corridor – only what is possible TODAY with the existing mechanisms
+// E-7 progression_corridor – only the current plan value
 // ---------------------------------------------------------------------------------------------------------------
 export type TodayCorridorResult = {
   status: "enabled";
   /** The planned long run (plan value). It stays the basis for every other check. */
   planLongRunMinutes: number;
   /**
-   * Longest single run the existing step rule (adapt.ts: +H.longRunStepMinutes after confirmation, level E/X, within all
-   * caps) can propose. A single longer run is a one-off deviation, never a raised basis: the plan value stays.
+   * Whether a long-run step is possible is decided only by the plan check of the adaptation (adapt.ts): fresh tolerated
+   * evidence (B-4), protected days (B-2), the actual next long run, safety state, load signals, one axis per check and
+   * the personal caps from the CURRENT basis. That decision needs activities and the check-in and cannot be reused here
+   * without changing the mechanism, so this display never names a step or a "possible" duration. It shows the plan
+   * value and states that changes are checked in the plan check and need confirmation.
    */
-  singleRunUpToMinutes: number;
-  reason: "LEVEL_WITHOUT_PROGRESSION" | "CAP_REACHED" | "SINGLE_STEP_POSSIBLE" | "NO_LONG_RUN";
+  nextStep: "checked_in_plan_check" | "no_step_at_this_level" | "none";
+  reason: "LEVEL_WITHOUT_PROGRESSION" | "CHECKED_AFTER_CONFIRMATION" | "NO_LONG_RUN";
 };
 
 const planLongRun = (plan: PekiPlan): number => {
@@ -117,17 +120,12 @@ export function todayCorridor(plan: PekiPlan, ctx: FoundationContext = {}): Toda
   const disabled = gate("progression_corridor", ctx);
   if (disabled) return disabled;
   const sci = plan.scientific;
-  const goal = goalKey(plan.profile.distanceKm);
-  if (!sci || !goal) return null;
+  if (!sci || !goalKey(plan.profile.distanceKm)) return null;
   const current = planLongRun(plan);
-  if (!current) return { status: "enabled", planLongRunMinutes: 0, singleRunUpToMinutes: 0, reason: "NO_LONG_RUN" };
-  const level: BaseLevel = sci.basis.level;
-  if (level !== "E" && level !== "X") return { status: "enabled", planLongRunMinutes: current, singleRunUpToMinutes: current, reason: "LEVEL_WITHOUT_PROGRESSION" };
-  const caps = longRunCaps(goal, level, sci.basis, sci.pace.easyBand);
-  const next = current + H.longRunStepMinutes.value;
-  const cap = Math.min(caps.absoluteMinutes, caps.minutesCap ?? caps.absoluteMinutes);
-  if (next > cap + 1e-9) return { status: "enabled", planLongRunMinutes: current, singleRunUpToMinutes: current, reason: "CAP_REACHED" };
-  return { status: "enabled", planLongRunMinutes: current, singleRunUpToMinutes: next, reason: "SINGLE_STEP_POSSIBLE" };
+  if (!current) return { status: "enabled", planLongRunMinutes: 0, nextStep: "none", reason: "NO_LONG_RUN" };
+  // adapt.ts: canGrow requires level E or X; this is a fact of today's rules, not a forecast.
+  if (sci.basis.level !== "E" && sci.basis.level !== "X") return { status: "enabled", planLongRunMinutes: current, nextStep: "no_step_at_this_level", reason: "LEVEL_WITHOUT_PROGRESSION" };
+  return { status: "enabled", planLongRunMinutes: current, nextStep: "checked_in_plan_check", reason: "CHECKED_AFTER_CONFIRMATION" };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -197,9 +195,17 @@ export type GoalTimeResult = {
   goalDeviation?: number;
   /** Mandatory for the marathon model: the display must show the uncertainty note (E-5). */
   uncertaintyNoteRequired: boolean;
+  /**
+   * Source of the reference. The data model stores every performance as the user's own entry (`source: "self_reported"`,
+   * no proof of a documented race result), so the reference is never "verified". A documented race result needs a
+   * later data type (decision template §2.1); until then `referenceVerified` is always false and the display says so.
+   */
+  referenceSource?: "self_reported";
+  referenceVerified?: false;
+  reference?: { distanceKm: number; timeMinutes: number; date: string; ageDays: number };
   /** Marathon: the long run is no model input; with capacity "future_possible" the display adds this note. */
   requiresLongRunGrowthNote?: boolean;
-  reason?: "NO_GOAL_TIME" | "NO_REFERENCE" | "REFERENCE_TOO_OLD" | "REFERENCE_TOO_SHORT" | "NO_HM_REFERENCE" | "NO_DOCUMENTED_VOLUME" | "CAPACITY_NOT_SUFFICIENT" | "UNSUPPORTED_DISTANCE";
+  reason?: "NO_GOAL_TIME" | "NO_REFERENCE" | "NOT_A_RACE_RESULT" | "REFERENCE_TOO_OLD" | "REFERENCE_TOO_SHORT" | "NO_HM_REFERENCE" | "NO_DOCUMENTED_HISTORY" | "NO_DOCUMENTED_VOLUME" | "CAPACITY_NOT_SUFFICIENT" | "UNSUPPORTED_DISTANCE";
 };
 
 /** Vickers & Vertosick 2016, model 1; coefficients as in the original "Additional file 1" (race difficulty "average"). */
@@ -233,11 +239,20 @@ export function goalTime(plan: PekiPlan, ctx: FoundationContext = {}, p = PACKAG
   if (!goal) return na("UNSUPPORTED_DISTANCE");
   const goalMinutes = plan.profile.goalTimeMinutes;
   if (!goalMinutes) return na("NO_GOAL_TIME");
-  const refs = storedPerformanceReferences(plan.profile, sci.today).map((r) => ({ ...r, ageDays: dayDiff(r.date, sci.today) }))
+  // Safe handling of self-entered references (no migration): only an entry the user marked as a race result counts,
+  // only together with a documented training history (data class D) as an independent anchor, and it is always shown
+  // as "your own entry, not verified". Training tests and entries without a kind are not used.
+  const all = storedPerformanceReferences(plan.profile, sci.today).map((r) => ({ ...r, ageDays: dayDiff(r.date, sci.today) }))
     .sort((a, b) => a.ageDays - b.ageDays);
-  if (!refs.length) return na("NO_REFERENCE");
+  if (!all.length) return na("NO_REFERENCE");
+  const refs = all.filter((r) => r.kind === "race_best");
+  if (!refs.length) return na("NOT_A_RACE_RESULT");
+  const history = trainingHistory(plan);
+  if (!history || history.observedWeeks < p.minObservedWeeks || history.consistentObservedWeeks < p.minConsistentWeeks) return na("NO_DOCUMENTED_HISTORY");
   const fresh = refs.filter((r) => r.ageDays <= p.maxReferenceAgeDays);
   if (!fresh.length) return na("REFERENCE_TOO_OLD");
+  const refInfo = (r: typeof fresh[number]) => ({ referenceSource: "self_reported" as const, referenceVerified: false as const,
+    reference: { distanceKm: r.distanceKm, timeMinutes: r.timeMinutes, date: r.date, ageDays: r.ageDays } });
   const categorise = (estimate: number) => {
     const deviation = goalMinutes / estimate - 1; // negative = goal faster than the estimate
     return { deviation: Math.round(deviation * 1000) / 1000, category: (deviation < -p.plausibilityBand ? "ambitious" : "plausible") as GoalTimeCategory };
@@ -247,13 +262,12 @@ export function goalTime(plan: PekiPlan, ctx: FoundationContext = {}, p = PACKAG
     if (!ref) return na("REFERENCE_TOO_SHORT");
     const estimate = Math.round(riegelMinutes(ref.distanceKm, ref.timeMinutes, plan.profile.distanceKm));
     const c = categorise(estimate);
-    return { status: "enabled", category: c.category, model: "riegel_1_06", estimateMinutes: estimate, goalDeviation: c.deviation, uncertaintyNoteRequired: false };
+    return { status: "enabled", category: c.category, model: "riegel_1_06", estimateMinutes: estimate, goalDeviation: c.deviation, uncertaintyNoteRequired: true, ...refInfo(ref) };
   }
   const hm = fresh.find((r) => sameDistance(r.distanceKm, 21.0975) || r.distanceKm > 21.0975);
   if (!hm) return na("NO_HM_REFERENCE");
-  const history = trainingHistory(plan);
   const weeklyKm = documentedWeeklyKm(plan);
-  if (!history || history.observedWeeks < p.minObservedWeeks || weeklyKm === null) return na("NO_DOCUMENTED_VOLUME");
+  if (weeklyKm === null) return na("NO_DOCUMENTED_VOLUME");
   const capacity = goalCapacity(plan, ctx, p);
   if (capacity && capacity.status === "enabled" && capacity.state === "not_yet_sufficient") return na("CAPACITY_NOT_SUFFICIENT");
   const raw = vickersModel1Minutes(hm.distanceKm, hm.timeMinutes, weeklyKm);
@@ -261,7 +275,7 @@ export function goalTime(plan: PekiPlan, ctx: FoundationContext = {}, p = PACKAG
   const c = categorise(raw);
   return {
     status: "enabled", category: c.category, model: "vickers_vertosick_model1", estimateMinutes: estimate, goalDeviation: c.deviation,
-    uncertaintyNoteRequired: true,
+    uncertaintyNoteRequired: true, ...refInfo(hm),
     requiresLongRunGrowthNote: Boolean(capacity && capacity.status === "enabled" && capacity.state === "future_possible"),
   };
 }
@@ -269,4 +283,25 @@ export function goalTime(plan: PekiPlan, ctx: FoundationContext = {}, p = PACKAG
 /** Everything Package 1 would show for one plan. Each block is gated on its own. */
 export function package1Summary(plan: PekiPlan, ctx: FoundationContext = {}) {
   return { shortHistory: shortHistory(plan, ctx), capacity: goalCapacity(plan, ctx), goalTime: goalTime(plan, ctx), corridor: todayCorridor(plan, ctx) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Display gate (UI): SW approval of the block + MED-19 for the wording + scientific mode active
+// ---------------------------------------------------------------------------------------------------------------
+export const PACKAGE1_TEXT_APPROVAL: ApprovalId = "MED-19";
+export type DisplayGate = { visible: true } | { visible: false; missing: (ApprovalId | "SCIENTIFIC_MODE" | "BLOCK_NOT_ENABLED")[] };
+
+/**
+ * A Package 1 display is visible only when (1) the scientific mode is active for the account (server status),
+ * (2) its building block is approved and enabled (all SW approvals documented, parameters set, block enabled) and
+ * (3) the wording is approved (MED-19 documented). Anything missing hides the display.
+ */
+export function package1DisplayGate(key: FoundationKey, scientificActive: boolean, ctx: FoundationContext = {}): DisplayGate {
+  const missing: (ApprovalId | "SCIENTIFIC_MODE" | "BLOCK_NOT_ENABLED")[] = [];
+  if (!scientificActive) missing.push("SCIENTIFIC_MODE");
+  const s = foundationStatus(key, ctx);
+  if (s.status === "not_approved") missing.push(...s.missingApprovals, ...(s.missingParameters.length && !s.missingApprovals.length ? ["BLOCK_NOT_ENABLED" as const] : []));
+  else if (s.status === "approved_not_enabled") missing.push("BLOCK_NOT_ENABLED");
+  if (!(ctx.documented ?? DOCUMENTED_APPROVALS).has(PACKAGE1_TEXT_APPROVAL)) missing.push(PACKAGE1_TEXT_APPROVAL);
+  return missing.length ? { visible: false, missing } : { visible: true };
 }

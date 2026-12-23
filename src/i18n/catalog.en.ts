@@ -2070,4 +2070,42 @@ const extraRunningFirstEn: Record<keyof DeCHSections["extraRunningFirstDeCH"], s
   "Experience level pro": "Very experienced",
 };
 
-export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn, extraPekiAnalysisEn, extraPekiAdaptiveEn, extraPekiForecastEn, extraPekiDailyEn, extraPekiDataEn, extraCameraV2En, extraCameraV3En, extraCpRedesignEn, extraPekiScientificEn, extraRunningFirstEn);
+const extraPackage1En: Record<keyof DeCHSections["extraPackage1DeCH"], string> = {
+  "P1 title": "Coach Peki assessment (preliminary)",
+  "P1 intro": "Coach Peki recommendations based on your stored data. They are not a scientific or medical assessment and do not change your plan.",
+  "P1 data title": "Data quality",
+  "P1 data D": "Documented: {weeks} weeks with recorded runs.",
+  "P1 data S": "Based on your details: your app history is still short. Coach Peki uses your own details and checks your basis again after 4 weeks.",
+  "P1 data A": "Provisional plan: Coach Peki starts calmly and checks your basis again after 4 weeks.",
+  "P1 data A contradicted": "Your details do not match your recorded runs yet, so Coach Peki plans with the recorded runs.",
+  "P1 capacity title": "Readiness for this goal",
+  "P1 capacity sufficient": "Your current basis matches what Coach Peki recommends for this goal.",
+  "P1 capacity future": "With the features available today, your long run will probably not reach the recommended length before the taper. A gradual increase is planned for a later version and is not available yet.",
+  "P1 capacity not yet": "According to the current status, your basis is probably not yet enough for this goal by race day. Your plan stays unchanged.",
+  "P1 capacity values": "Coach Peki recommendation: about {long} min long run and {weekly} min per week. Today: long run {planLong} min (plan value), {current} min per week.",
+  "P1 goal title": "Goal time (information only)",
+  "P1 goal plausible": "Plausible",
+  "P1 goal ambitious": "Ambitious",
+  "P1 goal estimate": "Orientation value from your race result: about {time}. Your goal: {goal}.",
+  "P1 goal reference": "Based on your own entry ({distance} in {time} on {date}). Coach Peki cannot verify it.",
+  "P1 goal uncertainty riegel": "Converting a result to another distance is a rough estimate; the actual time can differ by several minutes. This is not a prediction for you personally.",
+  "P1 goal uncertainty marathon": "Orientation value from a study with recreational runners: runners with a similar half-marathon time and similar weekly volume ran about {time} on average. The actual time often differs by 15 minutes or more. This is not a prediction for you personally.",
+  "P1 goal long run note": "This assumes that your long run grows before the taper.",
+  "P1 goal not assessable": "Not assessable",
+  "P1 reason NO_REFERENCE": "No race result entered.",
+  "P1 reason NOT_A_RACE_RESULT": "Only race results are used; training tests and entries without a type are not.",
+  "P1 reason REFERENCE_TOO_OLD": "Your race result is older than 8 weeks.",
+  "P1 reason REFERENCE_TOO_SHORT": "A race result over at least 5 km is needed.",
+  "P1 reason NO_HM_REFERENCE": "For a marathon, a recent half-marathon result is needed.",
+  "P1 reason NO_DOCUMENTED_HISTORY": "Four weeks of recorded runs are needed first.",
+  "P1 reason NO_DOCUMENTED_VOLUME": "Four complete weeks of recorded runs with distance are needed.",
+  "P1 reason CAPACITY_NOT_SUFFICIENT": "Your current basis is not yet enough for this goal.",
+  "P1 reason UNSUPPORTED_DISTANCE": "Not available for this distance.",
+  "P1 long title": "Long run",
+  "P1 long plan": "Current plan value: {minutes} min.",
+  "P1 long checked": "Changes are checked in the plan check and only apply after your confirmation. A single longer run does not change your plan.",
+  "P1 long level": "At your current level the long run stays at the plan value.",
+  "P1 long none": "No long run is planned before the taper.",
+};
+
+export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn, extraPekiAnalysisEn, extraPekiAdaptiveEn, extraPekiForecastEn, extraPekiDailyEn, extraPekiDataEn, extraCameraV2En, extraCameraV3En, extraCpRedesignEn, extraPekiScientificEn, extraRunningFirstEn, extraPackage1En);
