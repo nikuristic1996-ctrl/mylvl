@@ -186,8 +186,9 @@ test("RO-E6: a demanding run next to the race is reduced by the adaptation, with
   const reduce = r.proposals.find((p) => p.workoutId === hard.id);
   assert.equal(reduce?.reason, "SAME_OR_ADJACENT_HARD_DAY");
   assert.match(reduce.after, /^W06 /, "replaced by an easy run");
-  // The replacement's reason codes (step 2 of adaptScientificPlan) no longer include the retired match code.
-  const step2 = src("shared/domain/peki/scientific/adapt.ts").match(/\/\/ 2\) Calendar conflict[\s\S]*?\/\/ 3\)/)[0];
+  // The replacement's reason codes (step 2 of the plan check, extracted into reductionPlan by B-2 G-5) no longer
+  // include the retired match code.
+  const step2 = src("shared/domain/peki/scientific/protection.ts").match(/\/\/ 2\) Calendar conflict[\s\S]*?\/\/ 3\)/)[0];
   assert.match(step2, /easyReplacement\(w, \["SAME_OR_ADJACENT_HARD_DAY"\]\)/);
   assert.doesNotMatch(step2.replace(/\/\/.*$/gm, ""), /MATCH_RECOVERY_UNCONFIRMED/);
 });

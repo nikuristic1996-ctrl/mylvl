@@ -8,6 +8,7 @@ import { template } from "./library.ts";
 import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
 import { toleratedQuality } from "./observation.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
+import { classifyProtectedDay, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
 
 /**
@@ -232,7 +233,9 @@ export function previewStaleReason(preview: Extract<RevisionPreview, { ok: true 
 export type RevisionViolation =
   | "identity_changed" | "profile_changed" | "history_changed" | "adjustments_changed" | "protected_workout_changed" | "linked_workout_changed"
   | "duplicate_workout_id" | "new_workout_not_open" | "workout_after_event" | "engine_version_invalid" | "plan_field_changed"
-  | "hard_day_conflict" | "quality_frequency" | "dose_cap" | "long_run_cap" | "invalid_number" | "unknown_template" | DocumentViolation;
+  | "hard_day_conflict" | "quality_frequency" | "dose_cap" | "long_run_cap" | "invalid_number" | "unknown_template"
+  // B-2 (cp-b2-1): metadata of a 2.x plan are immutable in revisions/undos; protected days only via K0–K5; upgrades carry no growth marker.
+  | "plan_metadata_changed" | "growth_in_protected_period" | "protected_change_not_comparable" | "upgrade_growth_marker" | DocumentViolation;
 
 /**
  * Client/server-shared validation of a complete next state. The server core (server.ts) runs it before every stored
@@ -240,7 +243,7 @@ export type RevisionViolation =
  * commit. It adds the scientific invariants SQL cannot recompute: hard-day spacing, ≤ 1 quality per rolling 7 days,
  * dose and long-run caps. `linkedIds` are the workout ids of the server link table.
  */
-export function validateScientificRevision(previous: SavedPekiState, next: SavedPekiState, today: string, linkedIds: Iterable<string> = []): RevisionViolation | null {
+export function validateScientificRevision(previous: SavedPekiState, next: SavedPekiState, today: string, linkedIds: Iterable<string> = [], ctx?: B2Context): RevisionViolation | null {
   // 9.5d.5: strict structure first (dates, numbers, ids, kinds, status, links, template segments) – never skipped.
   const structural = validateScientificDocument(next, today);
   if (structural) return structural;
@@ -279,7 +282,56 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
     if (w.date <= today || w.status !== "planned" || w.feedback !== undefined || w.linkedActivityId !== undefined || historyIds.has(w.id) || linked.has(w.id)) return "new_workout_not_open";
     if (w.date > b.profile.eventDate) return "workout_after_event";
   }
+  // V-7 / UP-d (B-2): an upgrade is a confirmed re-plan, never an adaptive step; no new unit may carry a growth marker.
+  if (isUpgrade) {
+    for (const w of after) {
+      if (before.has(w.id)) continue;
+      const codes = w.scientific?.reasonCodes ?? [];
+      if (codes.includes("LONG_RUN_STEP_CANDIDATE") || codes.includes("QUALITY_PROGRESSION_CANDIDATE")) return "upgrade_growth_marker";
+    }
+  } else {
+    const protectedViolation = validateProtection(previous, next, today, last, ctx);
+    if (protectedViolation) return protectedViolation;
+  }
   return validatePlanInvariants(b, today);
+}
+
+/**
+ * B-2 stage 2 (spec §3.3): V-1 immutable metadata and V-2/V-4/V-5/V-6 day rule for revisions and undos of a 2.x plan.
+ * Protection and references come from the previous state only; K2 needs the server context (fail-closed without it).
+ */
+function validateProtection(previous: SavedPekiState, next: SavedPekiState, today: string, last: { change: string }, ctx?: B2Context): RevisionViolation | null {
+  const a = previous.plan, b = next.plan;
+  if (!a.scientific || !b.scientific) return null;
+  // V-1: plan.scientific equal except revision (+1); racePace equal; every week container equal except its workouts.
+  if (b.scientific.revision !== a.scientific.revision + 1) return "plan_metadata_changed";
+  if (canonical({ ...a.scientific, revision: 0 }) !== canonical({ ...b.scientific, revision: 0 })) return "plan_metadata_changed";
+  if ((a.racePaceSecondsPerKm ?? null) !== (b.racePaceSecondsPerKm ?? null)) return "plan_metadata_changed";
+  if (a.weeks.length !== b.weeks.length) return "plan_metadata_changed";
+  for (let i = 0; i < a.weeks.length; i += 1) {
+    const { workouts: _wa, ...wa } = a.weeks[i];
+    const { workouts: _wb, ...wb } = b.weeks[i];
+    if (canonical(wa) !== canonical(wb)) return "plan_metadata_changed";
+  }
+  let undo = false;
+  try { undo = (JSON.parse(last.change) as { undo?: unknown }).undo !== undefined; } catch { undo = false; }
+  const authoritative = ctx ? reductionPlan(previous, ctx).replace : undefined;
+  const undoReduced = undo && ctx ? new Set([...reductionPlan(next, ctx).replace.keys()]) : undefined;
+  const byDay = (plan: PekiPlan) => {
+    const map = new Map<string, PlannedWorkout[]>();
+    for (const w of workoutsOf(plan)) if (w.date > today) map.set(w.date, [...(map.get(w.date) ?? []), w]);
+    return map;
+  };
+  const before = byDay(a), after = byDay(b);
+  const days = [...new Set([...before.keys(), ...after.keys()])].sort();
+  // V-2/V-4: per protected day, no netting between days; V-6: relative to the previous state.
+  for (const d of days) {
+    if (!isProtectedDay(a, d)) continue;
+    const verdict = classifyProtectedDay(before.get(d) ?? [], after.get(d) ?? [], { plan: a, ctx, authoritative, undo, reference: undo ? planReference(a, d) : null, undoReduced });
+    if (verdict === "growth") return "growth_in_protected_period";
+    if (verdict === "not_comparable") return "protected_change_not_comparable";
+  }
+  return null;
 }
 
 /** Scientific invariants of all open future workouts (re-check on apply; S6 §6.1 item 3). */

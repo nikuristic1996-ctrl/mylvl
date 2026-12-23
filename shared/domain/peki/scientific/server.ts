@@ -4,10 +4,11 @@ import { deriveObservedTraining } from "../pekiObservedTraining.ts";
 import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
 import { decodePekiState, type SavedPekiState } from "../pekiState.ts";
 import { adaptScientificPlan, previewRevisionUndo } from "./adapt.ts";
-import { H, SCIENTIFIC_CONFIG_VERSION, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, type ReasonCode, type ScientificContext } from "./config.ts";
+import { H, SCIENTIFIC_CONFIG_VERSION, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_RULES_MARKER, SCIENTIFIC_SCOPE_MARKER, type ReasonCode, type ScientificContext } from "./config.ts";
 import { isCalendarDate, validateScientificDocument } from "./planDocument.ts";
 import { generateScientificPlan } from "./planner.ts";
 import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
+import { b2Context, type B2Context } from "./protection.ts";
 
 /**
  * Phase 9.5d.5 (Codex review P1/P2): the server-authoritative core of the scientific engine 2.x.
@@ -157,7 +158,7 @@ const summary = (p: Extract<RevisionPreview, { ok: true }>) => ({
 });
 
 /** Strict validation of a next state the server itself built (defence in depth before it is stored). */
-export function serverValidateNext(kind: PreviewKind, previous: SavedPekiState | null, next: SavedPekiState, today: string, linkedIds: string[]): string | null {
+export function serverValidateNext(kind: PreviewKind, previous: SavedPekiState | null, next: SavedPekiState, today: string, linkedIds: string[], ctx?: B2Context): string | null {
   if (kind === "create") {
     const structural = validateScientificDocument(next, today);
     if (structural) return structural;
@@ -168,7 +169,9 @@ export function serverValidateNext(kind: PreviewKind, previous: SavedPekiState |
     return validatePlanInvariants(next.plan, today);
   }
   if (!previous) return "no_plan";
-  return validateScientificRevision(previous, next, today, linkedIds);
+  // B-2: revisions and undos are checked with the server-side context (K2 authoritative safety replacements); without it
+  // K2 is unavailable (fail-closed, V-5).
+  return validateScientificRevision(previous, next, today, linkedIds, kind === "revision" || kind === "undo" ? ctx : undefined);
 }
 
 /**
@@ -187,7 +190,7 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     const access = await deps.readAccess();
     const active = scientificAccessActive(access);
     const versions = { engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, protocol: SCIENTIFIC_SERVER_PROTOCOL };
-    if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
+    if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
     // Version contract between browser, Edge Function and database (the commit checks the engine version again).
     if (body.clientEngine !== SCIENTIFIC_ENGINE_VERSION) return fail(409, "engine_version_mismatch", versions);
     if (typeof body.requestId !== "string" || !REQUEST_ID.test(body.requestId)) return fail(400, "invalid_request_id");
@@ -264,7 +267,8 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     details = { undo: body.adjustmentId };
   }
 
-  const violation = serverValidateNext(kind, state, next, today, linkedIds);
+  const ctx = state && (kind === "revision" || kind === "undo") ? b2Context(state, basis.activities, now, readiness) : undefined;
+  const violation = serverValidateNext(kind, state, next, today, linkedIds, ctx);
   if (violation) return fail(422, "plan_rejected", { violation });
   const expiresAt = new Date(Date.parse(now) + H.previewTtlMinutes.value * 60_000).toISOString();
   const stored = await deps.storePreview({
