@@ -105,8 +105,8 @@ for (const p of PROFILES) {
   const r = riegel(p.ref.min, p.ref.km, DIST[p.goal]);
   let line = `== ${p.key}: Referenz ${p.ref.km} km ${fmt(p.ref.min)} (${p.ref.date}), Wochenumfang dokumentiert ${km4w.toFixed(1)} km; Riegel(1,06) ${fmt(r)}; Ziel ${fmt(p.goalMin)} (${((p.goalMin / r - 1) * 100).toFixed(1)} %)`;
   if (p.goal === "m" && p.ref.km > 20) {
-    // Vickers & Vertosick 2016, model 1 (one prior race + weekly mileage). Coefficients from a secondary source, NOT yet
-    // checked against the primary publication (decision template §1).
+    // Vickers & Vertosick 2016, model 1 (one prior race + typical weekly mileage). Coefficients as in the original
+    // "Additional file 1" (Formulae for Prediction Models), checked 23.12.2026; race difficulty taken as "average".
     const vR = 42195 / (p.ref.min * 60 * Math.pow(42.195 / p.ref.km, 1.07));
     const v = 0.16018617 + 0.83076202 * vR + 0.06423826 * (km4w / 1.609344 / 10);
     const t = 42195 / v / 60;
