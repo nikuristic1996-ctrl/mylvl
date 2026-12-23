@@ -3,6 +3,7 @@ import { H, type GoalKey } from "./config.ts";
 import { goalKey } from "./planner.ts";
 import { trainingHistory, storedPerformanceReferences, sameDistance } from "./dataQuality.ts";
 import { dayDiff } from "./observation.ts";
+import { REVISION_PREFIX } from "./revision.ts";
 import { DOCUMENTED_APPROVALS, foundationStatus, type ApprovalId, type FoundationContext, type FoundationKey } from "./runningFoundations.ts";
 
 /**
@@ -107,12 +108,51 @@ export type TodayCorridorResult = {
   reason: "LEVEL_WITHOUT_PROGRESSION" | "CHECKED_AFTER_CONFIRMATION" | "NO_LONG_RUN";
 };
 
+type StoredUnit = { id?: string; date?: string; kind?: string; scientific?: { durationSeconds?: number; reasonCodes?: string[] } };
+
+/**
+ * Units a confirmed revision put into the plan (adapt.ts: one-off long-run step, B-2 reduction, …), mapped to the unit
+ * they replaced on the same day. Read from the revision entries in `plan.adjustments` (REVISION_PREFIX, `before` and
+ * `after` units), so nothing new is stored.
+ */
+function revisionReplacements(plan: PekiPlan): Map<string, StoredUnit> {
+  const replaced = new Map<string, StoredUnit>();
+  for (const a of plan.adjustments ?? []) {
+    if (!String(a.id).startsWith(REVISION_PREFIX)) continue;
+    let change: { before?: StoredUnit[]; after?: StoredUnit[] };
+    try { change = JSON.parse(a.change); } catch { continue; }
+    for (const after of change.after ?? []) {
+      const before = (change.before ?? []).find((b) => b && b.date === after?.date && b.kind === after?.kind);
+      if (after?.id && before) replaced.set(after.id, before);
+    }
+  }
+  return replaced;
+}
+
+/**
+ * Regular long-run plan value: the longest open long run before the taper AS THE PLANNER SET IT. A unit changed by a
+ * confirmed revision (e.g. a one-off +5 min step with LONG_RUN_STEP_CANDIDATE, B-4) is a single deviation, not a raised
+ * basis (decision template §2.5): it is traced back to the unit it replaced. A growth unit whose origin cannot be traced
+ * is left out instead of being counted.
+ */
 const planLongRun = (plan: PekiPlan): number => {
   const sci = plan.scientific!;
   const taperFrom = sci.phases.find((x) => x.phase === "taper")?.from ?? "9999-12-31";
+  const replaced = revisionReplacements(plan);
+  const regularSeconds = (unit: StoredUnit): number | null => {
+    for (let u: StoredUnit | undefined = unit, hops = 0; u && hops < 50; hops++) {
+      const origin: StoredUnit | undefined = u.id ? replaced.get(u.id) : undefined;
+      if (origin) { u = origin; continue; }
+      if (u.scientific?.reasonCodes?.includes("LONG_RUN_STEP_CANDIDATE")) return null;
+      return u.kind === "long" && typeof u.scientific?.durationSeconds === "number" ? u.scientific.durationSeconds : null;
+    }
+    return null;
+  };
   const longs = plan.weeks.flatMap((w) => w.workouts)
     .filter((w) => w.kind === "long" && w.status === "planned" && w.date >= sci.today && w.date < taperFrom && w.scientific)
-    .map((w) => w.scientific!.durationSeconds / 60);
+    .map((w) => regularSeconds(w))
+    .filter((s): s is number => s !== null)
+    .map((s) => s / 60);
   return longs.length ? Math.max(...longs) : 0;
 };
 

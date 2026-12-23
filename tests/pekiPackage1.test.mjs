@@ -207,3 +207,35 @@ test("marathon model uses the documented original coefficients and Riegel stays 
   assert.ok(Math.abs(riegelMinutes(5, 26, 10) - 54.2) < 0.05);
   assert.equal(PACKAGE1_PROPOSALS.plausibilityBand, 0.05);
 });
+
+test("Codex P2 regression: a confirmed one-off long-run step is no regular plan value and no raised basis", async () => {
+  const { codexHmCase, confirmLongSteps } = await import("./support/package1Fixtures.mjs");
+  const base = codexHmCase();
+  const before = goalCapacity(base.plan, ON);
+  assert.deepEqual([before.weeklyMinutes, before.planLongRunMinutes, before.state], [225, 85, "future_possible"]);
+  const [step] = await confirmLongSteps(base, 1);
+  assert.match(step.before, /85 min/);
+  assert.match(step.after, /90 min/, "the real adaptation raised only the next long run to 90 min");
+  const long90 = step.plan.weeks.flatMap((w) => w.workouts).filter((w) => w.kind === "long" && w.status === "planned" && w.scientific.durationSeconds === 5400);
+  assert.equal(long90.length, 1, "exactly one one-off 90-min unit in the plan");
+  assert.ok(long90[0].scientific.reasonCodes.includes("LONG_RUN_STEP_CANDIDATE"));
+  const after = goalCapacity(step.plan, ON);
+  assert.deepEqual([after.weeklyMinutes, after.planLongRunMinutes, after.longRunMet, after.state], [225, 85, false, "future_possible"], "was 90 / sufficient before the fix");
+  assert.equal(todayCorridor(step.plan, ON).planLongRunMinutes, 85, "display shows the regular plan value, not the one-off 90");
+});
+
+test("several one-off long-run steps without a confirmed re-assessment keep the regular value", async () => {
+  const { codexHmCase, confirmLongSteps } = await import("./support/package1Fixtures.mjs");
+  const steps = await confirmLongSteps(codexHmCase(), 3);
+  assert.equal(steps.length, 3, "three separate confirmed steps");
+  for (const [i, s] of steps.entries()) {
+    assert.match(s.after, /90 min/, `step ${i + 1}: still a single +5 min step (no carry-forward, B-4)`);
+    const c = goalCapacity(s.plan, ON);
+    assert.deepEqual([c.planLongRunMinutes, c.state], [85, "future_possible"], `after step ${i + 1}`);
+    assert.equal(todayCorridor(s.plan, ON).planLongRunMinutes, 85);
+  }
+  // A growth unit whose origin is not traceable in the revision history is never counted as the regular value.
+  const orphan = structuredClone(steps[0].plan);
+  orphan.adjustments = [];
+  assert.equal(goalCapacity(orphan, ON).planLongRunMinutes, 85);
+});

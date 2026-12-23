@@ -34,3 +34,42 @@ export const approvalsFor = (blocks = BLOCKS, med = true) => ({
   values: Object.fromEntries(blocks.map((k) => [k, Object.fromEntries(Object.keys(RUNNING_FOUNDATIONS[k].parameters).map((n) => [n, 1]))])),
   enabled: new Map(blocks.map((k) => [k, "p1-test"])),
 });
+
+/**
+ * Codex P2 case (PR #81): HM, weekly basis 225 min, regular long run 85 min (long runs faster than easy runs, so the
+ * personal km cap allows a +5 min step). `confirmLongSteps(n)` runs the real adaptation day by day (every unit executed
+ * and tolerated, check-in normal) and confirms the first `n` long-run step proposals (progress_long, +5 min on the next
+ * long run only). Returns the plans after each confirmed step, viewed on the day of the step.
+ */
+export function codexHmCase() {
+  const acts = [];
+  for (let w = 1; w <= 4; w++) for (const [d, m, p] of [[0, 45, 380], [2, 50, 380], [3, 45, 380], [6, 85, 330]]) acts.push(act(`h${w}-${d}`, pekiAddDays(MON, -7 * w + d), m, p));
+  const profile = { eventName: "Codex HM", eventDate: "2027-04-25", distanceKm: 21.0975, currentWeeklyKm: 0, recentLongestKm: 0, experience: "experienced", trainingDays: [1, 3, 4, 0],
+    footballDays: [], footballMatchDays: [], otherSportDays: [], performanceResults: [], readiness: { reportedAt: at(TODAY, "06:00"), recovery: "fresh", complaints: "none" } };
+  const plan = generateScientificPlan({ profile, activities: acts, now: at(TODAY), context: TEST_ONLY_CONTEXT, planId: "11111111-2222-4333-8444-555555555555" }).plan;
+  return { plan, acts };
+}
+export async function confirmLongSteps({ plan, acts }, n) {
+  const { adaptScientificPlan } = await import("../../shared/domain/peki/scientific/adapt.ts");
+  const { workoutsOf } = await import("../../shared/domain/peki/scientific/revision.ts");
+  const activities = [...acts];
+  let state = { schemaVersion: 1, plan, history: [] };
+  const steps = [];
+  for (let d = pekiAddDays(TODAY, 1); d < plan.profile.eventDate && steps.length < n; d = pekiAddDays(d, 1)) {
+    const next = structuredClone(state.plan);
+    for (const w of workoutsOf(next)) if (w.date === d && w.status === "planned" && w.kind !== "race") {
+      const a = act("x-" + w.id, d, w.scientific.durationSeconds / 60, w.kind === "long" ? 330 : 380); activities.push(a);
+      Object.assign(w, { status: "completed", linkedActivityId: a.id, feedback: { rpe: 3, recovery: "normal", pain: "none", savedAt: at(d) } });
+    }
+    state = { ...state, plan: next };
+    const r = adaptScientificPlan({ state, activities, now: at(d), context: TEST_ONLY_CONTEXT, requestId: "codex-" + d, readiness: { reportedAt: at(d, "17:30"), recovery: "normal", complaints: "none" } });
+    const growth = r.proposals.filter((x) => x.action === "progress_long");
+    if (r.preview && growth.length) {
+      state = r.preview.next;
+      const view = structuredClone(state.plan);
+      view.scientific.today = d;
+      steps.push({ day: d, before: growth[0].before, after: growth[0].after, plan: view });
+    }
+  }
+  return steps;
+}

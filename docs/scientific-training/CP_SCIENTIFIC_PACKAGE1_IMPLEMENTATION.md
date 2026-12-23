@@ -47,6 +47,17 @@ Diese Entscheidung braucht Aktivitäten und Check-in und ist ohne Änderung des 
 
 Eine dokumentierte Rennleistung braucht später einen eigenen Datentyp (Vorlage §2.1).
 
+## Korrektur nach Codex-Review von a421a5b (P2)
+
+Ein bestätigter Long-Run-Schritt (`progress_long`) ersetzt nur die nächste Einheit. Bisher zählte diese einmalige Einheit als Planwert. Fall: HM, Basis 225 min/Woche, langer Lauf 85 → einmalig 90 min. Ergebnis war `sufficient` und angezeigt wurden 90 min.
+
+Jetzt gilt als Planwert nur der vom Planer gesetzte reguläre Wert:
+
+- Einheiten aus einer bestätigten Revision werden über die bestehenden Revisionseinträge (`plan.adjustments`, `before`/`after`) auf die ersetzte Einheit zurückgeführt.
+- Eine Wachstumseinheit (`LONG_RUN_STEP_CANDIDATE`, B-4) ohne nachvollziehbaren Ursprung zählt nicht.
+
+Ergebnis im gleichen Fall: 85 min, `future_possible`, auch nach mehreren einzelnen Schritten. Gespeicherte Daten, Pläne und Progressionsregeln bleiben unverändert.
+
 ## Grenzen (geprüft durch Tests)
 
 - Rein lesend: Pläne, Dosis, Paces, Deload und Taper bleiben unverändert. Planner, Anpassung, Revision und Server importieren das Modul nicht.

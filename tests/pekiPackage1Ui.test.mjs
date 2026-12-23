@@ -83,3 +83,15 @@ test("short history: beginner provisional, experienced newcomer based on own det
   assert.match(render(planOf("B-5K"), { locale: "en", approvals: ALL }), /data-class="A"/);
   assert.match(render(planOf("M-4:20"), { locale: "en", approvals: ALL }), /data-class="D"/);
 });
+
+test("Codex P2 regression in the UI: after a one-off 90-min step the panel still shows 85 min and no sufficient state", async () => {
+  const { render } = await loadPackage1Renderer();
+  const { codexHmCase, confirmLongSteps } = await import("./support/package1Fixtures.mjs");
+  const [step] = await confirmLongSteps(codexHmCase(), 1);
+  const html = render(step.plan, { locale: "de-CH", approvals: ALL });
+  assert.match(html, /data-testid="p1-capacity" data-state="future_possible"/);
+  const body = text(html);
+  assert.match(body, /Aktueller Planwert: 85 min/);
+  assert.match(body, /langer Lauf 85 min \(Planwert\)/);
+  assert.doesNotMatch(body, /\b90 min\b(?! langer Lauf)/, "the one-off 90 min appears only as the recommendation, never as plan value");
+});
