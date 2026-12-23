@@ -99,6 +99,15 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Phase 6.11: app-weites Mobile-first-Redesign, nicht nur PEKI.
 - Phase 7: Avatar/RPG-Ausbau; Ganzkörper-Avatar, permanente und saisonale Entwicklung, Kosmetik. Achievements/Quests bleiben unverbindliche Ideen bis Freigabe.
 
+### Sicherheitsmatrix: `nextDigest` gezielter maskieren (P3, aus Codex-Review PR #78, nicht blockierend)
+
+- `tests/support/safetyStages.mjs` (`maskMarker`) ersetzt bei den Stufen B-2/B-4 jedes Feld `nextDigest` pauschal durch
+  einen Platzhalter, weil der Digest den geänderten Änderungseintrag mit abdeckt.
+- Folge: Die Klasse `marker` belegt die Gleichheit des Folgezustands nur über die übrigen Felder (inklusive `next`), nicht
+  über den Digest selbst. Das schwächt die Beweisqualität leicht, ist aber kein Produktfehler.
+- Verbesserung: den Digest des maskierten Vorher-Zustands neu berechnen und vergleichen, statt ihn zu ersetzen.
+  Matrixgenerator und Fixture bleiben bis dahin unverändert.
+
 ### Character Engine (geplant, nach Phase 8.4a)
 
 Seit Phase 8.4a zeigt CP die freigegebenen Figuren als **statische** WebP-Grafiken (`src/components/cp/Character.tsx`).
