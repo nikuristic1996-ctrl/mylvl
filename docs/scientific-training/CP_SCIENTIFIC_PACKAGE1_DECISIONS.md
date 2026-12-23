@@ -1,191 +1,343 @@
 # Coach Peki – Entscheidungsvorlage Paket 1 «Realistische Trainingsplanung»
 
-Stand: 23.12.2026 · Produktion `main` = `fad2f8c` (Running Only, B-2, B-3, B-4, B-5, F6 live) · Scientific-Modus **off**
-Status: **Entscheidungsvorlage, keine Freigabe.** Es gibt keine Implementierung und keine Planänderung, und keine Foundation wird aktiviert. PR #74 bleibt unverändert.
-Grundlagen: `CP_SCIENTIFIC_9_5D8B3_DECISION_DRAFT.md` (alle 13 Bausteine), `CP_SCIENTIFIC_9_5D8B3_PACKAGE_A.md` (A1–A7), `CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md` §7 (Q1–Q20), SW-/MED-Kataloge aus PR #74.
-Kennzeichnung: **[E]** Evidenz · **[K]** Fachkonsens · **[S]** Sicherheitsheuristik · **[P]** Produktheuristik · **[MED]** medizinische Frage.
+Stand: 23.12.2026, Revision 2 (Produktanforderungen E-1 bis E-11 eingearbeitet) · Produktion `main` = `fad2f8c`: Running Only, B-2, B-3, B-4, B-5 und F6 sind live · Scientific-Modus **off**
+Status: **Entscheidungsvorlage, keine Freigabe.**
+
+- keine Implementierung;
+- keine Planänderung;
+- keine Aktivierung von Foundations;
+- PR #74 unverändert.
+
+Grundlagen:
+
+- `CP_SCIENTIFIC_9_5D8B3_DECISION_DRAFT.md`;
+- `CP_SCIENTIFIC_9_5D8B3_PACKAGE_A.md` (A1–A7);
+- `CP_SCIENTIFIC_9_5D8B3_REVIEW_CORRECTIONS.md` §7 (Quellen Q1–Q20);
+- SW-/MED-Kataloge aus PR #74.
+
+Reproduzierbar: `node --experimental-strip-types --no-warnings tests/tools/peki-package1-analysis.mjs`. Das Skript arbeitet read-only mit der echten Engine und ausschliesslich mit synthetischen Daten.
+
+Kennzeichnung:
+
+- **[E]** Evidenz;
+- **[K]** Fachkonsens;
+- **[S]** Sicherheitsheuristik;
+- **[P]** Produktheuristik;
+- **[MED]** medizinische Frage.
 
 ---
 
-## 0. Pakete im Überblick
+## 0. Pakete und Abhängigkeiten
 
-| Paket | Bausteine | Reihenfolge |
+| Paket | Bausteine | Abhängigkeit |
 |---|---|---|
-| **P1 Realistische Trainingsplanung** | goal_capacity_check, build_up_plan, goal_time_check, short_history, progression_corridor, deload_and_taper | **jetzt entscheiden** |
-| P2 Individuelle Trainingsbasis | beginner_plan, basis_rebasing | nach P1 (nutzt short_history) |
-| P3 Adaptive Progression | long_run_progression, weekly_volume_progression, frequency_adjustment | nach P1 (nutzt progression_corridor; B-4 ist bereits live) |
-| P4 Leistungsoptimierung | pace_from_reference, race_specific_quality | zuletzt (nutzt goal_time_check) |
+| **P1 Realistische Trainingsplanung** | goal_capacity_check, build_up_plan, goal_time_check, short_history, progression_corridor, deload_and_taper | Bewertet und zeigt an. Es entsteht **keine** neue Belastungslogik. |
+| P2 Individuelle Trainingsbasis | beginner_plan, basis_rebasing | Liefert die **dynamische Neubewertung der Leistungsstufe** (E-3) und den Wechsel vom Aufbau- zum Rennplan (E-4). |
+| P3 Adaptive Progression | long_run_progression, weekly_volume_progression, frequency_adjustment | Liefert die **kumulative Long-Run-Progression** und eine mögliche Steigerung des Wochenumfangs (E-7/E-8). |
+| P4 Leistungsoptimierung | pace_from_reference, race_specific_quality | Nutzt goal_time_check (E-5). |
 
-**Grundsatz für P1:** Alle Schwellen beziehen sich auf die **individuelle beobachtete Basis** (4 Kalenderwochen, B-3). Die Zielmindestwerte (HM/M) sind **Bereitschaftsschwellen für ein Rennen**. Sie sind **keine** Wochenlimits für alle Läufer. Paket 1 erhöht keine Belastung: Es bewertet, zeigt an und warnt. Eine Steigerung gibt es weiterhin nur über die bestehende bestätigte Progression (B-4, +5 min).
+**Grundsatz:** Alle Schwellen beziehen sich auf die **individuelle Basis**: 4 beobachtete Kalenderwochen (B-3) oder ein ausdrücklich gekennzeichneter Ersatz aus Selbstangaben. Für alle Läufer gilt nur ein pauschaler Wert: die bestehende Sicherheitsobergrenze.
+
+**Wichtigste Erkenntnis dieser Revision:** Die Engine kann den langen Lauf heute **nicht kumulativ** steigern (§2.5). Jede Prognose in P1 muss deshalb zwei Werte getrennt ausweisen:
+
+- den heute technisch erreichbaren Wert;
+- das Potenzial nach P2/P3.
 
 ---
 
-## 1. Quellenprüfung (23.12.2026)
+## 1. Quellen
 
-**Zugriff eingeschränkt:** PubMed, PMC und Frontiers sind vom Container aus gesperrt. Volltexte konnten deshalb **nicht** gelesen werden. Geprüft wurde über Websuche gegen Abstracts und Repositorien. Die Angaben unten sind daher auf **Abstract-Niveau** belegt.
+**Zugriff eingeschränkt:** PubMed, PMC, Springer, BMC und Europe PMC sind vom Container aus gesperrt. Alle Angaben sind auf **Abstract-Niveau** über die Websuche geprüft; Volltexte konnten nicht gelesen werden.
 
-| Nr. | Quelle | Geprüfte Kernaussage | Status |
+| Nr. | Quelle | Kernaussage (geprüft) | Status |
 |---|---|---|---|
-| Q1 | Bosquet et al. 2007, *MSSE* 39(8):1358–65, [PMID 17762369](https://pubmed.ncbi.nlm.nih.gov/17762369/) | Bester Effekt bei einem Taper von etwa 2 Wochen mit exponentiell −41–60 % Umfang, ohne Änderung von Intensität und Frequenz (ES 0,72). Eingeschlossen waren 27 Studien, **nur Wettkampfathleten**. | ✔ Abstract |
-| Q2 | Wang et al. 2023, *PLoS One*, [PMID 37163550](https://pubmed.ncbi.nlm.nih.gov/37163550/) | Ein Taper von ≤21 Tagen mit progressiv −41–60 % Umfang ist wirksam, bei unveränderter Intensität und Frequenz. 14 Studien, Ausdauerathleten. | ✔ Abstract |
-| Q3 | Smyth & Lawlor 2021, *Front Sports Act Living*, [PMC8506252](https://pmc.ncbi.nlm.nih.gov/articles/PMC8506252) | >158 000 Freizeit-Marathonläufer. Ein strikter 3-Wochen-Taper bringt median −5:32 min (2,6 %) gegenüber einem minimalen Taper. Ein 1-Wochen-Taper schneidet schlechter ab als alle anderen Taper-Formen ausser «kein Taper»; dieser Punkt ist nur über eine Sekundärquelle belegt. | ✔ Abstract / ◐ Sekundär |
-| Q4 | Doherty et al. 2020, *JSAMS* 23(2):182–8, [PMID 31704026](https://pubmed.ncbi.nlm.nih.gov/31704026/) | 85 Studien mit 137 Kohorten. Jede Trainingsvariable (Wochenumfang, längster Lauf, Läufe/Woche …) ist mit schnellerer Marathonzeit assoziiert (R² 0,38–0,81), allerdings **univariat**. Die Studie liefert keine Schwellenwerte. | ✔ Abstract |
-| Q5 | Fokkema et al. 2020, *Scand J Med Sci Sports* 30:1692–1704, [PMC7496388](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496388) | HM: >32 km/Woche gilt als schneller (β −4,19), längster Lauf >21 km als schneller (β −3,87). M: <40 km/Woche gilt als langsamer (β +6,33), >65 km/Woche als schneller (β −14,09). Es gab **keinen** Zusammenhang mit Verletzungen. Der Koeffizient für «längster Lauf <25 km» (β 13,44) ist im Snippet **nicht eindeutig HM oder M zugeordnet**. | ✔ Abstract / ✖ Teilwert |
-| Q6 | Frandsen et al. 2025, *BJSM* 59(17):1203–10, [PMC12421110](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110) | Etwa 5200 Läufer, Garmin-Daten. Ein Einzellauf >10 % über dem längsten Lauf der letzten 30 Tage geht mit höherem Überlastungsrisiko einher (HRR 1,64 / 1,52 / 2,28). Die Wochenänderung zeigte **keine** Assoziation. Beobachtungsstudie, Selbstauskunft. | ✔ Abstract |
-| Q7 | Nielsen et al. 2014, *JOSPT* 44(10):739–47 | Novizen mit >30 %/2 Wochen: HR 1,59 (95 %-KI 0,96–2,66; p = 0,07), **nicht signifikant**. | ✔ Abstract |
-| Q8 | Damsted et al. 2019, *JOSPT* 49(4):230–8 | HM-Vorbereitung. Eine Steigerung um 20–60 % gegenüber <20 % führte zu mehr Verletzungen (RD 22,6 %), **nur an Tag 21** und nicht an späteren Zeitpunkten. | ✔ Abstract |
-| Q9 | Buist et al. 2008, *AJSM* 36(1):33–9 | 532 Novizen. Die «10 %-Regel» (13 Wochen) ergab 20,8 % Verletzungen gegenüber 20,3 % beim Standardplan (p = 0,90): **kein Schutzeffekt**. | ✔ Abstract |
-| Q10 | Videbæk et al. 2015, *Sports Med*, [PMID 25951917](https://pubmed.ncbi.nlm.nih.gov/25951917/) | Novizen 17,8 (16,7–19,1) gegenüber Freizeitläufern 7,7 (6,9–8,7) Verletzungen pro 1000 h. | ✔ Abstract |
-| Q11 | Vickers & Vertosick 2016, *BMC Sports Sci Med Rehabil* 8:26, [PMC5000509](https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509) | N = 2303. Riegel ist **bis HM gut kalibriert**, unterschätzt aber die Marathonzeit deutlich: für die Hälfte der Läufer um **≥10 min zu schnell**. Die besten Prädiktoren sind Wochenumfang und frühere Rennzeiten. | ✔ Abstract |
-| Q19 | Bell et al. 2023 (Deload, Delphi) | Konsensdefinition aus dem **Kraftsport**; für Laufen gilt sie nur als Analogie. Diese Runde nicht neu geprüft; Status aus REVIEW_CORRECTIONS §7. | ◐ übernommen |
+| Q1 | Bosquet et al. 2007, *MSSE* 39(8):1358–65, [PMID 17762369](https://pubmed.ncbi.nlm.nih.gov/17762369/) | Taper von etwa 2 Wochen mit exponentiell −41–60 % Umfang, ohne Änderung von Intensität und Frequenz. Nur Wettkampfathleten. | ✔ Abstract |
+| Q2 | Wang et al. 2023, [PMID 37163550](https://pubmed.ncbi.nlm.nih.gov/37163550/) | Taper ≤21 Tage mit −41–60 %. 14 Studien, Ausdauerathleten. | ✔ Abstract |
+| Q3 | Smyth & Lawlor 2021, [PMC8506252](https://pmc.ncbi.nlm.nih.gov/articles/PMC8506252) | >158 000 Freizeit-Marathonläufer. Ein strikter 3-Wochen-Taper bringt median −5:32 min (2,6 %) gegenüber einem minimalen Taper. Ein 1-Wochen-Taper schneidet schlechter ab; dieser Punkt ist nur über eine Sekundärquelle belegt. | ✔ / ◐ |
+| Q4 | Doherty et al. 2020, [PMID 31704026](https://pubmed.ncbi.nlm.nih.gov/31704026/) | Alle Trainingsvariablen sind univariat mit schnellerer Marathonzeit assoziiert (R² 0,38–0,81). Die Studie liefert keine Schwellenwerte. | ✔ Abstract |
+| Q5 | Fokkema et al. 2020, [PMC7496388](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496388) | HM: >32 km/Woche (β −4,19) und längster Lauf >21 km (β −3,87) gehen mit schnelleren Zeiten einher. M: <40 km/Woche ist langsamer (β +6,33). Kein Zusammenhang mit Verletzungen. Der Wert «längster Lauf <25 km» ist nicht eindeutig HM oder M zugeordnet. | ✔ / ✖ Teilwert |
+| Q6 | Frandsen et al. 2025, *BJSM* 59(17):1203–10, [PMC12421110](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110) | Ein Einzellauf >10 % über dem längsten Lauf der letzten 30 Tage ist mit einem höheren Überlastungsrisiko verbunden (HRR 1,52–2,28). Die Wochenänderung zeigte keine Assoziation. Beobachtungsstudie. | ✔ Abstract |
+| Q7 | Nielsen et al. 2014, *JOSPT* 44(10) | Novizen mit >30 % Steigerung in 2 Wochen: HR 1,59 (0,96–2,66), **nicht signifikant**. | ✔ Abstract |
+| Q8 | Damsted et al. 2019, *JOSPT* 49(4) | 20–60 % Steigerung gegenüber <20 %: mehr Verletzungen, **nur an Tag 21**. | ✔ Abstract |
+| Q9 | Buist et al. 2008, *AJSM* 36(1) | 10-%-Regel gegenüber Standardplan: 20,8 % gegenüber 20,3 % Verletzungen, kein Effekt. | ✔ Abstract |
+| Q10 | Videbæk et al. 2015, [PMID 25951917](https://pubmed.ncbi.nlm.nih.gov/25951917/) | Verletzungen pro 1000 h: Novizen 17,8, Freizeitläufer 7,7. | ✔ Abstract |
+| Q11 | Vickers & Vertosick 2016, *BMC Sports Sci Med Rehabil* 8:26, [PMC5000509](https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509) | N = 2303. Riegel ist bis HM gut kalibriert, beim Marathon aber für die Hälfte der Läufer ≥10 min zu schnell. Die besten Prädiktoren sind Wochenumfang und frühere Rennzeit. **Modell 1** kombiniert eine Vorrennzeit mit dem Wochenumfang. | ✔ Abstract; **Koeffizienten nur aus Sekundärquelle** ([Rechner-Website](https://gradescale.fit/tools/race-predictor), [Übersicht](https://www.motera.app/marathon-race-time-predictor)), nicht gegen die Originalpublikation geprüft |
+| Q12 | Keogh et al. 2019 (Review, 114 Gleichungen) | Es gibt kein universell bestes Marathonmodell. | aus REVIEW_CORRECTIONS §7 |
+| Q13 | Tanda 2011, *JHSE* 6(3) ([Redalyc](https://www.redalyc.org/pdf/3010/301023457005.pdf)); Validierung Tanda 2022 | Marathonpace aus Wochenkilometern und Trainingspace der letzten 8 Wochen. Die Stichprobe ist klein und schnell; validiert ist das Modell nur für etwa 2:47–3:36 h (RMSE 5,4 min). | ✔ Formel; Gültigkeitsbereich ✔ |
+| Q19 | Bell et al. 2023 (Deload, Delphi) | Nur Kraftsport, für Laufen eine Analogie. | aus §7 |
 
-**Fehlende Evidenz:** Für die folgenden konkreten App-Zahlen gibt es **keine** direkte Studienbasis:
+**Ohne direkte Evidenz** (alle [P]/[S], freigabepflichtig):
 
 - 4 Wochen Mindesthistorie;
-- HM 90/150 min und M 120/210 min als Bereitschaftsschwellen;
-- +5 min pro Long-Run-Schritt;
+- HM 90/150 min und M 120/210 min;
+- Schritt min(5 min, 10 %);
+- 2 tolerierte Ausführungen;
 - Deload alle 4 Wochen mit −20 %;
-- `tightMarginShare` 0,8;
-- Plausibilitätsband ±5 %.
-
-Alle diese Werte sind **[P]/[S]** und brauchen eine fachliche Freigabe.
+- Band ±5 %;
+- Referenzalter 56 Tage.
 
 ---
 
 ## 2. Entscheidungsvorlagen Paket 1
 
-### 2.1 short_history – Umgang mit kurzer Trainingshistorie
+### 2.1 E-1 short_history – Anfänger oder kurze App-Historie
 
-| | |
+**Heute (Code, `observation.ts`):**
+
+- Die Basis kommt aus 4 Kalenderblöcken. Fehlende Blöcke führen zu `HISTORY_PARTIAL`.
+- Eine importierte Historie (Garmin `provider`, bestätigte Screenshots) zählt als **beobachtet**; das Fenster reicht 60 Tage zurück.
+- Selbstangaben (Erfahrung, Wochen-km, längster Lauf, Konsistenzwochen) können Stufe E ergeben (`selfEstablished`), aber nicht, wenn erfasste Läufe klar widersprechen. Sie zählen **nie** als beobachtete Wochen (RC-08).
+- Selbst angegebene Leistungen (`performanceResults`) tragen immer `source: "self_reported"`. Ein Datentyp für eine **dokumentierte** Rennleistung existiert nicht.
+
+**Empfehlung:** Vier beobachtete Wochen bleiben die vorläufige Produktheuristik [P]. Der Status hängt von der **Datenklasse** ab:
+
+| Datenklasse | Kriterium | Plan in P1 |
+|---|---|---|
+| **D – dokumentiert** | ≥4 beobachtete Kalenderwochen, davon ≥3 konsistent. Import zählt sofort. | regulär |
+| **S – erfahren, kurze App-Historie** | <4 beobachtete Wochen, Erfahrung ≠ Anfänger, plausible Selbstangaben, kein Widerspruch zu erfassten Läufen | regulär auf Stufe der Selbstangaben, gekennzeichnet «auf Basis deiner Angaben». **Keine Progression**, bis 2 tolerierte, dokumentierte Ausführungen vorliegen (Regel heute schon wirksam). **Keine Zielzeitbewertung** aus selbst angegebenen Leistungen; Ausnahme siehe 2.4. Neubewertung nach 4 Wochen. |
+| **A – Laufanfänger** | Erfahrung = Anfänger, oder <4 Wochen ohne plausible Selbstangaben, oder Widerspruch | «vorläufiger Plan»: nur locker, keine Qualität, keine Zielbewertung. Neubewertung nach 4 Wochen. |
+
+Grundregel: **Unbestätigte Angaben sind nie gleichwertig mit dokumentierten Leistungen.** Sie dürfen eine Stufe begründen (wie heute), aber keine Progression und keine Zielzeit.
+
+- **Wissenschaft:** [E] Novizen haben pro Stunde ein etwa 2,3-fach höheres Verletzungsrisiko (Q10). [E] Für eine Mindesthistorie gibt es keine Studie.
+- **Heuristik:** 4/3 Wochen [P]; Klasse S [P]; Widerspruchsregel [S] (heute schon im Code).
+- **Wirkung:**
+  - Anfänger: Klasse A, ruhiger Start.
+  - Erfahrene Neukunden ohne Import: Klasse S. Sie werden **nicht** wie Anfänger behandelt.
+  - Mit Garmin-Import: sofort Klasse D.
+- **Distanzen:** Die Regeln gelten für alle gleich.
+- **Offen:** SW-34, MED-19 (Wortlaut), Plausibilitätsregeln für Klasse S, späterer Datentyp «dokumentierte Leistung» (Import eines Rennergebnisses).
+
+### 2.2 E-2/E-3 goal_capacity_check und Leistungsstufe
+
+**Heute:**
+
+- Es gibt keine Bewertung.
+- Die Stufe (I/E/X) wird **bei der Planerstellung** festgelegt und bleibt im Plan fixiert.
+- **Code-Befund:**
+  1. Stufe I erhält **gar keine** Progression: `adapt.ts` prüft `canGrow … level === "E" || "X"`.
+  2. Der I-Plan liegt mit 55 min/Woche und 30 min Long Run unter der Schwelle für Stufe E (75 min/Woche, 35 min längster Lauf). Selbst bei einer Neuplanung bliebe der Läufer auf Stufe I.
+  3. Der I-Cap liegt bei HM/M bei 60 min und damit unter den Schwellen 90/120.
+- Ergebnis: **Ein Anfänger bleibt heute dauerhaft auf Stufe I.**
+
+**Empfehlung:**
+
+- Die HM-/M-Schwellen bleiben **vorläufige Produktempfehlungen** [P]: HM 90 min Long Run und 150 min pro Woche, M 120 und 210. 5k/10k werden nicht beurteilt.
+- Die Ampel unterscheidet vier Zustände:
+
+| Zustand | Bedingung |
 |---|---|
-| **Heute (Prod)** | Die Basis kommt aus 4 Kalenderwochen (B-3). Bei <4 beobachteten Wochen setzt das System `HISTORY_PARTIAL` und plant trotzdem normal mit Qualitätseinheiten und Phasen. Eine Planprüfung gibt es nicht. |
-| **Empfehlung** | Bei <4 beobachteten Kalenderwochen oder <3 konsistenten Wochen gilt der Status «**vorläufiger Plan**»: nur lockere Einheiten (keine W18–W21, keine Intervalle), keine Progression und keine Zielbewertung. Nach 4 Wochen wird der Plan automatisch neu geprüft; der Nutzer bestätigt das Ergebnis. |
-| **Parameter** | `minObservedWeeks = 4` [S/P] · `minConsistentWeeks = 3` [P] · gilt für alle Distanzen. Zirkelschutz (A1-Z-2): Wochen, die selbst nach einem vorläufigen Plan gelaufen wurden, zählen voll. |
-| **Wissenschaft** | [E] Novizen haben pro Stunde ein etwa 2,3-fach höheres Verletzungsrisiko (Q10). [E] Es gibt keine Studie zu einer «Mindesthistorie für Planbarkeit». |
-| **Heuristik** | 4 Wochen = Beobachtungsfenster B-3 [P]. 3 von 4 Wochen konsistent [P]. |
-| **Wirkung nach Läufertyp** | Einsteiger: häufig betroffen, erhalten einen ruhigen Startplan. Regelmässige Läufer: selten betroffen, meist nur nach einer Pause oder einem App-Neustart. Erfahrene: kaum betroffen. Bei importierter Historie (Garmin) gibt es keine Wartezeit. |
-| **Distanzen** | Für alle gleich. Bei M/HM mit kurzer Historie wird zusätzlich keine Zielbewertung gezeigt (siehe 2.2). |
-| **Offen** | SW-34 (Schwellen), MED-19 (Wortlaut «vorläufig»), Zirkelvariante Z-2 bestätigen. |
-| **Meine Empfehlung** | **Annehmen** wie oben. Das ist die wichtigste Voraussetzung für 2.2 bis 2.5. |
+| **Ausreichend** | Beide Schwellen sind heute erfüllt. |
+| **Erreichbar** | Die Schwellen sind bis zum Taper mit den **heute verfügbaren** Mechanismen erreichbar (§2.5). |
+| **Erreichbar nach Ausbau** | Die Schwellen sind nur mit P2/P3 erreichbar. Es gibt nur einen Hinweis und **keinen** Aufbauplan; der reguläre Plan bleibt. |
+| **Noch nicht ausreichend** | Die Schwellen sind auch mit dem P2/P3-Potenzial bis zum Taper nicht erreichbar. Weiter mit 2.3. |
 
-### 2.2 goal_capacity_check – Reicht die Basis für das Ziel?
+- Für den Wochenumfang zählt **nur die aktuelle Basis**. Es gibt keine hypothetische Steigerung um +5 % pro Woche (siehe E-8).
+- **Die Stufe ist kein Dauerzustand (E-3):** Die Ampel bewertet immer neu und speichert kein Etikett. Der Aufstieg von I nach E läuft ausschliesslich über die bestehenden Stufenregeln, angewendet auf **dokumentierte** Fortschritte. Sicherheitsgrenzen werden **nicht** umgangen: I-Caps, persönliche Grenzen und Bestätigungspflicht bleiben.
+- **Abhängigkeit zur dynamischen Stufenbewertung (P2):** P1 darf einen Aufstieg erst anzeigen, wenn P2 drei Dinge liefert:
+  - (a) eine I-Progression innerhalb der I-Grenzen (beginner_plan);
+  - (b) eine Neubewertung der Stufe an festen Prüfpunkten, nach jedem Deload bzw. alle 4 Wochen, mit Vorschau und Bestätigung (basis_rebasing);
+  - (c) eine I-Planlogik, die die Stufe-E-Schwelle überhaupt erreichen kann.
+- Bis dahin zeigt P1 bei Stufe I und HM/M-Ziel den Zustand «Erreichbar nach Ausbau» bzw. «Noch nicht ausreichend» ehrlich an, ohne einen Aufstieg zu versprechen.
+- **Wissenschaft:** [E] Höherer Umfang und längere Läufe gehen mit schnelleren Zeiten einher (Q4, Q5). [E] Einzellauf-Spikes über +10 % sind riskant (Q6).
+- **Heuristik:** Schwellen [P]; Stufenschwellen 75/35 und 12 Wochen [P] (bestehend).
+- **Wirkung:**
+  - Anfänger mit HM-Ziel und ≥6 Monaten Zeit: heute «Noch nicht ausreichend» bzw. «Erreichbar nach Ausbau», nach P2 erreichbar.
+  - Regelmässige Läufer: meist «Erreichbar nach Ausbau», solange P3 fehlt.
+  - Erfahrene: meist «Ausreichend».
+- **Offen:** SW-30 (Schwellen), SW-04 (I-Cap bleibt), Prüfpunkt-Rhythmus der Neubewertung (P2).
 
-| | |
-|---|---|
-| **Heute (Prod)** | Es gibt keine Bewertung. Bei knapper Zeit erscheint nur `RACE_PREPARATION_GAP`. Der Plan wird auch dann erstellt, wenn Long Run und Umfang weit unter den Anforderungen des Ziels liegen. |
-| **Empfehlung** | Eine Ampel mit drei Zuständen, berechnet aus **aktueller Basis und erreichbarem Stand bis Taperbeginn**:<br>**Ausreichend:** Beide Schwellen sind heute erfüllt.<br>**Erreichbar mit Aufbau:** Die Schwellen sind mit bestätigten +5-min-Schritten vor dem Taper erreichbar.<br>**Nicht ausreichend:** Die Schwellen sind bis zum Taper nicht erreichbar; weiter mit 2.3. |
-| **Parameter** | HM: `minLongRunMinutes 90`, `minWeeklyMinutes 150`. M: `120` und `210` [P]. **5k/10k: «nicht beurteilt»** (kein sinnvoller Mindest-Long-Run). Erreichbarer Long Run = min(Level-Cap, D30-Long-Run + 5 min × Ladewochen vor dem Taper ohne Deload). Erreichbarer Umfang = Basis × 1,05 je bestätigter Woche, gedeckelt durch B-5. `tightMarginShare 0,8` [P]: Liegt der erreichbare Wert unter Schwelle/0,8 (also weniger als 25 % Reserve), lautet der Zustand «Erreichbar – knapp». |
-| **Wissenschaft** | [E] Höherer Umfang und längere Läufe sind mit schnelleren Zeiten assoziiert (Q4, Q5). Für M gilt <40 km/Woche als langsamer (Q5). [E] Verletzungen zeigen in Q5 keinen Zusammenhang mit dem Umfang. [E] Einzellauf-Spikes über +10 % des längsten Laufs der letzten 30 Tage sind riskant (Q6); daraus folgen die kleinen Schritte. |
-| **Heuristik** | 90/150 und 120/210 sind **Produktschwellen**, abgeleitet aus Fokkema-Kategorien und Planpraxis, aber nicht direkt belegt [P]. Die Umrechnung von km in min hängt von der Pace ab. |
-| **Wirkung nach Läufertyp** | Einsteiger mit HM/M-Ziel: meist «nicht ausreichend». Regelmässige Läufer: meist «erreichbar mit Aufbau». Erfahrene: meist «ausreichend». Es gibt **keine** Wochengrenze für alle: Die Ampel bewertet die Lücke zwischen individueller Basis und Ziel. |
-| **Distanzen** | 5k/10k: nicht beurteilt, nur short_history greift. HM/M: Ampel. |
-| **Konflikt** | Der Level-I-Cap liegt bei HM/M bei 60 min und damit unter 90/120. **Level-I-Läufer erreichen HM/M rechnerisch nie.** Ergebnis ist dann immer «nicht ausreichend» → Aufbauplan (2.3). Das ist fachlich vertretbar, muss aber bewusst entschieden werden (SW-04). |
-| **Offen** | SW-30 (Schwellen), SW-04 (Level-I-Cap bei HM/M), Umrechnung min↔km (Pace-Annahme). |
-| **Meine Empfehlung** | **Annehmen** mit den Werten oben als [P]-Startwerte. Level I bei HM/M erhält immer den Aufbauplan; den Cap **nicht** anheben. |
+### 2.3 E-4 build_up_plan – Aufbauplan
 
-### 2.3 build_up_plan – Verhalten bei «nicht ausreichend»
+**Heute:** Es wird immer ein Rennplan erstellt.
 
-| | |
-|---|---|
-| **Heute (Prod)** | Es wird ein normaler Rennplan mit Qualität und Taper erstellt, obwohl die Basis nicht reicht. |
-| **Empfehlung** | Der Plan heisst «**Aufbauplan**»: nur lockere Einheiten plus Long Run, keine W18–W21, weiterhin bestätigte +5-min-Schritte. Das Rennen bleibt im Kalender sichtbar, Taper und Deload bleiben bestehen. Neutraler Text, z. B.: «Deine aktuelle Basis reicht für dieses Ziel bis zum Renntag voraussichtlich nicht. Coach Peki baut deine Grundlage auf. Du kannst Ziel oder Datum jederzeit anpassen.» Keine medizinische Aussage, kein «unrealistisch». |
-| **Parameter** | Keine neuen Zahlen. Auslöser ist 2.2 «nicht ausreichend». Optional: Vorschlag eines späteren Rennens, sobald der erreichbare Long Run die Schwelle erreicht. |
-| **Wissenschaft** | [E] Ein höheres Verletzungsrisiko für Novizen (Q10) spricht gegen intensive Rennvorbereitung ohne Basis. [E] Die 10 %-Regel bietet keinen Schutz (Q9), deshalb gibt es keine pauschale Steigerungsregel. |
-| **Heuristik** | Qualitätsverzicht im Aufbau [S]. Wortlaut [P/MED]. |
-| **Wirkung nach Läufertyp** | Einsteiger: häufig, ein schonender Plan. Regelmässige Läufer: selten (nur HM/M bei sehr knapper Zeit). Erfahrene: praktisch nie. |
-| **Distanzen** | Nur HM/M, weil 5k/10k nicht beurteilt werden. |
-| **Offen** | MED-19 (Wortlaut), D-Entscheid: Das Rennen wird nicht entfernt, sondern als Ziel behalten. |
-| **Meine Empfehlung** | **Annehmen.** Kein Abbruch und keine Sperre. Der Nutzer behält die Entscheidung. |
+**Empfehlung:**
 
-### 2.4 goal_time_check – Ist die Zielzeit plausibel?
+- Den Aufbauplan **übernehmen**, aber nur beim Zustand «Noch nicht ausreichend» (nicht bei «Erreichbar nach Ausbau»).
+- Inhalt: locker und Long Run, keine W18–W21. Das Rennen bleibt sichtbar, Deload und Taper bleiben bestehen.
+- **Wechsel in den Rennplan:**
+  - Bei jedem Prüfpunkt (P2) wird 2.2 neu berechnet.
+  - Ergibt sich «Erreichbar» oder «Ausreichend», zeigt Coach Peki eine **Vorschau**: welche Wochen sich ändern, welche Qualitätseinheiten neu dazukommen, unveränderte Vergangenheit. Der Wechsel erfolgt erst nach **Bestätigung**, technisch über den bestehenden Vorschau- und Bestätigungsmechanismus.
+  - Ein automatischer Wechsel findet nicht statt.
+  - Ein Rückwechsel erfolgt nur aus Sicherheitsgründen über die bestehenden Schutzpfade (B-2).
+- **Keine dauerhafte Einstufung:** Es wird kein Status «unzureichend vorbereitet» gespeichert. Die Anzeige lautet «aktueller Stand» mit Datum der nächsten Prüfung.
+- Textentwurf: «Deine aktuelle Basis reicht für dieses Ziel bis zum Renntag voraussichtlich noch nicht. Coach Peki baut deine Grundlage auf und prüft am [Datum] erneut.»
+- **Wissenschaft:** [E] Q10 (Risiko bei Novizen). [E] Q9: Pauschale Steigerungsregeln schützen nicht.
+- **Heuristik:** Qualitätsverzicht [S]; Wortlaut [P/MED].
+- **Abhängigkeit:** Ohne P2-Prüfpunkte gibt es keinen Wechsel. Deshalb soll der Aufbauplan **erst zusammen mit P2** aktiv werden. P1 zeigt bis dahin nur den Zustand an.
+- **Offen:** MED-19, Zeitpunkt der Aktivierung (mit P2).
 
-| | |
-|---|---|
-| **Heute (Prod)** | Es gibt keine Bewertung. Die Zielzeit wird übernommen, Paces kommen aus dem Pace-Modell. |
-| **Empfehlung** | Drei Kategorien: «**plausibel**» (Ziel innerhalb von ±5 % der Prognose), «**ambitioniert**» (mehr als 5 % schneller), «**nicht beurteilbar**» (keine geeignete Referenz). Keine Kategorie «unrealistisch». **Nur Anzeige**: Die Bewertung verändert weder Paces noch Plan. |
-| **Parameter** | Referenz ≤56 Tage alt (`referenceReviewDays`) [P]. Band ±5 % [P]. **Abweichung von A7 empfohlen:** Distanzübergreifende Prognose mit Riegel (Exponent 1,06) **zulassen für Ziele bis HM**, sofern die Referenz ≥5 km ist. Für **Marathon** gilt: nur mit Marathon-Referenz bewerten, sonst «nicht beurteilbar», oder alternativ mit Riegel +10 min und dem Hinweis «Prognose unsicher». |
-| **Wissenschaft** | [E] Riegel ist bis HM gut kalibriert, unterschätzt aber den Marathon für die Hälfte der Läufer um ≥10 min (Q11). [E] Frühere Rennzeit und Wochenumfang sind die besten Prädiktoren (Q11). [E] Es gibt kein universell bestes Marathonmodell (Q12). |
-| **Heuristik** | ±5 % und 56 Tage [P]. |
-| **Wirkung nach Läufertyp** | Einsteiger: meist «nicht beurteilbar» (keine Referenz). Regelmässige und erfahrene Läufer: meist bewertbar. |
-| **Distanzen** | 5k/10k/HM: Riegel ist zulässig. M: eingeschränkt (siehe oben). |
-| **Offen** | SW-31a (Cross-Distance; Q11 stützt die Freigabe bis HM), F-3, Entscheid zur M-Variante. |
-| **Meine Empfehlung** | **Annehmen mit Cross-Distance bis HM.** Für M **«nicht beurteilbar» ohne Marathon-Referenz**. Die +10-min-Korrektur ist ein Mittelwertbefund und nicht individuell genug. |
+### 2.4 E-5/E-6 goal_time_check – Zielzeit
 
-### 2.5 progression_corridor – Was ist bis zum Taper möglich?
+**Heute:** Es gibt keine Bewertung.
 
-| | |
-|---|---|
-| **Heute (Prod)** | B-4: Ein Long-Run-Schritt von +5 min gibt es nur nach Bestätigung, ohne Wiederholung. B-2: keine Steigerung in Deload- oder Taperwochen. Eine Vorschau, wohin das führt, gibt es nicht. Ohne Bestätigung bleibt der Long Run über den ganzen Plan konstant (siehe Profile). |
-| **Empfehlung** | Nur Anzeige: «Dein langer Lauf kann bis zum Taper in kleinen Schritten von 5 Minuten auf **bis zu X min** verlängert werden. Jeder Schritt braucht deine Bestätigung.» X = erreichbarer Long Run aus 2.2. Der Korridor plant nichts automatisch ein. |
-| **Parameter** | Schritt 5 min (`longRunStepMinutes`, unverändert) [P]. Horizont bis Taperbeginn (F6-datumsgenau). Ausgeschlossen sind Deload- und Taperwochen. Obergrenze ist der Level-Cap. Zusätzlich gilt: Einzellauf ≤ längster Lauf der letzten 30 Tage × 1,10 (`singleRunSpikeReviewRatio`, bereits im Code). |
-| **Wissenschaft** | [E] Ein Einzellauf über +10 % des längsten Laufs der letzten 30 Tage ist riskant (Q6). Ein Schritt von +5 min liegt bei Long Runs ≥50 min unter 10 %. [E] Wochenprozent-Regeln sind schwach belegt (Q7 n.s., Q8 nur Tag 21, Q9 kein Effekt). |
-| **Heuristik** | 5-min-Schritt [P]. Bestätigungspflicht [S]. |
-| **Wirkung nach Läufertyp** | Einsteiger: 30 → 35 min sind +17 %. **Achtung: Bei kurzen Long Runs liegt +5 min über +10 %** (Konflikt mit Q6). Regelmässige und erfahrene Läufer: +5 min entsprechen 4–8 %. |
-| **Distanzen** | Der Korridor ist bei HM/M entscheidend. Bei 5k/10k reicht der Long Run meist bereits. |
-| **Offen** | SW-Entscheid: Für Long Runs <50 min den Schritt auf min(5 min, 10 %) begrenzen [S]. Zahl erst ab Welle 3 oder schon in P1 anzeigen? |
-| **Meine Empfehlung** | **Annehmen, mit Zahl X in P1** (sonst ist 2.2 nicht erklärbar). Schritt = min(5 min, 10 % des aktuellen Long Runs). |
+**Empfehlung:** Die Bewertung ist **rein informativ**: keine Änderung von Trainingspaces, keine Kategorie «unrealistisch». Kategorien: «plausibel» (Ziel höchstens 5 % schneller als die zentrale Einschätzung oder langsamer), «ambitioniert» (mehr als 5 % schneller), «nicht beurteilbar».
 
-### 2.6 deload_and_taper – Entlastung und Rennvorbereitung
+| Ziel | Modell | Voraussetzungen | Anzeige |
+|---|---|---|---|
+| 5k/10k/HM | Riegel (k = 1,06), Referenz ≥5 km | Referenz ≤56 Tage, Datenklasse D oder S mit Rennergebnis | Kategorie, Zeit auf 1 min gerundet |
+| **M, auch Erstmarathon** | **Vickers & Vertosick, Modell 1:** HM-Referenz (Riegel k = 1,07) plus **dokumentierter Wochenumfang** als Mass der Ausdauerbasis | HM-Referenz ≤56 Tage; 4 dokumentierte Wochen (Klasse D); Kapazität nicht «Noch nicht ausreichend» | Kategorie und gerundete Einschätzung: Modellwert auf 5 min gerundet ± 5 min (z. B. «etwa 4:25–4:35 h»), keine Sekunden. Die Spanne ist eine Darstellungsregel [P], **kein** Konfidenzintervall. |
+| M ohne HM-Referenz oder ohne dokumentierten Umfang | – | – | nicht beurteilbar |
 
-| | |
-|---|---|
-| **Heute (Prod)** | Deload alle 4 Ladewochen mit −20 %. Taper: 5k 7 d −30 %, 10k 7 d −35 %, HM 10 d −40 %, M 17 d −27,5/−50 %. F6 rechnet seit PR #78 ab dem Renndatum, B-5 deckelt das Budget (PR #78, korrigiert in PR #79). **Beobachtung (Profil R-10K):** Beginnt der Taper an einem Sonntag, fällt die ganze Kalenderwoche davor unter das Taperbudget. Die 6 Tage vor dem Taper haben dann nur **34 min (25 % der Basis)**; vor PR #78 (Stand 959d12e) waren es 69 min mit 2 Einheiten. Bei 3 Trainingstagen liegt die Woche vor dem Taper allgemein bei 67–80 % der Basis, bei 5 Trainingstagen bei 80–110 %. |
-| **Empfehlung** | **Deload** bestätigen: 4 Ladewochen mit −20 % [K/P]. **Taper** für P1 unverändert lassen, mit zwei gezielten Prüfungen vor der Implementierung: (a) Das Taperbudget gilt nur ab Taperbeginn und nicht für die Vortage derselben Kalenderwoche. (b) Für M den 21-Tage-Taper als Welle-2-Option vormerken. |
-| **Parameter** | Deload `deloadEveryLoadingWeeks 4`, `deloadReduction 0,2`. Taper-Werte wie heute. Option Welle 2: HM 14 d, M 21 d mit erster Woche −30–35 %. |
-| **Wissenschaft** | [E] Ein Taper von etwa 2 Wochen mit −41–60 % ist optimal, gemessen an Wettkampfathleten (Q1). ≤21 d mit −41–60 % (Q2). [E] Für Freizeit-Marathonläufer ist ein strikter 3-Wochen-Taper am besten; 1 Woche ist schlechter (Q3). → Die heutigen 7 Tage bei 5k/10k und −30–35 % liegen **unter** dem Evidenzbereich, sind aber sicherheitskonservativ. |
-| **Heuristik** | Der Deload-Rhythmus ist Konsens bzw. aus dem Kraftsport analog übernommen (Q19), nicht laufspezifisch belegt [K/P]. Die kürzeren 5k/10k-Taper sind [P]. |
-| **Wirkung nach Läufertyp** | Einsteiger: Deload ist bei 2 Einheiten pro Woche kaum spürbar (−5 min). Regelmässige und erfahrene Läufer: Deload 20 %, Taper gemäss Distanz. |
-| **Distanzen** | 5k/10k: 7 Tage. HM: 10 Tage (Evidenz: eher 14). M: 17 Tage (Evidenz: eher 21). |
-| **Offen** | SW-10 (Deload), SW-12/SW-13 (Taperlänge und -tiefe), technischer Befund (a) aus B-5. |
-| **Meine Empfehlung** | **Deload annehmen, Taper unverändert in P1.** Befund (a) als **eigene kleine Korrektur vor P1** prüfen lassen. Das ist eine Codefrage und keine fachliche Freigabe. |
+- **Warum Modell 1 [E]:** Q11 zeigt, dass Riegel den Marathon unterschätzt und Wochenumfang plus Vorrennzeit die besten Prädiktoren sind. Modell 1 bildet genau diese beiden Grössen ab. Es gibt **keine pauschale +10-min-Korrektur**: Der Abstand zu Riegel ergibt sich individuell aus dem Umfang (bei 39,7 km/Woche +16 min, bei mehr Umfang weniger).
+- **Nicht gewählt:** Tanda 2011 (Q13) ist nur für 2:47–3:36 h validiert; Freizeit-Erstmarathons liegen meist ausserhalb. Riegel allein ist für M ungeeignet (Q11).
+- **Grenzen:**
+  - Die Koeffizienten von Modell 1 stammen bisher **nur aus einer Sekundärquelle** und sind vor der Implementierung zwingend gegen die Originalpublikation zu prüfen. Ohne diese Prüfung ist M «nicht beurteilbar».
+  - Die Prognosestreuung konnte nicht verifiziert werden. Deshalb gibt es nur eine Spanne und eine Kategorie, keine Punktprognose.
+  - Der lange Lauf ist **kein** Modellinput. Bei Kapazität «Erreichbar nach Ausbau» erscheint zusätzlich der Hinweis «setzt voraus, dass dein langer Lauf bis zum Taper wächst».
+- **Heuristik:** ±5 %, 56 Tage, 5-min-Rundung [P].
+- **Offen:** SW-31a (Cross-Distance bis HM; Q11 stützt das), F-3, Verifikation der Koeffizienten, Wortlaut der Spanne.
+
+### 2.5 E-7/E-8 progression_corridor – Progressionsspielraum
+
+**Heute (Code und Simulation, Skript §[2]):**
+
+- Ein Long-Run-Schritt (+5 min) ist nur möglich, wenn mehrere Bedingungen zusammentreffen:
+  - Stufe E/X;
+  - 2 tolerierte, **unverbrauchte** Ausführungen mit mindestens der aktuellen Dauer (B-4);
+  - keine Deload-, Taper- oder Renntage (B-2);
+  - keine gleichzeitige Qualitätssteigerung (nur eine Achse pro Woche);
+  - Bestätigung durch den Nutzer;
+  - Einhaltung **aller** Grenzen: absolut, D30 × 1,10 sowie **L30 × 1,10 km bei der schnellsten lockeren Pace**.
+- **Der Schritt ändert nur die nächste einzelne Einheit.** Die folgenden langen Läufe bleiben auf dem Planwert, eine Fortschreibung gibt es nicht.
+- Die persönliche km-Grenze wirkt effektiv als **etwa +5,5 %** auf den aktuellen längsten Lauf. Ein Schritt von 5 min ist deshalb erst ab etwa 90 min Long Run zulässig.
+
+| Profil | Long Run heute | Ergebnis Simulation bis Taper | Grund |
+|---|---|---|---|
+| B-5K | 30 | **30** | Stufe I: keine Progression |
+| R-10K | 60 | **60** | km-Grenze 63,4 min < 65 |
+| HM-2h | 80 | **80** | km-Grenze 84,6 min < 85 |
+| M-4:20 | 105 | **einzelne Läufe à 110, nie mehr** (5 Schritte, jeweils 105 → 110) | keine Fortschreibung; jeder Schritt verbraucht seine Evidenz |
+
+**Empfehlung:**
+
+- Die Korridoranzeige wird **übernommen**, zeigt aber **zwei getrennte Werte**:
+  1. **«Heute möglich»**: exakt das, was die bestehenden Mechanismen zulassen (Tabelle oben; berechnet mit derselben Logik, keine eigene Formel).
+  2. **«Potenzial nach Ausbau (P2/P3)»**, gekennzeichnet als «noch nicht verfügbar». Es gelten die vorgeschlagenen Regeln:
+     - Schritt nach 2 tolerierten Ausführungen der aktuellen Dauer;
+     - verbrauchte Evidenz zählt nie erneut;
+     - nur Ladewochen, keine Deload-, Taper- oder Renntage;
+     - Schritt ≤ **min(5 min, 10 % des aktuellen Long Runs)** [E/S, Q6];
+     - persönliche und absolute Grenzen unverändert;
+     - keine automatische Steigerung, jeder Schritt bestätigt;
+     - **kein** hypothetischer Zuwachs der Wochenbasis.
+- **Folge für P3:** Bei unveränderter km-Grenze sind Schritte unter etwa 90 min Long Run nur mit einem **feineren Variantenraster** möglich (heute 5 min). Für P3 ist zu entscheiden: feineres Raster oder Anpassung der Grenzlogik. Beides ist eine SW-Entscheidung.
+
+| Profil | Potenzial 5-min-Raster | Potenzial 1-min-Raster | ohne km-Grenze (nur zur Einordnung) |
+|---|---|---|---|
+| B-5K (I) | 30 | 33 (nur mit P2: I-Progression) | 30 |
+| R-10K | 60 | 72 | 80 |
+| HM-2h | 80 | **98** (Schwelle 90 nach 3 Schritten) | 100 |
+| M-4:20 | **130** (Schwelle 120 nach 3 Schritten) | 130 | 130 |
+
+- **Offen:** Raster bzw. Grenzlogik (P3), SW-Freigabe für min(5 min, 10 %), Anzeigeform «Potenzial».
+
+### 2.6 E-9/E-10 deload_and_taper
+
+**Empfehlung:** Die bestehenden Parameter **beibehalten**:
+
+- Deload alle 4 Ladewochen mit −20 % [K/P];
+- Taper: 5k 7 d −30 %, 10k 7 d −35 %, HM 10 d −40 %, M 17 d −27,5/−50 % [P].
+
+Wissenschaftliche Alternativen bleiben dokumentiert, **ohne Implementierung**:
+
+- HM 14 d und M 21 d (Q1–Q3; Q3: strikter 3-Wochen-Taper bei Freizeit-Marathonläufern);
+- Tiefe −41–60 % (Q1, Q2).
+
+Die heutigen Taper für 5k/10k sind kürzer und flacher als der Evidenzbereich. Das ist sicherheitskonservativ, aber kein Schaden.
+
+**Offen:** SW-10, SW-12, SW-13 (unverändert).
+
+### 2.7 E-11 Taperübergang – Rückgang auf 34 min
+
+**Reproduktion** (Skript §[5]): Basis 135 min/Woche, Long Run 60 min, 10k, Taper 7 Tage.
+
+| Fall | Trainingstage, Renntag | Taperbeginn | Kalenderwoche des Taperbeginns | 7 Tage vor Taper | Taper (7 d, Budget 88) |
+|---|---|---|---|---|---|
+| A | Di/Do/So, Rennen So | So 14.03. | **34 min** (Do W16) | 94 | 75 |
+| B | Di/Do/Sa, Rennen So | So 14.03. | 94 (Do W16, Sa Long 60) | 94 | 75 |
+| C | Di/Do/So, Rennen Sa | Sa 13.03. | **34** | 94 | 60 |
+| D | Di/Mi/Do/So, Rennen So | So 14.03. | **34** | 94 | 75 |
+| E | Mo/Mi/Fr, Rennen So | So 14.03. | 94 (Mi Long 60, Fr W16) | 94 | 75 |
+
+**Gegenproben** mit einer lokalen Ein-Zeilen-Änderung, die nicht committet ist:
+
+- Ohne die K-Z-Einheitenbegrenzung kommen in allen Fällen 30–50 min lockerer Lauf am Dienstag bzw. Montag hinzu. Die Kalenderwoche erreicht dann 84–149 min, also ≤ Wochenbudget.
+- Ohne die F6-Tagesgrenze bleibt in A/C/D der Long Run (35 min) am Taperstarttag erhalten, aber der Taper überschreitet dann sein Budget (110 statt ≤88 min).
+
+**Ursachen:**
+
+| Ursache | Befund | Einordnung |
+|---|---|---|
+| Budgetfehler (B-5) | Das Wochenbudget der Übergangswoche beträgt etwa 128 min und wird nicht ausgeschöpft. B-5 begrenzt hier nicht. | **kein Fehler** |
+| Gewählte Trainingstage | Entscheidend für den grossen Unterschied. Fällt der Long-Run-Tag (So) auf den Taperstarttag (A/C/D), erhält dieser Tag nur sein Tagesbudget (135/7 × 0,65 ≈ 12,5 min). Kein Long Run passt hinein, er entfällt. Liegt er davor (B/E), bleibt er voll erhalten. | Folge der Tageswahl |
+| Bestehende Abstandsregeln | Nicht ursächlich: Dienstag bzw. Montag sind konfliktfrei (Gegenprobe K-Z). | **kein Einfluss** |
+| Gewollter F6-Schutz | Die datumsgenaue Tagesgrenze am Taperstarttag verhindert, dass der Taper sein Budget überschreitet (Gegenprobe: 110 > 88). | **gewollt, korrekt** |
+| K-Z-Einheitenbegrenzung (Altregel 2.0.0, in F6 bewusst beibehalten) | Sie wendet den Taperfaktor der Woche (0,65) auf die Zahl der lockeren Einheiten der **ganzen** Übergangswoche an, also auch auf die 6 Tage vor dem Taper. Deshalb fehlt in allen Fällen der lockere Lauf am Wochenanfang. | gewollte Nicht-Regressionsregel, aber **überkonservativ**; kein Rechenfehler |
+
+**Einordnung:**
+
+- Die «34 min» sind ein **Kalenderwochen-Artefakt**. Über die tatsächlichen 7 Tage vor dem Taper liegen alle Fälle bei 94 min (70 % der Basis), weil der Long Run vom Sonntag davor mitzählt.
+- Der Taper beginnt dadurch faktisch weich einige Tage früher. Das ist sicherheitlich unproblematisch und liegt innerhalb der Taper-Evidenz (Q1: etwa 2 Wochen).
+
+**Empfehlung:**
+
+- **Keine dringende Korrektur.** F6 bleibt unverändert.
+- Optional später (mit P3 oder E-10): Die K-Z-Begrenzung nur auf Tapertage anwenden. Das erhöht die Belastung in der Woche vor dem Taper gegenüber heute (+30–50 min, innerhalb der Basis) und braucht deshalb eine SW-Entscheidung.
+- Die frühere Einstufung als «Befund/Korrektur vor P1» in Revision 1 wird hiermit **zurückgenommen**.
 
 ---
 
-## 3. Vier synthetische Profile
+## 3. Praxisprofile (korrigiert)
 
-Die Profile wurden mit dem **echten Planer** auf Stand `fad2f8c` berechnet. Stichtag ist der 23.12.2026 (Mittwoch), es sind nur synthetische Daten. Skript: `/tmp/claude-0/s/448884947683/scratchpad/pkg1.mjs` (nicht versioniert). Die Spalten «heute» geben die Produktion wieder. Die Spalten «mit P1» zeigen die vorgeschlagenen Regeln **rechnerisch angewendet**; sie sind nicht implementiert.
+Echte Engine auf Stand `fad2f8c`, Stichtag 23.12.2026, synthetische Daten (Skript §[1]–[4]). Die Werte «mit P1» sind die vorgeschlagenen Regeln **rechnerisch angewendet**; sie sind nicht implementiert.
 
-| | **B-5K** Einsteiger | **R-10K** regelmässig | **HM-2h** | **M-4:20** |
+| | **B-5K** Einsteiger | **R-10K** regelmässig | **HM-2h** | **M-4:20** Erstmarathon |
 |---|---|---|---|---|
-| Historie | 3 Wochen, 3 Läufe à 20/20/30 min | 4 Wochen, 35/40/60 min | 4 Wochen, 40/45/40/80 min | 4 Wochen, 45/50/45/105 min |
-| Basis / Level | 70 min/Woche · I · `HISTORY_PARTIAL` | 135 min · E | 205 min (≈34 km) · E | 245 min (≈40 km) · E |
-| Längster Lauf (30 d) | 30 min (4 km) | 60 min (9,6 km) | 80 min (13,3 km) | 105 min (17 km) |
-| Rennen / Vorbereitung | 06.03.2027 · **10,4 Wochen** | 21.03.2027 · **12,6 Wochen** | 04.04.2027 · **14,6 Wochen** | 25.04.2027 · **17,6 Wochen** |
-| Referenz | keine | 5 km 26:00 (Dez.) | 10 km 54:30 (Nov.) | HM 2:02:00 (Nov.) |
-| **Heute: Woche (Lade-/Deload-/Taperwoche)** | 55 / 50 / 25 min (nur 2 Einheiten) | 133–135 / 105 / **34** / 75 min | 155–185 / 135–143 / 123 / 105 min | 230–240 / 193–195 / 200 / 170 / 105 min |
-| **Heute: Long Run** | 30 min konstant | 60 min konstant | 80 min konstant | 105 min konstant |
-| Heute: Qualität | keine | W11/W13/W15/W22 | W11/W12/W13/W22 | W11/W13/W22 |
-| **P1 short_history** | **vorläufiger Plan** (3/4 Wochen) | erfüllt | erfüllt | erfüllt |
-| **P1 Kapazität** | nicht beurteilt (5k) | nicht beurteilt (10k) | Long Run 80 < 90, Umfang 205 ≥ 150 → **erreichbar mit Aufbau**, 2 Schritte nötig | Long Run 105 < 120, Umfang 245 ≥ 210 → **erreichbar mit Aufbau**, 3 Schritte nötig |
-| Ladewochen vor Taper | 7 | 9 | 9 | 11 |
-| **P1 Korridor** (erreichbar) | – (vorläufig, keine Progression) | bis 90 min möglich (Cap E-10k), für 10k nicht nötig | bis **120 min** (Cap E-HM; 80 + 9 × 5 = 125); Reserve 33 % → nicht knapp | bis **150 min** (Cap E-M; 105 + 11 × 5 = 160); Reserve 25 % → genau an der Knapp-Grenze |
-| **P1 Zielzeit** | nicht beurteilbar (keine Referenz) | Riegel 54:13 gegen Ziel 55:00 → **plausibel** | Riegel 2:00:16 gegen Ziel 1:59 (−1 %) → **plausibel** (nur mit Cross-Distance bis HM; nach A7 strikt «nicht beurteilbar») | Riegel 4:14 gegen Ziel 4:20; Q11: Riegel ist für M zu optimistisch (+≥10 min für die Hälfte) → **nicht beurteilbar** (Empfehlung 2.4) |
-| P1 Qualität | **entfällt** (vorläufig) | unverändert | unverändert | unverändert |
-| Mögliche Warnungen | «Vorläufiger Plan – nach 4 Wochen prüft Coach Peki deine Basis neu.» | Taperbudget-Befund (Woche 08.–14.03.: 34 min) | «Für einen HM empfiehlt Coach Peki einen langen Lauf von etwa 90 min. Du kannst ihn mit 2 bestätigten Schritten erreichen.» | wie HM mit 120 min / 3 Schritten. Hinweis: ~40 km/Woche liegt an der Fokkema-Grenze (<40 km gilt als langsamer) |
+| Historie (dokumentiert) | 3 Wochen, 20/20/30 min | 4 Wochen, 35/40/60 min | 4 Wochen, 40/45/40/80 min | 4 Wochen, 45/50/45/105 min |
+| Basis / Stufe | 70 min (≈9 km) · I · `HISTORY_PARTIAL` | 135 min (21,6 km) · E | 205 min (34,2 km) · E | 245 min (39,7 km) · E |
+| Längster Lauf (30 d) | 30 min | 60 min | 80 min | 105 min |
+| Vorbereitung bis Rennen | 10,4 Wochen (06.03.) | 12,6 Wochen (21.03.) | 14,6 Wochen (04.04.) | 17,6 Wochen (25.04.) |
+| Referenz | keine | 5 km 26:00 | 10 km 54:30 | HM 2:02:00 |
+| Plan heute: Woche (Laden / Deload / Taper) | 55 / 50 / 25 min, nur 2 Einheiten | 133–135 / 105 / 34 (Kalenderwoche) / 75 | 155–185 / 135–143 / 123 / 105 | 230–240 / 193–195 / 200 / 170 / 105 |
+| **E-1 Datenklasse** | **A** → vorläufiger Plan, keine Qualität | D | D | D |
+| **E-2 Kapazität** | nicht beurteilt (5k) | nicht beurteilt (10k) | Umfang 205 ≥ 150 ✔; Long Run 80 < 90; heute 80 → **Erreichbar nach Ausbau** (P3: 98) | Umfang 245 ≥ 210 ✔; Long Run 105 < 120; heute einzeln 110 → **Erreichbar nach Ausbau** (P3: 130) |
+| **E-4 Aufbauplan** | nein | nein | nein (regulärer Plan bleibt) | nein |
+| **E-7 Korridor heute / Potenzial** | 30 / 33 (erst mit P2) | 60 / 72 | 80 / 98 | einzeln 110 / 130 |
+| **E-5 Zielzeit** | nicht beurteilbar | Riegel 54:12 gegen 55:00 → **plausibel** | Riegel 2:00:15 gegen 1:59 (−1 %) → **plausibel** | Vickers M1: 4:30:30 → Anzeige **«etwa 4:25–4:35 h»**; Ziel 4:20 = −3,9 % → **plausibel**, Hinweis «setzt Long-Run-Ausbau voraus». Vorbehalt: Koeffizienten noch nicht verifiziert, sonst «nicht beurteilbar» |
+| Hinweise / Warnungen | «Vorläufiger Plan – Coach Peki prüft deine Basis nach 4 Wochen neu.» | keine. Übergangswoche 34 min ist ein Kalenderartefakt (E-11) | «Für einen HM empfiehlt Coach Peki etwa 90 min langen Lauf. Die schrittweise Steigerung folgt in einer späteren Version.» | wie HM mit 120 min. Umfang ≈40 km/Woche liegt an der Fokkema-Grenze (Q5) |
+| Stufenentwicklung | bleibt heute I (Code-Befund 2.2); Aufstieg erst mit P2 | – | – | – |
 
-**Aus den Profilen ableitbare Punkte:**
+**Korrekturen gegenüber Revision 1:**
 
-1. **Kein Profil erhält ein pauschales Wochenlimit.** Alle Werte folgen der eigenen Basis; die Schwellen bewerten nur die HM/M-Bereitschaft.
-2. **Ohne Bestätigungen bleibt der Long Run über den ganzen Plan konstant.** P1 macht sichtbar, dass HM-2h und M-4:20 die Bereitschaftsschwelle nur über bestätigte Schritte erreichen. Ohne Korridoranzeige (2.5) ist das für Nutzer nicht erkennbar.
-3. **Einsteiger:** Der Planer plant heute 2 statt 3 Einheiten (55 statt 70 min Basis). Das gehört zu P2 (beginner_plan) und wird hier nur notiert.
-4. **Taperbudget-Befund (R-10K)** siehe 2.6 (a).
+- HM-2h war fälschlich «erreichbar mit 2 Schritten» und ist jetzt «Erreichbar nach Ausbau»: heute technisch 80 min.
+- M-4:20 war «150 min erreichbar»; heute sind nur einzelne Läufe à 110 min möglich, das Potenzial liegt bei 130.
+- R-10K: Der Korridor sinkt von 90 auf 60 (heute) bzw. 72 (Potenzial).
+- Der Taperbefund ist kein Fehler (E-11).
+- Die M-Zielzeit ist jetzt mit Modell 1 bewertbar statt «nicht beurteilbar», unter Vorbehalt der Verifikation.
 
 ---
 
-## 4. Entscheidungen für die Implementierung von Paket 1
+## 4. Entscheidungstabelle E-1 bis E-11
 
-| Nr. | Entscheidung | Empfehlung | Typ | Katalog |
+| Nr. | Noch zu entscheiden | Empfehlung | Typ | Katalog |
 |---|---|---|---|---|
-| E-1 | Mindesthistorie 4 Wochen beobachtet, davon 3 konsistent; sonst «vorläufiger Plan» ohne Qualität | annehmen | [S/P] | SW-34, MED-19 |
-| E-2 | HM-Schwellen 90 min Long Run / 150 min pro Woche, M 120 / 210; 5k/10k nicht beurteilt | annehmen als Startwerte | [P] | SW-30 |
-| E-3 | Level I bei HM/M: Cap 60 min bleibt → immer Aufbauplan | annehmen | [S] | SW-04 |
-| E-4 | Aufbauplan statt Rennplan bei «nicht ausreichend»; Rennen bleibt sichtbar; neutraler Text | annehmen | [S/P/MED] | MED-19 |
-| E-5 | Zielzeit-Check: Cross-Distance mit Riegel bis HM zulassen; M nur mit M-Referenz | annehmen (Abweichung von A7) | [E/P] | SW-31a, F-3 |
-| E-6 | Band ±5 %, Referenz ≤56 Tage, keine Kategorie «unrealistisch», nur Anzeige | annehmen | [P] | – |
-| E-7 | Korridoranzeige mit Zahl X bereits in P1 | annehmen | [P] | – |
-| E-8 | Long-Run-Schritt = min(5 min, 10 % des aktuellen Long Runs) | annehmen | [E/S] | SW (neu) |
-| E-9 | Deload 4 Wochen / −20 % bestätigen | annehmen | [K/P] | SW-10 |
-| E-10 | Taper in P1 unverändert; HM 14 d / M 21 d als Welle 2 vormerken | annehmen | [E/P] | SW-12, SW-13 |
-| E-11 | Technischer Befund: Taperbudget nicht auf die Vortage der Taperwoche anwenden | separat prüfen, vor P1 | Code | – |
+| E-1 | Datenklassen D/S/A. 4 beobachtete Wochen (davon 3 konsistent) als vorläufige Heuristik. Selbstangaben begründen höchstens eine Stufe, keine Progression und keine Zielzeit. | annehmen | [S/P] | SW-34, MED-19 |
+| E-2 | HM 90/150 und M 120/210 als vorläufige Schwellen. Vier Ampelzustände inklusive «Erreichbar nach Ausbau». Umfang nur aus aktueller Basis. | annehmen | [P] | SW-30 |
+| E-3 | Stufe ist kein Dauerzustand. Aufstieg nur über dokumentierte Fortschritte und bestehende Stufenregeln. I-Caps bleiben. Aufstieg setzt P2 voraus (I-Progression, Prüfpunkte, erreichbare E-Schwelle). | annehmen; P2-Abhängigkeit festschreiben | [S/P] | SW-04 |
+| E-4 | Aufbauplan nur bei «Noch nicht ausreichend». Wechsel in den Rennplan per Vorschau und Bestätigung an P2-Prüfpunkten. Kein gespeichertes Etikett. Aktivierung erst mit P2. | annehmen | [S/P/MED] | MED-19 |
+| E-5 | 5k–HM über Riegel; M (auch Erstmarathon) über Vickers-Modell 1 mit HM-Referenz und dokumentiertem Wochenumfang, Anzeige als Spanne. **Vorbedingung:** Koeffizienten gegen die Originalpublikation verifizieren. | annehmen unter Vorbedingung | [E/P] | SW-31a, F-3 |
+| E-6 | Rein informativ, ±5 %, Referenz ≤56 Tage, keine Kategorie «unrealistisch», keine Pace-Änderung | annehmen | [P] | – |
+| E-7 | Korridor mit getrennter Anzeige «heute möglich» (aus den bestehenden Mechanismen berechnet) und «Potenzial nach Ausbau» | annehmen | [P] | – |
+| E-8 | Regeln für das Potenzial: 2 tolerierte Ausführungen, keine verbrauchte Evidenz, keine Steigerung in Deload/Taper, bestehende Grenzen, Schritt ≤ min(5 min, 10 %), keine Automatik, kein +5 %-Umfang. Für P3: feineres Raster oder Grenzlogik entscheiden. | annehmen; Raster-/Grenzfrage an P3 | [E/S/P] | SW (neu) |
+| E-9 | Deload 4 Wochen / −20 % beibehalten | annehmen | [K/P] | SW-10 |
+| E-10 | Taper-Parameter beibehalten; Alternativen (HM 14 d, M 21 d, −41–60 %) nur dokumentiert | annehmen | [E/P] | SW-12, SW-13 |
+| E-11 | Kein Fehler. F6 korrekt, Hauptursache ist die Tageswahl. Die K-Z-Begrenzung ist überkonservativ; eine optionale spätere Lockerung nur auf Tapertage braucht eine SW-Entscheidung. | keine Korrektur vor P1 | Code/SW | – |
 
-Diese Entscheidungen erfordern eine **fachliche (SW) und medizinische (MED) Freigabe durch die zuständigen Personen**. Die Vorlage selbst ist keine Freigabe.
+**Reihenfolge für die Umsetzung:**
+
+1. P1-Anzeige: E-1, E-2, E-5, E-6 und E-7.
+2. P2: E-3 und E-4, Aktivierung des Aufbauplans.
+3. P3: Potenzial in E-7/E-8 wird zu «heute möglich».
+
+Die Freigaben (SW/MED) treffen die zuständigen Personen. Diese Vorlage ist keine Freigabe.
