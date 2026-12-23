@@ -9,7 +9,8 @@ import { assessBasis, assessPace, dayDiff, observedRuns, toleratedQuality } from
 import { buildWorkout, goalKey, longRunCaps, qualityDoseAllowed } from "./planner.ts";
 import { allowsDemanding, type evaluateSafety } from "./safety.ts";
 import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
-import { b2Context, isDemanding, negativeFeedback, protectionOf, reductionPlan, workoutLabel as label, type AdaptProposal } from "./protection.ts";
+import { freshEvidence, type GrowthEvidence } from "./evidence.ts";
+import { b2Context, isDemanding, protectionOf, reductionPlan, workoutLabel as label, type AdaptProposal } from "./protection.ts";
 export type { AdaptAction, AdaptProposal } from "./protection.ts";
 
 /**
@@ -53,6 +54,8 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
   const open = workouts.filter((w) => w.date > today && w.date <= horizonEnd && w.status === "planned" && !w.linkedActivityId && !w.feedback && w.kind !== "race");
   const proposals: AdaptProposal[] = [];
   const tolerated = toleratedQuality(plan, today);
+  const evidence = freshEvidence(plan, today);
+  let growthEvidence: GrowthEvidence | undefined;
   const level = plan.scientific.basis.level;
   const pace = plan.scientific.pace;
   const extraHard = ctx.calendarHard;
@@ -80,25 +83,43 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     const plannedHard = new Set(workouts.filter((w) => w.date >= pekiAddDays(today, -1) && w.status !== "missed" && isDemanding(w)).map((w) => w.date));
     const lastQuality = workouts.filter((w) => (w.scientific?.qualityWorkSeconds ?? 0) > 0 && w.status !== "missed" && w.date <= horizonEnd).map((w) => w.date).sort().pop();
     const qualityInHorizon = open.some((w) => (w.scientific?.qualityWorkSeconds ?? 0) > 0);
-    const byTemplate = new Map<string, number>();
-    for (const t of tolerated) byTemplate.set(t.templateId, (byTemplate.get(t.templateId) ?? 0) + 1);
-    const progressTarget = open.find((w) => w.scientific && (byTemplate.get(w.scientific.templateId) ?? 0) >= H.progressAfterToleratedOccurrences.value);
+    // B-4: only unconsumed tolerated units count for a progression; a target that only consumed evidence would reach
+    // gives the info EVIDENCE_CONSUMED (no proposal). The intro rule and the base status still see all tolerated units.
+    const count = (units: PlannedWorkout[]) => {
+      const byTemplate = new Map<string, number>();
+      for (const w of units) if (w.scientific) byTemplate.set(w.scientific.templateId, (byTemplate.get(w.scientific.templateId) ?? 0) + 1);
+      return byTemplate;
+    };
+    const allByTemplate = count(evidence.quality), byTemplate = count(evidence.freshQuality);
+    const reachable = (map: Map<string, number>) => open.find((w) => w.scientific && (map.get(w.scientific.templateId) ?? 0) >= H.progressAfterToleratedOccurrences.value);
+    const progressTarget = reachable(byTemplate);
+    const consumedTarget = progressTarget ? undefined : reachable(allByTemplate);
+    /** The step of the unchanged rule (next variant within the dose cap), or null; `units` are the counted executions. */
+    const qualityStep = (w: PlannedWorkout, units: PlannedWorkout[]) => {
+      const t = template(w.scientific!.templateId);
+      const nextVariant = t.variants[t.variants.findIndex((v) => v.key === w.scientific!.variant) + 1];
+      const used = units.filter((u) => u.scientific?.templateId === t.id);
+      return nextVariant && qualityDoseAllowed(t, nextVariant.segments, level, used.length, false) ? { t, nextVariant, used } : null;
+    };
     // B-2 G-1/G-2: a growth step never targets a protected day (deload, taper, race) and never moves to the next unit.
     const blocked = (w: PlannedWorkout) => {
       const code = protectionOf(plan, w.date);
       if (code) proposals.push({ action: "info", reason: code, workoutId: w.id, date: w.date, requiresConfirmation: false });
       return code !== null;
     };
-    if (progressTarget && blocked(progressTarget)) {
+    if (consumedTarget) {
+      // B-4: the step would only rest on consumed evidence → info (after the unchanged B-2 check), never a proposal.
+      if (!blocked(consumedTarget) && qualityStep(consumedTarget, evidence.quality)) proposals.push({ action: "info", reason: "EVIDENCE_CONSUMED", workoutId: consumedTarget.id, date: consumedTarget.date, requiresConfirmation: false });
+    } else if (progressTarget && blocked(progressTarget)) {
       // G-1: no proposal; info only.
     } else if (progressTarget) {
       // Next variant of the same template; WU/CD and recoveries unchanged; caps re-checked (A-T28).
-      const t = template(progressTarget.scientific!.templateId);
-      const idx = t.variants.findIndex((v) => v.key === progressTarget.scientific!.variant);
-      const nextVariant = t.variants[idx + 1];
-      if (nextVariant && qualityDoseAllowed(t, nextVariant.segments, level, tolerated.filter((x) => x.templateId === t.id).length, false)) {
+      const step = qualityStep(progressTarget, evidence.freshQuality);
+      if (step) {
+        const { t, nextVariant, used } = step;
         const r = buildWorkout({ id: newId(progressTarget.date, t.id), date: progressTarget.date, week: progressTarget.week, templateId: t.id, variant: nextVariant.key, status: "active", reasons: ["QUALITY_PROGRESSION_CANDIDATE", "CONFIRMATION_REQUIRED"], pace, profile: plan.profile });
         replace.set(progressTarget.id, r);
+        growthEvidence = { kind: "quality", templateId: t.id, units: used.map((w) => w.id).sort() };
         proposals.push({ action: "progress_quality", reason: "QUALITY_PROGRESSION_CANDIDATE", workoutId: progressTarget.id, date: progressTarget.date, before: label(progressTarget), after: label(r), requiresConfirmation: true });
       }
     } else if (!qualityInHorizon && tolerated.length === 0) {
@@ -121,16 +142,22 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     }
     if (replace.size === 0) {
       // Long-run step +5 min after two tolerated long runs of the current duration, within all caps (S4 §5.4, C03/C08).
-      const longs = workouts.filter((w) => w.kind === "long" && w.status === "completed" && w.date >= pekiAddDays(today, -27) && w.feedback && !negativeFeedback(w));
       const nextLong = open.find((w) => w.kind === "long" && w.scientific && w.scientific.templateId !== "W21");
-      if (nextLong && longs.filter((w) => (w.scientific?.durationSeconds ?? 0) >= nextLong.scientific!.durationSeconds).length >= H.progressAfterToleratedOccurrences.value && !blocked(nextLong)) {
+      const long = (units: PlannedWorkout[]) => nextLong ? units.filter((w) => (w.scientific?.durationSeconds ?? 0) >= nextLong.scientific!.durationSeconds) : [];
+      const enough = (units: PlannedWorkout[]) => long(units).length >= H.progressAfterToleratedOccurrences.value;
+      // Same order as before B-4: the protection check runs once all (consumed or fresh) evidence would suffice.
+      if (nextLong && enough(evidence.longs) && !blocked(nextLong)) {
         const basis = assessBasis({ profile, activities, today, now, tolerated });
         const caps = longRunCaps(goal!, level, basis, assessPace(profile, basis, today).easyBand);
         const target = nextLong.scientific!.durationSeconds + H.longRunStepMinutes.value * 60;
         const option = longVariants(level === "X" ? "X" : "E").map((v) => ({ id: v.id, key: v.key, s: v.seconds })).find((v) => v.s === target);
-        if (option && caps.minutesCap !== undefined && target <= caps.minutesCap * 60) {
+        if (option && caps.minutesCap !== undefined && target <= caps.minutesCap * 60 && !enough(evidence.freshLongs)) {
+          // B-4: the step would only rest on consumed long runs → info, never a proposal.
+          proposals.push({ action: "info", reason: "EVIDENCE_CONSUMED", workoutId: nextLong.id, date: nextLong.date, requiresConfirmation: false });
+        } else if (option && caps.minutesCap !== undefined && target <= caps.minutesCap * 60) {
           const r = buildWorkout({ id: newId(nextLong.date, option.id), date: nextLong.date, week: nextLong.week, templateId: option.id, variant: option.key, status: "active", reasons: ["LONG_RUN_STEP_CANDIDATE", "CONFIRMATION_REQUIRED"], pace, profile: plan.profile });
           replace.set(nextLong.id, r);
+          growthEvidence = { kind: "long", units: long(evidence.freshLongs).map((w) => w.id).sort() };
           proposals.push({ action: "progress_long", reason: "LONG_RUN_STEP_CANDIDATE", workoutId: nextLong.id, date: nextLong.date, before: label(nextLong), after: label(r), requiresConfirmation: true });
         } else proposals.push({ action: "info", reason: "LONG_RUN_CAP", requiresConfirmation: false });
       }
@@ -145,7 +172,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     scientific: { ...plan.scientific, revision: rev },
     adjustments: [...plan.adjustments, { id: REVISION_PREFIX + requestId, createdAt: now,
       reason: "Confirmed scientific revision " + rev + " (" + [...new Set(proposals.filter((p) => p.requiresConfirmation).map((p) => p.reason))].join(", ") + ").",
-      change: JSON.stringify({ revision: rev, engine: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, before: [...replace.keys()].map((id) => workouts.find((w) => w.id === id)),
+      change: JSON.stringify({ revision: rev, engine: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, ...(growthEvidence ? { evidence: growthEvidence } : {}), before: [...replace.keys()].map((id) => workouts.find((w) => w.id === id)),
         after: [...replace.values()].filter(Boolean), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }) }],
   };
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };

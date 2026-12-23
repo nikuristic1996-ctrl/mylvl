@@ -6,7 +6,8 @@ import { H, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, scientificPolicy
 import { hardDayConflict } from "./calendar.ts";
 import { template } from "./library.ts";
 import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
-import { toleratedQuality } from "./observation.ts";
+import { toleratedQuality, toleratedQualityUnits } from "./observation.ts";
+import { consumedEvidence, isGrowthUnit, parseEvidence, toleratedLongUnits } from "./evidence.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { classifyProtectedDay, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
@@ -235,7 +236,9 @@ export type RevisionViolation =
   | "duplicate_workout_id" | "new_workout_not_open" | "workout_after_event" | "engine_version_invalid" | "plan_field_changed"
   | "hard_day_conflict" | "quality_frequency" | "dose_cap" | "long_run_cap" | "invalid_number" | "unknown_template"
   // B-2 (cp-b2-1): metadata of a 2.x plan are immutable in revisions/undos; protected days only via K0–K5; upgrades carry no growth marker.
-  | "plan_metadata_changed" | "growth_in_protected_period" | "protected_change_not_comparable" | "upgrade_growth_marker" | DocumentViolation;
+  | "plan_metadata_changed" | "growth_in_protected_period" | "protected_change_not_comparable" | "upgrade_growth_marker"
+  // B-4: a progression names its unconsumed, tolerated evidence; the same evidence is never used twice.
+  | "evidence_missing" | "evidence_invalid" | "evidence_consumed" | DocumentViolation;
 
 /**
  * Client/server-shared validation of a complete next state. The server core (server.ts) runs it before every stored
@@ -292,6 +295,8 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
   } else {
     const protectedViolation = validateProtection(previous, next, today, last, ctx);
     if (protectedViolation) return protectedViolation;
+    const evidenceViolation = validateEvidence(previous, after.filter((w) => !before.has(w.id)), today, last);
+    if (evidenceViolation) return evidenceViolation;
   }
   return validatePlanInvariants(b, today);
 }
@@ -331,6 +336,41 @@ function validateProtection(previous: SavedPekiState, next: SavedPekiState, toda
     if (verdict === "growth") return "growth_in_protected_period";
     if (verdict === "not_comparable") return "protected_change_not_comparable";
   }
+  return null;
+}
+
+/**
+ * B-4 (evidence.ts): a revision with a growth unit (QUALITY_PROGRESSION_CANDIDATE / LONG_RUN_STEP_CANDIDATE) must carry
+ * exactly one evidence record whose units are tolerated in the PREVIOUS state on `today`, match the step (same template /
+ * long runs at least as long as the step's starting point), reach H.progressAfterToleratedOccurrences and were never
+ * consumed before. Undo entries restore earlier units and consume nothing. Records only ever add consumption.
+ */
+function validateEvidence(previous: SavedPekiState, added: PlannedWorkout[], today: string, last: { change: string }): RevisionViolation | null {
+  const parsed = parseEvidence(last.change);
+  if (!parsed) return "evidence_invalid";
+  if (parsed.undo) return null;
+  let rawEvidence: unknown;
+  try { rawEvidence = (JSON.parse(last.change) as { evidence?: unknown }).evidence; } catch { rawEvidence = undefined; }
+  const growth = added.filter(isGrowthUnit);
+  if (growth.length === 0) return rawEvidence === undefined ? null : "evidence_invalid";
+  if (growth.length > 1) return "evidence_invalid";
+  if (rawEvidence === undefined) return "evidence_missing";
+  const e = parsed.evidence;
+  if (!e) return "evidence_invalid";
+  const g = growth[0];
+  const longStep = g.scientific!.reasonCodes.includes("LONG_RUN_STEP_CANDIDATE");
+  if (e.kind !== (longStep ? "long" : "quality") || new Set(e.units).size !== e.units.length || e.units.length < H.progressAfterToleratedOccurrences.value) return "evidence_invalid";
+  if (!longStep && (e.templateId !== g.scientific!.templateId)) return "evidence_invalid";
+  const plan = previous.plan;
+  const pool = new Map((longStep ? toleratedLongUnits(plan, today) : toleratedQualityUnits(plan, today)).map((w) => [w.id, w]));
+  const startSeconds = g.scientific!.durationSeconds - H.longRunStepMinutes.value * 60;
+  for (const id of e.units) {
+    const w = pool.get(id);
+    if (!w) return "evidence_invalid";
+    if (longStep ? (w.scientific?.durationSeconds ?? 0) < startSeconds : w.scientific?.templateId !== e.templateId) return "evidence_invalid";
+  }
+  const consumed = consumedEvidence(plan);
+  if (e.units.some((id) => consumed.has(id))) return "evidence_consumed";
   return null;
 }
 

@@ -1,5 +1,5 @@
 import type { Activity } from "../../activity/activity.ts";
-import type { PekiProfile, PekiPlan } from "../pekiEngine.ts";
+import type { PekiProfile, PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { normalizeExperience } from "../pekiEngine.ts";
 import { pekiAddDays, pekiLocalDay, selectPekiRuns } from "../pekiRunEligibility.ts";
 import { H, type BaseLevel, type ReasonCode } from "./config.ts";
@@ -57,6 +57,15 @@ export function singleRunSpikeReview(candidateKm: number, l30Km: number | undefi
   return candidateKm / l30Km > H.singleRunSpikeReviewRatio.value;
 }
 
+/** The tolerated quality workouts themselves (same filter as toleratedQuality); B-4 records their ids as evidence. */
+export function toleratedQualityUnits(plan: PekiPlan | null | undefined, today: string): PlannedWorkout[] {
+  if (!plan) return [];
+  const from = pekiAddDays(today, -H.toleranceWindowDays.value + 1);
+  return plan.weeks.flatMap((week) => week.workouts)
+    .filter((w) => w.status === "completed" && w.date >= from && w.date <= today && (w.kind === "quality" || w.scientific?.qualityWorkSeconds))
+    .filter((w) => w.feedback && w.feedback.rpe <= 8 && (w.feedback.recovery === "fresh" || w.feedback.recovery === "normal") && w.feedback.pain === "none");
+}
+
 /** AD-10: arbitrary units = minutes × CP session RPE. Missing RPE or duration → unknown (undefined), never 0 or km. */
 export function sessionLoadAU(minutes: number | undefined, rpe: number | undefined): number | undefined {
   if (!Number.isFinite(minutes) || !Number.isFinite(rpe) || minutes! <= 0 || rpe! < 0 || rpe! > 10) return undefined;
@@ -68,11 +77,7 @@ export function sessionLoadAU(minutes: number | undefined, rpe: number | undefin
  * in the last 28 local days. Completed without feedback is no evidence.
  */
 export function toleratedQuality(plan: PekiPlan | null | undefined, today: string): ToleratedQuality[] {
-  if (!plan) return [];
-  const from = pekiAddDays(today, -H.toleranceWindowDays.value + 1);
-  return plan.weeks.flatMap((week) => week.workouts)
-    .filter((w) => w.status === "completed" && w.date >= from && w.date <= today && (w.kind === "quality" || w.scientific?.qualityWorkSeconds))
-    .filter((w) => w.feedback && w.feedback.rpe <= 8 && (w.feedback.recovery === "fresh" || w.feedback.recovery === "normal") && w.feedback.pain === "none")
+  return toleratedQualityUnits(plan, today)
     .map((w) => ({ date: w.date, family: w.scientific ? familyOf(w.scientific.templateId) : "legacyQuality", templateId: w.scientific?.templateId ?? "legacy", workSeconds: w.scientific?.qualityWorkSeconds ?? 0 }));
 }
 const familyOf = (id: string) => ({ W11: "strides", W12: "threshold", W13: "threshold", W14: "threshold", W15: "aerobicIntervals", W16: "aerobicIntervals", W17: "aerobicIntervals",
