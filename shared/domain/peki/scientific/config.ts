@@ -21,6 +21,14 @@ export const CP_RPE_SCALE = "cp-0-10-v1";
  * never overwrite this one. The engine version stays 2.0.0.
  */
 export const SCIENTIFIC_SCOPE_MARKER = "cp-ro-1";
+/**
+ * Audit marker of the B-2 rule set (no load increase in deload, taper and race periods; safe undo). Stored under its own
+ * key `rules` in the `change` JSON of every new `peki-revision:` entry (revision and undo) next to `scope`, and reported
+ * by the server `status` response. It is NOT a safety mechanism: protection lies in the proposal filter (adapt.ts), the
+ * authoritative server validation (revision.ts/protection.ts), CAS and the rollout gates. A missing key means "before
+ * B-2"; historical entries are never rewritten. The engine version stays 2.0.0 (V-A).
+ */
+export const SCIENTIFIC_RULES_MARKER = "cp-b2-1";
 
 /** Release gates (S6 §9). Changing one of these is a product/medical decision, never a code default. */
 export const SCIENTIFIC_APPROVAL = Object.freeze({
@@ -119,5 +127,7 @@ export const REASON_CODES = [
   "CONFIRMATION_REQUIRED", "POLICY_NOT_APPROVED", "BASELINE_REQUIRED", "NO_QUALITY_PHASE", "PACE_REFERENCE_MISSING", "RACE_PREPARATION_GAP",
   "CONGESTED_CALENDAR", "RECOVERY_PHASE", "DELOAD_WEEK", "PROVISIONAL", "INTERRUPTION_REVIEW", "LONG_RUN_STEP_CANDIDATE", "BASIS_OBSERVED",
   "BASIS_SELF_REPORTED", "FATIGUE_CAUTION", "EVENT_PASSED", "CONFIGURATION_UNAPPROVED",
+  // B-4: a progression whose tolerated units were already the basis of an earlier progression (info only).
+  "EVIDENCE_CONSUMED",
 ] as const;
 export type ReasonCode = typeof REASON_CODES[number];

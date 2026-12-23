@@ -9,9 +9,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { ADAPT_SCENARIOS, BASES, buildRunningCoreMatrix, GOALS, matrixRecord, MATRIX_BASE_COMMIT, NOW, READINESS, VARIANTS } from "./support/runningCoreMatrix.mjs";
 import { maskedSha } from "./support/runningOnlyCompare.mjs";
+import { SAFETY_BASE_COMMIT, SAFETY_REASONS } from "./support/safetyStages.mjs";
 
 const golden = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.golden.json", import.meta.url), "utf8"));
 const deviations = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.deviations.json", import.meta.url), "utf8"));
+// Safety package B-2/B-4/F6: base moved to main after Running Only (959d12e); each stage is classified against the previous one.
+const safety = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.safety.json", import.meta.url), "utf8"));
 const currentCases = await buildRunningCoreMatrix();
 const current = matrixRecord(currentCases);
 const currentById = new Map(currentCases.map((c) => [c.id, c]));
@@ -76,21 +79,48 @@ test("input combinations are unique: no two case ids hide the same input", () =>
   }
 });
 
-test("every output equals the base byte for byte, except documented, attributed deviations", () => {
+test("Running Only record (base 9e7d2df) is linked to the safety base: every 959d12e output is the golden or the classified Running Only output", () => {
+  assert.equal(safety.base, SAFETY_BASE_COMMIT);
+  assert.deepEqual(safety.generatedFrom, { commit: SAFETY_BASE_COMMIT, unmodified: true, engineModulesFrom: "base checkout", matrixDefinition: "tests/support/runningCoreMatrix.mjs (this repository)" });
+  assert.deepEqual(Object.keys(safety.baseCases).sort(), Object.keys(golden.cases).sort());
+  for (const [id, d] of Object.entries(deviations.cases)) {
+    assert.ok(deviations.reasons[d.reason], `${id}: deviation reason is documented`);
+    assert.equal(d.baseSha256, golden.cases[id].sha256, `${id}: deviation was recorded against the golden base output`);
+  }
+  for (const [id, sha] of Object.entries(safety.baseCases)) {
+    assert.equal(sha, deviations.cases[id]?.sha256 ?? golden.cases[id].sha256, `${id}: 959d12e output = Running Only record`);
+  }
+});
+
+test("every output equals the safety base byte for byte, except stage-classified, attributed deviations (B-2, B-4, F6)", () => {
+  assert.deepEqual(safety.reasons, SAFETY_REASONS);
+  const order = Object.keys(SAFETY_REASONS);
   const unexpected = [];
   for (const [id, c] of entries) {
-    const base = golden.cases[id];
-    const deviation = deviations.cases[id];
-    if (deviation) {
-      assert.ok(deviations.reasons[deviation.reason], `${id}: deviation reason is documented`);
-      assert.equal(deviation.baseSha256, base.sha256, `${id}: deviation was recorded against the golden base output`);
-      if (c.sha256 !== deviation.sha256) unexpected.push(`${id} (deviates differently than documented: ${JSON.stringify(c.summary)})`);
-    } else if (c.sha256 !== base.sha256) {
-      unexpected.push(`${id} base ${JSON.stringify(base.summary)} now ${JSON.stringify(c.summary)}`);
+    const entry = safety.cases[id];
+    let expected = safety.baseCases[id];
+    if (entry) {
+      let last = -1;
+      for (const step of entry.chain) {
+        assert.ok(SAFETY_REASONS[step.reason], `${id}: ${step.reason} documented`);
+        assert.ok(order.indexOf(step.reason) > last, `${id}: stages in order`);
+        last = order.indexOf(step.reason);
+        assert.equal(step.previousSha256, expected, `${id}: ${step.reason} continues the chain`);
+        expected = step.sha256;
+      }
     }
+    if (c.sha256 !== expected) unexpected.push(`${id} expected ${expected} now ${JSON.stringify(c.summary)}`);
   }
   assert.deepEqual(unexpected, [], `unexpected differences:\n${unexpected.join("\n")}`);
-  for (const id of Object.keys(deviations.cases)) assert.ok(current.cases[id], `deviation ${id} still exists in the matrix`);
+  for (const id of Object.keys(safety.cases)) assert.ok(current.cases[id], `safety deviation ${id} still exists in the matrix`);
+  // B-2 and B-4 never change plans or legacy upgrades; F6 never changes legacy plans (only scientific planner output).
+  for (const [id, entry] of Object.entries(safety.cases)) {
+    for (const step of entry.chain) {
+      if (step.reason === "B-2" || step.reason === "B-4") assert.ok(id.startsWith("adapt|"), `${id}: ${step.reason} only in adaptations`);
+      assert.ok(["marker", "growth-blocked", "evidence-consumed", "taper-weeks", "input-plan"].includes(step.class), `${id}: ${step.class}`);
+    }
+  }
+  for (const s of safety.stages) assert.equal(s.changed, Object.values(safety.cases).filter((e) => e.chain.some((x) => x.reason === s.reason)).length, s.reason);
 });
 
 // Running Only (cp-ro-1): every recorded deviation was classified against the unmodified base by
@@ -106,7 +136,8 @@ test("Running Only deviations: only version, S-1, S-2 or input cleanup, each rep
   for (const [id, d] of cases) {
     const c = currentById.get(id);
     assert.ok(RO_REASONS.includes(d.reason), `${id}: ${d.reason}`);
-    assert.equal(maskedSha(c), d.maskedSha256, `${id}: masked output as recorded`);
+    // Unchanged since 959d12e: re-check the masked hash; changed by a safety stage: linked through the chain test above.
+    if (!safety.cases[id]) assert.equal(maskedSha(c), d.maskedSha256, `${id}: masked output as recorded`);
     if (d.reason !== "version") assert.equal(d.maskedSha256, d.stripMaskedSha256, `${id}: equals the base computed without the sport fields`);
     const variant = c.meta.variant;
     if (d.reason === "version") {

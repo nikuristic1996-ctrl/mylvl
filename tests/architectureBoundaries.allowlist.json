@@ -26,6 +26,8 @@
     "shared/domain/peki/scientific/observation.ts",
     "shared/domain/peki/scientific/planDocument.ts",
     "shared/domain/peki/scientific/planner.ts",
+    "shared/domain/peki/scientific/evidence.ts",
+    "shared/domain/peki/scientific/protection.ts",
     "shared/domain/peki/scientific/revision.ts",
     "shared/domain/peki/scientific/safety.ts",
     "shared/domain/peki/scientific/server.ts",

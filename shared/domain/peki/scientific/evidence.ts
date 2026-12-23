@@ -1,0 +1,73 @@
+import type { PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
+import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
+import { H } from "./config.ts";
+import { toleratedQualityUnits } from "./observation.ts";
+import { negativeFeedback } from "./protection.ts";
+
+/**
+ * B-4: the same performance is the basis of at most one progression.
+ *
+ * Mechanism (spec §9, identity N-1 = completed plan workout id, consumption marker M-1 = change entry, no migration):
+ * every confirmed growth revision (progress_quality, progress_long) records the workout ids it was based on in its
+ * change entry (`"evidence":{"kind","templateId"?,"units":[…]}`). Consumed = the union of these records over all revision
+ * entries of the plan. The entries are append-only and covered by the CAS digest, so a new request id, a repeated
+ * refresh/confirm or a parallel request cannot reuse a record (the second confirm of the same base state is stale).
+ * An undo does not release evidence (the original entry stays). Only new completed, tolerated units count again.
+ *
+ * Revision entries written before B-4 carry no record: their growth units are reconstructed conservatively (every
+ * qualifying unit up to the entry day counts as consumed). No progression rate, minimum or threshold is added: the
+ * criteria are exactly those of adapt.ts step 4 (H.toleranceWindowDays, H.progressAfterToleratedOccurrences).
+ */
+export type GrowthEvidence = { kind: "quality" | "long"; templateId?: string; units: string[] };
+
+/** Same prefix as revision.ts REVISION_PREFIX (kept local to avoid an import cycle). */
+const REVISION_ENTRY = "peki-revision:";
+const GROWTH_CODES = ["QUALITY_PROGRESSION_CANDIDATE", "LONG_RUN_STEP_CANDIDATE"];
+const workoutsOf = (plan: PekiPlan) => (plan.weeks ?? []).flatMap((week) => week.workouts ?? []);
+
+/** Tolerated long runs as in adapt.ts step 4: completed, with non-negative feedback, in the tolerance window. */
+export function toleratedLongUnits(plan: PekiPlan, today: string): PlannedWorkout[] {
+  const from = pekiAddDays(today, -H.toleranceWindowDays.value + 1);
+  return workoutsOf(plan).filter((w) => w.kind === "long" && w.status === "completed" && w.date >= from && w.date <= today && w.feedback && !negativeFeedback(w));
+}
+
+export const isGrowthUnit = (w: PlannedWorkout | null | undefined) => Boolean(w?.scientific?.reasonCodes.some((c) => GROWTH_CODES.includes(c)));
+
+export function parseEvidence(change: string): { evidence?: GrowthEvidence; after: PlannedWorkout[]; undo: boolean } | null {
+  try {
+    const c = JSON.parse(change) as { evidence?: GrowthEvidence; after?: PlannedWorkout[]; undo?: unknown };
+    const e = c.evidence;
+    const valid = e && (e.kind === "quality" || e.kind === "long") && Array.isArray(e.units) && e.units.every((u) => typeof u === "string");
+    return { evidence: valid ? e : undefined, after: Array.isArray(c.after) ? c.after : [], undo: c.undo !== undefined };
+  } catch { return null; }
+}
+
+/** Workout ids already used as the basis of a confirmed progression in this plan. */
+export function consumedEvidence(plan: PekiPlan): Set<string> {
+  const consumed = new Set<string>();
+  const all = workoutsOf(plan);
+  for (const entry of plan.adjustments ?? []) {
+    if (!String(entry.id).startsWith(REVISION_ENTRY)) continue;
+    const parsed = parseEvidence(entry.change);
+    if (!parsed || parsed.undo) continue;
+    if (parsed.evidence) { for (const id of parsed.evidence.units) consumed.add(id); continue; }
+    // Entry before B-4: reconstruct conservatively from its growth units.
+    const day = pekiLocalDay(entry.createdAt) ?? "9999-12-31";
+    for (const g of parsed.after.filter(isGrowthUnit)) {
+      const longStep = g.scientific!.reasonCodes.includes("LONG_RUN_STEP_CANDIDATE");
+      for (const w of all) {
+        if (w.status !== "completed" || w.date > day) continue;
+        if (longStep ? w.kind === "long" : w.scientific?.templateId === g.scientific!.templateId) consumed.add(w.id);
+      }
+    }
+  }
+  return consumed;
+}
+
+/** Fresh (unconsumed) tolerated quality units and long runs on `today`. */
+export function freshEvidence(plan: PekiPlan, today: string) {
+  const consumed = consumedEvidence(plan);
+  const quality = toleratedQualityUnits(plan, today);
+  const longs = toleratedLongUnits(plan, today);
+  return { consumed, quality, longs, freshQuality: quality.filter((w) => !consumed.has(w.id)), freshLongs: longs.filter((w) => !consumed.has(w.id)) };
+}

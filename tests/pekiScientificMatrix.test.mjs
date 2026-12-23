@@ -6,6 +6,7 @@ import { H, TEST_ONLY_CONTEXT } from "../shared/domain/peki/scientific/config.ts
 import { generateScientificPlan, longRunCaps } from "../shared/domain/peki/scientific/planner.ts";
 import { validatePlanInvariants, validateScientificRevision, workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
 import { adaptScientificPlan } from "../shared/domain/peki/scientific/adapt.ts";
+import { b2Context, protectionOf } from "../shared/domain/peki/scientific/protection.ts";
 import { validateScientificDocument } from "../shared/domain/peki/scientific/planDocument.ts";
 import { hardDayConflict } from "../shared/domain/peki/scientific/calendar.ts";
 import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
@@ -130,7 +131,7 @@ function simulate({ goal = "hm", weeks = 10, negativeFrom = Infinity }) {
   const created = generateScientificPlan({ profile: p, activities, now: NOW, context: TEST_ONLY_CONTEXT, planId: PLAN_ID });
   assert.equal(created.status, "planCandidate");
   let state = { schemaVersion: 1, plan: created.plan, history: [] };
-  const log = { revisions: 0, growth: 0, reductions: 0, completed: 0 };
+  const log = { revisions: 0, growth: 0, reductions: 0, completed: 0, protectedGrowthInfo: 0 };
   for (let offset = 1; offset <= weeks * 7; offset += 1) {
     const today = pekiAddDays(start, offset);
     const now = today + "T18:00:00.000Z";
@@ -150,9 +151,14 @@ function simulate({ goal = "hm", weeks = 10, negativeFrom = Infinity }) {
       const check = { reportedAt: today + "T18:30:00.000Z", recovery: negative ? "tired" : "normal", complaints: "none" };
       const result = adaptScientificPlan({ state, activities, now: today + "T18:45:00.000Z", context: TEST_ONLY_CONTEXT, requestId: `sim-${offset}`, readiness: check });
       if (negative) assert.ok(!result.proposals.some((x) => x.action === "progress_long" || x.action === "progress_quality" || x.action === "intro_quality"), "no growth under negative signals");
+      // B-2 G-1: a growth step never targets a protected day (deload, taper, race); a blocked step is reported as info.
+      for (const x of result.proposals.filter((p) => p.action.startsWith("progress") || p.action === "intro_quality")) assert.equal(protectionOf(state.plan, x.date), null, "growth only on unprotected days");
+      log.protectedGrowthInfo += result.proposals.filter((x) => x.action === "info" && (x.reason === "TAPER_PROTECT" || x.reason === "DELOAD_WEEK")).length;
       if (result.preview) {
         const linked = workoutsOf(state.plan).filter((x) => x.linkedActivityId).map((x) => x.id);
-        assert.equal(validateScientificRevision(state, result.preview.next, today, linked), null, "every confirmed revision validates");
+        // B-2: the server validates revisions with its own context (K2 authoritative safety replacements, fail-closed without).
+        const ctx = b2Context(state, activities, today + "T18:45:00.000Z", check);
+        assert.equal(validateScientificRevision(state, result.preview.next, today, linked, ctx), null, "every confirmed revision validates");
         // A long-run step is at most +5 min on the same date (S4 §5.4, C03).
         const nextById = new Set(workoutsOf(result.preview.next.plan).map((x) => x.id));
         for (const old of workoutsOf(state.plan).filter((x) => x.kind === "long" && !nextById.has(x.id))) {
@@ -177,7 +183,10 @@ test("longitudinal (AD-15/AD-16, C03/C05): 10 weeks with good feedback – contr
   const { state, log } = simulate({ goal: "hm", weeks: 10 });
   assert.ok(log.completed > 25);
   assert.ok(log.revisions >= 1, "plan checks propose confirmed revisions");
-  assert.ok(log.growth >= 1, "growth after tolerated sessions");
+  // Before B-2 both growth steps of this simulation targeted deload weeks (01.08. week 8, 24.08. week 12); they are now
+  // blocked and reported as info. Growth in loading weeks is covered by the progression tests (pekiScientific.test.mjs).
+  assert.ok(log.growth + log.protectedGrowthInfo >= 1, "growth after tolerated sessions, or a reported B-2 block");
+  assert.ok(log.protectedGrowthInfo >= 1, "B-2 blocks growth on protected days");
   const revisions = state.plan.adjustments.filter((a) => a.id.startsWith("peki-revision:"));
   assert.equal(revisions.length, log.revisions);
   assert.equal(state.plan.scientific.revision, log.revisions, "each confirmed revision increments the plan revision");

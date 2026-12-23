@@ -351,6 +351,35 @@ Zusätzlich muss die bestehende Golden-Matrix (252/252/216, Base `4355491`) lauf
   bleiben; Undo bleibt möglich.
 - Der Scientific-Modus ist produktiv `off`. Produktiv gibt es keine laufenden 2.x-Vorschauen.
 
+### 8.1 Beobachtete Auswirkung der Implementierung (PR #78, Variante C mit E-2 = Faktor 1)
+
+Die Berechnungsmethode E-1/E-2 ist technisch freigegeben. Die sportwissenschaftliche Bewertung der daraus entstehenden
+Belastungsverteilung steht aus und ist Voraussetzung für den späteren Scientific-Pilot.
+
+**Konkreter Fall (unabhängig reproduziert, echte Engine):**
+- Profil: 10 km, erfahren, vier Trainingstage (Mo, Mi, Fr, Sa), Rennen am Samstag, 05.09.2026, Wochenbasis 195 min.
+- Taperbeginn: 29.08.2026 (7 Tage).
+
+| Woche | 2.0.0 (959d12e) | Mit F6 (PR #78) | Differenz |
+|---|---|---|---|
+| Übergangswoche 24.–30.08. | 124 min | 164 min | **+40 min** |
+| davon Long Run (Mi 26.08., vor dem Taperbeginn) | 45 min | 75 min | +30 min |
+| Rennwoche 31.08.–04.09. | 125 min | 90 min | −35 min |
+| Taperphase 29.08.–04.09. | 150 min | 115 min | −35 min |
+
+Ursache: E-2 gibt den Tagen vor dem Taperbeginn den Faktor 1. Der Long Run am 26.08. liegt vor dem Taperbeginn und hat
+deshalb wieder die Basisdauer (wie in der Vorwoche: 75 min). 2.0.0 hatte ihn mit dem Wochenfaktor auf 45 min gekürzt.
+Gleichzeitig verschwindet die Verdichtung der Rennwoche. Der Wochenhinweis `LONG_SHARE_REVIEW` erscheint in diesem Fall.
+
+Einordnung:
+- **Vergleich zweier neu erzeugter Pläne, keine adaptive Erhöhung.** Die Differenz ergibt sich nur, wenn derselbe
+  Plan einmal mit 2.0.0 und einmal mit F6 neu erzeugt wird. Ein bestehender Plan wird durch F6 nicht verändert (keine
+  Migration, keine Neuberechnung). Adaptive Steigerungen bleiben durch B-2 und B-4 begrenzt.
+- Die bestehenden technischen Belastungsgrenzen (Long-Run-Deckel, Wochenhülle, Harte-Tage-Regel, Taper-Obergrenze)
+  werden laut unabhängigem Review eingehalten. Die Taperphase selbst erhält in keinem gemessenen Fall mehr Minuten als 2.0.0.
+- Die früher genannte Obergrenze von +35 min für Übergangstage war eine Stichprobe (7 Trainingstage) und ist durch
+  diesen Fall überholt. Es gibt bewusst **keine** künstliche Minutengrenze für diese Differenz.
+
 ---
 
 ## 9. Implementierungsreihenfolge (späterer, separater PR)
