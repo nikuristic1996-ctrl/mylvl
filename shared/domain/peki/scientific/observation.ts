@@ -1,14 +1,15 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiProfile, PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { normalizeExperience } from "../pekiEngine.ts";
-import { pekiAddDays, pekiLocalDay, selectPekiRuns } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
 import { H, type BaseLevel, type ReasonCode } from "./config.ts";
 import type { Axis, BasisSummary, PaceBasis, PaceReference, ToleratedQuality, WeekBlock } from "./types.ts";
 
 /**
  * S5 AD-01–05 / S6 C01–C02: observation adapter. Uses the shared run eligibility (dedupe across Garmin/screenshot,
  * unresolved duplicates excluded, EXP-independent) and builds the canonical windows:
- *   W7 block k = [today−7(k+1), today−7k−1] (k = 0…3, four disjoint completed blocks = W28),
+ *   week block k = the k-th complete calendar week (Monday–Sunday, Europe/Zurich) before the current week (k = 0…3,
+ *   four disjoint completed calendar weeks = W28; B-3: the weekly basis and the weekly budget use the same calendar weeks),
  *   L30 = [today−29, today] with runs completed before `now`.
  * A block without any run is `unknown` (never 0 km) unless the user confirmed a break.
  */
@@ -36,9 +37,20 @@ export function observedRuns(activities: Activity[], from: string, to: string, n
   };
 }
 
+/**
+ * B-3: running time of the current calendar week (Monday of `today` up to `today`, local days), completed runs only
+ * (observedRuns: before `now`). Runs of the previous calendar week never count.
+ */
+export function calendarWeekRuns(activities: Activity[], today: string, now: string): ObservedRun[] {
+  return observedRuns(activities, pekiMondayOf(today), today, now).runs;
+}
+
 export function weekBlocks(runs: ObservedRun[], today: string, confirmedBreakSince?: string): WeekBlock[] {
+  // B-3: complete calendar weeks (Monday–Sunday, local days) before the current week; the current week is never part of
+  // the basis. Local days are calendar strings, so DST changes and the turn of the year need no special case.
+  const monday = pekiMondayOf(today);
   return [0, 1, 2, 3].map((index) => {
-    const from = pekiAddDays(today, -7 * (index + 1)), to = pekiAddDays(today, -7 * index - 1);
+    const from = pekiAddDays(monday, -7 * (index + 1)), to = pekiAddDays(monday, -7 * index - 1);
     const inBlock = runs.filter((run) => run.day >= from && run.day <= to);
     const inBreak = Boolean(confirmedBreakSince && confirmedBreakSince <= from);
     return {

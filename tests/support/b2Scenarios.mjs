@@ -34,6 +34,9 @@ export function seedEvidence(plan, target, today, { kind = isQuality(target) ? "
   for (const w of candidates) {
     if (used.length === count) break;
     if (used.some((u) => Math.abs(Date.parse(u.date) - Date.parse(w.date)) < 2 * 86400000)) continue;
+    // B-3 short-term check: a seeded execution keeps the existing spacing to the target (≤ 1 quality per rolling 7 days,
+    // no demanding run on an adjacent day), as a real athlete following the plan would.
+    if ((Date.parse(target.date) - Date.parse(w.date)) / 86400000 < (kind === "quality" ? 7 : 2)) continue;
     used.push(w);
   }
   if (used.length < count) throw new Error("not enough earlier days to seed evidence");

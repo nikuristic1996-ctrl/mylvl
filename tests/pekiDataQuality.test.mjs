@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { assessBasis } from "../shared/domain/peki/scientific/observation.ts";
+import { assessBasis, dayDiff } from "../shared/domain/peki/scientific/observation.ts";
+import { pekiMondayOf } from "../shared/domain/peki/pekiRunEligibility.ts";
 import { generateScientificPlan } from "../shared/domain/peki/scientific/planner.ts";
 import { previewScientificUpgrade } from "../shared/domain/peki/scientific/revision.ts";
 import { TEST_ONLY_CONTEXT } from "../shared/domain/peki/scientific/config.ts";
@@ -16,7 +17,9 @@ function history(weeks, { skip = [], long = 105 } = {}) {
   const rows = [];
   for (let w = 0; w < weeks; w += 1) {
     if (skip.includes(w)) continue;
-    for (const [i, offset] of [6, 4, 3, 1].entries()) rows.push(run(-(w * 7 + offset), i === 3 ? long : 45, i === 3 ? 16.8 : 7.2));
+    // B-3: history weeks are complete calendar weeks (Monday–Sunday) before the current week; runs Mon, Wed, Thu, Sat.
+    const monday = -(dayDiff(pekiMondayOf(TODAY), TODAY) + 7 * (w + 1));
+    for (const [i, offset] of [0, 2, 3, 5].entries()) rows.push(run(monday + offset, i === 3 ? long : 45, i === 3 ? 16.8 : 7.2));
   }
   return rows;
 }
@@ -49,7 +52,7 @@ test("RC-08: observed weeks, weeks without runs, missing history and own details
   assert.equal(gap.weeksWithoutRecordedRuns, 1);
   assert.equal(gap.weeksBeforeRecords, 0);
 
-  const breakPlan = plan(marathon({ readiness: freshCheckIn("fresh", { confirmedBreakSince: day(-28) }) }), history(1));
+  const breakPlan = plan(marathon({ readiness: freshCheckIn("fresh", { confirmedBreakSince: day(-(dayDiff(pekiMondayOf(TODAY), TODAY) + 28)) }) }), history(1));
   assert.equal(breakPlan.status, "planCandidate");
   assert.deepEqual(trainingHistory(breakPlan.plan).weeks.map((w) => w.state), ["observed", "confirmed_break", "confirmed_break", "confirmed_break"],
     "a confirmed break is not missing data");

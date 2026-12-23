@@ -34,6 +34,7 @@
   --cp-error-container: #3b1e28;
   --cp-error-container-high: #4a2330;
   --cp-on-error-container: #ffb4ab;
+  --cp-long-run: #ff9a3c;        /* orange: long-run session marker (no long-run colour existed before) */
   --cp-xp-gold: #f5b841;         /* warnings/unsourced notes only; EXP is always mint (PO decision 9.5b) */
   /* Typography */
   --cp-font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;

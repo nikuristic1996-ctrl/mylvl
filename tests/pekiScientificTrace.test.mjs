@@ -212,7 +212,9 @@ test("A-T28: two well tolerated sessions of the same template give a small progr
   const q = target;
   const tid = q.scientific.templateId, key = q.scientific.variant;
   // Past sessions sit in the plan week that contains their date (9.5d.5: workouts outside their week are rejected).
-  for (const [i, offset] of [[1, -7], [2, -1]]) {
+  // B-3: the executions keep the existing ≤ 1 quality per rolling 7 days towards the target (a session yesterday would
+  // make the target a spacing reduction, QUALITY_SPACING).
+  for (const [i, offset] of [[1, -9], [2, -7]]) {
     const date = day(offset);
     const week = sci.plan.weeks.find((w) => date >= w.startsOn && date <= day(6, w.startsOn));
     assert.ok(week, "a plan week contains " + date);

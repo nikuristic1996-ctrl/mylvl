@@ -9,7 +9,7 @@ export type SciPhase = "base" | "build" | "specific" | "taper" | "race";
 export type Coverage = "observed" | "unknown" | "confirmedBreak";
 
 export type WeekBlock = {
-  /** 0 = the seven completed local days before today ([today−7, today−1]), 1 = the block before, … (C01). */
+  /** 0 = the last complete calendar week (Monday–Sunday) before the current week, 1 = the week before, … (C01, B-3). */
   index: number; from: string; to: string; runs: number; minutes: number; km: number;
   /** km are only summed for runs with a distance; runs without distance make km partial. */
   kmComplete: boolean; coverage: Coverage;

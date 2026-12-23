@@ -6,10 +6,10 @@ import { H, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, scientificPolicy
 import { hardDayConflict } from "./calendar.ts";
 import { template } from "./library.ts";
 import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
-import { toleratedQuality, toleratedQualityUnits } from "./observation.ts";
+import { dayDiff, toleratedQuality, toleratedQualityUnits } from "./observation.ts";
 import { consumedEvidence, isGrowthUnit, parseEvidence, toleratedLongUnits } from "./evidence.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
-import { classifyProtectedDay, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
+import { classifyProtectedDay, executedHardUnits, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
 
 /**
@@ -189,7 +189,8 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   const fresh = result.plan;
   // New workouts never share a date with a kept future workout, and a new demanding run never sits next to a kept one.
   const keptFuture = kept.filter((w) => w.date > today);
-  const keptHard = new Set(keptFuture.filter((w) => w.kind !== "easy").map((w) => w.date));
+  // B-3: also the days of demanding units actually completed in the last 7 days (moved units on their real day).
+  const keptHard = new Set([...keptFuture.filter((w) => w.kind !== "easy").map((w) => w.date), ...executedHardUnits(plan, activities, today).map((e) => e.day)]);
   const usedIds = new Set([...workouts.map((w) => w.id), ...(state.history ?? []).flatMap((h) => workoutsOf(h).map((w) => w.id))]);
   for (const week of fresh.weeks) {
     week.workouts = week.workouts.filter((w) => !keptFuture.some((k) => k.date === w.date) &&
@@ -297,8 +298,25 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
     if (protectedViolation) return protectedViolation;
     const evidenceViolation = validateEvidence(previous, after.filter((w) => !before.has(w.id)), today, last);
     if (evidenceViolation) return evidenceViolation;
+    const spacingViolation = validateExecutedSpacing(after.filter((w) => !before.has(w.id)), ctx?.executedHard ?? executedHardUnits(a, [], today));
+    if (spacingViolation) return spacingViolation;
   }
   return validatePlanInvariants(b, today);
+}
+
+/**
+ * B-3 short-term check (stage 2): a demanding unit added by a revision or undo never sits on or next to a day with an
+ * actually completed demanding unit, and a new quality session keeps ≤ 1 quality per rolling 7 days against completed
+ * quality sessions – on the day they were really run (server context; without it the planned date) and across the
+ * calendar-week boundary. Existing rules only (hard-day rule, H.qualitySessionsPer7Days); reductions add no demanding unit.
+ */
+function validateExecutedSpacing(added: PlannedWorkout[], executed: B2Context["executedHard"]): RevisionViolation | null {
+  for (const w of added) {
+    if (w.kind === "race" || !(w.scientific?.load === "demanding" || w.scientific?.load === "high")) continue;
+    if (executed.some((e) => Math.abs(dayDiff(e.day, w.date)) <= 1)) return "hard_day_conflict";
+    if ((w.scientific.qualityWorkSeconds ?? 0) > 0 && executed.some((e) => e.quality && Math.abs(dayDiff(e.day, w.date)) < 7)) return "quality_frequency";
+  }
+  return null;
 }
 
 /**

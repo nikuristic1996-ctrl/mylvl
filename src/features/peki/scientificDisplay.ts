@@ -70,6 +70,7 @@ const reasonKey: Partial<Record<ReasonCode, TranslationKey>> = {
   LONG_RUN_STEP_CANDIDATE: "Reason long run step",
   DISTANCE_SPIKE_REVIEW: "Reason distance spike",
   WEEK_BUDGET_REVIEW: "Reason week budget",
+  QUALITY_SPACING: "Reason quality spacing",
   NO_CATCHUP: "Reason no catch-up",
   ACTUAL_NOT_LINKED: "Reason actual not linked",
   SAFETY_STOP: "Reason safety stop",
