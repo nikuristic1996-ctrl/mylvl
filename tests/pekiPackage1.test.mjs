@@ -1,0 +1,166 @@
+// Package 1 (decision template §5.1): informative checks short_history, goal_capacity_check, goal_time_check and the
+// "possible today" corridor. Synthetic data only. Every check is disabled until its block is approved and enabled.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { TEST_ONLY_CONTEXT } from "../shared/domain/peki/scientific/config.ts";
+import { generateScientificPlan } from "../shared/domain/peki/scientific/planner.ts";
+import { RUNNING_FOUNDATIONS } from "../shared/domain/peki/scientific/runningFoundations.ts";
+import { pekiAddDays, pekiMondayOf } from "../shared/domain/peki/pekiRunEligibility.ts";
+import {
+  shortHistory, goalCapacity, goalTime, todayCorridor, package1Summary, vickersModel1Minutes, riegelMinutes, VICKERS_MODEL1, PACKAGE1_PROPOSALS,
+} from "../shared/domain/peki/scientific/package1.ts";
+
+const TODAY = "2026-12-23", MON = pekiMondayOf(TODAY), PLAN_ID = "11111111-2222-4333-8444-555555555555";
+const DIST = { "5k": 5, "10k": 10, hm: 21.0975, m: 42.195 };
+const at = (d, t = "18:00") => `${d}T${t}:00.000Z`;
+const act = (id, day, min, pace) => ({ id, type: "running", date: at(day, "05:00"), duration: min, distance: Math.round(min * 60 / pace * 100) / 100, source: "screenshot", validationStatus: "user_confirmed" });
+function hist(weeks, pattern, pace, current = []) {
+  const a = [];
+  for (let w = 1; w <= weeks; w++) for (const [d, m] of pattern) a.push(act(`h${w}-${d}`, pekiAddDays(MON, -7 * w + d), m, pace));
+  for (const [d, m] of current) if (pekiAddDays(MON, d) <= TODAY) a.push(act(`c-${d}`, pekiAddDays(MON, d), m, pace));
+  return a;
+}
+const ref = (km, min, date) => ({ distanceKm: km, timeMinutes: min, date, kind: "race_best" });
+const PROFILES = {
+  "B-5K": { goal: "5k", exp: "beginner", race: "2027-03-06", td: [2, 4, 6], acts: hist(3, [[1, 20], [3, 20], [5, 30]], 450), goalMin: 35, refs: [] },
+  "R-10K": { goal: "10k", exp: "experienced", race: "2027-03-21", td: [2, 4, 0], acts: hist(4, [[1, 35], [3, 40], [6, 60]], 375, [[1, 35]]), goalMin: 55, refs: [ref(5, 26, "2026-12-05")] },
+  "HM-2h": { goal: "hm", exp: "experienced", race: "2027-04-04", td: [1, 3, 4, 0], acts: hist(4, [[0, 40], [2, 45], [3, 40], [6, 80]], 360, [[0, 40], [2, 45]]), goalMin: 119, refs: [ref(10, 54.5, "2026-11-29")] },
+  "M-4:20": { goal: "m", exp: "experienced", race: "2027-04-25", td: [1, 2, 4, 6], acts: hist(4, [[1, 45], [2, 50], [4, 45], [6, 105]], 370, [[1, 45], [2, 50]]), goalMin: 260, refs: [ref(21.0975, 122, "2026-11-15")] },
+};
+function planOf(key, extra = {}) {
+  const p = { ...PROFILES[key], ...extra.base };
+  const profile = { eventName: key, eventDate: p.race, distanceKm: DIST[p.goal], currentWeeklyKm: 0, recentLongestKm: 0, experience: p.exp, trainingDays: p.td,
+    footballDays: [], footballMatchDays: [], otherSportDays: [], performanceResults: p.refs, goalTimeMinutes: p.goalMin,
+    readiness: { reportedAt: at(TODAY, "06:00"), recovery: "fresh", complaints: "none" }, ...extra.profile };
+  const r = generateScientificPlan({ profile, activities: extra.acts ?? p.acts, now: at(TODAY), context: TEST_ONLY_CONTEXT, planId: PLAN_ID });
+  assert.ok(r.plan, `${key}: plan generated`);
+  return r.plan;
+}
+/** Synthetic approval context: placeholder parameter values only exercise the gate; the checks use PACKAGE1_PROPOSALS. */
+const BLOCKS = ["short_history", "goal_capacity_check", "goal_time_check", "progression_corridor"];
+const enabledCtx = (blocks = BLOCKS) => {
+  const documented = new Set(blocks.flatMap((k) => RUNNING_FOUNDATIONS[k].approvals));
+  const values = Object.fromEntries(blocks.map((k) => [k, Object.fromEntries(Object.keys(RUNNING_FOUNDATIONS[k].parameters).map((n) => [n, 1]))]));
+  return { documented, values, enabled: new Map(blocks.map((k) => [k, "p1-test"])) };
+};
+const ON = enabledCtx();
+
+test("production default: every Package 1 check is disabled and names the missing approvals", () => {
+  const plan = planOf("M-4:20");
+  const s = package1Summary(plan);
+  assert.deepEqual(s.shortHistory, { status: "disabled", block: "short_history", missingApprovals: ["SW-34"] });
+  assert.deepEqual(s.capacity, { status: "disabled", block: "goal_capacity_check", missingApprovals: ["SW-30"] });
+  assert.deepEqual(s.goalTime, { status: "disabled", block: "goal_time_check", missingApprovals: ["SW-30", "SW-31"] });
+  assert.deepEqual(s.corridor, { status: "disabled", block: "progression_corridor", missingApprovals: ["SW-29"] });
+  // Each block is gated on its own: enabling one does not enable another.
+  const only = package1Summary(plan, enabledCtx(["short_history"]));
+  assert.equal(only.shortHistory.status, "enabled");
+  for (const k of ["capacity", "goalTime", "corridor"]) assert.equal(only[k].status, "disabled", k);
+});
+
+test("checks are read-only: the plan is not changed and the planner, adaptation and server do not import Package 1", () => {
+  for (const key of Object.keys(PROFILES)) {
+    const plan = planOf(key);
+    const before = JSON.stringify(plan);
+    package1Summary(plan, ON);
+    assert.equal(JSON.stringify(plan), before, key);
+  }
+  for (const file of ["planner.ts", "adapt.ts", "revision.ts", "server.ts", "calendar.ts", "observation.ts", "config.ts", "library.ts", "safety.ts", "protection.ts", "evidence.ts"]) {
+    const src = readFileSync(new URL(`../shared/domain/peki/scientific/${file}`, import.meta.url), "utf8");
+    assert.equal(/package1/.test(src), false, `${file} must not use Package 1`);
+  }
+  const src = readFileSync(new URL("../shared/domain/peki/scientific/package1.ts", import.meta.url), "utf8");
+  assert.equal(/potential/i.test(src.split("export function goalCapacity")[1].split("return {")[0]), false);
+});
+
+test("E-1 data classes: documented runner D, beginner A, experienced newcomer without import S", () => {
+  for (const key of ["R-10K", "HM-2h", "M-4:20"]) {
+    const r = shortHistory(planOf(key), ON);
+    assert.equal(r.dataClass, "D", key);
+    assert.equal(r.provisional, false);
+  }
+  const beginner = shortHistory(planOf("B-5K"), ON);
+  assert.equal(beginner.dataClass, "A");
+  assert.equal(beginner.reason, "BEGINNER");
+  assert.equal(beginner.provisional, true);
+  // Experienced newcomer: one week in the app, plausible self-report → S, not treated as a beginner, no goal time from history.
+  const newcomer = shortHistory(planOf("HM-2h", { acts: hist(1, [[0, 40], [2, 45], [3, 40], [6, 80]], 360), profile: { currentWeeklyKm: 34, recentLongestKm: 13, recentConsistencyWeeks: 20 } }), ON);
+  assert.equal(newcomer.dataClass, "S");
+  assert.equal(newcomer.basedOnSelfReport, true);
+  assert.equal(newcomer.allowsGoalTimeFromHistory, false);
+  // Self-report clearly contradicted by the recorded runs → A.
+  const contradicted = shortHistory(planOf("HM-2h", { acts: hist(1, [[0, 40], [2, 45], [3, 40], [6, 80]], 360), profile: { currentWeeklyKm: 90, recentLongestKm: 30 } }), ON);
+  assert.equal(contradicted.dataClass, "A");
+  assert.equal(contradicted.reason, "SELF_REPORT_CONTRADICTED");
+  // No self-report and short history, not a beginner → A.
+  const silent = shortHistory(planOf("R-10K", { acts: hist(2, [[1, 35], [3, 40], [6, 60]], 375) }), ON);
+  assert.equal(silent.dataClass, "A");
+  assert.equal(silent.reason, "SHORT_HISTORY_WITHOUT_SELF_REPORT");
+});
+
+test("E-7 corridor shows only what is possible today; single longer runs never raise the plan value", () => {
+  const expected = { "B-5K": [30, 30, "LEVEL_WITHOUT_PROGRESSION"], "R-10K": [60, 60, "CAP_REACHED"], "HM-2h": [80, 80, "CAP_REACHED"], "M-4:20": [105, 110, "SINGLE_STEP_POSSIBLE"] };
+  for (const [key, [plan, single, reason]] of Object.entries(expected)) {
+    const r = todayCorridor(planOf(key), ON);
+    assert.deepEqual([r.planLongRunMinutes, r.singleRunUpToMinutes, r.reason], [plan, single, reason], key);
+    assert.equal(Object.keys(r).some((k) => /potential/i.test(k)), false, `${key}: no potential value`);
+  }
+});
+
+test("E-2 capacity: HM/M only, current basis only, future state without numbers, 5k/10k not assessed", () => {
+  assert.equal(goalCapacity(planOf("B-5K"), ON).state, "not_assessed");
+  assert.equal(goalCapacity(planOf("R-10K"), ON).state, "not_assessed");
+  const hm = goalCapacity(planOf("HM-2h"), ON);
+  assert.equal(hm.state, "future_possible");
+  assert.deepEqual([hm.weeklyMet, hm.longRunMet, hm.planLongRunMinutes], [true, false, 80]);
+  const m = goalCapacity(planOf("M-4:20"), ON);
+  assert.equal(m.state, "future_possible", "single 110-min runs do not count: plan value 105 < 120");
+  assert.equal(m.planLongRunMinutes, 105);
+  for (const r of [hm, m]) assert.deepEqual(Object.keys(r).sort(), ["longRunMet", "planLongRunMinutes", "state", "status", "weeklyMet", "weeklyMinutes"]);
+  // Beginner with a marathon goal: weekly basis far below 210 → not yet sufficient.
+  const beginnerM = goalCapacity(planOf("B-5K", { base: { goal: "m", race: "2027-09-26" } }), ON);
+  assert.equal(beginnerM.state, "not_yet_sufficient");
+  // Experienced runner whose basis already meets the HM thresholds → sufficient.
+  const strong = goalCapacity(planOf("HM-2h", { acts: hist(4, [[0, 45], [2, 50], [3, 45], [6, 95]], 330, [[0, 45]]) }), ON);
+  assert.equal(strong.state, "sufficient");
+});
+
+test("E-5/E-6 goal time for all four distances, missing references and the first marathon", () => {
+  // 5k beginner without reference → not assessable.
+  assert.deepEqual(goalTime(planOf("B-5K"), ON), { status: "enabled", category: "not_assessable", uncertaintyNoteRequired: false, reason: "NO_REFERENCE" });
+  // 10k: Riegel 54:12 vs 55:00 → plausible.
+  const r10 = goalTime(planOf("R-10K"), ON);
+  assert.deepEqual([r10.model, r10.estimateMinutes, r10.category, r10.uncertaintyNoteRequired], ["riegel_1_06", 54, "plausible", false]);
+  // HM: Riegel 2:00:15 vs 1:59 (−1 %) → plausible; a 1:50 goal (−8.5 %) → ambitious.
+  const hm = goalTime(planOf("HM-2h"), ON);
+  assert.deepEqual([hm.estimateMinutes, hm.category], [120, "plausible"]);
+  assert.equal(goalTime(planOf("HM-2h", { profile: { goalTimeMinutes: 110 } }), ON).category, "ambitious");
+  // 5k with a 5-km reference.
+  const fiveK = goalTime(planOf("R-10K", { base: { goal: "5k", race: "2027-03-06", goalMin: 26 } }), ON);
+  assert.deepEqual([fiveK.estimateMinutes, fiveK.category], [26, "plausible"]);
+  // First marathon: Vickers model 1 with HM reference and documented volume → orientation value 4:30, mandatory note.
+  const m = goalTime(planOf("M-4:20"), ON);
+  assert.equal(m.model, "vickers_vertosick_model1");
+  assert.equal(m.estimateMinutes, 270, "rounded to 5 min, no range");
+  assert.equal(m.category, "plausible");
+  assert.equal(m.uncertaintyNoteRequired, true);
+  assert.equal(m.requiresLongRunGrowthNote, true);
+  assert.equal("range" in m || "lower" in m || "upper" in m, false);
+  // Marathon without HM reference (only a 10k) → not assessable, no flat Riegel+10 min.
+  assert.equal(goalTime(planOf("M-4:20", { base: { refs: [ref(10, 52, "2026-12-01")] } }), ON).reason, "NO_HM_REFERENCE");
+  // Marathon without documented volume (short history) → not assessable.
+  assert.equal(goalTime(planOf("M-4:20", { acts: hist(2, [[1, 45], [2, 50], [4, 45], [6, 105]], 370), profile: { currentWeeklyKm: 40, recentLongestKm: 17 } }), ON).reason, "NO_DOCUMENTED_VOLUME");
+  // Old reference (> 56 days) and missing goal time.
+  assert.equal(goalTime(planOf("R-10K", { base: { refs: [ref(5, 26, "2026-09-01")] } }), ON).reason, "REFERENCE_TOO_OLD");
+  assert.equal(goalTime(planOf("R-10K", { profile: { goalTimeMinutes: undefined } }), ON).category, "not_given");
+});
+
+test("marathon model uses the documented original coefficients and Riegel stays the 5k–HM model", () => {
+  assert.deepEqual({ ...VICKERS_MODEL1 }, { intercept: 0.16018617, riegel: 0.83076202, milesPer10: 0.06423826, riegelExponent: 1.07 });
+  const t = vickersModel1Minutes(21.0975, 122, 39.7);
+  assert.ok(Math.abs(t - 270.5) < 0.2, `4:30:30 expected, got ${t}`);
+  assert.ok(vickersModel1Minutes(21.0975, 122, 60) < t, "more documented volume → faster estimate (no flat correction)");
+  assert.ok(Math.abs(riegelMinutes(5, 26, 10) - 54.2) < 0.05);
+  assert.equal(PACKAGE1_PROPOSALS.plausibilityBand, 0.05);
+});
