@@ -85,6 +85,18 @@ export function phaseCalendar(goal: GoalKey, level: BaseLevel, firstDay: string,
   phases.push({ phase: "race", from: raceDay, to: raceDay });
   return { phases: phases.filter((p) => p.from <= p.to), gap };
 }
+/**
+ * F6 (variant C, spec CP_SCIENTIFIC_9_5D8B4A_F6_B2_SPEC.md §2.1): taper factor of a calendar day, anchored to the race
+ * date instead of calendar weeks. `daysToRace` k = race − day (race − 1 → 1). For k ≤ T: 1 − r[last] if r has one value
+ * or k ≤ 7, else 1 − r[0] (marathon k = 8…17); for k > T: 1 (transition days, decision E-2). Only H.taper is read; the
+ * durations and reductions are unchanged and not scientifically approved (SW-12).
+ */
+export function taperDayFactor(goal: GoalKey, daysToRace: number): number {
+  const { days, reductions } = H.taper.value[goal];
+  if (daysToRace > days) return 1;
+  return 1 - (reductions.length === 1 || daysToRace <= 7 ? reductions[reductions.length - 1] : reductions[0]);
+}
+
 export const phaseOn = (phases: Phase[], day: string): SciPhase => phases.find((p) => day >= p.from && day <= p.to)?.phase ?? "base";
 
 const QUALITY_ORDER: Record<Exclude<SciPhase, "taper" | "race">, Record<GoalKey, string[]>> = {
@@ -293,13 +305,24 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     const deload = loading && loadingWeeks > 1 && loadingWeeks % H.deloadEveryLoadingWeeks.value === 0;
     if (deload) weekReasons.push("DELOAD_WEEK");
     // Taper reduction relative to the representative basis (S4 §6.3); marathon: first vs last taper week.
+    // F6 (variant C): in weeks with a taper day each calendar day before the race gets its own factor f(k); the week
+    // budget is the sum of the prorated day budgets (no full weekly budget on a shortened race week). Deload counting is
+    // unchanged (F-5): such weeks are still taper weeks for the loading/deload sequence.
     let factor = deload ? 1 - H.deloadReduction.value : 1;
+    const dayFactor = (d: string) => taperDayFactor(goal!, dayDiff(d, profile.eventDate));
+    const beforeRace = days.filter((d) => d < profile.eventDate);
+    const taperFrom = pekiAddDays(profile.eventDate, -H.taper.value[goal!].days);
+    // 2.0.0 week factor, kept only to bound the number of sessions in taper/transition weeks (K-Z: never more units).
+    let legacyFactor = factor;
     if (taperWeek) {
       const reductions = H.taper.value[goal!].reductions;
       const lastWeek = weekPhase === "race" || pekiAddDays(monday, 7) > profile.eventDate;
-      factor = 1 - (lastWeek ? reductions[reductions.length - 1] : reductions[0]);
+      legacyFactor = 1 - (lastWeek ? reductions[reductions.length - 1] : reductions[0]);
+      // Long-run choice before placement: the highest factor of the possible run days; re-chosen for its day below.
+      factor = Math.max(0, ...days.filter((d) => d !== profile.eventDate && profile.trainingDays.includes(weekday(d))).map(dayFactor));
       weekReasons.push("TAPER_PROTECT");
     }
+    const proratedBudget = (list: string[]) => weeklyBase === undefined ? undefined : list.reduce((sum, d) => sum + weeklyBase / 7 * dayFactor(d), 0);
     // Running Only (E-K1, cp-ro-1): every available running day except the race day is a run day. Other sports and the
     // historical profile fields footballDays/footballMatchDays/otherSportDays are no planning factor. The reason code
     // CONGESTED_CALENDAR is no longer produced; it stays in the catalogue so historical plans remain valid.
@@ -357,9 +380,24 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
         if (qualityDay) { plannedHard.add(qualityDay); used.add(qualityDay); }
       }
     }
+    // F6 / F-7: the long run follows f(k) of its own day (caps unchanged, rounded down); W21 is excluded.
+    if (taperWeek && long && longDay && long.id !== "W21") {
+      const own = chooseLong(goal!, cap === "I" ? "I" : lvlForTemplates, basis, pace, dayFactor(longDay));
+      if (own) long = own;
+      else { plannedHard.delete(longDay); used.delete(longDay); long = null; longDay = null; }
+    }
+    // F6 / F-8: a quality session placed on a taper day of a transition week is a taper session (date, not week start):
+    // only a familiar stimulus in its smallest variant (TAPER_PROTECT); none → no quality that day (a reduction).
+    let taperQualityDropped = false;
+    const weekQuality = qualityDay ? quality : null; // as chosen by the week phase (2.0.0), for the K-Z bound below
+    if (taperWeek && quality && qualityDay && weekPhase !== "taper" && phaseOn(phases, qualityDay) === "taper") {
+      const own = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: "taper", tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution });
+      if (own) quality = own;
+      else { plannedHard.delete(qualityDay); used.delete(qualityDay); quality = null; qualityDay = null; taperQualityDropped = true; }
+    }
     if (long && !longDay) weekReasons.push("SAME_OR_ADJACENT_HARD_DAY");
     if (quality && !qualityDay) weekReasons.push("SAME_OR_ADJACENT_HARD_DAY");
-    if (!quality && (lvlForTemplates === "E" || lvlForTemplates === "X") && weekPhase !== "race" && weekPhase !== "taper") weekReasons.push(tolerated.length ? "QUALITY_EVIDENCE_MISSING" : "NO_QUALITY_PHASE");
+    if (!quality && !taperQualityDropped && (lvlForTemplates === "E" || lvlForTemplates === "X") && weekPhase !== "race" && weekPhase !== "taper") weekReasons.push(tolerated.length ? "QUALITY_EVIDENCE_MISSING" : "NO_QUALITY_PHASE");
     const plannedMinutes = { value: 0 };
     if (longDay && long) {
       const w = make(longDay, long.id, long.key, [...long.reasons, ...(preferLong ? [] : ["CONGESTED_CALENDAR" as const]).filter(() => !qualityDay && Boolean(quality))]);
@@ -371,7 +409,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     }
     // 3) Easy runs fill the remaining time budget; no forced frequency, no fictitious kilometres.
     const remainingDays = runDays.filter((d) => !used.has(d));
-    const target = weeklyBase !== undefined ? weeklyBase * factor : undefined;
+    const target = taperWeek ? proratedBudget(beforeRace) : weeklyBase !== undefined ? weeklyBase * factor : undefined;
     let slots = Math.min(remainingDays.length, Math.max(0, maxRuns - weekWorkouts.filter((w) => w.kind !== "race").length));
     if (cap === "I") {
       // Introductory: up to three sessions on non-adjacent days where possible.
@@ -387,6 +425,17 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       let easyBudget = target - plannedMinutes.value;
       const minEasy = 20;
       while (slots > 0 && easyBudget / slots < minEasy) slots -= 1;
+      if (taperWeek && weeklyBase !== undefined) {
+        // K-Z: no more easy sessions than the 2.0.0 week budget (week factor, 2.0.0 long-run duration) would allow.
+        const legacyLong = long && long.id !== "W21" && longDay ? chooseLong(goal!, lvlForTemplates, basis, pace, legacyFactor) : null;
+        const qMinutes = (q: { id: string; key: string } | null) => q ? totalSeconds(variantOf(q.id, q.key).segments) / 60 : 0;
+        const legacyPlanned = plannedMinutes.value - (legacyLong && long ? long.seconds / 60 - legacyLong.seconds / 60 : 0)
+          - qMinutes(qualityDay ? quality : null) + qMinutes(weekQuality);
+        const extra = taperQualityDropped ? 1 : 0;
+        let legacySlots = Math.min(remainingDays.length - extra, Math.max(0, maxRuns - weekWorkouts.filter((w) => w.kind !== "race").length - extra));
+        while (legacySlots > 0 && (weeklyBase * legacyFactor - legacyPlanned) / legacySlots < minEasy) legacySlots -= 1;
+        slots = Math.min(slots, legacySlots);
+      }
       const spread = (n: number) => {
         // Prefer days that are not directly next to each other; deterministic by date.
         const picks: string[] = [];
@@ -408,7 +457,8 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     }
     // 4) Weekly envelope review (C04): +5 % is a review ratio, never a target; trim the week instead of exceeding it.
     if (weeklyBase !== undefined) {
-      const capMinutes = weeklyBase * H.weeklyEnvelopeReviewRatio.value;
+      // F-3: in taper/transition weeks the envelope applies to the prorated budget of the week.
+      const capMinutes = (taperWeek ? proratedBudget(beforeRace)! : weeklyBase) * H.weeklyEnvelopeReviewRatio.value;
       let total = weekWorkouts.filter((w) => w.kind !== "race").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
       while (total > capMinutes + 1e-6) {
         const easyRuns = weekWorkouts.filter((w) => w.kind === "easy" && !w.scientific!.qualityWorkSeconds);
@@ -423,6 +473,40 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
         } else if (easyRuns.length === 1) {
           weekWorkouts.splice(weekWorkouts.indexOf(easyRuns[0]), 1); total -= easyRuns[0].scientific!.durationSeconds / 60;
         } else break;
+        weekReasons.push("WEEK_BUDGET_REVIEW");
+      }
+    }
+    // F6 variant C hard cap: the planned minutes on taper days never exceed the sum of their prorated budgets (per week,
+    // hence also for the whole taper phase). Trimmed like the envelope: last easy run first, then a shorter long run.
+    if (taperWeek && weeklyBase !== undefined) {
+      const taperDays = beforeRace.filter((d) => d >= taperFrom);
+      const capMinutes = proratedBudget(taperDays)!;
+      const onTaper = () => weekWorkouts.filter((w) => w.kind !== "race" && w.date >= taperFrom);
+      let total = onTaper().reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+      while (total > capMinutes + 1e-6) {
+        const easyRuns = onTaper().filter((w) => w.kind === "easy" && !w.scientific!.qualityWorkSeconds);
+        const longRun = onTaper().find((w) => w.kind === "long" && w.scientific!.templateId !== "W21");
+        if (easyRuns.length) {
+          // Round the last easy run down to the largest variant of its template that fits; drop it only if none does.
+          const last = easyRuns[easyRuns.length - 1];
+          const keep = last.scientific!.durationSeconds - (total - capMinutes) * 60;
+          const same = template(last.scientific!.templateId).variants.filter((v) => totalSeconds(v.segments) <= keep + 1e-6).pop();
+          const other = easyChoice(lvlForTemplates, keep / 60, false);
+          const shorter = same ? { id: last.scientific!.templateId, key: same.key } : other && totalSeconds(variantOf(other.id, other.key).segments) <= keep + 1e-6 ? other : null;
+          if (shorter) {
+            const w = make(last.date, shorter.id, shorter.key, (last.scientific!.reasonCodes as ReasonCode[]).filter((c) => c !== "PROVISIONAL"));
+            weekWorkouts[weekWorkouts.indexOf(last)] = w; total -= (last.scientific!.durationSeconds - w.scientific!.durationSeconds) / 60;
+          } else { weekWorkouts.splice(weekWorkouts.indexOf(last), 1); total -= last.scientific!.durationSeconds / 60; }
+        } else if (longRun) {
+          const smaller = longVariants(cap).filter((v) => v.seconds < longRun.scientific!.durationSeconds).pop();
+          if (!smaller) { weekWorkouts.splice(weekWorkouts.indexOf(longRun), 1); plannedHard.delete(longRun.date); total -= longRun.scientific!.durationSeconds / 60; }
+          else { const w = make(longRun.date, smaller.id, smaller.key, ["LONG_RUN_CAP", "WEEK_BUDGET_REVIEW"]); weekWorkouts[weekWorkouts.indexOf(longRun)] = w; total -= (longRun.scientific!.durationSeconds - smaller.seconds) / 60; }
+        } else {
+          // Only a demanding session is left above the cap: it is dropped (a reduction), never kept above the budget.
+          const rest = onTaper().pop();
+          if (!rest) break;
+          weekWorkouts.splice(weekWorkouts.indexOf(rest), 1); plannedHard.delete(rest.date); total -= rest.scientific!.durationSeconds / 60;
+        }
         weekReasons.push("WEEK_BUDGET_REVIEW");
       }
     }

@@ -37,6 +37,8 @@ function forgeRevision(prev, replace, { requestId = "req-forged", add = [], rule
   return next;
 }
 const validate = (prev, next, today = TODAY, ctx) => validateScientificRevision(prev, next, today, linkedOf(prev.plan), ctx);
+/** A protected quality unit that has a next (higher) variant of its template. */
+const growable = (w) => { const t = template(w.scientific.templateId); return t.variants.findIndex((v) => v.key === w.scientific.variant) < t.variants.length - 1; };
 const firstWhere = (plan, pred) => workoutsOf(plan).find((w) => w.status === "planned" && w.kind !== "race" && pred(w));
 
 // ---------------------------------------------------------------- level 1: comparison rule (pure functions)
@@ -300,7 +302,7 @@ test("3.1 V-1: plan metadata are immutable in revisions (deload marker, phases, 
 test("3.2–3.5 V-2/V-4: no growth, shifting or netting on protected days; V-6 relative to the previous state", () => {
   const plan = PLANS["10k"];
   const prev = state(plan);
-  const protectedQ = firstWhere(plan, (w) => isQuality(w) && w.scientific.templateId === "W16" && protectionOf(plan, w.date));
+  const protectedQ = firstWhere(plan, (w) => isQuality(w) && growable(w) && protectionOf(plan, w.date));
   const protectedEasy = firstWhere(plan, (w) => w.kind === "easy" && protectionOf(plan, w.date));
   const freeEasy = firstWhere(plan, (w) => w.kind === "easy" && !protectionOf(plan, w.date));
   const freeQ = firstWhere(plan, (w) => isQuality(w) && !protectionOf(plan, w.date));
@@ -395,10 +397,10 @@ test("4.3 undo blocked next to the race day (R-3, Running Only calendar)", () =>
 test("4.4 historical growth above ref(d) is never restored on a protected day; a K3 downgrade undo is allowed", () => {
   const plan = PLANS["10k"];
   const prev = state(plan);
-  const q = firstWhere(plan, (w) => isQuality(w) && w.scientific.templateId === "W16" && protectionOf(plan, w.date) && w.date > pekiAddDays(TODAY, 2));
+  const q = firstWhere(plan, (w) => isQuality(w) && growable(w) && protectionOf(plan, w.date) && w.date > pekiAddDays(TODAY, 2));
   const today = pekiAddDays(q.date, -2);
-  const t = template("W16");
-  const higher = rebuild(plan, q, "W16", t.variants[1].key, { id: "sci1-" + q.date + "-w16" });
+  const t = template(q.scientific.templateId);
+  const higher = rebuild(plan, q, t.id, t.variants[t.variants.findIndex((v) => v.key === q.scientific.variant) + 1].key, { id: "sci1-" + q.date + "-" + t.id.toLowerCase() });
   // Revision 1 (pre-B-2, no rules marker): growth on the protected day, accepted by the base engine back then.
   const s1 = forgeRevision(prev, new Map([[q.id, higher]]), { rules: false, requestId: "req-hist-growth" });
   // K3: undoing that historical progression (back down to ref(d)) is allowed.
@@ -532,9 +534,9 @@ test("6.2 server: growth on a protected day is not proposed; a protected reducti
 test("6.x server validation: a forged growing next state is rejected by serverValidateNext (422 path) with and without context", () => {
   const plan = PLANS["10k"];
   const prev = state(plan);
-  const q = firstWhere(plan, (w) => isQuality(w) && w.scientific.templateId === "W16" && protectionOf(plan, w.date));
-  const t = template("W16");
-  const next = forgeRevision(prev, new Map([[q.id, rebuild(plan, q, "W16", t.variants[1].key, { id: "sci1-" + q.date + "-w16" })]]));
+  const q = firstWhere(plan, (w) => isQuality(w) && growable(w) && protectionOf(plan, w.date));
+  const t = template(q.scientific.templateId);
+  const next = forgeRevision(prev, new Map([[q.id, rebuild(plan, q, t.id, t.variants[t.variants.findIndex((v) => v.key === q.scientific.variant) + 1].key, { id: "sci1-" + q.date + "-" + t.id.toLowerCase() })]]));
   const ctx = b2Context(prev, ACTS, NOW, freshCheckIn());
   assert.equal(serverValidateNext("revision", prev, next, TODAY, [], ctx), "growth_in_protected_period");
   assert.equal(serverValidateNext("undo", prev, next, TODAY, [], ctx), "growth_in_protected_period");

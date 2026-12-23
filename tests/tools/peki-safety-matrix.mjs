@@ -62,6 +62,7 @@ if (mode === "--base") {
   const classes = {};
   for (const { sub } of recorded) classes[sub] = (classes[sub] ?? 0) + 1;
   file.stages = [...file.stages.filter((s) => s.reason !== reason), { reason, previousStage: head, changed: recorded.length, classes }];
+  file.reasons = { ...file.reasons, [reason]: SAFETY_REASONS[reason] };
   writeFileSync(FILE, JSON.stringify(file, null, 1) + "\n");
   console.log(`${reason}: ${recorded.length} changed cases recorded`, classes);
 }

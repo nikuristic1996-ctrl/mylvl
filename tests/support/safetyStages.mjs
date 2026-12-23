@@ -13,7 +13,7 @@ export const SAFETY_BASE_COMMIT = "959d12e58203a3f4db2e6935a05331c67d76dfa4";
 export const SAFETY_REASONS = {
   "B-2": "No load increase in deload, taper and race periods (rules cp-b2-1). Allowed differences against the previous stage: (marker) the audit marker \"rules\":\"cp-b2-1\" in revision/undo change entries and the next-state digest derived from it; (growth-blocked) a growth proposal (progress_quality, progress_long, intro_quality) whose target day is protected is replaced by an info TAPER_PROTECT / DELOAD_WEEK for that day. Plans and upgrades are unchanged.",
   "B-4": "Evidence is used once (B-4). Allowed differences against the previous stage: (marker) the evidence record of a growth revision in its change entry and the next-state digest derived from it; (evidence-consumed) a growth proposal whose evidence was already consumed is replaced by the info EVIDENCE_CONSUMED. Plans and upgrades are unchanged.",
-  F6: "Taper anchored to the race date (F6). Allowed differences against the previous stage: only the transition week (the week containing the first taper day) and later weeks of a plan; every earlier week, the phases, the profile, the pace basis and the plan metadata stay byte-identical. Adaptations change only through their F6-changed input plan, and never in proposals before the transition week. Legacy plans are unchanged.",
+  F6: "Taper anchored to the race date (F6). Allowed differences against the previous stage: only the transition week (the week containing the first taper day) and later weeks of a plan; every earlier week, the phases, the profile, the pace basis and the plan metadata stay byte-identical; no week gains a unit (K-Z). Adaptations change only through their F6-changed input plan, and never in proposals before the transition week. Legacy plans are unchanged.",
 };
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
@@ -52,6 +52,14 @@ function unchangedOutsideTaper(a, b, taper) {
   }
   return true;
 }
+/** K-Z: no week gains a training unit and no unit lies on a non-training day, the race day or later. */
+function noExtraUnits(a, b) {
+  if (!a?.weeks || !b?.weeks) return true;
+  const units = (w) => w.workouts.filter((x) => x.kind !== "race");
+  const weekday = (d) => new Date(d + "T00:00:00Z").getUTCDay();
+  return b.weeks.every((w, i) => units(w).length <= units(a.weeks[i]).length &&
+    units(w).every((x) => x.date < b.profile.eventDate && b.profile.trainingDays.includes(weekday(x.date))));
+}
 const goalOf = (plan) => ({ 5: "5k", 10: "10k", 21.0975: "hm", 42.195: "m" })[plan.profile.distanceKm];
 
 /**
@@ -82,13 +90,14 @@ export function classifyStage(reason, prev, cur, ctx) {
     return null;
   }
   if (reason === "F6") {
-    if (cur.kind === "plan") return prev.output.status === "planCandidate" && cur.output.status === "planCandidate" && unchangedOutsideTaper(prev.output.plan, cur.output.plan, ctx.taper) ? "taper-weeks" : null;
+    if (cur.kind === "plan") return prev.output.status === "planCandidate" && cur.output.status === "planCandidate" && unchangedOutsideTaper(prev.output.plan, cur.output.plan, ctx.taper) &&
+      noExtraUnits(prev.output.plan, cur.output.plan) ? "taper-weeks" : null;
     if (cur.kind === "upgrade") {
       if (!equal(prev.output.legacy, cur.output.legacy)) return null;
       const a = prev.output.upgrade, b = cur.output.upgrade;
       if (!a?.next || !b?.next) return null;
       const strip = (u) => ({ ...u, next: null, nextDigest: "DIGEST", weeks: null, added: null, kept: null, replaced: null, reasons: null });
-      return equal(strip(a), strip(b)) && unchangedOutsideTaper(a.next.plan, b.next.plan, ctx.taper) ? "taper-weeks" : null;
+      return equal(strip(a), strip(b)) && unchangedOutsideTaper(a.next.plan, b.next.plan, ctx.taper) && noExtraUnits(a.next.plan, b.next.plan) ? "taper-weeks" : null;
     }
     if (cur.kind === "adapt") {
       if (equal(ctx.planPrev.output, ctx.planCur.output)) return null;
