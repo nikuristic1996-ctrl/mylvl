@@ -46,6 +46,34 @@ Simulation (252 Pläne: 7 Starttage × 4 Distanzen × 3 Niveaus × 3 Trainingsta
 
 Kein Nachholen verpasster Tage (B5-2). Rest: Backlog P3 (rollierendes Fenster), keine Regelverletzung.
 
+### 3.1 B-5 Schlussprüfung (Codex-Review von d76da1a)
+
+Zwei Lücken: Die Wochen-Hüllkurve (Schritt 4) brach ab, sobald nur noch eine Qualitätseinheit übrig war, und das
+Taper-Budget zog Läufe der laufenden Kalenderwoche nicht ab.
+
+- **Fall A** (5 × 30 min Mo–Fr, Planstart Sa, Basis 165, Grenze 173,25): W22 35 min am Sa → 185. Jetzt wird die
+  Qualitätseinheit weggelassen (Reduktion, keine Ersatzlast, keine Verschiebung in spätere Wochen); der Rest von
+  23,25 min reicht für keine bestehende Einheit → 150 ≤ 173,25.
+- **Fall B** (10 km am 17.6., 60 min am 10.6.): 60 + 105 = 165 > 126,75. Jetzt zählt das Taper-Budget alle Tage
+  der Woche vor dem Rennen inkl. Gelaufenem; Rest-Taper-Phase = Phasenbudget − Gelaufenes − bereits Geplantes →
+  60 + 65 = 125 ≤ 126,75 (Tag-Sets Mo/Mi/Do/Fr/Sa und Mo/Mi/Fr; alle Tage: 115). Das Rennen bleibt unverändert (wird nie gekürzt oder entfernt).
+
+Regeln: gelaufene Aktivitäten werden nie verändert; ist das Budget schon überschritten, wird keine vermeidbare
+Zusatzlast geplant; nur bestehende Mechanismen (Reduktion, `WEEK_BUDGET_REVIEW`, F6-Kappung); keine neuen Grenzwerte.
+Gekürzte Bibliotheksvarianten wären möglich, greifen in keinem simulierten Fall und werden daher nicht verwendet.
+
+Reproduzierbare Simulation: `node --experimental-strip-types tests/tools/peki-b5-simulation.mjs` (Fixture
+`tests/fixtures/peki-b5-simulation.json`, Prüfung in `tests/pekiB5Budget.test.mjs`, Referenzwoche ab Mo 8.6.2026).
+
+| Set (Fälle) | 022ad5a | d76da1a | jetzt |
+|---|---|---|---|
+| `rolling` (252: 7 Starttage × 4 Distanzen × 3 Niveaus × 3 Tag-Sets) | 42 Budgetverletzungen (max. 1,21) | 0 | 0 (max. 1,00) |
+| `week-filled` (252: täglich 30 min ab Mo) | 162 + 12 Last nach Überschreitung (max. 1,67) | 36 + 9 (max. 1,30) | 0 (max. 1,03) |
+| `taper` (448: 4 Distanzen × Rennen in 3/6/9/13 Tagen × 2 Tag-Sets × 0/60 min heute) | 76 Woche, 80 Taperwoche, 82 Taperphase, 26 Last nach Überschreitung (max. 2,26) | gleich | 0 (max. 1,05) |
+
+Verletzung = Gelaufenes + Geplantes > Grenze bei geplanter Last > 0. Fälle, in denen schon das Gelaufene allein
+über der Grenze liegt (72 bzw. 12), planen keine weitere Last in diesem Zeitraum. Matrix unverändert (byte-identisch).
+
 ## 4. Matrix
 
 Sicherheitsmatrix-Stufe `B-3` gegen 022ad5a: 596 von 756 Fällen, nur erlaubte Klassen: `calendar-blocks` 360

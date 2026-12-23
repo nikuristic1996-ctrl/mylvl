@@ -215,6 +215,8 @@
 .peki-page .peki-workout-row::-webkit-details-marker { display: none; }
 .peki-page .peki-workout-row:focus-visible { outline: 2px solid var(--cp-primary); outline-offset: 2px; border-radius: var(--cp-radius); }
 .peki-page .peki-workout-row .peki-kind-dot { flex: none; margin: 0; }
+/* Long-run marker: running figure in the long-run colour, same slot as the session dot. */
+.peki-kind-icon, .cp-day-session > svg.peki-kind-icon { flex: none; width: 16px; height: 16px; margin: 0; color: var(--cp-long-run); }
 .peki-page .peki-workout-row .peki-workout-main { display: grid; gap: 0; flex: 1 1 auto; min-width: 0; }
 .peki-page .peki-workout-row .peki-workout-main strong { font-size: var(--cp-text-body-md); font-weight: var(--cp-weight-semibold); overflow-wrap: anywhere; }
 .peki-page .peki-workout-meta { font-size: var(--cp-text-body-sm); color: var(--cp-primary); font-variant-numeric: tabular-nums; }

@@ -13,6 +13,7 @@ import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock
 import { scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
 import { blockedSafetyState, effectiveSafetyState, readinessPayload, safetyBlocksTraining, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
 import { PekiPilotCard } from "./PekiPilotCard";
+import { PekiKindMarker } from "./PekiKindMarker";
 import { evaluateSafety } from "../../../shared/domain/peki/scientific/safety.ts";
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
@@ -511,7 +512,7 @@ export function PekiPage({ scope, activities }: Props) {
       </CpCard>
       {next ? <CpCard className="cp-next-session" aria-label={t("Next session")} data-testid="cp-next-session">
         <div className="cp-next-session-main">
-          <span className={"peki-kind-dot kind-" + next.kind} aria-hidden="true" />
+          <PekiKindMarker kind={next.kind} />
           <span className="cp-next-text">
             <small className="cp-eyebrow">{t("Next session")} · {dayLabel(new Date(next.date + "T00:00:00Z").getUTCDay(), locale)} {shortDate(next.date)}</small>
             <b>{localizeWorkoutText(next.title, locale)}</b>
@@ -533,7 +534,7 @@ export function PekiPage({ scope, activities }: Props) {
           <p className="cp-day-detail-head"><b>{formatLocaleDate(shownDay.date + "T00:00:00Z", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</b></p>
           {shownDay.workouts.length ? <ul className="cp-day-sessions" aria-label={t("Planned sessions")}>{shownDay.workouts.map((workout) => <li key={workout.id} className={"is-" + workout.status}>
             <button type="button" className="cp-day-session" onClick={() => openWorkout(workout)}>
-              <span className={"peki-kind-dot kind-" + workout.kind} aria-hidden="true" />
+              <PekiKindMarker kind={workout.kind} />
               <span className="cp-day-session-main"><b>{localizeWorkoutText(workout.title, locale)}</b><small>{[rowLoad(workout), rowPace(workout)].filter(Boolean).join(" · ")}</small></span>
               <span className={"cp-day-state is-" + (workout.status === "planned" ? "planned" : workout.status === "completed" ? "done" : "missed")}>{statusText(workout)}</span>
               <ChevronRight size={16} aria-hidden="true" />
@@ -638,7 +639,7 @@ export function PekiPage({ scope, activities }: Props) {
           {day.workouts.length === 0 ? <div className="peki-rest">{!day.inPlan ? (day.boundary === "before" ? c.beforePlan : c.afterEvent) : c.rests}</div> : <div className="peki-day-workouts">{day.workouts.map((workout) => <div className={"peki-day-workout is-" + workout.status + (focusedWorkout === workout.id ? " is-focused" : "")} key={workout.id} id={`peki-workout-${workout.id}`} data-testid={focusedWorkout === workout.id ? "peki-focused-workout" : undefined}>
             <details className="peki-workout-details" open={focusedWorkout === workout.id || undefined}>
               <summary className="peki-workout-row">
-                <span className={"peki-kind-dot kind-" + workout.kind} aria-hidden="true" />
+                <PekiKindMarker kind={workout.kind} />
                 <span className="peki-workout-main"><strong>{localizeWorkoutText(workout.title, locale)}</strong>{rowPace(workout) ? <small className="peki-workout-meta" data-testid="peki-row-guide">{rowPace(workout)}</small> : null}</span>
                 <span className="peki-workout-load">{rowLoad(workout)}{workout.scientific?.status === "provisional" ? <small className="peki-provisional" data-testid="peki-workout-provisional">{t("Provisional")}</small> : null}</span>
                 {workout.status === "completed" ? <b className="peki-workout-state is-done" title={t("Completed")}>✓<span className="sr-only">{t("Completed")}</span></b> : workout.status === "missed" ? <b className="peki-workout-state is-missed" title={t("Marked as missed")}>✕<span className="sr-only">{t("Marked as missed")}</span></b> : <b className="peki-workout-state is-open" title={t("Open")}><span className="sr-only">{t("Open")}</span></b>}
