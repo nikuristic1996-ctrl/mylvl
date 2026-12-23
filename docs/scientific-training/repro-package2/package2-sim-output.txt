@@ -387,4 +387,3 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
    2027-05-17 lower → confirmed | gespeichert I 45/25 | Doku-Median 25 vs Plan 55, LR2× - (frisch -), vollst. ja | Woche 50/0 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (0/5 W) | NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
      Schritt 2027-03-01: easy 90 → 95 (B-5 91.4, AUSNAHME bis 100.1)
    Ende: I · Basis 45 · d30 25 · Konsistenzverletzungen 0
-

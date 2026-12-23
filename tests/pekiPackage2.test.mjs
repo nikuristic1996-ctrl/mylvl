@@ -13,7 +13,7 @@ import {
   PACKAGE2_DRAFT, PACKAGE2_DOCUMENTED_APPROVALS, buildUpDecision, decideBasisPreview, lastingActivities, package2Consistency, previewBasisChange,
   proposeBeginnerStep, regularMinutesOfStep, reviewBasis, storedBasis,
 } from "../shared/domain/peki/scientific/package2.ts";
-import { FOUNDATIONS, PROFILES, START, VARIANTS, simulate } from "../docs/scientific-training/repro-package2/package2-sim.mjs";
+import { FOUNDATIONS, GOLDEN_DIR, PROFILES, START, VARIANTS, renderOutputs, runAll, simulate } from "../docs/scientific-training/repro-package2/package2-sim.mjs";
 import { pekiAddDays, pekiMondayOf } from "../shared/domain/peki/pekiRunEligibility.ts";
 
 const ALL = new Set(["SW-P2-01", "SW-P2-02", "SW-P2-03", "SW-P2-04", "SW-P2-05", "SW-P2-07", "SW-P2-10"]);
@@ -32,7 +32,8 @@ const beginnerWeek = (over = {}) => ({ easyMinutes: [25], longMinutes: 30, prote
 const B = (over = {}) => ({ level: "I", weeklyMinutes: 70, d30Minutes: 30, l30Km: 4, source: "observed", ...over });
 
 // One full run of all profiles and variants, shared by the tests below (≈ 13 s).
-const RUNS = Object.fromEntries(Object.keys(PROFILES).flatMap((k) => Object.keys(VARIANTS).map((v) => [`${k}/${v}`, simulate(k, v)])));
+const ALL_RESULTS = runAll();
+const RUNS = Object.fromEntries(ALL_RESULTS.map((r) => [`${r.key}/${r.variant}`, r]));
 
 // ---------- locks ----------
 test("P2 locks: production and pilot contexts are always locked; drafts are not activatable", () => {
@@ -94,9 +95,25 @@ test("P2 beginner step: one axis per step, I limits, tolerated weeks, protected 
 });
 
 // ---------- simulations ----------
-test("P2 sim: eight profiles are reproducible", () => {
-  for (const key of ["B-5K", "DEC-10K"]) for (const v of ["p2", "p2fine"]) assert.deepEqual(simulate(key, v), RUNS[`${key}/${v}`]);
+test("P2 sim: eight profiles reproduce the checked-in golden files (JSON and text) byte for byte", () => {
   assert.equal(Object.keys(PROFILES).length, 8);
+  assert.equal(ALL_RESULTS.length, 8 * Object.keys(VARIANTS).length);
+  const { json, text } = renderOutputs(ALL_RESULTS);
+  const goldenJson = readFileSync(GOLDEN_DIR + "package2-sim-results.json", "utf8");
+  const goldenText = readFileSync(GOLDEN_DIR + "package2-sim-output.txt", "utf8");
+  // Structured comparison first (readable diff), then byte equality: any stale golden file fails.
+  assert.deepEqual(JSON.parse(json), JSON.parse(goldenJson), "package2-sim-results.json is stale: rerun package2-sim.mjs");
+  assert.equal(json, goldenJson, "package2-sim-results.json differs in formatting");
+  assert.equal(text, goldenText, "package2-sim-output.txt is stale: rerun package2-sim.mjs");
+  assert.ok(!goldenText.endsWith("\n\n"), "no blank line at end of file");
+});
+
+test("P2 sim: a stale golden file is detected", () => {
+  const { json, text } = renderOutputs(ALL_RESULTS);
+  const stale = JSON.parse(json);
+  stale[0].end.weeklyMinutes += 1;
+  assert.notDeepEqual(stale, JSON.parse(json));
+  assert.notEqual(renderOutputs(stale).text, text);
 });
 
 test("P2 sim: beginner blockade with today's engine (stays I 55/30, documented never E)", () => {

@@ -11,6 +11,9 @@ Es gab keine neue Literaturrecherche.
 - keine Anbindung an Server, Anpassung oder UI;
 - keine fachliche oder medizinische Freigabe.
 
+**Status Paket 2A:** Das unabhängige Review hat das Merge der isolierten, deaktivierten Grundlage freigegeben. Integration,
+Pilot und Aktivierung bleiben gesperrt; Blocker und Aufgaben für Paket 2B stehen in §8a und §8b.
+
 Alle Zahlen mit [P] sind Entwürfe (`PACKAGE2_DRAFT.status = "draft"`). SW-P2-01 bis -10 und MED-19 sind formal offen.
 
 **Kennzeichnung**
@@ -253,6 +256,67 @@ Sicherheitsgrenzen werden **nicht** gelockert:
    Übergangs fehlt.
 5. **UI und Texte:** Es gibt keine Anzeige; die Texte warten auf MED-19.
 6. **Deload als Prüfanlass:** Geprüft wird nur im 4-Wochen-Takt, nicht zusätzlich nach jedem Deload.
+
+## 8a. Unabhängiges Review (Codex) – Status Paket 2A
+
+**Entscheid:** GO für das Merge der isolierten, deaktivierten Paket-2-Grundlage (Head `d021506`).
+**NO-GO** für Integration, Pilot und Aktivierung, bis alle Blocker unten gelöst und freigegeben sind.
+
+### P1 – Autoritative Serverintegration (Aktivierungsblocker)
+`package2.ts` ist eine reine Rechenkomponente. Vor jeder produktiven Nutzung sind nötig:
+
+| Anforderung | Inhalt |
+|---|---|
+| Basis serverseitig berechnen | Der Server bestimmt die Trainingsbasis aus den gespeicherten Aktivitäten und dem gespeicherten Plan. |
+| Vorschau und Revision serverseitig validieren | Neuberechnung und Vergleich auf dem Server; der Validator muss `p2-basis`-Einträge kennen. |
+| CAS, Idempotenz, Doppelbestätigung | Bestätigung nur gegen den erwarteten Planstand (Compare-and-Swap), idempotent über die Request-ID, eine zweite Bestätigung ohne Wirkung. Konflikte nie mit SQLSTATE-Klasse 40. |
+| Keine Client-Werte übernehmen | `review` und `basisOverride` vom Client sind nie vertrauenswürdig. `basisOverride` bleibt ein interner Parameter der Server-Neuberechnung. |
+
+### P2 – Rückgang der Trainingsbelastbarkeit (Integrationsblocker)
+Reproduzierter Fall:
+
+| Grösse | Wert |
+|---|---|
+| Gespeicherte Basis | 200 min |
+| Dokumentierter Median | 80 min |
+| Neue Basis wegen −20-%-Untergrenze | 160 min (`ceil(200 × 0,8)`) |
+
+Die −20-%-Untergrenze bremst die **gespeicherte** Basis bewusst. Der Planer verwendet diese Basis aber direkt als
+Planbelastung (B-5: Basis × 1,05). Nach einem starken Rückgang würden so bis zu 168 min geplant, bei zuletzt dokumentierten
+80 min.
+
+**Die gespeicherte Basis darf nicht unkritisch als aktuell verträgliche Trainingsdosis verwendet werden.**
+
+Vor der Integration muss ein konservatives Konzept vorliegen, das trennt zwischen:
+- der langfristigen Trainingsbasis (Historie, Hysterese, Untergrenze);
+- der aktuell vertretbaren Planbelastung (orientiert an der zuletzt dokumentierten Belastung und an B-2/AD-13).
+
+Das Konzept braucht eine Fachentscheidung. In diesem Paket werden keine neuen medizinischen oder wissenschaftlichen Grenzwerte
+festgelegt. Ein Lastsignal (B-2/Sicherheit) hebt die Untergrenze schon heute auf; ohne Signal greift sie.
+
+### P2 – Simulationsgrenzen
+- Die Simulation ist **keine vollständige Reproduktion** des späteren produktiven Server- und Revisionspfads. Es fehlen
+  RPC, Validator, CAS, Persistenz und die tagesgenaue Anpassung. Anfängerschritte setzt das Skript selbst in Einheiten um.
+- Die Ergebnisse mit dem feinen Long-Run-Raster (SW-P2-09) und der I-Ausnahme (SW-P2-08) sind **diagnostisch**. Sie
+  belegen keine speicherbaren Produktionspläne: Die Dokumentvalidierung lehnt Entwurfseinheiten ab.
+- Der Reproduzierbarkeitstest vergleicht die neu erzeugten Ergebnisse byte-genau mit den eingecheckten Golden-Dateien
+  (`package2-sim-results.json`, `package2-sim-output.txt`). Eine veraltete Datei lässt den Test fehlschlagen.
+
+## 8b. Paket 2B – Aufgabenübersicht für den Integrations-PR (noch nicht begonnen)
+
+| # | Aufgabe | Ergebnis / Abnahme | Abhängigkeit |
+|---|---|---|---|
+| 1 | P2-Rückgangsproblem lösen | Trennung von Langzeitbasis und aktuell vertretbarer Planbelastung; der Fall 200/80 plant nicht über der dokumentierten Belastung plus fachlich freigegebener Marge | Fachentscheid (SW-P2-04 erweitert) |
+| 2 | Autoritative Server-/RPC-Integration | Basis serverseitig berechnet; Vorschau und Commit serverseitig validiert; CAS, Idempotenz, Doppelbestätigung; kein Client-`review`/`basisOverride` | Server-Freigabe; Migration nur falls nötig und separat freigegeben |
+| 3 | Basisprüfungen und Anfängerschritte als echte Planrevisionen | `p2-basis` und Anfängerschritt als Revision mit `before`/`after` und B-4-Evidenz; Neuplanung verwirft keine bestätigten Schritte; Undo-Verhalten definiert | 2 |
+| 4 | Versionierte Trainingsbibliothek mit feinerem Raster | neue W07-Varianten unter neuer `SCIENTIFIC_TEMPLATES_VERSION`; bestehende Pläne und Matrizen unverändert | SW-P2-09 |
+| 5 | Echter Aufbauplan-Modus | Planer ohne W18–W21 im Aufbau; Übergang nur per bestätigter Vorschau und ausreichendem Fenster; keine Kompression | SW-P2-10, MED-19 |
+| 6 | UI | Vorschau, Bestätigung, Ablehnung, nachvollziehbare Basisentwicklung; Name «Coach Peki»; Texte nach MED-19 | 2, 3, MED-19 |
+| 7 | Tests | Integrations-, Sicherheits- (RLS, CAS, Replay, fremde Pläne) und E2E-Tests; Sicherheitsmatrizen unverändert | 1–6 |
+| 8 | Prüfanlässe und offene Fachentscheide | Prüfung nach Deload; Speicherung unveränderter Prüfungen; SW-P2-01…10, MED-19 | Fachentscheide |
+| 9 | Hoher Long-Run-Anteil bei Anfängern | Bewertung des Anteils (bis 58 % der Woche unter B-5) und ggf. Grenze | Fachentscheid |
+
+Paket 2B verlangt eigene Freigaben (Scientific, Bausteine, SW-P2, MED-19). `PEKI_AUTO_APPLY_ENABLED` bleibt davon unberührt.
 
 ## 9. Abgrenzung
 

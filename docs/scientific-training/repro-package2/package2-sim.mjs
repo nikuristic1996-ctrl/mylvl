@@ -227,8 +227,8 @@ export function runAll() {
   return results;
 }
 
-function main() {
-  const results = runAll();
+/** Golden outputs (package2-sim-results.json, package2-sim-output.txt) exactly as written to disk; compared by the tests. */
+export function renderOutputs(results) {
   const lines = ["Package 2 simulation (real engine + locked Package 2 draft components, synthetic test context), start " + START, ""];
   for (const r of results) {
     lines.push(`== ${r.key} (${r.label}) · ${VARIANTS[r.variant].label}`);
@@ -244,9 +244,15 @@ function main() {
     lines.push(`   Ende: ${r.end.level} · Basis ${r.end.weeklyMinutes} · d30 ${r.end.d30Minutes}${r.firstE ? " · erstmals E am " + r.firstE : ""} · Konsistenzverletzungen ${r.violations.length}${r.violations.length ? " " + JSON.stringify(r.violations.slice(0, 3)) : ""}`);
     lines.push("");
   }
-  const dir = fileURLToPath(new URL(".", import.meta.url));
-  writeFileSync(dir + "package2-sim-results.json", JSON.stringify(results, null, 1) + "\n");
-  writeFileSync(dir + "package2-sim-output.txt", lines.join("\n") + "\n");
-  console.log(lines.join("\n"));
+  return { json: JSON.stringify(results, null, 1) + "\n", text: lines.join("\n").replace(/\n+$/, "") + "\n" };
+}
+
+export const GOLDEN_DIR = fileURLToPath(new URL(".", import.meta.url));
+
+function main() {
+  const { json, text } = renderOutputs(runAll());
+  writeFileSync(GOLDEN_DIR + "package2-sim-results.json", json);
+  writeFileSync(GOLDEN_DIR + "package2-sim-output.txt", text);
+  console.log(text);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
