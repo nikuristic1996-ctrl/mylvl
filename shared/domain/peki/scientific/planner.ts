@@ -27,6 +27,12 @@ export type PlannerInput = {
   firstDay?: string;
   /** Prefix for new workout ids; never reuses ids of booked history. */
   idPrefix?: string;
+  /**
+   * Package 2 (package2.ts, draft, approval-locked): a confirmed stored basis replaces the values derived from the
+   * activities, so level, basis and plan never contradict each other. Undefined in every existing caller (server,
+   * adaptation, revision): their behaviour is unchanged.
+   */
+  basisOverride?: Readonly<Pick<BasisSummary, "level" | "weeklyMinutes" | "d30Minutes" | "l30Km"> & Partial<Pick<BasisSummary, "source" | "weeklyMinutesSource">>>;
 };
 
 export const goalKey = (distanceKm: number): GoalKey | null =>
@@ -266,6 +272,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   }
   const tolerated = input.tolerated ?? [];
   const basis = assessBasis({ profile, activities, today: today!, now, tolerated });
+  if (input.basisOverride) Object.assign(basis, input.basisOverride);
   const pace = assessPace(profile, basis, today!);
   basis.axes.pace = paceAxis(pace, basis);
   let level = basis.level;
