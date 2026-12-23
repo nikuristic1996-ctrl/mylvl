@@ -119,6 +119,21 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Eine rollierende Minutengrenze wäre ein neuer wissenschaftlicher Grenzwert und braucht eine fachliche Freigabe.
   Details: [CP_SCIENTIFIC_B3_B5_CALENDAR_WEEK.md](scientific-training/CP_SCIENTIFIC_B3_B5_CALENDAR_WEEK.md).
 
+### Coach Peki Paket 1: einmalige Long-Run-Einheit ohne Ursprung und ohne Growth-Marker (P3, aus Codex-Review PR #81, nicht blockierend)
+
+- Seit dem P2-Fix in PR #81 führt `planLongRun` in `shared/domain/peki/scientific/package1.ts` Einheiten aus bestätigten
+  Revisionen über die Revisionseinträge (`plan.adjustments`, Präfix `peki-revision:`, `before`/`after`) auf die ersetzte
+  Einheit zurück. Eine Wachstumseinheit mit `LONG_RUN_STEP_CANDIDATE` ohne nachvollziehbaren Ursprung zählt nicht.
+- Verbleibend: Fehlen **gleichzeitig** der Revisionseintrag (Ursprung) und der Growth-Marker, kann eine einmalig erhöhte
+  Einheit nicht von einer regulären unterschieden werden und würde als Planwert gezählt. Der heutige Anpassungsweg
+  (`adapt.ts`, `progress_long`) setzt Marker und Revisionseintrag immer gemeinsam; der Fall entsteht nur bei
+  beschädigten oder ausserhalb dieses Wegs veränderten Plänen.
+- Wirkung heute: keine. Die Paket-1-Anzeige ist ohne SW-Freigaben, MED-19 und aktiven Scientific-Modus verborgen und
+  ändert keine Pläne.
+- Mögliche spätere Lösung (vor einer Aktivierung von `goal_capacity_check` / `progression_corridor` prüfen): regulären
+  Long-Run-Wert aus der Planerzeugung selbst ableiten (z. B. Basisvariante je Woche) statt aus den gespeicherten Einheiten.
+  Keine funktionale Korrektur in PR #81.
+
 ### Character Engine (geplant, nach Phase 8.4a)
 
 Seit Phase 8.4a zeigt CP die freigegebenen Figuren als **statische** WebP-Grafiken (`src/components/cp/Character.tsx`).
