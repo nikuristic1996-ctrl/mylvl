@@ -178,10 +178,11 @@
     "documentedMedian": 55,
     "plannedMedian": 55,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -216,7 +217,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -251,7 +254,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -286,7 +291,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -321,7 +328,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -344,22 +353,11 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-01",
+    "date": "2027-02-08",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-02-15",
@@ -368,52 +366,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-02-22",
+    "date": "2027-03-08",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-01",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-03-15",
@@ -422,52 +382,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-03-22",
+    "date": "2027-04-05",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-29",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-04-12",
@@ -476,52 +398,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-04-19",
+    "date": "2027-05-03",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-04-26",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-05-10",
@@ -530,63 +414,28 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-05-17",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-05-24",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
     "date": "2027-05-31",
-    "axis": "easy",
-    "week": "55 → 60",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": false
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-07",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-14",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
@@ -639,10 +488,11 @@
     "documentedMedian": 55,
     "plannedMedian": 55,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -653,36 +503,36 @@
    },
    {
     "date": "2027-02-22",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 62,
-    "plannedMedian": 62,
-    "longRef": 33,
-    "freshLongRef": 33,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 66,
-     "long": 36,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_assessed",
@@ -690,36 +540,36 @@
    },
    {
     "date": "2027-03-22",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 66,
-    "plannedMedian": 66,
-    "longRef": 36,
-    "freshLongRef": 36,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 50,
-     "long": 0,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_assessed",
@@ -727,36 +577,36 @@
    },
    {
     "date": "2027-04-19",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 39,
-     "l30Km": 5.2,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 39,
-     "l30Km": 5.2,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 69,
-    "plannedMedian": 69,
-    "longRef": 39,
-    "freshLongRef": 39,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 50,
-     "long": 0,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_assessed",
@@ -764,35 +614,35 @@
    },
    {
     "date": "2027-05-17",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 72,
-     "d30Minutes": 42,
-     "l30Km": 5.6,
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 72,
-     "d30Minutes": 42,
-     "l30Km": 5.6,
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 72,
-    "plannedMedian": 72,
-    "longRef": 42,
-    "freshLongRef": 42,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 55,
+     "minutes": 60,
      "long": 30,
      "runs": 2
     },
@@ -813,140 +663,98 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-01",
-    "axis": "long",
-    "week": "60 → 63",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-02-08",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
-    "date": "2027-02-22",
-    "axis": "long",
-    "week": "63 → 66",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-02-15",
+    "axis": null,
+    "rejected": [
+     "B5_WEEK_BUDGET",
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
     "date": "2027-03-08",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(86)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-03-15",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
      "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(86)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
-    "date": "2027-03-29",
-    "axis": "long",
-    "week": "66 → 69",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-04-05",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-04-12",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
      "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(89)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
-    "date": "2027-04-26",
-    "axis": "long",
-    "week": "69 → 72",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-05-10",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
      "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(92)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
-    "date": "2027-05-24",
-    "axis": "long",
-    "week": "72 → 75",
-    "envelope": {
-     "b5": 75.6,
-     "exceptionLimit": 82.8,
-     "used": "b5"
-    },
-    "draftUnit": false
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-07",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-14",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
   "firstE": null,
   "end": {
    "level": "I",
-   "weeklyMinutes": 72,
-   "d30Minutes": 42,
-   "l30Km": 5.6,
+   "weeklyMinutes": 70,
+   "d30Minutes": 30,
+   "l30Km": 4,
    "source": "observed"
   }
  },
@@ -990,10 +798,11 @@
     "documentedMedian": 55,
     "plannedMedian": 55,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1022,13 +831,14 @@
      "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 70,
-    "plannedMedian": 70,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 80,
      "long": 30,
@@ -1064,11 +874,12 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "UPWARD_CAP"
     ],
     "plan": {
-     "minutes": 83,
-     "long": 33,
+     "minutes": 80,
+     "long": 30,
      "runs": 3
     },
     "capacity": "not_assessed",
@@ -1082,31 +893,29 @@
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 84,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "weeklyMinutes": 80,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 84,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "weeklyMinutes": 80,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 86,
-    "plannedMedian": 86,
-    "longRef": 33,
-    "freshLongRef": 33,
+    "documentedMedian": 80,
+    "plannedMedian": 80,
+    "longRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "UPWARD_CAP",
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 75,
-     "long": 0,
+     "minutes": 81,
+     "long": 31,
      "runs": 3
     },
     "capacity": "not_assessed",
@@ -1119,32 +928,30 @@
     "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 81,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 81,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 91,
-    "plannedMedian": 91,
-    "longRef": 36,
-    "freshLongRef": 36,
+    "documentedMedian": 81,
+    "plannedMedian": 81,
+    "longRef": 31,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED",
-     "LEVEL_UP_E"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 75,
-     "long": 0,
+     "minutes": 85,
+     "long": 30,
      "runs": 3
     },
     "capacity": "not_assessed",
@@ -1164,7 +971,14 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-01",
+    "date": "2027-02-08",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-02-15",
     "axis": "frequency",
     "week": "60 → 80",
     "envelope": {
@@ -1175,40 +989,11 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-22",
+    "date": "2027-03-08",
     "axis": null,
     "rejected": [
-     "LONG_RUN_CAP",
-     "OVER_EXCEPTION_LIMIT",
-     "I_MAX_RUNS"
-    ],
-    "checks": [
-     "long:LONG_RUN_CAP",
-     "easy:OVER_EXCEPTION_LIMIT(85)",
-     "frequency:I_MAX_RUNS"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-01",
-    "axis": null,
-    "rejected": [
-     "LONG_RUN_CAP",
-     "OVER_EXCEPTION_LIMIT",
-     "I_MAX_RUNS"
-    ],
-    "checks": [
-     "long:LONG_RUN_CAP",
-     "easy:OVER_EXCEPTION_LIMIT(85)",
-     "frequency:I_MAX_RUNS"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-03-15",
@@ -1217,69 +1002,73 @@
      "LONG_RUN_CAP",
      "OVER_EXCEPTION_LIMIT",
      "I_MAX_RUNS"
-    ],
-    "checks": [
-     "long:LONG_RUN_CAP",
-     "easy:OVER_EXCEPTION_LIMIT(85)",
-     "frequency:I_MAX_RUNS"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-22",
-    "axis": "long",
-    "week": "80 → 83",
-    "envelope": {
-     "b5": 80.9,
-     "exceptionLimit": 88.6,
-     "used": "exception_draft"
-    },
-    "draftUnit": true
+    ]
    },
    {
     "date": "2027-04-05",
-    "axis": "easy",
-    "week": "83 → 88",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-04-12",
+    "axis": "long",
+    "week": "80 → 81",
     "envelope": {
      "b5": 80.9,
      "exceptionLimit": 88.6,
      "used": "exception_draft"
     },
-    "draftUnit": false
+    "draftUnit": true
    },
    {
-    "date": "2027-04-26",
-    "axis": "long",
-    "week": "88 → 91",
-    "envelope": {
-     "b5": 88.2,
-     "exceptionLimit": 96.6,
-     "used": "exception_draft"
-    },
-    "draftUnit": true
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-05-10",
     "axis": "easy",
-    "week": "91 → 96",
+    "week": "81 → 86",
     "envelope": {
-     "b5": 88.2,
-     "exceptionLimit": 96.6,
+     "b5": 84,
+     "exceptionLimit": 92,
      "used": "exception_draft"
     },
     "draftUnit": false
+   },
+   {
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-07",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-14",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
-  "firstE": "2027-05-17",
+  "firstE": null,
   "end": {
-   "level": "E",
-   "weeklyMinutes": 91,
-   "d30Minutes": 36,
-   "l30Km": 4.8,
+   "level": "I",
+   "weeklyMinutes": 81,
+   "d30Minutes": 30,
+   "l30Km": 4,
    "source": "observed"
   }
  },
@@ -1550,10 +1339,11 @@
     "documentedMedian": 55,
     "plannedMedian": 55,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1588,7 +1378,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1623,7 +1415,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1658,7 +1452,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1693,7 +1489,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1728,7 +1526,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1763,7 +1563,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1798,7 +1600,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1833,7 +1637,9 @@
     "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -1856,22 +1662,11 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-01",
+    "date": "2027-02-08",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-02-15",
@@ -1880,52 +1675,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-02-22",
+    "date": "2027-03-08",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-01",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-03-15",
@@ -1934,52 +1691,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-03-22",
+    "date": "2027-04-05",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-29",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-04-12",
@@ -1988,52 +1707,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-04-19",
+    "date": "2027-05-03",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-04-26",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-05-10",
@@ -2042,52 +1723,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-05-17",
+    "date": "2027-05-31",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-05-24",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-06-07",
@@ -2096,52 +1739,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-06-14",
+    "date": "2027-06-28",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-06-21",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-07-05",
@@ -2150,52 +1755,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-07-12",
+    "date": "2027-07-26",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-07-19",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-08-02",
@@ -2204,52 +1771,14 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-08-09",
+    "date": "2027-08-23",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-08-16",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-08-30",
@@ -2258,63 +1787,21 @@
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP_5MIN_GRID",
      "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-09-06",
+    "date": "2027-09-20",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-09-13",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP_5MIN_GRID",
-     "EASY_AT_I_MAXIMUM"
-    ],
-    "checks": [
-     "frequency:B5_WEEK_BUDGET(80)",
-     "long:LONG_RUN_CAP_5MIN_GRID",
-     "easy:EASY_AT_I_MAXIMUM"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-09-27",
-    "axis": "easy",
-    "week": "55 → 60",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": false
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    }
   ],
   "violations": [],
@@ -2367,10 +1854,11 @@
     "documentedMedian": 55,
     "plannedMedian": 55,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -2381,36 +1869,36 @@
    },
    {
     "date": "2027-02-22",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 62,
-    "plannedMedian": 62,
-    "longRef": 33,
-    "freshLongRef": 33,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 66,
-     "long": 36,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -2418,36 +1906,36 @@
    },
    {
     "date": "2027-03-22",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 66,
-    "plannedMedian": 66,
-    "longRef": 36,
-    "freshLongRef": 36,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 50,
-     "long": 0,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -2455,36 +1943,36 @@
    },
    {
     "date": "2027-04-19",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 39,
-     "l30Km": 5.2,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 70,
-     "d30Minutes": 39,
-     "l30Km": 5.2,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 69,
-    "plannedMedian": 69,
-    "longRef": 39,
-    "freshLongRef": 39,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 50,
-     "long": 0,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -2492,35 +1980,35 @@
    },
    {
     "date": "2027-05-17",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 72,
-     "d30Minutes": 42,
-     "l30Km": 5.6,
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 72,
-     "d30Minutes": 42,
-     "l30Km": 5.6,
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 72,
-    "plannedMedian": 72,
-    "longRef": 42,
-    "freshLongRef": 42,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 55,
+     "minutes": 60,
      "long": 30,
      "runs": 2
     },
@@ -2529,36 +2017,35 @@
    },
    {
     "date": "2027-06-14",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 75,
-    "plannedMedian": 75,
-    "longRef": 45,
-    "freshLongRef": 45,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED",
-     "LEVEL_UP_E"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 55,
+     "minutes": 60,
      "long": 30,
      "runs": 2
     },
@@ -2572,29 +2059,31 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 72,
-    "plannedMedian": 72,
-    "longRef": 40,
-    "freshLongRef": 40,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
-     "long": 35,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -2607,29 +2096,31 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 75,
-    "plannedMedian": 75,
-    "longRef": 40,
-    "freshLongRef": 40,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 68,
-     "long": 35,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -2642,29 +2133,31 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 45,
-     "l30Km": 6,
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 75,
-    "plannedMedian": 75,
-    "longRef": 40,
-    "freshLongRef": 40,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
+    "longRef": 30,
+    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 70,
-     "long": 35,
+     "minutes": 60,
+     "long": 30,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -2684,158 +2177,155 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-01",
-    "axis": "long",
-    "week": "60 → 63",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-02-08",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
-    "date": "2027-02-22",
-    "axis": "long",
-    "week": "63 → 66",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-02-15",
+    "axis": null,
+    "rejected": [
+     "B5_WEEK_BUDGET",
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
     "date": "2027-03-08",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(86)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-03-15",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
      "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(86)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
-    "date": "2027-03-29",
-    "axis": "long",
-    "week": "66 → 69",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-04-05",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-04-12",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
      "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(89)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
-    "date": "2027-04-26",
-    "axis": "long",
-    "week": "69 → 72",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-05-10",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
      "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(92)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
    },
    {
-    "date": "2027-05-24",
-    "axis": "long",
-    "week": "72 → 75",
-    "envelope": {
-     "b5": 75.6,
-     "exceptionLimit": 82.8,
-     "used": "b5"
-    },
-    "draftUnit": false
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-06-07",
     "axis": null,
     "rejected": [
-     "EASY_AT_I_MAXIMUM",
      "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:EASY_AT_I_MAXIMUM",
-     "frequency:B5_WEEK_BUDGET(95)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 75.6,
-     "exceptionLimit": 82.8
-    }
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
+   },
+   {
+    "date": "2027-06-28",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-07-05",
+    "axis": null,
+    "rejected": [
+     "B5_WEEK_BUDGET",
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
+   },
+   {
+    "date": "2027-07-26",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-08-02",
+    "axis": null,
+    "rejected": [
+     "B5_WEEK_BUDGET",
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
+   },
+   {
+    "date": "2027-08-23",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-08-30",
+    "axis": null,
+    "rejected": [
+     "B5_WEEK_BUDGET",
+     "LONG_SHARE_REVIEW_PENDING",
+     "EASY_AT_I_MAXIMUM"
+    ]
+   },
+   {
+    "date": "2027-09-20",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-09-27",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    }
   ],
   "violations": [],
-  "firstE": "2027-06-14",
+  "firstE": null,
   "end": {
-   "level": "E",
-   "weeklyMinutes": 75,
-   "d30Minutes": 45,
-   "l30Km": 6,
+   "level": "I",
+   "weeklyMinutes": 70,
+   "d30Minutes": 30,
+   "l30Km": 4,
    "source": "observed"
   }
  },
@@ -2879,10 +2369,11 @@
     "documentedMedian": 55,
     "plannedMedian": 55,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 60,
      "long": 30,
@@ -2911,13 +2402,14 @@
      "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 70,
-    "plannedMedian": 70,
+    "documentedMedian": 60,
+    "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 80,
      "long": 30,
@@ -2953,11 +2445,12 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "UPWARD_CAP"
     ],
     "plan": {
-     "minutes": 83,
-     "long": 33,
+     "minutes": 80,
+     "long": 30,
      "runs": 3
     },
     "capacity": "not_yet_sufficient",
@@ -2971,31 +2464,29 @@
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 84,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "weeklyMinutes": 80,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 84,
-     "d30Minutes": 33,
-     "l30Km": 4.4,
+     "weeklyMinutes": 80,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 86,
-    "plannedMedian": 86,
-    "longRef": 33,
-    "freshLongRef": 33,
+    "documentedMedian": 80,
+    "plannedMedian": 80,
+    "longRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "UPWARD_CAP",
-     "LONG_REFERENCE_RAISED"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 75,
-     "long": 0,
+     "minutes": 81,
+     "long": 31,
      "runs": 3
     },
     "capacity": "not_yet_sufficient",
@@ -3008,32 +2499,30 @@
     "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 81,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 81,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 91,
-    "plannedMedian": 91,
-    "longRef": 36,
-    "freshLongRef": 36,
+    "documentedMedian": 81,
+    "plannedMedian": 81,
+    "longRef": 31,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "LONG_REFERENCE_RAISED",
-     "LEVEL_UP_E"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 75,
-     "long": 0,
+     "minutes": 85,
+     "long": 30,
      "runs": 3
     },
     "capacity": "not_yet_sufficient",
@@ -3041,34 +2530,35 @@
    },
    {
     "date": "2027-06-14",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
+    "decision": "raise",
+    "changed": true,
+    "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 83,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 83,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 90,
-    "plannedMedian": 90,
-    "longRef": 35,
-    "freshLongRef": 35,
+    "documentedMedian": 83,
+    "plannedMedian": 83,
+    "longRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 70,
-     "long": 0,
+     "minutes": 85,
+     "long": 30,
      "runs": 3
     },
     "capacity": "not_yet_sufficient",
@@ -3076,34 +2566,35 @@
    },
    {
     "date": "2027-07-12",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
+    "decision": "raise",
+    "changed": true,
+    "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 85,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 85,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 90,
-    "plannedMedian": 90,
-    "longRef": 35,
-    "freshLongRef": 35,
+    "documentedMedian": 85,
+    "plannedMedian": 85,
+    "longRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 70,
-     "long": 0,
+     "minutes": 86,
+     "long": 31,
      "runs": 3
     },
     "capacity": "not_yet_sufficient",
@@ -3111,35 +2602,36 @@
    },
    {
     "date": "2027-08-09",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
+    "decision": "raise",
+    "changed": true,
+    "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 86,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 86,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 89,
-    "plannedMedian": 89,
-    "longRef": 35,
-    "freshLongRef": 35,
+    "documentedMedian": 86,
+    "plannedMedian": 86,
+    "longRef": 31,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 68,
-     "long": 0,
-     "runs": 2
+     "minutes": 90,
+     "long": 30,
+     "runs": 3
     },
     "capacity": "not_yet_sufficient",
     "buildUp": "build_up/capacity_missing (6/9 W)"
@@ -3151,30 +2643,31 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 86,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
     "basis": {
-     "level": "E",
-     "weeklyMinutes": 91,
-     "d30Minutes": 36,
-     "l30Km": 4.8,
+     "level": "I",
+     "weeklyMinutes": 86,
+     "d30Minutes": 30,
+     "l30Km": 4,
      "source": "observed"
     },
-    "documentedMedian": 90,
-    "plannedMedian": 90,
-    "longRef": 35,
-    "freshLongRef": 35,
+    "documentedMedian": 83,
+    "plannedMedian": 83,
+    "longRef": 30,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 70,
-     "long": 0,
-     "runs": 2
+     "minutes": 85,
+     "long": 30,
+     "runs": 3
     },
     "capacity": "not_yet_sufficient",
     "buildUp": "build_up/capacity_missing (2/9 W)"
@@ -3193,7 +2686,14 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-01",
+    "date": "2027-02-08",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-02-15",
     "axis": "frequency",
     "week": "60 → 80",
     "envelope": {
@@ -3204,40 +2704,11 @@
     "draftUnit": false
    },
    {
-    "date": "2027-02-22",
+    "date": "2027-03-08",
     "axis": null,
     "rejected": [
-     "LONG_RUN_CAP",
-     "OVER_EXCEPTION_LIMIT",
-     "I_MAX_RUNS"
-    ],
-    "checks": [
-     "long:LONG_RUN_CAP",
-     "easy:OVER_EXCEPTION_LIMIT(85)",
-     "frequency:I_MAX_RUNS"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-01",
-    "axis": null,
-    "rejected": [
-     "LONG_RUN_CAP",
-     "OVER_EXCEPTION_LIMIT",
-     "I_MAX_RUNS"
-    ],
-    "checks": [
-     "long:LONG_RUN_CAP",
-     "easy:OVER_EXCEPTION_LIMIT(85)",
-     "frequency:I_MAX_RUNS"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-03-15",
@@ -3246,69 +2717,138 @@
      "LONG_RUN_CAP",
      "OVER_EXCEPTION_LIMIT",
      "I_MAX_RUNS"
-    ],
-    "checks": [
-     "long:LONG_RUN_CAP",
-     "easy:OVER_EXCEPTION_LIMIT(85)",
-     "frequency:I_MAX_RUNS"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-22",
-    "axis": "long",
-    "week": "80 → 83",
-    "envelope": {
-     "b5": 80.9,
-     "exceptionLimit": 88.6,
-     "used": "exception_draft"
-    },
-    "draftUnit": true
+    ]
    },
    {
     "date": "2027-04-05",
-    "axis": "easy",
-    "week": "83 → 88",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-04-12",
+    "axis": "long",
+    "week": "80 → 81",
     "envelope": {
      "b5": 80.9,
      "exceptionLimit": 88.6,
      "used": "exception_draft"
     },
-    "draftUnit": false
+    "draftUnit": true
    },
    {
-    "date": "2027-04-26",
-    "axis": "long",
-    "week": "88 → 91",
-    "envelope": {
-     "b5": 88.2,
-     "exceptionLimit": 96.6,
-     "used": "exception_draft"
-    },
-    "draftUnit": true
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    },
    {
     "date": "2027-05-10",
     "axis": "easy",
-    "week": "91 → 96",
+    "week": "81 → 86",
     "envelope": {
-     "b5": 88.2,
-     "exceptionLimit": 96.6,
+     "b5": 84,
+     "exceptionLimit": 92,
      "used": "exception_draft"
     },
     "draftUnit": false
+   },
+   {
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-07",
+    "axis": "easy",
+    "week": "80 → 85",
+    "envelope": {
+     "b5": 85.1,
+     "exceptionLimit": 93.1,
+     "used": "b5"
+    },
+    "draftUnit": false
+   },
+   {
+    "date": "2027-06-28",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-07-05",
+    "axis": "long",
+    "week": "85 → 86",
+    "envelope": {
+     "b5": 87.2,
+     "exceptionLimit": 95.4,
+     "used": "b5"
+    },
+    "draftUnit": true
+   },
+   {
+    "date": "2027-07-26",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-08-02",
+    "axis": "easy",
+    "week": "86 → 91",
+    "envelope": {
+     "b5": 89.3,
+     "exceptionLimit": 97.7,
+     "used": "exception_draft"
+    },
+    "draftUnit": false
+   },
+   {
+    "date": "2027-08-23",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-08-30",
+    "axis": "easy",
+    "week": "80 → 85",
+    "envelope": {
+     "b5": 90.3,
+     "exceptionLimit": 98.9,
+     "used": "b5"
+    },
+    "draftUnit": false
+   },
+   {
+    "date": "2027-09-20",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-09-27",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
    }
   ],
   "violations": [],
-  "firstE": "2027-05-17",
+  "firstE": null,
   "end": {
-   "level": "E",
-   "weeklyMinutes": 91,
-   "d30Minutes": 36,
-   "l30Km": 4.8,
+   "level": "I",
+   "weeklyMinutes": 86,
+   "d30Minutes": 30,
+   "l30Km": 4,
    "source": "observed"
   }
  },
@@ -3473,6 +3013,7 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "SELF_REPORT_REPLACED",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
@@ -3504,18 +3045,19 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 175,
-    "plannedMedian": 175,
+    "documentedMedian": 167,
+    "plannedMedian": 167,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 158,
-     "long": 75,
+     "minutes": 178,
+     "long": 95,
      "runs": 4
     },
     "capacity": "sufficient",
@@ -3541,18 +3083,19 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 173,
-    "plannedMedian": 173,
+    "documentedMedian": 176,
+    "plannedMedian": 176,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 158,
-     "long": 75,
+     "minutes": 178,
+     "long": 95,
      "runs": 4
     },
     "capacity": "sufficient",
@@ -3585,6 +3128,7 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
@@ -3651,6 +3195,7 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "SELF_REPORT_REPLACED",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
@@ -3682,18 +3227,19 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 175,
-    "plannedMedian": 175,
+    "documentedMedian": 167,
+    "plannedMedian": 167,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 158,
-     "long": 75,
+     "minutes": 178,
+     "long": 95,
      "runs": 4
     },
     "capacity": "sufficient",
@@ -3719,18 +3265,19 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 173,
-    "plannedMedian": 173,
+    "documentedMedian": 176,
+    "plannedMedian": 176,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 158,
-     "long": 75,
+     "minutes": 178,
+     "long": 95,
      "runs": 4
     },
     "capacity": "sufficient",
@@ -3763,6 +3310,7 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
@@ -3829,6 +3377,7 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "SELF_REPORT_REPLACED",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
@@ -3860,18 +3409,19 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 175,
-    "plannedMedian": 175,
+    "documentedMedian": 167,
+    "plannedMedian": 167,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 158,
-     "long": 75,
+     "minutes": 178,
+     "long": 95,
      "runs": 4
     },
     "capacity": "sufficient",
@@ -3897,18 +3447,19 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 173,
-    "plannedMedian": 173,
+    "documentedMedian": 176,
+    "plannedMedian": 176,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 158,
-     "long": 75,
+     "minutes": 178,
+     "long": 95,
      "runs": 4
     },
     "capacity": "sufficient",
@@ -3941,6 +3492,7 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
@@ -4101,7 +3653,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 135,
      "long": 60,
@@ -4136,7 +3690,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 133,
      "long": 60,
@@ -4171,7 +3727,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 133,
      "long": 60,
@@ -4235,7 +3793,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 135,
      "long": 60,
@@ -4270,7 +3830,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 133,
      "long": 60,
@@ -4305,7 +3867,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 133,
      "long": 60,
@@ -4369,7 +3933,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 135,
      "long": 60,
@@ -4404,7 +3970,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 133,
      "long": 60,
@@ -4439,7 +4007,9 @@
     "freshLongRef": 60,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 133,
      "long": 60,
@@ -4620,7 +4190,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 190,
      "long": 80,
@@ -4655,7 +4227,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 188,
      "long": 80,
@@ -4690,7 +4264,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 188,
      "long": 80,
@@ -4725,7 +4301,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 145,
      "long": 45,
@@ -4789,7 +4367,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 190,
      "long": 80,
@@ -4824,7 +4404,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 188,
      "long": 80,
@@ -4859,7 +4441,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 188,
      "long": 80,
@@ -4894,7 +4478,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 145,
      "long": 45,
@@ -4958,7 +4544,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 190,
      "long": 80,
@@ -4993,7 +4581,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 188,
      "long": 80,
@@ -5028,7 +4618,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 188,
      "long": 80,
@@ -5063,7 +4655,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 145,
      "long": 45,
@@ -5244,7 +4838,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5279,7 +4875,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5314,7 +4912,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5349,7 +4949,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 238,
      "long": 105,
@@ -5413,7 +5015,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5448,7 +5052,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5483,7 +5089,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5518,7 +5126,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 238,
      "long": 105,
@@ -5582,7 +5192,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5617,7 +5229,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5652,7 +5266,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 240,
      "long": 105,
@@ -5687,7 +5303,9 @@
     "freshLongRef": 105,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 238,
      "long": 105,
@@ -5889,7 +5507,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 190,
      "long": 80,
@@ -5957,11 +5577,12 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "R_PATH_CONTINUES"
     ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
+     "minutes": 70,
+     "long": 45,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -5993,10 +5614,12 @@
     "freshLongRef": 45,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
+     "minutes": 70,
+     "long": 45,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -6028,10 +5651,12 @@
     "freshLongRef": 45,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
+     "minutes": 70,
+     "long": 45,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -6040,134 +5665,48 @@
   ],
   "steps": [
    {
-    "date": "2027-03-22",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(75)",
-     "frequency:B5_WEEK_BUDGET(90)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-03-29",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(75)",
-     "frequency:B5_WEEK_BUDGET(90)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
     "date": "2027-04-05",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(75)",
-     "frequency:B5_WEEK_BUDGET(90)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
-    "date": "2027-04-19",
+    "date": "2027-04-12",
     "axis": null,
     "rejected": [
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(75)",
-     "frequency:B5_WEEK_BUDGET(90)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
-   },
-   {
-    "date": "2027-04-26",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(75)",
-     "frequency:B5_WEEK_BUDGET(90)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
     "date": "2027-05-03",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(75)",
-     "frequency:B5_WEEK_BUDGET(90)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
-    "date": "2027-05-17",
+    "date": "2027-05-10",
     "axis": null,
     "rejected": [
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(75)",
-     "frequency:B5_WEEK_BUDGET(90)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+    ]
    },
    {
-    "date": "2027-05-24",
-    "axis": "easy",
-    "week": "50 → 55",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": false
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-07",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
@@ -6223,7 +5762,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 190,
      "long": 80,
@@ -6291,11 +5832,12 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "R_PATH_CONTINUES"
     ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
+     "minutes": 70,
+     "long": 45,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -6303,34 +5845,36 @@
    },
    {
     "date": "2027-04-12",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 73,
+     "weeklyMinutes": 70,
      "d30Minutes": 80,
      "l30Km": 13.33,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 73,
+     "weeklyMinutes": 70,
      "d30Minutes": 80,
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
-    "longRef": 48,
-    "freshLongRef": 48,
+    "documentedMedian": 70,
+    "plannedMedian": 70,
+    "longRef": 45,
+    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
+     "minutes": 70,
+     "long": 45,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -6344,28 +5888,30 @@
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 73,
+     "weeklyMinutes": 70,
      "d30Minutes": 80,
      "l30Km": 13.33,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 73,
+     "weeklyMinutes": 70,
      "d30Minutes": 80,
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
-    "longRef": 48,
-    "freshLongRef": 48,
+    "documentedMedian": 70,
+    "plannedMedian": 70,
+    "longRef": 45,
+    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
+     "minutes": 70,
+     "long": 45,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -6374,118 +5920,55 @@
   ],
   "steps": [
    {
-    "date": "2027-03-22",
-    "axis": "long",
-    "week": "70 → 73",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "b5"
-    },
-    "draftUnit": true
-   },
-   {
     "date": "2027-04-05",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(78)",
-     "frequency:B5_WEEK_BUDGET(93)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
-    "date": "2027-04-19",
+    "date": "2027-04-12",
     "axis": null,
     "rejected": [
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(78)",
-     "frequency:B5_WEEK_BUDGET(93)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 76.7,
-     "exceptionLimit": 83.9
-    }
-   },
-   {
-    "date": "2027-04-26",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(78)",
-     "frequency:B5_WEEK_BUDGET(93)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 76.7,
-     "exceptionLimit": 83.9
-    }
+    ]
    },
    {
     "date": "2027-05-03",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(78)",
-     "frequency:B5_WEEK_BUDGET(93)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 76.7,
-     "exceptionLimit": 83.9
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
-    "date": "2027-05-17",
+    "date": "2027-05-10",
     "axis": null,
     "rejected": [
      "B5_WEEK_BUDGET",
      "LONG_RUN_CAP"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(78)",
-     "frequency:B5_WEEK_BUDGET(93)",
-     "long:LONG_RUN_CAP"
-    ],
-    "envelope": {
-     "b5": 76.7,
-     "exceptionLimit": 83.9
-    }
+    ]
    },
    {
-    "date": "2027-05-24",
-    "axis": "easy",
-    "week": "50 → 55",
-    "envelope": {
-     "b5": 76.7,
-     "exceptionLimit": 83.9,
-     "used": "b5"
-    },
-    "draftUnit": false
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-06-07",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
   "firstE": null,
   "end": {
    "level": "I",
-   "weeklyMinutes": 73,
+   "weeklyMinutes": 70,
    "d30Minutes": 80,
    "l30Km": 13.33,
    "source": "observed"
@@ -6534,7 +6017,9 @@
     "freshLongRef": 80,
     "complete": true,
     "consistent": true,
-    "reasons": [],
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
     "plan": {
      "minutes": 190,
      "long": 80,
@@ -6602,11 +6087,12 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "R_PATH_CONTINUES"
     ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
+     "minutes": 70,
+     "long": 45,
      "runs": 2
     },
     "capacity": "not_yet_sufficient",
@@ -6614,6 +6100,42 @@
    },
    {
     "date": "2027-04-12",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
+    "previewError": null,
+    "proposed": {
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 80,
+     "l30Km": 13.33,
+     "source": "observed"
+    },
+    "basis": {
+     "level": "I",
+     "weeklyMinutes": 70,
+     "d30Minutes": 80,
+     "l30Km": 13.33,
+     "source": "observed"
+    },
+    "documentedMedian": 70,
+    "plannedMedian": 70,
+    "longRef": 45,
+    "complete": true,
+    "consistent": true,
+    "reasons": [
+     "CHECKPOINT_REGULAR"
+    ],
+    "plan": {
+     "minutes": 75,
+     "long": 45,
+     "runs": 2
+    },
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (5/7 W)"
+   },
+   {
+    "date": "2027-05-10",
     "decision": "raise",
     "changed": true,
     "confirmed": "confirmed",
@@ -6639,45 +6161,11 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "LEVEL_UP_E"
     ],
     "plan": {
-     "minutes": 60,
-     "long": 35,
-     "runs": 2
-    },
-    "capacity": "not_yet_sufficient",
-    "buildUp": "build_up/capacity_missing (5/7 W)"
-   },
-   {
-    "date": "2027-05-10",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
-    "previewError": null,
-    "proposed": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 80,
-     "l30Km": 13.33,
-     "source": "observed"
-    },
-    "basis": {
-     "level": "E",
-     "weeklyMinutes": 75,
-     "d30Minutes": 80,
-     "l30Km": 13.33,
-     "source": "observed"
-    },
-    "documentedMedian": 69,
-    "plannedMedian": 69,
-    "longRef": 45,
-    "freshLongRef": 45,
-    "complete": true,
-    "consistent": true,
-    "reasons": [],
-    "plan": {
-     "minutes": 78,
+     "minutes": 75,
      "long": 45,
      "runs": 2
     },
@@ -6687,7 +6175,14 @@
   ],
   "steps": [
    {
-    "date": "2027-03-22",
+    "date": "2027-04-05",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-04-12",
     "axis": "easy",
     "week": "70 → 75",
     "envelope": {
@@ -6698,15 +6193,20 @@
     "draftUnit": false
    },
    {
-    "date": "2027-04-05",
-    "axis": "long",
-    "week": "75 → 78",
-    "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
-     "used": "exception_draft"
-    },
-    "draftUnit": true
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-05-10",
+    "axis": null,
+    "rejected": [
+     "OVER_EXCEPTION_LIMIT",
+     "LONG_RUN_CAP",
+     "EASY_AT_I_MAXIMUM"
+    ]
    }
   ],
   "violations": [],
@@ -6886,14 +6386,16 @@
      "weeklyMinutes": 108,
      "d30Minutes": 60,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 97
     },
     "basis": {
      "level": "E",
      "weeklyMinutes": 108,
      "d30Minutes": 60,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 97
     },
     "documentedMedian": 97,
     "plannedMedian": 135,
@@ -6902,8 +6404,10 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "DOWNWARD_FLOOR",
+     "CURRENT_LOAD_LIMIT"
     ],
     "plan": {
      "minutes": 135,
@@ -6924,28 +6428,34 @@
      "weeklyMinutes": 87,
      "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 87,
      "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 45,
-    "plannedMedian": 100,
+    "documentedMedian": 30,
+    "plannedMedian": 82,
     "complete": false,
     "consistent": false,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "WINDOW_INCOMPLETE",
      "NOT_CONSISTENT",
      "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "DOWNWARD_FLOOR",
+     "CURRENT_LOAD_LIMIT"
     ],
     "plan": {
-     "minutes": 70,
-     "long": 45,
+     "minutes": 85,
+     "long": 60,
      "runs": 2
     },
     "capacity": "not_assessed",
@@ -6953,110 +6463,121 @@
    },
    {
     "date": "2027-03-22",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 70,
-     "d30Minutes": 38.4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 70,
-     "d30Minutes": 38.4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 50,
-    "plannedMedian": 90,
+    "documentedMedian": 25,
+    "plannedMedian": 25,
     "complete": true,
-    "consistent": true,
+    "consistent": false,
     "reasons": [
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "CHECKPOINT_REGULAR",
+     "NOT_CONSISTENT"
     ],
     "plan": {
-     "minutes": 80,
-     "long": 30,
-     "runs": 3
+     "minutes": 25,
+     "long": 0,
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (7/5 W)"
    },
    {
     "date": "2027-04-19",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 56,
-     "d30Minutes": 30.7,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 56,
-     "d30Minutes": 30.7,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 30,
-    "plannedMedian": 65,
+    "documentedMedian": 25,
+    "plannedMedian": 25,
     "complete": true,
     "consistent": false,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "NOT_CONSISTENT",
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "LOAD_SIGNAL:DISTANCE_SPIKE_REVIEW"
     ],
     "plan": {
-     "minutes": 55,
-     "long": 30,
-     "runs": 2
+     "minutes": 30,
+     "long": 0,
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (3/5 W)"
    },
    {
     "date": "2027-05-17",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 45,
-     "d30Minutes": 25,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 45,
-     "d30Minutes": 25,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 25,
-    "plannedMedian": 55,
+    "documentedMedian": 30,
+    "plannedMedian": 30,
     "complete": true,
     "consistent": false,
     "reasons": [
-     "NOT_CONSISTENT",
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "CHECKPOINT_REGULAR",
+     "NOT_CONSISTENT"
     ],
     "plan": {
-     "minutes": 50,
+     "minutes": 25,
      "long": 0,
-     "runs": 2
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (0/5 W)"
@@ -7064,79 +6585,57 @@
   ],
   "steps": [
    {
-    "date": "2027-03-01",
+    "date": "2027-04-05",
     "axis": null,
     "rejected": [
-     "B5_WEEK_BUDGET",
-     "I_MAX_RUNS",
-     "LONG_RUN_CAP_5MIN_GRID"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(95)",
-     "frequency:I_MAX_RUNS",
-     "long:LONG_RUN_CAP_5MIN_GRID"
-    ],
-    "envelope": {
-     "b5": 91.4,
-     "exceptionLimit": 100.1
-    }
+     "PROTECTED_WEEK"
+    ]
    },
    {
-    "date": "2027-03-08",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "I_MAX_RUNS",
-     "LONG_RUN_CAP_5MIN_GRID"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(95)",
-     "frequency:I_MAX_RUNS",
-     "long:LONG_RUN_CAP_5MIN_GRID"
-    ],
-    "envelope": {
-     "b5": 91.4,
-     "exceptionLimit": 100.1
-    }
-   },
-   {
-    "date": "2027-03-15",
-    "axis": null,
-    "rejected": [
-     "B5_WEEK_BUDGET",
-     "I_MAX_RUNS",
-     "LONG_RUN_CAP_5MIN_GRID"
-    ],
-    "checks": [
-     "easy:B5_WEEK_BUDGET(95)",
-     "frequency:I_MAX_RUNS",
-     "long:LONG_RUN_CAP_5MIN_GRID"
-    ],
-    "envelope": {
-     "b5": 91.4,
-     "exceptionLimit": 100.1
-    }
-   },
-   {
-    "date": "2027-03-29",
+    "date": "2027-04-12",
     "axis": "easy",
-    "week": "60 → 65",
+    "week": "25 → 30",
     "envelope": {
-     "b5": 73.5,
-     "exceptionLimit": 80.5,
+     "b5": 31.5,
+     "exceptionLimit": 34.5,
      "used": "b5"
     },
     "draftUnit": false
+   },
+   {
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-05-10",
+    "axis": null,
+    "rejected": [
+     "B5_WEEK_BUDGET",
+     "NO_LONG_RUN",
+     "EASY_AT_I_MAXIMUM"
+    ]
+   },
+   {
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
   "firstE": null,
   "end": {
    "level": "I",
-   "weeklyMinutes": 45,
-   "d30Minutes": 25,
+   "weeklyMinutes": 87,
+   "d30Minutes": 48,
    "l30Km": 9.6,
-   "source": "observed"
+   "source": "observed",
+   "currentWeeklyMinutes": 30,
+   "currentD30Minutes": 30
   }
  },
  {
@@ -7167,14 +6666,16 @@
      "weeklyMinutes": 108,
      "d30Minutes": 60,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 97
     },
     "basis": {
      "level": "E",
      "weeklyMinutes": 108,
      "d30Minutes": 60,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 97
     },
     "documentedMedian": 97,
     "plannedMedian": 135,
@@ -7183,8 +6684,10 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "DOWNWARD_FLOOR",
+     "CURRENT_LOAD_LIMIT"
     ],
     "plan": {
      "minutes": 135,
@@ -7205,28 +6708,34 @@
      "weeklyMinutes": 87,
      "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 87,
      "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 45,
-    "plannedMedian": 100,
+    "documentedMedian": 30,
+    "plannedMedian": 82,
     "complete": false,
     "consistent": false,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "WINDOW_INCOMPLETE",
      "NOT_CONSISTENT",
      "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "DOWNWARD_FLOOR",
+     "CURRENT_LOAD_LIMIT"
     ],
     "plan": {
-     "minutes": 70,
-     "long": 45,
+     "minutes": 85,
+     "long": 60,
      "runs": 2
     },
     "capacity": "not_assessed",
@@ -7234,110 +6743,121 @@
    },
    {
     "date": "2027-03-22",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 70,
-     "d30Minutes": 38.4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 70,
-     "d30Minutes": 38.4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 50,
-    "plannedMedian": 91,
+    "documentedMedian": 25,
+    "plannedMedian": 25,
     "complete": true,
-    "consistent": true,
+    "consistent": false,
     "reasons": [
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "CHECKPOINT_REGULAR",
+     "NOT_CONSISTENT"
     ],
     "plan": {
-     "minutes": 80,
-     "long": 30,
-     "runs": 3
+     "minutes": 25,
+     "long": 0,
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (7/5 W)"
    },
    {
     "date": "2027-04-19",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 56,
-     "d30Minutes": 30.7,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 56,
-     "d30Minutes": 30.7,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "documentedMedian": 25,
-    "plannedMedian": 60,
+    "plannedMedian": 25,
     "complete": true,
     "consistent": false,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "NOT_CONSISTENT",
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "LOAD_SIGNAL:DISTANCE_SPIKE_REVIEW"
     ],
     "plan": {
-     "minutes": 55,
-     "long": 30,
-     "runs": 2
+     "minutes": 30,
+     "long": 0,
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (3/5 W)"
    },
    {
     "date": "2027-05-17",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 45,
-     "d30Minutes": 25,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 45,
-     "d30Minutes": 25,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 25,
-    "plannedMedian": 55,
+    "documentedMedian": 30,
+    "plannedMedian": 30,
     "complete": true,
     "consistent": false,
     "reasons": [
-     "NOT_CONSISTENT",
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "CHECKPOINT_REGULAR",
+     "NOT_CONSISTENT"
     ],
     "plan": {
-     "minutes": 50,
+     "minutes": 25,
      "long": 0,
-     "runs": 2
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (0/5 W)"
@@ -7345,25 +6865,57 @@
   ],
   "steps": [
    {
-    "date": "2027-03-01",
-    "axis": "long",
-    "week": "90 → 91",
+    "date": "2027-04-05",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-04-12",
+    "axis": "easy",
+    "week": "25 → 30",
     "envelope": {
-     "b5": 91.4,
-     "exceptionLimit": 100.1,
+     "b5": 31.5,
+     "exceptionLimit": 34.5,
      "used": "b5"
     },
-    "draftUnit": true
+    "draftUnit": false
+   },
+   {
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-05-10",
+    "axis": null,
+    "rejected": [
+     "B5_WEEK_BUDGET",
+     "NO_LONG_RUN",
+     "EASY_AT_I_MAXIMUM"
+    ]
+   },
+   {
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
   "firstE": null,
   "end": {
    "level": "I",
-   "weeklyMinutes": 45,
-   "d30Minutes": 25,
+   "weeklyMinutes": 87,
+   "d30Minutes": 48,
    "l30Km": 9.6,
-   "source": "observed"
+   "source": "observed",
+   "currentWeeklyMinutes": 30,
+   "currentD30Minutes": 30
   }
  },
  {
@@ -7394,14 +6946,16 @@
      "weeklyMinutes": 108,
      "d30Minutes": 60,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 97
     },
     "basis": {
      "level": "E",
      "weeklyMinutes": 108,
      "d30Minutes": 60,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 97
     },
     "documentedMedian": 97,
     "plannedMedian": 135,
@@ -7410,8 +6964,10 @@
     "complete": true,
     "consistent": true,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "DOWNWARD_FLOOR",
+     "CURRENT_LOAD_LIMIT"
     ],
     "plan": {
      "minutes": 135,
@@ -7432,28 +6988,34 @@
      "weeklyMinutes": 87,
      "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 87,
      "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 45,
-    "plannedMedian": 100,
+    "documentedMedian": 30,
+    "plannedMedian": 82,
     "complete": false,
     "consistent": false,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "WINDOW_INCOMPLETE",
      "NOT_CONSISTENT",
      "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "DOWNWARD_FLOOR",
+     "CURRENT_LOAD_LIMIT"
     ],
     "plan": {
-     "minutes": 70,
-     "long": 45,
+     "minutes": 85,
+     "long": 60,
      "runs": 2
     },
     "capacity": "not_assessed",
@@ -7461,110 +7023,121 @@
    },
    {
     "date": "2027-03-22",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 70,
-     "d30Minutes": 38.4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 70,
-     "d30Minutes": 38.4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 55,
-    "plannedMedian": 95,
+    "documentedMedian": 25,
+    "plannedMedian": 25,
     "complete": true,
-    "consistent": true,
+    "consistent": false,
     "reasons": [
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "CHECKPOINT_REGULAR",
+     "NOT_CONSISTENT"
     ],
     "plan": {
-     "minutes": 80,
-     "long": 30,
-     "runs": 3
+     "minutes": 25,
+     "long": 0,
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (7/5 W)"
    },
    {
     "date": "2027-04-19",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 56,
-     "d30Minutes": 30.7,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 56,
-     "d30Minutes": 30.7,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "documentedMedian": 25,
-    "plannedMedian": 60,
+    "plannedMedian": 25,
     "complete": true,
     "consistent": false,
     "reasons": [
+     "CHECKPOINT_REGULAR",
      "NOT_CONSISTENT",
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "LOAD_SIGNAL:DISTANCE_SPIKE_REVIEW"
     ],
     "plan": {
-     "minutes": 55,
-     "long": 30,
-     "runs": 2
+     "minutes": 30,
+     "long": 0,
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (3/5 W)"
    },
    {
     "date": "2027-05-17",
-    "decision": "lower",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 45,
-     "d30Minutes": 25,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 45,
-     "d30Minutes": 25,
+     "weeklyMinutes": 87,
+     "d30Minutes": 48,
      "l30Km": 9.6,
-     "source": "observed"
+     "source": "observed",
+     "currentWeeklyMinutes": 30,
+     "currentD30Minutes": 30
     },
-    "documentedMedian": 25,
-    "plannedMedian": 55,
+    "documentedMedian": 30,
+    "plannedMedian": 30,
     "complete": true,
     "consistent": false,
     "reasons": [
-     "NOT_CONSISTENT",
-     "DECLINE_AGAINST_PLAN",
-     "DOWNWARD_FLOOR"
+     "CHECKPOINT_REGULAR",
+     "NOT_CONSISTENT"
     ],
     "plan": {
-     "minutes": 50,
+     "minutes": 25,
      "long": 0,
-     "runs": 2
+     "runs": 1
     },
     "capacity": "not_assessed",
     "buildUp": "race_plan/not_needed (0/5 W)"
@@ -7572,25 +7145,57 @@
   ],
   "steps": [
    {
-    "date": "2027-03-01",
+    "date": "2027-04-05",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-04-12",
     "axis": "easy",
-    "week": "90 → 95",
+    "week": "25 → 30",
     "envelope": {
-     "b5": 91.4,
-     "exceptionLimit": 100.1,
-     "used": "exception_draft"
+     "b5": 31.5,
+     "exceptionLimit": 34.5,
+     "used": "b5"
     },
     "draftUnit": false
+   },
+   {
+    "date": "2027-05-03",
+    "axis": null,
+    "rejected": [
+     "PROTECTED_WEEK"
+    ]
+   },
+   {
+    "date": "2027-05-10",
+    "axis": null,
+    "rejected": [
+     "OVER_EXCEPTION_LIMIT",
+     "NO_LONG_RUN",
+     "EASY_AT_I_MAXIMUM"
+    ]
+   },
+   {
+    "date": "2027-05-31",
+    "axis": null,
+    "rejected": [
+     "NO_FUTURE_WEEK"
+    ]
    }
   ],
   "violations": [],
   "firstE": null,
   "end": {
    "level": "I",
-   "weeklyMinutes": 45,
-   "d30Minutes": 25,
+   "weeklyMinutes": 87,
+   "d30Minutes": 48,
    "l30Km": 9.6,
-   "source": "observed"
+   "source": "observed",
+   "currentWeeklyMinutes": 30,
+   "currentD30Minutes": 30
   }
  }
 ]

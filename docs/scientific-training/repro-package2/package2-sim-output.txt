@@ -11,64 +11,66 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == B-5K (Anfänger, 5-km-Ziel) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: I · Basis 70 · d30 30 · Plan 55/30
-   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (17/4 W)
-   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (13/4 W)
-   2027-03-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (9/4 W)
-   2027-04-19 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (5/4 W)
-   2027-05-17 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (1/4 W)
+   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch -), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (17/4 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (13/4 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (9/4 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (5/4 W) | CHECKPOINT_REGULAR
+   2027-05-17 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (1/4 W) | CHECKPOINT_REGULAR
      Schritt 2027-01-18: easy 55 → 60 (B-5 73.5)
-     Schritt 2027-02-01: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-02-15: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-02-22: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-01: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-15: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-22: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-29: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-04-12: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-04-19: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-04-26: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-05-10: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-05-17: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-05-24: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-05-31: easy 55 → 60 (B-5 73.5)
+     Schritt 2027-02-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-02-15: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-03-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-03-15: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-14: abgelehnt NO_FUTURE_WEEK
    Ende: I · Basis 70 · d30 30 · Konsistenzverletzungen 0
 
 == B-5K (Anfänger, 5-km-Ziel) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: I · Basis 70 · d30 30 · Plan 55/30
-   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (17/4 W)
-   2027-02-22 raise → confirmed | gespeichert I 70/33 | Doku-Median 62 vs Plan 62, LR2× 33 (frisch 33), vollst. ja | Woche 66/36 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (13/4 W) | LONG_REFERENCE_RAISED
-   2027-03-22 raise → confirmed | gespeichert I 70/36 | Doku-Median 66 vs Plan 66, LR2× 36 (frisch 36), vollst. ja | Woche 50/0 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (9/4 W) | LONG_REFERENCE_RAISED
-   2027-04-19 raise → confirmed | gespeichert I 70/39 | Doku-Median 69 vs Plan 69, LR2× 39 (frisch 39), vollst. ja | Woche 50/0 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (5/4 W) | LONG_REFERENCE_RAISED
-   2027-05-17 raise → confirmed | gespeichert I 72/42 | Doku-Median 72 vs Plan 72, LR2× 42 (frisch 42), vollst. ja | Woche 55/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (1/4 W) | LONG_REFERENCE_RAISED
+   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch -), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (17/4 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (13/4 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (9/4 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (5/4 W) | CHECKPOINT_REGULAR
+   2027-05-17 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (1/4 W) | CHECKPOINT_REGULAR
      Schritt 2027-01-18: easy 55 → 60 (B-5 73.5)
-     Schritt 2027-02-01: long 60 → 63 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-02-22: long 63 → 66 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-03-08: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(86) long:LONG_RUN_CAP
-     Schritt 2027-03-15: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(86) long:LONG_RUN_CAP
-     Schritt 2027-03-29: long 66 → 69 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-04-12: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(89) long:LONG_RUN_CAP
-     Schritt 2027-04-26: long 69 → 72 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-05-10: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(92) long:LONG_RUN_CAP
-     Schritt 2027-05-24: long 72 → 75 (B-5 75.6)
-   Ende: I · Basis 72 · d30 42 · Konsistenzverletzungen 0
+     Schritt 2027-02-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-02-15: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-03-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-03-15: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-14: abgelehnt NO_FUTURE_WEEK
+   Ende: I · Basis 70 · d30 30 · Konsistenzverletzungen 0
 
-== B-5K (Anfänger, 5-km-Ziel) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== B-5K (Anfänger, 5-km-Ziel) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: I · Basis 70 · d30 30 · Plan 55/30
-   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (17/4 W)
-   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 70 vs Plan 70, LR2× 30 (frisch 30), vollst. ja | Woche 80/30 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (13/4 W)
-   2027-03-22 raise → confirmed | gespeichert I 77/30 | Doku-Median 80 vs Plan 80, LR2× 30 (frisch 30), vollst. ja | Woche 83/33 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/4 W) | UPWARD_CAP
-   2027-04-19 raise → confirmed | gespeichert I 84/33 | Doku-Median 86 vs Plan 86, LR2× 33 (frisch 33), vollst. ja | Woche 75/0 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/4 W) | UPWARD_CAP,LONG_REFERENCE_RAISED
-   2027-05-17 raise → confirmed | gespeichert E 91/36 | Doku-Median 91 vs Plan 91, LR2× 36 (frisch 36), vollst. ja | Woche 75/0 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/4 W) | LONG_REFERENCE_RAISED,LEVEL_UP_E
+   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch -), vollst. ja | Woche 60/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (17/4 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch -), vollst. ja | Woche 80/30 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (13/4 W) | CHECKPOINT_REGULAR
+   2027-03-22 raise → confirmed | gespeichert I 77/30 | Doku-Median 80 vs Plan 80, LR2× 30 (frisch 30), vollst. ja | Woche 80/30 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/4 W) | CHECKPOINT_REGULAR,UPWARD_CAP
+   2027-04-19 raise → confirmed | gespeichert I 80/30 | Doku-Median 80 vs Plan 80, LR2× 30 (frisch -), vollst. ja | Woche 81/31 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/4 W) | CHECKPOINT_REGULAR
+   2027-05-17 raise → confirmed | gespeichert I 81/30 | Doku-Median 81 vs Plan 81, LR2× 31 (frisch -), vollst. ja | Woche 85/30 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/4 W) | CHECKPOINT_REGULAR
      Schritt 2027-01-18: easy 55 → 60 (B-5 73.5)
-     Schritt 2027-02-01: frequency 60 → 80 (B-5 73.5, AUSNAHME bis 80.5)
-     Schritt 2027-02-22: abgelehnt long:LONG_RUN_CAP easy:OVER_EXCEPTION_LIMIT(85) frequency:I_MAX_RUNS
-     Schritt 2027-03-01: abgelehnt long:LONG_RUN_CAP easy:OVER_EXCEPTION_LIMIT(85) frequency:I_MAX_RUNS
-     Schritt 2027-03-15: abgelehnt long:LONG_RUN_CAP easy:OVER_EXCEPTION_LIMIT(85) frequency:I_MAX_RUNS
-     Schritt 2027-03-22: long 80 → 83 (B-5 80.9, AUSNAHME bis 88.6) [Entwurfseinheit]
-     Schritt 2027-04-05: easy 83 → 88 (B-5 80.9, AUSNAHME bis 88.6)
-     Schritt 2027-04-26: long 88 → 91 (B-5 88.2, AUSNAHME bis 96.6) [Entwurfseinheit]
-     Schritt 2027-05-10: easy 91 → 96 (B-5 88.2, AUSNAHME bis 96.6)
-   Ende: E · Basis 91 · d30 36 · erstmals E am 2027-05-17 · Konsistenzverletzungen 0
+     Schritt 2027-02-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-02-15: frequency 60 → 80 (B-5 73.5, AUSNAHME bis 80.5)
+     Schritt 2027-03-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-03-15: abgelehnt LONG_RUN_CAP OVER_EXCEPTION_LIMIT I_MAX_RUNS
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: long 80 → 81 (B-5 80.9, AUSNAHME bis 88.6) [Feinraster-Einheit]
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: easy 81 → 86 (B-5 84, AUSNAHME bis 92)
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-14: abgelehnt NO_FUTURE_WEEK
+   Ende: I · Basis 81 · d30 30 · Konsistenzverletzungen 0
 
 == B-M (Anfänger, Marathonziel) · heute (ohne Paket 2)
    Start: I · Basis 70 · d30 30 · Plan 55/30
@@ -85,89 +87,99 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == B-M (Anfänger, Marathonziel) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: I · Basis 70 · d30 30 · Plan 55/30
-   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (34/9 W)
-   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (30/9 W)
-   2027-03-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (26/9 W)
-   2027-04-19 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (22/9 W)
-   2027-05-17 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (18/9 W)
-   2027-06-14 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (14/9 W)
-   2027-07-12 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (10/9 W)
-   2027-08-09 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (6/9 W)
-   2027-09-06 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (2/9 W)
+   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch -), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (34/9 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (30/9 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (26/9 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (22/9 W) | CHECKPOINT_REGULAR
+   2027-05-17 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (18/9 W) | CHECKPOINT_REGULAR
+   2027-06-14 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (14/9 W) | CHECKPOINT_REGULAR
+   2027-07-12 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (10/9 W) | CHECKPOINT_REGULAR
+   2027-08-09 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (6/9 W) | CHECKPOINT_REGULAR
+   2027-09-06 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (2/9 W) | CHECKPOINT_REGULAR
      Schritt 2027-01-18: easy 55 → 60 (B-5 73.5)
-     Schritt 2027-02-01: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-02-15: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-02-22: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-01: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-15: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-22: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-03-29: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-04-12: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-04-19: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-04-26: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-05-10: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-05-17: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-05-24: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-06-07: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-06-14: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-06-21: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-07-05: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-07-12: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-07-19: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-08-02: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-08-09: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-08-16: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-08-30: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-09-06: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-09-13: abgelehnt frequency:B5_WEEK_BUDGET(80) long:LONG_RUN_CAP_5MIN_GRID easy:EASY_AT_I_MAXIMUM
-     Schritt 2027-09-27: easy 55 → 60 (B-5 73.5)
+     Schritt 2027-02-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-02-15: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-03-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-03-15: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-06-28: abgelehnt PROTECTED_WEEK
+     Schritt 2027-07-05: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-07-26: abgelehnt PROTECTED_WEEK
+     Schritt 2027-08-02: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-08-23: abgelehnt PROTECTED_WEEK
+     Schritt 2027-08-30: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP_5MIN_GRID EASY_AT_I_MAXIMUM
+     Schritt 2027-09-20: abgelehnt PROTECTED_WEEK
+     Schritt 2027-09-27: abgelehnt PROTECTED_WEEK
    Ende: I · Basis 70 · d30 30 · Konsistenzverletzungen 0
 
 == B-M (Anfänger, Marathonziel) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: I · Basis 70 · d30 30 · Plan 55/30
-   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (34/9 W)
-   2027-02-22 raise → confirmed | gespeichert I 70/33 | Doku-Median 62 vs Plan 62, LR2× 33 (frisch 33), vollst. ja | Woche 66/36 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (30/9 W) | LONG_REFERENCE_RAISED
-   2027-03-22 raise → confirmed | gespeichert I 70/36 | Doku-Median 66 vs Plan 66, LR2× 36 (frisch 36), vollst. ja | Woche 50/0 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (26/9 W) | LONG_REFERENCE_RAISED
-   2027-04-19 raise → confirmed | gespeichert I 70/39 | Doku-Median 69 vs Plan 69, LR2× 39 (frisch 39), vollst. ja | Woche 50/0 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (22/9 W) | LONG_REFERENCE_RAISED
-   2027-05-17 raise → confirmed | gespeichert I 72/42 | Doku-Median 72 vs Plan 72, LR2× 42 (frisch 42), vollst. ja | Woche 55/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (18/9 W) | LONG_REFERENCE_RAISED
-   2027-06-14 raise → confirmed | gespeichert E 75/45 | Doku-Median 75 vs Plan 75, LR2× 45 (frisch 45), vollst. ja | Woche 55/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (14/9 W) | LONG_REFERENCE_RAISED,LEVEL_UP_E
-   2027-07-12 unchanged | gespeichert E 75/45 | Doku-Median 72 vs Plan 72, LR2× 40 (frisch 40), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (10/9 W)
-   2027-08-09 unchanged | gespeichert E 75/45 | Doku-Median 75 vs Plan 75, LR2× 40 (frisch 40), vollst. ja | Woche 68/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (6/9 W)
-   2027-09-06 unchanged | gespeichert E 75/45 | Doku-Median 75 vs Plan 75, LR2× 40 (frisch 40), vollst. ja | Woche 70/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (2/9 W)
+   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch -), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (34/9 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (30/9 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (26/9 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (22/9 W) | CHECKPOINT_REGULAR
+   2027-05-17 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (18/9 W) | CHECKPOINT_REGULAR
+   2027-06-14 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (14/9 W) | CHECKPOINT_REGULAR
+   2027-07-12 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (10/9 W) | CHECKPOINT_REGULAR
+   2027-08-09 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (6/9 W) | CHECKPOINT_REGULAR
+   2027-09-06 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (2/9 W) | CHECKPOINT_REGULAR
      Schritt 2027-01-18: easy 55 → 60 (B-5 73.5)
-     Schritt 2027-02-01: long 60 → 63 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-02-22: long 63 → 66 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-03-08: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(86) long:LONG_RUN_CAP
-     Schritt 2027-03-15: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(86) long:LONG_RUN_CAP
-     Schritt 2027-03-29: long 66 → 69 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-04-12: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(89) long:LONG_RUN_CAP
-     Schritt 2027-04-26: long 69 → 72 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-05-10: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(92) long:LONG_RUN_CAP
-     Schritt 2027-05-24: long 72 → 75 (B-5 75.6)
-     Schritt 2027-06-07: abgelehnt easy:EASY_AT_I_MAXIMUM frequency:B5_WEEK_BUDGET(95) long:LONG_RUN_CAP
-   Ende: E · Basis 75 · d30 45 · erstmals E am 2027-06-14 · Konsistenzverletzungen 0
+     Schritt 2027-02-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-02-15: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-03-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-03-15: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-06-28: abgelehnt PROTECTED_WEEK
+     Schritt 2027-07-05: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-07-26: abgelehnt PROTECTED_WEEK
+     Schritt 2027-08-02: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-08-23: abgelehnt PROTECTED_WEEK
+     Schritt 2027-08-30: abgelehnt B5_WEEK_BUDGET LONG_SHARE_REVIEW_PENDING EASY_AT_I_MAXIMUM
+     Schritt 2027-09-20: abgelehnt PROTECTED_WEEK
+     Schritt 2027-09-27: abgelehnt PROTECTED_WEEK
+   Ende: I · Basis 70 · d30 30 · Konsistenzverletzungen 0
 
-== B-M (Anfänger, Marathonziel) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== B-M (Anfänger, Marathonziel) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: I · Basis 70 · d30 30 · Plan 55/30
-   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch 30), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (34/9 W)
-   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 70 vs Plan 70, LR2× 30 (frisch 30), vollst. ja | Woche 80/30 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (30/9 W)
-   2027-03-22 raise → confirmed | gespeichert I 77/30 | Doku-Median 80 vs Plan 80, LR2× 30 (frisch 30), vollst. ja | Woche 83/33 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (26/9 W) | UPWARD_CAP
-   2027-04-19 raise → confirmed | gespeichert I 84/33 | Doku-Median 86 vs Plan 86, LR2× 33 (frisch 33), vollst. ja | Woche 75/0 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (22/9 W) | UPWARD_CAP,LONG_REFERENCE_RAISED
-   2027-05-17 raise → confirmed | gespeichert E 91/36 | Doku-Median 91 vs Plan 91, LR2× 36 (frisch 36), vollst. ja | Woche 75/0 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (18/9 W) | LONG_REFERENCE_RAISED,LEVEL_UP_E
-   2027-06-14 unchanged | gespeichert E 91/36 | Doku-Median 90 vs Plan 90, LR2× 35 (frisch 35), vollst. ja | Woche 70/0 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (14/9 W)
-   2027-07-12 unchanged | gespeichert E 91/36 | Doku-Median 90 vs Plan 90, LR2× 35 (frisch 35), vollst. ja | Woche 70/0 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (10/9 W)
-   2027-08-09 unchanged | gespeichert E 91/36 | Doku-Median 89 vs Plan 89, LR2× 35 (frisch 35), vollst. ja | Woche 68/0 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (6/9 W)
-   2027-09-06 unchanged | gespeichert E 91/36 | Doku-Median 90 vs Plan 90, LR2× 35 (frisch 35), vollst. ja | Woche 70/0 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (2/9 W)
+   2027-01-25 unchanged | gespeichert I 70/30 | Doku-Median 55 vs Plan 55, LR2× 30 (frisch -), vollst. ja | Woche 60/30 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (34/9 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert I 70/30 | Doku-Median 60 vs Plan 60, LR2× 30 (frisch -), vollst. ja | Woche 80/30 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (30/9 W) | CHECKPOINT_REGULAR
+   2027-03-22 raise → confirmed | gespeichert I 77/30 | Doku-Median 80 vs Plan 80, LR2× 30 (frisch 30), vollst. ja | Woche 80/30 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (26/9 W) | CHECKPOINT_REGULAR,UPWARD_CAP
+   2027-04-19 raise → confirmed | gespeichert I 80/30 | Doku-Median 80 vs Plan 80, LR2× 30 (frisch -), vollst. ja | Woche 81/31 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (22/9 W) | CHECKPOINT_REGULAR
+   2027-05-17 raise → confirmed | gespeichert I 81/30 | Doku-Median 81 vs Plan 81, LR2× 31 (frisch -), vollst. ja | Woche 85/30 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (18/9 W) | CHECKPOINT_REGULAR
+   2027-06-14 raise → confirmed | gespeichert I 83/30 | Doku-Median 83 vs Plan 83, LR2× 30 (frisch -), vollst. ja | Woche 85/30 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (14/9 W) | CHECKPOINT_REGULAR
+   2027-07-12 raise → confirmed | gespeichert I 85/30 | Doku-Median 85 vs Plan 85, LR2× 30 (frisch -), vollst. ja | Woche 86/31 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (10/9 W) | CHECKPOINT_REGULAR
+   2027-08-09 raise → confirmed | gespeichert I 86/30 | Doku-Median 86 vs Plan 86, LR2× 31 (frisch -), vollst. ja | Woche 90/30 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (6/9 W) | CHECKPOINT_REGULAR
+   2027-09-06 unchanged | gespeichert I 86/30 | Doku-Median 83 vs Plan 83, LR2× 30 (frisch -), vollst. ja | Woche 85/30 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (2/9 W) | CHECKPOINT_REGULAR
      Schritt 2027-01-18: easy 55 → 60 (B-5 73.5)
-     Schritt 2027-02-01: frequency 60 → 80 (B-5 73.5, AUSNAHME bis 80.5)
-     Schritt 2027-02-22: abgelehnt long:LONG_RUN_CAP easy:OVER_EXCEPTION_LIMIT(85) frequency:I_MAX_RUNS
-     Schritt 2027-03-01: abgelehnt long:LONG_RUN_CAP easy:OVER_EXCEPTION_LIMIT(85) frequency:I_MAX_RUNS
-     Schritt 2027-03-15: abgelehnt long:LONG_RUN_CAP easy:OVER_EXCEPTION_LIMIT(85) frequency:I_MAX_RUNS
-     Schritt 2027-03-22: long 80 → 83 (B-5 80.9, AUSNAHME bis 88.6) [Entwurfseinheit]
-     Schritt 2027-04-05: easy 83 → 88 (B-5 80.9, AUSNAHME bis 88.6)
-     Schritt 2027-04-26: long 88 → 91 (B-5 88.2, AUSNAHME bis 96.6) [Entwurfseinheit]
-     Schritt 2027-05-10: easy 91 → 96 (B-5 88.2, AUSNAHME bis 96.6)
-   Ende: E · Basis 91 · d30 36 · erstmals E am 2027-05-17 · Konsistenzverletzungen 0
+     Schritt 2027-02-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-02-15: frequency 60 → 80 (B-5 73.5, AUSNAHME bis 80.5)
+     Schritt 2027-03-08: abgelehnt PROTECTED_WEEK
+     Schritt 2027-03-15: abgelehnt LONG_RUN_CAP OVER_EXCEPTION_LIMIT I_MAX_RUNS
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: long 80 → 81 (B-5 80.9, AUSNAHME bis 88.6) [Feinraster-Einheit]
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: easy 81 → 86 (B-5 84, AUSNAHME bis 92)
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: easy 80 → 85 (B-5 85.1)
+     Schritt 2027-06-28: abgelehnt PROTECTED_WEEK
+     Schritt 2027-07-05: long 85 → 86 (B-5 87.2) [Feinraster-Einheit]
+     Schritt 2027-07-26: abgelehnt PROTECTED_WEEK
+     Schritt 2027-08-02: easy 86 → 91 (B-5 89.3, AUSNAHME bis 97.7)
+     Schritt 2027-08-23: abgelehnt PROTECTED_WEEK
+     Schritt 2027-08-30: easy 80 → 85 (B-5 90.3)
+     Schritt 2027-09-20: abgelehnt PROTECTED_WEEK
+     Schritt 2027-09-27: abgelehnt PROTECTED_WEEK
+   Ende: I · Basis 86 · d30 30 · Konsistenzverletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · heute (ohne Paket 2)
    Start: X · Basis 240 · d30 95 · Plan 205/95
@@ -179,26 +191,26 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == S-HM (Erfahren, kurze App-Historie) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: X · Basis 240 · d30 95 · Plan 205/95
-   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
-   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 175 vs Plan 175, LR2× 95 (frisch 95), vollst. ja | Woche 158/75 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | X_NOT_CHANGED_BY_PACKAGE2
-   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 173 vs Plan 173, LR2× 95 (frisch 95), vollst. ja | Woche 158/75 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | X_NOT_CHANGED_BY_PACKAGE2
-   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 108/55 (3) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | X_NOT_CHANGED_BY_PACKAGE2
+   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
+   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 167 vs Plan 167, LR2× 95 (frisch 95), vollst. ja | Woche 178/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
+   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 178/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
+   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 108/55 (3) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
    Ende: X · Basis 200 · d30 95 · Konsistenzverletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: X · Basis 240 · d30 95 · Plan 205/95
-   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
-   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 175 vs Plan 175, LR2× 95 (frisch 95), vollst. ja | Woche 158/75 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | X_NOT_CHANGED_BY_PACKAGE2
-   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 173 vs Plan 173, LR2× 95 (frisch 95), vollst. ja | Woche 158/75 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | X_NOT_CHANGED_BY_PACKAGE2
-   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 108/55 (3) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | X_NOT_CHANGED_BY_PACKAGE2
+   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
+   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 167 vs Plan 167, LR2× 95 (frisch 95), vollst. ja | Woche 178/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
+   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 178/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
+   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 108/55 (3) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
    Ende: X · Basis 200 · d30 95 · Konsistenzverletzungen 0
 
-== S-HM (Erfahren, kurze App-Historie) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== S-HM (Erfahren, kurze App-Historie) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: X · Basis 240 · d30 95 · Plan 205/95
-   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
-   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 175 vs Plan 175, LR2× 95 (frisch 95), vollst. ja | Woche 158/75 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | X_NOT_CHANGED_BY_PACKAGE2
-   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 173 vs Plan 173, LR2× 95 (frisch 95), vollst. ja | Woche 158/75 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | X_NOT_CHANGED_BY_PACKAGE2
-   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 108/55 (3) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | X_NOT_CHANGED_BY_PACKAGE2
+   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
+   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 167 vs Plan 167, LR2× 95 (frisch 95), vollst. ja | Woche 178/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
+   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 178/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
+   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 176 vs Plan 176, LR2× 95 (frisch 95), vollst. ja | Woche 108/55 (3) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
    Ende: X · Basis 200 · d30 95 · Konsistenzverletzungen 0
 
 == R-10K (Regelmässiger 10-km-Läufer) · heute (ohne Paket 2)
@@ -210,23 +222,23 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == R-10K (Regelmässiger 10-km-Läufer) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: E · Basis 135 · d30 60 · Plan 135/60
-   2027-01-25 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/5 W)
-   2027-02-22 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/5 W)
-   2027-03-22 unchanged | gespeichert E 135/60 | Doku-Median 132 vs Plan 132, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/5 W)
+   2027-01-25 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/5 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/5 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 135/60 | Doku-Median 132 vs Plan 132, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/5 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 135 · d30 60 · Konsistenzverletzungen 0
 
 == R-10K (Regelmässiger 10-km-Läufer) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: E · Basis 135 · d30 60 · Plan 135/60
-   2027-01-25 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/5 W)
-   2027-02-22 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/5 W)
-   2027-03-22 unchanged | gespeichert E 135/60 | Doku-Median 132 vs Plan 132, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/5 W)
+   2027-01-25 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/5 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/5 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 135/60 | Doku-Median 132 vs Plan 132, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/5 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 135 · d30 60 · Konsistenzverletzungen 0
 
-== R-10K (Regelmässiger 10-km-Läufer) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== R-10K (Regelmässiger 10-km-Läufer) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: E · Basis 135 · d30 60 · Plan 135/60
-   2027-01-25 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/5 W)
-   2027-02-22 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/5 W)
-   2027-03-22 unchanged | gespeichert E 135/60 | Doku-Median 132 vs Plan 132, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/5 W)
+   2027-01-25 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (9/5 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 135/60 | Doku-Median 135 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (5/5 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 135/60 | Doku-Median 132 vs Plan 132, LR2× 60 (frisch 60), vollst. ja | Woche 133/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (1/5 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 135 · d30 60 · Konsistenzverletzungen 0
 
 == HM-2h (Halbmarathon unter 2 h) · heute (ohne Paket 2)
@@ -239,26 +251,26 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == HM-2h (Halbmarathon unter 2 h) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: E · Basis 205 · d30 80 · Plan 190/80
-   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (11/7 W)
-   2027-02-22 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (7/7 W)
-   2027-03-22 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (3/7 W)
-   2027-04-19 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 145/45 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/7 W)
+   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 145/45 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 205 · d30 80 · Konsistenzverletzungen 0
 
 == HM-2h (Halbmarathon unter 2 h) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: E · Basis 205 · d30 80 · Plan 190/80
-   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (11/7 W)
-   2027-02-22 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (7/7 W)
-   2027-03-22 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (3/7 W)
-   2027-04-19 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 145/45 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/7 W)
+   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 145/45 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 205 · d30 80 · Konsistenzverletzungen 0
 
-== HM-2h (Halbmarathon unter 2 h) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== HM-2h (Halbmarathon unter 2 h) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: E · Basis 205 · d30 80 · Plan 190/80
-   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (11/7 W)
-   2027-02-22 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (7/7 W)
-   2027-03-22 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (3/7 W)
-   2027-04-19 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 145/45 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/7 W)
+   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 188/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 205/80 | Doku-Median 186 vs Plan 186, LR2× 80 (frisch 80), vollst. ja | Woche 145/45 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 205 · d30 80 · Konsistenzverletzungen 0
 
 == M-4:20 (Erstmarathon 4:20 h) · heute (ohne Paket 2)
@@ -271,26 +283,26 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == M-4:20 (Erstmarathon 4:20 h) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: E · Basis 245 · d30 105 · Plan 240/105
-   2027-01-25 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 237, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (12/9 W)
-   2027-02-22 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 235, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (8/9 W)
-   2027-03-22 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (4/9 W)
-   2027-04-19 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 238/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/9 W)
+   2027-01-25 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 237, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (12/9 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 235, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (8/9 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (4/9 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 238/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/9 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 245 · d30 105 · Konsistenzverletzungen 0
 
 == M-4:20 (Erstmarathon 4:20 h) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: E · Basis 245 · d30 105 · Plan 240/105
-   2027-01-25 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 237, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (12/9 W)
-   2027-02-22 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 235, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (8/9 W)
-   2027-03-22 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (4/9 W)
-   2027-04-19 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 238/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/9 W)
+   2027-01-25 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 237, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (12/9 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 235, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (8/9 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (4/9 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 238/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/9 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 245 · d30 105 · Konsistenzverletzungen 0
 
-== M-4:20 (Erstmarathon 4:20 h) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== M-4:20 (Erstmarathon 4:20 h) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: E · Basis 245 · d30 105 · Plan 240/105
-   2027-01-25 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 237, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (12/9 W)
-   2027-02-22 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 235, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (8/9 W)
-   2027-03-22 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (4/9 W)
-   2027-04-19 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 238/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/9 W)
+   2027-01-25 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 237, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (12/9 W) | CHECKPOINT_REGULAR
+   2027-02-22 unchanged | gespeichert E 245/105 | Doku-Median 235 vs Plan 235, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (8/9 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 240/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (4/9 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 245/105 | Doku-Median 239 vs Plan 239, LR2× 105 (frisch 105), vollst. ja | Woche 238/105 (4) | Kap. future_possible | Aufbau race_plan/not_needed (0/9 W) | CHECKPOINT_REGULAR
    Ende: E · Basis 245 · d30 105 · Konsistenzverletzungen 0
 
 == BRK-HM (Unterbrechung (3 Wochen)) · heute (ohne Paket 2)
@@ -304,46 +316,45 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == BRK-HM (Unterbrechung (3 Wochen)) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: E · Basis 205 · d30 80 · Plan 190/80
-   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (16/7 W)
+   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (16/7 W) | CHECKPOINT_REGULAR
    2027-02-15 interruption → confirmed | gespeichert R undefined/80 | Woche 190/80 (4) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (13/7 W) | INTERRUPTION_R_PATH
-   2027-03-15 raise → confirmed | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (9/7 W) | R_PATH_CONTINUES
-   2027-04-12 unchanged | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (5/7 W)
-   2027-05-10 unchanged | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (1/7 W)
-     Schritt 2027-03-22: abgelehnt easy:B5_WEEK_BUDGET(75) frequency:B5_WEEK_BUDGET(90) long:LONG_RUN_CAP
-     Schritt 2027-03-29: abgelehnt easy:B5_WEEK_BUDGET(75) frequency:B5_WEEK_BUDGET(90) long:LONG_RUN_CAP
-     Schritt 2027-04-05: abgelehnt easy:B5_WEEK_BUDGET(75) frequency:B5_WEEK_BUDGET(90) long:LONG_RUN_CAP
-     Schritt 2027-04-19: abgelehnt easy:B5_WEEK_BUDGET(75) frequency:B5_WEEK_BUDGET(90) long:LONG_RUN_CAP
-     Schritt 2027-04-26: abgelehnt easy:B5_WEEK_BUDGET(75) frequency:B5_WEEK_BUDGET(90) long:LONG_RUN_CAP
-     Schritt 2027-05-03: abgelehnt easy:B5_WEEK_BUDGET(75) frequency:B5_WEEK_BUDGET(90) long:LONG_RUN_CAP
-     Schritt 2027-05-17: abgelehnt easy:B5_WEEK_BUDGET(75) frequency:B5_WEEK_BUDGET(90) long:LONG_RUN_CAP
-     Schritt 2027-05-24: easy 50 → 55 (B-5 73.5)
+   2027-03-15 raise → confirmed | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 70/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (9/7 W) | CHECKPOINT_REGULAR,R_PATH_CONTINUES
+   2027-04-12 unchanged | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 70/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (5/7 W) | CHECKPOINT_REGULAR
+   2027-05-10 unchanged | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 70/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (1/7 W) | CHECKPOINT_REGULAR
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: abgelehnt NO_FUTURE_WEEK
    Ende: I · Basis 70 · d30 80 · Konsistenzverletzungen 0
 
 == BRK-HM (Unterbrechung (3 Wochen)) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: E · Basis 205 · d30 80 · Plan 190/80
-   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (16/7 W)
+   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (16/7 W) | CHECKPOINT_REGULAR
    2027-02-15 interruption → confirmed | gespeichert R undefined/80 | Woche 190/80 (4) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (13/7 W) | INTERRUPTION_R_PATH
-   2027-03-15 raise → confirmed | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (9/7 W) | R_PATH_CONTINUES
-   2027-04-12 raise → confirmed | gespeichert I 73/80 | Doku-Median 73 vs Plan 73, LR2× 48 (frisch 48), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (5/7 W)
-   2027-05-10 unchanged | gespeichert I 73/80 | Doku-Median 73 vs Plan 73, LR2× 48 (frisch 48), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (1/7 W)
-     Schritt 2027-03-22: long 70 → 73 (B-5 73.5) [Entwurfseinheit]
-     Schritt 2027-04-05: abgelehnt easy:B5_WEEK_BUDGET(78) frequency:B5_WEEK_BUDGET(93) long:LONG_RUN_CAP
-     Schritt 2027-04-19: abgelehnt easy:B5_WEEK_BUDGET(78) frequency:B5_WEEK_BUDGET(93) long:LONG_RUN_CAP
-     Schritt 2027-04-26: abgelehnt easy:B5_WEEK_BUDGET(78) frequency:B5_WEEK_BUDGET(93) long:LONG_RUN_CAP
-     Schritt 2027-05-03: abgelehnt easy:B5_WEEK_BUDGET(78) frequency:B5_WEEK_BUDGET(93) long:LONG_RUN_CAP
-     Schritt 2027-05-17: abgelehnt easy:B5_WEEK_BUDGET(78) frequency:B5_WEEK_BUDGET(93) long:LONG_RUN_CAP
-     Schritt 2027-05-24: easy 50 → 55 (B-5 76.7)
-   Ende: I · Basis 73 · d30 80 · Konsistenzverletzungen 0
+   2027-03-15 raise → confirmed | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 70/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (9/7 W) | CHECKPOINT_REGULAR,R_PATH_CONTINUES
+   2027-04-12 unchanged | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 70/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (5/7 W) | CHECKPOINT_REGULAR
+   2027-05-10 unchanged | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 70/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (1/7 W) | CHECKPOINT_REGULAR
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET LONG_RUN_CAP
+     Schritt 2027-05-31: abgelehnt PROTECTED_WEEK
+     Schritt 2027-06-07: abgelehnt NO_FUTURE_WEEK
+   Ende: I · Basis 70 · d30 80 · Konsistenzverletzungen 0
 
-== BRK-HM (Unterbrechung (3 Wochen)) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== BRK-HM (Unterbrechung (3 Wochen)) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: E · Basis 205 · d30 80 · Plan 190/80
-   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (16/7 W)
+   2027-01-25 unchanged | gespeichert E 205/80 | Doku-Median 185 vs Plan 185, LR2× 80 (frisch 80), vollst. ja | Woche 190/80 (4) | Kap. future_possible | Aufbau race_plan/not_needed (16/7 W) | CHECKPOINT_REGULAR
    2027-02-15 interruption → confirmed | gespeichert R undefined/80 | Woche 190/80 (4) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (13/7 W) | INTERRUPTION_R_PATH
-   2027-03-15 raise → confirmed | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (9/7 W) | R_PATH_CONTINUES
-   2027-04-12 raise → confirmed | gespeichert E 75/80 | Doku-Median 75 vs Plan 75, LR2× 45 (frisch 45), vollst. ja | Woche 60/35 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (5/7 W) | LEVEL_UP_E
-   2027-05-10 unchanged | gespeichert E 75/80 | Doku-Median 69 vs Plan 69, LR2× 45 (frisch 45), vollst. ja | Woche 78/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (1/7 W)
-     Schritt 2027-03-22: easy 70 → 75 (B-5 73.5, AUSNAHME bis 80.5)
-     Schritt 2027-04-05: long 75 → 78 (B-5 73.5, AUSNAHME bis 80.5) [Entwurfseinheit]
+   2027-03-15 raise → confirmed | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch 45), vollst. ja | Woche 70/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (9/7 W) | CHECKPOINT_REGULAR,R_PATH_CONTINUES
+   2027-04-12 unchanged | gespeichert I 70/80 | Doku-Median 70 vs Plan 70, LR2× 45 (frisch -), vollst. ja | Woche 75/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (5/7 W) | CHECKPOINT_REGULAR
+   2027-05-10 raise → confirmed | gespeichert E 75/80 | Doku-Median 75 vs Plan 75, LR2× 45 (frisch 45), vollst. ja | Woche 75/45 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (1/7 W) | CHECKPOINT_REGULAR,LEVEL_UP_E
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: easy 70 → 75 (B-5 73.5, AUSNAHME bis 80.5)
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt OVER_EXCEPTION_LIMIT LONG_RUN_CAP EASY_AT_I_MAXIMUM
    Ende: E · Basis 75 · d30 80 · Konsistenzverletzungen 0
 
 == DEC-10K (Stagnierend/rückläufig) · heute (ohne Paket 2)
@@ -357,33 +368,42 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
 
 == DEC-10K (Stagnierend/rückläufig) · Paket 2, B-5 wirksam, 5-min-Raster
    Start: E · Basis 135 · d30 60 · Plan 135/60
-   2027-01-25 lower → confirmed | gespeichert E 108/60 | Doku-Median 97 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (15/5 W) | DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-02-22 lower → confirmed | gespeichert I 87/48 | Doku-Median 45 vs Plan 100, LR2× - (frisch -), vollst. nein | Woche 70/45 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (11/5 W) | WINDOW_INCOMPLETE,NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-03-22 lower → confirmed | gespeichert I 70/38.4 | Doku-Median 50 vs Plan 90, LR2× - (frisch -), vollst. ja | Woche 80/30 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (7/5 W) | DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-04-19 lower → confirmed | gespeichert I 56/30.7 | Doku-Median 30 vs Plan 65, LR2× - (frisch -), vollst. ja | Woche 55/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (3/5 W) | NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-05-17 lower → confirmed | gespeichert I 45/25 | Doku-Median 25 vs Plan 55, LR2× - (frisch -), vollst. ja | Woche 50/0 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (0/5 W) | NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-     Schritt 2027-03-01: abgelehnt easy:B5_WEEK_BUDGET(95) frequency:I_MAX_RUNS long:LONG_RUN_CAP_5MIN_GRID
-     Schritt 2027-03-08: abgelehnt easy:B5_WEEK_BUDGET(95) frequency:I_MAX_RUNS long:LONG_RUN_CAP_5MIN_GRID
-     Schritt 2027-03-15: abgelehnt easy:B5_WEEK_BUDGET(95) frequency:I_MAX_RUNS long:LONG_RUN_CAP_5MIN_GRID
-     Schritt 2027-03-29: easy 60 → 65 (B-5 73.5)
-   Ende: I · Basis 45 · d30 25 · Konsistenzverletzungen 0
+   2027-01-25 lower → confirmed | gespeichert E 108/60 (belegt 97/-) | Doku-Median 97 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (15/5 W) | CHECKPOINT_REGULAR,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR,CURRENT_LOAD_LIMIT
+   2027-02-22 lower → confirmed | gespeichert I 87/48 (belegt 30/30) | Doku-Median 30 vs Plan 82, LR2× - (frisch -), vollst. nein | Woche 85/60 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (11/5 W) | CHECKPOINT_REGULAR,WINDOW_INCOMPLETE,NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR,CURRENT_LOAD_LIMIT
+   2027-03-22 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 25 vs Plan 25, LR2× - (frisch -), vollst. ja | Woche 25/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (7/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT
+   2027-04-19 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 25 vs Plan 25, LR2× - (frisch -), vollst. ja | Woche 30/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (3/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT,LOAD_SIGNAL:DISTANCE_SPIKE_REVIEW
+   2027-05-17 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 30 vs Plan 30, LR2× - (frisch -), vollst. ja | Woche 25/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (0/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: easy 25 → 30 (B-5 31.5)
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET NO_LONG_RUN EASY_AT_I_MAXIMUM
+     Schritt 2027-05-31: abgelehnt NO_FUTURE_WEEK
+   Ende: I · Basis 87 · d30 48 (belegt 30/30) · Konsistenzverletzungen 0
 
 == DEC-10K (Stagnierend/rückläufig) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
    Start: E · Basis 135 · d30 60 · Plan 135/60
-   2027-01-25 lower → confirmed | gespeichert E 108/60 | Doku-Median 97 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (15/5 W) | DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-02-22 lower → confirmed | gespeichert I 87/48 | Doku-Median 45 vs Plan 100, LR2× - (frisch -), vollst. nein | Woche 70/45 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (11/5 W) | WINDOW_INCOMPLETE,NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-03-22 lower → confirmed | gespeichert I 70/38.4 | Doku-Median 50 vs Plan 91, LR2× - (frisch -), vollst. ja | Woche 80/30 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (7/5 W) | DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-04-19 lower → confirmed | gespeichert I 56/30.7 | Doku-Median 25 vs Plan 60, LR2× - (frisch -), vollst. ja | Woche 55/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (3/5 W) | NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-05-17 lower → confirmed | gespeichert I 45/25 | Doku-Median 25 vs Plan 55, LR2× - (frisch -), vollst. ja | Woche 50/0 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (0/5 W) | NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-     Schritt 2027-03-01: long 90 → 91 (B-5 91.4) [Entwurfseinheit]
-   Ende: I · Basis 45 · d30 25 · Konsistenzverletzungen 0
+   2027-01-25 lower → confirmed | gespeichert E 108/60 (belegt 97/-) | Doku-Median 97 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (15/5 W) | CHECKPOINT_REGULAR,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR,CURRENT_LOAD_LIMIT
+   2027-02-22 lower → confirmed | gespeichert I 87/48 (belegt 30/30) | Doku-Median 30 vs Plan 82, LR2× - (frisch -), vollst. nein | Woche 85/60 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (11/5 W) | CHECKPOINT_REGULAR,WINDOW_INCOMPLETE,NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR,CURRENT_LOAD_LIMIT
+   2027-03-22 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 25 vs Plan 25, LR2× - (frisch -), vollst. ja | Woche 25/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (7/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT
+   2027-04-19 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 25 vs Plan 25, LR2× - (frisch -), vollst. ja | Woche 30/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (3/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT,LOAD_SIGNAL:DISTANCE_SPIKE_REVIEW
+   2027-05-17 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 30 vs Plan 30, LR2× - (frisch -), vollst. ja | Woche 25/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (0/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: easy 25 → 30 (B-5 31.5)
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt B5_WEEK_BUDGET NO_LONG_RUN EASY_AT_I_MAXIMUM
+     Schritt 2027-05-31: abgelehnt NO_FUTURE_WEEK
+   Ende: I · Basis 87 · d30 48 (belegt 30/30) · Konsistenzverletzungen 0
 
-== DEC-10K (Stagnierend/rückläufig) · Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)
+== DEC-10K (Stagnierend/rückläufig) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
    Start: E · Basis 135 · d30 60 · Plan 135/60
-   2027-01-25 lower → confirmed | gespeichert E 108/60 | Doku-Median 97 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (15/5 W) | DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-02-22 lower → confirmed | gespeichert I 87/48 | Doku-Median 45 vs Plan 100, LR2× - (frisch -), vollst. nein | Woche 70/45 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (11/5 W) | WINDOW_INCOMPLETE,NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-03-22 lower → confirmed | gespeichert I 70/38.4 | Doku-Median 55 vs Plan 95, LR2× - (frisch -), vollst. ja | Woche 80/30 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (7/5 W) | DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-04-19 lower → confirmed | gespeichert I 56/30.7 | Doku-Median 25 vs Plan 60, LR2× - (frisch -), vollst. ja | Woche 55/30 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (3/5 W) | NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-   2027-05-17 lower → confirmed | gespeichert I 45/25 | Doku-Median 25 vs Plan 55, LR2× - (frisch -), vollst. ja | Woche 50/0 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (0/5 W) | NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR
-     Schritt 2027-03-01: easy 90 → 95 (B-5 91.4, AUSNAHME bis 100.1)
-   Ende: I · Basis 45 · d30 25 · Konsistenzverletzungen 0
+   2027-01-25 lower → confirmed | gespeichert E 108/60 (belegt 97/-) | Doku-Median 97 vs Plan 135, LR2× 60 (frisch 60), vollst. ja | Woche 135/60 (3) | Kap. not_assessed | Aufbau race_plan/not_needed (15/5 W) | CHECKPOINT_REGULAR,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR,CURRENT_LOAD_LIMIT
+   2027-02-22 lower → confirmed | gespeichert I 87/48 (belegt 30/30) | Doku-Median 30 vs Plan 82, LR2× - (frisch -), vollst. nein | Woche 85/60 (2) | Kap. not_assessed | Aufbau race_plan/not_needed (11/5 W) | CHECKPOINT_REGULAR,WINDOW_INCOMPLETE,NOT_CONSISTENT,DECLINE_AGAINST_PLAN,DOWNWARD_FLOOR,CURRENT_LOAD_LIMIT
+   2027-03-22 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 25 vs Plan 25, LR2× - (frisch -), vollst. ja | Woche 25/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (7/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT
+   2027-04-19 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 25 vs Plan 25, LR2× - (frisch -), vollst. ja | Woche 30/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (3/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT,LOAD_SIGNAL:DISTANCE_SPIKE_REVIEW
+   2027-05-17 unchanged | gespeichert I 87/48 (belegt 30/30) | Doku-Median 30 vs Plan 30, LR2× - (frisch -), vollst. ja | Woche 25/0 (1) | Kap. not_assessed | Aufbau race_plan/not_needed (0/5 W) | CHECKPOINT_REGULAR,NOT_CONSISTENT
+     Schritt 2027-04-05: abgelehnt PROTECTED_WEEK
+     Schritt 2027-04-12: easy 25 → 30 (B-5 31.5)
+     Schritt 2027-05-03: abgelehnt PROTECTED_WEEK
+     Schritt 2027-05-10: abgelehnt OVER_EXCEPTION_LIMIT NO_LONG_RUN EASY_AT_I_MAXIMUM
+     Schritt 2027-05-31: abgelehnt NO_FUTURE_WEEK
+   Ende: I · Basis 87 · d30 48 (belegt 30/30) · Konsistenzverletzungen 0

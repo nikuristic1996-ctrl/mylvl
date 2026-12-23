@@ -96,3 +96,47 @@ export function effectiveSafetyState(profileState: SafetyState, checkIn: SafetyS
 }
 /** Training calls to action are offered only in normal, unknown or reduced states (A-T14). */
 export const safetyBlocksTraining = (state: SafetyState) => state === "stopEmergency" || state === "stopMedical" || state === "hold";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Package 2B: overview of the Package 2 blocks (basis review, beginner development, build-up plan). The browser only
+// displays what the server computed; nothing here is ever sent back. Unknown or malformed answers count as hidden.
+// ---------------------------------------------------------------------------------------------------------------
+export type Package2Basis = { level: string; weeklyMinutes?: number; d30Minutes?: number; currentWeeklyMinutes?: number; currentD30Minutes?: number; source: string };
+export type Package2View = {
+  today: string; mode: "race_plan" | "build_up"; locked: string[];
+  basis: Package2Basis; effective: { weeklyMinutes?: number; d30Minutes?: number };
+  checkpoint: { due: boolean; reason: string; checkpointDate: string | null; nextCheckpoint: string | null } | null;
+  review: { decision: string; changed: boolean; reasons: string[]; next: Package2Basis; window: { complete: boolean; documentedMedian?: number; plannedMedian?: number } } | null;
+  beginner: { possible: boolean; reasons: string[]; toleratedWeeks: number } | null;
+  buildUp: { mode: string; transition: string; capacity: string; remainingWeeks: number; requiredWeeks: number; reasons: string[] } | null;
+  history: { id: string; createdAt: string; kind: string; before?: Package2Basis; after?: Package2Basis; modeAfter?: string }[];
+};
+/** All three Package 2 blocks; while each one is locked (production: no approvals) nothing new is shown. */
+export const PACKAGE2_BLOCKS = Object.freeze(["basis_rebasing", "beginner_plan", "build_up_plan"]);
+const num = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : undefined;
+const strs = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 40) : [];
+function basisOf(v: unknown): Package2Basis | null {
+  if (!isRecord(v) || typeof v.level !== "string") return null;
+  return { level: v.level, source: String(v.source ?? ""), weeklyMinutes: num(v.weeklyMinutes), d30Minutes: num(v.d30Minutes), currentWeeklyMinutes: num(v.currentWeeklyMinutes), currentD30Minutes: num(v.currentD30Minutes) };
+}
+export function parsePackage2Overview(reply: ScientificReply): Package2View | null {
+  const b = reply.body;
+  if (reply.status !== 200 || b.status !== "overview" || b.engineVersion !== SCIENTIFIC_ENGINE_VERSION) return null;
+  const basis = basisOf(b.basis);
+  if (!basis || typeof b.today !== "string") return null;
+  const locked = strs(b.locked);
+  const review = isRecord(b.review) && typeof b.review.decision === "string" ? {
+    decision: b.review.decision, changed: b.review.changed === true, reasons: strs(b.review.reasons), next: basisOf(b.review.next) ?? basis,
+    window: isRecord(b.review.window) ? { complete: b.review.window.complete === true, documentedMedian: num(b.review.window.documentedMedian), plannedMedian: num(b.review.window.plannedMedian) } : { complete: false },
+  } : null;
+  const cp = isRecord(b.checkpoint) ? { due: b.checkpoint.due === true, reason: String(b.checkpoint.reason ?? ""), checkpointDate: typeof b.checkpoint.checkpointDate === "string" ? b.checkpoint.checkpointDate : null, nextCheckpoint: typeof b.checkpoint.nextCheckpoint === "string" ? b.checkpoint.nextCheckpoint : null } : null;
+  const beginner = isRecord(b.beginner) ? { possible: b.beginner.possible === true, reasons: strs(b.beginner.reasons), toleratedWeeks: num(b.beginner.toleratedWeeks) ?? 0 } : null;
+  const buildUp = isRecord(b.buildUp) ? { mode: String(b.buildUp.mode ?? ""), transition: String(b.buildUp.transition ?? ""), capacity: String(b.buildUp.capacity ?? ""),
+    remainingWeeks: num(b.buildUp.remainingWeeks) ?? 0, requiredWeeks: num(b.buildUp.requiredWeeks) ?? 0, reasons: strs(b.buildUp.reasons) } : null;
+  const history = (Array.isArray(b.history) ? b.history : []).filter(isRecord).slice(-20).map((h) => ({ id: String(h.id ?? ""), createdAt: String(h.createdAt ?? ""), kind: String(h.kind ?? ""),
+    ...(basisOf(h.before) ? { before: basisOf(h.before)! } : {}), ...(basisOf(h.after) ? { after: basisOf(h.after)! } : {}), ...(typeof h.modeAfter === "string" ? { modeAfter: h.modeAfter } : {}) }));
+  const effective = isRecord(b.effective) ? { weeklyMinutes: num(b.effective.weeklyMinutes), d30Minutes: num(b.effective.d30Minutes) } : {};
+  return { today: b.today, mode: b.mode === "build_up" ? "build_up" : "race_plan", locked, basis, effective, checkpoint: cp, review, beginner, buildUp, history };
+}
+/** Visible only when at least one Package 2 block is unlocked by the server (never in production without approvals). */
+export const package2Visible = (view: Package2View | null): view is Package2View => Boolean(view) && PACKAGE2_BLOCKS.some((block) => !view!.locked.includes(block));

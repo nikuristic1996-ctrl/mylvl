@@ -76,6 +76,20 @@ export type PlanScience = {
   approval: { releaseApproval: boolean; clinicalSafetyCopy: string; newPolicyAutoApply: false };
   /** Revision counter of the scientific content (upgrade = 1, every confirmed revision +1). */
   revision: number;
+  /**
+   * Package 2B (approval-locked; written only by confirmed Package 2 revisions, absent in every other plan).
+   * `basis` above is the EFFECTIVE plan basis: weekly minutes and long-run reference never above the currently
+   * evidenced load. `longTerm` keeps the slower long-term basis (history, floor, hysteresis); it is never a plan dose.
+   */
+  package2?: Package2PlanState;
+};
+
+export type Package2PlanState = {
+  longTerm: { level: BaseLevel; weeklyMinutes?: number; d30Minutes?: number; l30Km?: number; source: string };
+  /** Currently evidenced plannable load (set after a decline; cleared once it reaches the long-term basis again). */
+  current?: { weeklyMinutes?: number; d30Minutes?: number };
+  mode: "race_plan" | "build_up";
+  beginnerDose?: { easy: string[]; longMinutes?: number; axis: "easy" | "frequency" | "long"; fine: boolean; exception: boolean };
 };
 
 export type ScientificResult =

@@ -1,4 +1,4 @@
-import type { GoalKey } from "./config.ts";
+import { SCIENTIFIC_TEMPLATES_VERSION, SCIENTIFIC_TEMPLATES_VERSION_P2, type GoalKey } from "./config.ts";
 import type { LoadClass, SciPhase, SciSegment } from "./types.ts";
 
 /**
@@ -138,10 +138,27 @@ export function template(id: string): Template {
   if (!found) throw new Error("Unknown template " + id);
   return found;
 }
-export function variant(id: string, key: string): Variant {
-  const found = template(id).variants.find((item) => item.key === key);
+export function variant(id: string, key: string, templateVersion: string = SCIENTIFIC_TEMPLATES_VERSION): Variant {
+  const found = variantsOf(id, templateVersion).find((item) => item.key === key);
   if (!found) throw new Error("Unknown variant " + id + "/" + key);
   return found;
+}
+
+/**
+ * Package 2B (SW-P2-09): fine W07 variants of library version SCIENTIFIC_TEMPLATES_VERSION_P2 – whole minutes between
+ * the existing 5-min variants (31–34, 36–39, 41–44), composed exactly like W07 (5 min in, main part, 5 min out). The
+ * regular planner never selects them; only a confirmed beginner step with the open SW-P2-09 option does.
+ */
+export const FINE_LONG_RUN_VARIANTS: readonly Variant[] = Object.freeze(
+  [31, 32, 33, 34, 36, 37, 38, 39, 41, 42, 43, 44].map((t) => v(String(t), easyRun(t - 10))));
+/** Variants of a template in a library version; unknown versions have none (fail-closed). */
+export function variantsOf(id: string, templateVersion: string = SCIENTIFIC_TEMPLATES_VERSION): Variant[] {
+  const base = template(id).variants;
+  if (templateVersion === SCIENTIFIC_TEMPLATES_VERSION) return base;
+  if (templateVersion === SCIENTIFIC_TEMPLATES_VERSION_P2) {
+    return id === "W07" ? [...base, ...FINE_LONG_RUN_VARIANTS].sort((a, b) => totalSeconds(a.segments) - totalSeconds(b.segments)) : base;
+  }
+  return [];
 }
 export const totalSeconds = (segments: SciSegment[]) => segments.reduce((sum, item) => sum + item.seconds, 0);
 const DEMANDING_ZONES = new Set<SciSegment["zone"]>(["threshold", "fastAerobic", "racePace", "moderate", "strides"]);
@@ -160,6 +177,11 @@ export function longVariants(level: "I" | "E" | "X") {
   const list = level === "I" ? all("W07") : level === "E" ? [...all("W07"), ...all("W08"), ...all("W09")]
     : [...all("W08"), ...all("W09").filter((item) => item.seconds < 110 * 60), ...all("W10")];
   return list.sort((a, b) => a.seconds - b.seconds);
+}
+/** Package 2B (SW-P2-09): W07 variants of the fine library version, ordered by duration, tagged with their version. */
+export function longVariantsP2() {
+  return variantsOf("W07", SCIENTIFIC_TEMPLATES_VERSION_P2).map((item) => ({ id: "W07", key: item.key, seconds: totalSeconds(item.segments), version: SCIENTIFIC_TEMPLATES_VERSION_P2 }))
+    .sort((a, b) => a.seconds - b.seconds);
 }
 /** RPE range of a whole session (max over its segments). */
 export function sessionRpe(segments: SciSegment[]): [number, number] {

@@ -6,7 +6,7 @@ import {
   scientificPolicyStatus, type BaseLevel, type GoalKey, type ReasonCode, type ScientificContext,
 } from "./config.ts";
 import { followsHardDay, hardDayConflict, nextToExternalHardLoad, weekday } from "./calendar.ts";
-import { longVariants, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
+import { longVariants, longVariantsP2, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
 import { assessBasis, assessPace, calendarWeekRuns, dayDiff, paceAxis } from "./observation.ts";
 import { allowsDemanding, evaluateSafety } from "./safety.ts";
 import type { BasisSummary, PaceBasis, PlanScience, SciPhase, ScientificResult, ToleratedQuality } from "./types.ts";
@@ -33,7 +33,19 @@ export type PlannerInput = {
    * adaptation, revision): their behaviour is unchanged.
    */
   basisOverride?: Readonly<Pick<BasisSummary, "level" | "weeklyMinutes" | "d30Minutes" | "l30Km"> & Partial<Pick<BasisSummary, "source" | "weeklyMinutesSource">>>;
+  /**
+   * Package 2B (package2.ts, approval-locked; only set by its server-built previews). Undefined in every other caller.
+   * - beginnerDose: confirmed level-I dose (W04 key per easy session, long-run minutes); never above the B-5 envelope,
+   *   deload/taper factors still apply (no progression in protected weeks).
+   * - fineLongRunGrid: long runs may use the whole-minute W07 variants of SCIENTIFIC_TEMPLATES_VERSION_P2 (SW-P2-09).
+   * - envelopeRatio: the separately locked I exception (SW-P2-08) instead of H.weeklyEnvelopeReviewRatio.
+   * - buildUp: build-up plan, no race-specific quality W18–W21 (SW-P2-10).
+   */
+  package2?: Readonly<{ beginnerDose?: Readonly<{ easy: readonly string[]; longMinutes?: number }>; fineLongRunGrid?: boolean; envelopeRatio?: number; buildUp?: boolean;
+    /** Deload Mondays of the plan being re-planned: the deload rhythm is kept (a re-plan never turns a deload into a loading week). */
+    deloadMondays?: readonly string[] }>;
 };
+const RACE_SPECIFIC = new Set(["W18", "W19", "W20", "W21"]);
 
 export const goalKey = (distanceKm: number): GoalKey | null =>
   distanceKm === 5 ? "5k" : distanceKm === 10 ? "10k" : Math.abs(distanceKm - 21.0975) < 0.01 ? "hm" : Math.abs(distanceKm - 42.195) < 0.01 ? "m" : null;
@@ -111,7 +123,7 @@ const QUALITY_ORDER: Record<Exclude<SciPhase, "taper" | "race">, Record<GoalKey,
   specific: { "5k": ["W18", "W16", "W15", "W13"], "10k": ["W19", "W13", "W16", "W12"], hm: ["W20", "W13", "W12", "W22"], m: ["W21", "W22", "W13", "W12"] },
 };
 
-export type QualityContext = { goal: GoalKey; level: BaseLevel; phase: SciPhase; tolerated: ToleratedQuality[]; pace: PaceBasis; weekInPhase: number; familiar: Set<string>; fatigueCaution: boolean };
+export type QualityContext = { goal: GoalKey; level: BaseLevel; phase: SciPhase; tolerated: ToleratedQuality[]; pace: PaceBasis; weekInPhase: number; familiar: Set<string>; fatigueCaution: boolean; exclude?: readonly string[] };
 /** Dose caps of S4 §5.3 for a candidate variant; intro ≤ 9 min until two tolerated executions exist (AD-15, C05). */
 export function qualityDoseAllowed(_template: Template, segments: ReturnType<typeof variantOf>["segments"], level: BaseLevel, toleratedCount: number, fatigueCaution: boolean): boolean {
   const work = workSeconds(segments) / 60;
@@ -144,14 +156,14 @@ export function chooseQuality(ctx: QualityContext): { id: string; key: string; r
   if (ctx.phase === "taper") {
     // Taper: only familiar stimuli in their smallest variant; never a new template (S4 §6.2/6.3).
     for (const id of ["W11", "W13", "W12", "W15", "W16", "W22", "W18", "W19"]) {
-      if (!ctx.familiar.has(id)) continue;
+      if (!ctx.familiar.has(id) || ctx.exclude?.includes(id)) continue;
       const t = template(id);
       if (!baseAllows(t, ctx.level)) continue;
       return { id, key: t.variants[0].key, reasons: ["TAPER_PROTECT"] };
     }
     return null;
   }
-  const order = QUALITY_ORDER[ctx.phase][ctx.goal];
+  const order = QUALITY_ORDER[ctx.phase][ctx.goal].filter((id) => !ctx.exclude?.includes(id));
   const options = order.map(eligible).filter((item): item is { id: string; key: string } => item !== null);
   if (!options.length) return null;
   // Repetition helps to master a stimulus: the first option for two weeks, then alternate with the second.
@@ -159,13 +171,14 @@ export function chooseQuality(ctx: QualityContext): { id: string; key: string; r
   return { ...pick, reasons: [...new Set([...reasons, toleratedCount >= H.progressAfterToleratedOccurrences.value ? "QUALITY_PROGRESSION_CANDIDATE" as const : "QUALITY_INTRO_ELIGIBLE" as const])].filter((r) => r !== "QUALITY_PROGRESSION_CANDIDATE") };
 }
 
-function chooseLong(goal: GoalKey, level: BaseLevel, basis: BasisSummary, pace: PaceBasis, factor = 1): { id: string; key: string; seconds: number; reasons: ReasonCode[] } | null {
+function chooseLong(goal: GoalKey, level: BaseLevel, basis: BasisSummary, pace: PaceBasis, factor = 1, p2?: { minutes?: number; fine?: boolean }): { id: string; key: string; seconds: number; reasons: ReasonCode[]; version?: string } | null {
   if (level === "U") return null;
   const caps = longRunCaps(goal, level, basis, pace.easyBand);
   if (caps.minutesCap === undefined || basis.d30Minutes === undefined) return null;
-  // Flat at the tolerated duration (no planned progression); taper/deload factor below 1.
-  const target = Math.min(caps.minutesCap, basis.d30Minutes) * factor;
-  const options = longVariants(capLevel(level)).filter((item) => item.seconds <= target * 60 + 1e-6);
+  // Flat at the tolerated duration (no planned progression); taper/deload factor below 1. Package 2B: a confirmed
+  // beginner long-run dose replaces the tolerated duration, never above the caps.
+  const target = Math.min(caps.minutesCap, p2?.minutes ?? basis.d30Minutes) * factor;
+  const options = (p2?.fine ? longVariantsP2() : longVariants(capLevel(level))).filter((item) => item.seconds <= target * 60 + 1e-6);
   if (!options.length) return null;
   const best = options[options.length - 1];
   const reasons: ReasonCode[] = [];
@@ -225,9 +238,10 @@ export function describe(segments: ReturnType<typeof variantOf>["segments"]): st
 }
 const fmt = (seconds: number) => seconds % 60 === 0 ? seconds / 60 + " min" : seconds >= 60 ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " min" : seconds + " s";
 
-export function buildWorkout(args: { id: string; date: string; week: number; templateId: string; variant: string; status: "active" | "provisional" | "reviewRequired"; reasons: ReasonCode[]; pace: PaceBasis; profile: PekiProfile }): PlannedWorkout {
+export function buildWorkout(args: { id: string; date: string; week: number; templateId: string; variant: string; status: "active" | "provisional" | "reviewRequired"; reasons: ReasonCode[]; pace: PaceBasis; profile: PekiProfile; templateVersion?: string }): PlannedWorkout {
   const t = template(args.templateId);
-  const v = variantOf(args.templateId, args.variant);
+  const templateVersion = args.templateVersion ?? SCIENTIFIC_TEMPLATES_VERSION;
+  const v = variantOf(args.templateId, args.variant, templateVersion);
   const seconds = totalSeconds(v.segments);
   const kind = familyKind(t);
   const rpe = sessionRpe(v.segments);
@@ -243,7 +257,7 @@ export function buildWorkout(args: { id: string; date: string; week: number; tem
     structure: describe(v.segments), effort: rpe[1] ? "CP-RPE " + rpe[0] + "–" + rpe[1] : "Rest",
     purpose: t.purpose.en, status: "planned",
     scientific: {
-      templateId: t.id, templateVersion: SCIENTIFIC_TEMPLATES_VERSION, variant: v.key, durationSeconds: seconds, segments: v.segments,
+      templateId: t.id, templateVersion, variant: v.key, durationSeconds: seconds, segments: v.segments,
       qualityWorkSeconds: workSeconds(v.segments), load: t.load === "none" ? "low" : t.load === "unknown" ? "demanding" : t.load,
       status: args.status, reasonCodes: [...new Set(args.reasons)], distanceBandKm: band,
       rpe: { min: rpe[0], max: rpe[1], scale: CP_RPE_SCALE }, paceBand,
@@ -290,6 +304,12 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const cap = capLevel(level);
   const lvlForTemplates: BaseLevel = level === "R" ? "I" : level;
   const weeklyBase = basis.weeklyMinutes ?? (cap === "I" ? 75 : undefined);
+  // Package 2B options (undefined for every regular caller).
+  const p2Fine = Boolean(input.package2?.fineLongRunGrid) && cap === "I";
+  const p2Long = input.package2 ? { minutes: input.package2.beginnerDose?.longMinutes, fine: p2Fine } : undefined;
+  const p2Exclude = input.package2?.buildUp ? [...RACE_SPECIFIC] : undefined;
+  if (p2Exclude) planReasons.push("BUILD_UP_NO_RACE_SPECIFIC");
+  const trimList = (protectedWeek: boolean): Array<{ id: string; key: string; seconds: number; version?: string }> => p2Fine && !protectedWeek ? longVariantsP2() : longVariants(cap);
   const workouts: PlannedWorkout[] = [];
   const plannedHard = new Set<string>();
   const familiar = new Set<string>();
@@ -316,7 +336,8 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     const taperWeek = days.some((d) => phaseOn(phases, d) === "taper") || weekPhase === "race";
     const loading = !taperWeek && (weekPhase === "base" || weekPhase === "build" || weekPhase === "specific");
     if (loading) loadingWeeks += 1;
-    const deload = loading && loadingWeeks > 1 && loadingWeeks % H.deloadEveryLoadingWeeks.value === 0;
+    const deload = input.package2?.deloadMondays ? loading && input.package2.deloadMondays.includes(monday)
+      : loading && loadingWeeks > 1 && loadingWeeks % H.deloadEveryLoadingWeeks.value === 0;
     if (deload) weekReasons.push("DELOAD_WEEK");
     // Taper reduction relative to the representative basis (S4 §6.3); marathon: first vs last taper week.
     // F6 (variant C): in weeks with a taper day each calendar day before the race gets its own factor f(k); the week
@@ -344,9 +365,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     const weekWorkouts: PlannedWorkout[] = [];
     const statusOf = (d: string): "active" | "provisional" => d <= horizonEnd ? "active" : "provisional";
     const demandingAllowedOn = (d: string) => d > horizonEnd ? safety.state === "normal" || safety.state === "unknown" || safety.state === "reduced" : allowsDemanding(safety.state);
-    const make = (d: string, id: string, key: string, reasons: ReasonCode[]) =>
+    const make = (d: string, id: string, key: string, reasons: ReasonCode[], templateVersion?: string) =>
       buildWorkout({ id: idPrefix + "-" + d + "-" + id.toLowerCase(), date: d, week: number, templateId: id, variant: key,
-        status: statusOf(d), reasons: [...reasons, ...(statusOf(d) === "provisional" ? ["PROVISIONAL" as const] : [])], pace, profile });
+        status: statusOf(d), reasons: [...reasons, ...(statusOf(d) === "provisional" ? ["PROVISIONAL" as const] : [])], pace, profile, ...(templateVersion ? { templateVersion } : {}) });
     // Race (W24) is a separate event load; it sits outside the training caps but inside the safety gates.
     if (days.includes(profile.eventDate)) { const race = make(profile.eventDate, "W24", "race", gap ? ["RACE_PREPARATION_GAP"] : []); weekWorkouts.push(race); plannedHard.add(profile.eventDate); }
     const hardOk = (d: string) => demandingAllowedOn(d) && hardDayConflict(profile, d, plannedHard) === null && d < pekiAddDays(profile.eventDate, -1);
@@ -355,9 +376,11 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     // 1) Long run and quality candidates for this week.
     let long = cap === "I" ? null : chooseLong(goal!, lvlForTemplates, basis, pace, taperWeek || deload ? factor : 1);
     // Introductory/restart profiles: a short W07 only when time AND distance caps allow it (no fixed 35 min, TR-11).
-    if (cap === "I" && weekPhase !== "race") long = chooseLong(goal!, "I", basis, pace, taperWeek || deload ? factor : 1);
+    // Package 2B: the confirmed beginner dose never applies in deload, taper or race weeks (no progression there).
+    const p2Week = taperWeek || deload ? undefined : p2Long;
+    if (cap === "I" && weekPhase !== "race") long = chooseLong(goal!, "I", basis, pace, taperWeek || deload ? factor : 1, p2Week);
     if (weekPhase === "race") long = null;
-    let quality = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: weekPhase, tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution });
+    let quality = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: weekPhase, tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution, ...(p2Exclude ? { exclude: p2Exclude } : {}) });
     if (quality && weekPhase === "race") quality = null;
     const preferLong = goal === "m" || (goal === "hm" && number % 2 === 0);
     // W21-X: replaces the long run and the separate quality in this week, never both (S4 §4.4).
@@ -396,7 +419,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     }
     // F6 / F-7: the long run follows f(k) of its own day (caps unchanged, rounded down); W21 is excluded.
     if (taperWeek && long && longDay && long.id !== "W21") {
-      const own = chooseLong(goal!, cap === "I" ? "I" : lvlForTemplates, basis, pace, dayFactor(longDay));
+      const own = chooseLong(goal!, cap === "I" ? "I" : lvlForTemplates, basis, pace, dayFactor(longDay), cap === "I" ? p2Week : undefined);
       if (own) long = own;
       else { plannedHard.delete(longDay); used.delete(longDay); long = null; longDay = null; }
     }
@@ -405,7 +428,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     let taperQualityDropped = false;
     const weekQuality = qualityDay ? quality : null; // as chosen by the week phase (2.0.0), for the K-Z bound below
     if (taperWeek && quality && qualityDay && weekPhase !== "taper" && phaseOn(phases, qualityDay) === "taper") {
-      const own = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: "taper", tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution });
+      const own = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: "taper", tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution, ...(p2Exclude ? { exclude: p2Exclude } : {}) });
       if (own) quality = own;
       else { plannedHard.delete(qualityDay); used.delete(qualityDay); quality = null; qualityDay = null; taperQualityDropped = true; }
     }
@@ -414,7 +437,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     if (!quality && !taperQualityDropped && (lvlForTemplates === "E" || lvlForTemplates === "X") && weekPhase !== "race" && weekPhase !== "taper") weekReasons.push(tolerated.length ? "QUALITY_EVIDENCE_MISSING" : "NO_QUALITY_PHASE");
     const plannedMinutes = { value: 0 };
     if (longDay && long) {
-      const w = make(longDay, long.id, long.key, [...long.reasons, ...(preferLong ? [] : ["CONGESTED_CALENDAR" as const]).filter(() => !qualityDay && Boolean(quality))]);
+      const w = make(longDay, long.id, long.key, [...long.reasons, ...(preferLong ? [] : ["CONGESTED_CALENDAR" as const]).filter(() => !qualityDay && Boolean(quality))], long.version);
       weekWorkouts.push(w); plannedMinutes.value += long.seconds / 60;
     }
     // B-5 final budget check: restore the quality bookkeeping if the session is removed again below.
@@ -441,8 +464,13 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       for (const d of remainingDays) if (picks.length < slots && !picks.some((p) => Math.abs(dayDiff(p, d)) <= 1) && !(longDay && Math.abs(dayDiff(longDay, d)) <= 1)) picks.push(d);
       for (const d of remainingDays) if (picks.length < Math.min(slots, 2) && !picks.includes(d)) picks.push(d);
       const intro = introChoice(basis);
-      for (const d of picks.sort()) {
-        const w = make(d, intro.id, intro.key, safety.state === "reduced" && d <= horizonEnd ? ["RECOVERY_REDUCE"] : []);
+      // Package 2B: a confirmed beginner dose fixes the number and W04 dose of the easy sessions (largest first).
+      const dose = taperWeek || deload ? undefined : input.package2?.beginnerDose;
+      const sessions = dose ? [...dose.easy].sort((a, b) => Number(b) - Number(a)) : null;
+      const chosen = sessions ? picks.sort().slice(0, sessions.length) : picks.sort();
+      for (const [i, d] of chosen.entries()) {
+        const pick = sessions ? { id: "W04", key: sessions[i] } : intro;
+        const w = make(d, pick.id, pick.key, safety.state === "reduced" && d <= horizonEnd ? ["RECOVERY_REDUCE"] : []);
         weekWorkouts.push(w); plannedMinutes.value += w.scientific!.durationSeconds / 60; used.add(d);
       }
     } else if (target !== undefined) {
@@ -495,7 +523,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       // prorated budget of all days of the week before the race; otherwise the weekly basis).
       const capMinutes = taperWeek
         ? Math.min(proratedBudget(beforeRace)! * H.weeklyEnvelopeReviewRatio.value, proratedBudget(weekDaysBeforeRace)! * H.weeklyEnvelopeReviewRatio.value - alreadyRun)
-        : weeklyBase * H.weeklyEnvelopeReviewRatio.value - alreadyRun;
+        : weeklyBase * ((deload ? undefined : input.package2?.envelopeRatio) ?? H.weeklyEnvelopeReviewRatio.value) - alreadyRun;
       let total = weekWorkouts.filter((w) => w.kind !== "race").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
       while (total > capMinutes + 1e-6) {
         const easyRuns = weekWorkouts.filter((w) => w.kind === "easy" && !w.scientific!.qualityWorkSeconds);
@@ -504,9 +532,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
           const drop = easyRuns[easyRuns.length - 1];
           weekWorkouts.splice(weekWorkouts.indexOf(drop), 1); total -= drop.scientific!.durationSeconds / 60;
         } else if (longRun) {
-          const smaller = longVariants(cap).filter((v) => v.seconds < longRun.scientific!.durationSeconds).pop();
+          const smaller = trimList(taperWeek || deload).filter((v) => v.seconds < longRun.scientific!.durationSeconds).pop();
           if (!smaller) { weekWorkouts.splice(weekWorkouts.indexOf(longRun), 1); plannedHard.delete(longRun.date); total -= longRun.scientific!.durationSeconds / 60; }
-          else { const w = make(longRun.date, smaller.id, smaller.key, ["LONG_RUN_CAP", "WEEK_BUDGET_REVIEW"]); weekWorkouts[weekWorkouts.indexOf(longRun)] = w; total -= (longRun.scientific!.durationSeconds - smaller.seconds) / 60; }
+          else { const w = make(longRun.date, smaller.id, smaller.key, ["LONG_RUN_CAP", "WEEK_BUDGET_REVIEW"], (smaller as { version?: string }).version); weekWorkouts[weekWorkouts.indexOf(longRun)] = w; total -= (longRun.scientific!.durationSeconds - smaller.seconds) / 60; }
         } else if (easyRuns.length === 1) {
           weekWorkouts.splice(weekWorkouts.indexOf(easyRuns[0]), 1); total -= easyRuns[0].scientific!.durationSeconds / 60;
         } else {
@@ -547,9 +575,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
             weekWorkouts[weekWorkouts.indexOf(last)] = w; total -= (last.scientific!.durationSeconds - w.scientific!.durationSeconds) / 60;
           } else { weekWorkouts.splice(weekWorkouts.indexOf(last), 1); total -= last.scientific!.durationSeconds / 60; }
         } else if (longRun) {
-          const smaller = longVariants(cap).filter((v) => v.seconds < longRun.scientific!.durationSeconds).pop();
+          const smaller = trimList(taperWeek || deload).filter((v) => v.seconds < longRun.scientific!.durationSeconds).pop();
           if (!smaller) { weekWorkouts.splice(weekWorkouts.indexOf(longRun), 1); plannedHard.delete(longRun.date); total -= longRun.scientific!.durationSeconds / 60; }
-          else { const w = make(longRun.date, smaller.id, smaller.key, ["LONG_RUN_CAP", "WEEK_BUDGET_REVIEW"]); weekWorkouts[weekWorkouts.indexOf(longRun)] = w; total -= (longRun.scientific!.durationSeconds - smaller.seconds) / 60; }
+          else { const w = make(longRun.date, smaller.id, smaller.key, ["LONG_RUN_CAP", "WEEK_BUDGET_REVIEW"], (smaller as { version?: string }).version); weekWorkouts[weekWorkouts.indexOf(longRun)] = w; total -= (longRun.scientific!.durationSeconds - smaller.seconds) / 60; }
         } else {
           // Only a demanding session is left above the cap: it is dropped (a reduction), never kept above the budget.
           const rest = onTaper().pop();
