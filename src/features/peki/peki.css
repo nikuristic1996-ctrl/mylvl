@@ -469,3 +469,8 @@
 .peki-history-weeks { list-style: none; margin: 0.25rem 0; padding: 0; display: grid; gap: 0.15rem; }
 .peki-history-weeks li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; font-size: var(--cp-text-body-md); }
 .peki-history-weeks li[data-state="before_records"], .peki-history-weeks li[data-state="no_recorded_runs"] { color: var(--cp-on-surface-variant, inherit); }
+
+/* Package 1 (informative Coach Peki assessments; hidden until approved) */
+.peki-page .peki-p1 section + section { margin-top: 0.75rem; }
+.peki-page .peki-p1 p { margin: 4px 0; overflow-wrap: anywhere; }
+.peki-page .peki-p1 .peki-p1-uncertainty { padding: 8px 10px; border-left: 3px solid var(--cp-outline-variant); background: var(--cp-surface-dim); border-radius: 8px; font-size: var(--cp-text-body-md); }

@@ -2079,7 +2079,46 @@ const extraRunningFirstDeCH = {
   "Experience level pro": "Sehr erfahren",
 } as const;
 
-export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH, ...extraCameraV2DeCH, ...extraCameraV3DeCH, ...extraCpRedesignDeCH, ...extraPekiScientificDeCH, ...extraRunningFirstDeCH } as const;
+// Package 1 (informative checks, decision template §5): drafts, visible only after MED-19 approval.
+const extraPackage1DeCH = {
+  "P1 title": "Einschätzung von Coach Peki (vorläufig)",
+  "P1 intro": "Empfehlungen von Coach Peki auf Basis deiner gespeicherten Daten. Sie sind keine wissenschaftliche oder medizinische Beurteilung und ändern deinen Plan nicht.",
+  "P1 data title": "Datenqualität",
+  "P1 data D": "Dokumentiert: {weeks} Wochen mit erfassten Läufen.",
+  "P1 data S": "Auf Basis deiner Angaben: Deine App-Historie ist noch kurz. Coach Peki nutzt deine eigenen Angaben und prüft deine Basis nach 4 Wochen erneut.",
+  "P1 data A": "Vorläufiger Plan: Coach Peki startet ruhig und prüft deine Basis nach 4 Wochen erneut.",
+  "P1 data A contradicted": "Deine Angaben passen noch nicht zu deinen erfassten Läufen. Coach Peki plant deshalb mit den erfassten Läufen.",
+  "P1 capacity title": "Bereitschaft für dieses Ziel",
+  "P1 capacity sufficient": "Deine aktuelle Basis entspricht dem, was Coach Peki für dieses Ziel empfiehlt.",
+  "P1 capacity future": "Mit den heute verfügbaren Funktionen erreicht dein langer Lauf die empfohlene Länge bis zum Taper voraussichtlich nicht. Eine schrittweise Steigerung ist für eine spätere Version geplant und noch nicht verfügbar.",
+  "P1 capacity not yet": "Nach heutigem Stand reicht deine Basis für dieses Ziel bis zum Renntag voraussichtlich noch nicht. Dein Plan bleibt unverändert.",
+  "P1 capacity values": "Empfehlung von Coach Peki: etwa {long} min langer Lauf und {weekly} min pro Woche. Heute: langer Lauf {planLong} min (Planwert), {current} min pro Woche.",
+  "P1 goal title": "Zielzeit (nur zur Information)",
+  "P1 goal plausible": "Plausibel",
+  "P1 goal ambitious": "Ambitioniert",
+  "P1 goal estimate": "Orientierungswert aus deinem Rennresultat: etwa {time}. Dein Ziel: {goal}.",
+  "P1 goal reference": "Beruht auf deiner eigenen Angabe ({distance} in {time} am {date}). Coach Peki kann sie nicht überprüfen.",
+  "P1 goal uncertainty riegel": "Die Umrechnung auf eine andere Distanz ist eine grobe Schätzung; die tatsächliche Zeit kann um mehrere Minuten abweichen. Das ist keine Prognose für dich persönlich.",
+  "P1 goal uncertainty marathon": "Orientierungswert aus einer Studie mit Freizeitläufern: Läufer mit ähnlicher Halbmarathonzeit und ähnlichem Wochenumfang liefen im Mittel etwa {time}. Die tatsächliche Zeit weicht oft um 15 Minuten oder mehr ab. Das ist keine Prognose für dich persönlich.",
+  "P1 goal long run note": "Das setzt voraus, dass dein langer Lauf bis zum Taper wächst.",
+  "P1 goal not assessable": "Nicht beurteilbar",
+  "P1 reason NO_REFERENCE": "Kein Rennresultat eingetragen.",
+  "P1 reason NOT_A_RACE_RESULT": "Es werden nur Rennresultate verwendet, keine Trainingstests und keine Einträge ohne Art.",
+  "P1 reason REFERENCE_TOO_OLD": "Dein Rennresultat ist älter als 8 Wochen.",
+  "P1 reason REFERENCE_TOO_SHORT": "Es braucht ein Rennresultat über mindestens 5 km.",
+  "P1 reason NO_HM_REFERENCE": "Für einen Marathon braucht es ein aktuelles Halbmarathon-Resultat.",
+  "P1 reason NO_DOCUMENTED_HISTORY": "Zuerst braucht es vier Wochen mit erfassten Läufen.",
+  "P1 reason NO_DOCUMENTED_VOLUME": "Es braucht vier vollständige Wochen mit erfassten Läufen inklusive Distanz.",
+  "P1 reason CAPACITY_NOT_SUFFICIENT": "Deine aktuelle Basis reicht für dieses Ziel noch nicht.",
+  "P1 reason UNSUPPORTED_DISTANCE": "Für diese Distanz nicht verfügbar.",
+  "P1 long title": "Langer Lauf",
+  "P1 long plan": "Aktueller Planwert: {minutes} min.",
+  "P1 long checked": "Anpassungen werden in der Planprüfung geprüft und gelten erst nach deiner Bestätigung. Ein einzelner längerer Lauf ändert deinen Plan nicht.",
+  "P1 long level": "Auf deiner aktuellen Stufe bleibt der lange Lauf beim Planwert.",
+  "P1 long none": "Vor dem Taper ist kein langer Lauf geplant.",
+} as const;
+
+export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH, ...extraCameraV2DeCH, ...extraCameraV3DeCH, ...extraCpRedesignDeCH, ...extraPekiScientificDeCH, ...extraRunningFirstDeCH, ...extraPackage1DeCH } as const;
 export type TranslationKey = keyof typeof deCH;
 /** Section key types, so the English catalog can check each section for completeness without a runtime import. */
-export type DeCHSections = { coreDeCH: typeof coreDeCH; extraDeCH: typeof extraDeCH; extraUiDeCH: typeof extraUiDeCH; extraAppDeCH: typeof extraAppDeCH; extraAuditDeCH: typeof extraAuditDeCH; extraPekiAnalysisDeCH: typeof extraPekiAnalysisDeCH; extraPekiAdaptiveDeCH: typeof extraPekiAdaptiveDeCH; extraPekiForecastDeCH: typeof extraPekiForecastDeCH; extraPekiDailyDeCH: typeof extraPekiDailyDeCH; extraPekiDataDeCH: typeof extraPekiDataDeCH; extraCameraV2DeCH: typeof extraCameraV2DeCH; extraCameraV3DeCH: typeof extraCameraV3DeCH; extraCpRedesignDeCH: typeof extraCpRedesignDeCH; extraPekiScientificDeCH: typeof extraPekiScientificDeCH; extraRunningFirstDeCH: typeof extraRunningFirstDeCH };
+export type DeCHSections = { coreDeCH: typeof coreDeCH; extraDeCH: typeof extraDeCH; extraUiDeCH: typeof extraUiDeCH; extraAppDeCH: typeof extraAppDeCH; extraAuditDeCH: typeof extraAuditDeCH; extraPekiAnalysisDeCH: typeof extraPekiAnalysisDeCH; extraPekiAdaptiveDeCH: typeof extraPekiAdaptiveDeCH; extraPekiForecastDeCH: typeof extraPekiForecastDeCH; extraPekiDailyDeCH: typeof extraPekiDailyDeCH; extraPekiDataDeCH: typeof extraPekiDataDeCH; extraCameraV2DeCH: typeof extraCameraV2DeCH; extraCameraV3DeCH: typeof extraCameraV3DeCH; extraCpRedesignDeCH: typeof extraCpRedesignDeCH; extraPekiScientificDeCH: typeof extraPekiScientificDeCH; extraRunningFirstDeCH: typeof extraRunningFirstDeCH; extraPackage1DeCH: typeof extraPackage1DeCH };

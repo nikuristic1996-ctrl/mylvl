@@ -41,6 +41,7 @@ import { isPlanChangeRecord, latestPlanChange, type AdaptationEventRow } from ".
 import { PekiPlanChange } from "./PekiPlanChange";
 import { scrollBehavior } from "../../components/cp/motion";
 import { PekiPlanDataQuality, PekiPlanInfluences, PekiRunningOnlyNote, PekiWeekExplanation } from "./PekiPlanExplanation";
+import { PekiPackage1Panel } from "./PekiPackage1Panel";
 
 type Saved = SavedPekiState;
 type Props = { scope: SessionScope; activities: Activity[] };
@@ -594,6 +595,7 @@ export function PekiPage({ scope, activities }: Props) {
         <PekiRunningOnlyNote />
         <PekiPaceTiles result={paces} observed={observed} />
         {saved.plan.scientific ? <PekiPlanDataQuality plan={saved.plan} /> : null}
+        {saved.plan.scientific ? <PekiPackage1Panel plan={saved.plan} scientificActive={scientificActive} /> : null}
       </CpCard>
       {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()}
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} />}
