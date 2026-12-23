@@ -1,0 +1,189 @@
+
+## B-5K – Anfänger, 5-km-Ziel (5k, Rennen 2027-06-12)
+Start: Stufe I, Basis 70 min/Woche, längster Lauf 30 min (observed)
+  [today]
+    2026-12-23 Start      Plan 55 min/LR 30 | Kapazität not_assessed
+    2027-01-25 T-18W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-02-22 T-14W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-03-22 T-10W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-04-19 T- 6W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-05-17 T- 2W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_assessed | Rennplan-Fenster nein | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+  [p2] blockiert: langer Lauf 30 → 35 > Grenze 33 min Stufen: 2027-01-04 3. Einheit W04/20, 2027-01-18 locker W04/30, 2027-02-01 3. Einheit W04/25, 2027-02-15 3. Einheit W04/30
+    2026-12-23 Start      Plan 55 min/LR 30 | Kapazität not_assessed
+    2027-01-25 T-18W  Doku I/73/30 | Prüfung raise I 73 LR2×=30 → bestätigt: Stufe I, Basis 73 | Plan 90/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 73 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-02-22 T-14W  Doku I/90/30 | Prüfung raise I 80 LR2×=30 (+10%-Grenze) → bestätigt: Stufe I, Basis 90 | Plan 90/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-03-22 T-10W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-04-19 T- 6W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-05-17 T- 2W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_assessed | Rennplan-Fenster nein | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+  [p2fine] blockiert: langer Lauf 36 → 39 > Grenze 36.3 min Stufen: 2027-01-04 3. Einheit W04/20, 2027-01-18 langer Lauf 33, 2027-02-01 locker W04/30, 2027-02-15 3. Einheit W04/25, 2027-03-01 3. Einheit W04/30, 2027-02-01 langer Lauf 36
+    2026-12-23 Start      Plan 55 min/LR 30 | Kapazität not_assessed
+    2027-01-25 T-18W  Doku I/73/33 | Prüfung raise I 73 LR2×=30 → bestätigt: Stufe I, Basis 73 | Plan 93/33 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 73 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-02-22 T-14W  Doku E/95/36 | Prüfung raise E 80 LR2×=36 (+10%-Grenze) → bestätigt: Stufe E, Basis 95 | Plan 95/35 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-03-22 T-10W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 95/35 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-04-19 T- 6W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 95/35 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-05-17 T- 2W  Doku E/93/35 | Prüfung unchanged E 93 LR2×=35 | Plan 94/35 | Kap. not_assessed | Rennplan-Fenster nein
+
+## B-M – Anfänger, Marathonziel (m, Rennen 2027-10-17)
+Start: Stufe I, Basis 70 min/Woche, längster Lauf 30 min (observed)
+  [today]
+    2026-12-23 Start      Plan 55 min/LR 30 | Kapazität not_yet_sufficient
+    2027-01-25 T-35W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-02-22 T-31W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-03-22 T-27W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-04-19 T-23W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-05-17 T-19W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-06-14 T-15W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-07-12 T-11W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-08-09 T- 7W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster nein | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-09-06 T- 3W  Doku I/55/30 | Prüfung unchanged I 55 LR2×=30 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster nein | E-SCHWELLE Woche: 55 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+  [p2] blockiert: langer Lauf 30 → 35 > Grenze 33 min Stufen: 2027-01-04 3. Einheit W04/20, 2027-01-18 locker W04/30, 2027-02-01 3. Einheit W04/25, 2027-02-15 3. Einheit W04/30
+    2026-12-23 Start      Plan 55 min/LR 30 | Kapazität not_yet_sufficient
+    2027-01-25 T-35W  Doku I/73/30 | Prüfung raise I 73 LR2×=30 → bestätigt: Stufe I, Basis 73 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 73 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-02-22 T-31W  Doku I/90/30 | Prüfung raise I 80 LR2×=30 (+10%-Grenze) → bestätigt: Stufe I, Basis 90 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-03-22 T-27W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-04-19 T-23W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-05-17 T-19W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-06-14 T-15W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-07-12 T-11W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-08-09 T- 7W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster nein | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-09-06 T- 3W  Doku I/90/30 | Prüfung unchanged I 90 LR2×=30 | Plan 90/30 | Kap. not_yet_sufficient | Rennplan-Fenster nein | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+  [p2fine] blockiert: langer Lauf 36 → 39 > Grenze 36.3 min Stufen: 2027-01-04 3. Einheit W04/20, 2027-01-18 langer Lauf 33, 2027-02-01 locker W04/30, 2027-02-15 3. Einheit W04/25, 2027-03-01 3. Einheit W04/30, 2027-02-01 langer Lauf 36
+    2026-12-23 Start      Plan 55 min/LR 30 | Kapazität not_yet_sufficient
+    2027-01-25 T-35W  Doku I/73/33 | Prüfung raise I 73 LR2×=30 → bestätigt: Stufe I, Basis 73 | Plan 93/33 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE Woche: 73 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-02-22 T-31W  Doku E/95/36 | Prüfung raise E 80 LR2×=36 (+10%-Grenze) → bestätigt: Stufe E, Basis 95 | Plan 95/35 | Kap. not_yet_sufficient | Rennplan-Fenster ja
+    2027-03-22 T-27W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 95/35 | Kap. not_yet_sufficient | Rennplan-Fenster ja
+    2027-04-19 T-23W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 95/35 | Kap. not_yet_sufficient | Rennplan-Fenster ja
+    2027-05-17 T-19W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 95/35 | Kap. not_yet_sufficient | Rennplan-Fenster ja
+    2027-06-14 T-15W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 95/35 | Kap. not_yet_sufficient | Rennplan-Fenster ja
+    2027-07-12 T-11W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 95/35 | Kap. not_yet_sufficient | Rennplan-Fenster ja
+    2027-08-09 T- 7W  Doku E/95/35 | Prüfung unchanged E 95 LR2×=35 | Plan 93/35 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-09-06 T- 3W  Doku E/94/35 | Prüfung unchanged E 94 LR2×=35 | Plan 95/35 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+
+## S-HM – Erfahren, kurze App-Historie (hm, Rennen 2027-05-02)
+Start: Stufe X, Basis 240 min/Woche, längster Lauf 95 min (self_reported)
+  [today]
+    2026-12-23 Start      Plan 205 min/LR 95 | Kapazität sufficient
+    2027-01-25 T-12W  Doku X/200/95 | Prüfung replace X 200 LR2×=95 | Plan 205/95 | Kap. sufficient | Rennplan-Fenster ja | SELBSTANGABE 240 → dokumentiert 200 min
+    2027-02-22 T- 8W  Doku X/200/95 | Prüfung replace X 200 LR2×=95 | Plan 203/95 | Kap. sufficient | Rennplan-Fenster ja | SELBSTANGABE 240 → dokumentiert 200 min
+    2027-03-22 T- 4W  Doku X/201/95 | Prüfung replace X 201 LR2×=95 | Plan 203/95 | Kap. sufficient | Rennplan-Fenster nein | SELBSTANGABE 240 → dokumentiert 201 min
+    2027-04-19 T- 0W  Doku X/201/95 | Prüfung replace X 201 LR2×=95 | Plan 155/55 | Kap. not_yet_sufficient | Rennplan-Fenster nein | SELBSTANGABE 240 → dokumentiert 201 min
+  [p2]
+    2026-12-23 Start      Plan 205 min/LR 95 | Kapazität sufficient
+    2027-01-25 T-12W  Doku X/200/95 | Prüfung replace X 200 LR2×=95 → bestätigt: Stufe X, Basis 200 | Plan 155/95 | Kap. sufficient | Rennplan-Fenster ja | SELBSTANGABE 240 → dokumentiert 200 min
+    2027-02-22 T- 8W  Doku X/162/95 | Prüfung unchanged X 162 LR2×=95 | Plan 178/95 | Kap. sufficient | Rennplan-Fenster ja
+    2027-03-22 T- 4W  Doku X/176/95 | Prüfung unchanged X 176 LR2×=95 | Plan 178/95 | Kap. sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 0W  Doku X/178/95 | Prüfung unchanged X 178 LR2×=95 | Plan 108/55 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+  [p2fine]
+    2026-12-23 Start      Plan 205 min/LR 95 | Kapazität sufficient
+    2027-01-25 T-12W  Doku X/200/95 | Prüfung replace X 200 LR2×=95 → bestätigt: Stufe X, Basis 200 | Plan 155/95 | Kap. sufficient | Rennplan-Fenster ja | SELBSTANGABE 240 → dokumentiert 200 min
+    2027-02-22 T- 8W  Doku X/162/95 | Prüfung unchanged X 162 LR2×=95 | Plan 178/95 | Kap. sufficient | Rennplan-Fenster ja
+    2027-03-22 T- 4W  Doku X/176/95 | Prüfung unchanged X 176 LR2×=95 | Plan 178/95 | Kap. sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 0W  Doku X/178/95 | Prüfung unchanged X 178 LR2×=95 | Plan 108/55 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+
+## R-10K – Regelmässiger 10-km-Läufer (10k, Rennen 2027-04-18)
+Start: Stufe E, Basis 135 min/Woche, längster Lauf 60 min (observed)
+  [today]
+    2026-12-23 Start      Plan 135 min/LR 60 | Kapazität not_assessed
+    2027-01-25 T-10W  Doku E/135/60 | Prüfung unchanged E 135 LR2×=60 | Plan 135/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-02-22 T- 6W  Doku E/135/60 | Prüfung unchanged E 135 LR2×=60 | Plan 133/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-03-22 T- 2W  Doku E/132/60 | Prüfung unchanged E 132 LR2×=60 | Plan 133/60 | Kap. not_assessed | Rennplan-Fenster nein
+  [p2]
+    2026-12-23 Start      Plan 135 min/LR 60 | Kapazität not_assessed
+    2027-01-25 T-10W  Doku E/135/60 | Prüfung unchanged E 135 LR2×=60 | Plan 135/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-02-22 T- 6W  Doku E/135/60 | Prüfung unchanged E 135 LR2×=60 | Plan 133/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-03-22 T- 2W  Doku E/132/60 | Prüfung unchanged E 132 LR2×=60 | Plan 133/60 | Kap. not_assessed | Rennplan-Fenster nein
+  [p2fine]
+    2026-12-23 Start      Plan 135 min/LR 60 | Kapazität not_assessed
+    2027-01-25 T-10W  Doku E/135/60 | Prüfung unchanged E 135 LR2×=60 | Plan 135/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-02-22 T- 6W  Doku E/135/60 | Prüfung unchanged E 135 LR2×=60 | Plan 133/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-03-22 T- 2W  Doku E/132/60 | Prüfung unchanged E 132 LR2×=60 | Plan 133/60 | Kap. not_assessed | Rennplan-Fenster nein
+
+## HM-2h – Halbmarathon unter 2 h (hm, Rennen 2027-05-02)
+Start: Stufe E, Basis 205 min/Woche, längster Lauf 80 min (observed)
+  [today]
+    2026-12-23 Start      Plan 190 min/LR 80 | Kapazität future_possible
+    2027-01-25 T-12W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T- 8W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 188/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-03-22 T- 4W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 188/80 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 0W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 145/45 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+  [p2]
+    2026-12-23 Start      Plan 190 min/LR 80 | Kapazität future_possible
+    2027-01-25 T-12W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T- 8W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 188/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-03-22 T- 4W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 188/80 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 0W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 145/45 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+  [p2fine]
+    2026-12-23 Start      Plan 190 min/LR 80 | Kapazität future_possible
+    2027-01-25 T-12W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T- 8W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 188/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-03-22 T- 4W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 188/80 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 0W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 145/45 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+
+## M-4:20 – Erstmarathon 4:20 h (m, Rennen 2027-05-16)
+Start: Stufe E, Basis 245 min/Woche, längster Lauf 105 min (observed)
+  [today]
+    2026-12-23 Start      Plan 240 min/LR 105 | Kapazität future_possible
+    2027-01-25 T-13W  Doku E/237/110 | Prüfung unchanged E 235 LR2×=105 | Plan 240/105 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T- 9W  Doku E/235/105 | Prüfung unchanged E 235 LR2×=105 | Plan 240/105 | Kap. future_possible | Rennplan-Fenster ja
+    2027-03-22 T- 5W  Doku E/239/105 | Prüfung unchanged E 239 LR2×=105 | Plan 240/105 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 1W  Doku E/239/105 | Prüfung unchanged E 239 LR2×=105 | Plan 238/105 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+  [p2]
+    2026-12-23 Start      Plan 240 min/LR 105 | Kapazität future_possible
+    2027-01-25 T-13W  Doku E/237/110 | Prüfung unchanged E 235 LR2×=105 | Plan 240/105 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T- 9W  Doku E/235/105 | Prüfung unchanged E 235 LR2×=105 | Plan 240/105 | Kap. future_possible | Rennplan-Fenster ja
+    2027-03-22 T- 5W  Doku E/239/105 | Prüfung unchanged E 239 LR2×=105 | Plan 240/105 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 1W  Doku E/239/105 | Prüfung unchanged E 239 LR2×=105 | Plan 238/105 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+  [p2fine]
+    2026-12-23 Start      Plan 240 min/LR 105 | Kapazität future_possible
+    2027-01-25 T-13W  Doku E/237/110 | Prüfung unchanged E 235 LR2×=105 | Plan 240/105 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T- 9W  Doku E/235/105 | Prüfung unchanged E 235 LR2×=105 | Plan 240/105 | Kap. future_possible | Rennplan-Fenster ja
+    2027-03-22 T- 5W  Doku E/239/105 | Prüfung unchanged E 239 LR2×=105 | Plan 240/105 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-04-19 T- 1W  Doku E/239/105 | Prüfung unchanged E 239 LR2×=105 | Plan 238/105 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+
+## BRK-HM – Unterbrechung (3 Wochen) (hm, Rennen 2027-06-06)
+Start: Stufe E, Basis 205 min/Woche, längster Lauf 80 min (observed)
+  [today]
+    2026-12-23 Start      Plan 190 min/LR 80 | Kapazität future_possible
+    2027-01-25 T-17W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T-13W  Doku I/undefined/80 | Prüfung lower I 0 LR2×=50 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja | UNVOLLSTÄNDIGE_WOCHEN; REGELMÄSSIGKEIT_FEHLT (<2 Läufe in ≥3 von 4 Wochen)
+    2027-03-22 T- 9W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-04-19 T- 5W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 183/80 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-05-17 T- 1W  Doku E/186/80 | Prüfung unchanged E 186 LR2×=80 | Plan 183/80 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+  [p2] Stufen: 2027-03-01 3. Einheit W04/20, 2027-03-15 langer Lauf 35, 2027-03-29 locker W04/30, 2027-04-12 3. Einheit W04/25, 2027-04-26 langer Lauf 40, 2027-05-10 3. Einheit W04/30, 2027-05-24 langer Lauf 45
+    2026-12-23 Start      Plan 190 min/LR 80 | Kapazität future_possible
+    2027-01-25 T-17W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T-13W  Doku I/undefined/80 | Prüfung lower I 0 LR2×=50 → bestätigt: Stufe I, Basis 205 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | UNVOLLSTÄNDIGE_WOCHEN; REGELMÄSSIGKEIT_FEHLT (<2 Läufe in ≥3 von 4 Wochen)
+    2027-03-22 T- 9W  Doku E/75/80 | Prüfung unchanged I 75 LR2×=30 | Plan 80/35 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-04-19 T- 5W  Doku E/85/35 | Prüfung level E 85 LR2×=35 → bestätigt: Stufe E, Basis 85 | Plan 68/35 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+    2027-05-17 T- 1W  Doku I/68/35 | Prüfung unchanged E 68 LR2×=35 | Plan 83/35 | Kap. not_yet_sufficient | Rennplan-Fenster nein | HYSTERESE: E bleibt (keine Abweichung vom Plan)
+  [p2fine] Stufen: 2027-03-01 3. Einheit W04/20, 2027-03-15 langer Lauf 33, 2027-03-29 locker W04/30, 2027-04-12 3. Einheit W04/25, 2027-04-26 langer Lauf 36, 2027-05-10 3. Einheit W04/30, 2027-05-24 langer Lauf 39
+    2026-12-23 Start      Plan 190 min/LR 80 | Kapazität future_possible
+    2027-01-25 T-17W  Doku E/185/80 | Prüfung unchanged E 185 LR2×=80 | Plan 190/80 | Kap. future_possible | Rennplan-Fenster ja
+    2027-02-22 T-13W  Doku I/undefined/80 | Prüfung lower I 0 LR2×=50 → bestätigt: Stufe I, Basis 205 | Plan 55/30 | Kap. not_yet_sufficient | Rennplan-Fenster ja | UNVOLLSTÄNDIGE_WOCHEN; REGELMÄSSIGKEIT_FEHLT (<2 Läufe in ≥3 von 4 Wochen)
+    2027-03-22 T- 9W  Doku E/75/80 | Prüfung unchanged I 75 LR2×=30 | Plan 78/33 | Kap. not_yet_sufficient | Rennplan-Fenster ja | E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-04-19 T- 5W  Doku I/83/33 | Prüfung unchanged I 83 LR2×=33 | Plan 88/33 | Kap. not_yet_sufficient | Rennplan-Fenster nein | E-SCHWELLE langer Lauf (2× erreicht): 33 < 35 min
+    2027-05-17 T- 1W  Doku E/91/36 | Prüfung level E 91 LR2×=36 → bestätigt: Stufe E, Basis 91 | Plan 88/35 | Kap. not_yet_sufficient | Rennplan-Fenster nein
+
+## DEC-10K – Stagnierend/rückläufig (10k, Rennen 2027-05-30)
+Start: Stufe E, Basis 135 min/Woche, längster Lauf 60 min (observed)
+  [today]
+    2026-12-23 Start      Plan 135 min/LR 60 | Kapazität not_assessed
+    2027-01-25 T-16W  Doku E/97/60 | Prüfung lower E 97 LR2×=60 | Plan 135/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-02-22 T-12W  Doku I/57/30 | Prüfung lower I 57 LR2×=30 | Plan 135/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-03-22 T- 8W  Doku I/57/30 | Prüfung lower I 57 LR2×=30 | Plan 135/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-04-19 T- 4W  Doku I/60/30 | Prüfung lower I 60 LR2×=30 | Plan 131/60 | Kap. not_assessed | Rennplan-Fenster nein
+    2027-05-17 T- 0W  Doku I/60/30 | Prüfung lower I 60 LR2×=30 | Plan 34/0 | Kap. not_assessed | Rennplan-Fenster nein
+  [p2] blockiert: langer Lauf 30 → 35 > Grenze 33 min Stufen: 2027-03-01 3. Einheit W04/20, 2027-03-15 locker W04/30, 2027-03-29 3. Einheit W04/25, 2027-04-12 3. Einheit W04/30
+    2026-12-23 Start      Plan 135 min/LR 60 | Kapazität not_assessed
+    2027-01-25 T-16W  Doku E/97/60 | Prüfung lower E 97 LR2×=60 → bestätigt: Stufe E, Basis 97 | Plan 95/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-02-22 T-12W  Doku I/27/30 | Prüfung lower I 27 LR2×=30 → bestätigt: Stufe I, Basis 27 | Plan 25/0 | Kap. not_assessed | Rennplan-Fenster ja | REGELMÄSSIGKEIT_FEHLT (<2 Läufe in ≥3 von 4 Wochen)
+    2027-03-22 T- 8W  Doku I/45/30 | Prüfung raise I 30 LR2×=25 (+10%-Grenze) → bestätigt: Stufe I, Basis 45 | Plan 60/0 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 30 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 25 < 35 min
+    2027-04-19 T- 4W  Doku I/60/30 | Prüfung raise I 50 LR2×=30 (+10%-Grenze) → bestätigt: Stufe I, Basis 60 | Plan 90/30 | Kap. not_assessed | Rennplan-Fenster nein | E-SCHWELLE Woche: 50 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-05-17 T- 0W  Doku I/60/30 | Prüfung lower I 60 LR2×=30 → bestätigt: Stufe I, Basis 60 | Plan 90/0 | Kap. not_assessed | Rennplan-Fenster nein | E-SCHWELLE Woche: 60 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+  [p2fine] blockiert: langer Lauf 33 → 36 > Grenze 33 min Stufen: 2027-03-01 3. Einheit W04/20, 2027-03-15 langer Lauf 33, 2027-03-29 locker W04/30, 2027-04-12 3. Einheit W04/25, 2027-04-26 3. Einheit W04/30
+    2026-12-23 Start      Plan 135 min/LR 60 | Kapazität not_assessed
+    2027-01-25 T-16W  Doku E/97/60 | Prüfung lower E 97 LR2×=60 → bestätigt: Stufe E, Basis 97 | Plan 95/60 | Kap. not_assessed | Rennplan-Fenster ja
+    2027-02-22 T-12W  Doku I/27/30 | Prüfung lower I 27 LR2×=30 → bestätigt: Stufe I, Basis 27 | Plan 25/0 | Kap. not_assessed | Rennplan-Fenster ja | REGELMÄSSIGKEIT_FEHLT (<2 Läufe in ≥3 von 4 Wochen)
+    2027-03-22 T- 8W  Doku I/45/25 | Prüfung raise I 30 LR2×=25 (+10%-Grenze) → bestätigt: Stufe I, Basis 45 | Plan 60/0 | Kap. not_assessed | Rennplan-Fenster ja | E-SCHWELLE Woche: 30 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 25 < 35 min
+    2027-04-19 T- 4W  Doku I/60/30 | Prüfung raise I 50 LR2×=30 (+10%-Grenze) → bestätigt: Stufe I, Basis 60 | Plan 93/33 | Kap. not_assessed | Rennplan-Fenster nein | E-SCHWELLE Woche: 50 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
+    2027-05-17 T- 0W  Doku I/60/30 | Prüfung lower I 60 LR2×=30 → bestätigt: Stufe I, Basis 60 | Plan 90/0 | Kap. not_assessed | Rennplan-Fenster nein | E-SCHWELLE Woche: 60 < 75 min; E-SCHWELLE langer Lauf (2× erreicht): 30 < 35 min
