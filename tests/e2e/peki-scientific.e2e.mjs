@@ -460,3 +460,50 @@ test("2B: in an unlocked synthetic test context the card shows basis, current lo
     assert.equal(await p2.getByTestId("peki-package2-basis").isDisabled(), true);
   } finally { app.double.config.package2Context = null; }
 });
+
+// Package 4: the pace card is rendered only when the server unlocks Package 4 (production: never).
+test("P4: locked by default; unlocked in a synthetic context the card rates a new result, previews and confirms paces (DE, 360 px)", { skip: skipReason }, async () => {
+  const { TEST_ONLY_CONTEXT } = await import("../../shared/domain/peki/scientific/config.ts");
+  const { P4_ALL_APPROVALS } = await import("../../shared/domain/peki/scientific/package4.ts");
+  const { FOUNDATIONS } = await import("../../docs/scientific-training/repro-package4/package4-sim.mjs");
+  const { page, user } = await pekiPage("e2e-p4@example.test", { state: legacyState(), activities: syntheticRuns() });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const upgrade = page.getByTestId("peki-plan-upgrade");
+  await upgrade.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await upgrade.getByTestId("peki-upgrade-open").click();
+  await upgrade.getByTestId("peki-upgrade-confirm").click();
+  await upgrade.getByTestId("peki-upgrade-done").waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(await page.getByTestId("peki-pacing").count(), 0, "production default: nothing is shown");
+  app.double.config.package4Context = { scientific: TEST_ONLY_CONTEXT, approvals: new Set(P4_ALL_APPROVALS), foundations: FOUNDATIONS };
+  try {
+    await page.evaluate(() => localStorage.setItem("mylvl.locale", "de-CH"));
+    await page.reload();
+    const card = page.getByTestId("peki-pacing");
+    await card.waitFor();
+    assert.equal(await card.getByTestId("peki-pacing-effort").count(), 1, "no result yet: effort, no numbers");
+    await card.locator("details.peki-benchmark-form summary").click();
+    await card.locator("details.peki-benchmark-form select").first().selectOption("10");
+    await card.locator("details.peki-benchmark-form input").first().fill("52:00");
+    await card.locator("details.peki-benchmark-form input[type=date]").fill(localDay(-3));
+    const before = storedState(user);
+    await card.getByTestId("peki-pacing-check").click();
+    const preview = card.getByTestId("peki-pacing-preview");
+    await preview.waitFor();
+    assert.equal(await preview.getByTestId("peki-pacing-zones").count(), 1);
+    assert.deepEqual(storedState(user), before, "a preview stores nothing");
+    // The card and its preview fit into 360 px and never widen the page.
+    const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+    const [open, without] = [await width(), await card.evaluate((el) => { el.style.display = "none"; const w = document.documentElement.scrollWidth; el.style.display = ""; return w; })];
+    assert.ok(open <= without && (await card.boundingBox()).width <= 360, `${open} > ${without}`);
+    if (process.env.P4_SHOT) await card.screenshot({ path: process.env.P4_SHOT });
+    await preview.getByTestId("peki-pacing-confirm").click();
+    await card.getByTestId("peki-pacing-basis").waitFor();
+    assert.ok(await width() <= open, "sessions with a pace range do not widen the page");
+    const stored = storedState(user).plan;
+    assert.equal(stored.scientific.package4.pacing.reference.class, "self_reported_race");
+    assert.ok(allWorkouts({ plan: stored }).some((w) => w.scientific?.paceBand?.source === "performance_reference"));
+    const [sent] = scientificCalls("preview").filter((call) => call.body.kind === "pace_update");
+    assert.deepEqual(Object.keys(sent.body).sort(), ["action", "clientEngine", "kind", "performance", "requestId"], "the browser sends no paces");
+  } finally { app.double.config.package4Context = null; }
+});

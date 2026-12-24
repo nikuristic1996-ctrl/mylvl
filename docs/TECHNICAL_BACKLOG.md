@@ -147,6 +147,16 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - **Gemeinsamer Übersichtsabruf:** Die P2- und P3-Karten rufen die Server-Übersicht getrennt ab. Zusammenlegen.
 - **Kosmetik:** Texte und Verlaufsdarstellung der Coach-Peki-Fortschrittskarte; Spaltenbreiten der Sim-Ausgabe.
 
+### Coach Peki Paket 4: Nachlauf (nicht blockierend)
+
+- **Neuplanung (Paket 2/3) verschiebt Einheiten:** Beim Neuplanen kann die Qualitätseinheit auf einen früheren Tag rücken.
+  Dann entfällt sie in der ersten neuen Woche (7-Tage-Abstand), und lockere Läufe können kürzer werden (Beispiel HM-2h:
+  190 → 165 min). Bestand vor Paket 4; Paket 4 umgeht es durch gezielten Austausch.
+- **Verkürzte Taperwoche mit nur einem Lauf:** Er kann eine Qualitätseinheit sein (24 % der Woche). Bestand vor Paket 4.
+- **Marathon ohne geeignete Referenz:** wettkampfspezifische Einheiten nur über RPE (früher SW-32 d) sind nicht umgesetzt.
+- Grössere Varianten von W18–W21 (5×2, 4×4, 2×9, W21-X im langen Lauf) werden nicht als eigene Steigerung vorgeschlagen.
+- Höhenmeter, Hitze und Untergrund gehen nicht in die Bewertung einer Leistung ein.
+
 ### Coach Peki Paket-2-Simulation: Einzelschritt M-4:20 über den produktiven Revisionspfad (P3, aus Codex-Review PR #83, nicht blockierend)
 
 - Der einmalige Long-Run-Schritt von M-4:20 wird in `docs/scientific-training/repro-package2/package2-sim.mjs` direkt mit

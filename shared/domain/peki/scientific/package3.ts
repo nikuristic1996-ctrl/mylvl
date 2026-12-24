@@ -5,6 +5,7 @@ import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.t
 import { H, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
 import { goalKey, p3LongList } from "./planner.ts";
 import { template, totalSeconds } from "./library.ts";
+import { dayDiff } from "./observation.ts";
 import { b2Context, negativeFeedback } from "./protection.ts";
 import { consumedEvidence } from "./evidence.ts";
 import { workoutsOf } from "./revision.ts";
@@ -99,7 +100,9 @@ export const PACKAGE3_DOCUMENTED_APPROVALS: ReadonlySet<P3Approval> = new Set<P3
  * `scientific` gates the draft (only `test_only` may evaluate it while PACKAGE3_DRAFT is a draft). `package2` is the
  * Package 2 context of the same request (re-plan context, basis review coordination).
  */
-export type Package3Context = { scientific: ScientificContext; approvals?: ReadonlySet<P3Approval>; package2?: Package2Context };
+export type Package3Context = { scientific: ScientificContext; approvals?: ReadonlySet<P3Approval>; package2?: Package2Context;
+  /** Package 4 coordination: set by the server while an increase of intensity waits for a decision. */
+  paceGrowthPending?: boolean };
 export type P3Locked = { status: "locked"; missing: string[] };
 export const P3_ALL_APPROVALS: readonly P3ApprovalId[] = ["SW-P3-01", "SW-P3-02", "SW-P3-03", "SW-P3-04", "SW-P3-05", "SW-P3-06", "SW-P3-07", "SW-P3-08", "SW-P3-09", "SW-P3-10", "SW-P3-11"];
 export const P3_MED_DECISIONS: readonly P3MedId[] = ["MED-P3-1", "MED-P3-2", "MED-P3-3"];
@@ -647,6 +650,10 @@ export function progressionReview(input: { state: SavedPekiState; activities: Ac
   const evidenceUnits = workoutsOf(plan).filter((w) => evidenceWeeks.has(pekiMondayOf(w.date)) && w.kind !== "race" && w.status === "completed" && w.feedback && !consumed.has(w.id)).map((w) => w.id).sort();
   const growth = decision.decision === "develop_long" || decision.decision === "develop_volume" || (decision.decision === "change_frequency" && doseRuns(decision.dose) > doseRuns(cur));
   const tolWeeks = decision.reasons.includes("NEEDS_TOLERATED_WEEKS") ? Number((decision.blockers.find((b) => b.startsWith("P3:TOLERATED_WEEKS")) ?? "0/").split(" ")[1]?.split("/")[0] ?? 0) : decision.evidenceWeeks.length;
+  // Package 4: intensity and volume never rise together (a pending or recent increase of intensity comes first).
+  const paceStep = sci.package4?.step;
+  if (growth && paceStep && (paceStep.decision === "faster" || paceStep.decision === "race_specific") && dayDiff(paceStep.effectiveFrom, effectiveFrom) < 14) return hold(["PACE_STEP_RECENT"], [], tolWeeks);
+  if (growth && ctx.paceGrowthPending) return hold(["PACE_STEP_FIRST"], [], tolWeeks);
   if (growth && !evidenceUnits.length) return hold(["EVIDENCE_CONSUMED"], ["B-4:EVIDENCE_CONSUMED"], tolWeeks);
   const changed = !sameDose(doseAfter, doseBefore);
   return {

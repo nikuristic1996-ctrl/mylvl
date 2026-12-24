@@ -9,7 +9,8 @@ import { followsHardDay, hardDayConflict, nextToExternalHardLoad, weekday } from
 import { longVariants, longVariantsP2, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
 import { assessBasis, assessPace, calendarWeekRuns, dayDiff, paceAxis } from "./observation.ts";
 import { allowsDemanding, evaluateSafety } from "./safety.ts";
-import type { BasisSummary, PaceBasis, PlanScience, SciPhase, ScientificResult, ToleratedQuality } from "./types.ts";
+import { bandFor, carryState, P4_RACE_TEMPLATES, P4_RULES, P4_SPECIFIC_ORDER, withPacing, type WorkoutPace } from "./package4Core.ts";
+import type { BasisSummary, Package4PlanState, PaceBasis, PlanScience, SciPhase, ScientificResult, ToleratedQuality } from "./types.ts";
 
 /**
  * S6 §3 single decision path: normalize → safety → basis/coverage → phase/target → templates/pace → dose →
@@ -59,6 +60,12 @@ export type PlannerInput = {
    * Deload weeks are derived from this regular week (≤ (1 − deloadReduction) × it); taper and race weeks are unchanged.
    */
   package3?: Readonly<{ easy?: readonly number[]; long: number | null; weeklyMinutes: number; runs: number; weekCeiling: number; longCap: number; fineLong?: boolean }>;
+  /**
+   * Package 4 (package4.ts, approval-locked; only set by its server-built previews and by re-plans of a plan that has a
+   * confirmed Package 4 state). Pace ranges of the units and – with `raceSpecific` – the goal-specific choice of the one
+   * quality session the week has anyway. No additional unit and no dose of its own.
+   */
+  package4?: Readonly<Package4PlanState>;
 };
 const RACE_SPECIFIC = new Set(["W18", "W19", "W20", "W21"]);
 
@@ -138,7 +145,9 @@ const QUALITY_ORDER: Record<Exclude<SciPhase, "taper" | "race">, Record<GoalKey,
   specific: { "5k": ["W18", "W16", "W15", "W13"], "10k": ["W19", "W13", "W16", "W12"], hm: ["W20", "W13", "W12", "W22"], m: ["W21", "W22", "W13", "W12"] },
 };
 
-export type QualityContext = { goal: GoalKey; level: BaseLevel; phase: SciPhase; tolerated: ToleratedQuality[]; pace: PaceBasis; weekInPhase: number; familiar: Set<string>; fatigueCaution: boolean; exclude?: readonly string[] };
+export type QualityContext = { goal: GoalKey; level: BaseLevel; phase: SciPhase; tolerated: ToleratedQuality[]; pace: PaceBasis; weekInPhase: number; familiar: Set<string>; fatigueCaution: boolean; exclude?: readonly string[];
+  /** Package 4 with confirmed race-specific quality: weekly minutes for the concentration limit. */
+  raceSpecific?: { weeklyMinutes: number | undefined } };
 /** Dose caps of S4 §5.3 for a candidate variant; intro ≤ 9 min until two tolerated executions exist (AD-15, C05). */
 export function qualityDoseAllowed(_template: Template, segments: ReturnType<typeof variantOf>["segments"], level: BaseLevel, toleratedCount: number, fatigueCaution: boolean): boolean {
   const work = workSeconds(segments) / 60;
@@ -151,6 +160,11 @@ export function qualityDoseAllowed(_template: Template, segments: ReturnType<typ
   if (typedWorkSeconds(segments, "fastAerobic") / 60 > types.fastAerobic + 1e-9) return false;
   return true;
 }
+/** Package 4: the demanding work of the start example stays a small part of the week (no intensity concentration). */
+const specificShareOk = (id: string, weekly: number | undefined) => {
+  const t = template(id);
+  return weekly !== undefined && workSeconds(t.variants[t.startIndex].segments) / 60 <= Math.max(H.qualityIntroWorkMinutes.value, weekly * P4_RULES.maxSpecificShare) + 1e-9;
+};
 /** Deterministic quality choice (S4 §7): goal/phase priority, eligibility, references and dose; stable tie-break by id. */
 export function chooseQuality(ctx: QualityContext): { id: string; key: string; reasons: ReasonCode[] } | null {
   const reasons: ReasonCode[] = [];
@@ -161,7 +175,8 @@ export function chooseQuality(ctx: QualityContext): { id: string; key: string; r
     const t = template(id);
     if (!baseAllows(t, ctx.level) || !t.goals.includes(ctx.goal)) return null;
     if (t.requiresToleratedQuality && toleratedCount < H.progressAfterToleratedOccurrences.value) return null;
-    if (t.requiresRaceReference && !ctx.pace.raceReference) { reasons.push("PACE_REFERENCE_MISSING"); return null; }
+    if (ctx.raceSpecific && ctx.phase === "specific" && !specificShareOk(id, ctx.raceSpecific.weeklyMinutes)) return null;
+    if (t.requiresRaceReference && !(ctx.raceSpecific ? ctx.pace.racePaceBand : ctx.pace.raceReference)) { reasons.push("PACE_REFERENCE_MISSING"); return null; }
     const v = t.variants[t.startIndex];
     if (qualityDoseAllowed(t, v.segments, ctx.level, toleratedCount, ctx.fatigueCaution)) return { id, key: v.key };
     // A smaller variant of the same template when the start example exceeds the intro cap.
@@ -178,9 +193,12 @@ export function chooseQuality(ctx: QualityContext): { id: string; key: string; r
     }
     return null;
   }
-  const order = QUALITY_ORDER[ctx.phase][ctx.goal].filter((id) => !ctx.exclude?.includes(id));
+  const base = ctx.raceSpecific && ctx.phase === "specific" ? P4_SPECIFIC_ORDER[capLevel(ctx.level) === "X" ? "X" : "E"][ctx.goal] : QUALITY_ORDER[ctx.phase][ctx.goal];
+  const order = base.filter((id) => !ctx.exclude?.includes(id));
   const options = order.map(eligible).filter((item): item is { id: string; key: string } => item !== null);
   if (!options.length) return null;
+  // Package 4: every regular week of the specific phase keeps the goal-specific session while it is allowed.
+  if (ctx.raceSpecific && ctx.phase === "specific" && P4_RACE_TEMPLATES.includes(options[0].id)) return { ...options[0], reasons: ["QUALITY_INTRO_ELIGIBLE"] };
   // Repetition helps to master a stimulus: the first option for two weeks, then alternate with the second.
   const pick = options.length > 1 && Math.floor(ctx.weekInPhase / 2) % 2 === 1 ? options[1] : options[0];
   return { ...pick, reasons: [...new Set([...reasons, toleratedCount >= H.progressAfterToleratedOccurrences.value ? "QUALITY_PROGRESSION_CANDIDATE" as const : "QUALITY_INTRO_ELIGIBLE" as const])].filter((r) => r !== "QUALITY_PROGRESSION_CANDIDATE") };
@@ -261,7 +279,7 @@ export function describe(segments: ReturnType<typeof variantOf>["segments"]): st
 }
 const fmt = (seconds: number) => seconds % 60 === 0 ? seconds / 60 + " min" : seconds >= 60 ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " min" : seconds + " s";
 
-export function buildWorkout(args: { id: string; date: string; week: number; templateId: string; variant: string; status: "active" | "provisional" | "reviewRequired"; reasons: ReasonCode[]; pace: PaceBasis; profile: PekiProfile; templateVersion?: string }): PlannedWorkout {
+export function buildWorkout(args: { id: string; date: string; week: number; templateId: string; variant: string; status: "active" | "provisional" | "reviewRequired"; reasons: ReasonCode[]; pace: WorkoutPace; profile: PekiProfile; templateVersion?: string }): PlannedWorkout {
   const t = template(args.templateId);
   const templateVersion = args.templateVersion ?? SCIENTIFIC_TEMPLATES_VERSION;
   const v = variantOf(args.templateId, args.variant, templateVersion);
@@ -269,10 +287,13 @@ export function buildWorkout(args: { id: string; date: string; week: number; tem
   const kind = familyKind(t);
   const rpe = sessionRpe(v.segments);
   const easyLike = kind === "easy" || kind === "long";
-  const band = easyLike && args.pace.easyBand && t.family !== "walkRun" && seconds > 0
-    ? { min: Math.round(seconds / args.pace.easyBand.max * 10) / 10, max: Math.round(seconds / args.pace.easyBand.min * 10) / 10 } : undefined;
-  const racePaceBand = t.qualityType === "racePace" && args.pace.racePaceBand ? { ...args.pace.racePaceBand, source: "race_reference" as const, zone: "racePace" } : undefined;
-  const paceBand = racePaceBand ?? (easyLike && args.pace.easyBand && t.family !== "walkRun" ? { ...args.pace.easyBand, source: "observed_easy" as const, zone: "easy" } : undefined);
+  // Package 4: the confirmed range of the unit (undefined without a Package 4 state or after its validity).
+  const trained = bandFor(args.pace.training, t.id, args.date);
+  const easyPace = args.pace.easyBand && trained ? trained : args.pace.easyBand;
+  const band = easyLike && easyPace && t.family !== "walkRun" && seconds > 0
+    ? { min: Math.round(seconds / easyPace.max * 10) / 10, max: Math.round(seconds / easyPace.min * 10) / 10 } : undefined;
+  const racePaceBand = t.qualityType === "racePace" && args.pace.racePaceBand && args.pace.training === undefined ? { ...args.pace.racePaceBand, source: "race_reference" as const, zone: "racePace" } : undefined;
+  const paceBand = trained ?? racePaceBand ?? (easyLike && args.pace.easyBand && t.family !== "walkRun" ? { ...args.pace.easyBand, source: "observed_easy" as const, zone: "easy" } : undefined);
   return {
     id: args.id, date: args.date, week: args.week, kind, title: t.name.en,
     distanceKm: kind === "race" ? args.profile.distanceKm : band ? Math.round((band.min + band.max) / 2 * 10) / 10 : 0,
@@ -310,7 +331,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const tolerated = input.tolerated ?? [];
   const basis = assessBasis({ profile, activities, today: today!, now, tolerated });
   if (input.basisOverride) Object.assign(basis, input.basisOverride);
-  const pace = assessPace(profile, basis, today!);
+  const assessed = assessPace(profile, basis, today!);
+  const p4 = input.package4 ? carryState(input.package4, basis.level, assessed.easyBand) : undefined;
+  const pace = withPacing(assessed, p4, profile.distanceKm, today!);
   basis.axes.pace = paceAxis(pace, basis);
   let level = basis.level;
   const planReasons: ReasonCode[] = [...safety.reasons, ...basis.reasons, ...pace.reasons];
@@ -411,7 +434,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     const p2Week = taperWeek ? undefined : p2Long;
     if (cap === "I" && weekPhase !== "race") long = p3Week && p3Week.long === null ? null : chooseLong(goal!, "I", basis, pace, taperWeek ? factor : 1, p3Long ? undefined : p2Week, p3Long);
     if (weekPhase === "race") long = null;
-    let quality = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: weekPhase, tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution, ...(p2Exclude ? { exclude: p2Exclude } : {}) });
+    // Package 4: confirmed race-specific quality belongs to regular weeks; never as the main load of a shortened week.
+    const p4Exclude = p4?.raceSpecific && weekPhase === "specific" && (deload || taperWeek) ? P4_RACE_TEMPLATES : undefined;
+    let quality = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: weekPhase, tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution, ...(p2Exclude || p4Exclude ? { exclude: [...(p2Exclude ?? []), ...(p4Exclude ?? [])] } : {}), ...(p4?.raceSpecific && !deload && !taperWeek ? { raceSpecific: { weeklyMinutes: weeklyBase } } : {}) });
     if (quality && weekPhase === "race") quality = null;
     const preferLong = goal === "m" || (goal === "hm" && number % 2 === 0);
     // W21-X: replaces the long run and the separate quality in this week, never both (S4 §4.4).
@@ -702,12 +727,13 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     });
     used = new Set();
   }
+  const { training: _training, ...storedPace } = pace;
   const science: PlanScience = {
     engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, templatesVersion: SCIENTIFIC_TEMPLATES_VERSION, rpeScale: CP_RPE_SCALE,
-    policy: policy.basis, generatedAt: now, today: today!, reviewHorizonEnd: horizonEnd, goal: goal!, basis: { ...basis, level }, pace, safety: safety.state,
+    policy: policy.basis, generatedAt: now, today: today!, reviewHorizonEnd: horizonEnd, goal: goal!, basis: { ...basis, level }, pace: storedPace, safety: safety.state,
     phases, preparationGap: gap, reasonCodes: [...new Set(planReasons)],
     approval: { releaseApproval: SCIENTIFIC_APPROVAL.releaseApproval, clinicalSafetyCopy: SCIENTIFIC_APPROVAL.clinicalSafetyCopy, newPolicyAutoApply: false },
-    revision: 0,
+    revision: 0, ...(p4 ? { package4: p4 } : {}),
   };
   const plan: PekiPlan = {
     planId: input.planId, engineVersion: SCIENTIFIC_ENGINE_VERSION, createdAt: input.createdAt ?? now, profile,

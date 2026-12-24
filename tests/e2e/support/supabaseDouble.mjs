@@ -72,6 +72,8 @@ export function createSupabaseDouble() {
   const config = {
     // Package 2B: a synthetic test_only context for the Package 2 blocks (null = production default: everything locked).
     package2Context: null,
+    /** Package 4: same rule (null = locked, as in production). */
+    package4Context: null,
     garminStatus: "ok", // "ok" | "error" | "invalid"
     /** Garmin server key configured (manual historical EXP awards on); false = setup required (default). */
     garminConfigured: false,
@@ -511,7 +513,7 @@ export function createSupabaseDouble() {
       const failing = config.functionErrors[`${name}:${body?.action ?? ""}`];
       if (failing === true || failing === user.id) return send(500, { error: "simulated_failure" }), true;
       if (name === "peki-scientific") {
-        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}) });
+        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
         return send(result.status, result.body), true;
       }
       const [status, payload] = name === "award-activity" ? award(user, body)

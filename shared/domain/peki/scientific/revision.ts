@@ -1,6 +1,8 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
+import { P4_DECISIONS, P4_PACE_ENTRY, P4_REJECT_ENTRY, P4_RULES, PACKAGE4_ENTRY, bandFor, carryState, indexOf, package4StateValid, same, withPacing } from "./package4Core.ts";
+import { performanceIdentity, storedPerformanceReferences } from "./dataQuality.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, scientificPolicyStatus, type GoalKey, type ReasonCode, type ScientificContext } from "./config.ts";
 import { hardDayConflict } from "./calendar.ts";
@@ -11,7 +13,7 @@ import { consumedEvidence, isGrowthUnit, parseEvidence, toleratedLongUnits } fro
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { classifyProtectedDay, executedHardUnits, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
-import type { PlanScience } from "./types.ts";
+import type { Package4Reference, PlanScience } from "./types.ts";
 import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis } from "./package2Core.ts";
 import { SCIENTIFIC_TEMPLATES_VERSION_P2 } from "./config.ts";
 import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, package3Limits, package3StateValid } from "./package3Core.ts";
@@ -249,7 +251,10 @@ export type RevisionViolation =
   | "p2_mode_invalid" | "p2_protected_week_growth" | "p2_fine_variant_unapproved"
   // Package 3: confirmed progression steps and rejections – see validatePackage3Revision.
   | "p3_entry_invalid" | "p3_past_changed" | "p3_metadata_changed" | "p3_basis_changed" | "p3_state_invalid" | "p3_growth_blocked"
-  | "p3_more_than_one_axis" | "p3_dose_over_limit" | "p3_consistency" | "p3_protected_week_growth" | "p3_fine_variant_unapproved" | DocumentViolation;
+  | "p3_more_than_one_axis" | "p3_dose_over_limit" | "p3_consistency" | "p3_protected_week_growth" | "p3_fine_variant_unapproved"
+  // Package 4: confirmed pace steps, race-specific quality and rejections – see validatePackage4Revision.
+  | "p4_entry_invalid" | "p4_past_changed" | "p4_metadata_changed" | "p4_state_invalid" | "p4_dose_changed" | "p4_pace_invalid"
+  | "p4_growth_blocked" | "p4_transition_invalid" | "p4_consistency" | "p4_protected_week_growth" | DocumentViolation;
 
 /**
  * Client/server-shared validation of a complete next state. The server core (server.ts) runs it before every stored
@@ -295,6 +300,24 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
     if (before.has(w.id)) return "protected_workout_changed";
     if (w.date <= today || w.status !== "planned" || w.feedback !== undefined || w.linkedActivityId !== undefined || historyIds.has(w.id) || linked.has(w.id)) return "new_workout_not_open";
     if (w.date > b.profile.eventDate) return "workout_after_event";
+  }
+  // Package 4: every performance-based pace range is exactly what the stored state gives for this unit and day.
+  for (const w of after) {
+    if (before.has(w.id) || w.scientific?.paceBand?.source !== "performance_reference") continue;
+    if (!same(w.scientific.paceBand, bandFor(b.scientific.package4?.pacing, w.scientific.templateId, w.date))) return "p4_pace_invalid";
+  }
+  if (!isUpgrade && String(last.id).startsWith(PACKAGE4_ENTRY)) {
+    const p4 = validatePackage4Revision(previous, next, today, last, after.filter((w) => !before.has(w.id)), ctx);
+    if (p4) return p4;
+    const from = pekiAddDays(pekiMondayOf(today), 7);
+    return validatePlanInvariants({ ...b, weeks: b.weeks.map((w) => ({ ...w, workouts: w.workouts.filter((x) => x.date >= from) })) }, today);
+  }
+  // Other entries carry the Package 4 state unchanged; a Package 2/3 re-plan may only adapt it to its level and easy pace.
+  {
+    const s4 = a.scientific?.package4;
+    const replanned = String(last.id).startsWith(PACKAGE2_ENTRY) || String(last.id).startsWith(P3_STEP_ENTRY);
+    const expected = s4 && replanned ? carryState(s4, b.scientific.basis.level, b.scientific.pace.easyBand) : s4;
+    if (!same(expected ?? null, b.scientific.package4 ?? null)) return "p4_state_invalid";
   }
   // Package 3: a confirmed progression step (re-plan) or a rejection (append-only entry) has its own rule set.
   if (!isUpgrade && String(last.id).startsWith(PACKAGE3_ENTRY)) {
@@ -521,6 +544,106 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
     const protectedWeek = week.phase === "taper" || week.phase === "race" || Boolean(week.scientific?.reasonCodes?.includes("TAPER_PROTECT")) || Boolean(week.scientific?.deload);
     if (protectedWeek && minutesOf(b, monday) > minutesOf(a, monday)) return "p3_protected_week_growth";
   }
+  return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
+}
+
+/**
+ * Package 4: validation of "peki-revision:p4-pace:<decision>:" and "peki-revision:p4-reject:". The generic checks ran.
+ * - A rejection changes nothing but its entry; "record" adds one performance and changes no unit.
+ * - A pace step changes only pace ranges (and the distance estimate) of open units from the next Monday: same weeks, days,
+ *   templates, durations and quality minutes. The dose cannot change.
+ * - "race_specific" may exchange units from the next Monday within the unchanged basis, dose state and limits: per week not
+ *   more quality sessions, no growth in protected weeks, no week above its limit.
+ * - The state follows from index and performance (package4Core.ts); the performance must be stored in the plan or in the
+ *   state. Faster paces are capped per step, spaced, and need a normal safety state without a load signal.
+ */
+function validatePackage4Revision(previous: SavedPekiState, next: SavedPekiState, today: string, last: { id: string; change: string }, added: PlannedWorkout[], ctx?: B2Context): RevisionViolation | null {
+  const a = previous.plan, b = next.plan, sa = a.scientific, sb = b.scientific, id = String(last.id);
+  if (!sa || !sb) return "p4_entry_invalid";
+  let change: Record<string, unknown>;
+  try { change = JSON.parse(last.change); } catch { return "p4_entry_invalid"; }
+  const effectiveFrom = pekiAddDays(pekiMondayOf(today), 7);
+  if (!change || change.effectiveFrom !== effectiveFrom || canonical(change.before) !== "[]" || canonical(change.after) !== "[]") return "p4_entry_invalid";
+  const { adjustments: _x, ...ra } = a, { adjustments: _y, ...rb } = b;
+  if (id.startsWith(P4_REJECT_ENTRY)) return change.kind === "pace_reject" && same(ra, rb) ? null : "p4_entry_invalid";
+  const decision = id.startsWith(P4_PACE_ENTRY) ? id.slice(P4_PACE_ENTRY.length).split(":")[0] : "";
+  if (!(P4_DECISIONS as readonly string[]).includes(decision) || change.kind !== "pace_update" || change.decision !== decision) return "p4_entry_invalid";
+  const st = sb.package4, old = sa.package4, goalKm = b.profile.distanceKm;
+  if (!package4StateValid(st, goalKm, sb.pace.easyBand) || st.step.decision !== decision || st.step.confirmedOn !== today || st.step.effectiveFrom !== effectiveFrom) return "p4_state_invalid";
+  // Performances: append-only (the oldest may leave the list of eight), at most one new, never in the future.
+  const known = new Set((old?.performances ?? []).map(performanceIdentity));
+  const fresh = st.performances.filter((p) => !known.has(performanceIdentity(p)));
+  if (fresh.length > 1 || st.performances.some((p) => p.date > today) || st.performances.length < Math.min(8, known.size + fresh.length)) return "p4_state_invalid";
+  const inPlan = [...storedPerformanceReferences(b.profile, today), ...st.performances];
+  const backed = (r: Package4Reference | undefined) => !r || (dayDiff(r.date, today) >= 0 && dayDiff(r.date, today) <= P4_RULES.maxReferenceAgeDays
+    && inPlan.some((p) => performanceIdentity(p) === performanceIdentity(r) && p.kind === (r.class === "documented_test" ? "training_test" : "race_best")));
+  const p = st.pacing, q = old?.pacing ?? null;
+  const sameRest = (x: PlanScience, drop: (keyof PlanScience)[]) => canonical(Object.fromEntries(Object.entries(x).filter(([k]) => !drop.includes(k as keyof PlanScience))));
+  if (decision === "record") {
+    if (fresh.length !== 1 || !same(p, q) || st.raceSpecific !== (old?.raceSpecific ?? false) || st.lastFasterFrom !== old?.lastFasterFrom) return "p4_transition_invalid";
+    return sameRest(sa, ["package4"]) === sameRest(sb, ["package4"]) && same({ ...ra, scientific: 0 }, { ...rb, scientific: 0 }) ? null : "p4_dose_changed";
+  }
+  const keptA = a.weeks.filter((w) => w.startsOn < effectiveFrom), keptB = b.weeks.filter((w) => w.startsOn < effectiveFrom);
+  if (canonical(keptA) !== canonical(keptB)) return "p4_past_changed";
+  if (sb.revision !== sa.revision + 1) return "p4_metadata_changed";
+  // Transition of the confirmed paces.
+  const target = p ? indexOf(p.reference) : 0;
+  const near = (x: number, y: number) => Math.abs(x - y) < 0.051;
+  if (decision !== "race_specific" && p && (!backed(p.reference) || !backed(p.race?.support))) return "p4_state_invalid";
+  const lastFaster = st.lastFasterFrom ?? null;
+  if (decision !== "faster" && lastFaster !== (old?.lastFasterFrom ?? null)) return "p4_transition_invalid";
+  if (decision !== "race_specific" && st.raceSpecific !== (p !== null && (old?.raceSpecific ?? false))) return "p4_transition_invalid";
+  const cap = p?.reference.class === "self_reported_race" ? P4_RULES.fasterStep.self_reported : P4_RULES.fasterStep.documented;
+  const ok = decision === "start" ? !q && p !== null && near(p.index, target)
+    : decision === "refresh" ? q !== null && p !== null && p.index === q.index && p.reference.date >= q.reference.date
+    : decision === "faster" ? q !== null && p !== null && p.index < q.index && p.index >= target - 0.051 && p.index >= q.index * (1 - cap) - 0.051
+      && performanceIdentity(p.reference) !== performanceIdentity(q.reference) && lastFaster === effectiveFrom && (!old?.lastFasterFrom || dayDiff(old.lastFasterFrom, effectiveFrom) >= 21)
+    : decision === "slower" ? q !== null && p !== null && p.index > q.index && near(p.index, target)
+    : decision === "suspend" ? q !== null && p === null
+    : p !== null && same(p, q) && st.raceSpecific && !old?.raceSpecific && sb.package2?.mode !== "build_up" && (sb.basis.level === "E" || sb.basis.level === "X");
+  if (!ok) return "p4_transition_invalid";
+  if ((decision === "faster" || decision === "race_specific") && ctx && (ctx.safety.state !== "normal" || ctx.safety.fatigueCaution || ctx.loadSignal)) return "p4_growth_blocked";
+  const isProtected = (w: TrainingWeek) => w.phase === "taper" || w.phase === "race" || Boolean(w.scientific?.reasonCodes?.includes("TAPER_PROTECT")) || Boolean(w.scientific?.deload);
+  if (decision === "faster" && a.weeks.some((w) => pekiMondayOf(w.startsOn) === effectiveFrom && isProtected(w))) return "p4_growth_blocked";
+  if (decision !== "race_specific") {
+    // Everything except the pace ranges is identical, unit by unit.
+    const shape = (plan: PekiPlan) => canonical(plan.weeks.map((w) => ({ ...w, plannedKm: 0, workouts: w.workouts.map((x) => ({ ...x, id: "", distanceKm: x.kind === "race" ? x.distanceKm : 0,
+      ...(x.scientific ? { scientific: { ...x.scientific, paceBand: 0, distanceBandKm: 0 } } : {}) })) })));
+    if (shape(a) !== shape(b)) return "p4_dose_changed";
+    if (sameRest(sa, ["package4", "pace", "revision"]) !== sameRest(sb, ["package4", "pace", "revision"])) return "p4_metadata_changed";
+    const { training: _t, ...pace } = withPacing(sa.pace, st, goalKm, today);
+    return same(pace, sb.pace) ? null : "p4_metadata_changed";
+  }
+  // race_specific: everything outside the regular weeks of the specific phase is identical; inside, only the one quality
+  // session (same day) becomes the goal-specific one and an easy run may get shorter – never more minutes or sessions.
+  if (sameRest(sa, ["package4", "revision"]) !== sameRest(sb, ["package4", "revision"]) || !same({ ...ra, weeks: 0, scientific: 0 }, { ...rb, weeks: 0, scientific: 0 }) || a.weeks.length !== b.weeks.length) return "p4_metadata_changed";
+  const specificId = ({ "5k": "W18", "10k": "W19", hm: "W20", m: "W21" } as Record<string, string>)[goalKey(goalKm) ?? ""];
+  const total = (w: TrainingWeek) => w.workouts.reduce((s, x) => s + (x.kind === "race" ? 0 : x.scientific?.durationSeconds ?? 0), 0);
+  let exchanged = 0;
+  for (const [i, x] of a.weeks.entries()) {
+    const y = b.weeks[i];
+    if (canonical(x) === canonical(y)) continue;
+    if (isProtected(x)) return "p4_protected_week_growth";
+    if (x.startsOn < effectiveFrom || sa.phases.find((q2) => x.startsOn >= q2.from && x.startsOn <= q2.to)?.phase !== "specific") return "p4_dose_changed";
+    const head = (w: TrainingWeek) => canonical({ ...w, plannedKm: 0, workouts: 0, scientific: { ...w.scientific, plannedMinutes: 0, qualityMinutes: 0, longShare: 0 } });
+    if (head(x) !== head(y) || x.workouts.length !== y.workouts.length || total(y) > total(x)) return "p4_dose_changed";
+    if (y.scientific?.plannedMinutes !== Math.round(total(y) / 60)) return "p4_dose_changed";
+    let swaps = 0;
+    for (const [k, u] of x.workouts.entries()) {
+      const v = y.workouts[k];
+      if (canonical(u) === canonical(v)) continue;
+      const su = u.scientific, sv = v.scientific;
+      if (u.date !== v.date || !su || !sv || u.kind === "long" || u.kind === "race") return "p4_dose_changed";
+      if (su.qualityWorkSeconds > 0) {
+        if (sv.templateId !== specificId || sv.qualityWorkSeconds > Math.max(9 * 60, total(x) * P4_RULES.maxSpecificShare) + 1e-6) return "p4_dose_changed";
+        swaps += 1;
+      } else if (su.templateId !== "W05" || sv.templateId !== "W05" || sv.durationSeconds >= su.durationSeconds) return "p4_dose_changed";
+    }
+    if (swaps !== 1) return "p4_dose_changed";
+    exchanged += 1;
+  }
+  if (!exchanged) return "p4_transition_invalid";
+  if (package2Consistency(b, effectiveFrom).length) return "p4_consistency";
   return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
 }
 

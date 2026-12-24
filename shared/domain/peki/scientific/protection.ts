@@ -1,3 +1,4 @@
+import { withPacing } from "./package4Core.ts";
 import { package3Limits } from "./package3Core.ts";
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
@@ -106,7 +107,7 @@ export function reductionPlan(state: SavedPekiState, ctx: B2Context): ReductionP
   const level = plan.scientific.basis.level;
   const rev = plan.scientific.revision + 1;
   const easyReplacement = (w: PlannedWorkout, reasons: ReasonCode[]) => buildWorkout({ id: "sci" + rev + "-" + w.date + "-w06", date: w.date, week: w.week,
-    templateId: level === "E" || level === "X" ? "W06" : "W04", variant: "20", status: "active", reasons, pace: plan.scientific!.pace, profile: plan.profile });
+    templateId: level === "E" || level === "X" ? "W06" : "W04", variant: "20", status: "active", reasons, pace: withPacing(plan.scientific!.pace, plan.scientific!.package4, plan.profile.distanceKm, today), profile: plan.profile });
 
   // 1) Safety (TR-01/AD-08): stop → overlay only, no plan mutation; hold → drop demanding; reduced → easy only.
   if (safety.state === "stopEmergency" || safety.state === "stopMedical") {

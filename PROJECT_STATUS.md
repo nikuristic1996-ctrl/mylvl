@@ -9,6 +9,14 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Coach Peki Paket 4 – Leistungsoptimierung und Wettkampfspezifik (Draft-PR, nicht gemergt, nicht deployt)
+
+- Basis `main` d212df6. Individuelle Tempobereiche aus der aktuellen Leistung, Entwicklung über bestätigte Schritte und
+  wettkampfspezifische Qualität; integriert in Planer, Server, Validator und UI (DE/EN), vollständig gesperrt.
+- Keine Migration, kein Deployment, keine Pilotaktivierung; Scientific bleibt `off`, alle SW-/MED-Freigaben offen.
+- Regeln, Simulation und offene Freigaben:
+  [CP_SCIENTIFIC_PACKAGE4_DECISIONS.md](docs/scientific-training/CP_SCIENTIFIC_PACKAGE4_DECISIONS.md).
+
 ## Phase 9.5h – UI-Abschluss (Draft-PR #72, nicht gemergt, nicht deployt)
 
 - Reine UI-Arbeit; keine Änderung an Engines, Parametern, PEKI-Automatik, EXP-/Level-/Saisonberechnung, Garmin-Sync und
