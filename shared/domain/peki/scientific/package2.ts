@@ -3,7 +3,7 @@ import type { PekiPlan, PekiReadiness, PlannedWorkout, TrainingWeek } from "../p
 import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_TEMPLATES_VERSION_P2, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
-import { assessBasis } from "./observation.ts";
+import { assessBasis, toleratedQuality } from "./observation.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { fitStoredState, p3PlannerOptions } from "./package3Core.ts";
 import { b2Context, executedHardUnits, negativeFeedback } from "./protection.ts";
@@ -430,6 +430,7 @@ export function replan(input: {
     p3 = { ...(planner ? { planner } : {}), state: planner ? fitted : null };
   }
   const prefix = input.p3?.idPrefix ?? (input.kind === "basis_review" ? "p2b" : input.kind === "beginner_step" ? "p2s" : input.kind === "progression" ? "p3s" : "p2m");
+  const p4 = plan.scientific!.package4;
   const result = generateScientificPlan({
     profile: plan.profile, activities: input.activities, now: input.now, context: ctx.planContext ?? ctx.scientific,
     planId: plan.planId, createdAt: plan.createdAt, firstDay: effectiveFrom, idPrefix: prefix + revision,
@@ -444,6 +445,8 @@ export function replan(input: {
       protectedWeekCaps,
     },
     ...(p3?.planner ? { package3: p3.planner } : {}),
+    // Package 4: carried paces; race-specific quality needs the quality sessions tolerated in this plan (existing gate).
+    ...(p4 ? { package4: p4 } : {}), ...(p4?.raceSpecific ? { tolerated: toleratedQuality(plan, today) } : {}),
   });
   if (result.status !== "planCandidate") return { ok: false, reason: "planner_rejected", detail: [result.status, ...result.reasons] };
   const fresh = result.plan;

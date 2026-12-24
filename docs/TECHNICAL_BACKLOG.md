@@ -147,6 +147,36 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - **Gemeinsamer Übersichtsabruf:** Die P2- und P3-Karten rufen die Server-Übersicht getrennt ab. Zusammenlegen.
 - **Kosmetik:** Texte und Verlaufsdarstellung der Coach-Peki-Fortschrittskarte; Spaltenbreiten der Sim-Ausgabe.
 
+### Coach Peki Paket 4: Aktivierungsblocker aus dem unabhängigen Review (PR #86)
+
+- **P2 – Unvollständige Übernahme einer Leistungsverbesserung:**
+  - Bei 10 km 52:00 → 49:30 wird der 60-min-Pace-Index von 314,5 nur auf 305,1 s/km angepasst. Die neue Referenz ergibt
+    300,3 s/km.
+  - Die `sameRef`-Prüfung kann die weitere Annäherung verhindern.
+  - Vor der Aktivierung reproduzieren, bewerten und gegebenenfalls korrigieren.
+- **P2 – Pace- vs. Umfangsprogression:**
+  - Eine abgelehnte Pace-Empfehlung kann in der Folgewoche erneut erscheinen und die Umfangsprogression aus Paket 3
+    wiederholt blockieren.
+  - Vor der Aktivierung eine praxisnahe Prioritätsregel festlegen und mit einem Regressionstest absichern.
+  - Kein Drängen zur Pace-Steigerung, wenn der Läufer den Umfang entwickeln möchte.
+- **P3 – Mobile Darstellung:** Die Tempo-Karte zusätzlich bei 320 und 390 px in DE/EN prüfen.
+- **Fachlicher Freigabepunkt:** Die Volltextprüfung der neu ergänzten wissenschaftlichen Quellen steht aus.
+- **Nachzuholen in der Gesamtvalidierung:**
+  - die 16 Simulationsprofile unabhängig lokal ausführen (im Review nur anhand der CI-Logs geprüft);
+  - die beiden P2-Befunde mit End-to-End-Tests reproduzieren.
+- **Edge Function:** `peki-scientific` muss vor einer Aktivierung neu deployt werden.
+- Details: [CP_SCIENTIFIC_PACKAGE4_DECISIONS.md §11a](scientific-training/CP_SCIENTIFIC_PACKAGE4_DECISIONS.md).
+
+### Coach Peki Paket 4: Nachlauf (nicht blockierend)
+
+- **Neuplanung (Paket 2/3) verschiebt Einheiten:** Beim Neuplanen kann die Qualitätseinheit auf einen früheren Tag rücken.
+  Dann entfällt sie in der ersten neuen Woche (7-Tage-Abstand), und lockere Läufe können kürzer werden (Beispiel HM-2h:
+  190 → 165 min). Bestand vor Paket 4; Paket 4 umgeht es durch gezielten Austausch.
+- **Verkürzte Taperwoche mit nur einem Lauf:** Er kann eine Qualitätseinheit sein (24 % der Woche). Bestand vor Paket 4.
+- **Marathon ohne geeignete Referenz:** wettkampfspezifische Einheiten nur über RPE (früher SW-32 d) sind nicht umgesetzt.
+- Grössere Varianten von W18–W21 (5×2, 4×4, 2×9, W21-X im langen Lauf) werden nicht als eigene Steigerung vorgeschlagen.
+- Höhenmeter, Hitze und Untergrund gehen nicht in die Bewertung einer Leistung ein.
+
 ### Coach Peki Paket-2-Simulation: Einzelschritt M-4:20 über den produktiven Revisionspfad (P3, aus Codex-Review PR #83, nicht blockierend)
 
 - Der einmalige Long-Run-Schritt von M-4:20 wird in `docs/scientific-training/repro-package2/package2-sim.mjs` direkt mit

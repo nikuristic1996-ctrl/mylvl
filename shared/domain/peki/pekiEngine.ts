@@ -63,7 +63,7 @@ export type PlannedWorkoutScience = {
   /** The chosen parameters are stored, not a reference to a mutable template (S4 §3.1). */
   segments: import("./scientific/types.ts").SciSegment[];
   /** Optional orientation band (s/km) for the matching segments only; never derived from the goal time. */
-  paceBand?: { min: number; max: number; source: "race_reference" | "observed_easy"; zone: string };
+  paceBand?: { min: number; max: number; source: "race_reference" | "observed_easy" | "performance_reference"; zone: string };
   /** Demanding main work in seconds (quality budget, S4 §5.3). */
   qualityWorkSeconds: number; load: "low" | "moderate" | "demanding" | "high";
   status: "active" | "provisional" | "reviewRequired"; reasonCodes: string[];

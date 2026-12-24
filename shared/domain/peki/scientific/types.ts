@@ -88,6 +88,36 @@ export type PlanScience = {
    * itself: the corridor is computed from the effective basis above.
    */
   package3?: Package3PlanState;
+  /**
+   * Package 4 (approval-locked; written only by confirmed Package 4 revisions "peki-revision:p4-", carried over by
+   * Package 2/3 re-plans). Confirmed training paces and the switch for race-specific quality; never a dose.
+   */
+  package4?: Package4PlanState;
+};
+
+export type PaceBand = { min: number; max: number };
+/**
+ * documented_*: the user's entry matches a recorded run (same day, distance and time); self_reported_race: own entry
+ * only. "Documented" never means officially verified. Tests without a recording and ordinary runs are no reference.
+ */
+export type Package4ReferenceClass = "documented_race" | "documented_test" | "self_reported_race";
+export type Package4Reference = { distanceKm: number; timeMinutes: number; date: string; class: Package4ReferenceClass };
+export type Package4Performance = { distanceKm: number; timeMinutes: number; date: string; kind: "race_best" | "training_test"; source: "self_reported" };
+export type Package4Zones = Record<"recovery" | "easy" | "long" | "steady" | "tempo" | "threshold" | "interval", PaceBand>;
+export type Package4Pacing = {
+  /** Pace (s/km) for about 60 minutes of racing; every zone derives from it (package4Core.ts). */
+  index: number; reference: Package4Reference; validUntil: string; zones: Package4Zones;
+  race?: { band: PaceBand; support: Package4Reference; conversion: "same_distance" | "one_step" };
+};
+export type Package4PlanState = {
+  /** Performances entered after the plan was created (the plan profile is immutable). */
+  performances: Package4Performance[];
+  /** null: no suitable performance, training by effort. */
+  pacing: Package4Pacing | null;
+  raceSpecific: boolean;
+  step: { decision: "start" | "record" | "refresh" | "faster" | "slower" | "suspend" | "race_specific"; confirmedOn: string; effectiveFrom: string };
+  /** First day of the last faster paces (minimum distance between two faster steps). */
+  lastFasterFrom?: string;
 };
 
 export type Package3Dose = {

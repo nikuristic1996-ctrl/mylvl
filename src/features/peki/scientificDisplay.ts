@@ -89,5 +89,9 @@ export function scientificLoadText(workout: PlannedWorkout): string | null {
   if (!sci || workout.kind === "race") return null;
   const time = formatShortDuration(Math.round(sci.durationSeconds / 60));
   const band = sci.distanceBandKm;
-  return band ? time + " · " + tFormat("≈ {min}–{max} km", { min: band.min.toFixed(1), max: band.max.toFixed(1) }) : time;
+  const text = band ? time + " · " + tFormat("≈ {min}–{max} km", { min: band.min.toFixed(1), max: band.max.toFixed(1) }) : time;
+  // Package 4: the confirmed range of this session (the main part only for sessions with faster segments).
+  return sci.paceBand?.source === "performance_reference" ? text + " · " + paceBandText(sci.paceBand) : text;
 }
+const clock = (seconds: number) => Math.floor(seconds / 60) + ":" + String(Math.round(seconds % 60)).padStart(2, "0");
+export const paceBandText = (band: { min: number; max: number }) => tFormat("P4 band", { min: clock(band.min), max: clock(band.max) });

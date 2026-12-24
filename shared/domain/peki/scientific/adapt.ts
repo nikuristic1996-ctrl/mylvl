@@ -6,6 +6,7 @@ import { H, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_RULES_MARKER, SCIENTIFIC_SCOPE
 import { hardDayConflict } from "./calendar.ts";
 import { longVariants, template } from "./library.ts";
 import { assessBasis, assessPace, dayDiff, observedRuns, toleratedQuality } from "./observation.ts";
+import { withPacing } from "./package4Core.ts";
 import { buildWorkout, goalKey, longRunCaps, qualityDoseAllowed } from "./planner.ts";
 import { allowsDemanding, type evaluateSafety } from "./safety.ts";
 import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
@@ -57,7 +58,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
   const evidence = freshEvidence(plan, today);
   let growthEvidence: GrowthEvidence | undefined;
   const level = plan.scientific.basis.level;
-  const pace = plan.scientific.pace;
+  const pace = withPacing(plan.scientific.pace, plan.scientific.package4, plan.profile.distanceKm, today);
   const extraHard = ctx.calendarHard;
   const rev = plan.scientific.revision + 1;
   const newId = (date: string, tid: string) => "sci" + rev + "-" + date + "-" + tid.toLowerCase();
@@ -201,8 +202,8 @@ export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId
   if (!scientificPolicyStatus(input.context).active) return { ok: false, reason: "policy_unapproved" };
   const plan = input.state.plan;
   const today = pekiLocalDay(input.now)!;
-  // Package 2/3 entries are re-plans or rejections (no before/after units); they are changed by a new step, never undone.
-  const entry = plan.adjustments.find((a) => a.id === input.adjustmentId && a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith("peki-revision:p3-"));
+  // Package 2/3/4 entries are re-plans or rejections (no before/after units); they are changed by a new step, never undone.
+  const entry = plan.adjustments.find((a) => a.id === input.adjustmentId && a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith("peki-revision:p3-") && !a.id.startsWith("peki-revision:p4-"));
   if (!entry) return { ok: false, reason: "not_found" };
   let change: { before: PlannedWorkout[]; after: PlannedWorkout[] };
   try { change = JSON.parse(entry.change); } catch { return { ok: false, reason: "invalid" }; }

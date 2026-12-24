@@ -1,3 +1,4 @@
+import { riegelMinutes } from "./package4Core.ts";
 import type { PekiPlan } from "../pekiEngine.ts";
 import { H, type GoalKey } from "./config.ts";
 import { goalKey } from "./planner.ts";
@@ -259,7 +260,7 @@ export function vickersModel1Minutes(refKm: number, refMinutes: number, weeklyKm
   const v = VICKERS_MODEL1.intercept + VICKERS_MODEL1.riegel * vRiegel + VICKERS_MODEL1.milesPer10 * (weeklyKm / KM_PER_MILE / 10);
   return MARATHON_M / v / 60;
 }
-export const riegelMinutes = (refKm: number, refMinutes: number, targetKm: number, k = 1.06) => refMinutes * Math.pow(targetKm / refKm, k);
+export { riegelMinutes };
 
 /** Documented weekly km: mean of the observed calendar weeks, only when every week has complete distances (class D). */
 function documentedWeeklyKm(plan: PekiPlan): number | null {

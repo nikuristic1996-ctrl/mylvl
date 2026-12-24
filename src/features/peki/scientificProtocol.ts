@@ -178,3 +178,43 @@ export function parsePackage3Overview(reply: ScientificReply): Package3View | nu
     rules: isRecord(r.rules) ? { week: String(r.rules.week ?? ""), long: String(r.rules.long ?? "") } : { week: "", long: "" }, corridor, history,
   };
 }
+
+/** Package 4 (locked): pace recommendation of the server for display. Unknown or incomplete content is never shown. */
+export type P4Band = { min: number; max: number };
+export type Package4Paces = { zones: Partial<Record<"recovery" | "easy" | "long" | "steady" | "tempo" | "threshold" | "interval", P4Band>>; race?: P4Band; validUntil: string;
+  reference: { distanceKm: number; timeMinutes: number; date: string; class: "documented_race" | "documented_test" | "self_reported_race" } };
+export const P4_VIEW_DECISIONS = ["start", "record", "refresh", "faster", "slower", "suspend", "race_specific", "maintain"] as const;
+export type Package4View = {
+  decision: (typeof P4_VIEW_DECISIONS)[number]; previewable: boolean; effectiveFrom: string; reasons: string[]; raceSpecific: boolean;
+  current: Package4Paces | null; proposed: Package4Paces | null;
+  goal: { category: string; goalTimeMinutes?: number; estimateMinutes?: number } | null;
+  intensity: { runs: number; totalMinutes: number; demandingMinutes: number; share?: number } | null;
+  history: { id: string; createdAt: string; kind: string; decision?: string }[];
+};
+const bandOf = (v: unknown): P4Band | undefined => isRecord(v) && num(v.min) !== undefined && num(v.max) !== undefined && num(v.min)! >= 60 && num(v.max)! >= num(v.min)! ? { min: num(v.min)!, max: num(v.max)! } : undefined;
+export function parsePackage4Paces(v: unknown): Package4Paces | null {
+  if (!isRecord(v) || !isRecord(v.zones) || !isRecord(v.reference) || typeof v.validUntil !== "string") return null;
+  const r = v.reference, cls = (["documented_race", "documented_test", "self_reported_race"] as const).find((c) => c === r.class);
+  if (!cls || num(r.distanceKm) === undefined || num(r.timeMinutes) === undefined || typeof r.date !== "string") return null;
+  const zones: Package4Paces["zones"] = {};
+  for (const k of ["recovery", "easy", "long", "steady", "tempo", "threshold", "interval"] as const) { const b = bandOf(v.zones[k]); if (b) zones[k] = b; }
+  const race = isRecord(v.race) ? bandOf(v.race.band) : undefined;
+  return { zones, ...(race ? { race } : {}), validUntil: v.validUntil, reference: { distanceKm: num(r.distanceKm)!, timeMinutes: num(r.timeMinutes)!, date: r.date, class: cls } };
+}
+/** Visible only when the server unlocked Package 4 for this user and plan (never in production without approvals). */
+export function parsePackage4Overview(reply: ScientificReply): Package4View | null {
+  const b = reply.body;
+  if (reply.status !== 200 || b.status !== "overview" || b.engineVersion !== SCIENTIFIC_ENGINE_VERSION || !isRecord(b.pacing)) return null;
+  const p = b.pacing;
+  if (strs(p.locked).length || !isRecord(p.review)) return null;
+  const r = p.review, decision = P4_VIEW_DECISIONS.find((x) => x === r.decision);
+  if (!decision || typeof r.effectiveFrom !== "string") return null;
+  const g = isRecord(p.goal) ? p.goal : null, i = isRecord(p.intensity) ? p.intensity : null;
+  return {
+    decision, previewable: r.previewable === true, effectiveFrom: r.effectiveFrom, reasons: strs(r.reasons), raceSpecific: r.raceSpecific === true,
+    current: parsePackage4Paces(r.current), proposed: parsePackage4Paces(r.proposed),
+    goal: g ? { category: String(g.category ?? ""), ...(num(g.goalTimeMinutes) !== undefined ? { goalTimeMinutes: num(g.goalTimeMinutes)! } : {}), ...(num(g.estimateMinutes) !== undefined ? { estimateMinutes: num(g.estimateMinutes)! } : {}) } : null,
+    intensity: i && num(i.totalMinutes) !== undefined && num(i.demandingMinutes) !== undefined ? { runs: num(i.runs) ?? 0, totalMinutes: num(i.totalMinutes)!, demandingMinutes: num(i.demandingMinutes)!, ...(num(i.share) !== undefined ? { share: num(i.share)! } : {}) } : null,
+    history: (Array.isArray(p.history) ? p.history : []).filter(isRecord).slice(-20).map((h) => ({ id: String(h.id ?? ""), createdAt: String(h.createdAt ?? ""), kind: String(h.kind ?? ""), ...(typeof h.decision === "string" ? { decision: h.decision } : {}) })),
+  };
+}

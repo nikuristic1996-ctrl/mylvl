@@ -20,6 +20,7 @@ import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObserved
 import { PekiPlanUpgradeCard, safetyText } from "./PekiPlanUpgradeCard";
 import { PekiPackage2Card } from "./PekiPackage2Card";
 import { PekiProgressionCard } from "./PekiProgressionCard";
+import { PekiPacingCard } from "./PekiPacingCard";
 import { pekiCopy as copy, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "../../i18n/pekiCopy";
 import { useLanguage } from "../../i18n/i18nProvider";
 import { PekiTrainingAnalysis } from "./PekiTrainingAnalysis";
@@ -603,6 +604,7 @@ export function PekiPage({ scope, activities }: Props) {
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} />}
       {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} /> : null}
       {saved && scientificActive && saved.plan.scientific ? <PekiProgressionCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} /> : null}
+      {saved && scientificActive && saved.plan.scientific ? <PekiPacingCard state={saved} scope={scope} saving={saving} today={localDay()} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} /> : null}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {volumeChecks.length > 0 && <section className="panel peki-volume-note" id="peki-volume-check" data-testid="peki-volume-check">
         <div className="eyebrow">{t("More running than planned")}</div>

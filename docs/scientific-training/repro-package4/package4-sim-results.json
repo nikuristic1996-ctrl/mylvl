@@ -1,0 +1,1766 @@
+[
+ {
+  "key": "5K-beginner",
+  "label": "Anfänger, 5 km, eigene Zeit 5 km 36:00",
+  "goal": "5k",
+  "level": "I",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 8,
+    "before": null,
+    "after": {
+     "index": "7:29",
+     "regeneration": "9:20–10:55",
+     "locker": "8:20–8:55",
+     "lang": "8:30–9:05",
+     "steady": "8:00–8:35",
+     "tempo": "7:35–8:00",
+     "schwelle": "7:25–7:50",
+     "intervall": "7:00–7:25",
+     "wettkampf": "7:06–7:27",
+     "gueltigBis": "2027-01-31"
+    },
+    "minutes": [
+     1155,
+     1155
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 4,
+   "BASE_FIRST": 4,
+   "NEEDS_TOLERATED_QUALITY": 4,
+   "NO_SPECIFIC_WEEKS": 4,
+   "OWN_ENTRY": 4,
+   "EASY_RUNS_FAST": 4,
+   "REFERENCE_OUTDATED": 19
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 4,
+  "endLevel": "I",
+  "final": {
+   "index": "7:29",
+   "regeneration": "9:20–10:55",
+   "locker": "8:20–8:55",
+   "lang": "8:30–9:05",
+   "steady": "8:00–8:35",
+   "tempo": "7:35–8:00",
+   "schwelle": "7:25–7:50",
+   "intervall": "7:00–7:25",
+   "wettkampf": "7:06–7:27",
+   "gueltigBis": "2027-01-31"
+  },
+  "raceSpecific": false,
+  "quality": {},
+  "totalMinutes": 1591,
+  "demandingMinutes": 0,
+  "maxShare": 0,
+  "control": {
+   "quality": {},
+   "totalMinutes": 1591,
+   "demandingMinutes": 0,
+   "maxShare": 0,
+   "violations": []
+  }
+ },
+ {
+  "key": "M-beginner",
+  "label": "Anfänger, Marathonziel, 5 km 36:00",
+  "goal": "m",
+  "level": "I",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 8,
+    "before": null,
+    "after": {
+     "index": "7:29",
+     "regeneration": "9:20–10:55",
+     "locker": "8:20–8:55",
+     "lang": "8:30–9:05",
+     "steady": "8:00–8:35",
+     "tempo": "7:35–8:00",
+     "schwelle": "7:25–7:50",
+     "intervall": "7:00–7:25",
+     "wettkampf": "nach Gefühl",
+     "gueltigBis": "2027-01-31"
+    },
+    "minutes": [
+     2060,
+     2060
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 4,
+   "BASE_FIRST": 4,
+   "PREPARATION_SHORT": 4,
+   "NO_RACE_PACE": 4,
+   "NEEDS_TOLERATED_QUALITY": 4,
+   "ENDURANCE_FIRST": 4,
+   "NO_SPECIFIC_WEEKS": 4,
+   "OWN_ENTRY": 4,
+   "EASY_RUNS_FAST": 4,
+   "REFERENCE_OUTDATED": 37
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 7,
+  "endLevel": "E",
+  "final": {
+   "index": "7:29",
+   "regeneration": "9:20–10:55",
+   "locker": "8:20–8:55",
+   "lang": "8:30–9:05",
+   "steady": "8:00–8:35",
+   "tempo": "7:35–8:00",
+   "schwelle": "7:25–7:50",
+   "intervall": "7:00–7:25",
+   "wettkampf": "nach Gefühl",
+   "gueltigBis": "2027-01-31"
+  },
+  "raceSpecific": false,
+  "quality": {
+   "W22": 2
+  },
+  "totalMinutes": 2817,
+  "demandingMinutes": 10,
+  "maxShare": 14,
+  "control": {
+   "quality": {
+    "W22": 2
+   },
+   "totalMinutes": 2817,
+   "demandingMinutes": 10,
+   "maxShare": 14,
+   "violations": []
+  }
+ },
+ {
+  "key": "10K-experienced",
+  "label": "Erfahrener 10-km-Läufer, 10 km 52:00 (aufgezeichnet)",
+  "goal": "10k",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND"
+    ],
+    "units": 14,
+    "before": null,
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1763,
+     1763
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY"
+    ],
+    "units": 4,
+    "before": "5:15",
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1523,
+     1519
+    ],
+    "specific": [
+     "2027-03-25 W19 3x4",
+     "2027-04-01 W19 3x4"
+    ]
+   },
+   {
+    "date": "2027-02-15",
+    "decision": "refresh",
+    "reasons": [
+     "CONFIRMED_BY_RESULT"
+    ],
+    "units": 19,
+    "before": "5:15",
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-04-11"
+    },
+    "minutes": [
+     899,
+     899
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 12,
+   "PROTECTED_WEEK": 1,
+   "REFERENCE_OUTDATED": 1
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "5:15",
+   "regeneration": "6:30–7:40",
+   "locker": "6:00–6:30",
+   "lang": "6:00–6:40",
+   "steady": "5:35–6:00",
+   "tempo": "5:20–5:35",
+   "schwelle": "5:10–5:30",
+   "intervall": "4:50–5:05",
+   "wettkampf": "5:04–5:20",
+   "gueltigBis": "2027-04-11"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 4,
+   "W11": 4,
+   "W13": 3,
+   "W15": 2,
+   "W19": 2
+  },
+  "totalMinutes": 2031,
+  "demandingMinutes": 81,
+  "maxShare": 11,
+  "control": {
+   "quality": {
+    "W22": 4,
+    "W11": 4,
+    "W13": 5,
+    "W15": 1,
+    "W16": 1
+   },
+   "totalMinutes": 2049,
+   "demandingMinutes": 80,
+   "maxShare": 10,
+   "violations": []
+  }
+ },
+ {
+  "key": "HM-sub2",
+  "label": "Halbmarathon unter 2 h, 10 km 54:30",
+  "goal": "hm",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 17,
+    "before": null,
+    "after": {
+     "index": "5:32",
+     "regeneration": "6:55–8:05",
+     "locker": "6:10–6:35",
+     "lang": "6:15–6:45",
+     "steady": "5:55–6:20",
+     "tempo": "5:35–5:55",
+     "schwelle": "5:30–5:50",
+     "intervall": "5:05–5:25",
+     "wettkampf": "5:44–6:01",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     2944,
+     2944
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 4,
+    "before": "5:32",
+    "after": {
+     "index": "5:32",
+     "regeneration": "6:55–8:05",
+     "locker": "6:10–6:35",
+     "lang": "6:15–6:45",
+     "steady": "5:55–6:20",
+     "tempo": "5:35–5:55",
+     "schwelle": "5:30–5:50",
+     "intervall": "5:05–5:25",
+     "wettkampf": "5:44–6:01",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     2604,
+     2596
+    ],
+    "specific": [
+     "2027-04-01 W20 2x8",
+     "2027-04-15 W20 2x8"
+    ]
+   },
+   {
+    "date": "2027-02-22",
+    "decision": "faster",
+    "reasons": [
+     "BETTER_RESULT",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 28,
+    "before": "5:32",
+    "after": {
+     "index": "5:26",
+     "regeneration": "6:45–7:55",
+     "locker": "6:05–6:30",
+     "lang": "6:10–6:40",
+     "steady": "5:45–6:15",
+     "tempo": "5:30–5:50",
+     "schwelle": "5:25–5:40",
+     "intervall": "5:00–5:15",
+     "wettkampf": "5:37–5:54",
+     "gueltigBis": "2027-04-18"
+    },
+    "minutes": [
+     1331,
+     1331
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 11,
+   "PROTECTED_WEEK": 1,
+   "OWN_ENTRY": 4,
+   "EASY_RUNS_FAST": 11,
+   "REFERENCE_OUTDATED": 4
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 3,
+  "endLevel": "E",
+  "final": {
+   "index": "5:26",
+   "regeneration": "6:45–7:55",
+   "locker": "6:05–6:30",
+   "lang": "6:10–6:40",
+   "steady": "5:45–6:15",
+   "tempo": "5:30–5:50",
+   "schwelle": "5:25–5:40",
+   "intervall": "5:00–5:15",
+   "wettkampf": "5:37–5:54",
+   "gueltigBis": "2027-04-18"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 5,
+   "W11": 3,
+   "W13": 5,
+   "W12": 1,
+   "W20": 1
+  },
+  "totalMinutes": 2926,
+  "demandingMinutes": 97,
+  "maxShare": 9,
+  "control": {
+   "quality": {
+    "W22": 3,
+    "W11": 4,
+    "W13": 6,
+    "W12": 1
+   },
+   "totalMinutes": 2910,
+   "demandingMinutes": 81,
+   "maxShare": 9,
+   "violations": []
+  }
+ },
+ {
+  "key": "M-4:20",
+  "label": "Marathon 4:20 h, HM 2:02",
+  "goal": "m",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 14,
+    "before": null,
+    "after": {
+     "index": "5:37",
+     "regeneration": "7:00–8:10",
+     "locker": "6:15–6:40",
+     "lang": "6:20–6:50",
+     "steady": "6:00–6:25",
+     "tempo": "5:40–6:00",
+     "schwelle": "5:35–5:55",
+     "intervall": "5:10–5:25",
+     "wettkampf": "6:14–6:33",
+     "gueltigBis": "2027-01-31"
+    },
+    "minutes": [
+     4107,
+     4107
+    ]
+   },
+   {
+    "date": "2027-03-01",
+    "decision": "record",
+    "reasons": [
+     "BETTER_RESULT",
+     "LOAD_SIGNAL",
+     "PROTECTED_WEEK",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 0,
+    "before": "5:37",
+    "after": {
+     "index": "5:37",
+     "regeneration": "7:00–8:10",
+     "locker": "6:15–6:40",
+     "lang": "6:20–6:50",
+     "steady": "6:00–6:25",
+     "tempo": "5:40–6:00",
+     "schwelle": "5:35–5:55",
+     "intervall": "5:10–5:25",
+     "wettkampf": "6:14–6:33",
+     "gueltigBis": "2027-01-31"
+    },
+    "minutes": [
+     1915,
+     1915
+    ]
+   },
+   {
+    "date": "2027-03-08",
+    "decision": "faster",
+    "reasons": [
+     "BETTER_RESULT",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 24,
+    "before": "5:37",
+    "after": {
+     "index": "5:31",
+     "regeneration": "6:50–8:00",
+     "locker": "6:10–6:35",
+     "lang": "6:15–6:45",
+     "steady": "5:50–6:20",
+     "tempo": "5:35–5:55",
+     "schwelle": "5:30–5:45",
+     "intervall": "5:05–5:20",
+     "wettkampf": "6:07–6:26",
+     "gueltigBis": "2027-04-25"
+    },
+    "minutes": [
+     1667,
+     1667
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 10,
+   "ENDURANCE_FIRST": 10,
+   "OWN_ENTRY": 4,
+   "EASY_RUNS_FAST": 10,
+   "REFERENCE_OUTDATED": 7,
+   "PREPARATION_SHORT": 6
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 2,
+  "endLevel": "E",
+  "final": {
+   "index": "5:31",
+   "regeneration": "6:50–8:00",
+   "locker": "6:10–6:35",
+   "lang": "6:15–6:45",
+   "steady": "5:50–6:20",
+   "tempo": "5:35–5:55",
+   "schwelle": "5:30–5:45",
+   "intervall": "5:05–5:20",
+   "wettkampf": "6:07–6:26",
+   "gueltigBis": "2027-04-25"
+  },
+  "raceSpecific": false,
+  "quality": {
+   "W22": 11,
+   "W11": 4,
+   "W13": 4
+  },
+  "totalMinutes": 4121,
+  "demandingMinutes": 92,
+  "maxShare": 4,
+  "control": {
+   "quality": {
+    "W22": 11,
+    "W11": 4,
+    "W13": 4
+   },
+   "totalMinutes": 4121,
+   "demandingMinutes": 92,
+   "maxShare": 4,
+   "violations": []
+  }
+ },
+ {
+  "key": "M-experienced",
+  "label": "Erfahrener Marathonläufer mit ausreichender Ausdauerbasis, HM 1:45",
+  "goal": "m",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND"
+    ],
+    "units": 20,
+    "before": null,
+    "after": {
+     "index": "4:49",
+     "regeneration": "6:00–7:00",
+     "locker": "5:30–6:00",
+     "lang": "5:30–6:10",
+     "steady": "5:05–5:30",
+     "tempo": "4:55–5:10",
+     "schwelle": "4:45–5:05",
+     "intervall": "4:25–4:40",
+     "wettkampf": "5:19–5:35",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     4712,
+     4712
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY"
+    ],
+    "units": 6,
+    "before": "4:49",
+    "after": {
+     "index": "4:49",
+     "regeneration": "6:00–7:00",
+     "locker": "5:30–6:00",
+     "lang": "5:30–6:10",
+     "steady": "5:05–5:30",
+     "tempo": "4:55–5:10",
+     "schwelle": "4:45–5:05",
+     "intervall": "4:25–4:40",
+     "wettkampf": "5:19–5:35",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     4222,
+     4220
+    ],
+    "specific": [
+     "2027-04-01 W21 2x10",
+     "2027-04-15 W21 2x10",
+     "2027-04-22 W21 2x10"
+    ]
+   },
+   {
+    "date": "2027-02-22",
+    "decision": "refresh",
+    "reasons": [
+     "CONFIRMED_BY_RESULT"
+    ],
+    "units": 28,
+    "before": "4:49",
+    "after": {
+     "index": "4:49",
+     "regeneration": "6:00–7:00",
+     "locker": "5:30–6:00",
+     "lang": "5:30–6:10",
+     "steady": "5:05–5:30",
+     "tempo": "4:55–5:10",
+     "schwelle": "4:45–5:05",
+     "intervall": "4:25–4:40",
+     "wettkampf": "5:19–5:35",
+     "gueltigBis": "2027-04-18"
+    },
+    "minutes": [
+     2650,
+     2650
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 12,
+   "PROTECTED_WEEK": 1,
+   "REFERENCE_OUTDATED": 5
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "4:49",
+   "regeneration": "6:00–7:00",
+   "locker": "5:30–6:00",
+   "lang": "5:30–6:10",
+   "steady": "5:05–5:30",
+   "tempo": "4:55–5:10",
+   "schwelle": "4:45–5:05",
+   "intervall": "4:25–4:40",
+   "wettkampf": "5:19–5:35",
+   "gueltigBis": "2027-04-18"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 11,
+   "W11": 4,
+   "W13": 2,
+   "W21": 2
+  },
+  "totalMinutes": 4996,
+  "demandingMinutes": 117,
+  "maxShare": 8,
+  "control": {
+   "quality": {
+    "W22": 10,
+    "W11": 6,
+    "W13": 4
+   },
+   "totalMinutes": 5151,
+   "demandingMinutes": 92,
+   "maxShare": 4,
+   "violations": []
+  }
+ },
+ {
+  "key": "5K-experienced",
+  "label": "Erfahrener 5-km-Läufer, 5 km 23:00",
+  "goal": "5k",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND"
+    ],
+    "units": 16,
+    "before": null,
+    "after": {
+     "index": "4:51",
+     "regeneration": "6:00–7:05",
+     "locker": "5:35–6:05",
+     "lang": "5:35–6:15",
+     "steady": "5:10–5:35",
+     "tempo": "4:55–5:10",
+     "schwelle": "4:50–5:05",
+     "intervall": "4:25–4:40",
+     "wettkampf": "4:29–4:43",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1874,
+     1874
+    ]
+   },
+   {
+    "date": "2027-02-15",
+    "decision": "refresh",
+    "reasons": [
+     "CONFIRMED_BY_RESULT"
+    ],
+    "units": 19,
+    "before": "4:51",
+    "after": {
+     "index": "4:51",
+     "regeneration": "6:00–7:05",
+     "locker": "5:35–6:05",
+     "lang": "5:35–6:15",
+     "steady": "5:10–5:35",
+     "tempo": "4:55–5:10",
+     "schwelle": "4:50–5:05",
+     "intervall": "4:25–4:40",
+     "wettkampf": "4:29–4:43",
+     "gueltigBis": "2027-04-11"
+    },
+    "minutes": [
+     984,
+     984
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 13,
+   "NO_SPECIFIC_WEEKS": 13,
+   "REFERENCE_OUTDATED": 1
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "4:51",
+   "regeneration": "6:00–7:05",
+   "locker": "5:35–6:05",
+   "lang": "5:35–6:15",
+   "steady": "5:10–5:35",
+   "tempo": "4:55–5:10",
+   "schwelle": "4:50–5:05",
+   "intervall": "4:25–4:40",
+   "wettkampf": "4:29–4:43",
+   "gueltigBis": "2027-04-11"
+  },
+  "raceSpecific": false,
+  "quality": {
+   "W22": 5,
+   "W11": 5,
+   "W15": 2,
+   "W16": 1,
+   "W18": 2
+  },
+  "totalMinutes": 2107,
+  "demandingMinutes": 60,
+  "maxShare": 10,
+  "control": {
+   "quality": {
+    "W22": 5,
+    "W11": 5,
+    "W15": 2,
+    "W16": 1,
+    "W18": 2
+   },
+   "totalMinutes": 2107,
+   "demandingMinutes": 60,
+   "maxShare": 10,
+   "violations": []
+  }
+ },
+ {
+  "key": "HM-short-history",
+  "label": "Erfahren, 1 Woche App-Historie, 10 km 50:00",
+  "goal": "hm",
+  "level": "X",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 14,
+    "before": null,
+    "after": {
+     "index": "5:06",
+     "regeneration": "6:20–7:25",
+     "locker": "5:40–6:05",
+     "lang": "5:45–6:15",
+     "steady": "5:25–5:50",
+     "tempo": "5:10–5:25",
+     "schwelle": "5:05–5:20",
+     "intervall": "4:40–4:55",
+     "wettkampf": "5:15–5:31",
+     "gueltigBis": "2027-01-31"
+    },
+    "minutes": [
+     3199,
+     3199
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 4,
+    "before": "5:06",
+    "after": {
+     "index": "5:06",
+     "regeneration": "6:20–7:25",
+     "locker": "5:40–6:05",
+     "lang": "5:45–6:15",
+     "steady": "5:25–5:50",
+     "tempo": "5:10–5:25",
+     "schwelle": "5:05–5:20",
+     "intervall": "4:40–4:55",
+     "wettkampf": "5:15–5:31",
+     "gueltigBis": "2027-01-31"
+    },
+    "minutes": [
+     2829,
+     2821
+    ],
+    "specific": [
+     "2027-04-01 W20 2x8",
+     "2027-04-15 W20 2x8"
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 3,
+   "PROTECTED_WEEK": 1,
+   "OWN_ENTRY": 3,
+   "EASY_RUNS_FAST": 3,
+   "REFERENCE_OUTDATED": 13
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 3,
+  "endLevel": "X",
+  "final": {
+   "index": "5:06",
+   "regeneration": "6:20–7:25",
+   "locker": "5:40–6:05",
+   "lang": "5:45–6:15",
+   "steady": "5:25–5:50",
+   "tempo": "5:10–5:25",
+   "schwelle": "5:05–5:20",
+   "intervall": "4:40–4:55",
+   "wettkampf": "5:15–5:31",
+   "gueltigBis": "2027-01-31"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 5,
+   "W11": 3,
+   "W13": 4,
+   "W12": 3
+  },
+  "totalMinutes": 2875,
+  "demandingMinutes": 88,
+  "maxShare": 7,
+  "control": {
+   "quality": {
+    "W22": 4,
+    "W11": 3,
+    "W13": 5,
+    "W12": 4
+   },
+   "totalMinutes": 3106,
+   "demandingMinutes": 100,
+   "maxShare": 7,
+   "violations": []
+  }
+ },
+ {
+  "key": "10K-no-reference",
+  "label": "Keine geeignete Referenz (Test ohne Aufzeichnung)",
+  "goal": "10k",
+  "level": "E",
+  "steps": [],
+  "holds": {
+   "NO_REFERENCE": 16
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": null,
+  "raceSpecific": false,
+  "quality": {
+   "W22": 4,
+   "W11": 4,
+   "W13": 5,
+   "W15": 1,
+   "W16": 1
+  },
+  "totalMinutes": 2049,
+  "demandingMinutes": 80,
+  "maxShare": 10,
+  "control": {
+   "quality": {
+    "W22": 4,
+    "W11": 4,
+    "W13": 5,
+    "W15": 1,
+    "W16": 1
+   },
+   "totalMinutes": 2049,
+   "demandingMinutes": 80,
+   "maxShare": 10,
+   "violations": []
+  }
+ },
+ {
+  "key": "M-ambitious",
+  "label": "Ehrgeizige Zielzeit 3:45 bei HM 2:02",
+  "goal": "m",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 14,
+    "before": null,
+    "after": {
+     "index": "5:37",
+     "regeneration": "7:00–8:10",
+     "locker": "6:15–6:40",
+     "lang": "6:20–6:50",
+     "steady": "6:00–6:25",
+     "tempo": "5:40–6:00",
+     "schwelle": "5:35–5:55",
+     "intervall": "5:10–5:25",
+     "wettkampf": "6:14–6:33",
+     "gueltigBis": "2027-01-31"
+    },
+    "minutes": [
+     4107,
+     4107
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 4,
+   "ENDURANCE_FIRST": 4,
+   "OWN_ENTRY": 4,
+   "EASY_RUNS_FAST": 4,
+   "REFERENCE_OUTDATED": 15
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "5:37",
+   "regeneration": "7:00–8:10",
+   "locker": "6:15–6:40",
+   "lang": "6:20–6:50",
+   "steady": "6:00–6:25",
+   "tempo": "5:40–6:00",
+   "schwelle": "5:35–5:55",
+   "intervall": "5:10–5:25",
+   "wettkampf": "6:14–6:33",
+   "gueltigBis": "2027-01-31"
+  },
+  "raceSpecific": false,
+  "quality": {
+   "W22": 10,
+   "W11": 4,
+   "W13": 5
+  },
+  "totalMinutes": 4179,
+  "demandingMinutes": 96,
+  "maxShare": 4,
+  "control": {
+   "quality": {
+    "W22": 10,
+    "W11": 4,
+    "W13": 5
+   },
+   "totalMinutes": 4179,
+   "demandingMinutes": 96,
+   "maxShare": 4,
+   "violations": []
+  }
+ },
+ {
+  "key": "10K-improved",
+  "label": "Verbesserung: 10 km 52:00 → 49:30 in Woche 6 → 48:30 in Woche 11",
+  "goal": "10k",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND"
+    ],
+    "units": 12,
+    "before": null,
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     1763,
+     1763
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY"
+    ],
+    "units": 4,
+    "before": "5:15",
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     1523,
+     1519
+    ],
+    "specific": [
+     "2027-03-25 W19 3x4",
+     "2027-04-01 W19 3x4"
+    ]
+   },
+   {
+    "date": "2027-02-08",
+    "decision": "faster",
+    "reasons": [
+     "BETTER_RESULT",
+     "STEP_LIMITED"
+    ],
+    "units": 21,
+    "before": "5:15",
+    "after": {
+     "index": "5:05",
+     "regeneration": "6:20–7:25",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:25–5:50",
+     "tempo": "5:10–5:25",
+     "schwelle": "5:05–5:20",
+     "intervall": "4:40–4:55",
+     "wettkampf": "4:55–5:10",
+     "gueltigBis": "2027-04-04"
+    },
+    "minutes": [
+     1009,
+     1009
+    ]
+   },
+   {
+    "date": "2027-03-15",
+    "decision": "record",
+    "reasons": [
+     "BETTER_RESULT",
+     "LOAD_STEP_RECENT"
+    ],
+    "units": 0,
+    "before": "5:05",
+    "after": {
+     "index": "5:05",
+     "regeneration": "6:20–7:25",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:25–5:50",
+     "tempo": "5:10–5:25",
+     "schwelle": "5:05–5:20",
+     "intervall": "4:40–4:55",
+     "wettkampf": "4:55–5:10",
+     "gueltigBis": "2027-04-04"
+    },
+    "minutes": [
+     371,
+     371
+    ]
+   },
+   {
+    "date": "2027-03-22",
+    "decision": "faster",
+    "reasons": [
+     "BETTER_RESULT",
+     "STEP_LIMITED"
+    ],
+    "units": 4,
+    "before": "5:05",
+    "after": {
+     "index": "4:56",
+     "regeneration": "6:10–7:10",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:15–5:40",
+     "tempo": "5:00–5:15",
+     "schwelle": "4:55–5:10",
+     "intervall": "4:30–4:45",
+     "wettkampf": "4:45–5:00",
+     "gueltigBis": "2027-05-09"
+    },
+    "minutes": [
+     240,
+     240
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 11,
+   "PROTECTED_WEEK": 1
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "4:56",
+   "regeneration": "6:10–7:10",
+   "locker": "6:00–6:30",
+   "lang": "6:00–6:40",
+   "steady": "5:15–5:40",
+   "tempo": "5:00–5:15",
+   "schwelle": "4:55–5:10",
+   "intervall": "4:30–4:45",
+   "wettkampf": "4:45–5:00",
+   "gueltigBis": "2027-05-09"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 5,
+   "W11": 4,
+   "W13": 2,
+   "W15": 1,
+   "W19": 2,
+   "W16": 1
+  },
+  "totalMinutes": 1957,
+  "demandingMinutes": 82,
+  "maxShare": 24,
+  "control": {
+   "quality": {
+    "W22": 4,
+    "W11": 4,
+    "W13": 5,
+    "W15": 2
+   },
+   "totalMinutes": 2045,
+   "demandingMinutes": 75,
+   "maxShare": 11,
+   "violations": []
+  }
+ },
+ {
+  "key": "10K-worse",
+  "label": "Verschlechterung: 52:00 → 55:00 (Woche 4) → 55:30 (Woche 7)",
+  "goal": "10k",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND"
+    ],
+    "units": 14,
+    "before": null,
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1763,
+     1763
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY"
+    ],
+    "units": 4,
+    "before": "5:15",
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1523,
+     1519
+    ],
+    "specific": [
+     "2027-03-25 W19 3x4",
+     "2027-04-01 W19 3x4"
+    ]
+   },
+   {
+    "date": "2027-01-25",
+    "decision": "record",
+    "reasons": [
+     "SINGLE_WORSE_RESULT"
+    ],
+    "units": 0,
+    "before": "5:15",
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1249,
+     1249
+    ]
+   },
+   {
+    "date": "2027-02-15",
+    "decision": "slower",
+    "reasons": [
+     "WORSE_RESULT_NEWER"
+    ],
+    "units": 19,
+    "before": "5:15",
+    "after": {
+     "index": "5:35",
+     "regeneration": "6:55–8:10",
+     "locker": "6:10–6:40",
+     "lang": "6:20–6:50",
+     "steady": "5:55–6:25",
+     "tempo": "5:40–5:55",
+     "schwelle": "5:30–5:50",
+     "intervall": "5:05–5:25",
+     "wettkampf": "5:25–5:41",
+     "gueltigBis": "2027-04-11"
+    },
+    "minutes": [
+     899,
+     899
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 9,
+   "PROTECTED_WEEK": 1,
+   "SINGLE_WORSE_RESULT": 2,
+   "REFERENCE_OUTDATED": 1
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "5:35",
+   "regeneration": "6:55–8:10",
+   "locker": "6:10–6:40",
+   "lang": "6:20–6:50",
+   "steady": "5:55–6:25",
+   "tempo": "5:40–5:55",
+   "schwelle": "5:30–5:50",
+   "intervall": "5:05–5:25",
+   "wettkampf": "5:25–5:41",
+   "gueltigBis": "2027-04-11"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 4,
+   "W11": 4,
+   "W13": 3,
+   "W15": 2,
+   "W19": 2
+  },
+  "totalMinutes": 2031,
+  "demandingMinutes": 81,
+  "maxShare": 11,
+  "control": {
+   "quality": {
+    "W22": 4,
+    "W11": 4,
+    "W13": 5,
+    "W15": 1,
+    "W16": 1
+   },
+   "totalMinutes": 2049,
+   "demandingMinutes": 80,
+   "maxShare": 10,
+   "violations": []
+  }
+ },
+ {
+  "key": "HM-outdated",
+  "label": "Veraltete Referenz (10 km, 73 Tage alt)",
+  "goal": "hm",
+  "level": "E",
+  "steps": [],
+  "holds": {
+   "REFERENCE_OUTDATED": 18
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 4,
+  "endLevel": "E",
+  "final": null,
+  "raceSpecific": false,
+  "quality": {
+   "W22": 3,
+   "W11": 4,
+   "W13": 6,
+   "W12": 1
+  },
+  "totalMinutes": 2910,
+  "demandingMinutes": 81,
+  "maxShare": 9,
+  "control": {
+   "quality": {
+    "W22": 3,
+    "W11": 4,
+    "W13": 6,
+    "W12": 1
+   },
+   "totalMinutes": 2910,
+   "demandingMinutes": 81,
+   "maxShare": 9,
+   "violations": []
+  }
+ },
+ {
+  "key": "HM-interruption",
+  "label": "3 Wochen Pause, danach neuer Lauf 10 km 57:00 (Woche 11)",
+  "goal": "hm",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 17,
+    "before": null,
+    "after": {
+     "index": "5:32",
+     "regeneration": "6:55–8:05",
+     "locker": "6:10–6:35",
+     "lang": "6:15–6:45",
+     "steady": "5:55–6:20",
+     "tempo": "5:35–5:55",
+     "schwelle": "5:30–5:50",
+     "intervall": "5:05–5:25",
+     "wettkampf": "5:44–6:01",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     3849,
+     3849
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY",
+     "OWN_ENTRY",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 4,
+    "before": "5:32",
+    "after": {
+     "index": "5:32",
+     "regeneration": "6:55–8:05",
+     "locker": "6:10–6:35",
+     "lang": "6:15–6:45",
+     "steady": "5:55–6:20",
+     "tempo": "5:35–5:55",
+     "schwelle": "5:30–5:50",
+     "intervall": "5:05–5:25",
+     "wettkampf": "5:44–6:01",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     3509,
+     3501
+    ],
+    "specific": [
+     "2027-05-13 W20 2x8",
+     "2027-05-20 W20 2x8"
+    ]
+   },
+   {
+    "date": "2027-02-01",
+    "decision": "suspend",
+    "reasons": [
+     "AFTER_INTERRUPTION"
+    ],
+    "units": 0,
+    "before": "5:32",
+    "after": null,
+    "minutes": [
+     2194,
+     2194
+    ]
+   },
+   {
+    "date": "2027-03-15",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "EASY_RUNS_FAST"
+    ],
+    "units": 14,
+    "before": null,
+    "after": {
+     "index": "5:43",
+     "regeneration": "7:05–8:20",
+     "locker": "6:20–6:50",
+     "lang": "6:30–7:00",
+     "steady": "6:05–6:35",
+     "tempo": "5:45–6:05",
+     "schwelle": "5:40–6:00",
+     "intervall": "5:15–5:35",
+     "wettkampf": "5:56–6:14",
+     "gueltigBis": "2027-05-09"
+    },
+    "minutes": [
+     675,
+     675
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 10,
+   "PROTECTED_WEEK": 1,
+   "OWN_ENTRY": 3,
+   "EASY_RUNS_FAST": 10,
+   "REFERENCE_OUTDATED": 9,
+   "BASE_FIRST": 7,
+   "PREPARATION_SHORT": 7,
+   "NEEDS_TOLERATED_QUALITY": 7,
+   "NO_SPECIFIC_WEEKS": 7
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 2,
+  "endLevel": "I",
+  "final": {
+   "index": "5:43",
+   "regeneration": "7:05–8:20",
+   "locker": "6:20–6:50",
+   "lang": "6:30–7:00",
+   "steady": "6:05–6:35",
+   "tempo": "5:45–6:05",
+   "schwelle": "5:40–6:00",
+   "intervall": "5:15–5:35",
+   "wettkampf": "5:56–6:14",
+   "gueltigBis": "2027-05-09"
+  },
+  "raceSpecific": false,
+  "quality": {
+   "W22": 4,
+   "W11": 2
+  },
+  "totalMinutes": 2210,
+  "demandingMinutes": 22,
+  "maxShare": 4,
+  "control": {
+   "quality": {
+    "W22": 3,
+    "W11": 2
+   },
+   "totalMinutes": 2170,
+   "demandingMinutes": 17,
+   "maxShare": 4,
+   "violations": []
+  }
+ },
+ {
+  "key": "10K-fast-training",
+  "label": "Einzelner schneller Trainingslauf, nicht als Wettkampf eingetragen",
+  "goal": "10k",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND"
+    ],
+    "units": 14,
+    "before": null,
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1763,
+     1763
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY"
+    ],
+    "units": 4,
+    "before": "5:15",
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-14"
+    },
+    "minutes": [
+     1523,
+     1519
+    ],
+    "specific": [
+     "2027-03-25 W19 3x4",
+     "2027-04-01 W19 3x4"
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 5,
+   "PROTECTED_WEEK": 1,
+   "REFERENCE_OUTDATED": 9
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "5:15",
+   "regeneration": "6:30–7:40",
+   "locker": "6:00–6:30",
+   "lang": "6:00–6:40",
+   "steady": "5:35–6:00",
+   "tempo": "5:20–5:35",
+   "schwelle": "5:10–5:30",
+   "intervall": "4:50–5:05",
+   "wettkampf": "5:04–5:20",
+   "gueltigBis": "2027-02-14"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 4,
+   "W11": 4,
+   "W13": 4,
+   "W15": 2,
+   "W19": 1
+  },
+  "totalMinutes": 2033,
+  "demandingMinutes": 78,
+  "maxShare": 11,
+  "control": {
+   "quality": {
+    "W22": 4,
+    "W11": 4,
+    "W13": 5,
+    "W15": 1,
+    "W16": 1
+   },
+   "totalMinutes": 2049,
+   "demandingMinutes": 80,
+   "maxShare": 10,
+   "violations": []
+  }
+ },
+ {
+  "key": "10K-contradictory",
+  "label": "Widersprüchlich: 52:00 aufgezeichnet, 8 Tage später 47:00 nur eingetragen",
+  "goal": "10k",
+  "level": "E",
+  "steps": [
+   {
+    "date": "2026-12-28",
+    "decision": "start",
+    "reasons": [
+     "REFERENCE_FOUND",
+     "CONTRADICTORY"
+    ],
+    "units": 12,
+    "before": null,
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     1763,
+     1763
+    ]
+   },
+   {
+    "date": "2027-01-11",
+    "decision": "race_specific",
+    "reasons": [
+     "SPECIFIC_READY",
+     "CONTRADICTORY"
+    ],
+    "units": 4,
+    "before": "5:15",
+    "after": {
+     "index": "5:15",
+     "regeneration": "6:30–7:40",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:35–6:00",
+     "tempo": "5:20–5:35",
+     "schwelle": "5:10–5:30",
+     "intervall": "4:50–5:05",
+     "wettkampf": "5:04–5:20",
+     "gueltigBis": "2027-02-07"
+    },
+    "minutes": [
+     1523,
+     1519
+    ],
+    "specific": [
+     "2027-03-25 W19 3x4",
+     "2027-04-01 W19 3x4"
+    ]
+   }
+  ],
+  "holds": {
+   "UP_TO_DATE": 4,
+   "PROTECTED_WEEK": 1,
+   "CONTRADICTORY": 4,
+   "REFERENCE_OUTDATED": 9,
+   "BETTER_RESULT": 1,
+   "LOAD_STEP_RECENT": 1,
+   "OWN_ENTRY": 1
+  },
+  "planned": [],
+  "violations": [],
+  "p3": 1,
+  "endLevel": "E",
+  "final": {
+   "index": "5:15",
+   "regeneration": "6:30–7:40",
+   "locker": "6:00–6:30",
+   "lang": "6:00–6:40",
+   "steady": "5:35–6:00",
+   "tempo": "5:20–5:35",
+   "schwelle": "5:10–5:30",
+   "intervall": "4:50–5:05",
+   "wettkampf": "5:04–5:20",
+   "gueltigBis": "2027-02-07"
+  },
+  "raceSpecific": true,
+  "quality": {
+   "W22": 4,
+   "W11": 4,
+   "W13": 5,
+   "W15": 2
+  },
+  "totalMinutes": 2035,
+  "demandingMinutes": 75,
+  "maxShare": 11,
+  "control": {
+   "quality": {
+    "W22": 4,
+    "W11": 4,
+    "W13": 5,
+    "W15": 1,
+    "W16": 1
+   },
+   "totalMinutes": 2049,
+   "demandingMinutes": 80,
+   "maxShare": 10,
+   "violations": []
+  }
+ }
+]
