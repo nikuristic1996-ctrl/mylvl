@@ -48,8 +48,10 @@ export const PACKAGE2_DRAFT = Object.freeze({
   upwardCapRatio: d(1.10, "SW-P2-02"),
   /** Long-run reference: longest duration reached at least this often, tolerated and documented, in the window. */
   longRefRepeats: d(2, "SW-P2-03"),
-  /** Decline: documented median below this share of the PLANNED minutes of the same weeks. */
-  declineTrigger: d(0.90, "SW-P2-04"),
+  /** Decline: median weekly fulfilment (documented / planned minutes of each week) below this share. Final validation: 0.80 (was
+   *  0.90) – the value the decision documents name for normal deviations (SW-P3-11 "lower only below 80 %"); with 0.90
+   *  ordinary weeks of 80–90 % lowered the basis at every checkpoint and re-planned weeks shrank step by step. */
+  declineTrigger: d(0.80, "SW-P2-04"),
   /** Floor of a normal reduction per review (not for R or an active load signal). */
   downwardFloorRatio: d(0.80, "SW-P2-04"),
   /** Level hysteresis: a level drops only with a decline against the plan or via R. */
@@ -239,6 +241,15 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   const planned = blocks.map((b) => workoutsOf(plan).filter((w) => w.kind !== "race" && w.date >= b.from && w.date <= b.to))
     .filter((ws) => ws.length).map((ws) => ws.reduce((s, w) => s + (w.scientific?.durationSeconds ?? (w.durationMinutes ?? 0) * 60) / 60, 0));
   const plannedMedian = planned.length >= 2 ? Math.round(median(planned)) : undefined;
+  // Final validation: the decline check compares each week with its own plan (median of documented / planned per week).
+  // Two separate medians were biased: every 4-week window holds one deload week, which lowers the documented median but
+  // not the planned one, so a single missed unit in another week already looked like a decline.
+  const ratios = blocks.filter((b) => b.coverage === "observed").map((b) => {
+    const ws = workoutsOf(plan).filter((w) => w.kind !== "race" && w.date >= b.from && w.date <= b.to);
+    const p = ws.reduce((s, w) => s + (w.scientific?.durationSeconds ?? (w.durationMinutes ?? 0) * 60) / 60, 0);
+    return p > 0 ? b.minutes / p : undefined;
+  }).filter((r): r is number => r !== undefined);
+  const fulfilmentMedian = ratios.length >= 2 ? median(ratios) : undefined;
   // Tolerated, documented long runs (completed, linked, non-negative feedback) in the window, one-off steps clipped.
   const byId = new Map(lasting.map((a) => [a.id, a]));
   const consumed = consumedEvidence(plan);
@@ -279,7 +290,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   if (negative) reasons.push("NEGATIVE_FEEDBACK");
   const cur = current.weeklyMinutes;
   const curNow = current.currentWeeklyMinutes;
-  const decline = plannedMedian !== undefined && documentedMedian < P.declineTrigger.value * plannedMedian;
+  const decline = fulfilmentMedian !== undefined && fulfilmentMedian < P.declineTrigger.value;
   const selfReported = current.source === "self_reported" || current.source === "combined";
   const upwardOk = complete && consistent && !loadSignal && !negative;
   let decision: BasisDecision = "unchanged";
@@ -431,7 +442,12 @@ export function replan(input: {
   }
   const prefix = input.p3?.idPrefix ?? (input.kind === "basis_review" ? "p2b" : input.kind === "beginner_step" ? "p2s" : input.kind === "progression" ? "p3s" : "p2m");
   const p4 = plan.scientific!.package4;
+  // Kept demanding days and the latest kept quality day (see the post-filters below, which stay as a safety net).
+  const keptHard = new Set([...workoutsOf(plan).filter((w) => w.date > today && w.date < effectiveFrom && w.status === "planned" && w.kind !== "easy").map((w) => w.date),
+    ...executedHardUnits(plan, input.activities, today).map((e) => e.day)]);
+  const keptQuality = workoutsOf(plan).filter((w) => w.date < effectiveFrom && w.date >= pekiAddDays(today, -7) && w.status !== "missed" && (w.scientific?.qualityWorkSeconds ?? 0) > 0).map((w) => w.date);
   const result = generateScientificPlan({
+    priorHardDays: [...keptHard], ...(keptQuality.length ? { priorQualityDay: [...keptQuality].sort().at(-1)! } : {}),
     profile: plan.profile, activities: input.activities, now: input.now, context: ctx.planContext ?? ctx.scientific,
     planId: plan.planId, createdAt: plan.createdAt, firstDay: effectiveFrom, idPrefix: prefix + revision,
     basisOverride: { level: eff.level, weeklyMinutes: eff.weeklyMinutes, d30Minutes: eff.d30Minutes, l30Km: eff.l30Km,
@@ -452,12 +468,9 @@ export function replan(input: {
   const fresh = result.plan;
   // As in previewScientificUpgrade: a new demanding unit never sits next to a kept open hard unit of the current week or a
   // demanding unit completed in the last 7 days (B-3); such a unit is dropped (reduction only).
-  const keptHard = new Set([...workoutsOf(plan).filter((w) => w.date > today && w.date < effectiveFrom && w.status === "planned" && w.kind !== "easy").map((w) => w.date),
-    ...executedHardUnits(plan, input.activities, today).map((e) => e.day)]);
   for (const week of fresh.weeks) week.workouts = week.workouts.filter((w) => !(w.kind !== "race" && w.scientific && (w.scientific.load === "demanding" || w.scientific.load === "high")
     && hardDayConflict(plan.profile, w.date, keptHard) === "planned"));
   // Quality spacing (≥ 7 days) against kept open or recently completed quality units.
-  const keptQuality = workoutsOf(plan).filter((w) => w.date < effectiveFrom && w.date >= pekiAddDays(today, -7) && w.status !== "missed" && (w.scientific?.qualityWorkSeconds ?? 0) > 0).map((w) => w.date);
   for (const week of fresh.weeks) week.workouts = week.workouts.filter((w) => !((w.scientific?.qualityWorkSeconds ?? 0) > 0
     && keptQuality.some((q) => Math.round((Date.parse(w.date) - Date.parse(q)) / 864e5) < 7)));
   // Past weeks and the current week stay exactly as they are (week containers and every workout before effectiveFrom).

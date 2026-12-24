@@ -3,6 +3,7 @@ import { CpButton, CpCard } from "../../components/cp/ui";
 import type { PekiPerformanceResult } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { isCurrentSessionScope, type SessionScope } from "../../state/sessionScope.ts";
+import { checkInPayload, emptyCheckIn, PekiCheckInFields, type CheckIn } from "./PekiCheckInFields";
 import { formatLocaleDate, formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { FORECAST_DISTANCES, formatDurationSeconds, parseRaceTime } from "./pekiDisplay";
 import { paceBandText } from "./scientificDisplay";
@@ -19,7 +20,7 @@ const REASONS: Record<string, TranslationKey> = {
   STEP_LIMITED: "P4 reason STEP_LIMITED", SINGLE_WORSE_RESULT: "P4 reason SINGLE_WORSE_RESULT", WORSE_RESULTS: "P4 reason WORSE_RESULTS", WORSE_RESULT_NEWER: "P4 reason WORSE_RESULTS",
   CONFIRMED_BY_RESULT: "P4 reason CONFIRMED_BY_RESULT", SPECIFIC_READY: "P4 reason SPECIFIC_READY", TEST_NOT_RECORDED: "P4 reason TEST_NOT_RECORDED", KIND_UNKNOWN: "P4 reason NO_REFERENCE",
   CHECK_IN_NEEDED: "P4 reason CHECK_IN_NEEDED", LOAD_SIGNAL: "P4 reason LOAD_FIRST", LOAD_STEP_RECENT: "P4 reason LOAD_FIRST", BASIS_REVIEW_FIRST: "P4 reason LOAD_FIRST", NEGATIVE_FEEDBACK: "P4 reason NEGATIVE_FEEDBACK",
-  PROTECTED_WEEK: "P4 reason PROTECTED_WEEK", FASTER_STEP_RECENT: "P4 reason FASTER_STEP_RECENT", REJECTED_THIS_WEEK: "P4 reason REJECTED_THIS_WEEK",
+  PROTECTED_WEEK: "P4 reason PROTECTED_WEEK", FASTER_STEP_RECENT: "P4 reason FASTER_STEP_RECENT", REJECTED_THIS_WEEK: "P4 reason REJECTED_THIS_WEEK", DECLINED_BY_RUNNER: "P4 reason DECLINED_BY_RUNNER", APPROACHING_REFERENCE: "P4 reason APPROACHING_REFERENCE",
   BASE_FIRST: "P4 reason BASE_FIRST", BUILD_UP_FIRST: "P4 reason BASE_FIRST", ENDURANCE_FIRST: "P4 reason BASE_FIRST", UP_TO_DATE: "P4 reason UP_TO_DATE",
 };
 export const pacingReasons = (codes: string[]) => [...new Set(codes.filter((c) => REASONS[c]).map((c) => t(REASONS[c])))].slice(0, 4);
@@ -57,6 +58,10 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
   const [preview, setPreview] = useState<Preview | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  // The server offers faster paces only with a current check-in (sent with the overview and the preview).
+  const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
+  const readiness = checkInPayload(checkIn);
+  const readinessKey = JSON.stringify(readiness ?? null);
   const [distanceKm, setDistanceKm] = useState<number>(5);
   const [time, setTime] = useState("");
   const [date, setDate] = useState("");
@@ -66,17 +71,17 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
     const owner = scope;
     if (!scientific) { setView(null); return; }
     try {
-      const reply = await requestPackage2Overview(owner);
+      const reply = await requestPackage2Overview(owner, readinessKey === "null" ? undefined : JSON.parse(readinessKey));
       if (isCurrentSessionScope(owner)) setView(parsePackage4Overview(reply));
     } catch { if (isCurrentSessionScope(owner)) setView(null); }
-  }, [scope, scientific]);
+  }, [scope, scientific, readinessKey]);
   useEffect(() => { void load(); }, [load, state.plan.planId, state.plan.adjustments?.length]);
   if (!scientific || !view) return null;
 
   async function open(previewKind: Preview["kind"], performance?: Record<string, unknown>) {
     setMessage(""); setPreview(null); setLoading(true);
     try {
-      const reply = await requestPackage4Preview(scope, previewKind, performance);
+      const reply = await requestPackage4Preview(scope, previewKind, performance, readiness);
       const body = reply.body;
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
@@ -115,6 +120,7 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
     <p className="cp-muted" data-testid="peki-pacing-draft">{t("P4 draft note")}</p>
     <p data-testid="peki-pacing-recommendation"><strong>{t(DECISION[v.decision])}</strong></p>
     {reasons.length > 0 && <p className="cp-muted" data-testid="peki-pacing-reasons">{reasons.join(" ")}</p>}
+    {(readiness || v.reasons.includes("CHECK_IN_NEEDED")) && <PekiCheckInFields value={checkIn} onChange={(next) => { setPreview(null); setCheckIn(next); }} />}
     <PekiPaceTable paces={v.current} today={today} />
     {g && GOAL[g.category] && <p data-testid="peki-pacing-goal">{[g.goalTimeMinutes ? tFormat("P4 goal time", { time: formatDurationSeconds(g.goalTimeMinutes * 60) }) : "", g.estimateMinutes ? tFormat("P4 goal estimate", { time: formatDurationSeconds(g.estimateMinutes * 60) }) : "", t(GOAL[g.category])].filter(Boolean).join(" ")}</p>}
     {v.intensity && <p className="cp-muted" data-testid="peki-pacing-intensity">{tFormat("P4 intensity", { total: formatShortDuration(v.intensity.totalMinutes), demanding: v.intensity.demandingMinutes })}</p>}

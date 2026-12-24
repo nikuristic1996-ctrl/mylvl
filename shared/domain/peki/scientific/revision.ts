@@ -185,9 +185,11 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   // The profile stays unchanged (identity contract); a fresh check-in is passed separately and documented.
   const profile = input.readiness ? { ...plan.profile, readiness: input.readiness } : plan.profile;
   const planId = plan.planId ?? (input.assignPlanId && UUID_V.test(input.assignPlanId) ? input.assignPlanId : undefined);
+  // Kept demanding days (B-3) are known to the planner, so it places new hard units around them (see the filter below).
+  const priorHardDays = [...kept.filter((w) => w.date > today && w.kind !== "easy").map((w) => w.date), ...executedHardUnits(plan, activities, today).map((e) => e.day)];
   const result = generateScientificPlan({
     profile, activities, now, context, tolerated: toleratedQuality(plan, today),
-    planId, createdAt: plan.createdAt, firstDay: pekiAddDays(today, 1), idPrefix: "sci1",
+    planId, createdAt: plan.createdAt, firstDay: pekiAddDays(today, 1), idPrefix: "sci1", priorHardDays,
   });
   if (result.status === "blocked") return { ok: false, reason: "blocked", reasons: result.reasons };
   if (result.status === "needsInput") return { ok: false, reason: "needs_input", reasons: result.reasons };
@@ -597,7 +599,10 @@ function validatePackage4Revision(previous: SavedPekiState, next: SavedPekiState
   const ok = decision === "start" ? !q && p !== null && near(p.index, target)
     : decision === "refresh" ? q !== null && p !== null && p.index === q.index && p.reference.date >= q.reference.date
     : decision === "faster" ? q !== null && p !== null && p.index < q.index && p.index >= target - 0.051 && p.index >= q.index * (1 - cap) - 0.051
-      && performanceIdentity(p.reference) !== performanceIdentity(q.reference) && lastFaster === effectiveFrom && (!old?.lastFasterFrom || dayDiff(old.lastFasterFrom, effectiveFrom) >= 21)
+      // A new reference, or (final validation) a further approach to the same, still valid reference whose index the
+      // last step left above it – never past the reference (p.index ≥ target above).
+      && (performanceIdentity(p.reference) !== performanceIdentity(q.reference) || (p.reference.class === q.reference.class && q.index > target + 0.051))
+      && lastFaster === effectiveFrom && (!old?.lastFasterFrom || dayDiff(old.lastFasterFrom, effectiveFrom) >= 21)
     : decision === "slower" ? q !== null && p !== null && p.index > q.index && near(p.index, target)
     : decision === "suspend" ? q !== null && p === null
     : p !== null && same(p, q) && st.raceSpecific && !old?.raceSpecific && sb.package2?.mode !== "build_up" && (sb.basis.level === "E" || sb.basis.level === "X");

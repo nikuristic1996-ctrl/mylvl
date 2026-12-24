@@ -3045,8 +3045,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 167,
-    "plannedMedian": 167,
+    "documentedMedian": 197,
+    "plannedMedian": 197,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3056,7 +3056,7 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 178,
+     "minutes": 198,
      "long": 95,
      "runs": 4
     },
@@ -3083,8 +3083,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 176,
-    "plannedMedian": 176,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3094,7 +3094,7 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 178,
+     "minutes": 198,
      "long": 95,
      "runs": 4
     },
@@ -3121,8 +3121,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 176,
-    "plannedMedian": 176,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3132,9 +3132,9 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 108,
-     "long": 55,
-     "runs": 3
+     "minutes": 50,
+     "long": 0,
+     "runs": 2
     },
     "capacity": "sufficient",
     "buildUp": "race_plan/not_needed (0/7 W)"
@@ -3227,8 +3227,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 167,
-    "plannedMedian": 167,
+    "documentedMedian": 197,
+    "plannedMedian": 197,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3238,7 +3238,7 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 178,
+     "minutes": 198,
      "long": 95,
      "runs": 4
     },
@@ -3265,8 +3265,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 176,
-    "plannedMedian": 176,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3276,7 +3276,7 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 178,
+     "minutes": 198,
      "long": 95,
      "runs": 4
     },
@@ -3303,8 +3303,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 176,
-    "plannedMedian": 176,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3314,9 +3314,9 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 108,
-     "long": 55,
-     "runs": 3
+     "minutes": 50,
+     "long": 0,
+     "runs": 2
     },
     "capacity": "sufficient",
     "buildUp": "race_plan/not_needed (0/7 W)"
@@ -3409,8 +3409,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 167,
-    "plannedMedian": 167,
+    "documentedMedian": 197,
+    "plannedMedian": 197,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3420,7 +3420,7 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 178,
+     "minutes": 198,
      "long": 95,
      "runs": 4
     },
@@ -3447,8 +3447,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 176,
-    "plannedMedian": 176,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3458,7 +3458,7 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 178,
+     "minutes": 198,
      "long": 95,
      "runs": 4
     },
@@ -3485,8 +3485,8 @@
      "l30Km": 16.76,
      "source": "observed"
     },
-    "documentedMedian": 176,
-    "plannedMedian": 176,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 95,
     "freshLongRef": 95,
     "complete": true,
@@ -3496,9 +3496,9 @@
      "X_NOT_CHANGED_BY_PACKAGE2"
     ],
     "plan": {
-     "minutes": 108,
-     "long": 55,
-     "runs": 3
+     "minutes": 50,
+     "long": 0,
+     "runs": 2
     },
     "capacity": "sufficient",
     "buildUp": "race_plan/not_needed (0/7 W)"
@@ -6442,12 +6442,11 @@
      "currentD30Minutes": 30
     },
     "documentedMedian": 30,
-    "plannedMedian": 82,
-    "complete": false,
+    "plannedMedian": 90,
+    "complete": true,
     "consistent": false,
     "reasons": [
      "CHECKPOINT_REGULAR",
-     "WINDOW_INCOMPLETE",
      "NOT_CONSISTENT",
      "DECLINE_AGAINST_PLAN",
      "DOWNWARD_FLOOR",
@@ -6722,12 +6721,11 @@
      "currentD30Minutes": 30
     },
     "documentedMedian": 30,
-    "plannedMedian": 82,
-    "complete": false,
+    "plannedMedian": 90,
+    "complete": true,
     "consistent": false,
     "reasons": [
      "CHECKPOINT_REGULAR",
-     "WINDOW_INCOMPLETE",
      "NOT_CONSISTENT",
      "DECLINE_AGAINST_PLAN",
      "DOWNWARD_FLOOR",
@@ -7002,12 +7000,11 @@
      "currentD30Minutes": 30
     },
     "documentedMedian": 30,
-    "plannedMedian": 82,
-    "complete": false,
+    "plannedMedian": 90,
+    "complete": true,
     "consistent": false,
     "reasons": [
      "CHECKPOINT_REGULAR",
-     "WINDOW_INCOMPLETE",
      "NOT_CONSISTENT",
      "DECLINE_AGAINST_PLAN",
      "DOWNWARD_FLOOR",

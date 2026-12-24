@@ -255,3 +255,18 @@ Es ist kein technischer Blocker bekannt, der eine Migration erfordert.
 ## 12. Nicht blockierender Backlog
 
 Siehe `docs/TECHNICAL_BACKLOG.md`, Abschnitt «Coach Peki Paket 4: Nachlauf».
+
+## 13. Nachtrag Gesamtvalidierung
+
+Die beiden P2-Befunde aus §11a sind behoben, die mobile Prüfung (320/360/390 px, DE/EN) ist erledigt.
+
+- **Annäherungsschritt:** `APPROACHING_REFERENCE` an dieselbe Referenz unter den bestehenden Grenzen (SW-P4-04,
+  Entwurf).
+- **Abgelehnte Steigerung:** bleibt bis zu einer neueren Leistung bestehen (`DECLINED_BY_RUNNER`) und blockiert Paket 3
+  nicht (SW-P4-06, Entwurf).
+- **Golden-Änderungen:**
+  - 10K-improved: zusätzlicher Annäherungsschritt am 08.03.;
+  - 12 Profile: mehr geplante Minuten, weil Neuplanungen ihre Einheiten behalten (BUG 3).
+- **Check-in:** Die Karte sendet jetzt einen Check-in mit; ohne ihn bietet der Server keine Steigerung an.
+- **Offen:** Volltextprüfung und alle Freigaben aus §10.
+- Details: [CP_SCIENTIFIC_FINAL_VALIDATION.md](CP_SCIENTIFIC_FINAL_VALIDATION.md).

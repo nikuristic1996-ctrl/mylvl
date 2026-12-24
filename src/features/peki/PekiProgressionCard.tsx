@@ -4,6 +4,7 @@ import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import type { SessionScope } from "../../state/sessionScope.ts";
 import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { isCurrentSessionScope } from "../../state/sessionScope.ts";
+import { checkInPayload, emptyCheckIn, PekiCheckInFields, type CheckIn } from "./PekiCheckInFields";
 import { parsePackage3Overview, requestPackage2Overview, requestPackage3Preview, scientificErrorText, type Package3View } from "./scientificServer";
 
 type Dose = Package3View["doseBefore"];
@@ -37,22 +38,26 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
   const [preview, setPreview] = useState<Preview | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  // The server offers more load or faster paces only with a current check-in (sent with the overview and the preview).
+  const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
+  const readiness = checkInPayload(checkIn);
+  const readinessKey = JSON.stringify(readiness ?? null);
   const scientific = Boolean(state.plan.scientific);
   const load = useCallback(async () => {
     const owner = scope;
     if (!scientific) { setView(null); return; }
     try {
-      const reply = await requestPackage2Overview(owner);
+      const reply = await requestPackage2Overview(owner, readinessKey === "null" ? undefined : JSON.parse(readinessKey));
       if (isCurrentSessionScope(owner)) setView(parsePackage3Overview(reply));
     } catch { if (isCurrentSessionScope(owner)) setView(null); }
-  }, [scope, scientific]);
+  }, [scope, scientific, readinessKey]);
   useEffect(() => { void load(); }, [load, state.plan.planId, state.plan.adjustments?.length]);
   if (!scientific || !view) return null;
 
   async function open(kind: Preview["kind"]) {
     setMessage(""); setPreview(null); setLoading(true);
     try {
-      const reply = await requestPackage3Preview(scope, kind);
+      const reply = await requestPackage3Preview(scope, kind, readiness);
       const body = reply.body;
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
@@ -93,6 +98,10 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
       <div><dt>{t("P3 adoption")}</dt><dd data-testid="peki-progression-adoption">{t(v.adoption === "pending" ? "P3 adoption pending" : v.adoption === "adopted" ? "P3 adoption adopted" : "P3 adoption none")}</dd></div>
       {v.corridor && <div><dt>{t("P3 limits")}</dt><dd>{tFormat("P3 limits value", { week: formatShortDuration(v.corridor.ceiling), long: formatShortDuration(v.corridor.longCap) })}{v.rules.long === "distance_protected" ? " · " + t("P3 distance protected") : ""}</dd></div>}
     </dl>
+    {(readiness || v.blockers.some((b) => b.startsWith("B-2:SAFETY"))) && <>
+      <p className="cp-muted" data-testid="peki-progression-checkin-note">{t("P3 check-in note")}</p>
+      <PekiCheckInFields value={checkIn} onChange={(next) => { setPreview(null); setCheckIn(next); }} />
+    </>}
     {(v.reasons.length > 0 || v.blockers.length > 0) && <p className="cp-muted" data-testid="peki-progression-reasons">{[...v.reasons].slice(0, 3).map(reasonText).join(" · ")}</p>}
     {!preview && changes && <div className="peki-form-actions">
       <CpButton disabled={loading || saving} onClick={() => void open("progression")} data-testid="peki-progression-open">{t("P3 open preview")}</CpButton>

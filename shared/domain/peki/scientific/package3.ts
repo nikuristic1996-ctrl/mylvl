@@ -68,10 +68,12 @@ export const PACKAGE3_DRAFT = Object.freeze({
    *  review hint H.longRunShareReview = 0.45; level I: 0.50, because 20 + 20 + 35 = 75 – the minimum E week – already has
    *  46.7 %, see the decision document §7); in a two-session week the relative share is not meaningful (≥ 50 % whenever long > easy) – there the long run may be at
    *  most this multiple of the easy session, and frequency comes first. */
-  // Product heuristic [P]: the share limit protects against concentrating the week on one unit; below an absolute long-run
-  // duration (45 min) it never blocks a step (a 3-session beginner week of 20/20/35 min is a normal week, not a
-  // concentration) – the long-run cap (distance protection, absolute caps) and the week ceiling still apply.
-  longShare: d({ threePlusSessionsMax: { I: 0.50, E: 0.45, X: 0.45 } as Record<"I" | "E" | "X", number>, twoSessionLongToEasyMax: 1.5, absoluteFloorMinutes: 45 }, "SW-P3-06"),
+  // Product heuristic [P]: the share limit protects against concentrating the week on one unit. Small-volume exception
+  // (final validation): up to an absolute long run of 45 min the share may exceed the level value by at most
+  // `floorShareTolerance` (5 percentage points; a 3-session beginner week 20/20/35 has 46.7 %, 20/20/44 has 52.4 %), never
+  // more – so the exception is bounded, a week can never be concentrated on one unit (e.g. 15/15/45 = 60 % is refused). The
+  // long-run cap (distance protection, absolute caps) and the week ceiling apply unchanged.
+  longShare: d({ threePlusSessionsMax: { I: 0.50, E: 0.45, X: 0.45 } as Record<"I" | "E" | "X", number>, twoSessionLongToEasyMax: 1.5, absoluteFloorMinutes: 45, floorShareTolerance: 0.05 }, "SW-P3-06"),
   /** Repeated negative feedback (count in the last loading weeks) → reduce: undo the last not yet adopted step. */
   reduceOnNegative: d({ windowWeeks: 3, count: 2 }, "SW-P3-07"),
   /** Axis order per level (one axis per confirmed step; the next step starts after the last axis). */
@@ -180,6 +182,8 @@ export function corridorOf(goal: GoalKey, ref: P3Reference, easyPace?: { min: nu
 
 export type P3WeekFacts = {
   monday: string; protected: boolean; plannedMinutes: number; doneMinutes: number; units: number; completed: number; missed: number;
+  /** Planned minutes of the completed units only (final validation: the 80 % of SW-P3-11 refer to what was run). */
+  completedPlannedMinutes?: number;
   negative: boolean; longMinutes: number; runs: number;
 };
 /** Facts of one complete Monday–Sunday week of the plan (planned units, linked activity minutes, feedback). */
@@ -192,6 +196,7 @@ export function weekFacts(plan: PekiPlan, monday: string, activityMinutes: (id: 
     monday, protected: isProtected,
     plannedMinutes: Math.round(ws.reduce((s, w) => s + w.scientific!.durationSeconds / 60, 0)),
     doneMinutes: Math.round(done.reduce((s, w) => s + (w.linkedActivityId ? activityMinutes(w.linkedActivityId) ?? 0 : 0), 0)),
+    completedPlannedMinutes: Math.round(done.reduce((s, w) => s + w.scientific!.durationSeconds / 60, 0)),
     units: ws.length, completed: done.length, missed: ws.filter((w) => w.status === "missed").length,
     negative: ws.some((w) => w.feedback && negativeFeedback(w)),
     longMinutes: Math.max(0, ...ws.filter((w) => w.kind === "long").map((w) => w.scientific!.durationSeconds / 60)), runs: ws.length,
@@ -289,6 +294,17 @@ const EASY_GRID = (level: "I" | "E" | "X") => {
 };
 const MAX_RUNS: Record<"I" | "E" | "X", number> = { I: 3, E: 5, X: 6 };
 
+/**
+ * SW-P3-06 for weeks with ≥ 3 sessions (one rule, used by the decision and the regression tests): a long run of `long`
+ * minutes in a week of `week` minutes is allowed when its share stays within the level value, or does not rise above the
+ * current share, or – small volumes – the long run is at most 45 min and the share at most 5 percentage points above the
+ * level value.
+ */
+export function longShareAllowed(long: number, week: number, shareMax: number, currentShare = 0): boolean {
+  const L = PACKAGE3_DRAFT.longShare.value, share = week > 0 ? long / week : 1;
+  return share <= shareMax + 1e-9 || share <= currentShare + 1e-9 || (long <= L.absoluteFloorMinutes + 1e-6 && share <= shareMax + L.floorShareTolerance + 1e-9);
+}
+
 export function progressionDecision(input: P3DecisionInput, ctx: Package3Context): P3Decision | P3Locked {
   const lock = locked(P3_DECISION_APPROVALS, ctx);
   if (lock) return lock;
@@ -327,7 +343,12 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
   for (const w of input.weeks) {
     if (!since.has(w.monday)) break;
     if (w.protected) continue;
-    const regular = policy.tolerance === "practical" ? w.missed <= T.maxMissed && w.doneMinutes >= T.doneShare * w.plannedMinutes : w.completed === w.units && w.doneMinutes >= 0.9 * w.plannedMinutes;
+    // Practical tolerance (SW-P3-11, draft): at most one unit not run (missed or left open) and the units that were run
+    // reached ≥ 80 % of their planned minutes. Final validation: before, the 80 % referred to the whole week, so in a
+    // week of 2–4 runs a single missed unit always failed and the documented "at most one missed unit" never applied.
+    const notRun = Math.max(w.missed, w.units - w.completed);
+    const regular = policy.tolerance === "practical" ? notRun <= T.maxMissed && w.completed >= 1 && w.doneMinutes >= T.doneShare * (w.completedPlannedMinutes ?? w.plannedMinutes)
+      : w.completed === w.units && w.doneMinutes >= 0.9 * w.plannedMinutes;
     if (w.units === 0 || w.negative || !regular) break;
     series.push(w);
   }
@@ -408,7 +429,7 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
       const runs = doseRuns(cur);
       const curLong = cur.long;
       const shareMax = input.longShareMax ?? P.longShare.value.threePlusSessionsMax[lvl];
-      const shareOk = (t: number) => runs >= 3 ? t <= P.longShare.value.absoluteFloorMinutes + 1e-6 || t / (before - curLong + t) <= shareMax + 1e-9 || t / (before - curLong + t) <= curLong / before + 1e-9
+      const shareOk = (t: number) => runs >= 3 ? longShareAllowed(t, before - curLong + t, shareMax, curLong / before)
         : !cur.easy.length || t <= Math.max(...cur.easy) * P.longShare.value.twoSessionLongToEasyMax + 1e-6;
       while (target > cur.long && !shareOk(target)) target -= 1;
       const available = availableLong(lvl, target, policy);

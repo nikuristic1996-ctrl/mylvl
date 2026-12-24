@@ -26,6 +26,13 @@ export type PlannerInput = {
   tolerated?: ToleratedQuality[]; planId?: string; createdAt?: string;
   /** First day that may receive new workouts (default: tomorrow, C11). */
   firstDay?: string;
+  /**
+   * Re-plans only (final validation): demanding days before `firstDay` that stay in the plan (kept open hard units and hard
+   * units completed in the last 7 days) and the latest kept quality day. The planner places new hard units around them
+   * (no hard day next to a kept one, quality ≥ 7 days apart) instead of the caller dropping a placed unit afterwards.
+   */
+  priorHardDays?: readonly string[];
+  priorQualityDay?: string;
   /** Prefix for new workout ids; never reuses ids of booked history. */
   idPrefix?: string;
   /**
@@ -358,9 +365,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   if (p2Exclude) planReasons.push("BUILD_UP_NO_RACE_SPECIFIC");
   const trimList = (protectedWeek: boolean): Array<{ id: string; key: string; seconds: number; version?: string }> => p2Fine && !protectedWeek ? longVariantsP2() : longVariants(cap);
   const workouts: PlannedWorkout[] = [];
-  const plannedHard = new Set<string>();
+  const plannedHard = new Set<string>(input.priorHardDays ?? []);
   const familiar = new Set<string>();
-  let lastQuality: string | undefined;
+  let lastQuality: string | undefined = input.priorQualityDay;
   const idPrefix = input.idPrefix ?? "sci";
   const firstMonday = pekiMondayOf(firstDay);
   // B-5 (calendar-week budget, B-3): running time already completed in the current calendar week before the plan starts

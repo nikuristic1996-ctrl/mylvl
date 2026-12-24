@@ -16,6 +16,9 @@ import { activityFromDatabaseRow } from "../../../shared/domain/activity/activit
 import { buildActivityTimeline } from "../../../shared/domain/activity/activityTimeline.ts";
 import { createScientificDb, guardStateWrite, GuardError } from "../../support/scientificDbFake.mjs";
 
+/** Clock of the double's auth layer; tests replaying a dated plan state shift it together with the page clock. */
+export const e2eClock = { offsetMs: 0 };
+const nowMs = () => Date.now() + e2eClock.offsetMs;
 const b64url = (value) => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
 /**
@@ -23,7 +26,7 @@ const b64url = (value) => Buffer.from(typeof value === "string" ? value : JSON.s
  * `session_id` claim: every sign-in is a new session, a token refresh keeps it.
  */
 export function fakeAccessToken(user, expiresInSeconds = 3600, sessionId = randomUUID()) {
-  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  const exp = Math.floor(nowMs() / 1000) + expiresInSeconds;
   return [b64url({ alg: "HS256", typ: "JWT" }), b64url({ sub: user.id, email: user.email, aud: "authenticated", role: "authenticated", exp, session_id: sessionId }), "e2e-test-signature"].join(".");
 }
 
@@ -38,7 +41,7 @@ export function fakeSession(user, sessionId = randomUUID(), expiresIn = 3600) {
     refresh_token: fakeRefreshToken(user, sessionId),
     token_type: "bearer",
     expires_in: expiresIn,
-    expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+    expires_at: Math.floor(nowMs() / 1000) + expiresIn,
     user: authUser(user),
   };
 }
@@ -72,6 +75,10 @@ export function createSupabaseDouble() {
   const config = {
     // Package 2B: a synthetic test_only context for the Package 2 blocks (null = production default: everything locked).
     package2Context: null,
+    /** Fixed server time of the scientific double (ISO), for replayed plan states; null = real time. */
+    scientificNow: null,
+    /** Package 3: same rule (null = locked, as in production). */
+    package3Context: null,
     /** Package 4: same rule (null = locked, as in production). */
     package4Context: null,
     garminStatus: "ok", // "ok" | "error" | "invalid"
@@ -140,8 +147,8 @@ export function createSupabaseDouble() {
     if (token === state.current) {
       state.previous = token;
       state.current = `${fakeRefreshToken(user, sessionId)}~${++refreshCounter}`;
-      state.rotatedAt = Date.now();
-    } else if (!(token === state.previous && Date.now() - state.rotatedAt <= config.refreshReuseIntervalMs)) {
+      state.rotatedAt = nowMs();
+    } else if (!(token === state.previous && nowMs() - state.rotatedAt <= config.refreshReuseIntervalMs)) {
       revokedSessions.add(sessionId); // reuse of a retired token: revoke the session (GoTrue reuse detection)
       return [400, { error: "invalid_grant", error_description: "Invalid Refresh Token: Already Used" }];
     }
@@ -164,7 +171,7 @@ export function createSupabaseDouble() {
     if (parts.length !== 3 || parts[2] !== "e2e-test-signature") return null;
     try {
       const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());
-      return claims.exp * 1000 < Date.now() ? null : claims;
+      return claims.exp * 1000 < nowMs() ? null : claims;
     } catch { return null; }
   }
   function userFromRequest(req) {
@@ -355,7 +362,7 @@ export function createSupabaseDouble() {
   function scientificDb(user) {
     let sdb = scientificDbs.get(user.id);
     if (sdb) return sdb;
-    sdb = createScientificDb({ userId: user.id, now: () => new Date().toISOString() });
+    sdb = createScientificDb({ userId: user.id, now: () => config.scientificNow ?? new Date().toISOString() });
     Object.assign(sdb, scientificShared);
     Object.defineProperty(sdb, "state", { get: () => coachState(user), set: (value) => setCoachState(user, value) });
     Object.defineProperty(sdb, "activities", { get: () => buildActivityTimeline(
@@ -513,7 +520,7 @@ export function createSupabaseDouble() {
       const failing = config.functionErrors[`${name}:${body?.action ?? ""}`];
       if (failing === true || failing === user.id) return send(500, { error: "simulated_failure" }), true;
       if (name === "peki-scientific") {
-        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
+        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package3Context ? { package3Context: () => config.package3Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
         return send(result.status, result.body), true;
       }
       const [status, payload] = name === "award-activity" ? award(user, body)
