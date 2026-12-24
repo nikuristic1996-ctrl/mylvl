@@ -206,7 +206,51 @@ Zusätzlich nötig: Foundation-Freigaben von `pace_from_reference` und `race_spe
 2. Volltextprüfung der neuen Quellen (§3) durch die fachlich zuständige Person.
 3. `PACKAGE4_DRAFT.status` und die Scientific-Policy bleiben bis zum gesonderten Entscheid gesperrt.
 
+4. Die beiden P2-Befunde des unabhängigen Reviews (§11a): reproduzieren, bewerten und gegebenenfalls korrigieren.
+5. Mobile Prüfung der Tempo-Karte bei 320 und 390 px in DE/EN (§11a).
+
 Es ist kein technischer Blocker bekannt, der eine Migration erfordert.
+
+## 11a. Unabhängiges Code-Review (Head c73f5fc) und Abschluss
+
+- **Ergebnis:** GO für den Merge der deaktivierten Implementierung. NO-GO für Pilot und Aktivierung.
+- Keine P0- oder P1-Blocker. Alle sechs CI-Workflows waren am Review-Head erfolgreich.
+- In diesem PR gibt es keine funktionale Änderung mehr. Die Befunde sind Aktivierungsblocker.
+
+**P2 – Unvollständige Übernahme einer Leistungsverbesserung**
+- Beispiel: Eine Verbesserung von 10 km in 52:00 auf 49:30.
+  - Der 60-Minuten-Pace-Index wird zunächst von 314,5 auf 305,1 s/km angepasst.
+  - Die neue Referenz ergibt aber 300,3 s/km.
+- Durch die `sameRef`-Prüfung kann die weitere Annäherung an die neue Leistungsreferenz ausbleiben.
+- Vor der Aktivierung: gezielt reproduzieren, bewerten und gegebenenfalls korrigieren, mit Regressionstest.
+
+**P2 – Konflikt zwischen Pace- und Umfangsprogression**
+- Eine abgelehnte Pace-Empfehlung kann in der folgenden Kalenderwoche erneut erscheinen. Dadurch kann sie die
+  Umfangsprogression aus Paket 3 wiederholt blockieren.
+- Vor der Aktivierung: eine praxisnahe Prioritätsregel festlegen und durch einen Regressionstest absichern.
+- Grundsatz: Der Läufer wird nicht zu einer Pace-Steigerung gedrängt, wenn er stattdessen seinen Umfang entwickeln
+  möchte.
+
+**P3 – Mobile Darstellung**
+- Die neue Tempo-Karte zusätzlich bei 320 und 390 px in DE und EN prüfen.
+
+**Fachlicher Freigabepunkt**
+- Die Volltextprüfung der neu ergänzten wissenschaftlichen Quellen (§3) steht weiterhin aus.
+
+**Einschränkungen des unabhängigen Reviews (nicht als bestanden darzustellen)**
+- Die 16 Simulationsprofile wurden anhand der Implementierung und der erfolgreichen GitHub-CI-Logs geprüft, jedoch nicht
+  unabhängig lokal ausgeführt.
+- Die beiden P2-Befunde wurden anhand der Codepfade und Berechnungen identifiziert, jedoch noch nicht durch neue
+  End-to-End-Tests reproduziert.
+- Beide Prüfungen werden bei der abschliessenden Gesamtvalidierung nachgeholt.
+
+**Edge Functions (Stand Merge)**
+- `peki-scientific` bindet die geänderten Scientific-Module und `pekiEngine.ts` ein. Vor einer Aktivierung muss diese
+  Funktion neu deployt werden; produktiv läuft weiterhin v5 mit Scientific `off`.
+- `peki-adaptive` bindet `pekiEngine.ts` und `scientific/types.ts` ein. Dort ändern sich nur Typen (Union `paceBand.source`,
+  `Package4PlanState`), ohne Laufzeitwirkung. Ein Redeploy ist nicht nötig, kann aber bei der nächsten regulären
+  Aktualisierung mitlaufen.
+- `award-activity` und `garmin-personal` sind nicht betroffen.
 
 ## 12. Nicht blockierender Backlog
 
