@@ -17,7 +17,7 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map((c) => c.close()));
   if (!app) return;
   app.double.scientific.setMode("off");
-  Object.assign(app.double.config, { scientificNow: null, package2Context: null, package3Context: null, package4Context: null });
+  Object.assign(app.double.config, { responseDelays: {}, scientificNow: null, package2Context: null, package3Context: null, package4Context: null });
   e2eClock.offsetMs = 0;
 });
 
@@ -142,4 +142,30 @@ test("final validation: P4 card in DE at 360 px shows the data basis and pace ra
   await card.getByTestId("peki-pacing-confirm").click();
   await page.waitForFunction(() => !document.querySelector("[data-testid=peki-pacing-preview]"));
   assert.equal(stored(user).plan.scientific.package4.raceSpecific, true);
+});
+
+test("final validation: P3 and P4 – a changed check-in drops the preview, also when the answer arrives late", { skip: skipReason }, async () => {
+  for (const [name, key, monday] of [["progression", "10K-improved", "2027-02-08"], ["pacing", "HM-sub2", "2027-01-11"]]) {
+    const { page, user } = await replayedPage(`e2e-final-stale-${name}@example.test`, key, monday);
+    const card = page.getByTestId("peki-" + name), preview = card.getByTestId(`peki-${name}-preview`);
+    await card.waitFor();
+    const before = structuredClone(stored(user));
+    await freshCheckIn(card);
+    await card.getByTestId(`peki-${name}-open`).click();
+    await preview.waitFor();
+    await card.getByTestId("peki-checkin-complaints").selectOption("affects_running");
+    assert.equal(await preview.count(), 0, name + ": dropped at once");
+    // Late answer to a request with the earlier check-in.
+    await card.getByTestId("peki-checkin-complaints").selectOption("none");
+    await card.getByTestId(`peki-${name}-open`).waitFor();
+    app.double.config.responseDelays = { "/functions/v1/peki-scientific:preview": [1500] };
+    const late = page.waitForResponse((r) => r.url().includes("peki-scientific") && r.request().postDataJSON()?.action === "preview");
+    await card.getByTestId(`peki-${name}-open`).click();
+    await card.getByTestId("peki-checkin-complaints").selectOption("affects_running");
+    assert.equal((await (await late).json()).status, "preview");
+    await page.waitForTimeout(300);
+    assert.equal(await preview.count(), 0, name + ": not restored by the late answer");
+    assert.deepEqual(stored(user), before, "nothing was stored");
+    app.double.config.responseDelays = {};
+  }
 });

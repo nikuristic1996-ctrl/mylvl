@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { PekiReadiness } from "../../../shared/domain/peki/pekiEngine.ts";
 import { t } from "../../i18n/i18n";
 
@@ -19,8 +20,20 @@ export function checkInPayload(c: CheckIn): Record<string, unknown> | undefined 
   return Object.fromEntries(Object.entries(check).filter(([, v]) => v !== undefined && v !== false));
 }
 
-export function PekiCheckInFields({ value, onChange }: { value: CheckIn; onChange: (next: CheckIn) => void }) {
-  return <fieldset className="peki-checkin" data-testid="peki-checkin"><legend>{t("Short check-in")}</legend>
+/**
+ * A preview belongs to the check-in it was requested with. `begin()` starts a request and returns whether its answer is
+ * still wanted; `invalidate()` (check-in changed) or a newer request makes a late answer worthless.
+ */
+export function usePreviewTicket() {
+  const current = useRef(0);
+  return useRef({
+    begin: () => { const own = ++current.current; return () => own === current.current; },
+    invalidate: () => { current.current += 1; },
+  }).current;
+}
+
+export function PekiCheckInFields({ value, onChange, disabled }: { value: CheckIn; onChange: (next: CheckIn) => void; disabled?: boolean }) {
+  return <fieldset className="peki-checkin" data-testid="peki-checkin" disabled={disabled}><legend>{t("Short check-in")}</legend>
     <label>{t("How do you feel today?")}<select data-testid="peki-checkin-recovery" value={value.recovery} onChange={(event) => onChange({ ...value, recovery: event.target.value as CheckIn["recovery"] })}>
       <option value="">{t("No answer")}</option><option value="fresh">{t("Fresh")}</option><option value="normal">{t("Normal")}</option><option value="tired">{t("Tired")}</option><option value="very_tired">{t("Very tired")}</option></select></label>
     <label>{t("Complaints")}<select data-testid="peki-checkin-complaints" value={value.complaints} onChange={(event) => onChange({ ...value, complaints: event.target.value as CheckIn["complaints"] })}>

@@ -110,7 +110,7 @@ Einheiten, etwa 14 % um 20 % kürzer, etwa 20 % um 10 % länger. Genau dabei sin
 | BUG 4 | P3/P4-Karten konnten im echten Browser nie eine Steigerung anbieten | die Karten schickten keinen Check-in mit; ohne frischen Check-in meldet der Server `SAFETY_unknown` bzw. `CHECK_IN_NEEDED` | gemeinsame Check-in-Komponente (`PekiCheckInFields`), in der P3- und P4-Karte bei Bedarf angezeigt und mit Übersicht und Vorschau gesendet; die Server-Logik ist unverändert | Steigerung nur mit aktuellem, unauffälligem Check-in (wie spezifiziert) |
 | BUG 5 | Basisprüfung senkte bei einer einzigen ausgelassenen Einheit (Profil 10: Erfüllung 104/80/93/57 %, Median 87 %, trotzdem gesenkt) | Median der dokumentierten Minuten gegen Median der geplanten Minuten getrennt; jedes 4-Wochen-Fenster enthält eine Entlastungswoche, die nur den dokumentierten Median senkt | Senkung, wenn der Median der Wochenerfüllung (dokumentiert/geplant je Woche) unter 80 % liegt; die Höhe der Senkung bleibt unverändert (dokumentierter Median, −20-%-Boden) | Profil 10 stabil 243–245 min; echte Rückgänge (DEC-10K, rebuild) werden weiter erkannt |
 
-Regressionstests: `tests/pekiFinalValidation.test.mjs` (10 Tests) und `tests/e2e/peki-final-validation.e2e.mjs`
+Regressionstests (Stand Review-Head `6b84ea7`): `tests/pekiFinalValidation.test.mjs` (9 Tests) und `tests/e2e/peki-final-validation.e2e.mjs`
 (5 Browsertests).
 
 ### 3.5 Sicherheitswirkung der Korrekturen
@@ -175,7 +175,7 @@ Alle Läufe lokal auf dem finalen Stand; CI-Ergebnisse siehe PR.
 | Prüfung | Ergebnis |
 |---|---|
 | Unit-Suite (`npm test`) inkl. 756-Fall-Matrix, 952-Fall-B-5-Simulation, P1-Tests, Server-/Revisions-/Manipulationstests, Legacy-Regressionen, Golden-Vergleiche P2/P3/P4 | siehe PR-Bericht (alle grün) |
-| `tests/pekiFinalValidation.test.mjs` | 10/10 |
+| `tests/pekiFinalValidation.test.mjs` | 9/9 (Stand Review-Head `6b84ea7`; aktuell 13, siehe §14) |
 | tsc (app, shared, node) | ohne Fehler |
 | Vite-Build | erfolgreich |
 | Deno-Check der Edge Functions | in CI (`peki-checks.yml`); lokal kein Deno installiert |
@@ -282,3 +282,75 @@ Beispielwochen, Bestätigungen, Ablehnungen und Haltegründe je Profil stehen in
 5. Pilot nur für einzeln freigeschaltete Testkonten: Modus `pilot`, Grant, Opt-in. Erst Paket 2, nach zwei Wochen
    Paket 3, danach Paket 4. Je Stufe Simulationen und Rückmeldungen prüfen.
 6. `PEKI_AUTO_APPLY_ENABLED` bleibt aus (separate Freigabe nach CLAUDE.md §5).
+
+## 14. Nachtrag: P1-Korrekturen nach dem unabhängigen Gesamtreview
+
+Review-Head `6b84ea793a5d7f8a69a35ae4dc967512aecb2162`: keine P0, zwei P1, ein P3 (Dokumentation). GO für den deaktivierten
+Merge, NO-GO für Pilot und Aktivierung. Alles bleibt gesperrt; keine Freigabe wurde erteilt.
+
+### 14.1 P1 – Evidenz für eine Frequenzsteigerung
+
+- **Reproduktion (Server):** zwei Wochen mit je zwei geplanten 20-min-Läufen und je einem absolvierten Lauf ergaben eine
+  bestätigungsfähige Steigerung auf 3 × 20 min. Der Fehler bestand auf drei Wegen:
+  - Frequenzachse der Progressionsentscheidung;
+  - Rückführung in den Korridor (`CORRIDOR_RETURN`);
+  - Startdosis (`START_DOSE_DOCUMENTED_FREQUENCY`), solange noch keine Paket-3-Dosis bestätigt ist.
+- **Ursache:** Die praktische Toleranz (SW-P3-11, höchstens eine ausgelassene Einheit) galt auch als Frequenzevidenz.
+- **Korrektur:** Die Frequenzevidenz wird getrennt beurteilt (`frequencyEvidence` in `evidence.ts`).
+  - Nötig sind die letzten 2 regulären Wochen seit dem letzten Schritt (nach einer Reduktion 4, unverändert). In jeder
+    ist jede geplante Einheit absolviert, bewertet und verträglich, und es sind mindestens so viele Einheiten wie in der
+    aktuellen Dosis.
+  - Die Startdosis braucht weiterhin keine Evidenzwochen. Sie fügt aber keinen Lauf hinzu, wenn unter den letzten zwei
+    regulären Planwochen eine unvollständig oder unverträglich war.
+  - Andere Achsen behalten die praktische Toleranz. B-5, Distanzschutz und Evidenzverbrauch sind unverändert.
+- **Server-Validierung (`p3_frequency_evidence`):** Der Validator berechnet die Bedingung aus dem vorherigen Plan neu und
+  verlässt sich nicht auf die Angaben im Eintrag. Die benannte Evidenz muss genau den unverbrauchten Einheiten dieser
+  Wochen entsprechen. Die Prüfung gilt für jeden zusätzlichen Lauf, unabhängig vom Entscheidungsnamen.
+- **Folge im reproduzierten Fall:** Statt des dritten Laufs kann die Korridor-Rückführung weiterhin die Dauer anheben
+  (2 × 20 → 2 × 30 min, höchstens die dokumentierte Basis). Das ist die bestehende Toleranz der Umfangsachse.
+
+### 14.2 P1 – Veraltete Vorschau nach einer Check-in-Änderung
+
+- **Reproduktion (Browser):** Vorschau mit positivem Check-in, danach Beschwerden oder medizinischer Stopp. Die alte
+  Vorschau blieb sichtbar und bestätigbar (Legacy-Upgrade, Planprüfung und Rücknahme).
+- **Korrektur (`PekiPlanUpgradeCard`):**
+  - Jede Check-in-Änderung verwirft Vorschau, Request-ID, Vorschläge und Meldung.
+  - Die verspätete Antwort einer früheren Anfrage wird verworfen (`usePreviewTicket`), auch wenn inzwischen eine neuere
+    Anfrage läuft.
+  - Während einer laufenden Bestätigung ist der Check-in gesperrt. Diese Anfrage lässt sich nicht mehr zurückziehen;
+    angezeigt wird das gespeicherte Ergebnis.
+- **P3- und P4-Karte:** Die sofortige Invalidierung funktionierte. Eine verspätete Antwort stellte die alte Vorschau aber
+  auch dort wieder her (im Browsertest reproduziert). Beide Karten nutzen jetzt denselben Schutz.
+- **Server-Architektur geprüft:** Keine zusätzliche Invalidierung alter Request-IDs.
+  - Eine verworfene Request-ID wird vom Browser nie mehr gesendet, wie bei «Abbrechen».
+  - Sie ist an das Konto gebunden, läuft nach 30 min oder am Tagesende ab und wird nach jeder Planänderung abgelehnt (CAS).
+  - Eine serverseitige Rücknahme wäre eine neue Funktion mit Migration.
+
+### 14.3 Simulationen und Goldens
+
+| Simulation | Ergebnis |
+|---|---|
+| Paket 2 (32), Paket 4 (16) | byte-identisch, 0 Regelverletzungen |
+| Paket 3 (43) | nur DEC-10K/P3 geändert; 0 Regelverletzungen, 0 Server-Ablehnungen, 0 doppelte Evidenz |
+| B-52, -variance, -rebuild, -partial (und -poor, -break, -stagnant) | unverändert |
+| 10 Gesamtpläne | alle Pläne und Schritte unverändert; nur in einem Profil (7) wechselt 3 × der Haltegrund von `FREQUENCY_UNITS_BELOW_MINIMUM` zu `FREQUENCY_NOT_COMPLETED` |
+
+DEC-10K/P3 (lässt jede Woche den Long Run aus):
+
+- Am 22.02.2027 folgt auf die gesenkte Basis kein zweiter Lauf mehr, weil die Wochen davor unvollständig waren. Die Dosis
+  ist 30/1x statt 40/2x.
+- Nach zwei vollständigen Wochen folgt am 22.03.2027 die Steigerung auf 40/2x.
+- In der Rennwoche führt das bestehende Belastungssignal auf die vorherige Dosis zurück (Ende 30/1x statt 40/2x, 4 statt 2
+  bestätigte Schritte). Die gespeicherte Basis am Ende ist gleich (I 87/48, wirksam 40/30).
+
+### 14.4 Tests
+
+- `tests/pekiFinalValidation.test.mjs`: 9 Tests am Review-Head, 4 neue Frequenztests, jetzt **13**.
+- `tests/e2e/peki-scientific.e2e.mjs`: 4 neue Browsertests (jetzt 19).
+- `tests/e2e/peki-final-validation.e2e.mjs`: 1 neuer Browsertest (jetzt 6).
+- Gegenprobe: Alle 9 neuen Tests schlagen mit dem Code des Review-Heads fehl.
+
+### 14.5 Offen (nicht Teil dieser Korrektur)
+
+- **Plan-Assistent (`PekiPage`, Neuerstellung):** Der Check-in bleibt neben der fertigen Vorschau bearbeitbar; eine Änderung
+  verwirft diese Vorschau nicht. Im Code festgestellt, hier nicht geändert; vor einem Pilot beheben.

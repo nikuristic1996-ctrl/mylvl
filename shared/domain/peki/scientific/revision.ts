@@ -9,14 +9,14 @@ import { hardDayConflict } from "./calendar.ts";
 import { template } from "./library.ts";
 import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
 import { dayDiff, toleratedQuality, toleratedQualityUnits } from "./observation.ts";
-import { consumedEvidence, isGrowthUnit, parseEvidence, toleratedLongUnits } from "./evidence.ts";
+import { consumedEvidence, frequencyEvidence, isGrowthUnit, isProtectedWeek, parseEvidence, toleratedLongUnits } from "./evidence.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { classifyProtectedDay, executedHardUnits, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
 import type { Package4Reference, PlanScience } from "./types.ts";
 import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis } from "./package2Core.ts";
 import { SCIENTIFIC_TEMPLATES_VERSION_P2 } from "./config.ts";
-import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, package3Limits, package3StateValid } from "./package3Core.ts";
+import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, p3WeeksRequired, package3Limits, package3StateValid } from "./package3Core.ts";
 
 /**
  * S5 AD-16–19 / S6 C11, §6: controlled plan updates (first upgrade to the scientific engine and later revisions).
@@ -252,7 +252,7 @@ export type RevisionViolation =
   | "p2_entry_invalid" | "p2_past_changed" | "p2_metadata_changed" | "p2_basis_mismatch" | "p2_growth_blocked" | "p2_consistency"
   | "p2_mode_invalid" | "p2_protected_week_growth" | "p2_fine_variant_unapproved"
   // Package 3: confirmed progression steps and rejections – see validatePackage3Revision.
-  | "p3_entry_invalid" | "p3_past_changed" | "p3_metadata_changed" | "p3_basis_changed" | "p3_state_invalid" | "p3_growth_blocked"
+  | "p3_entry_invalid" | "p3_past_changed" | "p3_metadata_changed" | "p3_basis_changed" | "p3_state_invalid" | "p3_growth_blocked" | "p3_frequency_evidence"
   | "p3_more_than_one_axis" | "p3_dose_over_limit" | "p3_consistency" | "p3_protected_week_growth" | "p3_fine_variant_unapproved"
   // Package 4: confirmed pace steps, race-specific quality and rejections – see validatePackage4Revision.
   | "p4_entry_invalid" | "p4_past_changed" | "p4_metadata_changed" | "p4_state_invalid" | "p4_dose_changed" | "p4_pace_invalid"
@@ -463,7 +463,9 @@ function validatePackage2Revision(previous: SavedPekiState, next: SavedPekiState
  * - no growth under a B-2 signal or a non-normal safety state, except a tolerated budget/spike signal recorded with the
  *   step (MED-P3-3; the preview builder only records it when that decision is documented);
  * - growth names unconsumed, completed, tolerated units (B-4); protected weeks never grow; whole-minute W07 units only for
- *   a distance-protected dose; demanding units keep the executed spacing (B-3).
+ *   a distance-protected dose; demanding units keep the executed spacing (B-3);
+ * - an additional run per week rests on complete weeks at the previous frequency, recomputed from the previous plan and
+ *   not from the entry, and names exactly their unconsumed units (frequencyEvidence; the start dose: no contradicting week).
  */
 function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState, today: string, last: { id: string; change: string }, added: PlannedWorkout[], ctx?: B2Context): RevisionViolation | null {
   const a = previous.plan, b = next.plan;
@@ -537,6 +539,20 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
       if (consumed.has(u)) return "evidence_consumed";
     }
   } else if (grows && decision !== "start") return "evidence_missing";
+  // Frequency: the previous number of runs is the stored dose or, without one, the next regular week of the previous plan.
+  const stored = sa.package3?.dose.level === level ? sa.package3 : undefined;
+  const runsBefore = stored?.dose.runs ?? regularRuns(a, effectiveFrom);
+  if (d.runs > runsBefore || d.runs > before.runs) {
+    const from = sa.package3?.step.effectiveFrom ?? pekiMondayOf(sa.today);
+    const f = frequencyEvidence(a, { today, from, runs: decision === "start" ? 0 : runsBefore, need: p3WeeksRequired(sa.package3?.step.decision) });
+    if (decision === "start") { if (f.shortfall) return "p3_frequency_evidence"; }
+    else {
+      const consumed = consumedEvidence(a);
+      const expected = workoutsOf(a).filter((w) => w.kind !== "race" && w.status === "completed" && w.feedback && f.weeks.includes(pekiMondayOf(w.date)) && !consumed.has(w.id)).map((w) => w.id).sort();
+      const named = [...((change.evidence as { units?: string[] } | undefined)?.units ?? [])].sort();
+      if (!f.ok || canonical(named) !== canonical(expected)) return "p3_frequency_evidence";
+    }
+  }
   // Future weeks within the limits; protected weeks never grow.
   if (package2Consistency(b, effectiveFrom).length) return "p3_consistency";
   const minutesOf = (p: PekiPlan, monday: string) => workoutsOf(p).filter((w) => w.kind !== "race" && pekiMondayOf(w.date) === monday).reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0), 0);
@@ -547,6 +563,16 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
     if (protectedWeek && minutesOf(b, monday) > minutesOf(a, monday)) return "p3_protected_week_growth";
   }
   return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
+}
+
+/** Runs of the first regular week from `from` (the current frequency of a plan without a stored Package 3 dose). */
+function regularRuns(plan: PekiPlan, from: string): number {
+  const mondays = [...new Set(workoutsOf(plan).filter((w) => w.date >= from).map((w) => pekiMondayOf(w.date)))].sort();
+  for (const m of mondays) {
+    const runs = isProtectedWeek(plan, m) ? 0 : workoutsOf(plan).filter((w) => pekiMondayOf(w.date) === m && w.scientific && w.kind !== "race").length;
+    if (runs) return runs;
+  }
+  return 0;
 }
 
 /**

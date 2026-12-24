@@ -263,3 +263,143 @@ test("Final simulations: normal deviations never shrink the plan step by step (w
     if (r.level !== "I") for (const w of loading.filter((x) => x.runs >= 4)) assert.ok(w.quality.length >= 1 || w.monday < "2027-01-04", `${key} ${w.monday}: ${JSON.stringify(w)}`);
   }
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// 5. P1 finding of the independent final review: one more run per week needs weeks at the full previous frequency
+// ---------------------------------------------------------------------------------------------------------------
+import { SCIENTIFIC_ENGINE_VERSION as V } from "../shared/domain/peki/scientific/config.ts";
+import { generateScientificPlan } from "../shared/domain/peki/scientific/planner.ts";
+import { SERVER_PILOT_CONTEXT, handleScientificAction } from "../shared/domain/peki/scientific/server.ts";
+import { P3_STEP_ENTRY } from "../shared/domain/peki/scientific/package3Core.ts";
+import { pekiMondayOf } from "../shared/domain/peki/pekiRunEligibility.ts";
+import { START as SIM_START } from "../docs/scientific-training/repro-package2/package2-sim.mjs";
+import { createScientificDb } from "./support/scientificDbFake.mjs";
+
+/** Decision only: `runs` planned 20-min easy runs (E: plus a long run), `done` of them completed in both weeks. */
+function frequencyCase(runs, done, { week = {}, lastWeek = {}, ...input } = {}) {
+  const level = runs >= 3 ? "E" : "I";
+  const dose = level === "I" ? { easy: Array(runs).fill(20), long: null, quality: 0 } : { easy: Array(runs - 1).fill(30), long: 50, quality: 0 };
+  const total = dose.easy.reduce((s, m) => s + m, 0) + (dose.long ?? 0), weekly = level === "I" ? 60 : total + 20;
+  const facts = { protected: false, plannedMinutes: total, doneMinutes: Math.round(total * done / runs), completedPlannedMinutes: Math.round(total * done / runs), units: runs, completed: done, missed: runs - done, negative: false, longMinutes: dose.long ?? 0, runs, ...week };
+  const weeks = [{ ...facts, monday: "2027-01-25", ...lastWeek }, { ...facts, monday: "2027-01-18" }];
+  return progressionDecision({ goal: "10k", ref: { level, weekly, d30: dose.long ?? 20, l30: 9 }, dose, easyPace: PACE, weeks, sinceStep: weeks.map((w) => w.monday), lastAxis: level === "I" ? undefined : "volume", // frequency is the next axis
+    nextWeekProtected: false, freeNonAdjacentDay: true, sessionsAvailable: 6, adoptionPending: false, policy: P3_POLICIES.protected, ...input }, P3CTX);
+}
+const runsOf = (d) => d.dose.easy.length + (d.dose.long !== null ? 1 : 0) + (d.dose.quality > 0 ? 1 : 0);
+
+test("Final P1 frequency: 1 of 2, 2 of 3 and 3 of 4 runs per week never add a run; the same weeks completed in full do", () => {
+  for (const runs of [2, 3, 4]) {
+    const partial = frequencyCase(runs, runs - 1);
+    assert.ok(runsOf(partial) <= runs, `${runs - 1}/${runs}: ${JSON.stringify(partial)}`);
+    const full = frequencyCase(runs, runs);
+    assert.equal(full.decision, "change_frequency", `${runs}/${runs}: ${JSON.stringify(full)}`);
+    assert.equal(runsOf(full), runs + 1);
+    assert.equal(full.evidenceWeeks.length, 2);
+    // One full and one incomplete week are not enough either, in both orders.
+    assert.ok(runsOf(frequencyCase(runs, runs, { lastWeek: { completed: runs - 1, missed: 1 } })) <= runs);
+    assert.ok(runsOf(frequencyCase(runs, runs - 1, { lastWeek: { completed: runs, missed: 0 } })) <= runs);
+  }
+});
+
+test("Final P1 frequency: separate from the general tolerance – another axis may still develop; negative or unknown tolerance and thin weeks add no run", () => {
+  // The practical tolerance stays: with one missed unit the decision is not "NEEDS_TOLERATED_WEEKS".
+  const other = frequencyCase(4, 3);
+  assert.ok(!other.reasons.includes("NEEDS_TOLERATED_WEEKS"), JSON.stringify(other));
+  assert.ok(other.checks.some((c) => c.axis === "frequency" && c.reason === "FREQUENCY_NOT_COMPLETED"), JSON.stringify(other.checks));
+  for (const [name, o] of Object.entries({
+    negative: { lastWeek: { negative: true } }, "both negative": { week: { negative: true } }, "load signal": { loadSignal: "RECOVERY_REDUCE" },
+    "no feedback": { lastWeek: { unrated: 1 } }, "week planned with fewer runs": { lastWeek: { units: 1, completed: 1 } }, "after a reduction four weeks": { toleratedWeeksRequired: 4 },
+  })) assert.ok(runsOf(frequencyCase(2, 2, o)) <= 2, name);
+});
+
+const RUNNER = "00000000-0000-4000-8000-0000000000f5";
+const MON0 = pekiMondayOf(SIM_START), DUE = pekiAddDays(MON0, 21);
+/** Beginner with a plan of two 20-min runs per week (documented before: 3 × 20); `done(index, monday)` → unit completed. */
+function twoRunPlan({ done, feedback = {}, stored = true }) {
+  const run = (id, d, min) => ({ id, type: "running", date: at(d, "05:00"), duration: min, distance: Math.round(min * 60 / 4.5) / 100, source: "screenshot", validationStatus: "user_confirmed" });
+  const acts = [1, 2, 3].flatMap((w) => [1, 3, 5].map((d) => run(`h${w}-${d}`, pekiAddDays(MON0, -7 * w + d), 20))), links = [];
+  const dose = { level: "I", easy: [20, 20], long: null, weeklyMinutes: 40, runs: 2 };
+  const { plan } = generateScientificPlan({ profile: { eventName: "Freq", eventDate: pekiAddDays(MON0, 216), distanceKm: 10, currentWeeklyKm: 0, recentLongestKm: 0, experience: "beginner", trainingDays: [2, 4, 6],
+    footballDays: [], footballMatchDays: [], otherSportDays: [], performanceResults: [], readiness: { reportedAt: at(SIM_START, "06:00"), ...FRESH } }, activities: acts, now: at(SIM_START, "18:00"), context: SERVER_PILOT_CONTEXT,
+    planId: "11111111-2222-4333-8444-555555555555", idPrefix: "f0", package3: { easy: [20, 20], long: null, weeklyMinutes: 40, runs: 2, weekCeiling: 63, longCap: 33, fineLong: true } });
+  if (stored) plan.scientific.package3 = { dose, rules: { week: "b5", long: "distance_protected" }, fineLong: true, step: { decision: "start", confirmedOn: MON0, effectiveFrom: MON0 } };
+  const index = {};
+  for (const w of workoutsOf(plan)) {
+    if (w.kind === "race" || w.date <= SIM_START || w.date >= DUE) continue;
+    const m = pekiMondayOf(w.date); index[m] = (index[m] ?? -1) + 1;
+    if (!done(index[m], m)) { w.status = "missed"; continue; }
+    const a = run("a-" + w.id, w.date, w.scientific.durationSeconds / 60);
+    acts.push(a); links.push({ activity_id: a.id, workout_id: w.id });
+    Object.assign(w, { status: "completed", linkedActivityId: a.id, feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: at(w.date, "08:00"), ...feedback } });
+  }
+  assert.deepEqual([index[pekiAddDays(MON0, 7)], index[pekiAddDays(MON0, 14)]], [1, 1], "two planned runs in both evidence weeks");
+  return { state: { schemaVersion: 1, plan, history: [] }, acts, links };
+}
+async function progress(s) {
+  const db = createScientificDb({ userId: RUNNER, now: () => at(DUE), state: s.state, activities: s.acts });
+  db.links = structuredClone(s.links); db.setMode("pilot"); db.setGrant(RUNNER, true); db.setOptIn(true);
+  const r = await handleScientificAction({ action: "preview", kind: "progression", requestId: "req-frequency-1", clientEngine: V, readiness: FRESH }, { ...db.deps(), package3Context: () => P3CTX });
+  return r.body;
+}
+const runsAfter = (body) => body.package3?.details.doseAfter.runs ?? 2;
+const ALL = () => true, ONE_OF_TWO = (i, m) => m === MON0 || i === 0;
+
+test("Final P1 frequency (server): two weeks with one of two runs never lead to three runs – corridor return, frequency axis and start dose", async () => {
+  for (const stored of [true, false]) {
+    const partial = await progress(twoRunPlan({ done: ONE_OF_TWO, stored }));
+    assert.ok(runsAfter(partial) <= 2, `stored ${stored}: ${JSON.stringify(partial.package3?.details)}`);
+    const latestOnly = await progress(twoRunPlan({ done: (i, m) => m !== pekiAddDays(MON0, 14) || i === 0, stored }));
+    assert.ok(runsAfter(latestOnly) <= 2, `stored ${stored}, latest week incomplete`);
+    const negative = await progress(twoRunPlan({ done: ALL, stored, feedback: { recovery: "very_tired", rpe: 8 } }));
+    assert.ok(runsAfter(negative) <= 2, `stored ${stored}, negative feedback`);
+    const full = await progress(twoRunPlan({ done: ALL, stored }));
+    assert.equal(full.status, "preview");
+    assert.equal(runsAfter(full), 3, `stored ${stored}: full weeks still allow the third run`);
+  }
+});
+
+test("Final P1 frequency (validator): a forged frequency step is refused, whatever the entry calls it", async () => {
+  const s = twoRunPlan({ done: ALL }), body = await progress(s);
+  const linked = s.links.map((l) => l.workout_id);
+  const next = { ...s.state, plan: body.plan };
+  const check = (prev, n) => validateScientificRevision(prev, n, DUE, linked);
+  assert.equal(check(s.state, next), null, "the genuine step is valid");
+  const entry = (state, fn) => { const e = state.plan.adjustments.at(-1), c = JSON.parse(e.change); fn(c, e); e.change = JSON.stringify(c); };
+  const evidence = JSON.parse(next.plan.adjustments.at(-1).change).evidence.units;
+  assert.equal(evidence.length, 4, "both units of both weeks are consumed");
+  // The step computed for full weeks, presented on a plan in which one unit per week, or in one week only, was not run.
+  for (const weeks of [[7, 14], [7], [14]]) {
+    const prev = structuredClone(s.state), forged = structuredClone(next), missed = [];
+    for (const state of [prev, forged]) for (const offset of weeks) {
+      const u = workoutsOf(state.plan).filter((w) => pekiMondayOf(w.date) === pekiAddDays(MON0, offset))[1];
+      u.status = "missed"; delete u.feedback; delete u.linkedActivityId; missed.push(u.id);
+    }
+    entry(forged, (c) => { c.evidence.units = c.evidence.units.filter((u) => !missed.includes(u)); });
+    assert.equal(check(prev, forged), "p3_frequency_evidence", "weeks " + weeks);
+  }
+  // Tolerated units without feedback or with negative feedback are no frequency evidence.
+  for (const change of [(u) => { delete u.feedback; }, (u) => { u.feedback.pain = "mild"; }]) {
+    const prev = structuredClone(s.state), forged = structuredClone(next);
+    for (const state of [prev, forged]) change(workoutsOf(state.plan).find((w) => w.id === evidence[0]));
+    assert.ok(["p3_frequency_evidence", "evidence_invalid"].includes(check(prev, forged)));
+  }
+  // Evidence that names only some of the units would leave the rest for a second step (B-4).
+  const partial = structuredClone(next); entry(partial, (c) => { c.evidence.units = c.evidence.units.slice(0, 2); });
+  assert.equal(check(s.state, partial), "p3_frequency_evidence");
+  // No stored dose: a wrong previous frequency or another decision name does not hide the additional run.
+  const t = twoRunPlan({ done: ONE_OF_TWO, stored: false });
+  const full = structuredClone(next);
+  const hidden = { ...structuredClone(t.state), plan: { ...full.plan, weeks: [...t.state.plan.weeks.filter((w) => w.startsOn < pekiAddDays(DUE, 7)), ...full.plan.weeks.filter((w) => w.startsOn >= pekiAddDays(DUE, 7))] } };
+  const units = workoutsOf(t.state.plan).filter((w) => w.status === "completed" && w.date >= pekiAddDays(MON0, 7)).map((w) => w.id);
+  const tLinked = t.links.map((l) => l.workout_id);
+  for (const decision of ["change_frequency", "develop_volume", "start"]) {
+    const n = structuredClone(hidden);
+    n.plan.scientific.package3.step.decision = decision;
+    if (decision !== "change_frequency") delete n.plan.scientific.package3.previousDose;
+    entry(n, (c, e) => {
+      e.id = P3_STEP_ENTRY + decision + ":req-forged-0001"; c.decision = decision; c.evidence.units = units;
+      if (decision === "develop_volume") c.doseBefore = { level: "I", easy: [20, 20, 15], long: null, weeklyMinutes: 55, runs: 3 };
+    });
+    assert.equal(validateScientificRevision(t.state, n, DUE, tLinked), "p3_frequency_evidence", decision);
+  }
+});

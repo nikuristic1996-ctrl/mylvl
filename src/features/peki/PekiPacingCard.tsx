@@ -3,7 +3,7 @@ import { CpButton, CpCard } from "../../components/cp/ui";
 import type { PekiPerformanceResult } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { isCurrentSessionScope, type SessionScope } from "../../state/sessionScope.ts";
-import { checkInPayload, emptyCheckIn, PekiCheckInFields, type CheckIn } from "./PekiCheckInFields";
+import { checkInPayload, emptyCheckIn, PekiCheckInFields, usePreviewTicket, type CheckIn } from "./PekiCheckInFields";
 import { formatLocaleDate, formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { FORECAST_DISTANCES, formatDurationSeconds, parseRaceTime } from "./pekiDisplay";
 import { paceBandText } from "./scientificDisplay";
@@ -60,6 +60,7 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
   const [loading, setLoading] = useState(false);
   // The server offers faster paces only with a current check-in (sent with the overview and the preview).
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
+  const ticket = usePreviewTicket();
   const readiness = checkInPayload(checkIn);
   const readinessKey = JSON.stringify(readiness ?? null);
   const [distanceKm, setDistanceKm] = useState<number>(5);
@@ -79,10 +80,12 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
   if (!scientific || !view) return null;
 
   async function open(previewKind: Preview["kind"], performance?: Record<string, unknown>) {
+    const wanted = ticket.begin();
     setMessage(""); setPreview(null); setLoading(true);
     try {
       const reply = await requestPackage4Preview(scope, previewKind, performance, readiness);
       const body = reply.body;
+      if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
         if (code === "not_enabled") onAccessLost();
@@ -96,8 +99,8 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
         return;
       }
       setMessage([t(body.status === "locked" ? "P3 status locked" : "P4 no change"), ...pacingReasons(list(body.reasons))].join(" "));
-    } catch { setMessage(t("Could not load the preview. Please try again.")); }
-    finally { setLoading(false); }
+    } catch { if (wanted()) setMessage(t("Could not load the preview. Please try again.")); }
+    finally { if (wanted()) setLoading(false); }
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -120,7 +123,7 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
     <p className="cp-muted" data-testid="peki-pacing-draft">{t("P4 draft note")}</p>
     <p data-testid="peki-pacing-recommendation"><strong>{t(DECISION[v.decision])}</strong></p>
     {reasons.length > 0 && <p className="cp-muted" data-testid="peki-pacing-reasons">{reasons.join(" ")}</p>}
-    {(readiness || v.reasons.includes("CHECK_IN_NEEDED")) && <PekiCheckInFields value={checkIn} onChange={(next) => { setPreview(null); setCheckIn(next); }} />}
+    {(readiness || v.reasons.includes("CHECK_IN_NEEDED")) && <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} />}
     <PekiPaceTable paces={v.current} today={today} />
     {g && GOAL[g.category] && <p data-testid="peki-pacing-goal">{[g.goalTimeMinutes ? tFormat("P4 goal time", { time: formatDurationSeconds(g.goalTimeMinutes * 60) }) : "", g.estimateMinutes ? tFormat("P4 goal estimate", { time: formatDurationSeconds(g.estimateMinutes * 60) }) : "", t(GOAL[g.category])].filter(Boolean).join(" ")}</p>}
     {v.intensity && <p className="cp-muted" data-testid="peki-pacing-intensity">{tFormat("P4 intensity", { total: formatShortDuration(v.intensity.totalMinutes), demanding: v.intensity.demandingMinutes })}</p>}

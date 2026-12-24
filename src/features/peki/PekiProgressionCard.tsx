@@ -4,7 +4,7 @@ import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import type { SessionScope } from "../../state/sessionScope.ts";
 import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { isCurrentSessionScope } from "../../state/sessionScope.ts";
-import { checkInPayload, emptyCheckIn, PekiCheckInFields, type CheckIn } from "./PekiCheckInFields";
+import { checkInPayload, emptyCheckIn, PekiCheckInFields, usePreviewTicket, type CheckIn } from "./PekiCheckInFields";
 import { parsePackage3Overview, requestPackage2Overview, requestPackage3Preview, scientificErrorText, type Package3View } from "./scientificServer";
 
 type Dose = Package3View["doseBefore"];
@@ -40,6 +40,7 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
   const [loading, setLoading] = useState(false);
   // The server offers more load or faster paces only with a current check-in (sent with the overview and the preview).
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
+  const ticket = usePreviewTicket();
   const readiness = checkInPayload(checkIn);
   const readinessKey = JSON.stringify(readiness ?? null);
   const scientific = Boolean(state.plan.scientific);
@@ -55,10 +56,12 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
   if (!scientific || !view) return null;
 
   async function open(kind: Preview["kind"]) {
+    const wanted = ticket.begin();
     setMessage(""); setPreview(null); setLoading(true);
     try {
       const reply = await requestPackage3Preview(scope, kind, readiness);
       const body = reply.body;
+      if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
         if (code === "not_enabled") onAccessLost();
@@ -71,8 +74,8 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
       }
       const reasons = Array.isArray(body.reasons) ? (body.reasons as unknown[]).filter((x): x is string => typeof x === "string") : [];
       setMessage([t(statusText[String(body.status)] ?? "P3 status no_change"), ...reasons.slice(0, 3).map(reasonText)].join(" · "));
-    } catch { setMessage(t("Could not load the preview. Please try again.")); }
-    finally { setLoading(false); }
+    } catch { if (wanted()) setMessage(t("Could not load the preview. Please try again.")); }
+    finally { if (wanted()) setLoading(false); }
   }
   async function decide(confirm: boolean) {
     if (!preview) return;
@@ -100,7 +103,7 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
     </dl>
     {(readiness || v.blockers.some((b) => b.startsWith("B-2:SAFETY"))) && <>
       <p className="cp-muted" data-testid="peki-progression-checkin-note">{t("P3 check-in note")}</p>
-      <PekiCheckInFields value={checkIn} onChange={(next) => { setPreview(null); setCheckIn(next); }} />
+      <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} />
     </>}
     {(v.reasons.length > 0 || v.blockers.length > 0) && <p className="cp-muted" data-testid="peki-progression-reasons">{[...v.reasons].slice(0, 3).map(reasonText).join(" · ")}</p>}
     {!preview && changes && <div className="peki-form-actions">

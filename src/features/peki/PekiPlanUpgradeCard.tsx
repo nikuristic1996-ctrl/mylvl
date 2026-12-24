@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CpButton, CpCard } from "../../components/cp/ui";
-import { checkInPayload, emptyCheckIn, PekiCheckInFields, type CheckIn } from "./PekiCheckInFields";
+import { checkInPayload, emptyCheckIn, PekiCheckInFields, usePreviewTicket, type CheckIn } from "./PekiCheckInFields";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientific/config.ts";
 import { undoableRevisions } from "../../../shared/domain/peki/scientific/server.ts";
@@ -66,10 +66,19 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const ticket = usePreviewTicket();
   const reset = () => { setPreview(null); setReview(null); };
+  // Any change of the check-in drops the preview (and its request id), the review and an answer still on its way: only a
+  // new preview, calculated by the server with the current check-in, can be confirmed. While a confirmation is running
+  // the check-in is locked (that request can no longer be withdrawn).
+  function changeCheckIn(next: CheckIn) {
+    ticket.invalidate();
+    setCheckIn(next); reset(); setMessage(""); setLoading(false);
+  }
   const undoable = scientificPlan ? undoableRevisions(state.plan) : [];
 
   async function open(kind: "upgrade" | "revision" | "undo", adjustmentId?: string) {
+    const wanted = ticket.begin();
     setMessage(""); setDone(false); reset(); setLoading(true);
     try {
       const check = checkInPayload(checkIn);
@@ -78,6 +87,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
         ...(adjustmentId ? { adjustmentId } : {}),
       });
       const body = reply.body;
+      if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
         if (code === "not_enabled") onAccessLost();
@@ -92,8 +102,8 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
       if (kind === "revision" && body.status === "overlayOnly") return;
       const status = String(body.status ?? "");
       setMessage(t(blockedText[status] ?? blockedText.no_change));
-    } catch { setMessage(t("Could not load the preview. Please try again.")); }
-    finally { setLoading(false); }
+    } catch { if (wanted()) setMessage(t("Could not load the preview. Please try again.")); }
+    finally { if (wanted()) setLoading(false); }
   }
   // An undo restores earlier workouts and computes nothing new from the profile, so it needs no answer.
   async function confirm() {
@@ -111,7 +121,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
     {!scientificPlan && <p>{tFormat("Your plan was created with PEKI {from}. Version {to} adds structured sessions, safer spacing of hard days and clearer long-run limits.", { from: state.plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION })}</p>}
     <p className="cp-muted">{t("Nothing changes until you confirm. Past, completed, missed and linked workouts, your feedback and your history are kept.")}</p>
     <p className="cp-muted" data-testid="peki-pilot-note">{t("Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.")}</p>
-    <PekiCheckInFields value={checkIn} onChange={setCheckIn} />
+    <PekiCheckInFields value={checkIn} onChange={changeCheckIn} disabled={saving} />
     {!preview && <div className="peki-form-actions">
       <CpButton disabled={loading || saving} onClick={() => void open(scientificPlan ? "revision" : "upgrade")} data-testid="peki-upgrade-open">{scientificPlan ? t("Check plan") : t("Preview update")}</CpButton>
       {undoable.length > 0 && <CpButton variant="secondary" disabled={loading || saving} onClick={() => void open("undo", undoable[0])} data-testid="peki-undo-open">{t("Undo last plan check")}</CpButton>}

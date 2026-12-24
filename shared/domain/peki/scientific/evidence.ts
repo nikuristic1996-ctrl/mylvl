@@ -1,5 +1,5 @@
-import type { PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
-import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
+import type { PekiPlan, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H } from "./config.ts";
 import { toleratedQualityUnits } from "./observation.ts";
 import { negativeFeedback } from "./protection.ts";
@@ -72,4 +72,32 @@ export function freshEvidence(plan: PekiPlan, today: string) {
   const quality = toleratedQualityUnits(plan, today);
   const longs = toleratedLongUnits(plan, today);
   return { consumed, quality, longs, freshQuality: quality.filter((w) => !consumed.has(w.id)), freshLongs: longs.filter((w) => !consumed.has(w.id)) };
+}
+
+/** A deload, taper or race week: never a regular training week (no evidence for a Package 3 step, never grows). */
+export function isProtectedWeek(plan: PekiPlan, monday: string, container?: TrainingWeek): boolean {
+  const c = container ?? plan.weeks.find((w) => pekiMondayOf(w.startsOn) === monday);
+  const taperFrom = plan.scientific?.phases.find((p) => p.phase === "taper")?.from ?? plan.profile.eventDate;
+  return Boolean(c?.scientific?.deload || c?.phase === "taper" || c?.phase === "race" || pekiAddDays(monday, 6) >= taperFrom
+    || workoutsOf(plan).some((w) => pekiMondayOf(w.date) === monday && (w.kind === "race" || (w.scientific?.reasonCodes ?? []).some((r) => r === "DELOAD_WEEK" || r === "TAPER_PROTECT"))));
+}
+
+/**
+ * Frequency evidence (P1 finding of the final review), separate from the general training tolerance (SW-P3-11): one more
+ * run per week rests only on weeks in which the previous frequency was really run – every planned unit completed and
+ * tolerated, and not fewer units than the current dose has. A missed unit stays a normal deviation for every other axis.
+ * `weeks`: the latest `need` complete regular weeks since `from`; `ok`: there are `need` of them and all are full;
+ * `shortfall`: at least one of them is not. Used by the decision (package3.ts) and the server validation (revision.ts).
+ */
+export function frequencyEvidence(plan: PekiPlan, input: { today: string; from: string; runs: number; need: number }): { ok: boolean; shortfall: boolean; weeks: string[] } {
+  const weeks: string[] = [];
+  let shortfall = false, fewer = false;
+  for (let m = pekiAddDays(pekiMondayOf(input.today), -7); m >= input.from && weeks.length < input.need; m = pekiAddDays(m, -7)) {
+    if (isProtectedWeek(plan, m)) continue;
+    const units = workoutsOf(plan).filter((w) => w.scientific && w.kind !== "race" && pekiMondayOf(w.date) === m);
+    if (!units.length || !units.every((w) => w.status === "completed" && w.feedback && !negativeFeedback(w))) shortfall = true;
+    if (units.length < input.runs) fewer = true;
+    weeks.push(m);
+  }
+  return { ok: weeks.length >= input.need && !shortfall && !fewer, shortfall, weeks };
 }

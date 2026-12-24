@@ -10871,16 +10871,15 @@
    "source": "observed"
   },
   "firstE": null,
-  "steps": 2,
+  "steps": 4,
   "endDose": {
    "level": "I",
    "easy": [
-    20,
-    20
+    30
    ],
    "long": null,
-   "weeklyMinutes": 40,
-   "runs": 2
+   "weeklyMinutes": 30,
+   "runs": 1
   },
   "maxLong": 60,
   "oneOff": null,
@@ -11090,9 +11089,14 @@
    {
     "week": 9,
     "monday": "2027-02-22",
-    "decision": "change_frequency",
+    "decision": "raise_volume:volume",
     "blockers": [],
-    "evidence": [],
+    "evidence": [
+     "P3:p2b2-2027-02-02-w04",
+     "P3:p2b2-2027-02-04-w04",
+     "P3:p2b2-2027-02-16-w04",
+     "P3:p2b2-2027-02-18-w04"
+    ],
     "review": "ok:lower",
     "level": "I",
     "longTerm": 87,
@@ -11106,8 +11110,8 @@
     "share": 60,
     "runs": 3,
     "status": "–",
-    "consumed": 6,
-    "dose": "I:40/2x/LR-"
+    "consumed": 10,
+    "dose": "I:30/1x/LR-"
    },
    {
     "week": 10,
@@ -11124,14 +11128,14 @@
     "currentD30": 30,
     "effWeekly": 40,
     "effD30": 30,
-    "planned": 40,
-    "done": 40,
+    "planned": 30,
+    "done": 30,
     "long": 0,
     "share": 0,
-    "runs": 2,
+    "runs": 1,
     "status": "–",
-    "consumed": 6,
-    "dose": "I:40/2x/LR-"
+    "consumed": 10,
+    "dose": "I:30/1x/LR-"
    },
    {
     "week": 11,
@@ -11154,8 +11158,8 @@
     "share": 0,
     "runs": 1,
     "status": "deload",
-    "consumed": 6,
-    "dose": "I:40/2x/LR-"
+    "consumed": 10,
+    "dose": "I:30/1x/LR-"
    },
    {
     "week": 12,
@@ -11172,25 +11176,24 @@
     "currentD30": 30,
     "effWeekly": 40,
     "effD30": 30,
-    "planned": 40,
-    "done": 40,
+    "planned": 30,
+    "done": 30,
     "long": 0,
     "share": 0,
-    "runs": 2,
+    "runs": 1,
     "status": "–",
-    "consumed": 6,
-    "dose": "I:40/2x/LR-"
+    "consumed": 10,
+    "dose": "I:30/1x/LR-"
    },
    {
     "week": 13,
     "monday": "2027-03-22",
-    "decision": "maintain",
-    "blockers": [
-     "FREQUENCY_UNITS_BELOW_MINIMUM",
-     "NO_LONG_RUN",
-     "B5_HEADROOM_BELOW_GRID"
+    "decision": "change_frequency:frequency",
+    "blockers": [],
+    "evidence": [
+     "P3:p3s4-2027-03-02-w04",
+     "P3:p3s4-2027-03-16-w04"
     ],
-    "evidence": [],
     "review": null,
     "level": "I",
     "longTerm": 87,
@@ -11198,13 +11201,13 @@
     "currentD30": 30,
     "effWeekly": 40,
     "effD30": 30,
-    "planned": 40,
-    "done": 40,
+    "planned": 30,
+    "done": 30,
     "long": 0,
     "share": 0,
-    "runs": 2,
+    "runs": 1,
     "status": "–",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11228,7 +11231,7 @@
     "share": 0,
     "runs": 2,
     "status": "–",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11236,9 +11239,7 @@
     "monday": "2027-04-05",
     "decision": "maintain",
     "blockers": [
-     "FREQUENCY_UNITS_BELOW_MINIMUM",
-     "NO_LONG_RUN",
-     "B5_HEADROOM_BELOW_GRID"
+     "P3:TOLERATED_WEEKS 1/2"
     ],
     "evidence": [],
     "review": null,
@@ -11254,7 +11255,7 @@
     "share": 0,
     "runs": 1,
     "status": "deload",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11262,9 +11263,7 @@
     "monday": "2027-04-12",
     "decision": "maintain",
     "blockers": [
-     "FREQUENCY_UNITS_BELOW_MINIMUM",
-     "NO_LONG_RUN",
-     "B5_HEADROOM_BELOW_GRID"
+     "P3:TOLERATED_WEEKS 1/2"
     ],
     "evidence": [],
     "review": null,
@@ -11280,7 +11279,7 @@
     "share": 0,
     "runs": 2,
     "status": "–",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11288,9 +11287,9 @@
     "monday": "2027-04-19",
     "decision": "maintain",
     "blockers": [
-     "FREQUENCY_UNITS_BELOW_MINIMUM",
      "NO_LONG_RUN",
-     "B5_HEADROOM_BELOW_GRID"
+     "B5_HEADROOM_BELOW_GRID",
+     "FREQUENCY_UNITS_BELOW_MINIMUM"
     ],
     "evidence": [],
     "review": null,
@@ -11306,7 +11305,7 @@
     "share": 0,
     "runs": 2,
     "status": "–",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11330,7 +11329,7 @@
     "share": 0,
     "runs": 2,
     "status": "–",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11338,9 +11337,9 @@
     "monday": "2027-05-03",
     "decision": "maintain",
     "blockers": [
-     "FREQUENCY_UNITS_BELOW_MINIMUM",
      "NO_LONG_RUN",
-     "B5_HEADROOM_BELOW_GRID"
+     "B5_HEADROOM_BELOW_GRID",
+     "FREQUENCY_UNITS_BELOW_MINIMUM"
     ],
     "evidence": [],
     "review": null,
@@ -11356,7 +11355,7 @@
     "share": 0,
     "runs": 1,
     "status": "deload",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11380,7 +11379,7 @@
     "share": 0,
     "runs": 2,
     "status": "–",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11404,7 +11403,7 @@
     "share": 0,
     "runs": 1,
     "status": "–",
-    "consumed": 6,
+    "consumed": 12,
     "dose": "I:40/2x/LR-"
    },
    {
@@ -11428,8 +11427,8 @@
     "share": 0,
     "runs": 0,
     "status": "race",
-    "consumed": 6,
-    "dose": "I:40/2x/LR-"
+    "consumed": 12,
+    "dose": "I:30/1x/LR-"
    }
   ]
  },

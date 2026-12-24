@@ -18,7 +18,7 @@ M-4:20 | P3 | E 245/105 | E 245/110 · wirksam 245/110 | 245/4x/LR110 | 110 | - 
 BRK-HM | 2B | E 205/80 | I 70/80 · wirksam 70/80 | - | 80 | - | 0 | 0 | 0 | 0 | 0 | 0
 BRK-HM | P3 | E 205/80 | I 70/80 · wirksam 70/80 | - | 80 | - | 3 | 0 | 0 | 0 | 0 | 0
 DEC-10K | 2B | E 135/60 | I 87/48 · wirksam 30/30 | - | 60 | - | 1 | 0 | 0 | 0 | 0 | 0
-DEC-10K | P3 | E 135/60 | I 87/48 · wirksam 40/30 | 40/2x/LR- | 60 | - | 2 | 0 | 0 | 0 | 0 | 0
+DEC-10K | P3 | E 135/60 | I 87/48 · wirksam 40/30 | 30/1x/LR- | 60 | - | 4 | 0 | 0 | 0 | 0 | 0
 B-12 | 2B | I 70/30 | I 70/30 · wirksam 70/30 | - | 30 | - | 1 | 0 | 0 | 0 | 0 | 0
 B-12 | P3 | I 70/30 | I 71/31 · wirksam 71/31 | 71/3x/LR31 | 31 | - | 2 | 0 | 0 | 0 | 0 | 0
 B-12 | P3-MED | I 70/30 | I 73/33 · wirksam 73/33 | 75/3x/LR35 | 35 | - | 2 | 0 | 0 | 0 | 0 | 0
@@ -555,20 +555,20 @@ Regelverletzungen = vom Server oder von den unabhängigen Prüfungen gemeldete R
    6 | 2027-02-01 | E | 108 | 97/- | 97/60 | E:101.8/3x/LR60 | 100 | 40 | 60 | 60 | 3 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 6 | –
    7 | 2027-02-08 | E | 108 | 97/- | 97/60 | E:101.8/3x/LR60 | 80 | 30 | 45 | 56 | 2 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 6 | deload
    8 | 2027-02-15 | E | 108 | 97/- | 97/60 | E:101.8/3x/LR60 | 100 | 40 | 60 | 60 | 3 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 6 | –
-   9 | 2027-02-22 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 100 | 40 | 60 | 60 | 3 | ok:lower | change_frequency | - | - | 6 | –
-   10 | 2027-03-01 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 6 | –
-   11 | 2027-03-08 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 20 | 20 | 0 | 0 | 1 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 6 | deload
-   12 | 2027-03-15 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 6 | –
-   13 | 2027-03-22 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | FREQUENCY_UNITS_BELOW_MINIMUM,NO_LONG_RUN,B5_HEADROOM_BELOW_GRID | - | 6 | –
-   14 | 2027-03-29 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 6 | –
-   15 | 2027-04-05 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 20 | 20 | 0 | 0 | 1 | - | maintain | FREQUENCY_UNITS_BELOW_MINIMUM,NO_LONG_RUN,B5_HEADROOM_BELOW_GRID | - | 6 | deload
-   16 | 2027-04-12 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | FREQUENCY_UNITS_BELOW_MINIMUM,NO_LONG_RUN,B5_HEADROOM_BELOW_GRID | - | 6 | –
-   17 | 2027-04-19 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | FREQUENCY_UNITS_BELOW_MINIMUM,NO_LONG_RUN,B5_HEADROOM_BELOW_GRID | - | 6 | –
-   18 | 2027-04-26 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 6 | –
-   19 | 2027-05-03 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 20 | 20 | 0 | 0 | 1 | - | maintain | FREQUENCY_UNITS_BELOW_MINIMUM,NO_LONG_RUN,B5_HEADROOM_BELOW_GRID | - | 6 | deload
-   20 | 2027-05-10 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 6 | –
-   21 | 2027-05-17 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 25 | 25 | 0 | 0 | 1 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 6 | –
-   22 | 2027-05-24 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 0 | 0 | 0 | 0 | 0 | - | reduce | B-2:DISTANCE_SPIKE_REVIEW | - | 6 | race
+   9 | 2027-02-22 | I | 87 | 40/30 | 40/30 | I:30/1x/LR- | 100 | 40 | 60 | 60 | 3 | ok:lower | raise_volume:volume | - | 4 Einh. | 10 | –
+   10 | 2027-03-01 | I | 87 | 40/30 | 40/30 | I:30/1x/LR- | 30 | 30 | 0 | 0 | 1 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 10 | –
+   11 | 2027-03-08 | I | 87 | 40/30 | 40/30 | I:30/1x/LR- | 20 | 20 | 0 | 0 | 1 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 10 | deload
+   12 | 2027-03-15 | I | 87 | 40/30 | 40/30 | I:30/1x/LR- | 30 | 30 | 0 | 0 | 1 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 10 | –
+   13 | 2027-03-22 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 30 | 30 | 0 | 0 | 1 | - | change_frequency:frequency | - | 2 Einh. | 12 | –
+   14 | 2027-03-29 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 12 | –
+   15 | 2027-04-05 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 20 | 20 | 0 | 0 | 1 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 12 | deload
+   16 | 2027-04-12 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 12 | –
+   17 | 2027-04-19 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | NO_LONG_RUN,B5_HEADROOM_BELOW_GRID,FREQUENCY_UNITS_BELOW_MINIMUM | - | 12 | –
+   18 | 2027-04-26 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 12 | –
+   19 | 2027-05-03 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 20 | 20 | 0 | 0 | 1 | - | maintain | NO_LONG_RUN,B5_HEADROOM_BELOW_GRID,FREQUENCY_UNITS_BELOW_MINIMUM | - | 12 | deload
+   20 | 2027-05-10 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 40 | 40 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 12 | –
+   21 | 2027-05-17 | I | 87 | 40/30 | 40/30 | I:40/2x/LR- | 25 | 25 | 0 | 0 | 1 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 12 | –
+   22 | 2027-05-24 | I | 87 | 40/30 | 40/30 | I:30/1x/LR- | 0 | 0 | 0 | 0 | 0 | - | reduce | B-2:DISTANCE_SPIKE_REVIEW | - | 12 | race
    Ende: I · Basis 87 · d30 48 · wirksam 40/30 · Verletzungen 0
 
 == B-12 (Anfänger, 12 Wochen) · Paket-2B-Stand (Basisprüfung + Anfängerschritt, 1-min-Raster SW-P2-09) · Szenario full

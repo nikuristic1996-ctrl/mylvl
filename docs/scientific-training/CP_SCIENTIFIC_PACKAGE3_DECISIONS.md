@@ -413,3 +413,7 @@ Die Goldens dieses Pakets wurden in der Gesamtvalidierung neu erzeugt.
 - **Regel für Long-Run-Anteile:** begrenzt nach SW-P3-06 (Entwurf).
 - **Unverändert:** alle Zeilen weiterhin mit 0 Regelverletzungen und 0 Server-Ablehnungen; keine Freigabe erteilt.
 - Details und Vorher/Nachher: [CP_SCIENTIFIC_FINAL_VALIDATION.md](CP_SCIENTIFIC_FINAL_VALIDATION.md) §3–§5.
+
+**Nachtrag P1-Korrektur:** Ein zusätzlicher Lauf pro Woche braucht vollständig absolvierte, bewertete und verträgliche
+Wochen; die Toleranz aus SW-P3-11 gilt dafür nicht. Geändert ist nur DEC-10K/P3. Details:
+[§14](CP_SCIENTIFIC_FINAL_VALIDATION.md).

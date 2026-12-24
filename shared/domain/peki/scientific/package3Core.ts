@@ -22,6 +22,9 @@ export const P3_STEP_ENTRY = PACKAGE3_ENTRY + "step:";
 export const P3_REJECT_ENTRY = PACKAGE3_ENTRY + "reject:";
 /** SW-P3-10 draft: absolute step at low volumes (proposal, never a guaranteed minimum). */
 export const P3_ABSOLUTE_STEP_MINUTES = 5;
+/** SW-P3-02 draft: tolerated weeks per confirmed step; after a reduction twice as many [P]. */
+export const P3_TOLERATED_WEEKS = 2;
+export const p3WeeksRequired = (lastStep: Package3PlanState["step"]["decision"] | undefined) => lastStep === "reduce" ? 2 * P3_TOLERATED_WEEKS : P3_TOLERATED_WEEKS;
 export type P3RuleSet = Package3PlanState["rules"];
 export const P3_DEFAULT_RULES: P3RuleSet = Object.freeze({ week: "b5", long: "distance_protected" }) as P3RuleSet;
 

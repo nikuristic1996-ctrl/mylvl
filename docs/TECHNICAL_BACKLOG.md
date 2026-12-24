@@ -175,6 +175,9 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
   - die 16 Simulationsprofile unabhängig lokal ausführen (im Review nur anhand der CI-Logs geprüft);
   - die beiden P2-Befunde mit End-to-End-Tests reproduzieren.
 - **Edge Function:** `peki-scientific` muss vor einer Aktivierung neu deployt werden.
+- **Plan-Assistent: veraltete Vorschau nach Check-in-Änderung (offen, vor Pilot):** Bei der Neuerstellung (`PekiPage`)
+  verwirft eine Check-in-Änderung die fertige Vorschau nicht. Die Karten für Upgrade, Planprüfung, P3 und P4 sind
+  korrigiert ([§14](scientific-training/CP_SCIENTIFIC_FINAL_VALIDATION.md)).
 - Details: [CP_SCIENTIFIC_PACKAGE4_DECISIONS.md §11a](scientific-training/CP_SCIENTIFIC_PACKAGE4_DECISIONS.md).
 
 ### Coach Peki Paket 4: Nachlauf (nicht blockierend)

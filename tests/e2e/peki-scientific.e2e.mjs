@@ -510,3 +510,148 @@ test("P4: locked by default; unlocked in a synthetic context the card rates a ne
     assert.deepEqual(Object.keys(sent.body).sort(), ["action", "clientEngine", "kind", "performance", "requestId"], "the browser sends no paces");
   } finally { app.double.config.package4Context = null; }
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// P1 finding of the final review: a preview belongs to the check-in it was calculated with.
+// ---------------------------------------------------------------------------------------------------------------
+const userCalls = (user, action) => scientificCalls(action).filter((call) => call.userId === user.id);
+const medicalStop = (card) => card.getByLabel("A doctor advised me not to run");
+async function previewGone(card) {
+  assert.equal(await card.getByTestId("peki-plan-upgrade-preview").count(), 0, "the earlier preview is gone");
+  assert.equal(await card.getByTestId("peki-upgrade-confirm").count(), 0, "nothing can be confirmed");
+}
+/** Legacy plan → confirmed upgrade: a scientific plan whose card is now the plan check. */
+async function upgradedPage(email) {
+  const { user, page } = await pekiPage(email, { state: legacyState(), activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  return { user, page, card };
+}
+
+test("stale preview (legacy update): complaints, a medical stop, warning signs or another recovery answer drop the preview", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, page } = await pekiPage("e2e-stale-legacy@example.test", { state, activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  const changes = [
+    [() => card.getByTestId("peki-checkin-complaints").selectOption("affects_running"), () => card.getByTestId("peki-checkin-complaints").selectOption("none")],
+    [() => medicalStop(card).check(), () => medicalStop(card).uncheck()],
+    [() => card.getByTestId("peki-checkin-warning").check(), () => card.getByTestId("peki-checkin-warning").uncheck()],
+    [() => card.getByTestId("peki-checkin-recovery").selectOption("very_tired"), () => card.getByTestId("peki-checkin-recovery").selectOption("fresh")],
+  ];
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  for (const [change, back] of changes) {
+    await card.getByTestId("peki-upgrade-open").click();
+    await card.getByTestId("peki-upgrade-confirm").waitFor();
+    await change();
+    await previewGone(card);
+    await back();
+    await previewGone(card); // Going back to the earlier answer does not bring the old preview back either.
+  }
+  // A new preview under a medical stop is calculated by the server – and refused.
+  await medicalStop(card).check();
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-message").waitFor();
+  await previewGone(card);
+  assert.equal(userCalls(user, "preview").at(-1).body.readiness.medicalStop, true);
+  assert.equal(userCalls(user, "confirm").length, 0);
+  assert.deepEqual(storedState(user), state, "nothing was stored");
+  // Current, unremarkable check-in → new request id; exactly this preview is confirmed.
+  await medicalStop(card).uncheck();
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const previews = userCalls(user, "preview"), confirms = userCalls(user, "confirm");
+  assert.equal(new Set(previews.map((call) => call.body.requestId)).size, previews.length, "every preview has its own request id");
+  assert.deepEqual(confirms.map((call) => call.body.requestId), [previews.at(-1).body.requestId]);
+});
+
+test("stale preview (scientific plan): plan check and undo previews are dropped by a changed check-in", { skip: skipReason }, async () => {
+  const { user, card } = await upgradedPage("e2e-stale-check@example.test");
+  const upgraded = storedState(user);
+  // Plan check.
+  await card.getByTestId("peki-checkin-recovery").selectOption("very_tired");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").waitFor();
+  await card.getByTestId("peki-checkin-complaints").selectOption("affects_running");
+  await previewGone(card);
+  assert.equal(await card.getByTestId("peki-review-proposals").count(), 0, "the proposals of the earlier check are gone too");
+  assert.deepEqual(storedState(user), upgraded);
+  await card.getByTestId("peki-checkin-complaints").selectOption("none");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  const revised = storedState(user);
+  assert.notDeepEqual(revised, upgraded);
+  // Undo with an unremarkable check-in restores demanding sessions; a medical stop afterwards drops that preview.
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-undo-open").click();
+  await card.getByTestId("peki-upgrade-confirm").waitFor();
+  await medicalStop(card).check();
+  await previewGone(card);
+  assert.deepEqual(storedState(user), revised, "nothing was undone");
+});
+
+test("stale preview: a late answer to a request with the earlier check-in never brings the preview back (legacy and scientific)", { skip: skipReason }, async () => {
+  const LATE = 1500, path = "/functions/v1/peki-scientific:preview";
+  const legacy = await pekiPage("e2e-stale-late@example.test", { state: legacyState(), activities: syntheticRuns() });
+  legacy.card = legacy.page.getByTestId("peki-plan-upgrade");
+  const scientific = await upgradedPage("e2e-stale-late-sci@example.test");
+  try {
+    for (const [{ user, page, card }, first] of [[legacy, "fresh"], [scientific, "very_tired"]]) {
+      const before = storedState(user), confirmed = userCalls(user, "confirm").length;
+      await card.getByTestId("peki-checkin-recovery").selectOption(first);
+      app.double.config.responseDelays = { [path]: [LATE] }; // only the first answer is late
+      const late = page.waitForResponse((r) => r.url().includes("peki-scientific") && r.request().postDataJSON()?.action === "preview");
+      await card.getByTestId("peki-upgrade-open").click();
+      await medicalStop(card).check();
+      const body = await (await late).json();
+      assert.equal(body.status, "preview", "the late answer itself was a confirmable preview");
+      await page.waitForTimeout(300);
+      await previewGone(card);
+      assert.equal(await page.getByTestId("peki-review-proposals").count(), 0);
+      // An overtaken answer does not replace the newer one either.
+      app.double.config.responseDelays = { [path]: [LATE] };
+      await medicalStop(card).uncheck();
+      const overtaken = page.waitForResponse((r) => r.request().postDataJSON?.()?.action === "preview" && r.request().postDataJSON().readiness?.complaints === "none" && r.request().postDataJSON().readiness?.recovery === first);
+      await card.getByTestId("peki-upgrade-open").click();
+      await card.getByTestId("peki-checkin-recovery").selectOption("tired");
+      await card.getByTestId("peki-upgrade-open").click();
+      await overtaken;
+      await page.waitForTimeout(300);
+      const latest = userCalls(user, "preview").at(-1).body;
+      assert.equal(latest.readiness.recovery, "tired");
+      if (await card.getByTestId("peki-upgrade-confirm").count()) {
+        await card.getByTestId("peki-upgrade-confirm").click();
+        await card.getByTestId("peki-upgrade-done").waitFor();
+        assert.equal(userCalls(user, "confirm").at(-1).body.requestId, latest.requestId, "only the newest preview is confirmed");
+      } else {
+        assert.equal(userCalls(user, "confirm").length, confirmed);
+        assert.deepEqual(storedState(user), before);
+      }
+    }
+  } finally { app.double.config.responseDelays = {}; }
+});
+
+test("stale preview: while a confirmation is running the check-in is locked; the result shown is the stored one", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-stale-confirm@example.test", { state: legacyState(), activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").waitFor();
+  app.double.config.responseDelays = { "/functions/v1/peki-scientific:confirm": [1200] };
+  try {
+    await card.getByTestId("peki-upgrade-confirm").click();
+    assert.equal(await card.getByTestId("peki-checkin-complaints").isDisabled(), true);
+    assert.equal(await medicalStop(card).isDisabled(), true);
+    assert.equal(await card.getByTestId("peki-upgrade-confirm").isDisabled(), true, "no second confirmation");
+    await card.getByTestId("peki-upgrade-done").waitFor();
+  } finally { app.double.config.responseDelays = {}; }
+  assert.equal(storedState(user).plan.engineVersion, "2.0.0");
+  assert.equal(userCalls(user, "confirm").length, 1);
+  assert.equal(await card.getByTestId("peki-checkin-complaints").isDisabled(), false, "afterwards complaints can be reported");
+  await medicalStop(card).check();
+  await previewGone(card);
+});
