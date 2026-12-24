@@ -1836,6 +1836,9 @@ a {
 .peki-benchmark-form{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .peki-benchmark-form summary{cursor:pointer;font-weight:700}
 .peki-benchmark-form form{display:grid;gap:10px;margin-top:10px}
+/* Long option texts must not stretch the page: card (grid item), fieldset and select may shrink to the available width. */
+.peki-upgrade-card,.peki-checkin{min-width:0}
+.peki-checkin select{max-width:100%}
 .peki-pace-list{margin:8px 0;display:grid;gap:4px}
 .peki-pace-list div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
 .peki-pace-list dt{color:var(--muted)}

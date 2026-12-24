@@ -495,7 +495,10 @@ test("P4: locked by default; unlocked in a synthetic context the card rates a ne
     // The card and its preview fit into 360 px and never widen the page.
     const width = () => page.evaluate(() => document.documentElement.scrollWidth);
     const [open, without] = [await width(), await card.evaluate((el) => { el.style.display = "none"; const w = document.documentElement.scrollWidth; el.style.display = ""; return w; })];
-    assert.ok(open <= without && (await card.boundingBox()).width <= 360, `${open} > ${without}`);
+    const cardWidth = (await card.boundingBox()).width;
+    assert.ok(open <= without && cardWidth <= 360, `page ${open}, without the card ${without}, card ${cardWidth}`);
+    // The whole plan view fits, also with the long German options of the check-in (they stretched every card before).
+    assert.ok(open <= 360, `page ${open} px on a 360 px screen`);
     if (process.env.P4_SHOT) await card.screenshot({ path: process.env.P4_SHOT });
     await preview.getByTestId("peki-pacing-confirm").click();
     await card.getByTestId("peki-pacing-basis").waitFor();
