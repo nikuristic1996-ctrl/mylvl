@@ -120,10 +120,28 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
   - Offen: SW-P3-01…11 und MED-P3-1…3. Bis dahin bleibt es Aktivierungsblocker.
   - Details: [CP_SCIENTIFIC_PACKAGE3_DECISIONS.md §0](scientific-training/CP_SCIENTIFIC_PACKAGE3_DECISIONS.md).
 
+### Coach Peki Paket 3: Long-Run-Anteil bis 45 min (P2 aus Codex-Review PR #84, Aktivierungsblocker SW-P3-06)
+
+- Reproduziert: 20 + 20 + 40 → 20 + 20 + 44 min. Der Long-Run-Anteil steigt von 50 % auf 52,4 %.
+- Wochenbudget und Distanzgrenze bleiben eingehalten.
+- Die Ausnahme «Anteil blockiert nie bis 45 min» ist fachlich offen.
+- Vor der Freigabe von SW-P3-06: fachlich bewerten, eindeutig spezifizieren, gezielten Regressionstest ergänzen.
+- Im deaktivierten Zustand kein Merge-Blocker.
+
+### Coach Peki Paket 3: Vor dem Pilot (aus Codex-Review PR #84)
+
+- Den aktivierten P3-Browserfluss prüfen. Er wurde im Review lokal nicht unabhängig geprüft.
+- Die vollständige unabhängige Reproduktion der 43 Golden-Fälle erfolgt bei der Gesamtvalidierung nach Paket 4. Im Review
+  wurde sie mit Exit 130 abgebrochen; fünf Anfänger-Simulationen wurden separat geprüft.
+- Undo: Für P3-Revisionen gibt es bewusst kein direktes Undo. Die Rückführung erfolgt über eine autoritative Reduktion
+  (Produktentscheid für diese Version).
+
 ### Coach Peki Paket 3: Nachlauf (nicht blockierend, Review nach Paket 4)
 
-- **Wiederaufbau kleiner Umfänge:** Mit Distanzschutz und B-5 bleibt die Dosis nach einem starken Rückgang bei einer
-  Einheit (B-52-rebuild 30/1x, B-52-partial 25/1x). Zu prüfen: eine eigene Startregel für den Wiederaufbau.
+- **Wiederaufbau bei sehr kleinen Umfängen (P3 aus Codex-Review, konservativer Produktengpass):**
+  - Mit Distanzschutz und B-5 bleibt die Dosis nach einem starken Rückgang bei einer Einheit (B-52-rebuild 30/1x,
+    B-52-partial 25/1x).
+  - Vor dem Pilot transparent bewerten, ohne pauschale Lockerung bestehender Grenzen.
 - **Gemeinsamer Übersichtsabruf:** Die P2- und P3-Karten rufen die Server-Übersicht getrennt ab. Zusammenlegen.
 - **Kosmetik:** Texte und Verlaufsdarstellung der Coach-Peki-Fortschrittskarte; Spaltenbreiten der Sim-Ausgabe.
 

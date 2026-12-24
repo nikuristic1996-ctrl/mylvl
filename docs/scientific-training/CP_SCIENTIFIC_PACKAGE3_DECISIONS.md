@@ -87,6 +87,47 @@ Artefakte:
 
 ---
 
+### 0.4 Unabhängiges Review (Codex, Head f131934) und Abschluss
+
+GO für den Merge der deaktivierten Implementierung. Keine P0- oder P1-Befunde.
+
+**P2 – Long-Run-Anteil (Aktivierungsblocker für SW-P3-06, kein Merge-Blocker im deaktivierten Zustand)**
+- Reproduziert: 20 + 20 + 40 min → 20 + 20 + 44 min. Der Long-Run-Anteil steigt dabei von 50 % auf 52,4 %.
+- Wochenbudget und persönliche Distanzgrenze bleiben eingehalten.
+- Die Ausnahme für Long Runs bis 45 min (`absoluteFloorMinutes`) ist fachlich offen. In diesem PR gibt es keine
+  funktionale Änderung.
+- Vor einer Freigabe von SW-P3-06 muss das Verhalten:
+  - fachlich bewertet werden;
+  - eindeutig spezifiziert werden;
+  - durch einen gezielten Regressionstest abgesichert werden.
+
+**P3 – Wiederaufbau (konservativer Produktengpass, vor dem Pilot transparent zu bewerten)**
+- B-52-rebuild bleibt bei einer 30-min-Einheit, B-52-partial endet ebenfalls bei einer Einheit.
+- Keine pauschale Lockerung bestehender Grenzen. Siehe §7.3 und den Backlog.
+
+**P3 – Undo (Produktentscheid für diese Version)**
+- Eine direkte Undo-Funktion für P3-Revisionen ist nicht vorgesehen.
+- Die Rückführung erfolgt über eine neue autoritative Reduktion.
+- Keine neue Undo-Implementierung.
+
+**Testeinschränkungen des unabhängigen Reviews (nicht als bestanden darzustellen)**
+
+| Prüfung | Stand |
+|---|---|
+| Lokaler 43-Fälle-Golden-Test | im Review mit Exit 130 abgebrochen |
+| Anfänger-Simulationen | fünf separat ausgeführt und unabhängig geprüft |
+| Aktivierter P3-Browserfluss | lokal nicht unabhängig geprüft |
+| CI | alle sechs Workflows am exakten Review-Head erfolgreich; der Golden-Test läuft dort in `npm test` |
+
+- Die vollständige unabhängige Golden-Reproduktion erfolgt bei der Gesamtvalidierung nach Paket 4.
+- Der aktivierte P3-Browserfluss muss vor dem Pilot geprüft werden.
+
+**Edge Functions:** Die geänderten gemeinsamen Module (`shared/domain/peki/scientific/*`) bindet nur `peki-scientific`
+ein. `peki-adaptive`, `award-activity` und `garmin-personal` sind nicht betroffen. Für `peki-scientific` besteht ein
+Deployment-Bedarf erst bei einer Aktivierung; produktiv läuft weiterhin v5 mit Scientific `off`.
+
+---
+
 ## 1. Kurzfassung
 
 | Frage | Ergebnis |
