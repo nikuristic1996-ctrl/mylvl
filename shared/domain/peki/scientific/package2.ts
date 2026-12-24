@@ -5,6 +5,7 @@ import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.t
 import { H, SCIENTIFIC_TEMPLATES_VERSION_P2, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
 import { assessBasis } from "./observation.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
+import { fitStoredState, p3PlannerOptions } from "./package3Core.ts";
 import { b2Context, executedHardUnits, negativeFeedback } from "./protection.ts";
 import { hardDayConflict } from "./calendar.ts";
 import { consumedEvidence } from "./evidence.ts";
@@ -12,7 +13,7 @@ import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision
 import { goalCapacity, type CapacityState } from "./package1.ts";
 import { foundationStatus, type FoundationContext, type FoundationKey } from "./runningFoundations.ts";
 import { template, totalSeconds, variantsOf } from "./library.ts";
-import type { Package2PlanState } from "./types.ts";
+import type { Package2PlanState, Package3PlanState } from "./types.ts";
 import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, minDefined, package2Consistency, raceSpecificUnits, storedBasis, type ConsistencyViolation, type StoredBasis } from "./package2Core.ts";
 export { PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, raceSpecificUnits, storedBasis, type ConsistencyViolation, type StoredBasis };
 
@@ -378,7 +379,7 @@ export type P2PreviewKind = "basis_review" | "beginner_step" | "build_up_mode";
 export type P2Preview =
   | { ok: false; reason: "locked" | "no_change" | "planner_rejected" | "not_reviewable" | "no_step" | "not_allowed" | "not_scientific"; detail: string[] }
   | {
-    ok: true; kind: P2PreviewKind; requestId: string; today: string; createdAt: string; expiresAt: string; effectiveFrom: string;
+    ok: true; kind: P2PreviewKind | "progression"; requestId: string; today: string; createdAt: string; expiresAt: string; effectiveFrom: string;
     expectedDigest: string; nextDigest: string; basisFingerprint: string;
     before: StoredBasis; after: StoredBasis; changedWeeks: number; next: SavedPekiState;
     weeks: Array<{ startsOn: string; beforeMinutes: number; afterMinutes: number; beforeLong: number; afterLong: number; beforeRuns: number; afterRuns: number }>;
@@ -390,9 +391,19 @@ export type BasisPreview = P2Preview;
 const minutes = (ws: PlannedWorkout[]) => Math.round(ws.filter((w) => w.kind !== "race").reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0));
 const longOf = (ws: PlannedWorkout[]) => Math.round(ws.filter((w) => w.kind === "long").reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0));
 
-function replan(input: {
-  state: SavedPekiState; activities: Activity[]; now: string; requestId: string; kind: P2PreviewKind; entry: string;
-  basis: StoredBasis; ext: Package2PlanState; change: Record<string, unknown>; details?: Record<string, unknown>;
+/**
+ * Package 3 coordination (package3.ts builds it; undefined while Package 3 is locked): the planner dose of the confirmed
+ * Package 3 state and the Package 3 state the re-planned plan carries (null removes it). Without it the existing
+ * Package 3 state is carried over unchanged.
+ */
+export type P3Coordination = { planner?: NonNullable<Parameters<typeof generateScientificPlan>[0]["package3"]>; state: Package3PlanState | null; idPrefix?: string };
+const isProtectedContainer = (w: TrainingWeek) => w.phase === "taper" || w.phase === "race" || Boolean(w.scientific?.reasonCodes?.includes("TAPER_PROTECT")) || Boolean(w.scientific?.deload);
+
+export function replan(input: {
+  state: SavedPekiState; activities: Activity[]; now: string; requestId: string; kind: P2PreviewKind | "progression"; entry: string;
+  /** `null` (Package 3 step): the stored basis and the Package 2 state stay as they are (a Package 2 beginner dose is
+   *  superseded by the Package 3 dose and removed). */
+  basis: StoredBasis; ext: Package2PlanState | null; change: Record<string, unknown>; details?: Record<string, unknown>; p3?: P3Coordination;
 }, ctx: Package2Context): P2Preview {
   const { state } = input;
   const plan = state.plan;
@@ -400,19 +411,39 @@ function replan(input: {
   const effectiveFrom = pekiAddDays(pekiMondayOf(today), 7);
   const revision = (plan.scientific!.revision ?? 0) + 1;
   const eff = effectiveBasis(input.basis);
-  const dose = eff.level === "I" ? input.ext.beginnerDose : undefined;
+  const dose = eff.level === "I" && input.ext ? input.ext.beginnerDose : undefined;
+  // A protected week (deload, taper, race) never grows through a confirmed re-plan; a basis review may re-derive later
+  // weeks from the confirmed basis, but its first re-planned week does not grow when it is protected.
+  const protectedWeekCaps: Record<string, number> = {};
+  for (const w of plan.weeks) {
+    const monday = pekiMondayOf(w.startsOn);
+    if (monday < effectiveFrom || !isProtectedContainer(w) || (input.kind === "basis_review" && monday !== effectiveFrom)) continue;
+    protectedWeekCaps[monday] = workoutsOf(plan).filter((x) => pekiMondayOf(x.date) === monday && x.kind !== "race").reduce((sum, x) => sum + (x.scientific?.durationSeconds ?? 0) / 60, 0);
+  }
+  // Package 3 coordination: a confirmed Package 3 dose is carried into every re-plan (fitted to the new effective basis;
+  // level I → E keeps the dose and its frequency, E/X → I drops it).
+  let p3 = input.p3;
+  const goalNow = goalKey(plan.profile.distanceKm);
+  if (!p3 && plan.scientific!.package3 && goalNow) {
+    const fitted = fitStoredState(plan.scientific!.package3, goalNow, eff.level, { weekly: eff.weeklyMinutes, d30: eff.d30Minutes, l30: eff.l30Km }, plan.scientific!.pace.easyBand);
+    const planner = fitted ? p3PlannerOptions(fitted, goalNow, eff.level, { weekly: eff.weeklyMinutes, d30: eff.d30Minutes, l30: eff.l30Km }, plan.scientific!.pace.easyBand) : undefined;
+    p3 = { ...(planner ? { planner } : {}), state: planner ? fitted : null };
+  }
+  const prefix = input.p3?.idPrefix ?? (input.kind === "basis_review" ? "p2b" : input.kind === "beginner_step" ? "p2s" : input.kind === "progression" ? "p3s" : "p2m");
   const result = generateScientificPlan({
     profile: plan.profile, activities: input.activities, now: input.now, context: ctx.planContext ?? ctx.scientific,
-    planId: plan.planId, createdAt: plan.createdAt, firstDay: effectiveFrom, idPrefix: (input.kind === "basis_review" ? "p2b" : input.kind === "beginner_step" ? "p2s" : "p2m") + revision,
+    planId: plan.planId, createdAt: plan.createdAt, firstDay: effectiveFrom, idPrefix: prefix + revision,
     basisOverride: { level: eff.level, weeklyMinutes: eff.weeklyMinutes, d30Minutes: eff.d30Minutes, l30Km: eff.l30Km,
       source: eff.source as "observed" | "self_reported" | "combined" | "none", ...(eff.source === "observed" && eff.weeklyMinutes !== undefined ? { weeklyMinutesSource: "observed" as const } : {}) },
     package2: {
       ...(dose ? { beginnerDose: { easy: dose.easy, ...(dose.longMinutes !== undefined ? { longMinutes: dose.longMinutes } : {}) } } : {}),
       ...(dose?.fine && optionOpen("SW-P2-09", ctx) ? { fineLongRunGrid: true } : {}),
       ...(dose?.exception && optionOpen("SW-P2-08", ctx) ? { envelopeRatio: PACKAGE2_DRAFT.beginnerEnvelopeExceptionRatio.value } : {}),
-      ...(input.ext.mode === "build_up" ? { buildUp: true } : {}),
+      ...((input.ext ?? plan.scientific!.package2)?.mode === "build_up" ? { buildUp: true } : {}),
       deloadMondays: plan.weeks.filter((w) => w.scientific?.deload).map((w) => pekiMondayOf(w.startsOn)),
+      protectedWeekCaps,
     },
+    ...(p3?.planner ? { package3: p3.planner } : {}),
   });
   if (result.status !== "planCandidate") return { ok: false, reason: "planner_rejected", detail: [result.status, ...result.reasons] };
   const fresh = result.plan;
@@ -434,21 +465,25 @@ function replan(input: {
   const newWeeks = fresh.weeks.filter((w) => w.startsOn >= effectiveFrom).map((w, i) => ({
     ...w, number: maxNumber + i + 1, workouts: w.workouts.filter((x) => !usedIds.has(x.id)).map((x) => ({ ...x, week: maxNumber + i + 1 })),
   }));
-  const ext: Package2PlanState = { ...input.ext, longTerm: { level: input.basis.level, weeklyMinutes: input.basis.weeklyMinutes, d30Minutes: input.basis.d30Minutes, l30Km: input.basis.l30Km, source: input.basis.source },
+  const ext: Package2PlanState = input.ext === null ? { ...(plan.scientific!.package2 ?? { longTerm: { level: input.basis.level, source: input.basis.source }, mode: "race_plan" }) } : { ...input.ext, longTerm: { level: input.basis.level, weeklyMinutes: input.basis.weeklyMinutes, d30Minutes: input.basis.d30Minutes, l30Km: input.basis.l30Km, source: input.basis.source },
     ...(input.basis.currentWeeklyMinutes !== undefined || input.basis.currentD30Minutes !== undefined
       ? { current: { ...(input.basis.currentWeeklyMinutes !== undefined ? { weeklyMinutes: input.basis.currentWeeklyMinutes } : {}), ...(input.basis.currentD30Minutes !== undefined ? { d30Minutes: input.basis.currentD30Minutes } : {}) } }
       : {}) };
-  if (!(input.basis.currentWeeklyMinutes !== undefined || input.basis.currentD30Minutes !== undefined)) delete ext.current;
-  if (eff.level !== "I") delete ext.beginnerDose;
+  if (input.ext !== null && !(input.basis.currentWeeklyMinutes !== undefined || input.basis.currentD30Minutes !== undefined)) delete ext.current;
+  if (eff.level !== "I" || input.ext === null) delete ext.beginnerDose;
   const nextPlan: PekiPlan = {
     ...plan, weeks: [...keptWeeks, ...newWeeks], warnings: fresh.warnings,
     scientific: { ...fresh.scientific!, revision, today: plan.scientific!.today, package2: ext },
     adjustments: [...plan.adjustments, {
       id: input.entry + input.requestId, createdAt: input.now,
-      reason: "Confirmed Package 2 change (" + input.kind + ").",
+      reason: input.kind === "progression" ? "Confirmed Package 3 step." : "Confirmed Package 2 change (" + input.kind + ").",
       change: JSON.stringify({ ...input.change, before: [], after: [], effectiveFrom, basisBefore: storedBasis(plan), basisAfter: input.basis, modeBefore: packageState(plan).mode, modeAfter: ext.mode }),
     }],
   };
+  // A Package 3 step on a plan without Package 2 state writes none (the stored basis is the plan basis).
+  if (input.ext === null && !plan.scientific!.package2) delete nextPlan.scientific!.package2;
+  const p3State = p3 ? p3.state : null;
+  if (p3State) nextPlan.scientific!.package3 = p3State; else delete nextPlan.scientific!.package3;
   if (fresh.racePaceSecondsPerKm !== undefined) nextPlan.racePaceSecondsPerKm = fresh.racePaceSecondsPerKm; else delete nextPlan.racePaceSecondsPerKm;
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
   const futureBefore = workoutsOf(plan).filter((w) => w.date >= effectiveFrom);
@@ -651,6 +686,8 @@ export function previewBeginnerStep(input: { state: SavedPekiState; activities: 
   const today = pekiLocalDay(input.now);
   const goal = goalKey(plan.profile.distanceKm);
   if (!plan.scientific || !today || !goal) return { ok: false, reason: "not_scientific", detail: [] };
+  // Package 3 coordination: a confirmed Package 3 dose replaces the Package 2 beginner path (one engine, one dose).
+  if (plan.scientific.package3) return { ok: false, reason: "not_allowed", detail: ["PACKAGE3_DOSE_ACTIVE"] };
   const basis = storedBasis(plan);
   const next = beginnerWeekOf(plan, today);
   if (!next) return { ok: false, reason: "no_step", detail: ["NO_FUTURE_WEEK"] };

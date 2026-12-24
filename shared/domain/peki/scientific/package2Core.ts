@@ -3,6 +3,7 @@ import { pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, type BaseLevel } from "./config.ts";
 import { template } from "./library.ts";
 import { goalKey, longRunCaps } from "./planner.ts";
+import { package3Limits } from "./package3Core.ts";
 
 /**
  * Package 2B core rules shared by package2.ts (previews) and revision.ts (validation of confirmed Package 2 revisions).
@@ -56,7 +57,9 @@ export function package2Consistency(plan: PekiPlan, from: string, opts: { except
   const out: ConsistencyViolation[] = [];
   const caps = longRunCaps(goal, b.level, b);
   const weekly = b.weeklyMinutes ?? (b.level === "E" || b.level === "X" ? undefined : 75);
-  const limit = weekly === undefined ? Infinity : weekly * (opts.exceptionRatio ?? H.weeklyEnvelopeReviewRatio.value) + 1e-6;
+  // Package 3: a confirmed dose carries its stored week ceiling and long-run cap (never below the existing values).
+  const p3 = package3Limits(plan);
+  const limit = weekly === undefined ? Infinity : Math.max(weekly * (opts.exceptionRatio ?? H.weeklyEnvelopeReviewRatio.value), p3?.weekCeiling ?? 0) + 1e-6;
   const evidenced = sci.package2?.current?.weeklyMinutes;
   const taperFrom = sci.phases.find((p) => p.phase === "taper")?.from ?? plan.profile.eventDate;
   const future = workoutsOf(plan).filter((w) => w.date >= from && w.kind !== "race" && w.scientific);
@@ -65,12 +68,13 @@ export function package2Consistency(plan: PekiPlan, from: string, opts: { except
     const ws = future.filter((w) => pekiMondayOf(w.date) === m);
     const mins = ws.reduce((s, w) => s + w.scientific!.durationSeconds / 60, 0);
     if (m < taperFrom && mins > limit) out.push({ code: "WEEK_OVER_B5", date: m, detail: Math.round(mins) + " > " + Math.round(limit) });
-    if (evidenced !== undefined && mins > evidenced * (opts.exceptionRatio ?? H.weeklyEnvelopeReviewRatio.value) + 1e-6) out.push({ code: "OVER_CURRENT_LOAD", date: m, detail: Math.round(mins) + " > " + evidenced });
+    if (evidenced !== undefined && mins > Math.max(evidenced * (opts.exceptionRatio ?? H.weeklyEnvelopeReviewRatio.value), p3?.weekCeiling ?? 0) + 1e-6) out.push({ code: "OVER_CURRENT_LOAD", date: m, detail: Math.round(mins) + " > " + evidenced });
     if ((b.level === "I" || b.level === "R") && ws.length > 3) out.push({ code: "TOO_MANY_I_RUNS", date: m, detail: String(ws.length) });
   }
   for (const w of future) {
     const min = w.scientific!.durationSeconds / 60;
-    if (w.kind === "long" && ((caps.minutesCap !== undefined && min > caps.minutesCap + 1e-6) || min > caps.absoluteMinutes + 1e-6)) out.push({ code: "LONG_OVER_CAP", date: w.date, detail: min + " > " + (caps.minutesCap ?? caps.absoluteMinutes) });
+    const longCap = p3 ? Math.max(p3.longCap, caps.minutesCap ?? 0) : caps.minutesCap;
+    if (w.kind === "long" && ((longCap !== undefined && min > longCap + 1e-6) || min > caps.absoluteMinutes + 1e-6)) out.push({ code: "LONG_OVER_CAP", date: w.date, detail: min + " > " + (caps.minutesCap ?? caps.absoluteMinutes) });
     if ((b.level === "I" || b.level === "R") && w.kind === "easy" && min > H.easyMinutesRange.value.I[1] + 1e-6) out.push({ code: "EASY_OVER_I_RANGE", date: w.date, detail: String(min) });
     try {
       const t = template(w.scientific!.templateId);

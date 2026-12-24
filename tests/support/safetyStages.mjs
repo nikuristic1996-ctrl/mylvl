@@ -15,6 +15,7 @@ export const SAFETY_REASONS = {
   "B-4": "Evidence is used once (B-4). Allowed differences against the previous stage: (marker) the evidence record of a growth revision in its change entry and the next-state digest derived from it; (evidence-consumed) a growth proposal whose evidence was already consumed is replaced by the info EVIDENCE_CONSUMED. Plans and upgrades are unchanged.",
   F6: "Taper anchored to the race date (F6). Allowed differences against the previous stage: only the transition week (the week containing the first taper day) and later weeks of a plan; every earlier week, the phases, the profile, the pace basis and the plan metadata stay byte-identical; no week gains a unit (K-Z). Adaptations change only through their F6-changed input plan, and never in proposals before the transition week. Legacy plans are unchanged.",
   "B-3": "Calendar-week budget and executed-unit spacing (B-3, B-5). Allowed differences against the previous stage: (calendar-blocks) the basis blocks are Monday–Sunday calendar weeks, so only the blocks (dates, and runs that move into another calendar week) and the digests derived from them change while every derived basis value (weekly base, level, axes, long run) stays identical; (week-1-budget) in addition only the first plan week (the week that contains today) may lose running time for minutes already run in that calendar week (B-5): no unit added, total duration not higher; (budget-signal) an adaptation loses a WEEK_BUDGET_REVIEW proposal (rolling 8 days replaced by the calendar week) or gains a reduction for SAME_OR_ADJACENT_HARD_DAY / QUALITY_SPACING next to an executed unit; nothing else changes. Legacy plans are unchanged.",
+  "P3-D": "Level-I deload weeks derived from the regular week (Package 3, planner defect fix). Allowed differences against the previous stage: (deload-week) only deload weeks of a plan change; every other week, the phases, the profile, the pace basis and the plan metadata stay byte-identical; a changed deload week has no more units than the nearest earlier loading week and at most 90 % of its minutes (≤ 80 % where the library allows; never above the regular week); (input-plan) an adaptation changes only through its changed input plan, never in proposals outside deload weeks. Legacy plans are unchanged.",
 };
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
@@ -91,6 +92,7 @@ export function classifyStage(reason, prev, cur, ctx) {
     return null;
   }
   if (reason === "B-3") return classifyB3(prev, cur, ctx);
+  if (reason === "P3-D") return classifyDeload(prev, cur, ctx);
   if (reason === "F6") {
     if (cur.kind === "plan") return prev.output.status === "planCandidate" && cur.output.status === "planCandidate" && unchangedOutsideTaper(prev.output.plan, cur.output.plan, ctx.taper) &&
       noExtraUnits(prev.output.plan, cur.output.plan) ? "taper-weeks" : null;
@@ -171,6 +173,47 @@ function classifyB3(prev, cur, ctx) {
     // Unchanged proposals: the preview may differ only through the B-3-changed input plan.
     if (equal(maskBlocks(va), maskBlocks(vb))) return "calendar-blocks";
     return equal(ctx.planPrev.output, ctx.planCur.output) ? null : "week-1-budget";
+  }
+  return null;
+}
+
+/** P3-D: only deload weeks change; each changed deload week stays below its nearest earlier loading week (≤ 90 %, no extra unit). */
+function deloadPlan(a, b) {
+  if (!a?.weeks || !b?.weeks) return equal(a, b) ? "deload-week" : null;
+  const { weeks: wa, warnings: _xa, ...ra } = a, { weeks: wb, warnings: _xb, ...rb } = b;
+  if (!equal(ra, rb) || wa.length !== wb.length) return null;
+  const units = (w) => w.workouts.filter((x) => x.kind !== "race");
+  const minutes = (w) => units(w).reduce((sum, x) => sum + (x.scientific?.durationSeconds ?? 0), 0);
+  const head = (w) => ({ ...w, workouts: null, plannedKm: null, scientific: { ...w.scientific, plannedMinutes: null, longShare: null, reasonCodes: (w.scientific?.reasonCodes ?? []).filter((r) => r !== "WEEK_BUDGET_REVIEW" && r !== "LONG_SHARE_REVIEW") } });
+  let changed = 0;
+  for (let i = 0; i < wa.length; i += 1) {
+    if (equal(wa[i], wb[i])) continue;
+    if (!wb[i].scientific?.deload || !wa[i].scientific?.deload || !equal(head(wa[i]), head(wb[i]))) return null;
+    let j = i - 1;
+    while (j >= 0 && (wb[j].scientific?.deload || !units(wb[j]).length)) j -= 1;
+    if (j >= 0 && (units(wb[i]).length > units(wb[j]).length || minutes(wb[i]) > 0.9 * minutes(wb[j]) + 1e-6)) return null;
+    if (j < 0 && minutes(wb[i]) > minutes(wa[i])) return null;
+    changed += 1;
+  }
+  return changed || equal(a, b) ? "deload-week" : null;
+}
+function classifyDeload(prev, cur, ctx) {
+  if (cur.kind === "plan") return prev.output.status === cur.output.status ? deloadPlan(prev.output.plan, cur.output.plan) : null;
+  if (cur.kind === "upgrade") {
+    if (!equal(prev.output.legacy, cur.output.legacy)) return null;
+    const a = prev.output.upgrade, b = cur.output.upgrade;
+    if (!a?.next || !b?.next) return null;
+    const strip = (u) => ({ ...u, next: null, nextDigest: "DIGEST", weeks: null, added: null, kept: null, replaced: null, reasons: null });
+    if (!equal(strip(a), strip(b))) return null;
+    const { plan: pa, ...na } = a.next, { plan: pb, ...nb } = b.next;
+    return equal(na, nb) ? deloadPlan(pa, pb) : null;
+  }
+  if (cur.kind === "adapt") {
+    if (equal(ctx.planPrev.output, ctx.planCur.output)) return null;
+    const plan = ctx.planCur.output.plan;
+    const deloadDays = new Set((plan?.weeks ?? []).filter((w) => w.scientific?.deload).flatMap((w) => Array.from({ length: 7 }, (_, k) => { const d = new Date(w.startsOn + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); })));
+    const outside = (o) => (o.proposals ?? []).filter((p) => !p.date || !deloadDays.has(p.date));
+    return equal(outside(prev.output), outside(cur.output)) ? "input-plan" : null;
   }
   return null;
 }

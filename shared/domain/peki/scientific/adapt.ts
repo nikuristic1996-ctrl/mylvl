@@ -201,7 +201,8 @@ export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId
   if (!scientificPolicyStatus(input.context).active) return { ok: false, reason: "policy_unapproved" };
   const plan = input.state.plan;
   const today = pekiLocalDay(input.now)!;
-  const entry = plan.adjustments.find((a) => a.id === input.adjustmentId && a.id.startsWith(REVISION_PREFIX));
+  // Package 2/3 entries are re-plans or rejections (no before/after units); they are changed by a new step, never undone.
+  const entry = plan.adjustments.find((a) => a.id === input.adjustmentId && a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith("peki-revision:p3-"));
   if (!entry) return { ok: false, reason: "not_found" };
   let change: { before: PlannedWorkout[]; after: PlannedWorkout[] };
   try { change = JSON.parse(entry.change); } catch { return { ok: false, reason: "invalid" }; }
