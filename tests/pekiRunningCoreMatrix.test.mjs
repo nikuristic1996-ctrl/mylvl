@@ -117,10 +117,12 @@ test("every output equals the safety base byte for byte, except stage-classified
   for (const [id, entry] of Object.entries(safety.cases)) {
     for (const step of entry.chain) {
       if (step.reason === "B-2" || step.reason === "B-4") assert.ok(id.startsWith("adapt|"), `${id}: ${step.reason} only in adaptations`);
-      assert.ok(["marker", "growth-blocked", "evidence-consumed", "taper-weeks", "input-plan", "calendar-blocks", "week-1-budget", "budget-signal"].includes(step.class), `${id}: ${step.class}`);
+      assert.ok(["marker", "growth-blocked", "evidence-consumed", "taper-weeks", "input-plan", "calendar-blocks", "week-1-budget", "budget-signal", "deload-week"].includes(step.class), `${id}: ${step.class}`);
       // B-3 never changes legacy plans; a budget signal is an adaptation-only class.
       if (step.reason === "B-3") assert.ok(!id.startsWith("legacy"), `${id}: B-3 never changes legacy output`);
       if (step.class === "budget-signal") assert.ok(id.startsWith("adapt|"), `${id}: budget-signal only in adaptations`);
+      // P3-D (level-I deload defect fix) never changes legacy output.
+      if (step.reason === "P3-D") assert.ok(!id.startsWith("legacy"), `${id}: P3-D never changes legacy output`);
     }
   }
   for (const s of safety.stages) assert.equal(s.changed, Object.values(safety.cases).filter((e) => e.chain.some((x) => x.reason === s.reason)).length, s.reason);

@@ -1,9 +1,10 @@
 # Coach Peki – Paket 3: Adaptive und kumulative Trainingsprogression
 
-Status: **Entscheidungsvorlage mit isoliertem, gesperrtem Prototyp.** Es gibt keine Integration in Server, RPC oder UI,
-keine Migration und kein Deployment. Produktive Trainingsregeln sind unverändert, Scientific bleibt `off`. Alle Werte sind
-Vorschläge von Coach Peki (Produkt- bzw. Coaching-Hypothesen). Sie sind **keine wissenschaftliche oder medizinische
-Freigabe**.
+Status: **vollständig integriert, gesperrt.** Paket 3 läuft über den Scientific-Planer, den autoritativen Server
+(Vorschau → Bestätigung/Ablehnung, CAS, Idempotenz), die Revisionsvalidierung und die Coach-Peki-Karte (DE/EN). Ohne die
+SW-P3-Freigaben bleibt alles gesperrt; produktiv ist nichts freigegeben (`PACKAGE3_DOCUMENTED_APPROVALS` ist leer).
+Keine Migration, kein Deployment, keine Pilotaktivierung. Scientific bleibt `off`. Alle Werte sind Vorschläge von Coach
+Peki (Produkt- bzw. Coaching-Hypothesen), **keine wissenschaftliche oder medizinische Freigabe**. Integrationsstand: §0.
 
 Basis: `main` 2b63250 (Paket 2B). Bausteine: `long_run_progression`, `weekly_volume_progression`, `frequency_adjustment`,
 `progression_corridor`.
@@ -24,6 +25,65 @@ Artefakte:
 >
 > Der erste Paket-3-Entwurf, «strikt» (min(5 min, 10 %), 1-min-Raster, B-5 = 5 %, 100 % Erfüllung), bleibt als
 > Vergleichsvariante `P3-strict` erhalten. Der Vorschlag ist das **praxisnahe Regelset `P3`**.
+
+---
+
+## 0. Integrationsstand (Paket 3 vollständig implementiert)
+
+### 0.1 Endgültige Regeln (Produktentscheid, gesperrt hinter SW-P3-01…11)
+
+| Regel | Umsetzung |
+|---|---|
+| Startdosis | dokumentierte und vertragene Dosis (SW-P3-01), keine Erhöhung beim Start |
+| Regelmässige Woche | ≥ 80 % Erfüllung, ≤ 1 verpasste Einheit, keine negativen Signale (SW-P3-11; ohne: strikt) |
+| Schrittfolge | zwei regelmässige Wochen vor jedem Schritt; nach einer Reduktion vier |
+| Achse | genau eine je Schritt: Long Run, Wochenumfang oder Frequenz (Validator `p3_more_than_one_axis`) |
+| Wochenbudget | B-5 (×1,05) ohne MED-P3-1; mit SW-P3-10 + MED-P3-1 max(×1,05; +5 min) |
+| Schrittgrösse | 5 min absolut als bedingte Leitlinie (SW-P3-10); kleiner, wenn eine Grenze sonst überschritten würde |
+| Long Run | Distanzschutz d30 × 1,1 **und** l30 × 1,1 km bei schnellster Easy-Pace. Die Variante ohne km-Deckel bleibt bis MED-P3-2 gesperrt. |
+| Long-Run-Anteil | Produktheuristik; blockiert nie, solange der Long Run ≤ 45 min ist |
+| Normale Abweichungen | Mehrbelastung zählt immer voll in der Belastung. Einzelne kleine Abweichungen lösen keine Revision aus; wiederholte zählen in der Basisprüfung. Schmerz, negatives Feedback und Spikes greifen unverändert. Spike-Toleranz nur mit SW-P3-11 + MED-P3-3 (offen). |
+| Empfehlungen | Long Run verlängern / Umfang erhöhen / Frequenz ändern / halten / reduzieren; nie automatisch |
+
+### 0.2 Integration
+
+- **Persistenz:** `plan.scientific.package3` (Dosis, Regeln, Schritt, vorherige Dosis, letzte Achse). Das gilt als
+  dokumentiert und validiert, ohne Migration (Plan-JSON).
+- **Planer:** Er beachtet die gespeicherte Dosis. Eine Frequenzänderung verteilt neu. Beim Übergang I → E bleiben drei
+  Einheiten. Deload-Wochen liegen nie über der regulären Woche und behalten mindestens eine Einheit. Eine E-Deload-Woche
+  besteht nie nur aus Qualität.
+- **Server:** Vorschauarten `progression` und `progression_reject` laufen über den bestehenden Revisionspfad (CAS,
+  Fingerabdruck, Idempotenz, Replay). Ohne injizierten Kontext ist alles gesperrt.
+- **Ablehnung:** Sie wird als append-only-Eintrag gespeichert, sonst ändert sich nichts. In derselben Kalenderwoche folgt
+  kein neuer Vorschlag.
+- **Evidenz:** Sie wird einmalig verbraucht (Art `progression`). Ohne unverbrauchte Einheiten gibt es kein Wachstum.
+- **P2-Koordination:**
+  - Jede P2-Neuplanung übernimmt die P3-Dosis, angepasst an die neue wirksame Basis (nur gekürzt, zuerst über die
+    Frequenz, nie eine reine Long-Run-Woche).
+  - Bei E/X → I wird die Dosis verworfen.
+  - Der P2-Anfängerschritt ist bei aktivem P3 gesperrt (`PACKAGE3_ACTIVE`).
+  - Bei einer fälligen P2-Basisprüfung kommt diese zuerst.
+- **Undo:** P3-Schritte sind keine einfach rückgängig zu machenden Revisionen. Die Rückführung läuft über «reduzieren».
+- **UI:** Karte «Coach Peki» mit Empfehlung, aktueller/vorgeschlagener Dosis, Grenzen, Vorschau, Bestätigen, «Jetzt
+  nicht» und Verlauf (DE/EN). Bei Sperre ist sie unsichtbar.
+
+### 0.3 Simulation (43 Läufe, echter Serverpfad, Goldens in `repro-package3/`)
+
+- In allen 43 Läufen:
+  - 0 Regelverletzungen und 0 Server-Ablehnungen;
+  - 0 doppelt genutzte Evidenz und 0 ungeplante Einheiten;
+  - kein 200/80, keine kombinierte Erhöhung, kein Deload über der regulären Woche.
+- Simulierte negative Ereignisse sind getrennt ausgewiesen (B-52-poor: 12). Reale Verletzungen sind nicht simulierbar.
+- **Anfänger mit Distanzschutz (MED gesperrt):**
+  - B-M, B-36 und B-52 erreichen E am 09.08.2027 (B-52: 78/38, Dosis 80/3x/LR40, 3 Einheiten).
+  - B-52-variance erreicht E am 29.11.2027.
+  - B-5K und B-24 enden bei I 73/33.
+  - Der 2B-Stand bleibt bei I 70/30.
+  - Die Schritte sind meist +1–3 min, begrenzt durch den Distanzschutz l30 × 1,1.
+- **Vergleich mit MED-P3-1…3 (gesperrt):**
+  - E ab 22.03.2027 (B-52: 96/45).
+  - B-52-rebuild wächst auf 50 min / 2 Einheiten (Distanzschutz: 37/19, 1 Einheit).
+- **Wiederholt schlechte Verträglichkeit:** keine Entwicklung (B-52-poor I 70/30).
 
 ---
 
@@ -251,25 +311,18 @@ Weiterhin offen aus Paket 2 sind SW-P2-01…11 und MED-19.
 
 ---
 
-## 7. Bekannte Zielkonflikte und Defekte (dokumentiert, nicht behoben)
+## 7. Zielkonflikte und Defekte (Stand nach Integration)
 
-1. **E-Übergang im Planer.**
-   - Mit 3 Trainingstagen plant der E-Planer Long + Qualität und streicht die Easy-Einheit, weil 35 + 25 + 20 = 80 > B-5.
-   - E-Wochen haben dann 2 Einheiten und einen Long-Run-Anteil bis 67 %.
-   - Lösungsvorschlag: Eine E-Übergangsregel im Planer behält 3 Einheiten (Qualität erst ab ≥ 4 Tagen oder Umfang ≥ 90).
-     Das ist eine Planeränderung, kein Teil des Prototyps.
-2. **Planer-Defekt Stufe I, Deload** (Scientific-Planer, produktiv inaktiv).
-   - Der I-Zweig ignoriert den Deload-Faktor, und der B-5-Deckel ignoriert Deload.
-   - Belegt bei Basis 72: Deload 75 min in 3 Läufen.
-   - Der Prototyp wendet in Deload-Wochen nur Reduktionen an. Der Planer selbst ist unverändert und separat zu korrigieren.
-3. **Wiederaufbau nach Rückgang.**
-   - Nach einer Absenkung auf d30 < 25 ist kein W07-Long-Run möglich (Minimum 30 > d30 + 5).
-   - Der Aufbau läuft dann nur über Easy-Einheiten und ist langsam (B-52-rebuild 45 → 60 in 35 Wochen).
-   - Fachlich vertretbar und konservativ.
+1. **E-Übergang:** behoben. Eine gespeicherte P3-Dosis behält beim Übergang I → E drei Einheiten.
+2. **I-Deload-Defekt:** behoben (Planer Schritt 4b). Deload ≤ (1 − deloadReduction) × reguläre Woche in Bibliotheksschritten,
+   nie über der regulären Woche, nie 0 Einheiten. E-Deload-Wochen mit P3-Dosis bestehen nie nur aus Qualität.
+3. **Wiederaufbau nach Rückgang** (B-52-rebuild, B-52-partial):
+   - Mit Distanzschutz und B-5 bleibt die Dosis bei 25–30 min in einer Einheit. Der Grund: Zwei W04-Einheiten (≥ 2 × 20)
+     liegen über dem B-5-Korridor kleiner Umfänge.
+   - Mit MED-P3-1 wächst die Dosis.
+   - Das ist konservativ und gewollt. Backlog: Startregel für Wiederaufbau.
 4. **B-12.** Zwölf Wochen reichen für I → E nicht. Es gibt keine garantierte Dauer.
-5. **E/X über 45 min Long Run** brauchen im strikten Entwurf eine Bibliothekserweiterung. Praxisnah reicht das bestehende
-   5-min-Raster.
-6. **DEC-10K.** Die wirksame Basis bleibt bei dauerhaft fehlenden Long Runs niedrig. Das ist korrekt.
+5. **DEC-10K.** Die wirksame Basis bleibt bei dauerhaft fehlenden Long Runs niedrig. Das ist korrekt.
 
 ---
 
@@ -290,28 +343,19 @@ Weiterhin offen aus Paket 2 sind SW-P2-01…11 und MED-19.
 
 ## 9. Grenzen der Simulation
 
-- Idealisierte Läufer je Szenario; jede Vorschau wird bestätigt.
-- P3-Schritte laufen über den Prototyp (`applyDose`/`applyDeltaEX`) und noch nicht über den Server-Revisionspfad. Die
-  Basisprüfungen laufen über den echten 2B-Pfad.
-- Nach einer bestätigten Basis-Revision setzt die Simulation die P3-Dosis erneut ein. In einer Integration würde der Planer
-  die persistierte Dosis selbst beachten.
-- Praxisnahe Validierung: Die produktiven Validatoren rechnen mit d30 × 1,1 und B-5. Die Simulation prüft eine Kopie, deren
-  Referenz so skaliert ist, dass genau die SW-P3-10-Grenzen gelten. Alle übrigen Invarianten sind unverändert.
-- Lauf mit `node --experimental-strip-types --no-warnings docs/scientific-training/repro-package3/package3-sim.mjs`
-  (rund 70 s).
+- Idealisierte Läufer je Szenario. Jede Vorschau wird bestätigt; die Ablehnung ist durch Tests abgedeckt.
+- Alle Schritte laufen über `handleScientificAction`: Vorschau → Bestätigung → Replay-Prüfung, mit Fake-DB und
+  synthetischen Freigaben.
+- Reale Verletzungen sind nicht simulierbar. Ausgewiesen werden nur Regelverletzungen, Server-Ablehnungen und simulierte
+  negative Ereignisse.
+- Lauf: `node --experimental-strip-types --no-warnings "$PWD/docs/scientific-training/repro-package3/package3-sim.mjs"`
+  (absoluter Pfad, rund 2¼ min).
 
 ---
 
-## 10. Implementierungsplan (kompakt, nach Freigaben)
+## 10. Offene Freigaben (keine Selbstfreigabe)
 
-1. **Persistenz:** `plan.scientific.package3` mit Dosis, Zustand (bestätigt/übernommen), Schrittbeginn und verbrauchten
-   Wochen, inklusive Dokumentvalidierung.
-2. **Planer:** die persistierte Dosis beachten (R0, Schritte); I-Deload-Defekt beheben; E-Übergangsregel (§7.1).
-3. **Validatoren:** `package2Consistency`, `validatePlanInvariants` und B-2/B-3 erhalten die freigegebenen Grenzen
-   (SW-P3-10/11). Keine globale Lockerung: Die Grenzen gelten nur für bestätigte P3-Dosen.
-4. **Server:** Aktion `progression_preview` / `progression_confirm` über den bestehenden Vorschau-, Validierungs- und
-   Commit-Pfad (CAS, Idempotenz, Undo), gesperrt hinter Scientific und den SW-P3-Freigaben.
-5. **UI:** Coach-Peki-Empfehlung «Nächster Schritt: Long Run +5 min» mit Bestätigung; Stagnationshinweis; keine
-   automatische Anwendung.
-6. **Tests:** End-to-End-Szenarien B-5K/B-M über den Serverpfad (Abnahme §8d Paket 2), Golden-Vergleich, Regression aller
-   bestehenden Suiten.
+- SW-P3-01…11 (Regelset und Integration), MED-P3-1 (Wochenbudget +5 min), MED-P3-2 (Long Run ohne km-Deckel) und
+  MED-P3-3 (Spike-Toleranz).
+- Offene P2-Freigaben und Fundament-Freigaben.
+- Für eine Aktivierung: Edge-Deploy von `peki-scientific`, Pilotfreigabe. Eine Migration ist nicht nötig.

@@ -113,10 +113,19 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - **Status:** muss in Paket 3 ausdrücklich berücksichtigt werden. Ohne fachlich vertretbare Lösung bleibt es ein
   Aktivierungsblocker für `beginner_plan` und `basis_rebasing`.
   Details: [CP_SCIENTIFIC_PACKAGE2_DECISIONS.md §8d](scientific-training/CP_SCIENTIFIC_PACKAGE2_DECISIONS.md).
-- **Paket 3 (Analyse + gesperrter Prototyp):** Ursachen U1–U6 und praxisnahes Regelset (+5 min je bestätigtem Schritt,
-  80 %-Toleranz, Übernahme durch die Basisprüfung) – in der Simulation erreichen B-5K/B-M/B-24/B-36/B-52 E ab Woche 13
-  ohne Zusatztraining. Noch nicht integriert; offen: SW-P3-01…11, MED-P3-1…3, E-Übergangsregel und I-Deload-Defekt im
-  Planer, Serverpfad-Abnahme. Details: [CP_SCIENTIFIC_PACKAGE3_DECISIONS.md](scientific-training/CP_SCIENTIFIC_PACKAGE3_DECISIONS.md).
+- **Paket 3 (vollständig integriert, gesperrt; PR #84):**
+  - Über den echten Serverpfad, mit Distanzschutz und ohne MED-Freigaben, erreichen B-M, B-36 und B-52 E ohne
+    Zusatztraining (09.08.2027). B-52-variance erreicht E am 29.11.2027.
+  - B-5K und B-24 wachsen auf I 73/33.
+  - Offen: SW-P3-01…11 und MED-P3-1…3. Bis dahin bleibt es Aktivierungsblocker.
+  - Details: [CP_SCIENTIFIC_PACKAGE3_DECISIONS.md §0](scientific-training/CP_SCIENTIFIC_PACKAGE3_DECISIONS.md).
+
+### Coach Peki Paket 3: Nachlauf (nicht blockierend, Review nach Paket 4)
+
+- **Wiederaufbau kleiner Umfänge:** Mit Distanzschutz und B-5 bleibt die Dosis nach einem starken Rückgang bei einer
+  Einheit (B-52-rebuild 30/1x, B-52-partial 25/1x). Zu prüfen: eine eigene Startregel für den Wiederaufbau.
+- **Gemeinsamer Übersichtsabruf:** Die P2- und P3-Karten rufen die Server-Übersicht getrennt ab. Zusammenlegen.
+- **Kosmetik:** Texte und Verlaufsdarstellung der Coach-Peki-Fortschrittskarte; Spaltenbreiten der Sim-Ausgabe.
 
 ### Coach Peki Paket-2-Simulation: Einzelschritt M-4:20 über den produktiven Revisionspfad (P3, aus Codex-Review PR #83, nicht blockierend)
 

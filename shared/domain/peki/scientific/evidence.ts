@@ -19,7 +19,8 @@ import { negativeFeedback } from "./protection.ts";
  * criteria are exactly those of adapt.ts step 4 (H.toleranceWindowDays, H.progressAfterToleratedOccurrences).
  */
 /** Package 2B: "beginner" records the completed units of the tolerated weeks a confirmed beginner step was based on. */
-export type GrowthEvidence = { kind: "quality" | "long" | "beginner"; templateId?: string; units: string[] };
+/** Package 3: "progression" records the completed units of the tolerated weeks a confirmed progression step was based on. */
+export type GrowthEvidence = { kind: "quality" | "long" | "beginner" | "progression"; templateId?: string; units: string[] };
 
 /** Same prefix as revision.ts REVISION_PREFIX (kept local to avoid an import cycle). */
 const REVISION_ENTRY = "peki-revision:";
@@ -38,7 +39,7 @@ export function parseEvidence(change: string): { evidence?: GrowthEvidence; afte
   try {
     const c = JSON.parse(change) as { evidence?: GrowthEvidence; after?: PlannedWorkout[]; undo?: unknown };
     const e = c.evidence;
-    const valid = e && (e.kind === "quality" || e.kind === "long" || e.kind === "beginner") && Array.isArray(e.units) && e.units.every((u) => typeof u === "string");
+    const valid = e && (e.kind === "quality" || e.kind === "long" || e.kind === "beginner" || e.kind === "progression") && Array.isArray(e.units) && e.units.every((u) => typeof u === "string");
     return { evidence: valid ? e : undefined, after: Array.isArray(c.after) ? c.after : [], undo: c.undo !== undefined };
   } catch { return null; }
 }

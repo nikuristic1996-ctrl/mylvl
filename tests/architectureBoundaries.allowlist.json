@@ -29,6 +29,8 @@
     "shared/domain/peki/scientific/package1.ts",
     "shared/domain/peki/scientific/package2.ts",
     "shared/domain/peki/scientific/package2Core.ts",
+    "shared/domain/peki/scientific/package3.ts",
+    "shared/domain/peki/scientific/package3Core.ts",
     "shared/domain/peki/scientific/planDocument.ts",
     "shared/domain/peki/scientific/planner.ts",
     "shared/domain/peki/scientific/protection.ts",

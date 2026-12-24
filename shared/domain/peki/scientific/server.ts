@@ -9,6 +9,8 @@ import { isCalendarDate, validateScientificDocument } from "./planDocument.ts";
 import { generateScientificPlan } from "./planner.ts";
 import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
 import { b2Context, type B2Context } from "./protection.ts";
+import { PACKAGE3_DOCUMENTED_APPROVALS, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
+import { PACKAGE3_ENTRY } from "./package3Core.ts";
 import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Overview, previewBasisChange, previewBeginnerStep, previewBuildUpChange, reviewBasis, type Package2Context, type P2Preview } from "./package2.ts";
 
 /**
@@ -42,6 +44,12 @@ export type PreviewKind = "create" | "upgrade" | "revision" | "undo";
  */
 export type Package2PreviewKind = "basis_review" | "beginner_step" | "plan_mode";
 export const PACKAGE2_PREVIEW_KINDS: readonly Package2PreviewKind[] = Object.freeze(["basis_review", "beginner_step", "plan_mode"]);
+/**
+ * Package 3 protocol kinds (approval-locked, same storage as Package 2): "progression" previews Coach Peki's recommended
+ * step, "progression_reject" records its rejection (append-only entry, nothing else changes).
+ */
+export type Package3PreviewKind = "progression" | "progression_reject";
+export const PACKAGE3_PREVIEW_KINDS: readonly Package3PreviewKind[] = Object.freeze(["progression", "progression_reject"]);
 export type PreviewRow = {
   /** Stored DB kind; Package 2 previews are stored as "revision". */
   requestId: string; kind: PreviewKind; expectedState: unknown; nextState: SavedPekiState;
@@ -68,10 +76,18 @@ export type ScientificServerDeps = {
    * and the documented (empty) approvals, so every Package 2 block stays locked until it is approved and activated.
    */
   package2Context?: () => Package2Context;
+  /** Package 3: same rule as package2Context (tests/E2E double only; production → locked, documented approvals empty). */
+  package3Context?: () => Package3Context;
 };
 /** Package 2 context of the server: locked unless a (test) context is injected. */
 export const serverPackage2Context = (deps: Pick<ScientificServerDeps, "package2Context">): Package2Context =>
   deps.package2Context ? { ...deps.package2Context(), planContext: SERVER_PILOT_CONTEXT } : { scientific: SERVER_PILOT_CONTEXT, approvals: PACKAGE2_DOCUMENTED_APPROVALS, planContext: SERVER_PILOT_CONTEXT };
+
+/** Package 3 context of the server: locked unless a (test) context is injected; always coordinated with Package 2. */
+export const serverPackage3Context = (deps: Pick<ScientificServerDeps, "package2Context" | "package3Context">): Package3Context => ({
+  ...(deps.package3Context ? deps.package3Context() : { scientific: SERVER_PILOT_CONTEXT, approvals: PACKAGE3_DOCUMENTED_APPROVALS }),
+  package2: serverPackage2Context(deps),
+});
 
 export type ServerResponse = { status: number; body: Record<string, unknown> };
 const reply = (status: number, body: Record<string, unknown>): ServerResponse => ({ status, body });
@@ -177,7 +193,7 @@ const summary = (p: Extract<RevisionPreview, { ok: true }>) => ({
 });
 
 /** Strict validation of a next state the server itself built (defence in depth before it is stored). */
-export function serverValidateNext(kind: PreviewKind | Package2PreviewKind, previous: SavedPekiState | null, next: SavedPekiState, today: string, linkedIds: string[], ctx?: B2Context): string | null {
+export function serverValidateNext(kind: PreviewKind | Package2PreviewKind | Package3PreviewKind, previous: SavedPekiState | null, next: SavedPekiState, today: string, linkedIds: string[], ctx?: B2Context): string | null {
   if (kind === "create") {
     const structural = validateScientificDocument(next, today);
     if (structural) return structural;
@@ -245,13 +261,16 @@ async function overview(body: Record<string, unknown>, deps: ScientificServerDep
   // Legacy plans and missing plans: nothing new is shown.
   if (!state || !state.plan.scientific) return reply(200, { status: "not_applicable" });
   const basis = await deps.readBasis(scientificBasisSince(today));
-  const view = package2Overview({ state, activities: basis.activities, now, ...(readiness ? { readiness } : {}) }, serverPackage2Context(deps));
+  const input = { state, activities: basis.activities, now, ...(readiness ? { readiness } : {}) };
+  const view = package2Overview(input, serverPackage2Context(deps));
   if (!view) return reply(200, { status: "not_applicable" });
-  return reply(200, { status: "overview", today, engineVersion: SCIENTIFIC_ENGINE_VERSION, ...view, mode: currentMode(state.plan) });
+  // Package 3: Coach Peki's progression recommendation (locked → only the lock reasons, nothing else).
+  const progression = progressionOverview(input, serverPackage3Context(deps));
+  return reply(200, { status: "overview", today, engineVersion: SCIENTIFIC_ENGINE_VERSION, ...view, mode: currentMode(state.plan), ...(progression ? { progression } : {}) });
 }
 
 /** Package 2B: the server builds the preview from its own data; client values are never read. */
-function package2Preview(kind: Package2PreviewKind, state: SavedPekiState, activities: Activity[], now: string, requestId: string, readiness: PekiReadiness | undefined, ctx: Package2Context): P2Preview | { ok: false; reason: string; detail: string[] } {
+function package2Preview(kind: Package2PreviewKind, state: SavedPekiState, activities: Activity[], now: string, requestId: string, readiness: PekiReadiness | undefined, ctx: Package2Context, p3Unlocked = false): P2Preview | { ok: false; reason: string; detail: string[] } {
   if (!state.plan.scientific) return { ok: false, reason: "not_scientific", detail: [] };
   if (kind === "basis_review") {
     const review = reviewBasis({ state, activities, now, ...(readiness ? { readiness } : {}) }, ctx);
@@ -260,15 +279,20 @@ function package2Preview(kind: Package2PreviewKind, state: SavedPekiState, activ
     if (!review.changed) return { ok: false, reason: "no_change", detail: [review.decision, ...review.reasons] };
     return previewBasisChange({ state, activities, now, requestId, review }, ctx);
   }
-  if (kind === "beginner_step") return previewBeginnerStep({ state, activities, now, requestId }, ctx);
+  if (kind === "beginner_step") {
+    // One dose engine: once Package 3 is unlocked (or a Package 3 dose exists) the beginner path runs through it.
+    if (p3Unlocked) return { ok: false, reason: "not_allowed", detail: ["PACKAGE3_ACTIVE"] };
+    return previewBeginnerStep({ state, activities, now, requestId }, ctx);
+  }
   return previewBuildUpChange({ state, activities, now, requestId, to: currentMode(state.plan) === "race_plan" ? "build_up" : "race_plan" }, ctx);
 }
 
 async function preview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
-  const requested = body.kind as PreviewKind | Package2PreviewKind;
+  const requested = body.kind as PreviewKind | Package2PreviewKind | Package3PreviewKind;
   const p2Kind = PACKAGE2_PREVIEW_KINDS.includes(requested as Package2PreviewKind) ? requested as Package2PreviewKind : null;
-  if (!p2Kind && !["create", "upgrade", "revision", "undo"].includes(requested)) return fail(400, "invalid_kind");
-  const kind: PreviewKind = p2Kind ? "revision" : requested as PreviewKind;
+  const p3Kind = PACKAGE3_PREVIEW_KINDS.includes(requested as Package3PreviewKind) ? requested as Package3PreviewKind : null;
+  if (!p2Kind && !p3Kind && !["create", "upgrade", "revision", "undo"].includes(requested)) return fail(400, "invalid_kind");
+  const kind: PreviewKind = p2Kind || p3Kind ? "revision" : requested as PreviewKind;
   if (kind !== "create" && body.profile !== undefined) return fail(400, "invalid_request");
   if (kind !== "undo" && body.adjustmentId !== undefined) return fail(400, "invalid_request");
   const requestId = body.requestId as string;
@@ -311,8 +335,24 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     if (!result.ok) return reply(200, { status: result.reason, reasons: result.reasons });
     next = result.next;
     details = summary(result);
+  } else if (p3Kind) {
+    const p3ctx = serverPackage3Context(deps);
+    const input = { state, activities: basis.activities, now, requestId, ...(readiness ? { readiness } : {}) };
+    if (p3Kind === "progression_reject") {
+      const result = previewProgressionReject(input, p3ctx);
+      if (!result.ok) return reply(200, { status: result.reason, kind: p3Kind, reasons: result.detail });
+      next = result.next;
+      details = { package3: { kind: p3Kind, recommendation: result.recommendation, effectiveFrom: result.effectiveFrom } };
+    } else {
+      const result = previewProgression(input, p3ctx);
+      if (!result.ok) return reply(200, { status: result.reason, kind: p3Kind, reasons: result.detail });
+      next = result.next;
+      details = { package3: { kind: p3Kind, effectiveFrom: result.effectiveFrom, before: result.before, after: result.after, changedWeeks: result.changedWeeks, weeks: result.weeks, details: result.details } };
+    }
   } else if (p2Kind) {
-    const result = package2Preview(p2Kind, state, basis.activities, now, requestId, readiness ?? undefined, serverPackage2Context(deps));
+    const p3ctx = serverPackage3Context(deps);
+    const p3Unlocked = Boolean(state.plan.scientific?.package3) || progressionOverview({ state, activities: basis.activities, now }, p3ctx)?.locked.length === 0;
+    const result = package2Preview(p2Kind, state, basis.activities, now, requestId, readiness ?? undefined, serverPackage2Context(deps), p3Unlocked);
     if (!result.ok) return reply(200, { status: result.reason, kind: p2Kind, reasons: result.detail });
     next = result.next;
     details = { package2: { kind: p2Kind, effectiveFrom: result.effectiveFrom, before: result.before, after: result.after, changedWeeks: result.changedWeeks, weeks: result.weeks, details: result.details } };
@@ -331,7 +371,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   }
 
   const ctx = state && (kind === "revision" || kind === "undo") ? b2Context(state, basis.activities, now, readiness) : undefined;
-  const violation = serverValidateNext(p2Kind ?? kind, state, next, today, linkedIds, ctx);
+  const violation = serverValidateNext(p3Kind ?? p2Kind ?? kind, state, next, today, linkedIds, ctx);
   if (violation) return fail(422, "plan_rejected", { violation });
   const expiresAt = new Date(Date.parse(now) + H.previewTtlMinutes.value * 60_000).toISOString();
   const stored = await deps.storePreview({
@@ -340,7 +380,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   });
   if (stored === "duplicate") return fail(409, "request_id_used");
   return reply(200, {
-    status: "preview", kind: p2Kind ?? kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
+    status: "preview", kind: p3Kind ?? p2Kind ?? kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
     // For display only. The browser never sends it back; confirmation commits the stored server copy.
     plan: next.plan,
   });
@@ -348,6 +388,6 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
 
 /** Revision adjustments the user may undo (newest first), for the UI. */
 export const undoableRevisions = (plan: PekiPlan | null | undefined) =>
-  (plan?.adjustments ?? []).filter((a) => a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith(PACKAGE2_ENTRY) && !/"undo"/.test(a.change)).map((a) => a.id).reverse();
+  (plan?.adjustments ?? []).filter((a) => a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith(PACKAGE2_ENTRY) && !a.id.startsWith(PACKAGE3_ENTRY) && !/"undo"/.test(a.change)).map((a) => a.id).reverse();
 
 export type { ReasonCode, PlannedWorkout };

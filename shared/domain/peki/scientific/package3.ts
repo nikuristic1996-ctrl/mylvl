@@ -1,31 +1,46 @@
-import type { PekiPlan, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
-import { pekiAddDays, pekiMondayOf } from "../pekiRunEligibility.ts";
+import type { Activity } from "../../activity/activity.ts";
+import type { PekiPlan, PekiReadiness, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
+import type { SavedPekiState } from "../pekiState.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
-import { buildWorkout, goalKey, longRunCaps } from "./planner.ts";
-import { longVariants, longVariantsP2, template, totalSeconds } from "./library.ts";
-import { negativeFeedback } from "./protection.ts";
+import { goalKey, p3LongList } from "./planner.ts";
+import { template, totalSeconds } from "./library.ts";
+import { b2Context, negativeFeedback } from "./protection.ts";
+import { consumedEvidence } from "./evidence.ts";
 import { workoutsOf } from "./revision.ts";
+import { beginnerWeekOf, replan, reviewBasis, type P2Preview, type Package2Context } from "./package2.ts";
+import { effectiveBasis, storedBasis } from "./package2Core.ts";
+import { P3_ABSOLUTE_STEP_MINUTES, P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, p3LongCap, p3PlannerOptions, p3ReferenceWeekly, p3WeekCeiling, type P3RuleSet } from "./package3Core.ts";
+import type { Package3Dose, Package3PlanState } from "./types.ts";
 
 /**
  * Package 3 (docs/scientific-training/CP_SCIENTIFIC_PACKAGE3_DECISIONS.md): adaptive and cumulative progression
  * (long_run_progression, weekly_volume_progression, frequency_adjustment, progression_corridor).
  *
- * DIAGNOSTIC PROTOTYPE – NOT INTEGRATED, NOT ACTIVE. Nothing in the server, the Edge Functions, the RPCs or the UI imports
- * this module (checked by tests/pekiPackage3.test.mjs). Every entry point is locked unless the scientific policy is active,
- * the context is the synthetic `test_only` context (while PACKAGE3_DRAFT is a draft) and the SW-P3 approvals it needs are
- * passed explicitly. Production: locked. It changes no existing rule: B-2/B-3/B-4/B-5/F-6, the caps, the planner and the
- * Package 2 components are only READ. All values are Coach Peki drafts [P]/[S], not scientific or medical approvals.
+ * INTEGRATED, LOCKED. The server core (server.ts) builds every Package 3 recommendation and preview with this module from
+ * its own data (`progressionOverview`, `previewProgression`, `previewProgressionReject`); the planner applies the confirmed
+ * dose (planner.ts `package3`), the existing re-plan path of Package 2 (package2.ts `replan`) builds the next state and
+ * revision.ts validates it ("peki-revision:p3-" entries). There is no second planning engine and no automatic change:
+ * every step is a preview the user confirms or rejects (CAS, fingerprint, expiry, idempotency per request id).
+ * Every entry point is locked unless the scientific policy is active, the context is the synthetic `test_only` context
+ * (while PACKAGE3_DRAFT is a draft) and the SW-P3 approvals it needs are documented. Production: no approvals → locked.
+ *
+ * Rule sets (approval-bound, stored with each confirmed dose – see package3Core.ts):
+ *   week ceiling  B-5 (× 1.05) by default; max(× 1.05, + 5 min) only with SW-P3-10 + MED-P3-1;
+ *   long-run cap  distance protection by default (d30 × 1.1 AND l30 × 1.1 km at the fastest easy pace, absolute caps): a
+ *                 5-min step that would cross it becomes a smaller whole-minute step; the time-based cap without the
+ *                 personal km cap only with SW-P3-10 + MED-P3-2;
+ *   tolerance     the 80 % week (SW-P3-11); normal deviations never remove load from any calculation – with SW-P3-11 +
+ *                 MED-P3-3 only, a B-2 budget/spike signal caused solely by planned units run ≤ 10 % longer does not
+ *                 block a Package 3 step (the signal itself and every B-2 reduction stay unchanged).
  *
  * Model (three states of a load change):
  *   one-off     – a single changed unit (existing LONG_RUN_STEP_CANDIDATE revision); never changes the regular dose.
- *   confirmed   – a confirmed P3 step changed the regular dose; it is executed and tolerated in ≥ adoptionWeeks loading
- *                 weeks, but the reference (effective basis) has not yet been raised.
+ *   confirmed   – a confirmed P3 step changed the regular dose; the reference (effective basis) is not raised yet.
  *   adopted     – the existing basis review (reviewBasis, +10 % cap, fresh evidence only) raised the reference to the
  *                 executed dose. Only then does the corridor move up.
- * The corridor ceiling is computed from the EFFECTIVE basis (min(long-term, current), Package 2B), so the 200/80 problem
- * cannot return: strict = the existing B-5 (× 1.05); practical (default, product decision 24.12.2026) = max(× 1.05, + 5 min).
- * All confirmed but not yet adopted steps share its headroom, so two mechanisms can never add load on top of each other.
- * The practical rule set (SW-P3-10/11) is a proposal awaiting SW and MED decisions; production rules are unchanged.
+ * The corridor is computed from the EFFECTIVE basis (min(long-term, current), Package 2B), so the 200/80 problem cannot
+ * return. All values are Coach Peki drafts [P]/[S], not scientific or medical approvals.
  */
 export type P3ApprovalId = "SW-P3-01" | "SW-P3-02" | "SW-P3-03" | "SW-P3-04" | "SW-P3-05" | "SW-P3-06" | "SW-P3-07" | "SW-P3-08" | "SW-P3-09" | "SW-P3-10" | "SW-P3-11";
 type Draft<T> = { readonly value: T; readonly approval: P3ApprovalId };
@@ -52,7 +67,10 @@ export const PACKAGE3_DRAFT = Object.freeze({
    *  review hint H.longRunShareReview = 0.45; level I: 0.50, because 20 + 20 + 35 = 75 – the minimum E week – already has
    *  46.7 %, see the decision document §7); in a two-session week the relative share is not meaningful (≥ 50 % whenever long > easy) – there the long run may be at
    *  most this multiple of the easy session, and frequency comes first. */
-  longShare: d({ threePlusSessionsMax: { I: 0.50, E: 0.45, X: 0.45 } as Record<"I" | "E" | "X", number>, twoSessionLongToEasyMax: 1.5 }, "SW-P3-06"),
+  // Product heuristic [P]: the share limit protects against concentrating the week on one unit; below an absolute long-run
+  // duration (45 min) it never blocks a step (a 3-session beginner week of 20/20/35 min is a normal week, not a
+  // concentration) – the long-run cap (distance protection, absolute caps) and the week ceiling still apply.
+  longShare: d({ threePlusSessionsMax: { I: 0.50, E: 0.45, X: 0.45 } as Record<"I" | "E" | "X", number>, twoSessionLongToEasyMax: 1.5, absoluteFloorMinutes: 45 }, "SW-P3-06"),
   /** Repeated negative feedback (count in the last loading weeks) → reduce: undo the last not yet adopted step. */
   reduceOnNegative: d({ windowWeeks: 3, count: 2 }, "SW-P3-07"),
   /** Axis order per level (one axis per confirmed step; the next step starts after the last axis). */
@@ -72,13 +90,46 @@ export const PACKAGE3_DRAFT = Object.freeze({
    *  interruptions, deload and taper are unchanged. */
   tolerance: d({ doneShare: 0.8, maxMissed: 1, overPlan: 0.10, reviewLowerBelowShare: 0.8 }, "SW-P3-11"),
 });
-/** Rule set: "practical" (default, product decision) or "strict" (first draft: min(5 min, 10 %), 1-min grid, B-5 = 5 %). */
-export type P3Rules = "practical" | "strict";
-
-export const PACKAGE3_DOCUMENTED_APPROVALS: ReadonlySet<P3ApprovalId> = new Set<P3ApprovalId>();
-export type Package3Context = { scientific: ScientificContext; approvals?: ReadonlySet<P3ApprovalId> };
+/** Separate medical decisions (MED-P3-1 week ceiling + 5 min, MED-P3-2 long run without the personal km cap, MED-P3-3
+ *  normal-deviation tolerance against B-2 signals). Without them the existing protections apply unchanged. */
+export type P3MedId = "MED-P3-1" | "MED-P3-2" | "MED-P3-3";
+export type P3Approval = P3ApprovalId | P3MedId;
+export const PACKAGE3_DOCUMENTED_APPROVALS: ReadonlySet<P3Approval> = new Set<P3Approval>();
+/**
+ * `scientific` gates the draft (only `test_only` may evaluate it while PACKAGE3_DRAFT is a draft). `package2` is the
+ * Package 2 context of the same request (re-plan context, basis review coordination).
+ */
+export type Package3Context = { scientific: ScientificContext; approvals?: ReadonlySet<P3Approval>; package2?: Package2Context };
 export type P3Locked = { status: "locked"; missing: string[] };
 export const P3_ALL_APPROVALS: readonly P3ApprovalId[] = ["SW-P3-01", "SW-P3-02", "SW-P3-03", "SW-P3-04", "SW-P3-05", "SW-P3-06", "SW-P3-07", "SW-P3-08", "SW-P3-09", "SW-P3-10", "SW-P3-11"];
+export const P3_MED_DECISIONS: readonly P3MedId[] = ["MED-P3-1", "MED-P3-2", "MED-P3-3"];
+/** The progression decision itself (SW-P3-10/11 and the MED decisions only change its limits). */
+export const P3_DECISION_APPROVALS: readonly P3ApprovalId[] = ["SW-P3-02", "SW-P3-03", "SW-P3-04", "SW-P3-05", "SW-P3-06", "SW-P3-07", "SW-P3-08", "SW-P3-09"];
+
+/**
+ * Effective rule set of a request, derived from the documented approvals only (never from client input):
+ * week/long – see package3Core.ts; step "absolute" (SW-P3-10: + 5 min proposal) or "relative" (min(5 min, 10 %));
+ * tolerance "practical" (SW-P3-11: 80 % week, ≤ 1 missed unit) or "strict" (every unit, ≥ 90 %);
+ * spikeTolerance (SW-P3-11 + MED-P3-3).
+ */
+export type P3Policy = P3RuleSet & { step: "absolute" | "relative"; tolerance: "practical" | "strict"; spikeTolerance: boolean };
+export function p3Policy(approvals?: ReadonlySet<P3Approval>): P3Policy {
+  const has = (a: P3Approval) => (approvals ?? PACKAGE3_DOCUMENTED_APPROVALS).has(a);
+  return {
+    week: has("SW-P3-10") && has("MED-P3-1") ? "practical" : "b5",
+    long: has("SW-P3-10") && has("MED-P3-2") ? "no_km_cap" : "distance_protected",
+    step: has("SW-P3-10") ? "absolute" : "relative",
+    tolerance: has("SW-P3-11") ? "practical" : "strict",
+    spikeTolerance: has("SW-P3-11") && has("MED-P3-3"),
+  };
+}
+/** Named policies for simulations and tests: all SW approvals without the MED decisions (the integration default once SW
+ *  decides), everything open (product proposal incl. MED-P3-1…3), and the strict first draft. */
+export const P3_POLICIES = Object.freeze({
+  protected: p3Policy(new Set<P3Approval>(P3_ALL_APPROVALS)),
+  practical: p3Policy(new Set<P3Approval>([...P3_ALL_APPROVALS, ...P3_MED_DECISIONS])),
+  strict: p3Policy(new Set<P3Approval>(P3_DECISION_APPROVALS)),
+});
 
 function locked(needed: readonly P3ApprovalId[], ctx: Package3Context): P3Locked | null {
   const missing: string[] = [];
@@ -100,14 +151,10 @@ export const doseMinutes = (x: P3Dose) => x.easy.reduce((s, m) => s + m, 0) + (x
 export const doseRuns = (x: P3Dose) => x.easy.length + (x.long !== null ? 1 : 0) + (x.quality > 0 ? 1 : 0);
 const capLevel = (l: BaseLevel): "I" | "E" | "X" => l === "X" ? "X" : l === "E" ? "E" : "I";
 /** Effective weekly reference: the level-I planner default (75) when none is stored, exactly as planner.ts weeklyBase. */
-export const referenceWeekly = (r: P3Reference) => r.weekly ?? (capLevel(r.level) === "I" ? 75 : undefined);
+export const referenceWeekly = (r: P3Reference) => p3ReferenceWeekly(r.level, r.weekly);
 
-/** Week ceiling: B-5 (× 1.05); practical rule set: at least + 5 min (SW-P3-10). */
-export const weekCeiling = (weekly: number, rules: P3Rules = "practical") =>
-  Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, weekly + (rules === "practical" ? PACKAGE3_DRAFT.practical.value.absoluteStepMinutes : 0));
-/** Personal long-run duration cap: d30 × 1.1; practical rule set: at least d30 + 5 min (SW-P3-10). */
-export const personalLongCap = (d30: number, rules: P3Rules = "practical") =>
-  Math.max(d30 * H.personalDurationFactor.value, d30 + (rules === "practical" ? PACKAGE3_DRAFT.practical.value.absoluteStepMinutes : 0));
+/** Week ceiling of the rule set (package3Core.ts). */
+export const weekCeiling = (weekly: number, rule: P3RuleSet["week"] = "b5") => p3WeekCeiling(weekly, rule);
 /** Practical rule set (SW-P3-11): a single run is a normal deviation, not a spike, when it is a planned unit run at most
  *  `overPlan` longer than planned and its distance stays within max(l30 × 1.1, l30 + 5 min at the fastest easy pace). */
 export function toleratedDeviation(input: { runKm: number; runMinutes: number; plannedMinutes: number; l30Km: number | undefined; easyPaceMin: number }): boolean {
@@ -119,23 +166,13 @@ export function toleratedDeviation(input: { runKm: number; runMinutes: number; p
 }
 
 export type P3Corridor = { maintain: number; ceiling: number; longCap: number; longCapBy: "absolute" | "personal_duration" | "personal_distance" };
-/** Corridor of the next week: lower bound (decline trigger of the review, SW-P2-04), ceiling = existing B-5 budget. */
-export function corridorOf(goal: GoalKey, ref: P3Reference, easyPace?: { min: number; max: number }, rules: P3Rules = "practical"): P3Corridor | null {
+/** Corridor of the next week from the EFFECTIVE basis: lower bound (decline trigger of the review, SW-P2-04), week
+ *  ceiling and long-run cap of the rule set (package3Core.ts). */
+export function corridorOf(goal: GoalKey, ref: P3Reference, easyPace?: { min: number; max: number }, rules: P3RuleSet = P3_POLICIES.protected): P3Corridor | null {
   const weekly = referenceWeekly(ref);
   if (weekly === undefined) return null;
-  const caps = longRunCaps(goal, ref.level, { d30Minutes: ref.d30, l30Km: ref.l30 }, easyPace);
-  const abs = rules === "practical" ? PACKAGE3_DRAFT.practical.value.absoluteStepMinutes : 0;
-  const personalDuration = ref.d30 !== undefined ? Math.max(ref.d30 * H.personalDurationFactor.value, ref.d30 + abs) : Infinity;
-  // Strict: the personal km cap (l30 × 1.1) at the FASTEST easy pace (≈ +5.5 % in time, Package 1 §2.5). Practical: the
-  // regular long run is planned in time; its personal limit is the time cap above, the distance stays bounded by the
-  // absolute km cap and by the spike review (B-2) with the normal-deviation tolerance (SW-P3-10/11, MED decision).
-  const personalKm = rules === "practical" ? undefined : ref.l30 !== undefined && easyPace ? ref.l30 * H.personalDistanceFactor.value : undefined;
-  const personalDistance = easyPace ? Math.min(caps.absoluteKm, personalKm ?? Infinity) * easyPace.min / 60 : Infinity;
-  const longCap = Math.min(caps.absoluteMinutes, rules === "practical" ? Infinity : caps.minutesCap ?? caps.absoluteMinutes, personalDuration, personalDistance);
-  const absoluteByKm = easyPace ? caps.absoluteKm * easyPace.min / 60 : Infinity;
-  const longCapBy = longCap === caps.absoluteMinutes || (personalKm === undefined && longCap === personalDistance) || longCap >= absoluteByKm - 1e-9 ? "absolute"
-    : longCap === personalDistance ? "personal_distance" : "personal_duration";
-  return { maintain: Math.round(weekly * 0.9 * 10) / 10, ceiling: Math.round(weekCeiling(weekly, rules) * 10) / 10, longCap: Math.round(longCap * 10) / 10, longCapBy };
+  const long = p3LongCap(goal, ref.level, { d30: ref.d30, l30: ref.l30 }, easyPace, rules.long);
+  return { maintain: Math.round(weekly * 0.9 * 10) / 10, ceiling: Math.round(p3WeekCeiling(weekly, rules.week) * 10) / 10, longCap: Math.floor(long.cap * 10) / 10, longCapBy: long.by };
 }
 
 export type P3WeekFacts = {
@@ -236,8 +273,10 @@ export type P3DecisionInput = {
   consumedLongWeeks?: string[];
   /** Diagnostic sensitivity only: overrides the level's three-session share limit. */
   longShareMax?: number;
-  /** Rule set, default "practical". */
-  rules?: P3Rules;
+  /** Rule set; default: derived from the context's approvals (p3Policy). */
+  policy?: P3Policy;
+  /** Tolerated weeks required for this step (default PACKAGE3_DRAFT.toleratedWeeksPerStep; after a reduction more). */
+  toleratedWeeksRequired?: number;
 };
 
 const EASY_GRID = (level: "I" | "E" | "X") => {
@@ -248,22 +287,28 @@ const EASY_GRID = (level: "I" | "E" | "X") => {
 const MAX_RUNS: Record<"I" | "E" | "X", number> = { I: 3, E: 5, X: 6 };
 
 export function progressionDecision(input: P3DecisionInput, ctx: Package3Context): P3Decision | P3Locked {
-  const lock = locked(P3_ALL_APPROVALS.filter((a) => a !== "SW-P3-01"), ctx);
+  const lock = locked(P3_DECISION_APPROVALS, ctx);
   if (lock) return lock;
   const P = PACKAGE3_DRAFT;
   const lvl = capLevel(input.ref.level);
-  const rules = input.rules ?? "practical";
+  const policy = input.policy ?? p3Policy(ctx.approvals);
   const T = P.tolerance.value;
-  const corridor = corridorOf(input.goal, input.ref, input.easyPace, rules);
+  const corridor = corridorOf(input.goal, input.ref, input.easyPace, policy);
   const out = (decision: P3DecisionKind, dose: P3Dose, reasons: string[], blockers: string[] = [], checks: P3Check[] = [], axis?: P3Axis, evidenceWeeks: string[] = []): P3Decision =>
     ({ status: "decided", decision, ...(axis ? { axis } : {}), dose, reasons, blockers, checks, corridor, evidenceWeeks });
   const cur = input.dose;
   const loading = input.weeks.filter((w) => !w.protected);
+  // Tolerated weeks before a step: 2 (SW-P3-02); after a reduction 4 [P] – no step/reduce oscillation on the same dose.
+  const need = input.toleratedWeeksRequired ?? P.toleratedWeeksPerStep.value;
+  // A reduction returns to the dose before the last step – only when that dose is lower in every respect (after a
+  // lowered basis the current dose may already be below it: then the reduction runs through the B-2 adaptation).
+  const back = input.previousDose && doseMinutes(input.previousDose) <= doseMinutes(cur) + 1e-6 && doseRuns(input.previousDose) <= doseRuns(cur)
+    && (input.previousDose.long ?? 0) <= (cur.long ?? 0) + 1e-6 ? input.previousDose : cur;
   // 1) Safety first (existing B-2 path): no growth, report a reduction.
-  if (input.loadSignal) return out("reduce", input.previousDose ?? cur, ["B2_LOAD_SIGNAL"], ["B-2:" + input.loadSignal]);
+  if (input.loadSignal) return out("reduce", back, ["B2_LOAD_SIGNAL"], ["B-2:" + input.loadSignal]);
   if (input.ref.level === "R") return out("block", cur, ["R_PATH_ONLY"], ["R_PATH"]);
   const negatives = loading.slice(0, P.reduceOnNegative.value.windowWeeks).filter((w) => w.negative).length;
-  if (negatives >= P.reduceOnNegative.value.count) return out("reduce", input.previousDose ?? cur, ["REPEATED_NEGATIVE_FEEDBACK"], ["NEGATIVE_FEEDBACK"]);
+  if (negatives >= P.reduceOnNegative.value.count) return out("reduce", back, ["REPEATED_NEGATIVE_FEEDBACK"], ["NEGATIVE_FEEDBACK"]);
   // 2) Partial fulfilment: fewer sessions (redistributed) instead of more load.
   const last3 = loading.slice(0, 3);
   const share = last3.length ? last3.reduce((s, w) => s + w.completed, 0) / Math.max(1, last3.reduce((s, w) => s + w.units, 0)) : 1;
@@ -279,12 +324,12 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
   for (const w of input.weeks) {
     if (!since.has(w.monday)) break;
     if (w.protected) continue;
-    const regular = rules === "practical" ? w.missed <= T.maxMissed && w.doneMinutes >= T.doneShare * w.plannedMinutes : w.completed === w.units && w.doneMinutes >= 0.9 * w.plannedMinutes;
+    const regular = policy.tolerance === "practical" ? w.missed <= T.maxMissed && w.doneMinutes >= T.doneShare * w.plannedMinutes : w.completed === w.units && w.doneMinutes >= 0.9 * w.plannedMinutes;
     if (w.units === 0 || w.negative || !regular) break;
     series.push(w);
   }
-  if (series.length < P.toleratedWeeksPerStep.value) return out("maintain", cur, ["NEEDS_TOLERATED_WEEKS"], ["P3:TOLERATED_WEEKS " + series.length + "/" + P.toleratedWeeksPerStep.value]);
-  const evidence = series.slice(0, P.toleratedWeeksPerStep.value).map((w) => w.monday);
+  if (series.length < need) return out("maintain", cur, ["NEEDS_TOLERATED_WEEKS"], ["P3:TOLERATED_WEEKS " + series.length + "/" + need]);
+  const evidence = series.slice(0, need).map((w) => w.monday);
   if (!corridor) return out("block", cur, ["NO_REFERENCE"], ["NO_REFERENCE"]);
   const weekly = referenceWeekly(input.ref)!;
   const before = doseMinutes(cur);
@@ -298,7 +343,10 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
     let fill: P3Dose | null = null;
     for (let n = Math.max(cur.easy.length, 1); n <= maxEasy; n++) {
       if (n > cur.easy.length && !input.freeNonAdjacentDay) break;
-      const per = grid.filter((m) => m * n <= weekly - (cur.long ?? 0) - cur.quality + 1e-6).pop();
+      // Documented load first; when n library units do not fit into it, the week ceiling (never above it).
+      const perOf = (limit: number) => grid.filter((m) => m * n <= limit - (cur.long ?? 0) - cur.quality + 1e-6).pop();
+      const p0 = perOf(weekly);
+      const per = p0 !== undefined && p0 >= P.frequency.value.minEasyMinutes ? p0 : perOf(corridor.ceiling);
       if (per === undefined || per < P.frequency.value.minEasyMinutes) continue;
       const cand: P3Dose = { easy: Array(n).fill(per), long: cur.long, quality: cur.quality };
       if (doseMinutes(cand) > before + 1e-6 && doseMinutes(cand) <= corridor.ceiling + 1e-6 && (!fill || doseMinutes(cand) >= doseMinutes(fill))) fill = cand;
@@ -316,8 +364,11 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
       if (!input.freeNonAdjacentDay) { checks.push({ axis, ok: false, reason: "NO_FREE_RECOVERY_DAY" }); continue; }
       // Redistribution: the new session is financed from the existing easy minutes; the week may grow at most up to the
       // effective basis (documented load) and never above the corridor ceiling.
-      const budget = Math.min(corridor.ceiling, Math.max(before, weekly)) - (next.long ?? 0) - next.quality;
+      let budget = Math.min(corridor.ceiling, Math.max(before, weekly)) - (next.long ?? 0) - next.quality;
       const n = next.easy.length + 1;
+      // Low volumes: when n units of the library minimum do not fit into the documented load, the week ceiling decides
+      // (B-5 by default) – the step stays within the corridor.
+      if ((grid.filter((m) => m * n <= budget + 1e-6).pop() ?? 0) < P.frequency.value.minEasyMinutes) budget = corridor.ceiling - (next.long ?? 0) - next.quality;
       const per = grid.filter((m) => m * n <= budget + 1e-6).pop();
       if (per === undefined || per < P.frequency.value.minEasyMinutes) { checks.push({ axis, ok: false, reason: "FREQUENCY_UNITS_BELOW_MINIMUM" }); continue; }
       let rest = budget - per * n;
@@ -328,7 +379,7 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
       }
     } else if (axis === "volume") {
       if (input.adoptionPending && before >= weekly - 1e-6) { checks.push({ axis, ok: false, reason: "ADOPTION_PENDING" }); continue; }
-      const stepMax = rules === "practical" ? Math.max(P.practical.value.absoluteStepMinutes, weekly * P.volumeStepRatio.value) : weekly * P.volumeStepRatio.value;
+      const stepMax = policy.step === "absolute" ? Math.max(P.practical.value.absoluteStepMinutes, weekly * P.volumeStepRatio.value) : weekly * P.volumeStepRatio.value;
       const room = Math.min(corridor.ceiling, before + stepMax) - before;
       let grown = false;
       const order2 = next.easy.map((m, i) => ({ m, i })).sort((a, b) => a.m - b.m);
@@ -342,9 +393,11 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
       if (cur.long === null) { checks.push({ axis, ok: false, reason: "NO_LONG_RUN" }); continue; }
       // B-4: a long-run step rests only on long runs that no review or earlier step has consumed.
       const consumedLong = new Set(input.consumedLongWeeks ?? []);
-      if (series.filter((w) => !consumedLong.has(w.monday)).length < P.toleratedWeeksPerStep.value) { checks.push({ axis, ok: false, reason: "LONG_EVIDENCE_CONSUMED" }); continue; }
+      if (series.filter((w) => !consumedLong.has(w.monday)).length < need) { checks.push({ axis, ok: false, reason: "LONG_EVIDENCE_CONSUMED" }); continue; }
       const S = P.longStep.value;
-      const step = rules === "practical" ? P.practical.value.absoluteStepMinutes : Math.max(S.gridMinutes, Math.min(S.minutes, Math.floor(cur.long * S.ratio)));
+      // + 5 min proposal (SW-P3-10) or min(5 min, 10 %); never above the long-run cap: under distance protection the step
+      // becomes smaller (whole-minute W07 units up to 45 min), it never crosses the personal distance limit.
+      const step = policy.step === "absolute" ? P3_ABSOLUTE_STEP_MINUTES : Math.max(S.gridMinutes, Math.min(S.minutes, Math.floor(cur.long * S.ratio)));
       const capped = Math.floor(Math.min(cur.long + step, corridor.longCap) + 1e-6);
       const headroom = Math.floor(corridor.ceiling - before + 1e-6);
       let target = Math.min(capped, cur.long + Math.max(0, headroom));
@@ -352,10 +405,10 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
       const runs = doseRuns(cur);
       const curLong = cur.long;
       const shareMax = input.longShareMax ?? P.longShare.value.threePlusSessionsMax[lvl];
-      const shareOk = (t: number) => runs >= 3 ? t / (before - curLong + t) <= shareMax + 1e-9 || t / (before - curLong + t) <= curLong / before + 1e-9
+      const shareOk = (t: number) => runs >= 3 ? t <= P.longShare.value.absoluteFloorMinutes + 1e-6 || t / (before - curLong + t) <= shareMax + 1e-9 || t / (before - curLong + t) <= curLong / before + 1e-9
         : !cur.easy.length || t <= Math.max(...cur.easy) * P.longShare.value.twoSessionLongToEasyMax + 1e-6;
       while (target > cur.long && !shareOk(target)) target -= 1;
-      const available = availableLong(lvl, target, rules);
+      const available = availableLong(lvl, target, policy);
       if (capped <= cur.long) { checks.push({ axis, ok: false, reason: "LONG_RUN_CAP:" + corridor.longCapBy }); continue; }
       if (headroom <= 0) { checks.push({ axis, ok: false, reason: input.adoptionPending ? "ADOPTION_PENDING" : "B5_WEEK_BUDGET" }); continue; }
       if (target <= cur.long) { checks.push({ axis, ok: false, reason: "LONG_SHARE_RULE" }); continue; }
@@ -372,19 +425,14 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
   return out(blockers.every((b) => b === "ADOPTION_PENDING") ? "maintain" : "block", cur, blockers.includes("ADOPTION_PENDING") ? ["ADOPTION_PENDING"] : ["NO_AXIS_AVAILABLE"], blockers, checks);
 }
 
-/** Long-run units of the library per level: I – fine W07 grid (P2 library version, SW-P2-09); E – the same fine W07 units up
- *  to 45 min, then the 5-min W08/W09 grid (SW-P3-04 proposal, no new library version needed up to 45 min); X – 5-min grid. */
-export function longList(level: "I" | "E" | "X", rules: P3Rules = "strict"): Array<{ id: string; key: string; seconds: number; version?: string }> {
-  // Practical rule set: the existing 5-min grid only (no fine grid, no new library version needed).
-  if (rules === "practical") return longList(level, "strict").filter((v) => v.seconds % 300 === 0);
-  if (level === "I") return longVariantsP2();
-  if (level === "E") return [...longVariantsP2(), ...longVariants("E").filter((v) => v.seconds > 45 * 60)].sort((a, b) => a.seconds - b.seconds);
-  return longVariants(level);
+/** Long-run units of a rule set: distance protection → whole-minute W07 (P2 library version, SW-P3-04) up to 45 min and
+ *  the regular grid above; without the personal km cap (MED-P3-2) → the regular 5-min grid only. */
+export function longList(level: "I" | "E" | "X", rules: Pick<P3RuleSet, "long"> = P3_POLICIES.protected): Array<{ id: string; key: string; seconds: number; version?: string }> {
+  return p3LongList(level, rules.long === "distance_protected");
 }
 /** Largest long-run duration of the library ≤ target. */
-export function availableLong(level: "I" | "E" | "X", target: number, rules: P3Rules = "strict"): number | null {
-  const list = longList(level, rules);
-  const ok = list.filter((v) => v.seconds <= target * 60 + 1e-6);
+export function availableLong(level: "I" | "E" | "X", target: number, rules: Pick<P3RuleSet, "long"> = P3_POLICIES.protected): number | null {
+  const ok = longList(level, rules).filter((v) => v.seconds <= target * 60 + 1e-6);
   return ok.length ? ok[ok.length - 1].seconds / 60 : null;
 }
 function redistributeFewer(cur: P3Dose, lvl: "I" | "E" | "X"): P3Dose | null {
@@ -403,17 +451,13 @@ function redistributeFewer(cur: P3Dose, lvl: "I" | "E" | "X"): P3Dose | null {
  * Fits a confirmed dose into a (possibly lowered) corridor after a confirmed basis revision: long run ≤ the long-run cap,
  * week ≤ the B-5 ceiling (easy sessions shortened first, then fewer sessions). Never raises anything.
  */
-export function fitDose(dose: P3Dose, goal: GoalKey, ref: P3Reference, easyPace?: { min: number; max: number }, rules: P3Rules = "practical"): P3Dose {
+export function fitDose(dose: P3Dose, goal: GoalKey, ref: P3Reference, easyPace?: { min: number; max: number }, rules: P3RuleSet = P3_POLICIES.protected): P3Dose {
   const corridor = corridorOf(goal, ref, easyPace, rules);
   if (!corridor) return dose;
   if (doseMinutes(dose) <= corridor.ceiling + 1e-6 && (dose.long ?? 0) <= corridor.longCap + 1e-6) return dose;
   return bestFit(dose, capLevel(ref.level), corridor.ceiling, corridor.longCap, "more_sessions");
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Dose application (diagnostic): rewrites the future LOADING weeks of a plan with real library units (buildWorkout).
-// Protected weeks (deload, taper, race), the current week and every past week stay exactly as they are.
-// ---------------------------------------------------------------------------------------------------------------
 /**
  * Heaviest week built from the dose's own units that stays ≤ `target`: long run never longer than `longMax` and the regular
  * one, easy sessions never longer than their regular dose, never more sessions. Ties: `prefer` decides between more
@@ -426,7 +470,6 @@ export function bestFit(dose: P3Dose, level: "I" | "E" | "X", target: number, lo
   let best: P3Dose = { easy: [], long: null, quality: dose.quality };
   const better = (c: P3Dose) => {
     const dc = doseMinutes(c), db = doseMinutes(best);
-    // Frequency first when shortening: a fit keeps as many sessions as possible, then the most minutes.
     if (prefer === "more_sessions") return doseRuns(c) > doseRuns(best) || (doseRuns(c) === doseRuns(best) && dc > db + 1e-6);
     return dc > db + 1e-6 || (Math.abs(dc - db) < 1e-6 && doseRuns(c) < doseRuns(best));
   };
@@ -447,120 +490,7 @@ export function bestFit(dose: P3Dose, level: "I" | "E" | "X", target: number, lo
 }
 /** Deload dose: the heaviest week from the regular units ≤ (1 − H.deloadReduction) × the regular week (fewer sessions on ties). */
 export const deloadDose = (dose: P3Dose, level: "I" | "E" | "X") => bestFit(dose, level, doseMinutes(dose) * (1 - H.deloadReduction.value), Infinity, "fewer_sessions");
-const isDeloadOnly = (plan: PekiPlan, monday: string, week: TrainingWeek) => Boolean(week.scientific?.deload) && week.phase !== "taper" && week.phase !== "race"
-  && !workoutsOf(plan).some((w) => pekiMondayOf(w.date) === monday && (w.kind === "race" || (w.scientific?.reasonCodes ?? []).includes("TAPER_PROTECT")));
 
-export function applyDose(plan: PekiPlan, dose: P3Dose, from: string, idPrefix: string): PekiPlan {
-  const lvl = capLevel(plan.scientific!.basis.level);
-  const weeks = plan.weeks.map((week) => {
-    const monday = pekiMondayOf(week.startsOn);
-    if (monday < from) return week;
-    const ws = week.workouts;
-    let weekDose = dose;
-    if (isProtectedWeek(plan, monday, week)) {
-      // Protected weeks: taper and race weeks stay as planned; a deload week only ever gets LESS than planned (reduction).
-      if (!isDeloadOnly(plan, monday, week)) return week;
-      weekDose = deloadDose(dose, lvl);
-      const plannedNow = ws.filter((w) => w.scientific && w.kind !== "race").reduce((s, w) => s + w.scientific!.durationSeconds / 60, 0);
-      if (doseMinutes(weekDose) >= plannedNow - 1e-6) return week;
-    }
-    const sci = ws.filter((w) => w.scientific && w.kind !== "race");
-    if (!sci.length || sci.some((w) => w.status !== "planned")) return week;
-    const quality = sci.filter((w) => w.kind !== "long" && w.kind !== "easy");
-    const longW = sci.find((w) => w.kind === "long");
-    const easyW = sci.filter((w) => w.kind === "easy").sort((a, b) => a.date.localeCompare(b.date));
-    const used = new Set([...quality, ...(longW ? [longW] : [])].map((w) => w.date));
-    const days = trainingDaysOf(plan, monday).filter((day) => !used.has(day));
-    // Keep the planner's easy days; add or remove days for the dose's number of easy sessions (non-adjacent first).
-    const chosen = easyW.map((w) => w.date).slice(0, weekDose.easy.length);
-    for (const day of days) {
-      if (chosen.length >= weekDose.easy.length) break;
-      if (chosen.includes(day)) continue;
-      const near = [...chosen, ...used].some((x) => Math.abs(Math.round((Date.parse(x) - Date.parse(day)) / 864e5)) <= 1);
-      if (!near) chosen.push(day);
-    }
-    for (const day of days) { if (chosen.length >= weekDose.easy.length) break; if (!chosen.includes(day) && !used.has(day)) chosen.push(day); }
-    chosen.sort();
-    const make = (id: string, date: string, templateId: string, variant: string, reasons: string[], templateVersion?: string) =>
-      buildWorkout({ id, date, week: week.number, templateId, variant, status: "active", reasons: reasons as never, pace: plan.scientific!.pace, profile: plan.profile, ...(templateVersion ? { templateVersion } : {}) });
-    const sizes = [...weekDose.easy].sort((a, b) => b - a);
-    const easyUnits = chosen.map((day, i) => {
-      const m = sizes[i];
-      const tid = lvl === "I" || m <= 30 ? "W04" : "W05";
-      const prev = easyW.find((w) => w.date === day);
-      // Unchanged units stay byte-identical; changed units are new library units with a new id.
-      if (prev && prev.scientific!.durationSeconds === m * 60 && prev.scientific!.templateId === tid) return prev;
-      return make(idPrefix + "-" + day + "-" + tid.toLowerCase(), day, tid, String(m), []);
-    });
-    let longUnit: PlannedWorkout | undefined = longW;
-    // A deload week may have no long run in the planner week; the reduced dose's long run then takes the planner's long day
-    // or the latest free training day.
-    const longDay = longW?.date ?? (weekDose.long !== null ? trainingDaysOf(plan, monday).filter((day) => !chosen.includes(day) && !quality.some((q) => q.date === day)).pop() : undefined);
-    if (weekDose.long === null) longUnit = undefined;
-    else if (longDay && (!longW || (Math.round(longW.scientific!.durationSeconds / 60) !== weekDose.long && longW.scientific!.templateId !== "W21"))) {
-      const v = longList(lvl).filter((x) => x.seconds <= weekDose.long! * 60 + 1e-6).pop();
-      if (v) longUnit = make(idPrefix + "-" + longDay + "-" + v.id.toLowerCase(), longDay, v.id, v.key, [], v.version);
-    }
-    const rest = ws.filter((w) => !(w.scientific && w.kind !== "race"));
-    const workouts = [...rest, ...quality, ...(longUnit ? [longUnit] : []), ...easyUnits].sort((a, b) => a.date.localeCompare(b.date));
-    return { ...week, workouts };
-  });
-  return { ...plan, weeks };
-}
-
-/**
- * E/X: the planner already plans every loading week at the effective basis (flat). A confirmed P3 step is applied as a
- * delta on top of the planner week: the long run to `long` (5-min library grid), `extraEasy` minutes onto the easy units
- * (smallest first, library grid, E/X easy range). The week never exceeds the B-5 ceiling of the stored basis.
- */
-export function applyDeltaEX(plan: PekiPlan, delta: { long: number | null; extraEasy: number }, from: string, idPrefix: string, rules: P3Rules = "practical"): PekiPlan {
-  const lvl = capLevel(plan.scientific!.basis.level);
-  const weekly = plan.scientific!.basis.weeklyMinutes;
-  const ceiling = weekly === undefined ? Infinity : weekCeiling(weekly, rules);
-  const grid = EASY_GRID(lvl);
-  const b = plan.scientific!.basis;
-  const goal = goalKey(plan.profile.distanceKm);
-  const caps = goal ? longRunCaps(goal, b.level, b, plan.scientific!.pace.easyBand) : null;
-  const corridor = goal ? corridorOf(goal, { level: b.level, weekly: b.weeklyMinutes, d30: b.d30Minutes, l30: b.l30Km }, plan.scientific!.pace.easyBand, rules) : null;
-  const longLimit = caps ? Math.min(caps.absoluteMinutes, corridor?.longCap ?? caps.minutesCap ?? caps.absoluteMinutes) : 0;
-  const weeks = plan.weeks.map((week) => {
-    const monday = pekiMondayOf(week.startsOn);
-    if (monday < from || isProtectedWeek(plan, monday, week)) return week;
-    const sci = week.workouts.filter((w) => w.scientific && w.kind !== "race");
-    if (!sci.length || sci.some((w) => w.status !== "planned")) return week;
-    const make = (id: string, date: string, templateId: string, variant: string, templateVersion?: string) =>
-      buildWorkout({ id, date, week: week.number, templateId, variant, status: "active", reasons: [], pace: plan.scientific!.pace, profile: plan.profile, ...(templateVersion ? { templateVersion } : {}) });
-    let workouts = [...week.workouts];
-    let total = sci.reduce((s, w) => s + w.scientific!.durationSeconds / 60, 0);
-    const longW = workouts.find((w) => w.kind === "long" && w.scientific && w.scientific.templateId !== "W21");
-    if (longW && delta.long !== null && delta.long * 60 > longW.scientific!.durationSeconds) {
-      const v = longList(lvl).filter((x) => x.seconds <= Math.min(delta.long!, longLimit) * 60 + 1e-6 && x.seconds / 60 - longW.scientific!.durationSeconds / 60 <= ceiling - total + 1e-6).pop();
-      if (v && v.seconds > longW.scientific!.durationSeconds) {
-        const u = make(idPrefix + "-" + longW.date + "-" + v.id.toLowerCase(), longW.date, v.id, v.key, v.version);
-        total += (v.seconds - longW.scientific!.durationSeconds) / 60;
-        workouts = workouts.map((w) => w === longW ? u : w);
-      }
-    }
-    let extra = delta.extraEasy;
-    const easy = workouts.filter((w) => w.kind === "easy" && w.scientific && !w.scientific.qualityWorkSeconds).sort((a, b) => a.scientific!.durationSeconds - b.scientific!.durationSeconds);
-    for (const e of easy) {
-      if (extra <= 0) break;
-      const m = e.scientific!.durationSeconds / 60;
-      const up = grid.filter((x) => x > m && x - m <= extra + 1e-6 && x - m <= ceiling - total + 1e-6).pop();
-      if (up === undefined) continue;
-      const tid = up <= 30 ? "W04" : "W05";
-      const u = make(idPrefix + "-" + e.date + "-" + tid.toLowerCase(), e.date, tid, String(up));
-      extra -= up - m; total += up - m;
-      workouts = workouts.map((w) => w === e ? u : w);
-    }
-    return { ...week, workouts };
-  });
-  return { ...plan, weeks };
-}
-const weekday = (day: string) => new Date(day + "T12:00:00Z").getUTCDay();
-function trainingDaysOf(plan: PekiPlan, monday: string): string[] {
-  return Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((day) => plan.profile.trainingDays.includes(weekday(day)) && day < plan.profile.eventDate);
-}
 /** The regular dose of the first future loading week of a plan (from `from`). */
 export function doseOfPlan(plan: PekiPlan, from: string): P3Dose | null {
   const mondays = [...new Set(workoutsOf(plan).filter((w) => w.date >= from).map((w) => pekiMondayOf(w.date)))].sort();
@@ -578,3 +508,226 @@ export function doseOfPlan(plan: PekiPlan, from: string): P3Dose | null {
   return null;
 }
 export type { PlannedWorkout };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Integration: recommendation, preview, rejection, overview (server-built; the browser never sends a dose)
+// ---------------------------------------------------------------------------------------------------------------
+/** What Coach Peki recommends (user-facing in DE/EN; result codes only here). */
+export type P3Recommendation = "extend_long" | "raise_volume" | "change_frequency" | "maintain" | "reduce";
+export type P3Adoption = "none" | "pending" | "adopted";
+export type P3Review = {
+  status: "review"; today: string; effectiveFrom: string;
+  recommendation: P3Recommendation; decision: P3DecisionKind | "start"; axis?: P3Axis;
+  doseBefore: Package3Dose; doseAfter: Package3Dose; previewable: boolean;
+  reasons: string[]; blockers: string[]; corridor: P3Corridor | null; policy: P3Policy;
+  evidenceUnits: string[]; toleratedWeeks: number; adoption: P3Adoption;
+  /** A B-2 budget/spike signal that did not block the step because only planned units were run ≤ 10 % longer (MED-P3-3). */
+  toleratedSignal?: string;
+};
+const RECOMMENDATION: Record<P3DecisionKind, P3Recommendation> = {
+  develop_long: "extend_long", develop_volume: "raise_volume", change_frequency: "change_frequency", maintain: "maintain", block: "maintain", reduce: "reduce",
+};
+const round1 = (v: number) => Math.round(v * 10) / 10;
+/** Stored form of a dose (planner input): level I keeps the W04 minutes per easy unit; E/X weekly minutes and runs. */
+export const toStoredDose = (dose: P3Dose, level: BaseLevel): Package3Dose => ({
+  level: capLevel(level), easy: [...dose.easy].sort((a, b) => b - a), long: dose.long, weeklyMinutes: round1(doseMinutes(dose)), runs: doseRuns(dose),
+});
+export const fromStoredDose = (d: Package3Dose): P3Dose => {
+  const quality = Math.max(0, round1(d.weeklyMinutes - d.easy.reduce((s, m) => s + m, 0) - (d.long ?? 0)));
+  return { easy: [...d.easy], long: d.long, quality };
+};
+const sameDose = (a: Package3Dose, b: Package3Dose) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Planner options of a stored Package 3 state under the plan's effective basis (package3Core.ts). */
+export const plannerOptionsOf = (state: Package3PlanState, goal: GoalKey, ref: P3Reference, easyPace: { min: number; max: number } | undefined) =>
+  p3PlannerOptions(state, goal, ref.level, ref, easyPace);
+
+/** Day of the last rejected Package 3 proposal (append-only rejection entries). */
+export function lastRejection(plan: PekiPlan): string | null {
+  return (plan.adjustments ?? []).filter((a) => String(a.id).startsWith(P3_REJECT_ENTRY)).map((a) => pekiLocalDay(a.createdAt) ?? "").sort().pop() ?? null;
+}
+
+/**
+ * B-2 signal for a Package 3 step. Without MED-P3-3 every signal blocks growth. With SW-P3-11 + MED-P3-3 a week-budget or
+ * spike signal does not block it when every run of the last 7 days is a planned, completed unit run at most 10 % longer
+ * than planned (distance within the tolerance) and the week stays ≤ max(ceiling, planned × 1.1). The load itself is never
+ * reduced: unplanned runs, longer runs and every other signal (negative feedback, safety states) keep blocking.
+ */
+function stepSignal(state: SavedPekiState, activities: Activity[], now: string, readiness: PekiReadiness | undefined, policy: P3Policy, corridor: P3Corridor | null, ref: P3Reference): { signal: string | null; tolerated?: string } {
+  const b2 = b2Context(state, activities, now, readiness);
+  if (b2.safety.state !== "normal") return { signal: "SAFETY_" + b2.safety.state };
+  const signal = b2.loadSignal;
+  if (!signal || !policy.spikeTolerance || (signal !== "WEEK_BUDGET_REVIEW" && signal !== "DISTANCE_SPIKE_REVIEW")) return { signal };
+  const plan = state.plan;
+  const today = pekiLocalDay(now)!;
+  const from = pekiAddDays(today, -6);
+  const easyMin = plan.scientific?.pace.easyBand?.min;
+  const recent = activities.filter((a) => String(a.type).toLowerCase() === "running" && (pekiLocalDay(a.date) ?? "") >= from && (pekiLocalDay(a.date) ?? "") <= today);
+  const linked = new Map(workoutsOf(plan).filter((w) => w.linkedActivityId).map((w) => [w.linkedActivityId!, w]));
+  let planned = 0, done = 0;
+  for (const a of recent) {
+    const w = linked.get(a.id);
+    if (!w || w.status !== "completed" || !w.scientific || easyMin === undefined) return { signal };
+    planned += w.scientific.durationSeconds / 60; done += a.duration;
+    if (!toleratedDeviation({ runKm: a.distance ?? 0, runMinutes: a.duration, plannedMinutes: w.scientific.durationSeconds / 60, l30Km: ref.l30, easyPaceMin: easyMin })) return { signal };
+  }
+  if (done > Math.max(corridor?.ceiling ?? 0, planned * (1 + PACKAGE3_DRAFT.tolerance.value.overPlan)) + 1e-6) return { signal };
+  return { signal: null, tolerated: signal };
+}
+
+/**
+ * Coach Peki's recommendation for the next week (pure, read-only). Requires the decision approvals (SW-P3-02…09); the
+ * level-I start dose additionally SW-P3-01. Order: locks → basis review first (Package 2 coordination) → rejection of the
+ * same week → start dose → progression decision (safety, negative feedback, fulfilment, protected week, tolerated
+ * weeks, corridor return, one axis).
+ */
+export function progressionReview(input: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness }, ctx: Package3Context): P3Review | P3Locked | null {
+  const lock = locked(P3_DECISION_APPROVALS, ctx);
+  if (lock) return lock;
+  const plan = input.state.plan;
+  const sci = plan.scientific;
+  const today = pekiLocalDay(input.now);
+  const goal = goalKey(plan.profile.distanceKm);
+  if (!sci || !today || !goal) return null;
+  const policy = p3Policy(ctx.approvals);
+  const effectiveFrom = pekiAddDays(pekiMondayOf(today), 7);
+  const eff = effectiveBasis(storedBasis(plan));
+  const ref: P3Reference = { level: eff.level, weekly: eff.weeklyMinutes, d30: eff.d30Minutes, l30: eff.l30Km };
+  const lvl = capLevel(eff.level);
+  const stored = sci.package3;
+  const planDose = doseOfPlan(plan, effectiveFrom) ?? { easy: [], long: null, quality: 0 };
+  const cur: P3Dose = stored && stored.dose.level === lvl ? fromStoredDose(stored.dose) : planDose;
+  const doseBefore = toStoredDose(cur, eff.level);
+  const corridor = corridorOf(goal, ref, sci.pace.easyBand, policy);
+  const weekly = referenceWeekly(ref);
+  const adoption: P3Adoption = !stored ? "none" : weekly !== undefined && doseMinutes(cur) > weekly + 1e-6 || (cur.long ?? 0) > (ref.d30 ?? Infinity) + 1e-6 ? "pending" : "adopted";
+  const base = { status: "review" as const, today, effectiveFrom, doseBefore, corridor, policy, adoption };
+  const hold = (reasons: string[], blockers: string[] = [], toleratedWeeks = 0): P3Review =>
+    ({ ...base, recommendation: "maintain", decision: "maintain", doseAfter: doseBefore, previewable: false, reasons, blockers, evidenceUnits: [], toleratedWeeks });
+  // Package 2 coordination: a due, changing basis review comes first (the two previews would share one base state).
+  if (ctx.package2) {
+    const review = reviewBasis(input, ctx.package2);
+    if (review && review.status === "review" && review.changed && review.checkpoint.due) return hold(["BASIS_REVIEW_FIRST"], ["P2:BASIS_REVIEW_DUE"]);
+  }
+  const rejected = lastRejection(plan);
+  if (rejected && pekiMondayOf(rejected) === pekiMondayOf(today)) return hold(["REJECTED_THIS_WEEK"]);
+  // Weeks of the plan (most recent complete week first) with the minutes actually run (linked activities, full load).
+  const minutesById = new Map(input.activities.map((a) => [a.id, a.duration]));
+  const startMonday = pekiMondayOf(sci.today);
+  const weeks: P3WeekFacts[] = [];
+  for (let m = pekiAddDays(pekiMondayOf(today), -7); m >= startMonday; m = pekiAddDays(m, -7)) weeks.push(weekFacts(plan, m, (id) => minutesById.get(id)));
+  const stepFrom = stored?.step.effectiveFrom ?? startMonday;
+  const sinceStep = weeks.filter((w) => w.monday >= stepFrom).map((w) => w.monday);
+  const next = beginnerWeekOf(plan, today);
+  const consumed = consumedEvidence(plan);
+  const consumedLongWeeks = [...new Set(workoutsOf(plan).filter((w) => w.kind === "long" && consumed.has(w.id)).map((w) => pekiMondayOf(w.date)))];
+  const { signal, tolerated } = stepSignal(input.state, input.activities, input.now, input.readiness, policy, corridor, ref);
+  // Level-I start dose (SW-P3-01): the documented, tolerated load instead of a trimmed intro week; no growth signal needed
+  // beyond a normal state (it never exceeds the effective basis).
+  if (!stored && lvl === "I" && eff.level !== "R" && !signal && !isProtectedWeek(plan, effectiveFrom) && !locked(["SW-P3-01"], ctx)) {
+    const start = beginnerStartDose({ ref, current: planDose, sessionsAvailable: plan.profile.trainingDays.length }, ctx);
+    if (start && !("status" in start) && (doseRuns(start.dose) <= doseRuns(planDose) || next?.week.freeNonAdjacentDay)) {
+      const after = toStoredDose(start.dose, eff.level);
+      return { ...base, recommendation: doseRuns(start.dose) > doseRuns(planDose) ? "change_frequency" : "raise_volume", decision: "start", doseAfter: after, previewable: !sameDose(after, doseBefore),
+        reasons: start.reasons, blockers: [], evidenceUnits: [], toleratedWeeks: 0 };
+    }
+  }
+  const decision = progressionDecision({
+    goal, ref, dose: cur, easyPace: sci.pace.easyBand, weeks, sinceStep, nextWeekProtected: isProtectedWeek(plan, effectiveFrom),
+    freeNonAdjacentDay: Boolean(next?.week.freeNonAdjacentDay), sessionsAvailable: plan.profile.trainingDays.length,
+    ...(signal ? { loadSignal: signal } : {}), ...(stored?.lastAxis ? { lastAxis: stored.lastAxis } : {}),
+    ...(stored?.previousDose && stored.previousDose.level === lvl ? { previousDose: fromStoredDose(stored.previousDose) } : {}),
+    adoptionPending: adoption === "pending", consumedLongWeeks, policy,
+    ...(stored?.step.decision === "reduce" ? { toleratedWeeksRequired: 2 * PACKAGE3_DRAFT.toleratedWeeksPerStep.value } : {}),
+  }, ctx);
+  if (decision.status === "locked") return decision;
+  const doseAfter = toStoredDose(decision.dose, eff.level);
+  // B-4: the step names the completed, unconsumed units of its evidence weeks; a long-run step its long runs at least.
+  const evidenceWeeks = new Set(decision.evidenceWeeks);
+  const evidenceUnits = workoutsOf(plan).filter((w) => evidenceWeeks.has(pekiMondayOf(w.date)) && w.kind !== "race" && w.status === "completed" && w.feedback && !consumed.has(w.id)).map((w) => w.id).sort();
+  const growth = decision.decision === "develop_long" || decision.decision === "develop_volume" || (decision.decision === "change_frequency" && doseRuns(decision.dose) > doseRuns(cur));
+  const tolWeeks = decision.reasons.includes("NEEDS_TOLERATED_WEEKS") ? Number((decision.blockers.find((b) => b.startsWith("P3:TOLERATED_WEEKS")) ?? "0/").split(" ")[1]?.split("/")[0] ?? 0) : decision.evidenceWeeks.length;
+  if (growth && !evidenceUnits.length) return hold(["EVIDENCE_CONSUMED"], ["B-4:EVIDENCE_CONSUMED"], tolWeeks);
+  const changed = !sameDose(doseAfter, doseBefore);
+  return {
+    ...base, recommendation: RECOMMENDATION[decision.decision], decision: decision.decision, ...(decision.axis ? { axis: decision.axis } : {}),
+    doseAfter, previewable: changed && decision.decision !== "maintain" && decision.decision !== "block",
+    reasons: [...decision.reasons, ...(decision.decision === "reduce" && !changed ? ["REDUCE_VIA_ADAPTATION"] : [])], blockers: decision.blockers,
+    evidenceUnits: growth ? evidenceUnits : [], toleratedWeeks: tolWeeks, ...(tolerated && growth ? { toleratedSignal: tolerated } : {}),
+  };
+}
+
+/**
+ * Preview of the recommended step: the next state is built by the existing re-plan path (Package 2 `replan`: weeks from
+ * the next Monday, past and current week byte-identical, kept hard-day and quality spacing) with the planner applying the
+ * new dose. Stored by the server as a DB preview of kind "revision"; confirmation commits exactly that state.
+ */
+export function previewProgression(input: { state: SavedPekiState; activities: Activity[]; now: string; requestId: string; readiness?: PekiReadiness }, ctx: Package3Context): P2Preview {
+  const review = progressionReview(input, ctx);
+  if (!review) return { ok: false, reason: "not_scientific", detail: [] };
+  if (review.status === "locked") return { ok: false, reason: "locked", detail: review.missing };
+  if (!review.previewable) return { ok: false, reason: review.recommendation === "maintain" ? "no_change" : "no_step", detail: [...review.reasons, ...review.blockers] };
+  const plan = input.state.plan;
+  const sci = plan.scientific!;
+  const goal = goalKey(plan.profile.distanceKm)!;
+  const prev = sci.package3;
+  const nextState: Package3PlanState = {
+    dose: review.doseAfter, rules: { week: review.policy.week, long: review.policy.long }, fineLong: review.policy.long === "distance_protected",
+    step: { decision: review.decision === "maintain" || review.decision === "block" ? "start" : review.decision, ...(review.axis ? { axis: review.axis } : {}), confirmedOn: review.today, effectiveFrom: review.effectiveFrom },
+    ...(review.decision !== "reduce" && review.decision !== "start" ? { previousDose: review.doseBefore } : {}),
+    ...(review.axis ? { lastAxis: review.axis } : prev?.lastAxis ? { lastAxis: prev.lastAxis } : {}),
+  };
+  const eff = effectiveBasis(storedBasis(plan));
+  const planner = plannerOptionsOf(nextState, goal, { level: eff.level, weekly: eff.weeklyMinutes, d30: eff.d30Minutes, l30: eff.l30Km }, sci.pace.easyBand);
+  if (!planner) return { ok: false, reason: "not_allowed", detail: ["NO_REFERENCE"] };
+  const p2ctx: Package2Context = ctx.package2 ?? { scientific: ctx.scientific };
+  return replan({
+    state: input.state, activities: input.activities, now: input.now, requestId: input.requestId, kind: "progression",
+    entry: P3_STEP_ENTRY + nextState.step.decision + ":", basis: storedBasis(plan), ext: null,
+    change: { kind: "progression", decision: nextState.step.decision, ...(review.axis ? { axis: review.axis } : {}), doseBefore: review.doseBefore, doseAfter: review.doseAfter,
+      rules: nextState.rules, ...(review.toleratedSignal ? { toleratedSignal: review.toleratedSignal } : {}),
+      ...(review.evidenceUnits.length ? { evidence: { kind: "progression", units: review.evidenceUnits } } : {}) },
+    details: { recommendation: review.recommendation, decision: nextState.step.decision, axis: review.axis ?? null, doseBefore: review.doseBefore, doseAfter: review.doseAfter,
+      reasons: review.reasons, corridor: review.corridor, rules: nextState.rules, adoption: review.adoption },
+    p3: { planner, state: nextState, idPrefix: "p3s" },
+  }, p2ctx);
+}
+
+/**
+ * Rejection of the current recommendation: an append-only entry, nothing else changes (no plan change, no new proposal in
+ * the same calendar week). Committed through the same preview/confirm path (CAS, idempotent per request id).
+ */
+export function previewProgressionReject(input: { state: SavedPekiState; activities: Activity[]; now: string; requestId: string; readiness?: PekiReadiness }, ctx: Package3Context):
+  { ok: true; next: SavedPekiState; recommendation: P3Recommendation; effectiveFrom: string } | { ok: false; reason: "locked" | "no_change" | "not_scientific"; detail: string[] } {
+  const review = progressionReview(input, ctx);
+  if (!review) return { ok: false, reason: "not_scientific", detail: [] };
+  if (review.status === "locked") return { ok: false, reason: "locked", detail: review.missing };
+  if (!review.previewable) return { ok: false, reason: "no_change", detail: review.reasons };
+  const plan = input.state.plan;
+  const nextPlan: PekiPlan = { ...plan, adjustments: [...plan.adjustments, {
+    id: P3_REJECT_ENTRY + input.requestId, createdAt: input.now, reason: "Package 3 recommendation rejected.",
+    change: JSON.stringify({ kind: "progression_reject", recommendation: review.recommendation, decision: review.decision, effectiveFrom: review.effectiveFrom, before: [], after: [] }),
+  }] };
+  return { ok: true, next: { ...input.state, plan: nextPlan, history: input.state.history ?? [] }, recommendation: review.recommendation, effectiveFrom: review.effectiveFrom };
+}
+
+export type Package3Overview = {
+  locked: string[];
+  review: Omit<P3Review, "status" | "policy" | "evidenceUnits"> & { evidenceCount: number; rules: P3RuleSet } | null;
+  dose: Package3Dose | null;
+  history: Array<{ id: string; createdAt: string; kind: string; decision?: string; doseBefore?: Package3Dose; doseAfter?: Package3Dose }>;
+};
+/** Read-only overview for the Coach Peki card (computed by the server, never trusted back from the client). */
+export function progressionOverview(input: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness }, ctx: Package3Context): Package3Overview | null {
+  const plan = input.state.plan;
+  if (!plan.scientific || !goalKey(plan.profile.distanceKm)) return null;
+  const review = progressionReview(input, ctx);
+  const history = (plan.adjustments ?? []).filter((a) => String(a.id).startsWith(PACKAGE3_ENTRY)).map((a) => {
+    let c: { kind?: string; decision?: string; doseBefore?: Package3Dose; doseAfter?: Package3Dose } = {};
+    try { c = JSON.parse(a.change); } catch { c = {}; }
+    return { id: a.id, createdAt: a.createdAt, kind: c.kind ?? "unknown", ...(c.decision ? { decision: c.decision } : {}), ...(c.doseBefore ? { doseBefore: c.doseBefore } : {}), ...(c.doseAfter ? { doseAfter: c.doseAfter } : {}) };
+  });
+  if (!review || review.status === "locked") return { locked: review ? review.missing : [], review: null, dose: plan.scientific.package3?.dose ?? null, history };
+  const { status: _s, policy, evidenceUnits, ...rest } = review;
+  return { locked: [], review: { ...rest, evidenceCount: evidenceUnits.length, rules: { week: policy.week, long: policy.long } }, dose: plan.scientific.package3?.dose ?? null, history };
+}

@@ -43,7 +43,22 @@ export type PlannerInput = {
    */
   package2?: Readonly<{ beginnerDose?: Readonly<{ easy: readonly string[]; longMinutes?: number }>; fineLongRunGrid?: boolean; envelopeRatio?: number; buildUp?: boolean;
     /** Deload Mondays of the plan being re-planned: the deload rhythm is kept (a re-plan never turns a deload into a loading week). */
-    deloadMondays?: readonly string[] }>;
+    deloadMondays?: readonly string[];
+    /** Protected weeks (deload/taper/race) of the plan being re-planned and their current planned minutes: a confirmed
+     *  re-plan never makes such a week longer than it already is (reduction only). */
+    protectedWeekCaps?: Readonly<Record<string, number>> }>;
+  /**
+   * Package 3 (package3.ts, approval-locked; only set by its server-built previews and by Package 2 re-plans while a
+   * confirmed Package 3 dose exists). Undefined in every other caller. The regular dose of every LOADING week:
+   * - level I: `easy` = W04 minutes per easy session (largest first) plus the long run;
+   * - level E/X: `weeklyMinutes` and `runs` (the planner chooses quality and easy units; when a quality unit would leave
+   *   less than two easy units of ≥ 20 min, the quality unit is left out so the tolerated number of runs is kept);
+   * - `long`: regular long-run minutes (null: no long run), never above `longCap` or the absolute caps;
+   * - `weekCeiling` replaces the B-5 envelope (weekly basis × 1.05) in loading and deload weeks; `fineLong` allows the
+   *   whole-minute W07 variants of the P2 library version (≤ 45 min) for smaller steps under the distance limit.
+   * Deload weeks are derived from this regular week (≤ (1 − deloadReduction) × it); taper and race weeks are unchanged.
+   */
+  package3?: Readonly<{ easy?: readonly number[]; long: number | null; weeklyMinutes: number; runs: number; weekCeiling: number; longCap: number; fineLong?: boolean }>;
 };
 const RACE_SPECIFIC = new Set(["W18", "W19", "W20", "W21"]);
 
@@ -171,14 +186,22 @@ export function chooseQuality(ctx: QualityContext): { id: string; key: string; r
   return { ...pick, reasons: [...new Set([...reasons, toleratedCount >= H.progressAfterToleratedOccurrences.value ? "QUALITY_PROGRESSION_CANDIDATE" as const : "QUALITY_INTRO_ELIGIBLE" as const])].filter((r) => r !== "QUALITY_PROGRESSION_CANDIDATE") };
 }
 
-function chooseLong(goal: GoalKey, level: BaseLevel, basis: BasisSummary, pace: PaceBasis, factor = 1, p2?: { minutes?: number; fine?: boolean }): { id: string; key: string; seconds: number; reasons: ReasonCode[]; version?: string } | null {
+/** Package 3: long-run units – whole-minute W07 (P2 library version) up to 45 min when `fine`, the regular grid above. */
+export function p3LongList(level: "I" | "E" | "X", fine: boolean): Array<{ id: string; key: string; seconds: number; version?: string }> {
+  if (!fine || level === "X") return longVariants(level);
+  return [...longVariantsP2(), ...longVariants(level).filter((v) => v.seconds > 45 * 60)].sort((a, b) => a.seconds - b.seconds);
+}
+function chooseLong(goal: GoalKey, level: BaseLevel, basis: BasisSummary, pace: PaceBasis, factor = 1, p2?: { minutes?: number; fine?: boolean }, p3?: { minutes: number; cap: number; fine?: boolean }): { id: string; key: string; seconds: number; reasons: ReasonCode[]; version?: string } | null {
   if (level === "U") return null;
   const caps = longRunCaps(goal, level, basis, pace.easyBand);
   if (caps.minutesCap === undefined || basis.d30Minutes === undefined) return null;
   // Flat at the tolerated duration (no planned progression); taper/deload factor below 1. Package 2B: a confirmed
-  // beginner long-run dose replaces the tolerated duration, never above the caps.
-  const target = Math.min(caps.minutesCap, p2?.minutes ?? basis.d30Minutes) * factor;
-  const options = (p2?.fine ? longVariantsP2() : longVariants(capLevel(level))).filter((item) => item.seconds <= target * 60 + 1e-6);
+  // beginner long-run dose replaces the tolerated duration, never above the caps. Package 3: the confirmed regular long
+  // run, never above the Package 3 long-run cap (computed by package3.ts) and the absolute caps.
+  const absByKm = pace.easyBand ? caps.absoluteKm * pace.easyBand.min / 60 : Infinity;
+  const target = p3 ? Math.min(p3.cap, caps.absoluteMinutes, absByKm, p3.minutes) * factor : Math.min(caps.minutesCap, p2?.minutes ?? basis.d30Minutes) * factor;
+  const list = p3 ? p3LongList(capLevel(level), Boolean(p3.fine)) : p2?.fine ? longVariantsP2() : longVariants(capLevel(level));
+  const options = list.filter((item) => item.seconds <= target * 60 + 1e-6);
   if (!options.length) return null;
   const best = options[options.length - 1];
   const reasons: ReasonCode[] = [];
@@ -308,6 +331,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const p2Fine = Boolean(input.package2?.fineLongRunGrid) && cap === "I";
   const p2Long = input.package2 ? { minutes: input.package2.beginnerDose?.longMinutes, fine: p2Fine } : undefined;
   const p2Exclude = input.package2?.buildUp ? [...RACE_SPECIFIC] : undefined;
+  const p3 = input.package3;
   if (p2Exclude) planReasons.push("BUILD_UP_NO_RACE_SPECIFIC");
   const trimList = (protectedWeek: boolean): Array<{ id: string; key: string; seconds: number; version?: string }> => p2Fine && !protectedWeek ? longVariantsP2() : longVariants(cap);
   const workouts: PlannedWorkout[] = [];
@@ -374,11 +398,18 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     const maxRuns = MAX_RUNS[cap];
     let used = new Set<string>();
     // 1) Long run and quality candidates for this week.
-    let long = cap === "I" ? null : chooseLong(goal!, lvlForTemplates, basis, pace, taperWeek || deload ? factor : 1);
+    // Package 3: the confirmed regular dose applies to loading weeks and is the reference of deload weeks; taper and race
+    // weeks keep their own rules.
+    const p3Week = p3 && !taperWeek ? p3 : undefined;
+    const p3Long = p3Week && p3Week.long !== null ? { minutes: p3Week.long, cap: p3Week.longCap, fine: p3Week.fineLong } : undefined;
+    // Level-I deload (defect fix, Package 3 §7): the week is first built like a regular loading week and then reduced
+    // below it (step 4b), so library steps can never make a deload week longer than the regular week.
+    const iDeload = cap === "I" && deload;
+    let long = cap === "I" || (p3Week && p3Week.long === null) ? null : chooseLong(goal!, lvlForTemplates, basis, pace, taperWeek || deload ? factor : 1, undefined, p3Long);
     // Introductory/restart profiles: a short W07 only when time AND distance caps allow it (no fixed 35 min, TR-11).
-    // Package 2B: the confirmed beginner dose never applies in deload, taper or race weeks (no progression there).
-    const p2Week = taperWeek || deload ? undefined : p2Long;
-    if (cap === "I" && weekPhase !== "race") long = chooseLong(goal!, "I", basis, pace, taperWeek || deload ? factor : 1, p2Week);
+    // Package 2B: the confirmed beginner dose never applies in taper or race weeks; a deload week is reduced from it below.
+    const p2Week = taperWeek ? undefined : p2Long;
+    if (cap === "I" && weekPhase !== "race") long = p3Week && p3Week.long === null ? null : chooseLong(goal!, "I", basis, pace, taperWeek ? factor : 1, p3Long ? undefined : p2Week, p3Long);
     if (weekPhase === "race") long = null;
     let quality = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: weekPhase, tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution, ...(p2Exclude ? { exclude: p2Exclude } : {}) });
     if (quality && weekPhase === "race") quality = null;
@@ -432,9 +463,27 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       if (own) quality = own;
       else { plannedHard.delete(qualityDay); used.delete(qualityDay); quality = null; qualityDay = null; taperQualityDropped = true; }
     }
+    // Package 3 (E/X): when the quality unit would leave fewer than the tolerated number of runs with easy units of ≥ 20
+    // min, the quality unit is left out (frequency first, e.g. at the I → E transition: long run + two easy runs). The test
+    // uses the regular dose, so a deload week follows its regular week (never a quality unit the regular week does not have).
+    let p3QualityLeftOut = false;
+    if (p3Week && cap !== "I" && quality && qualityDay) {
+      // Deload week: the regular week's long run decides (the deload long run may be shorter or left out).
+      const hasLong = deload ? p3Week.long !== null : Boolean(long && longDay);
+      const longMin = deload ? p3Week.long ?? 0 : long && longDay ? long.seconds / 60 : 0;
+      const qMin = totalSeconds(variantOf(quality.id, quality.key).segments) / 60;
+      const free = runDays.filter((d) => !used.has(d)).length + (deload && !longDay && hasLong ? -1 : 0);
+      const easyWithQ = Math.min(free, p3Week.runs - (hasLong ? 1 : 0) - 1);
+      const easyNoQ = Math.min(free + 1, p3Week.runs - (hasLong ? 1 : 0));
+      const fits = (n: number, budget: number) => n <= 0 || budget / n >= 20 - 1e-6;
+      const runsWithQ = (hasLong ? 1 : 0) + 1 + (fits(easyWithQ, p3Week.weeklyMinutes - longMin - qMin) ? easyWithQ : Math.max(0, Math.floor((p3Week.weeklyMinutes - longMin - qMin) / 20)));
+      if (runsWithQ < p3Week.runs && fits(easyNoQ, p3Week.weeklyMinutes - longMin) && (hasLong ? 1 : 0) + easyNoQ > runsWithQ) {
+        plannedHard.delete(qualityDay); used.delete(qualityDay); quality = null; qualityDay = null; p3QualityLeftOut = true;
+      }
+    }
     if (long && !longDay) weekReasons.push("SAME_OR_ADJACENT_HARD_DAY");
     if (quality && !qualityDay) weekReasons.push("SAME_OR_ADJACENT_HARD_DAY");
-    if (!quality && !taperQualityDropped && (lvlForTemplates === "E" || lvlForTemplates === "X") && weekPhase !== "race" && weekPhase !== "taper") weekReasons.push(tolerated.length ? "QUALITY_EVIDENCE_MISSING" : "NO_QUALITY_PHASE");
+    if (!quality && !taperQualityDropped && !p3QualityLeftOut && (lvlForTemplates === "E" || lvlForTemplates === "X") && weekPhase !== "race" && weekPhase !== "taper") weekReasons.push(tolerated.length ? "QUALITY_EVIDENCE_MISSING" : "NO_QUALITY_PHASE");
     const plannedMinutes = { value: 0 };
     if (longDay && long) {
       const w = make(longDay, long.id, long.key, [...long.reasons, ...(preferLong ? [] : ["CONGESTED_CALENDAR" as const]).filter(() => !qualityDay && Boolean(quality))], long.version);
@@ -455,9 +504,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     const alreadyRun = currentWeek ? doneThisWeek : 0;
     const weekDaysBeforeRace = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((d) => d < profile.eventDate);
     const fullTaperBudget = (list: string[]) => proratedBudget(list)! - (currentWeek ? doneRuns.filter((r) => list.includes(r.day)).reduce((sum, r) => sum + r.minutes, 0) : 0);
+    const regularWeek = p3Week ? p3Week.weeklyMinutes : weeklyBase;
     const target = taperWeek ? (weeklyBase === undefined ? undefined : Math.max(0, Math.min(proratedBudget(beforeRace)!, fullTaperBudget(weekDaysBeforeRace))))
-      : weeklyBase !== undefined ? Math.max(0, weeklyBase * factor - alreadyRun) : undefined;
-    let slots = Math.min(remainingDays.length, Math.max(0, maxRuns - weekWorkouts.filter((w) => w.kind !== "race").length));
+      : regularWeek !== undefined ? Math.max(0, regularWeek * factor - alreadyRun) : undefined;
+    let slots = Math.min(remainingDays.length, Math.max(0, Math.min(maxRuns, p3Week ? p3Week.runs : maxRuns) - weekWorkouts.filter((w) => w.kind !== "race").length));
     if (cap === "I") {
       // Introductory: up to three sessions on non-adjacent days where possible.
       const picks: string[] = [];
@@ -465,8 +515,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       for (const d of remainingDays) if (picks.length < Math.min(slots, 2) && !picks.includes(d)) picks.push(d);
       const intro = introChoice(basis);
       // Package 2B: a confirmed beginner dose fixes the number and W04 dose of the easy sessions (largest first).
-      const dose = taperWeek || deload ? undefined : input.package2?.beginnerDose;
-      const sessions = dose ? [...dose.easy].sort((a, b) => Number(b) - Number(a)) : null;
+      const dose = taperWeek ? undefined : input.package2?.beginnerDose;
+      // Package 3: the confirmed level-I dose (W04 minutes per easy session) replaces the Package 2 dose.
+      const sessions = p3Week?.easy ? p3Week.easy.map((m) => String(Math.round(m))).sort((a, b) => Number(b) - Number(a))
+        : dose ? [...dose.easy].sort((a, b) => Number(b) - Number(a)) : null;
       const chosen = sessions ? picks.sort().slice(0, sessions.length) : picks.sort();
       for (const [i, d] of chosen.entries()) {
         const pick = sessions ? { id: "W04", key: sessions[i] } : intro;
@@ -517,15 +569,19 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       return w.scientific!.durationSeconds / 60;
     };
     // 4) Weekly envelope review (C04): +5 % is a review ratio, never a target; trim the week instead of exceeding it.
-    if (weeklyBase !== undefined) {
+    const protectedCap = input.package2?.protectedWeekCaps?.[monday];
+    if (weeklyBase !== undefined || p3Week) {
       // F-3: in taper/transition weeks the envelope applies to the prorated budget of the week.
       // B-5: final check of completed + planned minutes of the calendar week against the valid budget (taper: the
       // prorated budget of all days of the week before the race; otherwise the weekly basis).
       const capMinutes = taperWeek
         ? Math.min(proratedBudget(beforeRace)! * H.weeklyEnvelopeReviewRatio.value, proratedBudget(weekDaysBeforeRace)! * H.weeklyEnvelopeReviewRatio.value - alreadyRun)
-        : weeklyBase * ((deload ? undefined : input.package2?.envelopeRatio) ?? H.weeklyEnvelopeReviewRatio.value) - alreadyRun;
+        : p3Week ? p3Week.weekCeiling - alreadyRun
+        : weeklyBase! * ((deload ? undefined : input.package2?.envelopeRatio) ?? H.weeklyEnvelopeReviewRatio.value) - alreadyRun;
+      // A protected week of a re-planned plan never grows (the level-I deload applies it in step 4b instead).
+      const capWithProtection = protectedCap !== undefined && !iDeload ? Math.min(capMinutes, protectedCap - alreadyRun) : capMinutes;
       let total = weekWorkouts.filter((w) => w.kind !== "race").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
-      while (total > capMinutes + 1e-6) {
+      while (total > capWithProtection + 1e-6) {
         const easyRuns = weekWorkouts.filter((w) => w.kind === "easy" && !w.scientific!.qualityWorkSeconds);
         const longRun = weekWorkouts.find((w) => w.kind === "long" && w.scientific!.templateId !== "W21");
         if (easyRuns.length > 1 || (easyRuns.length === 1 && !longRun)) {
@@ -544,6 +600,47 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
           if (!rest) break;
           total -= dropUnit(rest);
         }
+        weekReasons.push("WEEK_BUDGET_REVIEW");
+      }
+    }
+    // 4b) Level-I deload (defect fix): reduce the regular week built above to ≤ (1 − deloadReduction) × its minutes. The
+    // largest unit is shortened one library step at a time (a long run that cannot get shorter becomes an easy W04 unit);
+    // a unit is dropped only when every unit is at its smallest dose and the week is still above 1 − deloadReduction / 2
+    // of the regular week (the 5-min library cannot always reach −20 % exactly). Never above the regular week.
+    if (iDeload) {
+      const units = () => weekWorkouts.filter((w) => w.kind !== "race");
+      const regular = units().reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+      const goalMinutes = Math.min(regular * (1 - H.deloadReduction.value), protectedCap ?? Infinity);
+      const floor = Math.min(regular * (1 - H.deloadReduction.value / 2), protectedCap ?? Infinity);
+      const w04 = template("W04").variants.map((v) => ({ key: v.key, seconds: totalSeconds(v.segments) })).sort((a, b) => a.seconds - b.seconds);
+      let total = regular;
+      for (let guard = 0; total > goalMinutes + 1e-6 && guard < 40; guard++) {
+        const sorted = units().sort((a, b) => b.scientific!.durationSeconds - a.scientific!.durationSeconds || (a.kind === "long" ? -1 : 1));
+        let changed = false;
+        for (const u of sorted) {
+          const sec = u.scientific!.durationSeconds;
+          let repl: PlannedWorkout | null = null;
+          if (u.kind === "long") {
+            const smaller = trimList(true).filter((v) => v.seconds < sec).pop();
+            if (smaller) repl = make(u.date, smaller.id, smaller.key, ["DELOAD_WEEK"], (smaller as { version?: string }).version);
+            else { const e = w04.filter((v) => v.seconds < sec).pop(); if (e) { repl = make(u.date, "W04", e.key, ["DELOAD_WEEK"]); plannedHard.delete(u.date); } }
+          } else if (u.kind === "easy" && u.scientific!.templateId === "W04") {
+            const e = w04.filter((v) => v.seconds < sec).pop();
+            if (e) repl = make(u.date, "W04", e.key, (u.scientific!.reasonCodes as ReasonCode[]).filter((c) => c !== "PROVISIONAL"));
+          }
+          if (!repl) continue;
+          weekWorkouts[weekWorkouts.indexOf(u)] = repl; total -= (sec - repl.scientific!.durationSeconds) / 60; changed = true;
+          break;
+        }
+        if (changed) continue;
+        if (total <= floor + 1e-6) break;
+        // The last unit of a deload week is never dropped (a 1-unit week at its smallest dose is already the lightest
+        // week; ≤ the regular week), unless a protected-week cap of the re-planned plan requires less.
+        if (units().length <= 1 && (protectedCap === undefined || total <= protectedCap + 1e-6)) break;
+        const easyRuns = units().filter((w) => w.kind === "easy");
+        const drop = easyRuns[easyRuns.length - 1] ?? units()[units().length - 1];
+        if (!drop) break;
+        total -= drop.kind === "easy" ? (weekWorkouts.splice(weekWorkouts.indexOf(drop), 1), drop.scientific!.durationSeconds / 60) : dropUnit(drop);
         weekReasons.push("WEEK_BUDGET_REVIEW");
       }
     }

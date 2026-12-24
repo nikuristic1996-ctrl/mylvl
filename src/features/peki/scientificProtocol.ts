@@ -140,3 +140,41 @@ export function parsePackage2Overview(reply: ScientificReply): Package2View | nu
 }
 /** Visible only when at least one Package 2 block is unlocked by the server (never in production without approvals). */
 export const package2Visible = (view: Package2View | null): view is Package2View => Boolean(view) && PACKAGE2_BLOCKS.some((block) => !view!.locked.includes(block));
+// ---------------------------------------------------------------------------------------------------------------
+// Package 3: Coach Peki's progression recommendation (part of the same server overview). Display only; the browser never
+// sends a dose back – a preview names only its kind, the confirmation only the request id.
+// ---------------------------------------------------------------------------------------------------------------
+export type Package3Dose = { level: string; easy: number[]; long: number | null; weeklyMinutes: number; runs: number };
+export type Package3View = {
+  recommendation: "extend_long" | "raise_volume" | "change_frequency" | "maintain" | "reduce";
+  axis?: string; effectiveFrom: string; previewable: boolean; reasons: string[]; blockers: string[];
+  doseBefore: Package3Dose; doseAfter: Package3Dose; adoption: "none" | "pending" | "adopted"; toleratedWeeks: number;
+  rules: { week: string; long: string }; corridor: { ceiling: number; longCap: number; longCapBy: string } | null;
+  history: { id: string; createdAt: string; kind: string; decision?: string; doseBefore?: Package3Dose; doseAfter?: Package3Dose }[];
+};
+const RECOMMENDATIONS = ["extend_long", "raise_volume", "change_frequency", "maintain", "reduce"] as const;
+function doseOf(v: unknown): Package3Dose | null {
+  if (!isRecord(v) || typeof v.level !== "string" || num(v.weeklyMinutes) === undefined || num(v.runs) === undefined) return null;
+  return { level: v.level, easy: Array.isArray(v.easy) ? v.easy.filter((x): x is number => typeof x === "number").slice(0, 8) : [], long: num(v.long) ?? null, weeklyMinutes: num(v.weeklyMinutes)!, runs: num(v.runs)! };
+}
+/** Visible only when the server unlocked Package 3 for this user and plan (never in production without approvals). */
+export function parsePackage3Overview(reply: ScientificReply): Package3View | null {
+  const b = reply.body;
+  if (reply.status !== 200 || b.status !== "overview" || b.engineVersion !== SCIENTIFIC_ENGINE_VERSION || !isRecord(b.progression)) return null;
+  const p = b.progression;
+  if (strs(p.locked).length || !isRecord(p.review)) return null;
+  const r = p.review;
+  const rec = RECOMMENDATIONS.find((x) => x === r.recommendation);
+  const before = doseOf(r.doseBefore), after = doseOf(r.doseAfter);
+  if (!rec || !before || !after || typeof r.effectiveFrom !== "string") return null;
+  const corridor = isRecord(r.corridor) && num(r.corridor.ceiling) !== undefined && num(r.corridor.longCap) !== undefined
+    ? { ceiling: num(r.corridor.ceiling)!, longCap: num(r.corridor.longCap)!, longCapBy: String(r.corridor.longCapBy ?? "") } : null;
+  const history = (Array.isArray(p.history) ? p.history : []).filter(isRecord).slice(-20).map((h) => ({ id: String(h.id ?? ""), createdAt: String(h.createdAt ?? ""), kind: String(h.kind ?? ""),
+    ...(typeof h.decision === "string" ? { decision: h.decision } : {}), ...(doseOf(h.doseBefore) ? { doseBefore: doseOf(h.doseBefore)! } : {}), ...(doseOf(h.doseAfter) ? { doseAfter: doseOf(h.doseAfter)! } : {}) }));
+  return {
+    recommendation: rec, ...(typeof r.axis === "string" ? { axis: r.axis } : {}), effectiveFrom: r.effectiveFrom, previewable: r.previewable === true,
+    reasons: strs(r.reasons), blockers: strs(r.blockers), doseBefore: before, doseAfter: after,
+    adoption: r.adoption === "pending" ? "pending" : r.adoption === "adopted" ? "adopted" : "none", toleratedWeeks: num(r.toleratedWeeks) ?? 0,
+    rules: isRecord(r.rules) ? { week: String(r.rules.week ?? ""), long: String(r.rules.long ?? "") } : { week: "", long: "" }, corridor, history,
+  };
+}

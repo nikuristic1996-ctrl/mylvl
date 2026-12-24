@@ -1,3 +1,4 @@
+import { package3Limits } from "./package3Core.ts";
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
@@ -79,7 +80,10 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
   // B-3: the weekly budget is the current calendar week (Monday–today, completed runs only), the same unit as the basis
   // (complete calendar weeks, observation.ts). Short-term peaks are a separate check (spike, executedHard spacing).
   const w7 = calendarWeekRuns(activities, today, now).reduce((s, r) => s + r.minutes, 0);
-  const overBudget = weekly !== undefined && w7 > weekly * H.weeklyEnvelopeReviewRatio.value;
+  // Package 3: a confirmed dose is planned up to its stored week ceiling (B-5 by default, identical; + 5 min only with
+  // SW-P3-10 + MED-P3-1), so the budget signal uses that ceiling – never a lower one, and only for such a plan.
+  const p3 = package3Limits(plan);
+  const overBudget = weekly !== undefined && w7 > Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, p3?.weekCeiling ?? 0);
   const loadSignal: ReasonCode | null = negative ? "RECOVERY_REDUCE" : spike ? "DISTANCE_SPIKE_REVIEW" : overBudget ? "WEEK_BUDGET_REVIEW" : null;
   return { rulesId: SCIENTIFIC_RULES_MARKER, today, now, safety, loadSignal, calendarHard: (day) => externalEventsOn(plan.profile, day).some((e) => isHardLoad(e.load)),
     weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today) };

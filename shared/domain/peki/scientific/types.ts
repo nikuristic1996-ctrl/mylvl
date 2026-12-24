@@ -82,6 +82,37 @@ export type PlanScience = {
    * evidenced load. `longTerm` keeps the slower long-term basis (history, floor, hysteresis); it is never a plan dose.
    */
   package2?: Package2PlanState;
+  /**
+   * Package 3 (approval-locked; written only by confirmed Package 3 revisions "peki-revision:p3-", carried over by
+   * Package 2 re-plans). The confirmed regular dose the planner uses for loading weeks; never a reference for growth by
+   * itself: the corridor is computed from the effective basis above.
+   */
+  package3?: Package3PlanState;
+};
+
+export type Package3Dose = {
+  /** Level the dose belongs to (a level change re-derives the dose). */
+  level: "I" | "E" | "X";
+  /** Easy minutes per session (level I: W04 20/25/30; E/X: informative, the planner fills `weeklyMinutes`). */
+  easy: number[];
+  long: number | null;
+  /** Regular weekly minutes and number of runs of a loading week. */
+  weeklyMinutes: number;
+  runs: number;
+};
+export type Package3PlanState = {
+  dose: Package3Dose;
+  /** Rule set the dose was confirmed under: week ceiling (B-5 or practical +5 min, MED-P3-1) and long-run cap. */
+  rules: { week: "b5" | "practical"; long: "distance_protected" | "no_km_cap" };
+  /** Whole-minute W07 units (P2 library version) for steps below the distance limit. */
+  fineLong: boolean;
+  /** Last confirmed step (start dose, growth, frequency or reduction). `adopted` once the basis review covers it. */
+  step: { decision: "start" | "develop_long" | "develop_volume" | "change_frequency" | "reduce"; axis?: "frequency" | "long" | "volume"; confirmedOn: string; effectiveFrom: string };
+  /** Dose before the last step (a reduction returns to it). */
+  previousDose?: Package3Dose;
+  lastAxis?: "frequency" | "long" | "volume";
+  /** Day of the last rejected proposal: no new proposal in the same calendar week. */
+  rejectedOn?: string;
 };
 
 export type Package2PlanState = {
