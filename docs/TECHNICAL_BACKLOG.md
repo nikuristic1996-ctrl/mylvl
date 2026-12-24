@@ -113,6 +113,10 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - **Status:** muss in Paket 3 ausdrücklich berücksichtigt werden. Ohne fachlich vertretbare Lösung bleibt es ein
   Aktivierungsblocker für `beginner_plan` und `basis_rebasing`.
   Details: [CP_SCIENTIFIC_PACKAGE2_DECISIONS.md §8d](scientific-training/CP_SCIENTIFIC_PACKAGE2_DECISIONS.md).
+- **Paket 3 (Analyse + gesperrter Prototyp):** Ursachen U1–U6 und praxisnahes Regelset (+5 min je bestätigtem Schritt,
+  80 %-Toleranz, Übernahme durch die Basisprüfung) – in der Simulation erreichen B-5K/B-M/B-24/B-36/B-52 E ab Woche 13
+  ohne Zusatztraining. Noch nicht integriert; offen: SW-P3-01…11, MED-P3-1…3, E-Übergangsregel und I-Deload-Defekt im
+  Planer, Serverpfad-Abnahme. Details: [CP_SCIENTIFIC_PACKAGE3_DECISIONS.md](scientific-training/CP_SCIENTIFIC_PACKAGE3_DECISIONS.md).
 
 ### Coach Peki Paket-2-Simulation: Einzelschritt M-4:20 über den produktiven Revisionspfad (P3, aus Codex-Review PR #83, nicht blockierend)
 
@@ -121,6 +125,7 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
   durchlaufen.
 - B-4-, Undo-, Evidenz- und Konkurrenztests sind davon nicht betroffen (sie prüfen den produktiven Pfad direkt).
 - Offene Verbesserung für die vollständige Integrationssimulation; keine funktionale Korrektur in PR #83.
+- **Paket 3:** in `repro-package3/package3-sim.mjs` behoben (über `adaptScientificPlan` → `serverValidateNext`).
 
 ### Sicherheitsmatrix: `nextDigest` gezielter maskieren (P3, aus Codex-Review PR #78, nicht blockierend)
 
