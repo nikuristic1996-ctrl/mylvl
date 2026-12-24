@@ -1,6 +1,6 @@
 # Coach Peki – Paket 2: Anfängerentwicklung und dynamische Trainingsbasis (Entscheidungsvorlage, Implementierungsstand)
 
-Stand: Main `ea315396708e6ac9edb51618a4102abb6ea1182a` (Paket 1 produktiv, Anzeige verborgen, Scientific `off`).
+Stand: Paket 2B (PR #83, Basis Main `747ea512ff05670206ab2564b53cbdc4fbeaeb9f`; Paket 1 und 2A produktiv, Anzeige verborgen, Scientific `off`).
 Bausteine: `beginner_plan`, `basis_rebasing`, `build_up_plan` sowie die Stufenentwicklung I → E → X.
 Grundlage: [CP_SCIENTIFIC_PACKAGE1_DECISIONS.md](CP_SCIENTIFIC_PACKAGE1_DECISIONS.md) (E-1 bis E-11, Quellen Q1–Q20).
 Es gab keine neue Literaturrecherche.
@@ -11,10 +11,13 @@ Es gab keine neue Literaturrecherche.
 - keine Anbindung an Server, Anpassung oder UI;
 - keine fachliche oder medizinische Freigabe.
 
-**Status Paket 2A:** Das unabhängige Review hat das Merge der isolierten, deaktivierten Grundlage freigegeben. Integration,
-Pilot und Aktivierung bleiben gesperrt; Blocker und Aufgaben für Paket 2B stehen in §8a und §8b.
+**Status Paket 2A:** Das unabhängige Review hat das Merge der isolierten, deaktivierten Grundlage freigegeben.
 
-Alle Zahlen mit [P] sind Entwürfe (`PACKAGE2_DRAFT.status = "draft"`). SW-P2-01 bis -10 und MED-19 sind formal offen.
+**Status Paket 2B (PR #83):** Technische Integration gesperrt und deaktiviert; das unabhängige Review hat das Merge
+freigegeben (§8c). Scientific-Aktivierung und Pilot sind **nicht** freigegeben. Offene Produktanforderung und
+Aktivierungsblocker: §8d.
+
+Alle Zahlen mit [P] sind Entwürfe (`PACKAGE2_DRAFT.status = "draft"`). SW-P2-01 bis -11 und MED-19 sind formal offen.
 
 **Kennzeichnung**
 
@@ -40,19 +43,50 @@ Konsistenzprüfung. Grundlage sind synthetische Daten und ein synthetischer Test
    - Sie bewertete die Stufe aus den dokumentierten Läufen statt aus der gespeicherten Basis.
    - Sie liess Wochen über dem B-5-Budget zu.
 
-   Mit korrekt erzwungenen Regeln gilt:
+   **Aktueller, massgebender Stand (Paket 2B, Main nach PR #83):** Keines der simulierten Anfängerprofile erreicht durch
+   ausschliesslich planmässiges Training vor dem Rennen Stufe E – in keiner der vier Varianten. Das ist eine offene
+   Produktanforderung für Paket 3 und ein Aktivierungsblocker (§8d).
 
-| Variante | B-5K (5 km, Rennen 12.06.) | B-M (Marathon, Rennen 17.10.) |
+   **a) Aktuelle Ergebnisse der Paket-2B-Integration** (echter Pfad Vorschau → `validateScientificRevision` → Bestätigung;
+   reproduziert in `package2-sim-results.json`, Golden-Vergleich in `tests/pekiPackage2.test.mjs`):
+
+| Variante | B-5K (5 km, Rennen 12.06.2027) | B-M (Marathon, Rennen 17.10.2027) |
 |---|---|---|
-| heute | I bis zum Rennen (55/30) | I bis zum Rennen (55/30) |
-| Paket 2, B-5 wirksam, 5-min-Raster | **I bis zum Rennen** (60/30, blockiert bei 30 → 35 > 33) | I bis zum Rennen |
-| Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09) | **I bis zum Rennen** (Basis 72, langer Lauf 42) | **E ab 14.06.2027** (Woche 25: 75/45) |
-| Diagnose mit der gesperrten I-Ausnahme (SW-P2-08) | E ab 17.05.2027 (Woche 21: 91/36) | E ab 17.05.2027 (Woche 21) |
+| heute (ohne Paket 2) | I bis zum Rennen (Basis 70, d30 30) | I bis zum Rennen (Basis 70, d30 30) |
+| Paket 2, B-5 wirksam, 5-min-Raster | **I bis zum Rennen** (Basis 70); ein Schritt easy 55 → 60, danach `LONG_RUN_CAP_5MIN_GRID`, `B5_WEEK_BUDGET` | **I bis zum Rennen** (Basis 70), wie B-5K |
+| Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09) | **I bis zum Rennen** (Basis 70); Long-Run-Schritte gesperrt durch `LONG_SHARE_REVIEW_PENDING` (SW-P2-11) | **I bis zum Rennen** (Basis 70), wie B-5K |
+| Diagnose mit allen gesperrten Optionen (SW-P2-08/09/11) | **I bis zum Rennen** (Basis 81, d30 30) | **I bis zum Rennen** (Basis 86, d30 30) |
+
+   Separat getestet (`tests/pekiPackage2B.test.mjs`): Nur ein Anfänger, der dokumentiert **mehr** läuft als geplant und dies
+   verträgt, erreicht E über bestätigte Basisprüfungen (frühestens nach zwei Prüfungen, nicht vor Woche 8). Das erfüllt die
+   Produktanforderung in §8d **nicht**.
+
+   **b) Historische Ergebnisse der Paket-2A-Simulation (überholt, nur zur Nachvollziehbarkeit):** Die 2A-Simulation setzte
+   Anfängerschritte im Skript selbst in Einheiten um und kannte weder die Trennung der belegten Belastung noch die
+   SW-P2-11-Sperre. Sie meldete für B-M mit 1-min-Raster «E ab 14.06.2027 (Woche 25: 75/45)» und mit der I-Ausnahme
+   «E ab 17.05.2027» für B-5K und B-M. **Diese Werte gelten nicht mehr** und sind durch a) ersetzt.
+
+   **c) Tatsächlich reproduzierte 32 Simulationsfälle** (8 Profile × 4 Varianten, Stand Paket 2B, 0 Konsistenzverletzungen):
+
+| Profil | heute | Paket 2 (5-min) | Paket 2 (1-min, SW-P2-09) | Diagnose (SW-P2-08/09/11) |
+|---|---|---|---|---|
+| B-5K | I · 70 | I · 70 | I · 70 | I · 81 |
+| B-M | I · 70 | I · 70 | I · 70 | I · 86 |
+| S-HM | X · 240 | X · 200 | X · 200 | X · 200 |
+| R-10K | E · 135 | E · 135 | E · 135 | E · 135 |
+| HM-2h | E · 205 | E · 205 | E · 205 | E · 205 |
+| M-4:20 | E · 245 | E · 245 | E · 245 | E · 245 |
+| BRK-HM | E · 205 | I · 70 (über R) | I · 70 (über R) | E · 75 (über R → I → E am 10.05.) |
+| DEC-10K | E · 135 | I · 87, belegt 30 | I · 87, belegt 30 | I · 87, belegt 30 |
+
+   Werte: Stufe · gespeicherte (langfristige) Wochenbasis in Minuten am Ende der Simulation. BRK-HM (kein Anfänger) kehrt
+   nur in der Diagnosevariante nach E zurück.
 
 2. **Mit wirksamem B-5-Budget wächst bei Anfängern fast nur der lange Lauf.**
    - Die lockere Einheit erreicht nach einem Schritt das I-Maximum von 30 min.
    - Eine dritte Einheit (20 min) passt nie in Basis × 1,05.
-   - Übrig bleibt der lange Lauf: Bei B-5K steigt sein Anteil an der Woche von 55 % auf 58 % (42 von 72 min).
+   - Übrig bleibt der lange Lauf: In der 2A-Simulation stieg sein Anteil bei B-5K von 55 % auf 58 % (42 von 72 min). Seit
+     2B sind solche Schritte bis zum Entscheid SW-P2-11 gesperrt.
    - Die Wochenbasis steigt nur, wenn mehr dokumentiert ist als gespeichert. Bei einem Plan, der höchstens 5 % über der
      Basis liegt, sind das wenige Minuten pro Prüfung.
 
@@ -63,7 +97,7 @@ Konsistenzprüfung. Grundlage sind synthetische Daten und ein synthetischer Test
 | Profil | Ergebnis |
 |---|---|
 | S-HM | Selbstangabe einmalig ersetzt, 240 → 200 |
-| DEC-10K | Gebremster Rückgang, −20 % je Prüfung: 135 → 108 → 87 → 70 → 56 → 45 |
+| DEC-10K | Langfristige Basis gebremst (−20 % je Prüfung): 135 → 108 → 87; der Plan folgt der belegten Belastung (97, dann 30) |
 | BRK-HM | Unterbrechung über den R-Pfad |
 | R-10K, HM-2h, M-4:20 | Bleiben unverändert. Wachstum für E/X bleibt Paket 3. |
 
@@ -203,7 +237,7 @@ Zur Einordnung:
 - **Heute ohne Paket 2:** Alle Pläne bleiben auf der Startbasis, auch bei DEC (Plan 135 bei dokumentierten 57–60) und bei
   BRK (190/80 nach der Pause; AD-13/B-2 sind tagesgenau nicht simuliert).
 - **Diagnose mit allen drei gesperrten Optionen (SW-P2-08/09/11):** B-5K hebt die Basis auf 81, B-M auf 86; auch hier kein E
-  vor dem Rennen (d30 bleibt 30). Seit 2B laufen alle Schritte über Vorschau → `validateScientificRevision` → Bestätigung.
+  vor dem Rennen (d30 bleibt 30). Die früheren 2A-Werte (E am 17.05./14.06.2027) sind überholt (§1 b). Seit 2B laufen alle Schritte über Vorschau → `validateScientificRevision` → Bestätigung.
 
 Alle Paket-2-Varianten haben **0 Konsistenzverletzungen** zwischen Stufe, gespeicherter Basis und Plan; jede Vorschau einer
 Änderung wurde von der Engine angenommen.
@@ -247,7 +281,7 @@ Sicherheitsgrenzen werden **nicht** gelockert:
 - Aufbauentscheid; Konsistenzprüfung.
 - Optionaler `basisOverride` im Scientific-Planer.
 
-**Weiterhin gesperrt oder nicht umgesetzt (technische Blocker):**
+**Technische Blocker nach Paket 2A (historisch; die Punkte 1–6 sind mit Paket 2B umgesetzt, siehe §8c):**
 1. **Persistenz und Server:** Der Commit einer Basisprüfung über die bestehende Revisions-/RPC-Strecke ist nicht angebunden.
    `validateScientificRevision` kennt den Eintrag `p2-basis` nicht. Nötig ist eine Erweiterung des serverseitigen Validators.
    Eine Migration ist **nicht** nötig, eine Server-Freigabe schon.
@@ -351,6 +385,43 @@ Bibliothek, Aufbau und Übergang, Prüfzeitpunkte, Legacy/Undo, Planer ohne Opti
 
 **Weiter offen:** SW-P2-01…11 und MED-19 (keine Selbstfreigabe), Server-Freigabe für den Pilot, Scientific bleibt `off`.
 
+## 8d. Offene Produktanforderung für Paket 3: Anfängerentwicklung I → E (Aktivierungsblocker)
+
+**Anforderung (verbindlich):** Ein Anfänger muss sich bei ausreichender Vorbereitungszeit, regelmässiger Planerfüllung und
+dokumentierter Verträglichkeit grundsätzlich von Stufe I nach E entwickeln können, **ohne eigenständig mehr trainieren zu
+müssen als im Plan vorgesehen**.
+
+**Befund Paket 2B:** Nicht erfüllt. Kein simuliertes Anfängerprofil (B-5K, B-M) erreicht E durch planmässiges Training
+(§1 a, c). Ursache: Die Basis steigt nur, wenn mehr dokumentiert ist als gespeichert; der Plan liegt höchstens 5 % über der
+Basis (B-5), die lockere Einheit erreicht schnell das I-Maximum, und weiteres Wachstum des langen Laufs ist durch den
+Long-Run-Deckel bzw. SW-P2-11 gesperrt.
+
+**Randbedingungen:**
+- kein garantierter Aufstieg innerhalb einer festen Wochenanzahl;
+- keine Garantie eines Aufstiegs vor dem gewünschten Rennen;
+- keine automatische Lockerung der Sicherheitsgrenzen (I-Absolutgrenzen, persönlicher Faktor, B-2, B-4, B-5, Deload,
+  Taper);
+- keine Progression allein aufgrund vergangener Zeit;
+- keine unzulässige Konzentration des Wochenumfangs auf den Long Run (SW-P2-11);
+- keine eigenständige wissenschaftliche oder medizinische Freigabe.
+
+**Abnahme in Paket 3:** Reproduzierbare End-to-End-Szenarien über den echten Server- und Revisionspfad (Vorschau →
+Validierung → Bestätigung), mindestens B-5K und B-M mit genau planmässiger, vertragener Ausführung. Ergebnis und Grenzen
+werden im Golden-Vergleich festgehalten.
+
+**Status:** Kann Paket 3 das Problem innerhalb fachlich vertretbarer Grenzen nicht lösen, bleibt es ein **Aktivierungsblocker**
+für die Bausteine `beginner_plan` und `basis_rebasing`.
+
+### Aufgabenübersicht Paket 3 (noch nicht begonnen)
+
+| # | Aufgabe | Abnahme |
+|---|---|---|
+| 1 | **Anfängerentwicklung I → E ohne Zusatztraining** (§8d) | E2E-Szenarien B-5K/B-M mit planmässiger Ausführung; Randbedingungen §8d eingehalten; sonst Aktivierungsblocker |
+| 2 | Kumulative Long-Run-Progression | Fachentscheid; B-4-Evidenz und Long-Run-Anteil (SW-P2-11) eingehalten |
+| 3 | Geplante Steigerung des Wochenumfangs für E/X | Fachentscheid; B-5, Deload und Taper unverändert |
+| 4 | Vollständige Integrationssimulation | Einzelschritt M-4:20 über den produktiven Revisionspfad statt direkt im Simulator (§10) |
+
+
 ## 9. Abgrenzung
 
 | Thema | Paket |
@@ -365,8 +436,13 @@ Bibliothek, Aufbau und Übergang, Prüfzeitpunkte, Legacy/Undo, Planer ohne Opti
 
 - Idealisierte Läufer: immer verträglich, jede Vorschau bestätigt. Die tagesgenaue Anpassung (`adapt`, B-2, AD-13) wird
   nicht durchgespielt; B-2-Signale fliessen nur über `b2Context` in die Prüfung ein.
-- Anfängerschritte laufen seit 2B über den echten Vorschau-/Validierungspfad; nur der Einzelschritt von M-4:20 wird mit
-  `buildWorkout` vom Skript gesetzt. RPC und tagesgenaue Anpassung sind weiterhin nicht Teil der Simulation (siehe Tests).
+- Anfängerschritte laufen seit 2B über den echten Vorschau-/Validierungspfad. RPC und tagesgenaue Anpassung sind weiterhin
+  nicht Teil der Simulation (siehe Tests).
+- **Verbleibender Unterschied (P3, offen):** Beim Profil M-4:20 wird der einmalige Long-Run-Schritt im Simulator direkt mit
+  `buildWorkout` eingesetzt und als Revisionseintrag (B-4) modelliert, statt den vollständigen produktiven Revisionspfad
+  (`adapt.ts` → Vorschau → `validateScientificRevision` → Commit) zu durchlaufen. Die B-4-, Undo-, Evidenz- und
+  Konkurrenztests in `tests/` sind davon nicht betroffen; sie prüfen den produktiven Pfad direkt. Offene Verbesserung für
+  die vollständige Integrationssimulation (Paket 3, Aufgabe 4); keine funktionale Korrektur in Paket 2B.
 - Bei Stufe R übernimmt Paket 2 `d30`/`l30` aus den letzten 30 Tagen. Wirksam bleibt die I-Absolutgrenze.
 - Lauf mit `node --experimental-strip-types --no-warnings docs/scientific-training/repro-package2/package2-sim.mjs`
   (deterministisch, Start 23.12.2026, rund 13 s). Die Tests stehen in `tests/pekiPackage2.test.mjs` und `tests/pekiPackage2B.test.mjs`.

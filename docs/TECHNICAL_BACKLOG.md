@@ -99,6 +99,29 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Phase 6.11: app-weites Mobile-first-Redesign, nicht nur PEKI.
 - Phase 7: Avatar/RPG-Ausbau; Ganzkörper-Avatar, permanente und saisonale Entwicklung, Kosmetik. Achievements/Quests bleiben unverbindliche Ideen bis Freigabe.
 
+### Coach Peki Paket 3: Anfängerentwicklung I → E ohne Zusatztraining (Produktanforderung, Aktivierungsblocker)
+
+- **Anforderung:** Ein Anfänger muss sich bei ausreichender Vorbereitungszeit, regelmässiger Planerfüllung und
+  dokumentierter Verträglichkeit grundsätzlich von Stufe I nach E entwickeln können, ohne eigenständig mehr trainieren zu
+  müssen als im Plan vorgesehen.
+- **Befund Paket 2B:** nicht erfüllt. In den 32 reproduzierten Simulationsfällen erreicht kein Anfängerprofil (B-5K, B-M)
+  durch planmässiges Training vor dem Rennen Stufe E, auch nicht mit allen gesperrten Optionen (SW-P2-08/09/11).
+- **Randbedingungen:** kein garantierter Aufstieg in fester Wochenzahl; keine Garantie vor dem Rennen; keine automatische
+  Lockerung der Sicherheitsgrenzen; keine Progression allein durch vergangene Zeit; keine unzulässige Konzentration auf den
+  Long Run (SW-P2-11); keine eigenständige wissenschaftliche oder medizinische Freigabe.
+- **Abnahme:** reproduzierbare End-to-End-Szenarien über den echten Server- und Revisionspfad (mindestens B-5K, B-M).
+- **Status:** muss in Paket 3 ausdrücklich berücksichtigt werden. Ohne fachlich vertretbare Lösung bleibt es ein
+  Aktivierungsblocker für `beginner_plan` und `basis_rebasing`.
+  Details: [CP_SCIENTIFIC_PACKAGE2_DECISIONS.md §8d](scientific-training/CP_SCIENTIFIC_PACKAGE2_DECISIONS.md).
+
+### Coach Peki Paket-2-Simulation: Einzelschritt M-4:20 über den produktiven Revisionspfad (P3, aus Codex-Review PR #83, nicht blockierend)
+
+- Der einmalige Long-Run-Schritt von M-4:20 wird in `docs/scientific-training/repro-package2/package2-sim.mjs` direkt mit
+  `buildWorkout` eingesetzt und als Revisionseintrag modelliert, statt den vollständigen produktiven Revisionspfad zu
+  durchlaufen.
+- B-4-, Undo-, Evidenz- und Konkurrenztests sind davon nicht betroffen (sie prüfen den produktiven Pfad direkt).
+- Offene Verbesserung für die vollständige Integrationssimulation; keine funktionale Korrektur in PR #83.
+
 ### Sicherheitsmatrix: `nextDigest` gezielter maskieren (P3, aus Codex-Review PR #78, nicht blockierend)
 
 - `tests/support/safetyStages.mjs` (`maskMarker`) ersetzt bei den Stufen B-2/B-4 jedes Feld `nextDigest` pauschal durch
