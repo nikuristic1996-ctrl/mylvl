@@ -68,20 +68,22 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - Saison 01: Name vorbereitet, aber disabled und ohne Startdatum. Aktivierung erfordert Nutzerbestätigung.
 - PEKI 6.10.5: 23 eindeutige Quellen/17 Claims, Quellen-/Claim-Audit, Wort-/Phrasen-Retrieval und konservative Datenqualitätsbewertung umgesetzt. Nach Deployment bleibt die physische Geräteabnahme offen.
 
-### Mobile UI: horizontaler Überlauf im Scientific-Planassistenten (DE, 360 px) – offen, unverifiziert
+### Mobile UI: horizontaler Überlauf im Scientific-Planassistenten (DE, 360 px) – behoben
 
-- **Beobachtet** (Running-only-Implementierung, PR #77, lokaler E2E-Lauf mit synthetischen Daten): Bei aktivem
-  Scientific-Pilot, deutscher Sprache und 360 px Viewport-Breite läuft der Planassistent im Lauftage-Schritt um etwa
-  116 px horizontal über (`scrollWidth > clientWidth`). Im Legacy-Modus und auf Englisch wurde kein Überlauf beobachtet.
-- **Betroffene Breite:** 360 px (kleinste getestete Mobile-Breite); andere Breiten nicht systematisch gemessen.
-- **Vermutete Ursache (nicht bestätigt):** Check-in-Select und Belastbarkeits-Fieldset mit langen deutschen
-  Optionstexten; Fieldset/Select mit intrinsischer Mindestbreite (`min-width: min-content`). Markup und CSS dieser
-  Elemente sind in PR #77 gegenüber `9e7d2df` unverändert, daher vermutlich vorbestehend.
-- **Offen:** unabhängige Verifikation gegen die Base `9e7d2df` (Reproduktion mit identischem Fixture, Messung von
-  `scrollWidth` vor/nach); das Codex-Implementierungsreview zu PR #77 enthält keinen Reproduktionsnachweis.
-- **Spätere Regressionstests:** DE- und EN-Mobile-E2E für den Scientific-Planassistenten (alle Schritte, Pilot aktiv)
-  bei 320/360/390 px, Assertion „kein horizontaler Überlauf“; zusätzlich Legacy-Modus als Kontrolle.
-- **Grenze:** keine UI-Korrektur im Running-only-PR; Behebung als separater UI-PR.
+- **Reproduziert:** Mit aktivem Pilot, auf Deutsch und bei 360 px lief der Lauftage-Schritt um 116 px über, bei 320 px
+  zusätzlich die Karten selbst.
+- **Ursache:**
+  - `<select>`-Elemente übernehmen die Breite ihrer längsten Option (Check-in «Leicht, das Laufen ist nicht
+    beeinträchtigt …», Belastbarkeit).
+  - Fieldsets haben standardmässig `min-width: min-content`.
+  - Die Grid-Elemente von `.cp-area` (Builder- und Pilotkarte) haben `min-width: auto`.
+- **Korrektur:** nur CSS in `src/style.css`:
+  - Builder- und Pilotkarte, Fieldsets: `min-width: 0`;
+  - Selects im Builder: `width: 100%` mit `max-width: 100%`.
+  - Die Optionen bleiben in der nativen Auswahl vollständig lesbar.
+- **Regressionstest:** `tests/e2e/peki-running-first.e2e.mjs`
+  - Pilot aktiv, DE und EN, 320/360/390 px, alle Builder-Schritte und die Vorschau;
+  - geprüft wird «kein horizontaler Überlauf», und jedes Element bleibt innerhalb der Karte.
 
 ## P2 – Dokumentation und Wartbarkeit
 

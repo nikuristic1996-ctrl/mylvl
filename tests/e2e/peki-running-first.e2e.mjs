@@ -153,8 +153,7 @@ test("RO-U3: the plan update of a legacy plan with historical football days need
 });
 
 test("German locale and a 360 px viewport: running-only builder and the German note, no horizontal scroll", { skip: skipReason }, async () => {
-  // Production default (scientific mode off), as before Running Only. (With the pilot enabled, the check-in select and
-  // the capacity fieldset overflow at 360 px in German – unchanged since before Running Only, reported separately.)
+  // Production default (scientific mode off). The pilot-active narrow layout is covered by the 320/360/390 px test below.
   const { page } = await pekiPage("e2e-rf-de@example.test", { locale: "de", viewport: { width: 360, height: 780 } });
   await page.locator(".peki-builder").waitFor();
   await page.locator('.peki-builder input[type="date"]').first().fill(localDay(70));
@@ -218,4 +217,38 @@ test("performance references: modern and legacy copies of the same result are sh
   watch(de);
   await check(de, /trainingstest.*Renntempo/is);
   assert.deepEqual(warnings, [], "no React key warnings");
+});
+
+// Backlog «horizontaler Überlauf im Scientific-Planassistenten (DE, 360 px)»: with the pilot active, the check-in select
+// (long German option texts) and the min-content fieldsets pushed the run-days step about 116 px past a 360 px screen.
+test("pilot active, DE and EN at 320/360/390 px: no horizontal overflow in any builder step or the preview", { skip: skipReason }, async () => {
+  const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  for (const locale of ["de", "en"]) for (const width of [320, 360, 390]) {
+    const { page } = await pekiPage(`e2e-rf-narrow-${locale}-${width}@example.test`, { scientific: true, activities: syntheticRuns(), locale, viewport: { width, height: 780 } });
+    const where = `${locale} ${width}px`;
+    await page.locator(".peki-builder").waitFor();
+    assert.ok(await overflow(page) <= 1, `${where} step 1`);
+    await page.locator('.peki-builder input[type="date"]').first().fill(localDay(70));
+    await page.locator(".peki-builder input[maxlength='100']").fill("E2E Stadtlauf");
+    await page.locator(".peki-form-actions button").last().click();
+    await page.locator(".peki-builder input[type='number']").first().waitFor();
+    assert.ok(await overflow(page) <= 1, `${where} step 2`);
+    await page.locator(".peki-builder input[type='number']").first().fill("30");
+    await page.locator(".peki-form-actions button").last().click();
+    await page.locator(".peki-builder fieldset.peki-checkin").waitFor();
+    assert.ok(await overflow(page) <= 1, `${where} step 3: overflow ${await overflow(page)}px`);
+    const outside = await page.evaluate(() => { const card = document.querySelector(".peki-builder").getBoundingClientRect();
+      return [...document.querySelectorAll(".peki-builder *")].filter((el) => el.getBoundingClientRect().right > card.right + 1).map((el) => el.tagName + "." + el.className); });
+    assert.deepEqual(outside, [], `${where} step 3: everything stays inside the builder card`);
+    for (const select of await page.locator(".peki-builder select").all()) {
+      const box = await select.boundingBox();
+      assert.ok(box && box.x + box.width <= width + 1, `${where}: select inside the viewport`);
+    }
+    const runDays = page.locator(".peki-builder fieldset").filter({ has: page.locator('input[type="checkbox"]') }).first().locator('input[type="checkbox"]');
+    for (const index of [1, 3, 5, 6]) await runDays.nth(index).check();
+    await page.locator(".peki-form-actions button").last().click();
+    await page.getByTestId("peki-running-only-note").waitFor();
+    assert.ok(await overflow(page) <= 1, `${where} preview: overflow ${await overflow(page)}px`);
+    await page.context().close();
+  }
 });

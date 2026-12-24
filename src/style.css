@@ -1741,6 +1741,11 @@ a {
 
 /* Keep the PEKI analysis and pace card within narrow mobile viewports. */
 .peki-page, .peki-page > *, .peki-page .peki-builder-head > * { min-width:0; }
+/* Fieldsets default to min-width:min-content and selects size to their longest option; long German texts (check-in,
+   capacity) otherwise push the plan builder past a 360 px viewport. Options stay fully readable in the native picker. */
+.peki-builder, .peki-pilot-card { min-width:0; }
+.peki-builder fieldset { min-width:0; max-width:100%; }
+.peki-builder select { width:100%; min-width:0; max-width:100%; box-sizing:border-box; text-overflow:ellipsis; }
 .peki-page :where(p, dd, dt, li, small, strong, span, a, h2, h3) { overflow-wrap:anywhere; }
 @media (max-width:700px) {
   .peki-page .peki-builder-head { flex-wrap:wrap; min-width:0; }
