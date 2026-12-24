@@ -9,6 +9,7 @@ import { isCalendarDate, validateScientificDocument } from "./planDocument.ts";
 import { generateScientificPlan } from "./planner.ts";
 import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
 import { b2Context, type B2Context } from "./protection.ts";
+import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Overview, previewBasisChange, previewBeginnerStep, previewBuildUpChange, reviewBasis, type Package2Context, type P2Preview } from "./package2.ts";
 
 /**
  * Phase 9.5d.5 (Codex review P1/P2): the server-authoritative core of the scientific engine 2.x.
@@ -33,7 +34,16 @@ export type ScientificAccess = { mode: "off" | "pilot"; granted: boolean; optedI
 export const scientificAccessActive = (a: ScientificAccess | null | undefined) => Boolean(a && a.mode === "pilot" && a.granted === true && a.optedIn === true);
 
 export type PreviewKind = "create" | "upgrade" | "revision" | "undo";
+/**
+ * Package 2B protocol kinds (approval-locked). The client only names the kind; the server reads activities and plan,
+ * computes the review / step / mode change itself and stores the result as a DB preview of kind "revision" (no migration:
+ * the existing commit path – CAS on the saved state, fingerprint, link table, expiry, engine version, idempotency per
+ * request id, guard trigger – applies unchanged).
+ */
+export type Package2PreviewKind = "basis_review" | "beginner_step" | "plan_mode";
+export const PACKAGE2_PREVIEW_KINDS: readonly Package2PreviewKind[] = Object.freeze(["basis_review", "beginner_step", "plan_mode"]);
 export type PreviewRow = {
+  /** Stored DB kind; Package 2 previews are stored as "revision". */
   requestId: string; kind: PreviewKind; expectedState: unknown; nextState: SavedPekiState;
   basisSince: string; basisFingerprint: string; engineVersion: string; previewDay: string; expiresAt: string;
 };
@@ -52,7 +62,16 @@ export type ScientificServerDeps = {
   readLinkedWorkoutIds: () => Promise<string[]>;
   storePreview: (row: PreviewRow) => Promise<StoreResult>;
   commit: (requestId: string, engineVersion: string) => Promise<CommitResult>;
+  /**
+   * Package 2B: approval context of the draft. Only tests and the E2E double set it (synthetic `test_only` context with
+   * synthetic foundations/approvals). The Edge Function never sets it: production evaluates with SERVER_PILOT_CONTEXT
+   * and the documented (empty) approvals, so every Package 2 block stays locked until it is approved and activated.
+   */
+  package2Context?: () => Package2Context;
 };
+/** Package 2 context of the server: locked unless a (test) context is injected. */
+export const serverPackage2Context = (deps: Pick<ScientificServerDeps, "package2Context">): Package2Context =>
+  deps.package2Context ? { ...deps.package2Context(), planContext: SERVER_PILOT_CONTEXT } : { scientific: SERVER_PILOT_CONTEXT, approvals: PACKAGE2_DOCUMENTED_APPROVALS, planContext: SERVER_PILOT_CONTEXT };
 
 export type ServerResponse = { status: number; body: Record<string, unknown> };
 const reply = (status: number, body: Record<string, unknown>): ServerResponse => ({ status, body });
@@ -158,7 +177,7 @@ const summary = (p: Extract<RevisionPreview, { ok: true }>) => ({
 });
 
 /** Strict validation of a next state the server itself built (defence in depth before it is stored). */
-export function serverValidateNext(kind: PreviewKind, previous: SavedPekiState | null, next: SavedPekiState, today: string, linkedIds: string[], ctx?: B2Context): string | null {
+export function serverValidateNext(kind: PreviewKind | Package2PreviewKind, previous: SavedPekiState | null, next: SavedPekiState, today: string, linkedIds: string[], ctx?: B2Context): string | null {
   if (kind === "create") {
     const structural = validateScientificDocument(next, today);
     if (structural) return structural;
@@ -171,7 +190,7 @@ export function serverValidateNext(kind: PreviewKind, previous: SavedPekiState |
   if (!previous) return "no_plan";
   // B-2: revisions and undos are checked with the server-side context (K2 authoritative safety replacements); without it
   // K2 is unavailable (fail-closed, V-5).
-  return validateScientificRevision(previous, next, today, linkedIds, kind === "revision" || kind === "undo" ? ctx : undefined);
+  return validateScientificRevision(previous, next, today, linkedIds, kind === "upgrade" ? undefined : ctx);
 }
 
 /**
@@ -183,6 +202,8 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     status: ["action"],
     preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId"],
     confirm: ["action", "requestId", "clientEngine"],
+    // Package 2B: read-only overview (basis, evidenced load, checkpoint, possible steps, block reasons, history).
+    package2: ["action", "clientEngine", "readiness"],
   };
   const action = typeof body.action === "string" ? body.action : "";
   if (!allowed[action] || Object.keys(body).some((key) => !allowed[action].includes(key))) return fail(400, "invalid_request");
@@ -193,6 +214,10 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
     // Version contract between browser, Edge Function and database (the commit checks the engine version again).
     if (body.clientEngine !== SCIENTIFIC_ENGINE_VERSION) return fail(409, "engine_version_mismatch", versions);
+    if (action === "package2") {
+      if (!active) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
+      return await overview(body, deps);
+    }
     if (typeof body.requestId !== "string" || !REQUEST_ID.test(body.requestId)) return fail(400, "invalid_request_id");
     if (!active) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
     if (action === "confirm") {
@@ -208,9 +233,42 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
   }
 }
 
+async function overview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
+  const now = deps.now();
+  const today = pekiLocalDay(now);
+  if (!today) return fail(500, "clock_invalid");
+  const readiness = sanitizeReadiness(body.readiness, now, today);
+  if (readiness === null) return fail(400, "invalid_readiness");
+  const raw = await deps.readState();
+  const state = raw === null ? null : decodePekiState(raw);
+  if (raw !== null && !state) return fail(409, "state_unreadable");
+  // Legacy plans and missing plans: nothing new is shown.
+  if (!state || !state.plan.scientific) return reply(200, { status: "not_applicable" });
+  const basis = await deps.readBasis(scientificBasisSince(today));
+  const view = package2Overview({ state, activities: basis.activities, now, ...(readiness ? { readiness } : {}) }, serverPackage2Context(deps));
+  if (!view) return reply(200, { status: "not_applicable" });
+  return reply(200, { status: "overview", today, engineVersion: SCIENTIFIC_ENGINE_VERSION, ...view, mode: currentMode(state.plan) });
+}
+
+/** Package 2B: the server builds the preview from its own data; client values are never read. */
+function package2Preview(kind: Package2PreviewKind, state: SavedPekiState, activities: Activity[], now: string, requestId: string, readiness: PekiReadiness | undefined, ctx: Package2Context): P2Preview | { ok: false; reason: string; detail: string[] } {
+  if (!state.plan.scientific) return { ok: false, reason: "not_scientific", detail: [] };
+  if (kind === "basis_review") {
+    const review = reviewBasis({ state, activities, now, ...(readiness ? { readiness } : {}) }, ctx);
+    if (!review) return { ok: false, reason: "not_scientific", detail: [] };
+    if (review.status === "locked") return { ok: false, reason: "locked", detail: review.missing };
+    if (!review.changed) return { ok: false, reason: "no_change", detail: [review.decision, ...review.reasons] };
+    return previewBasisChange({ state, activities, now, requestId, review }, ctx);
+  }
+  if (kind === "beginner_step") return previewBeginnerStep({ state, activities, now, requestId }, ctx);
+  return previewBuildUpChange({ state, activities, now, requestId, to: currentMode(state.plan) === "race_plan" ? "build_up" : "race_plan" }, ctx);
+}
+
 async function preview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
-  const kind = body.kind as PreviewKind;
-  if (!["create", "upgrade", "revision", "undo"].includes(kind)) return fail(400, "invalid_kind");
+  const requested = body.kind as PreviewKind | Package2PreviewKind;
+  const p2Kind = PACKAGE2_PREVIEW_KINDS.includes(requested as Package2PreviewKind) ? requested as Package2PreviewKind : null;
+  if (!p2Kind && !["create", "upgrade", "revision", "undo"].includes(requested)) return fail(400, "invalid_kind");
+  const kind: PreviewKind = p2Kind ? "revision" : requested as PreviewKind;
   if (kind !== "create" && body.profile !== undefined) return fail(400, "invalid_request");
   if (kind !== "undo" && body.adjustmentId !== undefined) return fail(400, "invalid_request");
   const requestId = body.requestId as string;
@@ -253,6 +311,11 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     if (!result.ok) return reply(200, { status: result.reason, reasons: result.reasons });
     next = result.next;
     details = summary(result);
+  } else if (p2Kind) {
+    const result = package2Preview(p2Kind, state, basis.activities, now, requestId, readiness ?? undefined, serverPackage2Context(deps));
+    if (!result.ok) return reply(200, { status: result.reason, kind: p2Kind, reasons: result.detail });
+    next = result.next;
+    details = { package2: { kind: p2Kind, effectiveFrom: result.effectiveFrom, before: result.before, after: result.after, changedWeeks: result.changedWeeks, weeks: result.weeks, details: result.details } };
   } else if (kind === "revision") {
     const result = adaptScientificPlan({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}) });
     const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals };
@@ -268,7 +331,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   }
 
   const ctx = state && (kind === "revision" || kind === "undo") ? b2Context(state, basis.activities, now, readiness) : undefined;
-  const violation = serverValidateNext(kind, state, next, today, linkedIds, ctx);
+  const violation = serverValidateNext(p2Kind ?? kind, state, next, today, linkedIds, ctx);
   if (violation) return fail(422, "plan_rejected", { violation });
   const expiresAt = new Date(Date.parse(now) + H.previewTtlMinutes.value * 60_000).toISOString();
   const stored = await deps.storePreview({
@@ -277,7 +340,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   });
   if (stored === "duplicate") return fail(409, "request_id_used");
   return reply(200, {
-    status: "preview", kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
+    status: "preview", kind: p2Kind ?? kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
     // For display only. The browser never sends it back; confirmation commits the stored server copy.
     plan: next.plan,
   });
@@ -285,6 +348,6 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
 
 /** Revision adjustments the user may undo (newest first), for the UI. */
 export const undoableRevisions = (plan: PekiPlan | null | undefined) =>
-  (plan?.adjustments ?? []).filter((a) => a.id.startsWith(REVISION_PREFIX) && !/"undo"/.test(a.change)).map((a) => a.id).reverse();
+  (plan?.adjustments ?? []).filter((a) => a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith(PACKAGE2_ENTRY) && !/"undo"/.test(a.change)).map((a) => a.id).reverse();
 
 export type { ReasonCode, PlannedWorkout };

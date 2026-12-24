@@ -66,12 +66,17 @@ test("P2 locks: the I envelope exception (SW-P2-08) and the fine grid (SW-P2-09)
   // Exception only in a test_only context.
   const prodExc = proposeBeginnerStep(input, { scientific: PRODUCTION_CONTEXT, foundations: FOUNDATIONS, approvals: new Set([...ALL, "SW-P2-08"]) });
   assert.equal(prodExc.status, "locked");
-  // Long run: 5-min grid 30 → 35 > 33 (personal cap 1.10 × 30) is rejected; the 1-min grid steps to 33 (draft unit).
+  // Long run: 5-min grid 30 → 35 > 33 (personal cap 1.10 × 30) is rejected; the 1-min grid steps to 33 (unit of the fine
+  // library version) – but 33 / 63 min raises the long-run share above H.longRunShareReview (0.45): Package 2B keeps that
+  // separately locked (SW-P2-11) until a domain decision.
   const coarse = proposeBeginnerStep({ goal: "5k", basis: B(), week: beginnerWeek({ easyMinutes: [30] }), toleratedLoadWeeks: 2, lastAxis: "frequency", easyPaceSecondsPerKm: 450 }, CTX);
   assert.ok(coarse.status === "no_step" || coarse.axis !== "long");
   assert.ok((coarse.checks ?? []).some((c) => c.reason === "LONG_RUN_CAP_5MIN_GRID"));
-  const fine = proposeBeginnerStep({ goal: "5k", basis: B(), week: beginnerWeek({ easyMinutes: [30], longMinutes: 30 }), toleratedLoadWeeks: 2, lastAxis: "frequency", easyPaceSecondsPerKm: 450 },
+  const shareLocked = proposeBeginnerStep({ goal: "5k", basis: B(), week: beginnerWeek({ easyMinutes: [30], longMinutes: 30 }), toleratedLoadWeeks: 2, lastAxis: "frequency", easyPaceSecondsPerKm: 450 },
     { ...CTX, approvals: new Set([...ALL, "SW-P2-09"]) });
+  assert.ok(shareLocked.checks.some((c) => c.axis === "long" && c.reason === "LONG_SHARE_REVIEW_PENDING"));
+  const fine = proposeBeginnerStep({ goal: "5k", basis: B(), week: beginnerWeek({ easyMinutes: [30], longMinutes: 30 }), toleratedLoadWeeks: 2, lastAxis: "frequency", easyPaceSecondsPerKm: 450 },
+    { ...CTX, approvals: new Set([...ALL, "SW-P2-09", "SW-P2-11"]) });
   assert.equal(fine.status, "step");
   assert.equal(fine.axis, "long");
   assert.equal(fine.after.longMinutes, 33);
@@ -125,15 +130,18 @@ test("P2 sim: beginner blockade with today's engine (stays I 55/30, documented n
   }
 });
 
-test("P2 sim: E is NOT reached after eight weeks; with the B-5 budget kept a beginner reaches E late or not before the race", () => {
-  // 5-min grid: blocked at 30 → 35 > 33, stays I 70/30.
-  for (const key of ["B-5K", "B-M"]) assert.equal(RUNS[`${key}/p2`].end.level, "I");
-  assert.ok(RUNS["B-5K/p2"].steps.some((s) => (s.checks ?? []).some((c) => c.includes("LONG_RUN_CAP_5MIN_GRID"))));
-  // 1-min grid, B-5 kept: 5k race before E; marathon beginner E on 2027-06-14 (week 25).
-  assert.equal(RUNS["B-5K/p2fine"].firstE, null);
-  assert.equal(RUNS["B-M/p2fine"].firstE, "2027-06-14");
-  // Locked exception (diagnosis only): E on 2027-05-17 (week 21) – still not after eight weeks.
-  assert.equal(RUNS["B-5K/p2exc"].firstE, "2027-05-17");
+test("P2 sim: E is NOT reached after eight weeks; with the B-5 budget kept the planned beginner path does not reach E before the race", () => {
+  // Package 2B: every beginner step runs through the real preview → validation → confirmation path. Planned load is never
+  // evidence: a beginner who runs exactly the plan stays I in every variant (5-min grid: 30 → 35 > 33; 1-min grid: the
+  // long-run share above 0.45 stays locked, SW-P2-11; even the diagnostic variant with all three locks open keeps d30 30).
+  for (const key of ["B-5K", "B-M"]) for (const v of ["p2", "p2fine", "p2exc"]) {
+    assert.equal(RUNS[`${key}/${v}`].end.level, "I", `${key}/${v}`);
+    assert.equal(RUNS[`${key}/${v}`].firstE, null, `${key}/${v}`);
+  }
+  assert.ok(RUNS["B-5K/p2"].steps.some((s) => (s.rejected ?? []).includes("LONG_RUN_CAP_5MIN_GRID")));
+  assert.ok(RUNS["B-5K/p2fine"].steps.some((s) => (s.rejected ?? []).includes("LONG_SHARE_REVIEW_PENDING")));
+  // Steps never land in protected weeks and the server-side validation accepted every confirmed step.
+  for (const r of Object.values(RUNS)) for (const s of r.steps) assert.ok(!(s.rejected ?? []).some((x) => x.startsWith("p2_") || x === "invalid"), `${r.key}/${r.variant} ${s.date}`);
   for (const r of Object.values(RUNS)) if (r.firstE) assert.ok(r.firstE > pekiAddDays(MON, 7 * 9), r.key + "/" + r.variant);
 });
 
@@ -173,8 +181,12 @@ test("P2 sim: raises are capped (+10 %) and never come from planned but unexecut
 });
 
 test("P2 sim: decline is floored at −20 % per review, interruption uses the R path, self-report replaced once", () => {
-  const dec = RUNS["DEC-10K/p2"].checkpoints.map((c) => c.basis.weeklyMinutes);
-  assert.deepEqual(dec, [108, 87, 70, 56, 45]);
+  // Package 2B (Codex P2): the long-term basis falls at most −20 % per review, but the PLAN follows the documented load
+  // (currentWeeklyMinutes): 135 → long-term 108 / evidenced 97 → long-term 87 / evidenced 30; no further decline is
+  // triggered because the plan already matches what was documented.
+  const dec = RUNS["DEC-10K/p2"].checkpoints.map((c) => [c.basis.weeklyMinutes, c.basis.currentWeeklyMinutes ?? null]);
+  assert.deepEqual(dec, [[108, 97], [87, 30], [87, 30], [87, 30], [87, 30]]);
+  for (const c of RUNS["DEC-10K/p2"].checkpoints.slice(2)) assert.ok(c.plan.minutes <= 30 * 1.05, `plan ${c.plan.minutes} follows the evidenced 30 min`);
   const brk = RUNS["BRK-HM/p2"].checkpoints;
   assert.equal(brk[1].decision, "interruption");
   assert.equal(brk[1].basis.level, "R");
@@ -340,12 +352,14 @@ test("P2 fine-grid draft units can never pass the stored document validation", (
 });
 
 // ---------- isolation ----------
-test("P2 isolation: only tests and the repro script import package2; the legacy planner and the server do not", () => {
+test("P2 isolation: only the server core, tests and the repro script import package2; the legacy planner does not", () => {
   const roots = ["src", "shared", "supabase"];
   const hits = [];
-  const walk = (dir) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isDirectory()) { if (f !== "node_modules") walk(p); } else if (/\.(ts|tsx|mjs|js)$/.test(f) && !p.endsWith("package2.ts") && /package2(\.ts)?["']/.test(readFileSync(p, "utf8"))) hits.push(p); } };
+  const walk = (dir) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isDirectory()) { if (f !== "node_modules") walk(p); } else if (/\.(ts|tsx|mjs|js)$/.test(f) && !p.endsWith("package2.ts") && !p.endsWith("package2Core.ts") && /(?:from|import)\s*\(?\s*["'][^"']*\/package2(?:Core)?(?:\.ts)?["']/.test(readFileSync(p, "utf8"))) hits.push(p); } };
   for (const r of roots) walk(r);
-  assert.deepEqual(hits, []);
-  // The planner change is the optional basisOverride only; no existing caller passes it.
+  // Package 2B: the server core builds every Package 2 preview; the browser only renders the server's overview.
+  // package2Core.ts holds shared constants for the revision validation (revision.ts) without an import cycle.
+  assert.deepEqual(hits.sort(), ["shared/domain/peki/scientific/revision.ts", "shared/domain/peki/scientific/server.ts"]);
+  // The planner options (basisOverride, package2) are passed only by package2.ts; adapt.ts and revision.ts never pass them.
   for (const f of ["shared/domain/peki/scientific/server.ts", "shared/domain/peki/scientific/adapt.ts", "shared/domain/peki/scientific/revision.ts"]) assert.ok(!readFileSync(f, "utf8").includes("basisOverride"), f);
 });

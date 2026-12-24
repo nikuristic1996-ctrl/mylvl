@@ -10,13 +10,13 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { TEST_ONLY_CONTEXT } from "../../../shared/domain/peki/scientific/config.ts";
-import { generateScientificPlan, longRunCaps } from "../../../shared/domain/peki/scientific/planner.ts";
+import { buildWorkout, generateScientificPlan } from "../../../shared/domain/peki/scientific/planner.ts";
 import { assessBasis } from "../../../shared/domain/peki/scientific/observation.ts";
 import { goalCapacity } from "../../../shared/domain/peki/scientific/package1.ts";
 import { RUNNING_FOUNDATIONS } from "../../../shared/domain/peki/scientific/runningFoundations.ts";
-import { template } from "../../../shared/domain/peki/scientific/library.ts";
+import { template, totalSeconds } from "../../../shared/domain/peki/scientific/library.ts";
 import { REVISION_PREFIX } from "../../../shared/domain/peki/scientific/revision.ts";
-import { PACKAGE2_DRAFT, buildUpDecision, decideBasisPreview, package2Consistency, previewBasisChange, proposeBeginnerStep, reviewBasis, storedBasis } from "../../../shared/domain/peki/scientific/package2.ts";
+import { PACKAGE2_DRAFT, buildUpDecision, decideBasisPreview, package2Consistency, previewBasisChange, previewBeginnerStep, reviewBasis, storedBasis, toleratedBeginnerWeeks } from "../../../shared/domain/peki/scientific/package2.ts";
 import { pekiAddDays, pekiMondayOf } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 
 export const START = "2026-12-23";
@@ -41,7 +41,7 @@ export const VARIANTS = {
   today: { label: "heute (ohne Paket 2)", approvals: null },
   p2: { label: "Paket 2, B-5 wirksam, 5-min-Raster", approvals: BASE_APPROVALS },
   p2fine: { label: "Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)", approvals: [...BASE_APPROVALS, "SW-P2-09"] },
-  p2exc: { label: "Diagnose: + I-Ausnahme (SW-P2-08, gesperrt)", approvals: [...BASE_APPROVALS, "SW-P2-08", "SW-P2-09"] },
+  p2exc: { label: "Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)", approvals: [...BASE_APPROVALS, "SW-P2-08", "SW-P2-09", "SW-P2-11"] },
 };
 
 export const PROFILES = {
@@ -69,53 +69,6 @@ const isProtected = (plan, monday) => monday >= taperFrom(plan) || plan.weeks.so
   || inWeek(plan, monday).some((w) => (w.scientific.reasonCodes ?? []).includes("DELOAD_WEEK"));
 const minutes = (w) => w.scientific.durationSeconds / 60;
 const shape = (plan, monday) => { const us = inWeek(plan, monday); return { minutes: Math.round(us.reduce((s, w) => s + minutes(w), 0)), long: Math.max(0, ...us.filter((w) => w.kind === "long").map(minutes)), runs: us.length }; };
-const W04 = (key) => template("W04").variants.find((v) => v.key === key);
-const W07 = (min) => template("W07").variants.find((v) => Number(v.key) === min);
-
-/** SIM: apply a confirmed beginner dose to the open units of a loading week (library variants; fine-grid long = draft unit). */
-function applyDose(plan, monday, dose, p, fromDay) {
-  const us = inWeek(plan, monday).filter((w) => w.status === "planned" && w.date >= fromDay);
-  const easy = us.filter((w) => w.kind === "easy").sort((a, b) => a.date.localeCompare(b.date));
-  const long = us.find((w) => w.kind === "long");
-  if (!easy.length && !long) return;
-  const setEasy = (w, m) => { const v = W04(String(m)); Object.assign(w.scientific, { templateId: "W04", variant: v.key, segments: v.segments, durationSeconds: m * 60 }); w.durationMinutes = m; };
-  dose.easy.slice(0, easy.length).forEach((m, i) => setEasy(easy[i], m));
-  if (long && dose.long !== null) {
-    const v = W07(dose.long);
-    Object.assign(long.scientific, v ? { variant: v.key, segments: v.segments, durationSeconds: dose.long * 60 }
-      : { variant: String(dose.long), durationSeconds: dose.long * 60, reasonCodes: [...new Set([...(long.scientific.reasonCodes ?? []), "P2_DRAFT_FINE_GRID"])] });
-    long.durationMinutes = dose.long;
-  }
-  for (let i = easy.length; i < dose.easy.length; i++) {
-    const day = freeDay(plan, monday, p, fromDay);
-    if (!day) break;
-    const week = plan.weeks.find((w) => w.workouts.some((x) => x.date >= monday && x.date <= pekiAddDays(monday, 6)));
-    const base = structuredClone(easy[0] ?? long);
-    const w = { ...base, id: `p2f-${day}`, date: day, kind: "easy", status: "planned", scientific: { ...base.scientific, reasonCodes: ["P2_BEGINNER_FREQUENCY"] } };
-    setEasy(w, dose.easy[i]);
-    week.workouts.push(w);
-    week.workouts.sort((a, b) => a.date.localeCompare(b.date));
-  }
-}
-function freeDay(plan, monday, p, fromDay) {
-  const used = inWeek(plan, monday).map((w) => w.date);
-  return Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).find((d) => d >= fromDay && !used.includes(d)
-    && p.td.includes(new Date(d + "T12:00:00Z").getUTCDay()) && !used.some((u) => Math.abs(Date.parse(u) - Date.parse(d)) <= 864e5));
-}
-const weekDose = (plan, monday) => {
-  const us = inWeek(plan, monday), long = us.find((w) => w.kind === "long");
-  return { easy: us.filter((w) => w.kind === "easy").map(minutes).sort((a, b) => a - b), long: long ? minutes(long) : null };
-};
-/** A confirmed dose is carried into a re-planned week only if it fits the NEW stored basis (B-5, caps, I limits). */
-function doseFits(dose, plan, p, exceptionOpen) {
-  const b = plan.scientific.basis;
-  if (b.level !== "I") return false;
-  const total = dose.easy.reduce((s, m) => s + m, 0) + (dose.long ?? 0);
-  const limit = (b.weeklyMinutes ?? 75) * (exceptionOpen ? PACKAGE2_DRAFT.beginnerEnvelopeExceptionRatio.value : 1.05);
-  const caps = longRunCaps(p.goal, "I", b);
-  return total <= limit + 1e-6 && dose.easy.length + (dose.long !== null ? 1 : 0) <= 3 && (dose.long ?? 0) <= Math.min(caps.minutesCap ?? caps.absoluteMinutes, caps.kmCap * p.pace / 60) + 1e-6;
-}
-
 export function simulate(key, variantKey, opts = {}) {
   const p = PROFILES[key], variant = VARIANTS[variantKey];
   const ctx = variant.approvals && { scientific: TEST_ONLY_CONTEXT, foundations: FOUNDATIONS, approvals: new Set(variant.approvals) };
@@ -126,7 +79,6 @@ export function simulate(key, variantKey, opts = {}) {
   const acts = [...p.acts];
   const b0 = storedBasis(state.plan);
   const out = { key, label: p.label, variant: variantKey, start: { ...b0, plan: shape(state.plan, pekiAddDays(MON0, 7)) }, checkpoints: [], steps: [], violations: [], firstE: null };
-  const beginner = { tolerated: 0, lastAxis: undefined, dose: null };
   let checkFrom = null;
   let mode = "race_plan";
   for (let w = 0; ; w++) {
@@ -146,7 +98,6 @@ export function simulate(key, variantKey, opts = {}) {
             decision = decideBasisPreview(preview, { state, activities: acts, now }, "confirm");
             if (decision.status === "confirmed") {
               state = decision.state; checkFrom = preview.effectiveFrom;
-              if (!(beginner.dose && doseFits(beginner.dose, state.plan, p, exceptionOpen))) beginner.dose = null;
             }
           }
         }
@@ -158,21 +109,22 @@ export function simulate(key, variantKey, opts = {}) {
           freshLongRef: review.window.freshLongRefMinutes, complete: review.window.complete, consistent: review.window.consistent, reasons: review.reasons });
       }
     }
-    // 2. Beginner step (level I, loading weeks, B-5 kept; exception and fine grid only where separately approved).
-    const prot = isProtected(state.plan, monday);
-    if (ctx && state.plan.scientific.basis.level === "I" && !prot && inWeek(state.plan, monday).length) {
-      if (beginner.dose) applyDose(state.plan, monday, beginner.dose, p, monday);
-      const now0 = weekDose(state.plan, monday);
-      const step = proposeBeginnerStep({ goal: p.goal, basis: storedBasis(state.plan), toleratedLoadWeeks: beginner.tolerated, lastAxis: beginner.lastAxis, easyPaceSecondsPerKm: p.pace,
-        week: { easyMinutes: now0.easy, longMinutes: now0.long, protected: prot, freeNonAdjacentDay: Boolean(freeDay(state.plan, monday, p, monday)) } }, ctx);
-      if (step.status === "step") {
-        beginner.dose = { easy: step.after.easyMinutes, long: step.after.longMinutes }; beginner.lastAxis = step.axis; beginner.tolerated = 0;
-        applyDose(state.plan, monday, beginner.dose, p, monday);
-        out.steps.push({ date: monday, axis: step.axis, week: `${step.weekBefore} → ${step.weekAfter}`, envelope: step.envelope, draftUnit: step.draftUnit });
-      } else if (step.status === "no_step" && beginner.tolerated >= 2) {
-        out.steps.push({ date: monday, axis: null, rejected: step.reasons, checks: step.checks.map((c) => `${c.axis}:${c.reason}${c.weekAfter ? "(" + c.weekAfter + ")" : ""}`), envelope: step.envelope });
+    // 2. Beginner step through the real preview → validation → confirmation path (Package 2B): the server-side preview
+    //    re-plans from the next Monday with the confirmed dose (one axis, B-5 kept; exception and fine grid only where
+    //    separately approved). Nothing is written into the plan outside this path.
+    if (ctx && state.plan.scientific.basis.level === "I") {
+      const tol = toleratedBeginnerWeeks(state.plan, monday);
+      const prev = previewBeginnerStep({ state, activities: acts, now, requestId: `${key}-b-${monday}` }, ctx);
+      if (prev.ok) {
+        const decision = decideBasisPreview(prev, { state, activities: acts, now }, "confirm");
+        if (decision.status === "confirmed") {
+          state = decision.state; checkFrom = prev.effectiveFrom;
+          const dose = state.plan.scientific.package2.beginnerDose;
+          out.steps.push({ date: prev.effectiveFrom, axis: prev.details.axis, week: `${prev.details.weekBefore} → ${prev.details.weekAfter}`, envelope: prev.details.envelope, draftUnit: dose.fine });
+        } else out.steps.push({ date: prev.effectiveFrom, axis: null, rejected: [decision.reason ?? decision.status] });
+      } else if (prev.reason === "no_step" && tol.weeks >= 2) {
+        out.steps.push({ date: pekiAddDays(monday, 7), axis: null, rejected: prev.detail });
       }
-      if (!beginner.dose) beginner.dose = weekDose(state.plan, monday);
     }
     // The current week keeps its units after a confirmation (no retroactive change); the new basis governs from effectiveFrom.
     if (ctx) for (const v of package2Consistency(state.plan, checkFrom && checkFrom > monday ? checkFrom : monday, { exceptionRatio: exceptionOpen ? PACKAGE2_DRAFT.beginnerEnvelopeExceptionRatio.value : undefined })) {
@@ -186,8 +138,11 @@ export function simulate(key, variantKey, opts = {}) {
       let m = minutes(u);
       if (bh.oneOffStepWeek === w && u.kind === "long") {
         // One confirmed one-off long-run step (+5 min, B-4 revision entry with evidence), executed as planned.
-        const step = structuredClone(u);
-        step.id = u.id + "-step"; step.scientific.durationSeconds += 300; step.scientific.reasonCodes = [...(step.scientific.reasonCodes ?? []), "LONG_RUN_STEP_CANDIDATE"];
+        const target = u.scientific.durationSeconds + 300;
+        const bigger = template(u.scientific.templateId).variants.find((v) => totalSeconds(v.segments) === target);
+        if (!bigger) { acts.push(act("a-" + u.id, u.date, m, p.pace)); Object.assign(u, { status: "completed", linkedActivityId: "a-" + u.id, feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: at(u.date, "08:00") } }); continue; }
+        const step = buildWorkout({ id: u.id + "-step", date: u.date, week: u.week, templateId: u.scientific.templateId, variant: bigger.key, status: "active",
+          reasons: [...(u.scientific.reasonCodes ?? []), "LONG_RUN_STEP_CANDIDATE"], pace: state.plan.scientific.pace, profile: state.plan.profile });
         const week = state.plan.weeks.find((x) => x.workouts.includes(u));
         week.workouts[week.workouts.indexOf(u)] = step;
         state.plan.adjustments.push({ id: REVISION_PREFIX + "sim-step", createdAt: at(monday, "06:00"), reason: "SIM one-off step",
@@ -204,7 +159,6 @@ export function simulate(key, variantKey, opts = {}) {
       acts.push(act("a-" + u.id, u.date, m, p.pace));
       Object.assign(u, { status: "completed", linkedActivityId: "a-" + u.id, feedback: { rpe: 4, recovery: "normal", pain: "none", savedAt: at(u.date, "08:00") } });
     }
-    if (!prot && allDone && inWeek(state.plan, monday).length) beginner.tolerated += 1;
     // today: diagnostic snapshot every 4 weeks (the plan never changes).
     if (!ctx && w > 0 && w % 4 === 0 && monday < taperFrom(state.plan)) {
       const doc = assessBasis({ profile: state.plan.profile, activities: acts, today: monday, now });
@@ -228,20 +182,22 @@ export function runAll() {
 }
 
 /** Golden outputs (package2-sim-results.json, package2-sim-output.txt) exactly as written to disk; compared by the tests. */
+/** Package 2B: the currently evidenced load (plan dose) when it is below the long-term basis. */
+const belegt = (b) => b.currentWeeklyMinutes !== undefined || b.currentD30Minutes !== undefined ? ` (belegt ${b.currentWeeklyMinutes ?? "-"}/${b.currentD30Minutes ?? "-"})` : "";
 export function renderOutputs(results) {
   const lines = ["Package 2 simulation (real engine + locked Package 2 draft components, synthetic test context), start " + START, ""];
   for (const r of results) {
     lines.push(`== ${r.key} (${r.label}) · ${VARIANTS[r.variant].label}`);
     lines.push(`   Start: ${r.start.level} · Basis ${r.start.weeklyMinutes} · d30 ${r.start.d30Minutes} · Plan ${r.start.plan.minutes}/${r.start.plan.long}`);
     for (const c of r.checkpoints) {
-      lines.push(`   ${c.date} ${c.decision}${c.confirmed ? " → " + c.confirmed : ""}${c.previewError ? " [" + c.previewError + "]" : ""} | gespeichert ${c.basis.level} ${c.basis.weeklyMinutes}/${c.basis.d30Minutes}`
+      lines.push(`   ${c.date} ${c.decision}${c.confirmed ? " → " + c.confirmed : ""}${c.previewError ? " [" + c.previewError + "]" : ""} | gespeichert ${c.basis.level} ${c.basis.weeklyMinutes}/${c.basis.d30Minutes}${belegt(c.basis)}`
         + (c.documentedMedian !== undefined ? ` | Doku-Median ${c.documentedMedian} vs Plan ${c.plannedMedian}, LR2× ${c.longRef ?? "-"} (frisch ${c.freshLongRef ?? "-"}), vollst. ${c.complete ? "ja" : "nein"}` : "")
         + (c.documented ? ` | Doku ${c.documented.level} ${c.documented.weekly}/${c.documented.d30}` : "")
         + ` | Woche ${c.plan?.minutes}/${c.plan?.long} (${c.plan?.runs})` + (c.capacity ? ` | Kap. ${c.capacity}` : "") + (c.buildUp ? ` | Aufbau ${c.buildUp}` : "")
         + (c.reasons?.length ? ` | ${c.reasons.join(",")}` : ""));
     }
-    for (const s of r.steps) lines.push(`     Schritt ${s.date}: ${s.axis ? s.axis + " " + s.week + " (B-5 " + s.envelope.b5 + (s.envelope.used === "exception_draft" ? ", AUSNAHME bis " + s.envelope.exceptionLimit : "") + ")" + (s.draftUnit ? " [Entwurfseinheit]" : "") : "abgelehnt " + s.checks.join(" ")}`);
-    lines.push(`   Ende: ${r.end.level} · Basis ${r.end.weeklyMinutes} · d30 ${r.end.d30Minutes}${r.firstE ? " · erstmals E am " + r.firstE : ""} · Konsistenzverletzungen ${r.violations.length}${r.violations.length ? " " + JSON.stringify(r.violations.slice(0, 3)) : ""}`);
+    for (const s of r.steps) lines.push(`     Schritt ${s.date}: ${s.axis ? s.axis + " " + s.week + " (B-5 " + s.envelope.b5 + (s.envelope.used === "exception_draft" ? ", AUSNAHME bis " + s.envelope.exceptionLimit : "") + ")" + (s.draftUnit ? " [Feinraster-Einheit]" : "") : "abgelehnt " + s.rejected.join(" ")}`);
+    lines.push(`   Ende: ${r.end.level} · Basis ${r.end.weeklyMinutes} · d30 ${r.end.d30Minutes}${belegt(r.end)}${r.firstE ? " · erstmals E am " + r.firstE : ""} · Konsistenzverletzungen ${r.violations.length}${r.violations.length ? " " + JSON.stringify(r.violations.slice(0, 3)) : ""}`);
     lines.push("");
   }
   return { json: JSON.stringify(results, null, 1) + "\n", text: lines.join("\n").replace(/\n+$/, "") + "\n" };

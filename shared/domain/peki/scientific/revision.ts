@@ -11,6 +11,9 @@ import { consumedEvidence, isGrowthUnit, parseEvidence, toleratedLongUnits } fro
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { classifyProtectedDay, executedHardUnits, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
+import type { PlanScience } from "./types.ts";
+import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis } from "./package2Core.ts";
+import { SCIENTIFIC_TEMPLATES_VERSION_P2 } from "./config.ts";
 
 /**
  * S5 AD-16–19 / S6 C11, §6: controlled plan updates (first upgrade to the scientific engine and later revisions).
@@ -239,7 +242,10 @@ export type RevisionViolation =
   // B-2 (cp-b2-1): metadata of a 2.x plan are immutable in revisions/undos; protected days only via K0–K5; upgrades carry no growth marker.
   | "plan_metadata_changed" | "growth_in_protected_period" | "protected_change_not_comparable" | "upgrade_growth_marker"
   // B-4: a progression names its unconsumed, tolerated evidence; the same evidence is never used twice.
-  | "evidence_missing" | "evidence_invalid" | "evidence_consumed" | DocumentViolation;
+  | "evidence_missing" | "evidence_invalid" | "evidence_consumed"
+  // Package 2B: confirmed Package 2 re-plans (basis review, beginner step, plan mode) – see validatePackage2Revision.
+  | "p2_entry_invalid" | "p2_past_changed" | "p2_metadata_changed" | "p2_basis_mismatch" | "p2_growth_blocked" | "p2_consistency"
+  | "p2_mode_invalid" | "p2_protected_week_growth" | "p2_fine_variant_unapproved" | DocumentViolation;
 
 /**
  * Client/server-shared validation of a complete next state. The server core (server.ts) runs it before every stored
@@ -286,6 +292,15 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
     if (w.date <= today || w.status !== "planned" || w.feedback !== undefined || w.linkedActivityId !== undefined || historyIds.has(w.id) || linked.has(w.id)) return "new_workout_not_open";
     if (w.date > b.profile.eventDate) return "workout_after_event";
   }
+  // Package 2B: a confirmed Package 2 re-plan has its own rule set (it changes the effective basis and the future weeks).
+  if (!isUpgrade && String(last.id).startsWith(PACKAGE2_ENTRY)) {
+    const p2 = validatePackage2Revision(previous, next, today, last, after.filter((w) => !before.has(w.id)), ctx);
+    if (p2) return p2;
+    // The kept current week was planned under the previous basis (no retroactive change): the invariants of the new
+    // basis apply to the re-planned weeks from effectiveFrom (the generic protection above keeps the rest unchanged).
+    const from = pekiAddDays(pekiMondayOf(today), 7);
+    return validatePlanInvariants({ ...b, weeks: b.weeks.map((w) => ({ ...w, workouts: w.workouts.filter((x) => x.date >= from) })) }, today);
+  }
   // V-7 / UP-d (B-2): an upgrade is a confirmed re-plan, never an adaptive step; no new unit may carry a growth marker.
   if (isUpgrade) {
     for (const w of after) {
@@ -302,6 +317,99 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
     if (spacingViolation) return spacingViolation;
   }
   return validatePlanInvariants(b, today);
+}
+
+/**
+ * Package 2B: validation of a confirmed Package 2 re-plan ("peki-revision:p2-basis:|p2-beginner:|p2-mode:"). The generic
+ * checks above (identity, profile, history, append-only entries, plan fields, protected/linked units unchanged, new units
+ * open and before the event) already ran. In addition:
+ * - effectiveFrom is the Monday after `today`; every week container and every unit before it is byte-identical, and no
+ *   unit before it was added or removed (past and current week unchanged);
+ * - the immutable scientific metadata are unchanged and the revision counter grows by exactly 1;
+ * - the stored long-term basis, the evidenced load and the effective plan basis agree with the entry (basisBefore =
+ *   stored basis of the previous plan, basisAfter = stored basis of the new plan, plan basis = effective basis, i.e.
+ *   never above the evidenced load);
+ * - each entry kind changes only its own axis (basis: basis/dose; beginner: dose only; mode: mode only);
+ * - no growth (higher effective basis, beginner step) under a B-2 load signal or a safety state other than normal;
+ * - no new unit carries a growth marker; evidence records are unconsumed, completed and tolerated (B-4);
+ * - the future weeks fit the stored basis (package2Consistency); a build-up plan has no W18–W21; fine W07 variants only
+ *   for a confirmed fine dose; protected weeks (deload/taper/race) do not grow through a beginner step or a mode change,
+ *   and a protected first re-planned week never grows (reduction only);
+ * - demanding units keep the executed hard-day and quality spacing (B-3).
+ */
+function validatePackage2Revision(previous: SavedPekiState, next: SavedPekiState, today: string, last: { id: string; change: string }, added: PlannedWorkout[], ctx?: B2Context): RevisionViolation | null {
+  const a = previous.plan, b = next.plan;
+  if (!a.scientific || !b.scientific) return "p2_entry_invalid";
+  const id = String(last.id);
+  const kind = id.startsWith(P2_BASIS_ENTRY) ? "basis" : id.startsWith(P2_BEGINNER_ENTRY) ? "beginner" : id.startsWith(P2_MODE_ENTRY) ? "mode" : null;
+  if (!kind) return "p2_entry_invalid";
+  let change: { effectiveFrom?: unknown; basisBefore?: unknown; basisAfter?: unknown; modeBefore?: unknown; modeAfter?: unknown; evidence?: unknown; before?: unknown; after?: unknown };
+  try { change = JSON.parse(last.change); } catch { return "p2_entry_invalid"; }
+  const effectiveFrom = pekiAddDays(pekiMondayOf(today), 7);
+  if (change.effectiveFrom !== effectiveFrom || canonical(change.before) !== "[]" || canonical(change.after) !== "[]") return "p2_entry_invalid";
+  // Past and current week unchanged.
+  const keptA = a.weeks.filter((w) => w.startsOn < effectiveFrom), keptB = b.weeks.filter((w) => w.startsOn < effectiveFrom);
+  if (canonical(keptA) !== canonical(keptB)) return "p2_past_changed";
+  const early = (p: PekiPlan) => canonical(workoutsOf(p).filter((w) => w.date < effectiveFrom).sort((x, y) => x.id < y.id ? -1 : 1));
+  if (early(a) !== early(b)) return "p2_past_changed";
+  if (b.weeks.some((w) => w.startsOn >= effectiveFrom && pekiMondayOf(w.startsOn) !== w.startsOn)) return "p2_past_changed";
+  // Immutable metadata.
+  const sa = a.scientific, sb = b.scientific;
+  const fixed = (s: PlanScience) => canonical({ e: s.engineVersion, c: s.configVersion, t: s.templatesVersion, r: s.rpeScale, p: s.policy, g: s.goal, d: s.today, a: s.approval });
+  if (fixed(sa) !== fixed(sb) || sb.revision !== sa.revision + 1) return "p2_metadata_changed";
+  // Basis bookkeeping.
+  const before = storedBasis(a), afterStored = storedBasis(b);
+  if (canonical(change.basisBefore) !== canonical(before) || canonical(change.basisAfter) !== canonical(afterStored)) return "p2_basis_mismatch";
+  const eff = effectiveBasis(afterStored);
+  if (sb.basis.level !== eff.level || sb.basis.weeklyMinutes !== eff.weeklyMinutes || sb.basis.d30Minutes !== eff.d30Minutes || sb.basis.l30Km !== eff.l30Km) return "p2_basis_mismatch";
+  if (!sb.package2) return "p2_basis_mismatch";
+  const modeA = sa.package2?.mode ?? "race_plan", modeB = sb.package2.mode;
+  if (change.modeBefore !== modeA || change.modeAfter !== modeB) return "p2_mode_invalid";
+  const doseA = canonical(sa.package2?.beginnerDose ?? null), doseB = canonical(sb.package2.beginnerDose ?? null);
+  if (kind !== "basis" && canonical(before) !== canonical(afterStored)) return "p2_basis_mismatch";
+  if (kind !== "mode" && modeA !== modeB) return "p2_mode_invalid";
+  if (kind === "mode" && (modeA === modeB || doseA !== doseB)) return "p2_mode_invalid";
+  if (kind === "beginner" && (doseA === doseB || !sb.package2.beginnerDose || eff.level !== "I")) return "p2_entry_invalid";
+  if (sb.package2.beginnerDose && eff.level !== "I") return "p2_basis_mismatch";
+  // No growth under a load signal (B-2) or a non-normal safety state.
+  const effA = effectiveBasis(before);
+  const grows = kind === "beginner" || (eff.weeklyMinutes ?? 0) > (effA.weeklyMinutes ?? 0) || (eff.d30Minutes ?? 0) > (effA.d30Minutes ?? 0)
+    || (eff.level === "E" && effA.level !== "E" && effA.level !== "X");
+  if (grows && ctx && (ctx.loadSignal || ctx.safety.state !== "normal")) return "p2_growth_blocked";
+  for (const w of added) {
+    const codes = w.scientific?.reasonCodes ?? [];
+    if (codes.includes("LONG_RUN_STEP_CANDIDATE") || codes.includes("QUALITY_PROGRESSION_CANDIDATE")) return "p2_growth_blocked";
+    if (w.scientific?.templateVersion === SCIENTIFIC_TEMPLATES_VERSION_P2 && !sb.package2.beginnerDose?.fine) return "p2_fine_variant_unapproved";
+    if (modeB === "build_up" && RACE_SPECIFIC_TEMPLATES.includes(w.scientific?.templateId ?? "")) return "p2_mode_invalid";
+  }
+  if (modeB === "build_up" && workoutsOf(b).some((w) => w.date >= effectiveFrom && RACE_SPECIFIC_TEMPLATES.includes(w.scientific?.templateId ?? ""))) return "p2_mode_invalid";
+  // B-4: evidence records name unconsumed, completed and tolerated units of this plan.
+  if (change.evidence !== undefined) {
+    const e = change.evidence as { kind?: unknown; units?: unknown };
+    if (!(e.kind === "long" || e.kind === "beginner") || !Array.isArray(e.units) || !e.units.length || !e.units.every((u) => typeof u === "string")
+      || new Set(e.units).size !== e.units.length || (kind === "beginner") !== (e.kind === "beginner")) return "evidence_invalid";
+    const consumed = consumedEvidence(a);
+    const byId = new Map(workoutsOf(a).map((w) => [w.id, w]));
+    for (const u of e.units as string[]) {
+      const w = byId.get(u);
+      if (!w || w.status !== "completed" || !w.feedback || w.date > today) return "evidence_invalid";
+      if (consumed.has(u)) return "evidence_consumed";
+    }
+  } else if (kind === "beginner") return "evidence_missing";
+  // Future weeks fit the stored basis; protected weeks do not grow.
+  const dose = sb.package2.beginnerDose;
+  if (package2Consistency(b, effectiveFrom, dose?.exception ? { exceptionRatio: P2_EXCEPTION_RATIO_DRAFT } : {}).length) return "p2_consistency";
+  const minutesOf = (p: PekiPlan, monday: string) => workoutsOf(p).filter((w) => w.kind !== "race" && pekiMondayOf(w.date) === monday).reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0), 0);
+  for (const week of a.weeks) {
+    const monday = pekiMondayOf(week.startsOn);
+    if (monday < effectiveFrom) continue;
+    // A protected week (deload, taper, race) never grows through a beginner step or a mode change; a basis review may
+    // re-derive later weeks from the confirmed basis, but the first re-planned week does not grow if it is protected.
+    const protectedWeek = week.phase === "taper" || week.phase === "race" || Boolean(week.scientific?.reasonCodes?.includes("TAPER_PROTECT")) || Boolean(week.scientific?.deload);
+    const isProtected = protectedWeek && (kind !== "basis" || monday === effectiveFrom);
+    if (isProtected && minutesOf(b, monday) > minutesOf(a, monday)) return "p2_protected_week_growth";
+  }
+  return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
 }
 
 /**

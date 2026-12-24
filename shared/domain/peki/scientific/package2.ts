@@ -1,17 +1,21 @@
 import type { Activity } from "../../activity/activity.ts";
-import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
+import type { PekiPlan, PekiReadiness, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
-import { H, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
+import { H, SCIENTIFIC_TEMPLATES_VERSION_P2, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
 import { assessBasis } from "./observation.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { b2Context, executedHardUnits, negativeFeedback } from "./protection.ts";
 import { hardDayConflict } from "./calendar.ts";
 import { consumedEvidence } from "./evidence.ts";
-import { basisFingerprint, digestOf, REVISION_PREFIX, validatePlanInvariants, workoutsOf } from "./revision.ts";
+import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision, workoutsOf } from "./revision.ts";
 import { goalCapacity, type CapacityState } from "./package1.ts";
 import { foundationStatus, type FoundationContext, type FoundationKey } from "./runningFoundations.ts";
-import { template, totalSeconds } from "./library.ts";
+import { template, totalSeconds, variantsOf } from "./library.ts";
+import type { Package2PlanState } from "./types.ts";
+import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, minDefined, package2Consistency, raceSpecificUnits, storedBasis, type ConsistencyViolation, type StoredBasis } from "./package2Core.ts";
+export { PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, raceSpecificUnits, storedBasis, type ConsistencyViolation, type StoredBasis };
+
 
 /**
  * Package 2 (docs/scientific-training/CP_SCIENTIFIC_PACKAGE2_DECISIONS.md): beginner development, dynamic training basis
@@ -23,13 +27,15 @@ import { template, totalSeconds } from "./library.ts";
  *   3. the Package 2 approvals SW-P2-xx it needs are documented (production: none);
  *   4. the parameters are no longer drafts: while PACKAGE2_DRAFT.status is "draft", only a synthetic `test_only`
  *      context can evaluate them – a production or pilot context is always locked, whatever else is passed.
- * The legacy planner is not touched; the server, the adaptation and the revision path do not import this module.
- * The I envelope exception (SW-P2-08) and the finer long-run grid (SW-P2-09) have their own separate approvals.
+ * The legacy planner is not touched. Package 2B: the server core (server.ts) builds every Package 2 preview with this
+ * module from its own data; revision.ts validates the result (validateScientificRevision, "peki-revision:p2-" entries).
+ * The I envelope exception (SW-P2-08), the finer long-run grid (SW-P2-09) and long-run steps that raise the long-run
+ * share of a level-I week above H.longRunShareReview (SW-P2-11) have their own separate approvals.
  * Interruptions use only the existing conservative R path; no accelerated return is implemented.
  *
  * All values are Coach Peki drafts [P]/[S], NOT scientific or medical approvals.
  */
-export type P2ApprovalId = "SW-P2-01" | "SW-P2-02" | "SW-P2-03" | "SW-P2-04" | "SW-P2-05" | "SW-P2-06" | "SW-P2-07" | "SW-P2-08" | "SW-P2-09" | "SW-P2-10";
+export type P2ApprovalId = "SW-P2-01" | "SW-P2-02" | "SW-P2-03" | "SW-P2-04" | "SW-P2-05" | "SW-P2-06" | "SW-P2-07" | "SW-P2-08" | "SW-P2-09" | "SW-P2-10" | "SW-P2-11";
 type Draft<T> = { readonly value: T; readonly approval: P2ApprovalId };
 const d = <T>(value: T, approval: P2ApprovalId): Draft<T> => Object.freeze({ value, approval });
 
@@ -53,15 +59,30 @@ export const PACKAGE2_DRAFT = Object.freeze({
   /** Easy dose ladder of level I (W04 variants inside H.easyMinutesRange I) and the dose of an added third session. */
   beginnerEasyLadder: d(["20", "25", "30"], "SW-P2-07"),
   /** Separately locked: a confirmed I step may exceed the B-5 envelope (basis × 1.05) up to basis × this ratio. */
-  beginnerEnvelopeExceptionRatio: d(1.15, "SW-P2-08"),
+  beginnerEnvelopeExceptionRatio: d(P2_EXCEPTION_RATIO_DRAFT, "SW-P2-08"),
   /** Separately locked: long-run steps in whole minutes instead of the 5-min W07 variants (draft units, see below). */
   fineLongRunGrid: d(1, "SW-P2-09"),
   /** Build-up → race plan: remaining weeks before the taper must cover phaseWindows.min build + specific. */
   transitionWindow: d("phaseWindows.min build + specific", "SW-P2-10"),
+  /**
+   * Package 2B: separately locked. A beginner long-run step that raises the long-run share of the week above
+   * H.longRunShareReview (0.45, existing review hint) waits for a decision (simulation: up to 58 % under B-5).
+   */
+  beginnerLongShare: d("H.longRunShareReview", "SW-P2-11"),
+  /**
+   * Package 2B: checkpoint after `checkpointWeeks` complete weeks; when the week that would start the new plan is a
+   * deload week, the checkpoint moves to the Monday after that deload (review after the deload, never twice, never
+   * before 4 complete weeks).
+   */
+  checkpointAfterDeload: d(true, "SW-P2-01"),
 });
 
 export const PACKAGE2_DOCUMENTED_APPROVALS: ReadonlySet<P2ApprovalId> = new Set<P2ApprovalId>();
-export type Package2Context = { scientific: ScientificContext; foundations?: FoundationContext; approvals?: ReadonlySet<P2ApprovalId> };
+/**
+ * `scientific` gates the draft (only `test_only` may evaluate it while PACKAGE2_DRAFT is a draft). `planContext` is the
+ * context the re-planned weeks are generated with (server: the context the plan was created with); default `scientific`.
+ */
+export type Package2Context = { scientific: ScientificContext; foundations?: FoundationContext; approvals?: ReadonlySet<P2ApprovalId>; planContext?: ScientificContext };
 export type Package2Locked = { status: "locked"; block: FoundationKey; missing: string[] };
 
 const BASIS_APPROVALS: P2ApprovalId[] = ["SW-P2-01", "SW-P2-02", "SW-P2-03", "SW-P2-04", "SW-P2-05"];
@@ -129,13 +150,13 @@ export function lastingActivities(plan: PekiPlan, activities: Activity[]): Activ
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// basis_rebasing – four-week review (Monday–Sunday, Europe/Zurich local days)
+// Stored basis: long-term basis versus currently evidenced load (Package 2B, Codex P2 200/80)
 // ---------------------------------------------------------------------------------------------------------------
-export type StoredBasis = { level: BaseLevel; weeklyMinutes?: number; d30Minutes?: number; l30Km?: number; source: string };
 export type BasisDecision = "not_due" | "protected_phase" | "insufficient_data" | "interruption" | "lower" | "raise" | "replace_self_report" | "unchanged";
+export type Checkpoint = { due: boolean; reason: "regular" | "after_deload" | "not_due"; weeksSinceAnchor: number; anchor: string; checkpointDate: string | null; nextCheckpoint: string | null };
 export type BasisReview = {
   status: "review"; today: string; decision: BasisDecision; changed: boolean;
-  current: StoredBasis; next: StoredBasis;
+  current: StoredBasis; next: StoredBasis; checkpoint: Checkpoint;
   window: {
     from: string; to: string; complete: boolean; consistent: boolean;
     documentedMedian?: number; plannedMedian?: number;
@@ -149,11 +170,12 @@ export type BasisReview = {
 
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const nth = (xs: number[], n: number): number | undefined => xs.length >= n ? [...xs].sort((a, b) => b - a)[n - 1] : undefined;
-const P2_BASIS_ENTRY = REVISION_PREFIX + "p2-basis:";
-export const storedBasis = (plan: PekiPlan): StoredBasis => {
-  const b = plan.scientific!.basis;
-  return { level: b.level, weeklyMinutes: b.weeklyMinutes, d30Minutes: b.d30Minutes, l30Km: b.l30Km, source: b.source };
+
+const packageState = (plan: PekiPlan): Package2PlanState => plan.scientific!.package2 ?? {
+  longTerm: { level: plan.scientific!.basis.level, weeklyMinutes: plan.scientific!.basis.weeklyMinutes, d30Minutes: plan.scientific!.basis.d30Minutes, l30Km: plan.scientific!.basis.l30Km, source: plan.scientific!.basis.source },
+  mode: "race_plan",
 };
+
 /** Day of plan creation or of the last confirmed basis review. */
 export function reviewAnchor(plan: PekiPlan): string {
   const last = (plan.adjustments ?? []).filter((a) => String(a.id).startsWith(P2_BASIS_ENTRY)).map((a) => pekiLocalDay(a.createdAt)!).sort().pop();
@@ -162,7 +184,37 @@ export function reviewAnchor(plan: PekiPlan): string {
 /** Complete Monday–Sunday weeks between the anchor's week and the current week. */
 export const completeWeeksSince = (anchor: string, today: string) =>
   Math.max(0, Math.round((Date.parse(pekiMondayOf(today) + "T00:00:00Z") - Date.parse(pekiMondayOf(anchor) + "T00:00:00Z")) / 864e5 / 7) - (pekiMondayOf(anchor) === anchor ? 0 : 1));
+const firstCompleteMonday = (anchor: string) => pekiMondayOf(anchor) === anchor ? anchor : pekiAddDays(pekiMondayOf(anchor), 7);
+const isDeloadWeek = (plan: PekiPlan, monday: string) => Boolean(plan.weeks.find((w) => pekiMondayOf(w.startsOn) === monday)?.scientific?.deload);
 
+/**
+ * Checkpoint schedule (SW-P2-01, deterministic, nothing stored for unchanged reviews): from the anchor, every
+ * `checkpointWeeks` complete weeks; if the week starting at that checkpoint is a deload week, the checkpoint moves to the
+ * Monday after the deload. The chain continues from each checkpoint, so a deload never adds a second review and no
+ * review comes before 4 complete weeks. A checkpoint is due during its whole calendar week (Monday–Sunday): the
+ * repeated evaluation in that week gives the same result (idempotent), the next week is the next checkpoint's turn.
+ */
+export function checkpointOf(plan: PekiPlan, today: string): Checkpoint {
+  const anchor = reviewAnchor(plan);
+  const start = firstCompleteMonday(anchor);
+  const weeks = completeWeeksSince(anchor, today);
+  const P = PACKAGE2_DRAFT;
+  const chain: Array<{ n: number; reason: "regular" | "after_deload" }> = [];
+  for (let c = 0; c <= weeks + P.checkpointWeeks.value + 1 && chain.length < 200;) {
+    let n = c + P.checkpointWeeks.value, reason: "regular" | "after_deload" = "regular";
+    if (P.checkpointAfterDeload.value && isDeloadWeek(plan, pekiAddDays(start, 7 * n))) { n += 1; reason = "after_deload"; }
+    chain.push({ n, reason });
+    c = n;
+  }
+  const hit = chain.find((x) => x.n === weeks);
+  const next = chain.find((x) => x.n > weeks);
+  const dateOf = (n: number) => pekiAddDays(start, 7 * n);
+  return { due: Boolean(hit), reason: hit ? hit.reason : "not_due", weeksSinceAnchor: weeks, anchor, checkpointDate: hit ? dateOf(hit.n) : null, nextCheckpoint: next ? dateOf(next.n) : null };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// basis_rebasing – four-week review (Monday–Sunday, Europe/Zurich local days)
+// ---------------------------------------------------------------------------------------------------------------
 export function reviewBasis(input: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness; force?: boolean }, ctx: Package2Context): BasisReview | Package2Locked | null {
   const lock = locked("basis_rebasing", BASIS_APPROVALS, ctx);
   if (lock) return lock;
@@ -173,6 +225,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   if (!sci || !today || !goal) return null;
   const P = PACKAGE2_DRAFT;
   const current = storedBasis(plan);
+  const checkpoint = checkpointOf(plan, today);
   const lasting = lastingActivities(plan, input.activities);
   const fresh = assessBasis({ profile: plan.profile, activities: lasting, today, now: input.now });
   const blocks = fresh.blocks;
@@ -201,79 +254,104 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   const loadSignal = ctxB2.safety.state !== "normal" ? "SAFETY_" + ctxB2.safety.state : ctxB2.loadSignal;
   const negative = workoutsOf(plan).some((w) => w.feedback && w.date >= from && w.date <= to && negativeFeedback(w));
   const window = { from, to, complete, consistent, documentedMedian, plannedMedian, longRefMinutes, longRefKm, freshLongRefMinutes, evidenceUnits: [] as string[], loadSignal };
+  const same = (a: StoredBasis, b: StoredBasis) => a.level === b.level && a.weeklyMinutes === b.weeklyMinutes && a.d30Minutes === b.d30Minutes && a.l30Km === b.l30Km
+    && a.currentWeeklyMinutes === b.currentWeeklyMinutes && a.currentD30Minutes === b.currentD30Minutes;
   const out = (decision: BasisDecision, next: StoredBasis, reasons: string[]): BasisReview => ({
-    status: "review", today, decision, current, next, window, reasons,
-    changed: next.level !== current.level || next.weeklyMinutes !== current.weeklyMinutes || next.d30Minutes !== current.d30Minutes || next.l30Km !== current.l30Km,
+    status: "review", today, decision, current, next, window, reasons, checkpoint, changed: !same(next, current),
   });
 
   const taperFrom = sci.phases.find((p) => p.phase === "taper")?.from ?? plan.profile.eventDate;
   if (today >= taperFrom) return out("protected_phase", current, ["TAPER_OR_RACE_NO_REVIEW"]);
   if (fresh.level === "R" && current.level !== "R") {
-    // Existing conservative R path (AD-13), on any Monday: level R, no weekly basis carried over (the planner uses its
-    // level-I default), no accelerated return (SW-P2-06 stays open).
+    // Existing conservative R path (AD-13), on any Monday: level R, no weekly basis and no evidenced load carried over
+    // (the planner uses its level-I default), no accelerated return (SW-P2-06 stays open).
     return out("interruption", { level: "R", weeklyMinutes: undefined, d30Minutes: fresh.d30Minutes, l30Km: fresh.l30Km, source: fresh.source }, ["INTERRUPTION_R_PATH"]);
   }
-  // Due every `checkpointWeeks` complete weeks after the anchor (nothing is stored for an unchanged review).
-  const weeks = completeWeeksSince(reviewAnchor(plan), today);
-  if (!input.force && (weeks < P.checkpointWeeks.value || weeks % P.checkpointWeeks.value !== 0)) return out("not_due", current, ["CHECKPOINT_NOT_DUE"]);
-  if (fresh.level === "R") return out("unchanged", current, ["INTERRUPTION_CONTINUES"]);
-  if (documentedMedian === undefined) return out("insufficient_data", current, ["HISTORY_PARTIAL"]);
+  if (!input.force && !checkpoint.due) return out("not_due", current, ["CHECKPOINT_NOT_DUE"]);
+  const reasons: string[] = [checkpoint.reason === "after_deload" ? "CHECKPOINT_AFTER_DELOAD" : "CHECKPOINT_REGULAR"];
+  if (fresh.level === "R") return out("unchanged", current, [...reasons, "INTERRUPTION_CONTINUES"]);
+  if (documentedMedian === undefined) return out("insufficient_data", current, [...reasons, "HISTORY_PARTIAL"]);
 
-  const reasons: string[] = [];
   if (!complete) reasons.push("WINDOW_INCOMPLETE");
   if (!consistent) reasons.push("NOT_CONSISTENT");
   if (loadSignal) reasons.push("LOAD_SIGNAL:" + loadSignal);
   if (negative) reasons.push("NEGATIVE_FEEDBACK");
   const cur = current.weeklyMinutes;
+  const curNow = current.currentWeeklyMinutes;
   const decline = plannedMedian !== undefined && documentedMedian < P.declineTrigger.value * plannedMedian;
   const selfReported = current.source === "self_reported" || current.source === "combined";
   const upwardOk = complete && consistent && !loadSignal && !negative;
   let decision: BasisDecision = "unchanged";
   let weekly = cur;
+  let currentWeekly = curNow;
   if (decline) {
     decision = "lower";
     reasons.push("DECLINE_AGAINST_PLAN");
+    // Long-term basis: at most −20 % per review (none with a load signal). Plan load: the documented median (B-2/B-5).
     const floor = loadSignal || cur === undefined ? 0 : Math.ceil(cur * P.downwardFloorRatio.value);
     weekly = Math.min(cur ?? documentedMedian, Math.max(documentedMedian, floor));
     if (cur !== undefined && weekly > documentedMedian) reasons.push("DOWNWARD_FLOOR");
+    currentWeekly = weekly !== undefined && documentedMedian < weekly ? documentedMedian : undefined;
+    if (currentWeekly !== undefined) reasons.push("CURRENT_LOAD_LIMIT");
+  } else if (curNow !== undefined) {
+    // Return towards the long-term basis only through documented, tolerated weeks: +10 % per review at most (SW-P2-02),
+    // never above the long-term basis; the long-term basis itself is not raised meanwhile.
+    if (upwardOk && documentedMedian > curNow) {
+      currentWeekly = Math.min(documentedMedian, Math.floor(curNow * P.upwardCapRatio.value));
+      if (currentWeekly < documentedMedian) reasons.push("UPWARD_CAP");
+      if (cur !== undefined && currentWeekly >= cur) { currentWeekly = undefined; reasons.push("CURRENT_LOAD_REACHED_BASIS"); }
+      else reasons.push("CURRENT_LOAD_RAISED");
+    } else if (documentedMedian > curNow) reasons.push("NO_RAISE_WITHOUT_COMPLETE_TOLERATED_WINDOW");
   } else if (selfReported && complete && consistent) {
     decision = "replace_self_report";
     reasons.push("SELF_REPORT_REPLACED");
     weekly = cur === undefined ? documentedMedian
       : documentedMedian > cur ? (upwardOk ? Math.min(documentedMedian, Math.floor(cur * P.upwardCapRatio.value)) : cur)
       : Math.max(documentedMedian, Math.ceil(cur * P.downwardFloorRatio.value));
+    if (weekly !== undefined && documentedMedian < weekly) { currentWeekly = documentedMedian; reasons.push("CURRENT_LOAD_LIMIT"); }
   } else if (cur === undefined || documentedMedian > cur) {
     if (upwardOk) {
       weekly = cur === undefined ? documentedMedian : Math.min(documentedMedian, Math.floor(cur * P.upwardCapRatio.value));
       if (cur !== undefined && weekly < documentedMedian) reasons.push("UPWARD_CAP");
     } else reasons.push("NO_RAISE_WITHOUT_COMPLETE_TOLERATED_WINDOW");
   }
-  // Long-run reference and km reference.
+  // Long-run reference (long-term) and evidenced long run (current).
   let d30 = current.d30Minutes, l30 = current.l30Km;
+  let currentD30 = current.currentD30Minutes;
   const cap = (v: number | undefined, c: number | undefined) => c === undefined || v === undefined ? v : Math.min(v, c);
+  const longest = Math.max(0, ...observedLongest(lasting, from, to));
   if (decision === "lower") {
-    const longest = Math.max(0, ...observedLongest(lasting, from, to));
     const ref = longRefMinutes ?? longest;
     if (d30 !== undefined) d30 = Math.min(d30, Math.max(ref, loadSignal ? 0 : d30 * P.downwardFloorRatio.value));
     if (l30 !== undefined && longRefKm !== undefined) l30 = Math.min(l30, Math.max(longRefKm, loadSignal ? 0 : l30 * P.downwardFloorRatio.value));
+    currentD30 = d30 !== undefined && ref < d30 ? ref : undefined;
+  } else if (currentD30 !== undefined) {
+    if (upwardOk && freshLongRefMinutes !== undefined && freshLongRefMinutes > currentD30) {
+      currentD30 = Math.min(freshLongRefMinutes, currentD30 * H.personalDurationFactor.value);
+      window.evidenceUnits = [...freshUnits].sort((a, b) => b.minutes - a.minutes).slice(0, n).map((t) => t.id);
+      if (d30 !== undefined && currentD30 >= d30) currentD30 = undefined;
+      reasons.push("CURRENT_LONG_RUN_RAISED");
+    }
   } else if (decision === "replace_self_report" && longRefMinutes !== undefined) {
     d30 = d30 === undefined ? longRefMinutes : longRefMinutes > d30 ? (upwardOk ? cap(longRefMinutes, d30 * H.personalDurationFactor.value) : d30) : Math.max(longRefMinutes, d30 * P.downwardFloorRatio.value);
     if (longRefKm !== undefined) l30 = l30 === undefined ? longRefKm : longRefKm > l30 ? (upwardOk ? cap(longRefKm, l30 * H.personalDistanceFactor.value) : l30) : Math.max(longRefKm, l30 * P.downwardFloorRatio.value);
+    if (d30 !== undefined && longRefMinutes < d30) currentD30 = longRefMinutes;
   } else if (upwardOk && freshLongRefMinutes !== undefined && freshLongRefMinutes > (d30 ?? 0)) {
     // Only fresh (not yet consumed) tolerated evidence raises the reference, never above the personal factor.
     d30 = cap(freshLongRefMinutes, d30 === undefined ? undefined : d30 * H.personalDurationFactor.value);
     const freshKm = nth(freshUnits.filter((t) => t.km !== undefined).map((t) => t.km!), n);
     if (freshKm !== undefined && freshKm > (l30 ?? 0)) l30 = cap(freshKm, l30 === undefined ? undefined : l30 * H.personalDistanceFactor.value);
-    const used = [...freshUnits].sort((a, b) => b.minutes - a.minutes).slice(0, n);
-    window.evidenceUnits = used.map((t) => t.id);
+    window.evidenceUnits = [...freshUnits].sort((a, b) => b.minutes - a.minutes).slice(0, n).map((t) => t.id);
     reasons.push("LONG_REFERENCE_RAISED");
   }
   const r1 = (v: number | undefined) => v === undefined ? undefined : Math.round(v * 10) / 10;
   if (d30 !== current.d30Minutes) d30 = r1(d30);
   if (l30 !== current.l30Km) l30 = r1(l30);
-  if (decision === "unchanged" && (weekly !== cur || d30 !== current.d30Minutes || l30 !== current.l30Km)) decision = "raise";
-  // Level only from the values that will be stored.
-  const meetsE = (weekly ?? 0) >= H.establishedBase.value.weeklyMinutes && (d30 ?? 0) >= H.establishedBase.value.longestMinutes && consistent && complete;
+  if (currentD30 !== current.currentD30Minutes) currentD30 = r1(currentD30);
+  if (decision === "unchanged" && (weekly !== cur || d30 !== current.d30Minutes || l30 !== current.l30Km || currentWeekly !== curNow || currentD30 !== current.currentD30Minutes)) decision = "raise";
+  // Level only from the EFFECTIVE values that the plan will use (never from the long-term basis alone).
+  const effWeekly = minDefined(weekly, currentWeekly), effD30 = minDefined(d30, currentD30);
+  const meetsE = (effWeekly ?? 0) >= H.establishedBase.value.weeklyMinutes && (effD30 ?? 0) >= H.establishedBase.value.longestMinutes && consistent && complete;
   let level: BaseLevel;
   const dropAllowed = decision === "lower";
   if (current.level === "X") level = dropAllowed ? (meetsE ? "E" : "I") : "X";
@@ -284,72 +362,133 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   if (level === "E" && current.level !== "E" && current.level !== "X") reasons.push("LEVEL_UP_E");
   if (current.level === "X" || level === "X") reasons.push("X_NOT_CHANGED_BY_PACKAGE2");
   const source = decision === "unchanged" ? current.source : "observed";
-  return out(decision, { level, weeklyMinutes: weekly, d30Minutes: d30, l30Km: l30, source }, reasons);
+  return out(decision, {
+    level, weeklyMinutes: weekly, d30Minutes: d30, l30Km: l30, source,
+    ...(currentWeekly !== undefined ? { currentWeeklyMinutes: currentWeekly } : {}), ...(currentD30 !== undefined ? { currentD30Minutes: currentD30 } : {}),
+  }, reasons);
 }
 function observedLongest(activities: Activity[], from: string, to: string): number[] {
   return activities.filter((a) => String(a.type).toLowerCase() === "running" && (pekiLocalDay(a.date) ?? "") >= from && (pekiLocalDay(a.date) ?? "") <= to).map((a) => a.duration);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Preview → confirm / reject / repeat. Only future weeks (from the next Monday) change; nothing is saved here.
+// Re-plan of the future weeks (shared by all Package 2 previews). Only weeks from the next Monday change.
 // ---------------------------------------------------------------------------------------------------------------
-export type BasisPreview =
-  | { ok: false; reason: "locked" | "no_change" | "planner_rejected" | "not_reviewable"; detail: string[] }
+export type P2PreviewKind = "basis_review" | "beginner_step" | "build_up_mode";
+export type P2Preview =
+  | { ok: false; reason: "locked" | "no_change" | "planner_rejected" | "not_reviewable" | "no_step" | "not_allowed" | "not_scientific"; detail: string[] }
   | {
-    ok: true; requestId: string; today: string; createdAt: string; expiresAt: string; effectiveFrom: string;
+    ok: true; kind: P2PreviewKind; requestId: string; today: string; createdAt: string; expiresAt: string; effectiveFrom: string;
     expectedDigest: string; nextDigest: string; basisFingerprint: string;
-    before: StoredBasis; after: StoredBasis; decision: BasisDecision; changedWeeks: number; next: SavedPekiState;
+    before: StoredBasis; after: StoredBasis; changedWeeks: number; next: SavedPekiState;
+    weeks: Array<{ startsOn: string; beforeMinutes: number; afterMinutes: number; beforeLong: number; afterLong: number; beforeRuns: number; afterRuns: number }>;
+    details: Record<string, unknown>;
   };
+/** Backwards-compatible name of the basis preview (Package 2A). */
+export type BasisPreview = P2Preview;
 
-export function previewBasisChange(input: { state: SavedPekiState; activities: Activity[]; now: string; requestId: string; review: BasisReview }, ctx: Package2Context): BasisPreview {
-  const lock = locked("basis_rebasing", BASIS_APPROVALS, ctx);
-  if (lock) return { ok: false, reason: "locked", detail: lock.missing };
-  const { state, review } = input;
-  if (!review.changed || !["raise", "lower", "replace_self_report", "interruption"].includes(review.decision)) return { ok: false, reason: "no_change", detail: [review.decision] };
+const minutes = (ws: PlannedWorkout[]) => Math.round(ws.filter((w) => w.kind !== "race").reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0));
+const longOf = (ws: PlannedWorkout[]) => Math.round(ws.filter((w) => w.kind === "long").reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0));
+
+function replan(input: {
+  state: SavedPekiState; activities: Activity[]; now: string; requestId: string; kind: P2PreviewKind; entry: string;
+  basis: StoredBasis; ext: Package2PlanState; change: Record<string, unknown>; details?: Record<string, unknown>;
+}, ctx: Package2Context): P2Preview {
+  const { state } = input;
   const plan = state.plan;
   const today = pekiLocalDay(input.now)!;
-  if (review.today !== today) return { ok: false, reason: "not_reviewable", detail: ["REVIEW_FROM_OTHER_DAY"] };
   const effectiveFrom = pekiAddDays(pekiMondayOf(today), 7);
   const revision = (plan.scientific!.revision ?? 0) + 1;
+  const eff = effectiveBasis(input.basis);
+  const dose = eff.level === "I" ? input.ext.beginnerDose : undefined;
   const result = generateScientificPlan({
-    profile: plan.profile, activities: input.activities, now: input.now, context: ctx.scientific,
-    planId: plan.planId, createdAt: plan.createdAt, firstDay: effectiveFrom, idPrefix: "p2b" + revision,
-    basisOverride: { level: review.next.level, weeklyMinutes: review.next.weeklyMinutes, d30Minutes: review.next.d30Minutes, l30Km: review.next.l30Km,
-      source: review.next.source as "observed" | "self_reported" | "combined" | "none", ...(review.next.source === "observed" && review.next.weeklyMinutes !== undefined ? { weeklyMinutesSource: "observed" as const } : {}) },
+    profile: plan.profile, activities: input.activities, now: input.now, context: ctx.planContext ?? ctx.scientific,
+    planId: plan.planId, createdAt: plan.createdAt, firstDay: effectiveFrom, idPrefix: (input.kind === "basis_review" ? "p2b" : input.kind === "beginner_step" ? "p2s" : "p2m") + revision,
+    basisOverride: { level: eff.level, weeklyMinutes: eff.weeklyMinutes, d30Minutes: eff.d30Minutes, l30Km: eff.l30Km,
+      source: eff.source as "observed" | "self_reported" | "combined" | "none", ...(eff.source === "observed" && eff.weeklyMinutes !== undefined ? { weeklyMinutesSource: "observed" as const } : {}) },
+    package2: {
+      ...(dose ? { beginnerDose: { easy: dose.easy, ...(dose.longMinutes !== undefined ? { longMinutes: dose.longMinutes } : {}) } } : {}),
+      ...(dose?.fine && optionOpen("SW-P2-09", ctx) ? { fineLongRunGrid: true } : {}),
+      ...(dose?.exception && optionOpen("SW-P2-08", ctx) ? { envelopeRatio: PACKAGE2_DRAFT.beginnerEnvelopeExceptionRatio.value } : {}),
+      ...(input.ext.mode === "build_up" ? { buildUp: true } : {}),
+      deloadMondays: plan.weeks.filter((w) => w.scientific?.deload).map((w) => pekiMondayOf(w.startsOn)),
+    },
   });
   if (result.status !== "planCandidate") return { ok: false, reason: "planner_rejected", detail: [result.status, ...result.reasons] };
   const fresh = result.plan;
   // As in previewScientificUpgrade: a new demanding unit never sits next to a kept open hard unit of the current week or a
   // demanding unit completed in the last 7 days (B-3); such a unit is dropped (reduction only).
-  const today0 = today;
-  const keptHard = new Set([...workoutsOf(plan).filter((w) => w.date > today0 && w.date < effectiveFrom && w.status === "planned" && w.kind !== "easy").map((w) => w.date),
-    ...executedHardUnits(plan, input.activities, today0).map((e) => e.day)]);
+  const keptHard = new Set([...workoutsOf(plan).filter((w) => w.date > today && w.date < effectiveFrom && w.status === "planned" && w.kind !== "easy").map((w) => w.date),
+    ...executedHardUnits(plan, input.activities, today).map((e) => e.day)]);
   for (const week of fresh.weeks) week.workouts = week.workouts.filter((w) => !(w.kind !== "race" && w.scientific && (w.scientific.load === "demanding" || w.scientific.load === "high")
     && hardDayConflict(plan.profile, w.date, keptHard) === "planned"));
   // Quality spacing (≥ 7 days) against kept open or recently completed quality units.
-  const keptQuality = workoutsOf(plan).filter((w) => w.date < effectiveFrom && w.date >= pekiAddDays(today0, -7) && w.status !== "missed" && (w.scientific?.qualityWorkSeconds ?? 0) > 0).map((w) => w.date);
+  const keptQuality = workoutsOf(plan).filter((w) => w.date < effectiveFrom && w.date >= pekiAddDays(today, -7) && w.status !== "missed" && (w.scientific?.qualityWorkSeconds ?? 0) > 0).map((w) => w.date);
   for (const week of fresh.weeks) week.workouts = week.workouts.filter((w) => !((w.scientific?.qualityWorkSeconds ?? 0) > 0
     && keptQuality.some((q) => Math.round((Date.parse(w.date) - Date.parse(q)) / 864e5) < 7)));
-  const keptWeeks = plan.weeks.map((w) => ({ ...w, workouts: w.workouts.filter((x) => x.date < effectiveFrom) })).filter((w) => w.workouts.length || w.startsOn < effectiveFrom);
+  // Past weeks and the current week stay exactly as they are (week containers and every workout before effectiveFrom).
+  const keptWeeks: TrainingWeek[] = plan.weeks.filter((w) => w.startsOn < effectiveFrom);
+  if (keptWeeks.some((w) => w.workouts.some((x) => x.date >= effectiveFrom))) return { ok: false, reason: "not_reviewable", detail: ["WEEK_BUCKETS_NOT_MONDAY_BASED"] };
   const maxNumber = Math.max(0, ...keptWeeks.map((w) => w.number));
-  const newWeeks = fresh.weeks.filter((w) => w.startsOn >= effectiveFrom).map((w, i) => ({ ...w, number: maxNumber + i + 1, workouts: w.workouts.map((x) => ({ ...x, week: maxNumber + i + 1 })) }));
+  const usedIds = new Set([...workoutsOf(plan).map((w) => w.id), ...(state.history ?? []).flatMap((h) => workoutsOf(h).map((w) => w.id))]);
+  const newWeeks = fresh.weeks.filter((w) => w.startsOn >= effectiveFrom).map((w, i) => ({
+    ...w, number: maxNumber + i + 1, workouts: w.workouts.filter((x) => !usedIds.has(x.id)).map((x) => ({ ...x, week: maxNumber + i + 1 })),
+  }));
+  const ext: Package2PlanState = { ...input.ext, longTerm: { level: input.basis.level, weeklyMinutes: input.basis.weeklyMinutes, d30Minutes: input.basis.d30Minutes, l30Km: input.basis.l30Km, source: input.basis.source },
+    ...(input.basis.currentWeeklyMinutes !== undefined || input.basis.currentD30Minutes !== undefined
+      ? { current: { ...(input.basis.currentWeeklyMinutes !== undefined ? { weeklyMinutes: input.basis.currentWeeklyMinutes } : {}), ...(input.basis.currentD30Minutes !== undefined ? { d30Minutes: input.basis.currentD30Minutes } : {}) } }
+      : {}) };
+  if (!(input.basis.currentWeeklyMinutes !== undefined || input.basis.currentD30Minutes !== undefined)) delete ext.current;
+  if (eff.level !== "I") delete ext.beginnerDose;
   const nextPlan: PekiPlan = {
     ...plan, weeks: [...keptWeeks, ...newWeeks], warnings: fresh.warnings,
-    scientific: { ...fresh.scientific!, revision, today: plan.scientific!.today },
+    scientific: { ...fresh.scientific!, revision, today: plan.scientific!.today, package2: ext },
     adjustments: [...plan.adjustments, {
-      id: P2_BASIS_ENTRY + input.requestId, createdAt: input.now,
-      reason: "Confirmed Package 2 basis review (" + review.decision + ").",
-      change: JSON.stringify({ kind: "basis_rebasing", decision: review.decision, before: [], after: [], basisBefore: review.current, basisAfter: review.next,
-        window: { from: review.window.from, to: review.window.to }, ...(review.window.evidenceUnits.length ? { evidence: { kind: "long", units: review.window.evidenceUnits } } : {}) }),
+      id: input.entry + input.requestId, createdAt: input.now,
+      reason: "Confirmed Package 2 change (" + input.kind + ").",
+      change: JSON.stringify({ ...input.change, before: [], after: [], effectiveFrom, basisBefore: storedBasis(plan), basisAfter: input.basis, modeBefore: packageState(plan).mode, modeAfter: ext.mode }),
     }],
   };
+  if (fresh.racePaceSecondsPerKm !== undefined) nextPlan.racePaceSecondsPerKm = fresh.racePaceSecondsPerKm; else delete nextPlan.racePaceSecondsPerKm;
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
-  const changedWeeks = newWeeks.length;
+  const futureBefore = workoutsOf(plan).filter((w) => w.date >= effectiveFrom);
+  const futureAfter = newWeeks.flatMap((w) => w.workouts);
+  const mondays = [...new Set([...futureBefore, ...futureAfter].map((w) => pekiMondayOf(w.date)))].sort();
+  const weeks = mondays.map((m) => {
+    const b = futureBefore.filter((w) => pekiMondayOf(w.date) === m), a = futureAfter.filter((w) => pekiMondayOf(w.date) === m);
+    return { startsOn: m, beforeMinutes: minutes(b), afterMinutes: minutes(a), beforeLong: longOf(b), afterLong: longOf(a), beforeRuns: b.filter((w) => w.kind !== "race").length, afterRuns: a.filter((w) => w.kind !== "race").length };
+  });
+  const changedWeeks = weeks.filter((w) => w.beforeMinutes !== w.afterMinutes || w.beforeLong !== w.afterLong || w.beforeRuns !== w.afterRuns).length;
   return {
-    ok: true, requestId: input.requestId, today, createdAt: input.now, expiresAt: new Date(Date.parse(input.now) + H.previewTtlMinutes.value * 60_000).toISOString(),
+    ok: true, kind: input.kind, requestId: input.requestId, today, createdAt: input.now, expiresAt: new Date(Date.parse(input.now) + H.previewTtlMinutes.value * 60_000).toISOString(),
     effectiveFrom, expectedDigest: digestOf(state), nextDigest: digestOf(next), basisFingerprint: basisFingerprint(input.activities, plan, today),
-    before: review.current, after: storedBasis(nextPlan), decision: review.decision, changedWeeks, next,
+    before: storedBasis(plan), after: storedBasis(nextPlan), changedWeeks, next, weeks, details: input.details ?? {},
   };
+}
+
+export function previewBasisChange(input: { state: SavedPekiState; activities: Activity[]; now: string; requestId: string; review: BasisReview }, ctx: Package2Context): P2Preview {
+  const lock = locked("basis_rebasing", BASIS_APPROVALS, ctx);
+  if (lock) return { ok: false, reason: "locked", detail: lock.missing };
+  const { state, review } = input;
+  if (!state.plan.scientific) return { ok: false, reason: "not_scientific", detail: [] };
+  if (!review.changed || !["raise", "lower", "replace_self_report", "interruption"].includes(review.decision)) return { ok: false, reason: "no_change", detail: [review.decision] };
+  const today = pekiLocalDay(input.now)!;
+  if (review.today !== today) return { ok: false, reason: "not_reviewable", detail: ["REVIEW_FROM_OTHER_DAY"] };
+  const ext = packageState(state.plan);
+  // A confirmed beginner dose stays only while it still fits the new effective basis (B-5); otherwise the planner default.
+  const eff = effectiveBasis(review.next);
+  const dose = ext.beginnerDose;
+  const doseMinutes = dose ? dose.easy.reduce((s, k) => s + Number(k), 0) + (dose.longMinutes ?? 0) : 0;
+  const keepDose = dose && eff.level === "I" && doseMinutes <= (eff.weeklyMinutes ?? 75) * H.weeklyEnvelopeReviewRatio.value + 1e-6;
+  const nextExt: Package2PlanState = { ...ext, ...(keepDose ? {} : { beginnerDose: undefined }) };
+  if (!keepDose) delete nextExt.beginnerDose;
+  return replan({
+    state, activities: input.activities, now: input.now, requestId: input.requestId, kind: "basis_review", entry: P2_BASIS_ENTRY,
+    basis: review.next, ext: nextExt,
+    change: { kind: "basis_rebasing", decision: review.decision, window: { from: review.window.from, to: review.window.to }, checkpoint: review.checkpoint.reason,
+      ...(review.window.evidenceUnits.length ? { evidence: { kind: "long", units: review.window.evidenceUnits } } : {}) },
+    details: { decision: review.decision, reasons: review.reasons, doseKept: Boolean(keepDose) },
+  }, ctx);
 }
 
 export type PreviewDecision =
@@ -358,10 +497,15 @@ export type PreviewDecision =
   | { status: "already_applied"; state: SavedPekiState }
   | { status: "stale" | "invalid"; state: SavedPekiState; reason: string };
 
-/** Explicit decision on a preview. Rejection and stale previews leave the state exactly as it is. */
-export function decideBasisPreview(preview: Extract<BasisPreview, { ok: true }>, current: { state: SavedPekiState; activities: Activity[]; now: string }, decision: "confirm" | "reject"): PreviewDecision {
+/**
+ * Client-side mirror of the decision on a preview (tests, simulation). In production the server commits only its own
+ * stored preview (CAS, idempotent per request id); this function never replaces that path. Rejection and stale previews
+ * leave the state exactly as it is.
+ */
+export function decideBasisPreview(preview: Extract<P2Preview, { ok: true }>, current: { state: SavedPekiState; activities: Activity[]; now: string }, decision: "confirm" | "reject"): PreviewDecision {
   const state = current.state;
-  if ((state.plan.adjustments ?? []).some((a) => a.id === P2_BASIS_ENTRY + preview.requestId)) return { status: "already_applied", state };
+  const entryId = preview.next.plan.adjustments[preview.next.plan.adjustments.length - 1].id;
+  if ((state.plan.adjustments ?? []).some((a) => a.id === entryId)) return { status: "already_applied", state };
   if (decision === "reject") return { status: "rejected", state };
   const today = pekiLocalDay(current.now);
   if (Date.parse(current.now) > Date.parse(preview.expiresAt) || today !== preview.today) return { status: "stale", state, reason: "STALE_PREVIEW" };
@@ -369,45 +513,9 @@ export function decideBasisPreview(preview: Extract<BasisPreview, { ok: true }>,
   if (basisFingerprint(current.activities, state.plan, today!) !== preview.basisFingerprint) return { status: "stale", state, reason: "DATA_CHANGED" };
   if (preview.next.plan.weeks.flatMap((w) => w.workouts).some((w) => w.date >= preview.effectiveFrom && workoutsOf(state.plan).some((o) => o.id === w.id && o.status !== "planned")))
     return { status: "invalid", state, reason: "BOOKED_UNIT_REPLACED" };
-  // Only the new future weeks are checked against the new basis; the kept current week stays as it was (no retroactive change).
-  const futureOnly = { ...preview.next.plan, weeks: preview.next.plan.weeks.map((w) => ({ ...w, workouts: w.workouts.filter((x) => x.date >= preview.effectiveFrom) })) };
-  const violation = validatePlanInvariants(futureOnly, today!);
+  const violation = validateScientificRevision(state, preview.next, today!);
   if (violation) return { status: "invalid", state, reason: String(violation) };
   return { status: "confirmed", state: preview.next };
-}
-
-// ---------------------------------------------------------------------------------------------------------------
-// Consistency: level, stored basis and plan never contradict each other
-// ---------------------------------------------------------------------------------------------------------------
-export type ConsistencyViolation = { code: "WEEK_OVER_B5" | "LONG_OVER_CAP" | "LEVEL_TEMPLATE" | "EASY_OVER_I_RANGE" | "TOO_MANY_I_RUNS"; date: string; detail: string };
-export function package2Consistency(plan: PekiPlan, from: string, opts: { exceptionRatio?: number } = {}): ConsistencyViolation[] {
-  const sci = plan.scientific!;
-  const goal = goalKey(plan.profile.distanceKm)!;
-  const b = sci.basis;
-  const out: ConsistencyViolation[] = [];
-  const caps = longRunCaps(goal, b.level, b);
-  const weekly = b.weeklyMinutes ?? (b.level === "E" || b.level === "X" ? undefined : 75);
-  const limit = weekly === undefined ? Infinity : weekly * (opts.exceptionRatio ?? H.weeklyEnvelopeReviewRatio.value) + 1e-6;
-  const taperFrom = sci.phases.find((p) => p.phase === "taper")?.from ?? plan.profile.eventDate;
-  const future = workoutsOf(plan).filter((w) => w.date >= from && w.kind !== "race" && w.scientific);
-  const mondays = [...new Set(future.map((w) => pekiMondayOf(w.date)))];
-  for (const m of mondays) {
-    const ws = future.filter((w) => pekiMondayOf(w.date) === m);
-    const minutes = ws.reduce((s, w) => s + w.scientific!.durationSeconds / 60, 0);
-    if (m < taperFrom && minutes > limit) out.push({ code: "WEEK_OVER_B5", date: m, detail: Math.round(minutes) + " > " + Math.round(limit) });
-    if ((b.level === "I" || b.level === "R") && ws.length > 3) out.push({ code: "TOO_MANY_I_RUNS", date: m, detail: String(ws.length) });
-  }
-  for (const w of future) {
-    const min = w.scientific!.durationSeconds / 60;
-    if (w.kind === "long" && ((caps.minutesCap !== undefined && min > caps.minutesCap + 1e-6) || min > caps.absoluteMinutes + 1e-6)) out.push({ code: "LONG_OVER_CAP", date: w.date, detail: min + " > " + (caps.minutesCap ?? caps.absoluteMinutes) });
-    if ((b.level === "I" || b.level === "R") && w.kind === "easy" && min > H.easyMinutesRange.value.I[1] + 1e-6) out.push({ code: "EASY_OVER_I_RANGE", date: w.date, detail: String(min) });
-    try {
-      const t = template(w.scientific!.templateId);
-      const rank = { U: 0, R: 1, I: 1, E: 2, X: 3 }[b.level];
-      if ((t.minBase === "E" && rank < 2) || (t.minBase === "X" && rank < 3)) out.push({ code: "LEVEL_TEMPLATE", date: w.date, detail: t.id });
-    } catch { /* draft unit (fine grid) – checked by the document validator, which rejects it */ }
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -425,7 +533,8 @@ export function proposeBeginnerStep(input: { goal: GoalKey; basis: StoredBasis; 
   const lock = locked("beginner_plan", ["SW-P2-07"], ctx);
   if (lock) return lock;
   const P = PACKAGE2_DRAFT;
-  const { basis, week } = input;
+  const { week } = input;
+  const basis = { ...input.basis, ...effectiveBasis(input.basis) };
   const weekly = basis.weeklyMinutes ?? 75; // planner default of level I (planner.ts weeklyBase)
   const b5 = weekly * H.weeklyEnvelopeReviewRatio.value;
   const exceptionOpen = optionOpen("SW-P2-08", ctx);
@@ -442,7 +551,8 @@ export function proposeBeginnerStep(input: { goal: GoalKey; basis: StoredBasis; 
   const fits = (after: number): "b5" | "exception_draft" | null => after <= b5 + 1e-6 ? "b5" : exceptionOpen && after <= exceptionLimit + 1e-6 ? "exception_draft" : null;
   for (let k = 0; k < 3; k++) {
     const axis = order[(start + k) % 3];
-    let easy = [...week.easyMinutes], long = week.longMinutes, draftUnit = false;
+    const easy = [...week.easyMinutes];
+    let long = week.longMinutes, draftUnit = false;
     if (axis === "easy") {
       const i = easy.length ? easy.indexOf(Math.min(...easy)) : -1;
       const nextDose = i >= 0 ? ladder.find((m) => m > easy[i] + 1e-6) : undefined;
@@ -466,11 +576,18 @@ export function proposeBeginnerStep(input: { goal: GoalKey; basis: StoredBasis; 
         nextLong = Math.min(long + step, Math.floor(cap), Math.floor(budget + 1e-6));
         if (!(nextLong > long)) nextLong = undefined;
         draftUnit = nextLong !== undefined && !template("W07").variants.some((v) => totalSeconds(v.segments) / 60 === nextLong);
+        if (nextLong !== undefined && draftUnit && !variantsOf("W07", SCIENTIFIC_TEMPLATES_VERSION_P2).some((v) => totalSeconds(v.segments) / 60 === nextLong)) nextLong = undefined;
       } else {
         nextLong = template("W07").variants.map((v) => totalSeconds(v.segments) / 60).find((m) => m > long! + 1e-6);
         if (nextLong !== undefined && nextLong > cap + 1e-6) { checks.push({ axis, ok: false, reason: "LONG_RUN_CAP_5MIN_GRID" }); continue; }
       }
       if (nextLong === undefined) { checks.push({ axis, ok: false, reason: "LONG_RUN_CAP" }); continue; }
+      // SW-P2-11: a long-run step may not raise the long-run share above the review hint while the decision is open.
+      const shareBefore = before > 0 ? long / before : 0;
+      const shareAfter = nextLong / (easy.reduce((s2, m) => s2 + m, 0) + nextLong);
+      if (shareAfter > H.longRunShareReview.value + 1e-9 && shareAfter > shareBefore + 1e-9 && !optionOpen("SW-P2-11", ctx)) {
+        checks.push({ axis, ok: false, reason: "LONG_SHARE_REVIEW_PENDING" }); continue;
+      }
       long = nextLong;
     }
     const after = easy.reduce((s, m) => s + m, 0) + (long ?? 0);
@@ -482,8 +599,80 @@ export function proposeBeginnerStep(input: { goal: GoalKey; basis: StoredBasis; 
   return { status: "no_step", reasons: [...new Set(checks.map((c) => c.reason))], checks, envelope };
 }
 
+/** The week a beginner step would start in (the next Monday), read from the plan itself. */
+export function beginnerWeekOf(plan: PekiPlan, today: string): { week: BeginnerWeek; monday: string } | null {
+  const monday = pekiAddDays(pekiMondayOf(today), 7);
+  const container = plan.weeks.find((w) => pekiMondayOf(w.startsOn) === monday);
+  const ws = workoutsOf(plan).filter((w) => pekiMondayOf(w.date) === monday && w.scientific && w.kind !== "race");
+  if (!container && !ws.length) return null;
+  const isProtected = Boolean(container?.scientific?.deload || container?.phase === "taper" || container?.phase === "race" || container?.scientific?.reasonCodes?.includes("TAPER_PROTECT")
+    || workoutsOf(plan).some((w) => w.kind === "race" && pekiMondayOf(w.date) === monday));
+  const used = new Set(ws.map((w) => w.date));
+  const days = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i));
+  const weekday = (d: string) => new Date(d + "T12:00:00Z").getUTCDay();
+  const free = days.some((d) => plan.profile.trainingDays.includes(weekday(d)) && !used.has(d) && ![...used].some((u) => Math.abs(Math.round((Date.parse(u) - Date.parse(d)) / 864e5)) <= 1));
+  return {
+    monday,
+    week: {
+      easyMinutes: ws.filter((w) => w.kind === "easy").map((w) => w.scientific!.durationSeconds / 60),
+      longMinutes: ws.find((w) => w.kind === "long") ? ws.find((w) => w.kind === "long")!.scientific!.durationSeconds / 60 : null,
+      protected: isProtected, freeNonAdjacentDay: free,
+    },
+  };
+}
+
+/**
+ * Tolerated loading weeks since the last confirmed beginner step (or plan start), counted backwards from the last
+ * complete week: a week counts when it is a loading week (no deload/taper), had planned units and every one of them was
+ * completed with non-negative feedback. A missed or negatively rated unit ends the count. Only unconsumed units count (B-4).
+ */
+export function toleratedBeginnerWeeks(plan: PekiPlan, today: string): { weeks: number; units: string[] } {
+  const lastStep = (plan.adjustments ?? []).filter((a) => String(a.id).startsWith(P2_BEGINNER_ENTRY)).map((a) => pekiLocalDay(a.createdAt)!).sort().pop();
+  const since = lastStep ? pekiAddDays(pekiMondayOf(lastStep), 7) : pekiMondayOf(plan.scientific!.today);
+  const consumed = consumedEvidence(plan);
+  let weeks = 0;
+  const units: string[] = [];
+  for (let monday = pekiAddDays(pekiMondayOf(today), -7); monday >= since; monday = pekiAddDays(monday, -7)) {
+    const container = plan.weeks.find((w) => pekiMondayOf(w.startsOn) === monday);
+    const ws = workoutsOf(plan).filter((w) => pekiMondayOf(w.date) === monday && w.kind !== "race");
+    if (!ws.length || container?.scientific?.deload || container?.phase === "taper" || container?.phase === "race") break;
+    if (!ws.every((w) => w.status === "completed" && w.feedback && !negativeFeedback(w) && !consumed.has(w.id))) break;
+    weeks += 1;
+    units.push(...ws.map((w) => w.id));
+  }
+  return { weeks, units: units.sort() };
+}
+
+const W04_KEY = (m: number) => String(Math.round(m));
+export function previewBeginnerStep(input: { state: SavedPekiState; activities: Activity[]; now: string; requestId: string }, ctx: Package2Context): P2Preview {
+  const lock = locked("beginner_plan", ["SW-P2-07"], ctx);
+  if (lock) return { ok: false, reason: "locked", detail: lock.missing };
+  const plan = input.state.plan;
+  const today = pekiLocalDay(input.now);
+  const goal = goalKey(plan.profile.distanceKm);
+  if (!plan.scientific || !today || !goal) return { ok: false, reason: "not_scientific", detail: [] };
+  const basis = storedBasis(plan);
+  const next = beginnerWeekOf(plan, today);
+  if (!next) return { ok: false, reason: "no_step", detail: ["NO_FUTURE_WEEK"] };
+  const tolerated = toleratedBeginnerWeeks(plan, today);
+  const ext = packageState(plan);
+  const step = proposeBeginnerStep({ goal, basis, week: next.week, toleratedLoadWeeks: tolerated.weeks, lastAxis: ext.beginnerDose?.axis,
+    easyPaceSecondsPerKm: plan.scientific.pace.easyBand?.min }, ctx);
+  if (step.status === "locked") return { ok: false, reason: "locked", detail: step.missing };
+  if (step.status === "no_step") return { ok: false, reason: "no_step", detail: step.reasons };
+  if (!step.after.easyMinutes.every((m) => PACKAGE2_DRAFT.beginnerEasyLadder.value.includes(W04_KEY(m)))) return { ok: false, reason: "no_step", detail: ["EASY_DOSE_NOT_IN_LIBRARY"] };
+  const dose = { easy: step.after.easyMinutes.map(W04_KEY), ...(step.after.longMinutes !== null ? { longMinutes: step.after.longMinutes } : {}), axis: step.axis, fine: step.draftUnit, exception: step.envelope.used === "exception_draft" };
+  return replan({
+    state: input.state, activities: input.activities, now: input.now, requestId: input.requestId, kind: "beginner_step", entry: P2_BEGINNER_ENTRY,
+    basis, ext: { ...ext, beginnerDose: dose },
+    change: { kind: "beginner_step", axis: step.axis, weekBefore: step.weekBefore, weekAfter: step.weekAfter, envelope: step.envelope.used,
+      fineGrid: step.draftUnit, evidence: { kind: "beginner", units: tolerated.units } },
+    details: { axis: step.axis, weekBefore: step.weekBefore, weekAfter: step.weekAfter, envelope: step.envelope, checks: step.checks, toleratedWeeks: tolerated.weeks },
+  }, ctx);
+}
+
 // ---------------------------------------------------------------------------------------------------------------
-// build_up_plan – decision only (the planner mode without W18–W21 is not implemented, see decision template §10)
+// build_up_plan – decision and confirmed mode change (planner without W18–W21 in the build-up plan)
 // ---------------------------------------------------------------------------------------------------------------
 export type BuildUpDecision = {
   status: "evaluated"; capacity: CapacityState | "not_assessed";
@@ -493,9 +682,7 @@ export type BuildUpDecision = {
   /** Never a promise: future_possible and not_yet_sufficient are no statement about later reachability. */
   guaranteed: false; reasons: string[];
 };
-export const RACE_SPECIFIC_TEMPLATES = Object.freeze(["W18", "W19", "W20", "W21"]);
-export const raceSpecificUnits = (plan: PekiPlan, from: string) =>
-  workoutsOf(plan).filter((w) => w.date >= from && w.status === "planned" && RACE_SPECIFIC_TEMPLATES.includes(w.scientific?.templateId ?? ""));
+export const currentMode = (plan: PekiPlan): "race_plan" | "build_up" => plan.scientific?.package2?.mode ?? "race_plan";
 
 export function buildUpDecision(input: { plan: PekiPlan; today: string; currentMode?: "race_plan" | "build_up" }, ctx: Package2Context): BuildUpDecision | Package2Locked | null {
   const lock = locked("build_up_plan", ["SW-P2-10"], ctx);
@@ -512,11 +699,82 @@ export function buildUpDecision(input: { plan: PekiPlan; today: string; currentM
   const state = cap.state;
   const base = { status: "evaluated" as const, capacity: state, remainingWeeks, requiredWeeks, guaranteed: false as const };
   if (state === "not_assessed") return { ...base, mode: "race_plan", transition: "not_needed", reasons: ["NO_CAPACITY_THRESHOLD_FOR_GOAL"] };
-  const mode = input.currentMode ?? "race_plan";
+  const mode = input.currentMode ?? currentMode(plan);
   // E-4: only "not yet sufficient" leads to the build-up plan; "future possible" keeps the race plan with an honest note.
   if (state === "not_yet_sufficient") return { ...base, mode: "build_up", transition: "capacity_missing", reasons: ["NOT_A_GUARANTEE", "RACE_GOAL_AND_DATE_KEPT", ...(mode === "race_plan" ? ["BUILD_UP_PREVIEW_REQUIRED"] : [])] };
   if (mode === "race_plan") return { ...base, mode: "race_plan", transition: "not_needed", reasons: state === "future_possible" ? ["NOT_A_GUARANTEE"] : [] };
   if (state === "future_possible") return { ...base, mode: "build_up", transition: "capacity_missing", reasons: ["NOT_A_GUARANTEE", "RACE_GOAL_AND_DATE_KEPT"] };
   if (remainingWeeks < requiredWeeks) return { ...base, mode: "build_up", transition: "window_too_short", reasons: ["NO_COMPRESSION", "RACE_GOAL_AND_DATE_KEPT"] };
   return { ...base, mode: "build_up", transition: "preview_possible", reasons: ["CONFIRMATION_REQUIRED"] };
+}
+
+/**
+ * Confirmed mode change. To the build-up plan: only when the capacity is "not yet sufficient" (race goal and date kept,
+ * no W18–W21). Back to the race plan: only with a sufficient capacity AND a window of build + specific weeks before the
+ * taper (no compression). Never automatic: every change is a preview the user confirms.
+ */
+export function previewBuildUpChange(input: { state: SavedPekiState; activities: Activity[]; now: string; requestId: string; to: "build_up" | "race_plan" }, ctx: Package2Context): P2Preview {
+  const plan = input.state.plan;
+  const today = pekiLocalDay(input.now);
+  if (!plan.scientific || !today) return { ok: false, reason: "not_scientific", detail: [] };
+  const from = currentMode(plan);
+  const d = buildUpDecision({ plan, today, currentMode: from }, ctx);
+  if (!d) return { ok: false, reason: "not_scientific", detail: [] };
+  if (d.status === "locked") return { ok: false, reason: "locked", detail: d.missing };
+  if (input.to === from) return { ok: false, reason: "no_change", detail: [from] };
+  const allowed = input.to === "build_up" ? d.mode === "build_up" && d.transition === "capacity_missing" : d.transition === "preview_possible";
+  if (!allowed) return { ok: false, reason: "not_allowed", detail: [d.transition, ...d.reasons] };
+  return replan({
+    state: input.state, activities: input.activities, now: input.now, requestId: input.requestId, kind: "build_up_mode", entry: P2_MODE_ENTRY,
+    basis: storedBasis(plan), ext: { ...packageState(plan), mode: input.to },
+    change: { kind: "build_up_mode", from, to: input.to, capacity: d.capacity, remainingWeeks: d.remainingWeeks, requiredWeeks: d.requiredWeeks },
+    details: { decision: d },
+  }, ctx);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Overview for the Coach Peki surface (read-only; computed by the server, never trusted back from the client)
+// ---------------------------------------------------------------------------------------------------------------
+export type Package2Overview = {
+  locked: string[];
+  basis: StoredBasis; effective: ReturnType<typeof effectiveBasis>;
+  checkpoint: Checkpoint | null;
+  review: { decision: BasisDecision; changed: boolean; reasons: string[]; next: StoredBasis; window: BasisReview["window"] } | null;
+  beginner: { possible: boolean; reasons: string[]; toleratedWeeks: number } | null;
+  buildUp: Omit<BuildUpDecision, "status"> | null;
+  history: Array<{ id: string; createdAt: string; kind: string; before?: StoredBasis; after?: StoredBasis; modeAfter?: string }>;
+};
+export function package2Overview(input: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness }, ctx: Package2Context): Package2Overview | null {
+  const plan = input.state.plan;
+  const today = pekiLocalDay(input.now);
+  const goal = goalKey(plan.profile.distanceKm);
+  if (!plan.scientific || !today || !goal) return null;
+  const lockedBlocks: string[] = [];
+  const review = reviewBasis(input, ctx);
+  if (review && review.status === "locked") lockedBlocks.push("basis_rebasing");
+  const basis = storedBasis(plan);
+  let beginner: Package2Overview["beginner"] = null;
+  const lockB = locked("beginner_plan", ["SW-P2-07"], ctx);
+  if (lockB) lockedBlocks.push("beginner_plan");
+  else {
+    const wk = beginnerWeekOf(plan, today);
+    const tol = toleratedBeginnerWeeks(plan, today);
+    const step = wk ? proposeBeginnerStep({ goal, basis, week: wk.week, toleratedLoadWeeks: tol.weeks, lastAxis: plan.scientific.package2?.beginnerDose?.axis, easyPaceSecondsPerKm: plan.scientific.pace.easyBand?.min }, ctx) : null;
+    beginner = !step ? { possible: false, reasons: ["NO_FUTURE_WEEK"], toleratedWeeks: tol.weeks }
+      : step.status === "step" ? { possible: true, reasons: [step.axis], toleratedWeeks: tol.weeks }
+      : step.status === "no_step" ? { possible: false, reasons: step.reasons, toleratedWeeks: tol.weeks } : { possible: false, reasons: step.missing, toleratedWeeks: tol.weeks };
+  }
+  const bu = buildUpDecision({ plan, today }, ctx);
+  if (bu && bu.status === "locked") lockedBlocks.push(bu.block);
+  const history = (plan.adjustments ?? []).filter((a) => String(a.id).startsWith(PACKAGE2_ENTRY)).map((a) => {
+    let c: { kind?: string; basisBefore?: StoredBasis; basisAfter?: StoredBasis; modeAfter?: string } = {};
+    try { c = JSON.parse(a.change); } catch { c = {}; }
+    return { id: a.id, createdAt: a.createdAt, kind: c.kind ?? "unknown", ...(c.basisBefore ? { before: c.basisBefore } : {}), ...(c.basisAfter ? { after: c.basisAfter } : {}), ...(c.modeAfter ? { modeAfter: c.modeAfter } : {}) };
+  });
+  return {
+    locked: [...new Set(lockedBlocks)], basis, effective: effectiveBasis(basis),
+    checkpoint: review && review.status === "review" ? review.checkpoint : null,
+    review: review && review.status === "review" ? { decision: review.decision, changed: review.changed, reasons: review.reasons, next: review.next, window: review.window } : null,
+    beginner, buildUp: bu && bu.status === "evaluated" ? (({ status: _s, ...rest }) => rest)(bu) : null, history,
+  };
 }

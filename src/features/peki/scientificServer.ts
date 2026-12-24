@@ -4,7 +4,8 @@ import { isRecord, newScientificRequestId, parseScientificStatus, type Scientifi
 import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
 
 export { blockedSafetyState, checkInSafetyState, effectiveSafetyState, readinessPayload, safetyBlocksTraining, scientificErrorText, scientificProfilePayload } from "./scientificProtocol";
-export type { ScientificAccessView, ScientificReply, ScientificStatus } from "./scientificProtocol";
+export { package2Visible, parsePackage2Overview } from "./scientificProtocol";
+export type { Package2View, ScientificAccessView, ScientificReply, ScientificStatus } from "./scientificProtocol";
 
 /**
  * Phase 9.5d.5: client side of the scientific Coach Peki engine (2.0.0). The browser is NOT the security authority:
@@ -73,3 +74,10 @@ export function useScientificAccess(scope: SessionScope) {
 /** Request a server preview. The answer carries a display copy of the plan; it is never sent back. */
 export const requestScientificPreview = (scope: SessionScope, kind: "create" | "upgrade" | "revision" | "undo", extra: Record<string, unknown>) =>
   callScientific(scope, { action: "preview", kind, requestId: newScientificRequestId(), clientEngine: SCIENTIFIC_ENGINE_VERSION, ...extra });
+
+/** Package 2B overview (display only; the server computes everything from its own data). */
+export const requestPackage2Overview = (scope: SessionScope, readiness?: Record<string, unknown>) =>
+  callScientific(scope, { action: "package2", clientEngine: SCIENTIFIC_ENGINE_VERSION, ...(readiness ? { readiness } : {}) });
+/** Package 2B preview: only a kind and a request id. Basis, level, review and target mode are always computed by the server. */
+export const requestPackage2Preview = (scope: SessionScope, kind: "basis_review" | "beginner_step" | "plan_mode", readiness?: Record<string, unknown>) =>
+  callScientific(scope, { action: "preview", kind, requestId: newScientificRequestId(), clientEngine: SCIENTIFIC_ENGINE_VERSION, ...(readiness ? { readiness } : {}) });

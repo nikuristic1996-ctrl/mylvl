@@ -10,6 +10,13 @@
 export const SCIENTIFIC_ENGINE_VERSION = "2.0.0";
 export const SCIENTIFIC_CONFIG_VERSION = "s4-draft-1+s5-draft-1+s6-c01-c12";
 export const SCIENTIFIC_TEMPLATES_VERSION = "s4-draft-1";
+/**
+ * Package 2B (SW-P2-09, separately locked): library version with whole-minute W07 long-run variants for level I. Only
+ * units generated with the open SW-P2-09 option carry it; every existing plan and every unit of the regular planner keeps
+ * SCIENTIFIC_TEMPLATES_VERSION and its semantics.
+ */
+export const SCIENTIFIC_TEMPLATES_VERSION_P2 = "s4-draft-1+p2-fine-1";
+export const KNOWN_TEMPLATE_VERSIONS: readonly string[] = Object.freeze([SCIENTIFIC_TEMPLATES_VERSION, SCIENTIFIC_TEMPLATES_VERSION_P2]);
 export const CP_RPE_SCALE = "cp-0-10-v1";
 /**
  * Audit marker of the Running Only scope (PO decision E-K1/E-RO3). It is NOT a safety mechanism and changes no rule.
@@ -131,5 +138,8 @@ export const REASON_CODES = [
   "EVIDENCE_CONSUMED",
   // B-3: an open quality session within 7 days of an actually completed quality session (existing qualitySessionsPer7Days).
   "QUALITY_SPACING",
+  // Package 2B (approval-locked): build-up plan without race-specific quality (W18–W21); stored long-term basis above the
+  // currently evidenced load (the plan follows the evidenced load).
+  "BUILD_UP_NO_RACE_SPECIFIC", "CURRENT_LOAD_LIMIT",
 ] as const;
 export type ReasonCode = typeof REASON_CODES[number];

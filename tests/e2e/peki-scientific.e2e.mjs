@@ -415,3 +415,48 @@ test("9.5d.6a: a legacy plan saved without planId is updated in place: the serve
   assert.equal(direct.status, 400);
   assert.deepEqual(storedState(user), stored);
 });
+
+// Package 2B: the Coach Peki card for the training basis is rendered only when the server unlocks a Package 2 block.
+test("2B: without approvals (production default) the Package 2 card stays hidden; legacy plans get not_applicable", { skip: skipReason }, async () => {
+  const { page } = await pekiPage("e2e-p2-locked@example.test", { state: legacyState(), activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.waitFor();
+  assert.equal(await page.getByTestId("peki-package2").count(), 0, "legacy plan: nothing new");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await card.getByTestId("peki-upgrade-done").waitFor();
+  await page.waitForTimeout(400);
+  assert.equal(await page.getByTestId("peki-package2").count(), 0, "scientific plan, all blocks locked: nothing new");
+  const overview = scientificCalls("package2");
+  assert.ok(overview.length >= 1);
+  assert.deepEqual(Object.keys(overview.at(-1).body).sort(), ["action", "clientEngine"], "the browser sends no basis, level or review");
+  // A manipulated client cannot open a preview with its own values.
+  const forged = await directCall(page, "/functions/v1/peki-scientific", { action: "preview", kind: "basis_review", requestId: "forged-req-0001", clientEngine: overview.at(-1).body.clientEngine, basisOverride: { level: "E", weeklyMinutes: 400 } });
+  assert.equal(forged.status, 400);
+  const locked = await directCall(page, "/functions/v1/peki-scientific", { action: "preview", kind: "basis_review", requestId: "locked-req-0001", clientEngine: overview.at(-1).body.clientEngine });
+  assert.equal(locked.json.status, "locked");
+});
+
+test("2B: in an unlocked synthetic test context the card shows basis, current load, checkpoint and plan mode (DE/EN, mobile)", { skip: skipReason }, async () => {
+  const { TEST_ONLY_CONTEXT } = await import("../../shared/domain/peki/scientific/config.ts");
+  const { FOUNDATIONS } = await import("../../docs/scientific-training/repro-package2/package2-sim.mjs");
+  app.double.config.package2Context = { scientific: TEST_ONLY_CONTEXT, foundations: FOUNDATIONS, approvals: new Set(["SW-P2-01", "SW-P2-02", "SW-P2-03", "SW-P2-04", "SW-P2-05", "SW-P2-07", "SW-P2-10"]) };
+  try {
+    const { page } = await pekiPage("e2e-p2-open@example.test", { state: legacyState(), activities: syntheticRuns() });
+    await page.setViewportSize({ width: 360, height: 800 });
+    const card = page.getByTestId("peki-plan-upgrade");
+    await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+    await card.getByTestId("peki-upgrade-open").click();
+    await card.getByTestId("peki-upgrade-confirm").click();
+    await card.getByTestId("peki-upgrade-done").waitFor();
+    const p2 = page.getByTestId("peki-package2");
+    await p2.waitFor();
+    for (const id of ["peki-package2-level", "peki-package2-longterm", "peki-package2-current", "peki-package2-checkpoint", "peki-package2-mode", "peki-package2-draft"]) assert.equal(await p2.getByTestId(id).count(), 1, id);
+    assert.match(await p2.getByTestId("peki-package2-mode").innerText(), /Race plan|Wettkampfplan/);
+    // No horizontal overflow on a 360 px screen.
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    // Not due on the plan's first days: the basis preview stays disabled.
+    assert.equal(await p2.getByTestId("peki-package2-basis").isDisabled(), true);
+  } finally { app.double.config.package2Context = null; }
+});
