@@ -17,12 +17,12 @@ const REASONS: Record<string, TranslationKey> = {
   NEEDS_TOLERATED_LOAD_WEEKS: "P2 reason NEEDS_TOLERATED_LOAD_WEEKS", PROTECTED_WEEK: "P2 reason PROTECTED_WEEK", NOT_LEVEL_I: "P2 reason NOT_LEVEL_I", R_PATH_ONLY: "P2 reason R_PATH_ONLY",
   B5_WEEK_BUDGET: "P2 reason B5_WEEK_BUDGET", LONG_RUN_CAP_5MIN_GRID: "P2 reason LONG_RUN_CAP_5MIN_GRID", LONG_SHARE_REVIEW_PENDING: "P2 reason LONG_SHARE_REVIEW_PENDING",
   window_too_short: "P2 reason window_too_short", capacity_missing: "P2 reason capacity_missing", NOT_A_GUARANTEE: "P2 reason NOT_A_GUARANTEE",
-  DRAFT_NOT_ACTIVATABLE: "P2 reason DRAFT_NOT_ACTIVATABLE",
+  DRAFT_NOT_ACTIVATABLE: "P2 reason DRAFT_NOT_ACTIVATABLE", SAFETY_FIRST: "Reason safety first",
 };
 const reasonText = (code: string) => REASONS[code] ? t(REASONS[code]) : tFormat("P2 reason other", { code });
 const minutes = (v: unknown) => typeof v === "number" ? formatShortDuration(v) : t("P2 unknown");
 const statusText: Record<string, TranslationKey> = {
-  no_change: "P2 status no_change", no_step: "P2 status no_step", not_allowed: "P2 status not_allowed", locked: "P2 status locked", not_scientific: "P2 status not_scientific",
+  blocked: "Reason safety first", no_change: "P2 status no_change", no_step: "P2 status no_step", not_allowed: "P2 status not_allowed", locked: "P2 status locked", not_scientific: "P2 status not_scientific",
 };
 
 type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void };

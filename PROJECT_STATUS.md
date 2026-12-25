@@ -9,6 +9,16 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Coach Peki – Sicherheitskorrekturen E10–E12 (Draft-PR, nicht gemergt, nicht deployt)
+
+- Basis `main` 0813280. Warnzeichen und Infekt/Fieber im Check-in, dauerhafter medizinischer Stopp mit serverseitiger
+  Rückkehrbedingung, nur lockere Läufe nach der Rückkehr, Notruf 144/112, Starthinweis (DE/EN).
+- Migration nur als Vorschlag `supabase/proposals/peki_health_events.sql` (nicht angewendet). Reihenfolge nach separater
+  Freigabe: Migration → Edge Function `peki-scientific` → Frontend. Scientific bleibt `off`, alle Sperren bestehen.
+- Pilotdauer (PE-8, mindestens 84 Tage) und vorgeschlagene Revision von D8/D12/D13:
+  [Pilot-Matrix](docs/scientific-training/CP_SCIENTIFIC_PILOT_MATRIX.md),
+  [Entscheidungsvorlage §6](docs/scientific-training/CP_SCIENTIFIC_APPROVAL_DECISIONS.md).
+
 ## Coach Peki Paket 4 – Leistungsoptimierung und Wettkampfspezifik (Draft-PR, nicht gemergt, nicht deployt)
 
 - Basis `main` d212df6. Individuelle Tempobereiche aus der aktuellen Leistung, Entwicklung über bestätigte Schritte und

@@ -9,7 +9,7 @@ import { externalEventsOn, isHardLoad } from "./calendar.ts";
 import { template } from "./library.ts";
 import { calendarWeekRuns, dayDiff, observedRuns, singleRunSpikeReview } from "./observation.ts";
 import { buildWorkout, goalKey } from "./planner.ts";
-import { evaluateSafety, type SafetyResult } from "./safety.ts";
+import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
 
 /**
  * B-2 (rule set `cp-b2-1`, spec docs/scientific-training/CP_SCIENTIFIC_9_5D8B4A1_B2_FINAL_SPEC.md): no adaptive load
@@ -66,7 +66,7 @@ export function executedHardUnits(plan: PekiPlan, activities: Activity[], today:
 export function b2Context(state: SavedPekiState, activities: Activity[], now: string, readiness?: PekiReadiness): B2Context {
   const plan = state.plan;
   const today = pekiLocalDay(now)!;
-  const profile = readiness ? { ...plan.profile, readiness } : plan.profile;
+  const profile = withReadiness(plan.profile, readiness);
   const safety = evaluateSafety(profile, activities, today, now);
   const workouts = workoutsOf(plan);
   const recentRuns = observedRuns(activities, pekiAddDays(today, -7), today, now).runs;

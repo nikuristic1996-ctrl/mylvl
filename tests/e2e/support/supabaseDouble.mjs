@@ -418,7 +418,8 @@ export function createSupabaseDouble() {
       const access = scientificDb(user).accessOf(user.id);
       return [200, { mode: access.mode, granted: access.granted, opted_in: access.optedIn }];
     }
-    if (["peki_scientific_store_preview", "peki_scientific_commit", "peki_scientific_set_grant", "peki_scientific_set_mode"].includes(name)) {
+    if (name === "peki_health_status") return [200, scientificDb(user).healthStatus()];
+    if (["peki_health_record", "peki_health_confirm", "peki_scientific_store_preview", "peki_scientific_commit", "peki_scientific_set_grant", "peki_scientific_set_mode"].includes(name)) {
       // EXECUTE granted to service_role only: an authenticated browser call is refused like PostgREST does.
       return [401, { code: "42501", message: `permission denied for function ${name}`, details: null, hint: null }];
     }

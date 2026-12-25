@@ -4,7 +4,9 @@ import { buildActivityTimeline, type GarminTimelineImport } from "../../../share
 import {
   handleScientificAction, ScientificReadError,
   type CommitResult, type PreviewRow, type ScientificAccess, type ScientificServerDeps,
+  type HealthConfirmResult,
 } from "../../../shared/domain/peki/scientific/server.ts";
+import { parseHealthStatus } from "../../../shared/domain/peki/scientific/health.ts";
 
 /**
  * Phase 9.5d.5: Edge Function `peki-scientific` – the only write path for scientific (2.x) Coach Peki plans.
@@ -15,7 +17,10 @@ import {
  *   decides what is visible: the saved state (`peki_coach_state`), the link table (`peki_activity_links`), the
  *   activity basis with its fingerprint in one snapshot (`peki_read_activity_basis`, SECURITY INVOKER) and the
  *   access state (`peki_scientific_status`, own row only).
- * - The service role is used only for the two SECURITY DEFINER RPCs `peki_scientific_store_preview` and
+ * - Health interruptions (E10–E12, proposal supabase/proposals/peki_health_events.sql – must be applied before this
+ *   version is deployed): read with the JWT (`peki_health_status`), written by the service role only
+ *   (`peki_health_record`, `peki_health_confirm`). If they cannot be read, no preview is computed (fail-closed).
+ * - Apart from those, the service role is used only for the two SECURITY DEFINER RPCs `peki_scientific_store_preview` and
  *   `peki_scientific_commit` (EXECUTE granted to service_role alone). Their user id comes from `auth.getUser`.
  * - All plan computation and validation happen in the shared core (handleScientificAction); the browser never
  *   sends a plan document. No environment flag activates anything: activation is database state (global mode,
@@ -37,7 +42,7 @@ export type PekiScientificDeps = {
   newPlanId?: () => string;
 };
 
-const COMMIT_CODES = new Set(["not_found", "expired", "stale_state", "stale_basis", "stale_links", "not_enabled", "engine_version", "rejected"]);
+const COMMIT_CODES = new Set(["not_found", "expired", "stale_state", "stale_basis", "stale_links", "not_enabled", "engine_version", "medical_stop", "rejected"]);
 
 /** Maps the documented commit errors (SQLSTATE MP4xx, message = code) to the core's result codes. */
 export function commitErrorCode(error: { code?: string; message?: string } | null): Extract<CommitResult, { ok: false }>["code"] {
@@ -76,12 +81,34 @@ export function scientificDeps(user: ScientificDbClient, admin: () => Scientific
       if (error || !Array.isArray(data)) throw new ScientificReadError("link_read_failed");
       return data.map((row: { workout_id: string }) => row.workout_id);
     },
+    async readHealth() {
+      const { data, error } = await user.rpc("peki_health_status", {});
+      const health = error ? null : parseHealthStatus(data);
+      if (!health) throw new ScientificReadError("health_read_failed");
+      return health;
+    },
+    async recordHealth(kinds) {
+      const { data, error } = await admin().rpc("peki_health_record", { p_user_id: userId, p_kinds: kinds });
+      const health = error ? null : parseHealthStatus(data);
+      if (!health) throw new ScientificReadError("health_write_failed");
+      return health;
+    },
+    async confirmHealth(kind, reportedAt): Promise<HealthConfirmResult> {
+      const { data, error } = await admin().rpc("peki_health_confirm", { p_user_id: userId, p_kind: kind, p_reported_at: reportedAt });
+      if (error) {
+        const message = String(error.message ?? "").trim();
+        return { ok: false, code: /^MP4\d\d$/.test(String(error.code ?? "")) && (message === "not_found" || message === "stale_health") ? message : "failed" };
+      }
+      const health = parseHealthStatus(data);
+      return health ? { ok: true, health } : { ok: false, code: "failed" };
+    },
     async storePreview(row: PreviewRow) {
       const { data, error } = await admin().rpc("peki_scientific_store_preview", {
         p_user_id: userId, p_request_id: row.requestId, p_kind: row.kind, p_expected_state: row.expectedState, p_next_state: row.nextState,
         p_basis_since: row.basisSince, p_basis_fingerprint: row.basisFingerprint, p_engine_version: row.engineVersion,
         p_preview_day: row.previewDay, p_expires_at: row.expiresAt,
       });
+      if (error?.code === "MP409" && String(error.message ?? "").trim() === "medical_stop") throw new ScientificReadError("medical_stop");
       if (error || (data !== "stored" && data !== "duplicate")) throw new ScientificReadError("preview_store_failed");
       return data;
     },

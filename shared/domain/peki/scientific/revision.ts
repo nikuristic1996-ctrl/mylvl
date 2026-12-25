@@ -16,6 +16,7 @@ import type { BaseLevel } from "./config.ts";
 import type { Package4Reference, PlanScience } from "./types.ts";
 import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis } from "./package2Core.ts";
 import { SCIENTIFIC_TEMPLATES_VERSION_P2 } from "./config.ts";
+import { checkInRecord, withReadiness } from "./safety.ts";
 import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, p3WeeksRequired, package3Limits, package3StateValid } from "./package3Core.ts";
 
 /**
@@ -183,7 +184,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   const open = workouts.filter((w) => !isProtectedWorkout(w, today, adapted));
   if (!open.length) return { ok: false, reason: "no_open_future_workouts", reasons: [] };
   // The profile stays unchanged (identity contract); a fresh check-in is passed separately and documented.
-  const profile = input.readiness ? { ...plan.profile, readiness: input.readiness } : plan.profile;
+  const profile = withReadiness(plan.profile, input.readiness);
   const planId = plan.planId ?? (input.assignPlanId && UUID_V.test(input.assignPlanId) ? input.assignPlanId : undefined);
   // Kept demanding days (B-3) are known to the planner, so it places new hard units around them (see the filter below).
   const priorHardDays = [...kept.filter((w) => w.date > today && w.kind !== "easy").map((w) => w.date), ...executedHardUnits(plan, activities, today).map((e) => e.day)];
@@ -212,7 +213,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
     adjustments: [...plan.adjustments, {
       id: UPGRADE_PREFIX + requestId, createdAt: now,
       reason: "Confirmed update from engine " + plan.engineVersion + " to the scientific engine " + SCIENTIFIC_ENGINE_VERSION + ".",
-      change: canonical({ from: plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, replaced: open.map((w) => w.id), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }),
+      change: canonical({ from: plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, replaced: open.map((w) => w.id), readinessCheckIn: checkInRecord(input.readiness) }),
     }],
   };
   // D20 (9.5d.8b.2a): a legacy goal pace (derived from the goal time) is not carried into the 2.x plan; only a race pace

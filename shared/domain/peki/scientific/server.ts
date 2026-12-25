@@ -9,6 +9,8 @@ import { isCalendarDate, validateScientificDocument } from "./planDocument.ts";
 import { generateScientificPlan } from "./planner.ts";
 import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
 import { b2Context, type B2Context } from "./protection.ts";
+import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
+import { guardedReadiness, healthGuard, isHealthKind, painReportedAfterRun, reportedKinds, withoutGuard, type HealthKind, type HealthStatus } from "./health.ts";
 import { PACKAGE3_DOCUMENTED_APPROVALS, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
 import { PACKAGE3_ENTRY } from "./package3Core.ts";
 import { PACKAGE4_DOCUMENTED_APPROVALS, paceGrowthPending, paceOverview, paceReview, previewPaceReject, previewPaceUpdate, type Package4Context } from "./package4.ts";
@@ -67,7 +69,8 @@ export type PreviewRow = {
 };
 export type CommitResult =
   | { ok: true; state: SavedPekiState; replayed: boolean }
-  | { ok: false; code: "not_found" | "expired" | "stale_state" | "stale_basis" | "stale_links" | "not_enabled" | "engine_version" | "rejected" | "failed" };
+  | { ok: false; code: "not_found" | "expired" | "stale_state" | "stale_basis" | "stale_links" | "not_enabled" | "engine_version" | "medical_stop" | "rejected" | "failed" };
+export type HealthConfirmResult = { ok: true; health: HealthStatus } | { ok: false; code: "not_found" | "stale_health" | "failed" };
 export type StoreResult = "stored" | "duplicate";
 
 export type ScientificServerDeps = {
@@ -78,6 +81,15 @@ export type ScientificServerDeps = {
   readState: () => Promise<unknown | null>;
   readBasis: (since: string) => Promise<{ fingerprint: string; activities: Activity[] }>;
   readLinkedWorkoutIds: () => Promise<string[]>;
+  /**
+   * E10–E12: open and closed health interruptions of the caller. Required (no default): a host that cannot read them
+   * must throw, so no preview is ever computed without knowing about a stop.
+   */
+  readHealth: () => Promise<HealthStatus>;
+  /** Opens the reported kinds (idempotent). There is no way to close one through a check-in. */
+  recordHealth: (kinds: HealthKind[]) => Promise<HealthStatus>;
+  /** The user's explicit confirmation for exactly the entry they saw (`reportedAt`). */
+  confirmHealth: (kind: HealthKind, reportedAt: string) => Promise<HealthConfirmResult>;
   storePreview: (row: PreviewRow) => Promise<StoreResult>;
   commit: (requestId: string, engineVersion: string) => Promise<CommitResult>;
   /**
@@ -112,7 +124,7 @@ const reply = (status: number, body: Record<string, unknown>): ServerResponse =>
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => reply(status, { error, ...extra });
 
 export class ScientificReadError extends Error {
-  readonly code: "access_read_failed" | "plan_read_failed" | "activity_read_failed" | "link_read_failed" | "preview_store_failed";
+  readonly code: "access_read_failed" | "plan_read_failed" | "activity_read_failed" | "link_read_failed" | "preview_store_failed" | "health_read_failed" | "health_write_failed" | "medical_stop";
   constructor(code: ScientificReadError["code"]) { super(code); this.code = code; }
 }
 
@@ -199,10 +211,11 @@ export function sanitizeReadiness(value: unknown, now: string, today: string): P
     if (key === "recovery" && RECOVERY.includes(item as string)) out.recovery = item as PekiReadiness["recovery"];
     else if ((key === "warningSigns" || key === "medicalStop") && typeof item === "boolean") out[key] = item;
     else if (key === "complaints" && ["none", "mild", "affects_running"].includes(item as string)) out.complaints = item as PekiReadiness["complaints"];
+    else if (key === "illness" && ["none", "mild", "systemic"].includes(item as string)) out.illness = item as PekiReadiness["illness"];
     else if (key === "confirmedBreakSince" && isCalendarDate(item) && item <= today && item >= pekiAddDays(today, -120)) out.confirmedBreakSince = item;
     else return null;
   }
-  return out.recovery || out.warningSigns || out.medicalStop || (out.complaints && out.complaints !== "none") || out.confirmedBreakSince ? out : undefined;
+  return out.recovery || out.warningSigns || out.medicalStop || (out.complaints && out.complaints !== "none") || (out.illness && out.illness !== "none") || out.confirmedBreakSince ? out : undefined;
 }
 
 /** One new performance: same rule as `performanceResults`, plus a running pace between 2:30 and 15:00 min/km. */
@@ -247,6 +260,11 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     confirm: ["action", "requestId", "clientEngine"],
     // Package 2B: read-only overview (basis, evidenced load, checkpoint, possible steps, block reasons, history).
     package2: ["action", "clientEngine", "readiness"],
+    // E10–E12: saves a check-in at once (a warning sign must not get lost when the page is closed) / the user's explicit
+    // confirmation for one open health entry. The confirmation computes no plan and works without pilot access, so a
+    // stop never outlives the pilot without a way to document the assessment.
+    checkin: ["action", "clientEngine", "readiness"],
+    health_confirm: ["action", "clientEngine", "kind", "reportedAt", "confirmed"],
   };
   const action = typeof body.action === "string" ? body.action : "";
   if (!allowed[action] || Object.keys(body).some((key) => !allowed[action].includes(key))) return fail(400, "invalid_request");
@@ -257,6 +275,20 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
     // Version contract between browser, Edge Function and database (the commit checks the engine version again).
     if (body.clientEngine !== SCIENTIFIC_ENGINE_VERSION) return fail(409, "engine_version_mismatch", versions);
+    if (action === "health_confirm") {
+      if (!isHealthKind(body.kind) || body.confirmed !== true || typeof body.reportedAt !== "string" || body.reportedAt.length > 40 || !Number.isFinite(Date.parse(body.reportedAt))) return fail(400, "invalid_request");
+      const result = await deps.confirmHealth(body.kind, body.reportedAt);
+      return result.ok ? reply(200, { status: "confirmed", health: result.health }) : fail(result.code === "not_found" ? 404 : result.code === "stale_health" ? 409 : 500, result.code === "not_found" ? "health_not_found" : result.code);
+    }
+    if (action === "checkin") {
+      // Also after leaving the pilot while a scientific plan is still followed.
+      if (!active && !decodePekiState(await deps.readState())?.plan.scientific) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
+      const now = deps.now(), today = pekiLocalDay(now);
+      const readiness = today ? sanitizeReadiness(body.readiness, now, today) : null;
+      if (!readiness) return fail(400, "invalid_readiness");
+      const kinds = reportedKinds(readiness);
+      return reply(200, { status: "checkin", health: kinds.length ? await deps.recordHealth(kinds) : await deps.readHealth() });
+    }
     if (action === "package2") {
       if (!active) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
       return await overview(body, deps);
@@ -271,26 +303,41 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     }
     return await preview(body, deps);
   } catch (error) {
-    if (error instanceof ScientificReadError) return fail(503, error.code);
+    if (error instanceof ScientificReadError) return fail(error.code === "medical_stop" ? 409 : 503, error.code);
     return fail(500, "scientific_failed");
   }
 }
+
+/**
+ * The health gate of every preview and overview. A reported stop, illness or pain is saved BEFORE anything is computed
+ * (also when the plan cannot be read afterwards); pain that affected the last run (workout feedback) becomes an entry too.
+ */
+async function loadHealth(readiness: PekiReadiness | undefined, deps: ScientificServerDeps, record: boolean): Promise<HealthStatus> {
+  const kinds = record ? reportedKinds(readiness) : [];
+  return kinds.length ? deps.recordHealth(kinds) : deps.readHealth();
+}
+const isStop = (s: SafetyResult["state"]) => s === "stopEmergency" || s === "stopMedical";
 
 async function overview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
   const now = deps.now();
   const today = pekiLocalDay(now);
   if (!today) return fail(500, "clock_invalid");
-  const readiness = sanitizeReadiness(body.readiness, now, today);
-  if (readiness === null) return fail(400, "invalid_readiness");
+  const answers = sanitizeReadiness(body.readiness, now, today);
+  if (answers === null) return fail(400, "invalid_readiness");
+  const health = await loadHealth(answers, deps, false);
   const raw = await deps.readState();
   const state = raw === null ? null : decodePekiState(raw);
   if (raw !== null && !state) return fail(409, "state_unreadable");
   // Legacy plans and missing plans: nothing new is shown.
   if (!state || !state.plan.scientific) return reply(200, { status: "not_applicable" });
   const basis = await deps.readBasis(scientificBasisSince(today));
+  const readiness = guardedReadiness(answers, healthGuard(health, state), now);
   const input = { state, activities: basis.activities, now, ...(readiness ? { readiness } : {}) };
   const view = package2Overview(input, serverPackage2Context(deps));
   if (!view) return reply(200, { status: "not_applicable" });
+  // Beginner steps and the plan mode do not read the check-in themselves: nothing is offered that the preview refuses.
+  const safety = evaluateSafety(withReadiness(state.plan.profile, readiness), basis.activities, today, now);
+  if (view.beginner?.possible && (isStop(safety.state) || safety.state === "hold" || safety.cause === "return")) view.beginner = { ...view.beginner, possible: false, reasons: ["SAFETY_FIRST"] };
   // Package 3: Coach Peki's progression recommendation (locked → only the lock reasons, nothing else).
   const p4ctx = serverPackage4Context(deps);
   const progression = progressionOverview(input, { ...serverPackage3Context(deps), paceGrowthPending: paceGrowthPending(paceReview(input, p4ctx)) });
@@ -317,6 +364,15 @@ function package2Preview(kind: Package2PreviewKind, state: SavedPekiState, activ
   return previewBuildUpChange({ state, activities, now, requestId, to: currentMode(state.plan) === "race_plan" ? "build_up" : "race_plan" }, ctx);
 }
 
+/** Cause of a refused creation, for the text only. */
+const blockedCause = (r: PekiReadiness | undefined) => r?.guard?.stop === "warning_signs" && !r.warningSigns ? { cause: "warning_signs" }
+  : r?.illness === "systemic" || r?.guard?.hold === "illness" ? { cause: "illness" } : {};
+/** Packages 2–4 under a stop: nothing at all. Basis-independent Package 2 steps also not under a hold or in the return phase. */
+function packageBlocked(p2Kind: Package2PreviewKind | null, state: SavedPekiState, activities: Activity[], today: string, now: string, readiness: PekiReadiness | undefined): boolean {
+  const s = evaluateSafety(withReadiness(state.plan.profile, readiness), activities, today, now);
+  return isStop(s.state) || ((p2Kind === "beginner_step" || p2Kind === "plan_mode") && s.state === "hold") || (p2Kind === "beginner_step" && s.cause === "return");
+}
+
 async function preview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
   const requested = body.kind as PreviewKind | Package2PreviewKind | Package3PreviewKind | Package4PreviewKind;
   const p2Kind = PACKAGE2_PREVIEW_KINDS.includes(requested as Package2PreviewKind) ? requested as Package2PreviewKind : null;
@@ -331,14 +387,17 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   const now = deps.now();
   const today = pekiLocalDay(now);
   if (!today) return fail(500, "clock_invalid");
-  const readiness = sanitizeReadiness(body.readiness, now, today);
-  if (readiness === null) return fail(400, "invalid_readiness");
+  const answers = sanitizeReadiness(body.readiness, now, today);
+  if (answers === null) return fail(400, "invalid_readiness");
   const performance = sanitizePerformance(body.performance, today);
   if (performance === null) return fail(400, "invalid_performance");
 
+  let health = await loadHealth(answers, deps, true);
   const raw = await deps.readState();
   const state = raw === null ? null : decodePekiState(raw);
   if (raw !== null && !state) return fail(409, "state_unreadable");
+  if (painReportedAfterRun(state, health)) health = await deps.recordHealth(["pain"]);
+  const readiness = guardedReadiness(answers, healthGuard(health, state), now);
   const since = scientificBasisSince(today);
   const basis = await deps.readBasis(since);
   const linkedIds = await deps.readLinkedWorkoutIds();
@@ -354,13 +413,15 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
       profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
       activities: basis.activities, now, context, planId: deps.newPlanId(),
     });
-    if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety });
+    if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety, ...blockedCause(readiness) });
     if (result.status === "needsInput") return reply(200, { status: "needsInput", reasons: result.reasons, missing: result.missing });
     if (result.status !== "planCandidate") return fail(403, "not_enabled");
-    next = { schemaVersion: 1, plan: result.plan, history: state ? [...(state.history ?? []), state.plan] : [] };
+    next = { schemaVersion: 1, plan: { ...result.plan, profile: withoutGuard(result.plan.profile) }, history: state ? [...(state.history ?? []), state.plan] : [] };
     details = { reasons: result.reasons };
   } else if (!state) {
     return fail(409, "no_plan");
+  } else if ((p2Kind || p3Kind || p4Kind) && packageBlocked(p2Kind, state, basis.activities, today, now, readiness)) {
+    return reply(200, { status: "blocked", kind: p4Kind ?? p3Kind ?? p2Kind, reasons: ["SAFETY_FIRST"] });
   } else if (kind === "upgrade") {
     // Phase 9.5d.6a: a legacy plan saved before planId existed gets its first, server-generated planId here (never
     // replacing an existing one); the id is part of the stored preview, so confirmation and replays commit the same id.
@@ -419,6 +480,8 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     engineVersion: SCIENTIFIC_ENGINE_VERSION, previewDay: today, expiresAt,
   });
   if (stored === "duplicate") return fail(409, "request_id_used");
+  // A report that arrived while this preview was computed: the preview is not offered (the commit re-checks as well).
+  if (JSON.stringify(await deps.readHealth()) !== JSON.stringify(health)) return fail(409, "stale_health");
   return reply(200, {
     status: "preview", kind: p4Kind ?? p3Kind ?? p2Kind ?? kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
     // For display only. The browser never sends it back; confirmation commits the stored server copy.

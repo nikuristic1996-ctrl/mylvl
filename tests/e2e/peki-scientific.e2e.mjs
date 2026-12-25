@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { callsTo, localDay, skipReason, startApp } from "./support/harness.mjs";
+import { isDemandingUnit } from "../../shared/domain/peki/scientific/health.ts";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
@@ -43,7 +44,7 @@ afterEach(async () => {
   app?.double.scientific.setMode("off"); // shared pilot mode of the simulated database: back to the default
 });
 /** `access`: "none" (default off), "granted" (pilot mode + grant, no opt-in) or "active" (also opted in by the user). */
-async function pekiPage(email, { state, activities = [], path = "/peki?view=plan", access = "active", deviceFlags = false } = {}) {
+async function pekiPage(email, { state, activities = [], path = "/peki?view=plan", access = "active", deviceFlags = false, locale = "en", viewport } = {}) {
   const user = app.double.addUser({ email });
   if (state) app.double.setCoachState(user, state);
   for (const row of activities) app.double.db.activities.push({ user_id: user.id, ...row });
@@ -52,7 +53,7 @@ async function pekiPage(email, { state, activities = [], path = "/peki?view=plan
     app.double.scientific.setGrant(user.id, true);
     if (access === "active") app.double.scientific.optIn(user.id);
   }
-  const context = await app.newContext({ user });
+  const context = await app.newContext({ user, locale, ...(viewport ? { viewport } : {}) });
   openContexts.push(context);
   if (deviceFlags) {
     // Flags an older build or a curious user might try: none of them may activate anything.
@@ -129,10 +130,10 @@ test("warning signs while creating a pilot plan show the emergency stop text and
   await page.getByRole("button", { name: "Continue" }).click();
   const runDays = page.locator("fieldset", { hasText: "Available running days" }).locator('input[type="checkbox"]');
   for (const index of [1, 3, 5]) await runDays.nth(index).check();
-  await page.getByTestId("peki-builder-checkin").getByLabel("Chest pain, shortness of breath, dizziness or fainting").check();
+  await page.getByTestId("peki-builder-checkin").getByTestId("peki-checkin-warning").check();
   await page.getByRole("button", { name: "Preview my plan" }).click();
-  await page.getByRole("alert").filter({ hasText: "seek medical help immediately" }).waitFor();
-  assert.equal(await page.getByText("Pause running for now.", { exact: false }).count(), 0, "not the generic pause text");
+  await page.getByRole("alert").filter({ hasText: "call emergency services immediately" }).last().waitFor();
+  assert.equal(await page.getByText("No further runs while complaints", { exact: false }).count(), 0, "not the generic pause text");
   const [preview] = scientificCalls("preview").filter((call) => call.userId === user.id);
   assert.equal(preview.body.kind, "create");
   assert.equal(scientificCalls("confirm").filter((call) => call.userId === user.id).length, 0);
@@ -271,7 +272,7 @@ test("a stop in the plan check of a scientific plan also blocks the training cal
   await card.getByTestId("peki-upgrade-open").click();
   await card.getByTestId("peki-safety-overlay").waitFor();
   await page.getByTestId("peki-cta-blocked").waitFor({ state: "attached" });
-  assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /seek medical help immediately/);
+  assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /144 in Switzerland or 112 in Europe/);
   assert.equal(await nextSession.getByRole("button", { name: /go ·/, includeHidden: true }).count(), 0, "no training call to action under a stop");
   assert.deepEqual(storedState(user), upgraded, "the check-in itself changes nothing");
 });
@@ -516,6 +517,13 @@ test("P4: locked by default; unlocked in a synthetic context the card rates a ne
 // ---------------------------------------------------------------------------------------------------------------
 const userCalls = (user, action) => scientificCalls(action).filter((call) => call.userId === user.id);
 const medicalStop = (card) => card.getByLabel("A doctor advised me not to run");
+/** The only way out of a saved health entry: tick the statement, save it. */
+async function confirmHealthEntry(page, kind) {
+  const entry = page.getByTestId("peki-health-" + kind);
+  await entry.locator('input[type="checkbox"]').check();
+  await entry.getByTestId("peki-health-confirm-" + kind).click();
+  await entry.waitFor({ state: "detached" });
+}
 async function previewGone(card) {
   assert.equal(await card.getByTestId("peki-plan-upgrade-preview").count(), 0, "the earlier preview is gone");
   assert.equal(await card.getByTestId("peki-upgrade-confirm").count(), 0, "nothing can be confirmed");
@@ -558,8 +566,13 @@ test("stale preview (legacy update): complaints, a medical stop, warning signs o
   assert.equal(userCalls(user, "preview").at(-1).body.readiness.medicalStop, true);
   assert.equal(userCalls(user, "confirm").length, 0);
   assert.deepEqual(storedState(user), state, "nothing was stored");
-  // Current, unremarkable check-in → new request id; exactly this preview is confirmed.
+  // E12: an unremarkable check-in alone does not lift the reported stop; the user's explicit confirmation does.
   await medicalStop(card).uncheck();
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-message").waitFor();
+  await previewGone(card);
+  await confirmHealthEntry(page, "medical_advice");
+  // Current, unremarkable check-in → new request id; exactly this preview is confirmed.
   await card.getByTestId("peki-upgrade-open").click();
   await card.getByTestId("peki-upgrade-confirm").click();
   await card.getByTestId("peki-upgrade-done").waitFor();
@@ -671,7 +684,7 @@ async function builderPage(email) {
   const b = {
     user, page, checkIn,
     recovery: checkIn.getByLabel("How do you feel today?"), complaints: checkIn.getByLabel("Complaints"),
-    stop: checkIn.getByLabel("A doctor advised me not to run"), warning: checkIn.getByLabel("Chest pain, shortness of breath, dizziness or fainting"),
+    stop: checkIn.getByLabel("A doctor advised me not to run"), warning: checkIn.getByTestId("peki-checkin-warning"),
     usualRecovery: capacity.locator("select").first(), limitation: capacity.locator('input[maxlength="160"]'),
     open: page.getByRole("button", { name: "Preview my plan" }), confirm: page.getByRole("button", { name: "Confirm and save plan" }), panel: page.locator(".peki-preview"),
     async gone(message) {
@@ -773,3 +786,92 @@ test("stale preview (plan assistant): while a confirmation is running the check-
   assert.equal(userCalls(b.user, "preview").length, 1);
   assert.equal(storedState(b.user).plan.engineVersion, "2.0.0");
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Safety corrections E10–E12: a saved stop, fever, pain after a run, the way back, both languages on a phone.
+// ---------------------------------------------------------------------------------------------------------------
+test("E12: a ticked warning sign is saved without a preview, survives a reload, blocks CP and Home and ends only by confirmation", { skip: skipReason }, async () => {
+  const { user, page, card } = await upgradedPage("e2e-health-stop@example.test");
+  const plan = storedState(user);
+  await card.getByTestId("peki-checkin-warning").check();
+  const alert = card.getByTestId("peki-checkin-alert");
+  assert.match(await alert.textContent(), /144 in Switzerland or 112 in Europe/, "shown at once");
+  await page.getByTestId("peki-health-warning_signs").waitFor();
+  await page.goto("/");
+  await page.getByTestId("home-training-paused").waitFor();
+  assert.equal(await page.getByTestId("home-next-cta").count(), 0, "no training call to action on Home");
+  await page.goto("/peki?view=plan");
+  await page.getByTestId("peki-health-warning_signs").waitFor();
+  await page.getByTestId("peki-cta-blocked").waitFor({ state: "attached" });
+  // An ordinary, unremarkable check-in changes nothing.
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-safety-overlay").waitFor();
+  assert.equal(await card.getByTestId("peki-plan-upgrade-preview").count(), 0);
+  assert.equal(await page.getByTestId("peki-health-warning_signs").count(), 1);
+  // A manipulated client reaches neither the tables' functions nor a confirmation without the statement.
+  const status = await directCall(page, "/rest/v1/rpc/peki_health_status", {}), reportedAt = status.json.open[0].reportedAt;
+  assert.equal((await directCall(page, "/rest/v1/rpc/peki_health_confirm", { p_user_id: user.id, p_kind: "warning_signs", p_reported_at: reportedAt })).status, 401);
+  for (const body of [{ reportedAt }, { reportedAt, confirmed: false }, { reportedAt: "2020-01-01T00:00:00Z", confirmed: true }]) {
+    assert.notEqual((await directCall(page, "/functions/v1/peki-scientific", { action: "health_confirm", clientEngine: "2.0.0", kind: "warning_signs", ...body })).status, 200);
+  }
+  const entry = page.getByTestId("peki-health-warning_signs");
+  assert.equal(await entry.getByTestId("peki-health-confirm-warning_signs").isDisabled(), true, "needs the statement");
+  await page.getByText("This is no medical clearance by the app.", { exact: false }).waitFor();
+  await confirmHealthEntry(page, "warning_signs");
+  assert.deepEqual(storedState(user), plan, "the plan itself never changed");
+  // Afterwards only easy running is offered: a demanding next session stays blocked, an easy one may start.
+  const next = allWorkouts(plan).filter((w) => w.status === "planned" && w.date >= localDay(0)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  await page.goto("/");
+  if (isDemandingUnit(next)) await page.getByTestId("home-training-paused").waitFor();
+  else await page.getByTestId("home-next-cta").waitFor();
+});
+
+test("E11/pain: fever and pain that affected a run pause training until the user confirms", { skip: skipReason }, async () => {
+  const { user, page, card } = await upgradedPage("e2e-health-fever@example.test");
+  await card.getByTestId("peki-checkin-illness").selectOption("systemic");
+  await card.getByTestId("peki-upgrade-open").click();
+  await page.getByTestId("peki-health-illness").waitFor();
+  assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /do not run with a fever/);
+  await card.getByTestId("peki-checkin-illness").selectOption("none");
+  await confirmHealthEntry(page, "illness");
+  // Feedback of a run: pain affected it → the page saves the entry by itself.
+  const state = storedState(user), open = allWorkouts(state).find((w) => w.status === "planned" && w.date >= localDay(0));
+  Object.assign(open, { status: "completed", feedback: { rpe: 5, recovery: "normal", pain: "affects_workout", savedAt: new Date().toISOString() } });
+  app.double.setCoachState(user, state);
+  await page.reload();
+  await page.getByTestId("peki-health-pain").waitFor();
+  assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /No further runs/);
+});
+
+for (const [language, words] of [["en", [/call emergency services/, /Training paused/, /does not replace medical advice/]], ["de-CH", [/Ruf sofort den Notruf an, 144 in der Schweiz/, /Training pausiert/, /ersetzt keine ärztliche Beratung/]]]) {
+  test(`safety texts on a phone (${language}): first-start note, check-in, stop and confirmation fit without overflow`, { skip: skipReason }, async () => {
+    const phone = { locale: language, viewport: { width: 360, height: 740 } };
+    const { user, page } = await pekiPage(`e2e-health-phone-${language}@example.test`, { state: legacyState(), activities: syntheticRuns(), ...phone });
+    const card = page.getByTestId("peki-plan-upgrade");
+    const fits = async (locator, label) => {
+      await locator.scrollIntoViewIfNeeded();
+      const box = await locator.boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= 360.5, label + JSON.stringify(box));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), label + ": no horizontal scrolling");
+    };
+    await card.getByTestId("peki-checkin-warning").check();
+    const alert = card.getByTestId("peki-checkin-alert");
+    assert.match(await alert.textContent(), words[0]);
+    await fits(card.getByTestId("peki-checkin-illness"), "illness");
+    // No field or text is wider than the card it sits in.
+    const wide = await card.getByTestId("peki-checkin").evaluate((form) => [form, ...form.querySelectorAll("*")].filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && el.tagName !== "SELECT" || el.getBoundingClientRect().right > form.parentElement.getBoundingClientRect().right).map((el) => el.outerHTML.slice(0, 80)));
+    assert.deepEqual(wide, []);
+    await fits(alert, "alert");
+    if (process.env.E2E_SHOTS) await card.screenshot({ path: `${process.env.E2E_SHOTS}/checkin-${language}.png` });
+    const health = page.getByTestId("peki-health");
+    await health.waitFor();
+    assert.match(await health.textContent(), words[1]);
+    await fits(health, "health card");
+    if (process.env.E2E_SHOTS) await health.screenshot({ path: `${process.env.E2E_SHOTS}/health-${language}.png` });
+    // First start without a plan.
+    const first = await pekiPage(`e2e-health-first-${language}@example.test`, { access: "none", path: "/peki", ...phone });
+    assert.match(await first.page.getByTestId("peki-health-notice").first().textContent(), words[2]);
+    assert.equal(storedState(user).plan.engineVersion.startsWith("1."), true, "nothing was changed");
+  });
+}

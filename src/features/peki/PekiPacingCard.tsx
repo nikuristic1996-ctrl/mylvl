@@ -46,14 +46,14 @@ export function PekiPaceTable({ paces, before, today }: { paces: Package4Paces |
   </>;
 }
 
-type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; today: string; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void };
+type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; today: string; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void; onHealthChange?: () => void };
 
 /**
  * Package 4 (integrated, locked): Coach Peki's training paces. The server rates the performances, computes the ranges and
  * the next plan; the browser sends only the kind and – if the user enters one – a new result, and confirms with the request
  * id. Nothing is shown while Package 4 is locked (production). No finish time is promised.
  */
-export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAccessLost }: Props) {
+export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAccessLost, onHealthChange }: Props) {
   const [view, setView] = useState<Package4View | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [message, setMessage] = useState("");
@@ -85,6 +85,7 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
     try {
       const reply = await requestPackage4Preview(scope, previewKind, performance, readiness);
       const body = reply.body;
+      if (readiness) onHealthChange?.();
       if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
@@ -123,7 +124,7 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
     <p className="cp-muted" data-testid="peki-pacing-draft">{t("P4 draft note")}</p>
     <p data-testid="peki-pacing-recommendation"><strong>{t(DECISION[v.decision])}</strong></p>
     {reasons.length > 0 && <p className="cp-muted" data-testid="peki-pacing-reasons">{reasons.join(" ")}</p>}
-    {(readiness || v.reasons.includes("CHECK_IN_NEEDED")) && <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} />}
+    {(readiness || v.reasons.includes("CHECK_IN_NEEDED")) && <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} scope={scope} onReported={onHealthChange} />}
     <PekiPaceTable paces={v.current} today={today} />
     {g && GOAL[g.category] && <p data-testid="peki-pacing-goal">{[g.goalTimeMinutes ? tFormat("P4 goal time", { time: formatDurationSeconds(g.goalTimeMinutes * 60) }) : "", g.estimateMinutes ? tFormat("P4 goal estimate", { time: formatDurationSeconds(g.estimateMinutes * 60) }) : "", t(GOAL[g.category])].filter(Boolean).join(" ")}</p>}
     {v.intensity && <p className="cp-muted" data-testid="peki-pacing-intensity">{tFormat("P4 intensity", { total: formatShortDuration(v.intensity.totalMinutes), demanding: v.intensity.demandingMinutes })}</p>}

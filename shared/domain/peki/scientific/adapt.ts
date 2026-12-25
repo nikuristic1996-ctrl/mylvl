@@ -8,7 +8,7 @@ import { longVariants, template } from "./library.ts";
 import { assessBasis, assessPace, dayDiff, observedRuns, toleratedQuality } from "./observation.ts";
 import { withPacing } from "./package4Core.ts";
 import { buildWorkout, goalKey, longRunCaps, qualityDoseAllowed } from "./planner.ts";
-import { allowsDemanding, type evaluateSafety } from "./safety.ts";
+import { allowsDemanding, checkInRecord, withReadiness, type evaluateSafety } from "./safety.ts";
 import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
 import { freshEvidence, type GrowthEvidence } from "./evidence.ts";
 import { b2Context, isDemanding, protectionOf, reductionPlan, workoutLabel as label, type AdaptProposal } from "./protection.ts";
@@ -43,7 +43,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
   const { state, activities, now, context, requestId } = input;
   const plan = state.plan;
   const today = pekiLocalDay(now)!;
-  const profile = input.readiness ? { ...plan.profile, readiness: input.readiness } : plan.profile;
+  const profile = withReadiness(plan.profile, input.readiness);
   // B-2: one server-side context for the reduction steps, the growth filter and the internal stage-2 validation (G-4).
   const ctx = b2Context(state, activities, now, input.readiness);
   const safety = ctx.safety;
@@ -177,7 +177,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     adjustments: [...plan.adjustments, { id: REVISION_PREFIX + requestId, createdAt: now,
       reason: "Confirmed scientific revision " + rev + " (" + [...new Set(proposals.filter((p) => p.requiresConfirmation).map((p) => p.reason))].join(", ") + ").",
       change: JSON.stringify({ revision: rev, engine: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, ...(growthEvidence ? { evidence: growthEvidence } : {}), before: [...replace.keys()].map((id) => workouts.find((w) => w.id === id)),
-        after: [...replace.values()].filter(Boolean), readinessCheckIn: input.readiness ? { reportedAt: input.readiness.reportedAt } : null }) }],
+        after: [...replace.values()].filter(Boolean), readinessCheckIn: checkInRecord(input.readiness) }) }],
   };
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
   const violation = validateScientificRevision(state, next, today, workouts.filter((w) => w.linkedActivityId).map((w) => w.id), ctx);

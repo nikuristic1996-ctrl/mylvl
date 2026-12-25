@@ -12,7 +12,7 @@ const decision = (...args) => classify(...args).decision;
 const fn = (name, body) => decision("POST", `${SB}/functions/v1/${name}`, typeof body === "string" ? body : JSON.stringify(body));
 
 test("only proven read-only RPCs and Edge actions are allowed; the archive is the only local answer", () => {
-  assert.deepEqual(READ_RPCS, ["get_my_progression_stats"]);
+  assert.deepEqual(READ_RPCS, ["get_my_progression_stats", "peki_health_status"]);
   assert.deepEqual(READ_FUNCTION_ACTIONS, { "garmin-personal": "status", "peki-adaptive": "status", "peki-scientific": "status" });
   assert.deepEqual(Object.keys(LOCAL_ANSWERS), ["/rest/v1/rpc/archive_my_ended_seasons"]);
 });
@@ -46,7 +46,7 @@ test("EXP, Garmin and PEKI writes through Edge Functions are blocked", () => {
   assert.equal(fn("garmin-personal", { action: "status" }), "continue");
   assert.equal(fn("peki-adaptive", { action: "status" }), "continue");
   // Phase 9.5d.5: scientific pilot – only the read-only status passes; previews and confirmations are writes.
-  for (const action of ["preview", "confirm"]) assert.equal(fn("peki-scientific", { action, requestId: "smoke-0001", clientEngine: "2.0.0" }), "block", action);
+  for (const action of ["preview", "confirm", "checkin", "health_confirm"]) assert.equal(fn("peki-scientific", { action, requestId: "smoke-0001", clientEngine: "2.0.0" }), "block", action);
   assert.equal(fn("peki-scientific", { action: "status", clientEngine: "2.0.0" }), "block", "no extra keys");
   assert.equal(fn("peki-scientific", { action: "status" }), "continue");
 });

@@ -75,7 +75,7 @@ export function Dashboard({
         <div className="cp-hero-stage">
           <CharacterFigure kind={avatarCharacter(data.avatar)} height={400} className="cp-hero-figure" alt={name} eager />
           <CoachPeki size={240} label={t("Coach Peki")} eager
-            bubble={next ? tFormat("Ready for {load}?", { load: next.load || tSafe(next.title) }) : t("Let's move today!")} />
+            bubble={plan.summary?.hold ? t("Home training paused bubble") : next ? tFormat("Ready for {load}?", { load: next.load || tSafe(next.title) }) : t("Let's move today!")} />
           <Link to="/avatar" className="cp-icon-button cp-hero-edit" aria-label={t("Edit avatar")}><Pencil size={17} /></Link>
         </div>
         <div className="cp-hero-name">
@@ -104,7 +104,8 @@ export function Dashboard({
               <b>{formatLocaleDate(next.date + "T12:00:00Z", { weekday: "short" })} · {next.title}</b>
               <small>{tSafe(plan.summary.eventName)} · {tFormat("Week {week} of {weeks}", { week: next.weekNumber, weeks: next.weekCount })}{next.phase ? ` · ${next.phase}` : ""}</small>
             </div>
-            <CpButtonLink to={`/peki?view=plan&workout=${encodeURIComponent(next.id)}`} size="lg" className="cp-next-cta" data-testid="home-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</CpButtonLink>
+            {plan.summary.hold ? <p role="status" data-testid="home-training-paused">{t(plan.summary.hold === "paused" ? "Home training paused" : "Safety text return")}</p>
+            : <CpButtonLink to={`/peki?view=plan&workout=${encodeURIComponent(next.id)}`} size="lg" className="cp-next-cta" data-testid="home-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</CpButtonLink>}
           </div>
         )}
       </CpCard>

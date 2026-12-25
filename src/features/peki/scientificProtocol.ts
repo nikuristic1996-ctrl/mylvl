@@ -50,14 +50,15 @@ export function scientificProfilePayload(form: Record<string, unknown>): Record<
 }
 
 /** Check-in without a client timestamp (the server sets reportedAt). */
-export function readinessPayload(readiness: { recovery?: string; complaints?: string; warningSigns?: boolean; medicalStop?: boolean } | undefined) {
+export function readinessPayload(readiness: { recovery?: string; complaints?: string; illness?: string; warningSigns?: boolean; medicalStop?: boolean } | undefined) {
   if (!readiness) return undefined;
   const out: Record<string, unknown> = {};
   if (readiness.recovery) out.recovery = readiness.recovery;
   if (readiness.complaints) out.complaints = readiness.complaints;
+  if (readiness.illness && readiness.illness !== "none") out.illness = readiness.illness;
   if (readiness.warningSigns) out.warningSigns = true;
   if (readiness.medicalStop) out.medicalStop = true;
-  return out.recovery || out.warningSigns || out.medicalStop || (out.complaints && out.complaints !== "none") ? out : undefined;
+  return out.recovery || out.warningSigns || out.medicalStop || (out.complaints && out.complaints !== "none") || out.illness ? out : undefined;
 }
 
 /** Error codes of preview/confirm answers → user text keys (see i18n catalogs). */
@@ -65,6 +66,10 @@ export const scientificErrorText: Record<string, string> = {
   stale_state: "The plan changed in the meantime. Open the preview again to see the current suggestion.",
   stale_basis: "New activities arrived since the preview. Open the preview again to see the current suggestion.",
   stale_links: "A run was linked since the preview. Open the preview again to see the current suggestion.",
+  medical_stop: "Your health information changed. Open the preview again.",
+  stale_health: "Your health information changed. Open the preview again.",
+  health_read_failed: "Your saved health status could not be loaded, so no plan was calculated. Please try again.",
+  health_write_failed: "Your saved health status could not be loaded, so no plan was calculated. Please try again.",
   expired: "The preview is out of date. Open it again to see the current suggestion.",
   not_found: "The preview is out of date. Open it again to see the current suggestion.",
   not_enabled: "The scientific pilot is not active for your account.",

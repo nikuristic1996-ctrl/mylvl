@@ -25,7 +25,7 @@ const reasonText = (code: string) => REASONS[code] ? t(REASONS[code]) : tFormat(
 const doseText = (d: Dose) => tFormat("P3 dose", { minutes: formatShortDuration(d.weeklyMinutes), runs: d.runs, long: d.long !== null ? formatShortDuration(d.long) : "–" });
 const statusText: Record<string, TranslationKey> = { no_change: "P3 status no_change", no_step: "P3 status no_change", locked: "P3 status locked", not_allowed: "P3 status no_change", not_scientific: "P3 status locked" };
 
-type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void };
+type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void; onHealthChange?: () => void };
 
 /**
  * Package 3 (integrated, locked): Coach Peki's progression recommendation – extend the long run, raise the weekly volume,
@@ -33,7 +33,7 @@ type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; onCo
  * browser names only the kind and confirms (or rejects) with the request id. Nothing is shown while Package 3 is locked
  * (production: no approvals, Scientific off). Not a medical or scientific approval: neutral texts only.
  */
-export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessLost }: Props) {
+export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessLost, onHealthChange }: Props) {
   const [view, setView] = useState<Package3View | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [message, setMessage] = useState("");
@@ -61,6 +61,7 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
     try {
       const reply = await requestPackage3Preview(scope, kind, readiness);
       const body = reply.body;
+      if (readiness) onHealthChange?.();
       if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
@@ -103,7 +104,7 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
     </dl>
     {(readiness || v.blockers.some((b) => b.startsWith("B-2:SAFETY"))) && <>
       <p className="cp-muted" data-testid="peki-progression-checkin-note">{t("P3 check-in note")}</p>
-      <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} />
+      <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} scope={scope} onReported={onHealthChange} />
     </>}
     {(v.reasons.length > 0 || v.blockers.length > 0) && <p className="cp-muted" data-testid="peki-progression-reasons">{[...v.reasons].slice(0, 3).map(reasonText).join(" · ")}</p>}
     {!preview && changes && <div className="peki-form-actions">
