@@ -50,10 +50,20 @@ wurde nie als Nachweis für einen App-Schwellenwert gewertet.
   Vickers & Vertosick (L02); daraus stammen die Koeffizienten der Marathonschätzung.
 - «Fast vollständig»: L07, L10 und L15; einzelne Passagen fehlen.
 - **Nicht zugänglich** (Abruf versucht und gescheitert): L33 Fredette 2022, L34 Damsted 2018, L53 Buist 2008, L66 Riebe 2015, L68 Schwellnus 2022 (IOC), L78 Nielsen 2012.
+- **L68 IOC, erneuter Abruf am 25.12.2026 (09:07 UTC):** Erster Versuch: bjsm.bmj.com und Europe PMC durch die Netzwerkregeln der Arbeitsumgebung gesperrt. Nach Freigabe des Hosts bjsm.bmj.com zweiter Versuch: Die Website liefert statt des PDFs eine Bot-Abwehrseite («Just a moment…», HTTP 403, 5 KB HTML). Der Volltext wurde **nicht** gelesen; es wird keine Volltextprüfung behauptet. E10, E11 und E12 bleiben offene medizinische Aktivierungsblocker; die ärztliche Fachperson muss das Original lesen.
 - Vorhanden, aber nicht gelesen: Goulart 2022 (L62), Manresa-Rocamora 2021 (L43), Ribeiro 2021 (L40), INTERLIVE (L31). Sie betreffen keine aktive Trainingsregel.
 - Bei «Abstract» stützt sich die Angabe teils auf frühere Projektdokumente (S1/S2) statt auf eine neue Einsicht.
 - Titel sind teils gekürzt; massgebend ist der verlinkte Eintrag.
 - Quelle der gelesenen Volltexte ist der offizielle Open-Access-Bestand von PubMed Central.
+
+### 2.1a Ursprüngliche Quellenprüfung und unabhängige Review-Prüftiefe
+
+| Prüfung | Wer | Was tatsächlich geprüft wurde |
+|---|---|---|
+| Ursprüngliche Quellenprüfung (dieses Dokument) | Claude | Originaltexte von **Fokkema 2020 (L03)** und **Vickers & Vertosick 2016 (L02)** gelesen; bei Vickers zusätzlich die **Originalbeilage** (Koeffizienten). Übrige Prüftiefen wie in 2.1. |
+| Unabhängiges Review (PR 88) | Codex | Zählungen und IDs vollständig bestätigt. Die Originaltexte von Fokkema und Vickers & Vertosick (inkl. Beilage) konnte Codex in seiner Umgebung **nicht** unabhängig abrufen; deren Inhalt ist daher nur einfach geprüft. |
+
+Die Prüftiefe in 2.1 beschreibt die ursprüngliche Prüfung, nicht eine unabhängige Bestätigung.
 
 ### 2.2 Studien, Reviews, Leitlinien
 
@@ -126,7 +136,7 @@ wurde nie als Nachweis für einen App-Schwellenwert gewertet.
 | L65 | **ACSM/EIM 2019** – [Preparticipation screening guidelines](https://www.exerciseismedicine.org/assets/page_documents/EIM%20exercise%20preparticipation%20screening.pdf) | Leitlinie | Erwachsene | Volltext nur laut früherer Phase, hier nicht nachgeprüft | Symptome, bekannte Krankheit, Aktivitätsstand und Zielintensität entscheiden über ärztliche Abklärung. |
 | L66 | **Riebe 2015** – [Updating ACSM's recommendations for exercise preparticipation health screening. Med Sci Sports Exerc 47(11)](https://doi.org/10.1249/MSS.0000000000000664) | Konsens | Erwachsene | Suchergebnis; Volltext nicht zugänglich | Grundlage von L65. Symptomliste nicht gelesen. |
 | L67 | **AHA** – [Heart attack and stroke symptoms](https://www.heart.org/en/about-us/heart-attack-and-stroke-symptoms) | Fachgesellschaft | Allgemeinheit | Volltext nur laut früherer Phase, hier nicht nachgeprüft | Warnzeichen; keine Laufstudie. |
-| L68 | **Schwellnus 2022 (IOC)** – [IOC consensus on acute respiratory illness in athletes, part 1. Br J Sports Med 56(19)](https://doi.org/10.1136/bjsports-2022-105759) | Konsens | Sportler | Suchergebnis; Volltext nicht zugänglich | Enthält Empfehlungen zur Rückkehr nach Infekt. Inhalt nicht gelesen; keine konkreten Fristen übernommen. |
+| L68 | **Schwellnus 2022 (IOC)** – Schwellnus M, Adami PE, Bougault V, Budgett R, Clemm HH, Derman W, et al. International Olympic Committee (IOC) consensus statement on acute respiratory illness in athletes part 1: acute respiratory infections. Br J Sports Med 2022;56(19):1066–1088. DOI [10.1136/bjsports-2022-105759](https://doi.org/10.1136/bjsports-2022-105759); öffentliches PDF: <https://bjsm.bmj.com/content/bjsports/56/19/1066.full.pdf> (Startseite 1066 aus der PDF-Adresse; Seitenende nicht am Original geprüft) | Konsens | Sportler | Suchergebnis; Volltext nicht zugänglich | Enthält Empfehlungen zur Rückkehr nach Infekt. Inhalt nicht gelesen; keine konkreten Fristen übernommen. |
 | L69 | **Soligard 2016 (IOC)** – [How much is too much? Load and injury. Br J Sports Med 50(17)](https://bjsm.bmj.com/content/50/17/1030) | Konsens | Sportler | Volltext nur laut früherer Phase, hier nicht nachgeprüft | Verletzungen haben viele Ursachen; Belastung gesamthaft betrachten. |
 | L70 | **Vesterinen 2016** – [Individual endurance training prescription with HRV. Med Sci Sports Exerc](https://pubmed.ncbi.nlm.nih.gov/26909534/) | RCT, n = 40 | Freizeitsportler | Abstract | Individuelle Steuerung nach Erholung. |
 | L71 | **Hottenrott 2016** – [Run/walk strategy in marathon. J Sci Med Sport 19(1)](https://doi.org/10.1016/j.jsams.2014.11.010) | Studie | Nicht-Elite | Abstract | Gehpausen im Marathon; kein Beleg für Anfängerpläne. |
@@ -196,8 +206,8 @@ Die Regeln der Pakete 2 bis 4 sind implementiert, aber gesperrt. Sie wirken heut
 | C3 | Basisprüfung alle vier vollen Wochen; Anhebung höchstens + 10 %, nur auf dokumentierte Last | **C** | L10, L01 | Freizeitläufer. | Folgt der Praxis des Läufers. Sinnvoll. |
 | C4 | Einzellauf > 1,10 × längster Lauf der letzten 30 Tage ist ein Warnsignal | **B** | L01 | Erfahrene Läufer direkt, Anfänger indirekt. | Bester Beleg im Progressionsteil. ≤ 10 % ist nicht als sicher belegt; Text darf das nicht behaupten. |
 | C5 | Persönlicher Deckel langer Lauf: 1,10 × Distanz **und** 1,10 × Dauer | **B** | L01 | Distanz gestützt; Dauer ist ein Analogieschluss. | Beibehalten. Bei kleinen Umfängen bremst er stark. |
-| C6 | Variante ohne Distanzdeckel: max(× 1,1; + 5 min) (MED-P3-2), gesperrt | **E** | L01 | Vor allem Anfänger mit langem Lauf < 50 min. | **Widerspricht der besten Quelle:** 30 → 35 min ist + 17 % und liegt im Bereich mit HRR 1,64. Nicht freigeben. |
-| C7 | Toleranz für geplante Läufe bis + 10 % gegen Budget- **und** Sprungsignal (MED-P3-3), gesperrt | **E** | L01 | Alle. | **Sprungteil problematisch:** Steigerung + 10 % und nochmals 10 % länger ergibt bis + 21 %. Der Budgetteil allein wäre unkritisch. |
+| C6 | Variante ohne Distanzdeckel: max(× 1,1; + 5 min) (MED-P3-2), gesperrt | **E** | L01 | Vor allem Anfänger mit langem Lauf < 50 min. | **Nicht durch die beste Quelle gedeckt:** (1) *Beobachtung:* L01 fand für **Distanzsprünge** eines Einzellaufs von > 10–30 % gegenüber dem längsten Lauf der letzten 30 Tage ein erhöhtes Verletzungsrisiko (HRR 1,64; erfahrene Läufer). (2) *Rechnung:* 30 → 35 min ist eine Steigerung der **Laufdauer** um 16,7 %. L01 hat keine Dauer untersucht; ein konkretes Hazard Ratio für diese zeitbasierte Steigerung lässt sich daraus **nicht** ableiten. Die Studie zeigt weder, dass sie gefährlich ist, noch dass sie sicher ist. (3) *Produktentscheid:* Wegen dieser Unsicherheit bleibt MED-P3-2 konservativ gesperrt. |
+| C7 | Toleranz für geplante Läufe bis + 10 % gegen Budget- **und** Sprungsignal (MED-P3-3), gesperrt | **E** | L01 | Alle. | **Sprungteil problematisch:** *Theoretisches Szenario der implementierten Regeln:* geplanter Schritt + 10 % und tolerierte Ausführung nochmals + 10 % ergibt rechnerisch 1,10 × 1,10 = 1,21. Die 21 % sind **kein** separat untersuchter oder wissenschaftlich validierter Risikogrenzwert; sie zeigen nur, dass das Sprungsignal (C4, L01: Distanz > 10 %) in diesem Fall übergangen würde. Der Budgetteil allein wäre unkritisch. MED-P3-3 bleibt gesperrt. |
 | C8 | Absolute Deckel langer Lauf, z. B. Marathon E 150 min/26 km, X 180 min/32 km; HM E 120 min/19 km | **C** | L03, L07, L21 | M: ab 6:00/km liegt Stufe E unter 25 km. | Schützt vor sehr langen Läufen. Langsame Marathonläufer erreichen die in L03 günstigen Distanzen nicht: Zielkonflikt offen ansprechen. |
 | C9 | Langer Lauf + 5 min nach zwei vertragenen Läufen bzw. Wochen; ohne SW-P3-10 höchstens 10 % | **C** | L01, L10 | Alle. | Kleiner Schritt, immer unter C5. |
 | C10 | Anteil langer Lauf: I 50 %, E/X 45 %; bis 45 min höchstens + 5 Prozentpunkte; zwei Läufe: lang ≤ 1,5 × locker | **C** | – | Alle. | Kein Beleg für eine Prozentgrenze. Als Schutz gegen «alles in einem Lauf» sinnvoll. |
@@ -264,8 +274,8 @@ Die Regeln der Pakete 2 bis 4 sind implementiert, aber gesperrt. Sie wirken heut
 | 1 | E11 | Infekt und Fieber werden nicht erfragt | ja | vor dem Pilot durch ärztliche Fachperson klären |
 | 2 | E10 | Warnzeichen unvollständig, keine Notrufnummer | ja | vor dem Pilot klären |
 | 3 | E12 | Rückkehr nach Warnzeichen ohne Hinweis auf Abklärung | ja | vor dem Pilot klären |
-| 4 | C6 | Langer Lauf darf bei kurzen Läufen um mehr als 10 % wachsen | nein, gesperrt | nicht freigeben |
-| 5 | C7 | Sprungsignal wird bis rund 1,21 × längster Lauf ignoriert (bei kurzen Läufen mehr) | nein, gesperrt | nicht in dieser Form freigeben |
+| 4 | C6 | Langer Lauf darf bei kurzen Läufen um mehr als 10 % wachsen (30 → 35 min = + 16,7 % Dauer; L01 untersuchte nur Distanz, kein HR für Dauer ableitbar) | nein, gesperrt | konservativ gesperrt lassen |
+| 5 | C7 | Sprungsignal würde im theoretischen Szenario der Regeln bis rund 1,21 × längster Lauf übergangen (bei kurzen Läufen mehr); kein validierter Grenzwert | nein, gesperrt | nicht in dieser Form freigeben |
 | 6 | A12 | Marathonbasis von 120/210 min heisst «ausreichend» | nein, Paket 1 ist gesperrt | Wortlaut auf «Mindestbasis» ändern |
 
 **Beobachten, aber nicht ändern:** langsamer Aufbau von Anfängern unter dem Distanzschutz (in der Simulation Stufe E erst

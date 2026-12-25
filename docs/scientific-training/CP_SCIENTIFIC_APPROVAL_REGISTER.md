@@ -199,7 +199,7 @@ Bereits entschieden und **nicht** erneut offen: V1, D1 bis D13, D15 bis D20 sowi
 | L38 Riegel 1981 | Nur bibliografische Angaben | A8 | Exponent über L02 geprüft |
 | L65 ACSM/EIM 2019 | Volltext nur laut früherer Phase, hier nicht nachgeprüft | E10, E12, E13 | **für MED wichtig** |
 | L66 Riebe 2015 | Suchergebnis; Volltext nicht zugänglich | E10, E12 | **für MED wichtig** |
-| L68 Schwellnus 2022 (IOC) | Suchergebnis; Volltext nicht zugänglich | E11 | **für MED-11 zentral; ärztliche Fachperson muss das Original lesen** |
+| L68 Schwellnus 2022 (IOC), Br J Sports Med 2022;56(19):1066–1088, DOI 10.1136/bjsports-2022-105759, PDF <https://bjsm.bmj.com/content/bjsports/56/19/1066.full.pdf> | Suchergebnis; Volltext nicht zugänglich (erneuter Abruf 25.12.2026 gescheitert: Bot-Abwehrseite statt PDF, HTTP 403) | E11 | **für MED-11 zentral; ärztliche Fachperson muss das Original lesen** |
 
 Vollständige Liste: [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md), Abschnitt 2.
 
@@ -211,3 +211,5 @@ Vollständige Liste: [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md), Abschn
 | SW-P2-04 | Ältere Tabelle nennt 90 %, der Code verwendet 80 % der Wochenerfüllung. |
 | Volltextangaben | `docs/PEKI_KNOWLEDGE_BASE.md` hält fest, dass kein vollständig geprüfter Volltext dokumentiert ist. S1/S2 bezeichnen einzelne Quellen als «V». Dieses Register zählt nur Volltexte, die in dieser Phase gelesen wurden. |
 | `PEKI_AUTO_APPLY_ENABLED` | Widerspruch geklärt in der [Entscheidungsvorlage](CP_SCIENTIFIC_APPROVAL_DECISIONS.md), Abschnitt 4. |
+| `peki-scientific`-Version | `PROJECT_STATUS.md` nennt v1 (Schnappschuss 21.12.2026); live bestätigt ist **v5** (lesende Abfrage 25.12.2026, 09:07 UTC). Siehe [Entscheidungsvorlage](CP_SCIENTIFIC_APPROVAL_DECISIONS.md), Abschnitt 3. |
+| MED-P3-2 / MED-P3-3 (C6/C7) | L01 untersuchte Distanz, nicht Dauer; + 16,7 % (30 → 35 min) und 1,21 (theoretisches Szenario) sind Rechnungen, keine untersuchten Grenzwerte. Beide bleiben gesperrt. |

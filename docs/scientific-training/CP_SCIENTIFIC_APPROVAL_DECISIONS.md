@@ -101,12 +101,16 @@ Verletzungsfreiheit. Regeln werden nur bei fachlich relevanten Problemen geände
    dieselbe Studie keinen Zusammenhang mit Verletzungen; andere Studien geben nur bei deutlich grösseren Sprüngen (über
    20 bis 30 %) Hinweise.
 4. **Unsicherheiten:** L01 untersuchte erfahrene Läufer und Distanz, nicht Dauer. Auch unter 10 % ist Sicherheit nicht belegt.
-5. **Risiken:** MED-P3-2 lässt aus 30 min gleich 35 min werden (+17 %). MED-P3-3 übergeht das Sprungsignal bis rund 21 %.
+5. **Risiken:** MED-P3-2 lässt aus 30 min gleich 35 min werden: rechnerisch + 16,7 % **Dauer**. L01 fand ein erhöhtes Risiko
+   bei **Distanzsprüngen** über 10 %, hat aber keine Dauer untersucht; ein konkretes Hazard Ratio für diese Steigerung ist
+   nicht ableitbar, weder Gefahr noch Sicherheit ist belegt. MED-P3-2 bleibt deshalb als konservativer Produktentscheid
+   gesperrt. MED-P3-3 würde im **theoretischen Szenario** der implementierten Regeln (1,10 × 1,10 = 1,21) das Sprungsignal
+   bis rund 21 % übergehen; 21 % ist kein untersuchter oder validierter Risikogrenzwert. MED-P3-3 bleibt gesperrt.
    Umgekehrt erreichen langsame Marathonläufer mit 150 min keine 25 km (C8).
 6. **Alternativen für die drei Sperren:** (a) alle drei öffnen, Anfänger wären rund vier bis fünf Monate schneller auf
    Stufe E; (b) nur MED-P3-1 öffnen; (c) alle geschlossen halten.
 7. **Empfehlung: (b).** Fünf Minuten mehr pro Woche sind klein und widersprechen keiner Quelle. MED-P3-2 und MED-P3-3
-   widersprechen der besten vorhandenen Quelle. SW-P3-10 daher nur für den Wochenumfang freigeben, dazu das feinere
+   sind durch die beste vorhandene Quelle nicht gedeckt (sie übergehen das dort gestützte 10-%-Sprungsignal). SW-P3-10 daher nur für den Wochenumfang freigeben, dazu das feinere
    1-Minuten-Raster (SW-P2-09). Übrige Regeln unverändert. **Wichtig:** Im Code hängt SW-P3-10 an beiden Teilen; eine
    Teilfreigabe funktioniert, solange MED-P3-2 geschlossen bleibt.
 8. **Instanz:** Sportwissenschaft; MED-P3-1 bis MED-P3-3 zusammen mit der ärztlichen Fachperson.
@@ -175,7 +179,7 @@ Verletzungsfreiheit. Regeln werden nur bei fachlich relevanten Problemen geände
 | 4 | Verlangte Anpassungen umgesetzt und erneut beurteilt, voraussichtlich G1 | Umsetzungsauftrag | offen |
 | 5 | Freigaben im Code dokumentiert (heute z. B. `clinicalSafetyCopy = "UNAPPROVED"`) | Umsetzungsauftrag | offen |
 | 6 | Pilotreihenfolge entschieden (PE-5) | Product Owner | offen |
-| 7 | Aktuelle Version der Funktion `peki-scientific` bereitgestellt; produktiv läuft noch v5 | separater Auftrag | offen |
+| 7 | Aktuelle Version der Funktion `peki-scientific` bereitgestellt; produktiv läuft **v5** (live bestätigt, siehe unten) | separater Auftrag | offen |
 | 8 | Aktuelles Supabase-Backup bestätigt | Product Owner | offen |
 | 9 | Live-Wert von `PEKI_AUTO_APPLY_ENABLED` im Dashboard abgelesen | Product Owner | offen |
 | 10 | Ausgangswerte festgehalten, Abbruchkriterien K1 bis K7 und Ausschalten geprüft | Product Owner | offen |
@@ -186,6 +190,12 @@ die Foundations und die Aufhebung des Entwurfsstatus.
 
 **Vorgeschlagene Reihenfolge:** (1) PO bestätigt G7 → (2) ärztliches Gespräch zu G1, dazu MED-10 und MED-19 → (3)
 sportwissenschaftliches Gespräch zu G2 bis G6 → (4) nötige Anpassungen → (5) Pilotfreigabe.
+
+**Edge-Function-Stand (lesend geprüft):** `peki-scientific` **v5**, Status ACTIVE, zuletzt aktualisiert 23.12.2026 14:26 UTC.
+Geprüft am 25.12.2026 um 09:07 UTC über die Supabase-Verwaltungsschnittstelle (Edge-Functions-Liste, nur lesend). Zum Vergleich:
+`peki-adaptive` v10, `garmin-personal` v17, `award-activity` v15. Die Angabe «v1» in `PROJECT_STATUS.md` (Kopfzeile, Stand
+21.12.2026, PR #71) ist ein veralteter Schnappschuss und kein Widerspruch zum Live-Stand. v5 enthält die Korrekturen aus
+PR 87 nicht; vor einem Pilot ist ein Redeploy nötig (eigener Auftrag). Nichts wurde deployt.
 
 ## 4. Produktionskonfiguration: `PEKI_AUTO_APPLY_ENABLED`
 
