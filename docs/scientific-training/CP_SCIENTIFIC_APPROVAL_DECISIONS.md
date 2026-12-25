@@ -1,6 +1,6 @@
 # Coach Peki 2.0 – Entscheidungsvorlage
 
-Stand: 25.12.2026 · Code-Stand `main` `1dba971` · [Freigaberegister](CP_SCIENTIFIC_APPROVAL_REGISTER.md) · [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md)
+Stand: 25.12.2026 (PO-Entscheide nachgetragen) · Code-Stand `main` `1dba971` · [Freigaberegister](CP_SCIENTIFIC_APPROVAL_REGISTER.md) · [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md)
 
 > **Keine Freigabe.** Dieses Dokument bereitet Entscheide vor. Es erteilt keine wissenschaftliche, medizinische oder
 > Foundation-Freigabe. Die Quellenbewertung stammt von einer KI und ersetzt keine Fachperson (Entscheid D13 A).
@@ -21,8 +21,19 @@ Alle offenen Punkte sind auf **sieben Entscheidungsgruppen** gebündelt. Du muss
 | G6 | Entlastung, Taper, Aufbauplan | Sportwissenschaft, MED-19 Medizin | unverändert freigeben | teilweise |
 | G7 | Pilot und Betrieb | Product Owner, MED-10 Medizin | klein starten | **ja** |
 
-**Was du als Product Owner entscheidest:** Pilotreihenfolge (PE-5), Schliessen von SW-09 (PE-7) und ob du den
-Empfehlungen zu PE-1 bis PE-3 folgst. PE-4 und PE-6 folgen erst nach den Fachurteilen.
+**Product-Owner-Entscheide (verbindlich, 25.12.2026):** Der Product Owner hat alle sieben Empfehlungen PE-1 bis PE-7
+ausdrücklich bestätigt:
+
+- PE-1: Mindestdauer von 20 Minuten beibehalten.
+- PE-2: Kein zusätzliches rollierendes Limit.
+- PE-3: Abgebrochene Vorschau nicht speichern.
+- PE-4: Anzeigetexte nach fachlicher Prüfung gesammelt freigeben. Das bestätigt **das Vorgehen**, nicht die endgültigen Texte.
+- PE-5: Schrittweise Pilotaktivierung **Basis-Engine → Paket 1 → Paket 2 → Paket 3 → Paket 4** (jede Stufe einzeln, siehe [Pilot-Freigabematrix](CP_SCIENTIFIC_PILOT_MATRIX.md)).
+- PE-6: Bestehende Freigabesperren beibehalten.
+- PE-7: SW-09 (Fussball) formell als gegenstandslos geschlossen. Das ist **keine** sportwissenschaftliche Freigabe, sondern die Schliessung einer nicht mehr wirksamen Regel.
+
+Keiner dieser Entscheide ersetzt eine SW-, MED- oder Foundation-Freigabe. Die fachlichen Fragen sind gebündelt im
+[medizinischen Prüfdossier](CP_SCIENTIFIC_MEDICAL_REVIEW.md) und im [sportwissenschaftlichen Prüfdossier](CP_SCIENTIFIC_SPORT_SCIENCE_REVIEW.md).
 
 **Leitlinie für alle Gruppen:** Coach Peki ist ein Coach und kein Kontrollsystem. Normale Abweichungen gehören dazu, eine
 verpasste Einheit löst keine Abwärtsspirale aus, Sicherheit geht vor. Coach Peki garantiert weder bessere Zeiten noch
@@ -74,6 +85,8 @@ Verletzungsfreiheit. Regeln werden nur bei fachlich relevanten Problemen geände
 
 **Enthält:** SW-08, SW-33, SW-P2-06, SW-P2-07, SW-P2-08, SW-P3-01, SW-P3-05 · Foundations: `beginner_plan`, `frequency_adjustment` · Produkt: PE-1
 
+> **Stand 25.12.2026:** PE-1 bestätigt (Mindestdauer 20 min bleibt).
+
 1. **Heute:** Anfänger starten mit Gehen-Laufen oder kurzen lockeren Läufen. Mit Paket 2/3 (gesperrt) wächst jeweils nur
    eine Sache: zuerst Häufigkeit, dann langer Lauf, dann Umfang. Ein zusätzlicher Lauf kommt erst nach wirklich
    absolvierten und gut vertragenen Wochen.
@@ -92,6 +105,8 @@ Verletzungsfreiheit. Regeln werden nur bei fachlich relevanten Problemen geände
 ### G4 – Progression
 
 **Enthält:** SW-02, SW-03, SW-04, SW-07, SW-21, SW-26, SW-29, SW-P2-01, SW-P2-02, SW-P2-03, SW-P2-04, SW-P2-05, SW-P2-09, SW-P2-11, SW-P3-02, SW-P3-03, SW-P3-04, SW-P3-06, SW-P3-07, SW-P3-08, SW-P3-09, SW-P3-10, SW-P3-11, MED-P3-1, MED-P3-2, MED-P3-3 · Foundations: `long_run_progression`, `weekly_volume_progression`, `progression_corridor`, `basis_rebasing` · Produkt: PE-2
+
+> **Stand 25.12.2026:** PE-2 bestätigt (kein zusätzliches rollierendes Limit).
 
 1. **Heute:** Die Basis-Engine plant den Umfang flach, höchstens 5 % über der Basis, und verlängert den langen Lauf nach zwei
    vertragenen Ausführungen. Ein Lauf über 110 % des längsten Laufs der letzten 30 Tage löst ein Signal aus. Paket 2/3
@@ -156,6 +171,9 @@ Verletzungsfreiheit. Regeln werden nur bei fachlich relevanten Problemen geände
 
 **Enthält:** SW-09, SW-16, SW-17, MED-10 · Produkt: PE-3, PE-4, PE-5, PE-6, PE-7
 
+> **Stand 25.12.2026:** PE-3 bis PE-7 sind vom Product Owner bestätigt (siehe Abschnitt 1); SW-09 ist formell geschlossen.
+> Offen bleiben MED-10 (ärztliche Fachperson), SW-16 und SW-17 (Sportwissenschaft).
+
 1. **Heute:** Alles ist ausgeschaltet. Der Pilot ist auf ein Konto und sechs Wochen begrenzt (D3), jede Änderung braucht
    Vorschau und Bestätigung (D5).
 2. **Warum so:** Ein Fehler betrifft höchstens eine Person und lässt sich durch Ausschalten stoppen.
@@ -174,11 +192,11 @@ Verletzungsfreiheit. Regeln werden nur bei fachlich relevanten Problemen geände
 | Nr. | Voraussetzung | Zuständig | Stand |
 |---|---|---|---|
 | 1 | Alle 18 aktiven MED-Basispunkte mit «Pilot vertretbar» | ärztliche Fachperson | offen |
-| 2 | Alle 24 SW-(P)-Punkte mit «Pilot vertretbar»; SW-09 kann als gegenstandslos geschlossen werden | Sportwissenschaft | offen |
+| 2 | Alle 23 SW-(P)-Punkte mit «Pilot vertretbar» (SW-09 durch PE-7 formell geschlossen) | Sportwissenschaft | offen |
 | 3 | Flache Marathonplanung fachlich geklärt (D12 B: SW-07, SW-21, SW-29) | Sportwissenschaft | offen |
 | 4 | Verlangte Anpassungen umgesetzt und erneut beurteilt, voraussichtlich G1 | Umsetzungsauftrag | offen |
 | 5 | Freigaben im Code dokumentiert (heute z. B. `clinicalSafetyCopy = "UNAPPROVED"`) | Umsetzungsauftrag | offen |
-| 6 | Pilotreihenfolge entschieden (PE-5) | Product Owner | offen |
+| 6 | Pilotreihenfolge entschieden (PE-5) | Product Owner | **erledigt** (25.12.2026: Basis-Engine → P1 → P2 → P3 → P4) |
 | 7 | Aktuelle Version der Funktion `peki-scientific` bereitgestellt; produktiv läuft **v5** (live bestätigt, siehe unten) | separater Auftrag | offen |
 | 8 | Aktuelles Supabase-Backup bestätigt | Product Owner | offen |
 | 9 | Live-Wert von `PEKI_AUTO_APPLY_ENABLED` im Dashboard abgelesen | Product Owner | offen |

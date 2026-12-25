@@ -1,6 +1,6 @@
 # Coach Peki 2.0 – Freigaberegister
 
-Stand: 25.12.2026 · Code-Stand `main` `1dba971` · [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md) · [Entscheidungsvorlage](CP_SCIENTIFIC_APPROVAL_DECISIONS.md)
+Stand: 25.12.2026 (PO-Entscheide PE-1 bis PE-7 nachgetragen) · Code-Stand `main` `1dba971` · [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md) · [Entscheidungsvorlage](CP_SCIENTIFIC_APPROVAL_DECISIONS.md)
 
 > **Keine Freigabe.** Dieses Dokument bereitet Entscheide vor. Es erteilt keine wissenschaftliche, medizinische oder
 > Foundation-Freigabe. Die Quellenbewertung stammt von einer KI und ersetzt keine Fachperson (Entscheid D13 A).
@@ -10,15 +10,15 @@ Stand: 25.12.2026 · Code-Stand `main` `1dba971` · [Evidenzprüfung](CP_SCIENTI
 
 | Kategorie | Total | davon aktiv offen | Bemerkung |
 |---|---|---|---|
-| Sportwissenschaft (SW) | 62 | 60 | 34 Basis, 11 Paket 2, 11 Paket 3, 6 Paket 4; SW-27 und SW-28 ruhen |
+| Sportwissenschaft (SW) | 62 | 59 | 34 Basis, 11 Paket 2, 11 Paket 3, 6 Paket 4; SW-27 und SW-28 ruhen; SW-09 formell geschlossen (PE-7) |
 | Medizin (MED) | 23 | 22 | 19 Basis, 3 Paket 3, 1 Paket 4; MED-18 ruht |
 | Foundations | 13 | 13 | hängen vollständig an SW/MED-Freigaben und an leeren Parametern |
-| Produktentscheide (PE) | 7 | 7 | offen beim Product Owner |
+| Produktentscheide (PE) | 7 | 0 | alle sieben am 25.12.2026 vom Product Owner bestätigt (Abschnitt 8) |
 
-- **Erteilt ist keine einzige** fachliche Freigabe. Im Code sind `DOCUMENTED_APPROVALS`, `ENABLED_FOUNDATIONS` und
+- **Erteilt ist keine einzige** fachliche Freigabe. Die PO-Entscheide PE-1 bis PE-7 sind Produktentscheide und ersetzen keine Fachfreigabe. Im Code sind `DOCUMENTED_APPROVALS`, `ENABLED_FOUNDATIONS` und
   `PACKAGE2/3/4_DOCUMENTED_APPROVALS` leer.
 - SW-31a gehört zu SW-31 und wird nicht separat gezählt.
-- **(P)** = für den persönlichen Pilot verlangt (Entscheid D8 B): 24 SW-Punkte und alle 18 aktiven MED-Basispunkte.
+- **(P)** = für den persönlichen Pilot verlangt (Entscheid D8 B): 23 SW-Punkte (ursprünglich 24; SW-09 ist durch PE-7 formell geschlossen) und alle 18 aktiven MED-Basispunkte.
 - Die Basispunkte SW-01 bis SW-34 und MED-01 bis MED-19 stammen aus den Prüfkatalogen in [PR 74](https://github.com/nikuristic1996-ctrl/mylvl/pull/74). Dieser PR ist nicht
   gemergt und wurde nur gelesen (Stand `77f4aa9`).
 
@@ -45,7 +45,7 @@ Stand: 25.12.2026 · Code-Stand `main` `1dba971` · [Evidenzprüfung](CP_SCIENTI
 | SW-06 | Basis | – | Zweite Qualitätseinheit Stufe X, abgeschaltet | `REVIEW_REQUIRED` | D5 (C) | L27, L49, L54 | Abstract: 2; frühere Phase: 1 | mittel | SW-05 | Abgeschaltet lassen | Sportwissenschaft | G5 |
 | SW-07 **(P)** | Basis | `long_run_progression` | Steigerung nach vertragenen Ausführungen | 2 in 28 Tagen; + 5 min lang oder eine Stufe Qualität | C9 (C), D6 (C) | L01, L10, L27 | Volltext: 2; Abstract: 1 | mittel | SW-29, SW-P3-02 | Bestätigen (D12 B) | Sportwissenschaft | G4 |
 | SW-08 **(P)** | Basis | `beginner_plan` | Stufen und Anfängerzugang | E 75 min/Woche + 35 min; X 12 Wochen + 90 min | B2 (C), B3 (C) | L54, L49 | frühere Phase: 1; Abstract: 1 | mittel | SW-33, SW-34 | Schwellen bestätigen | Sportwissenschaft | G3 |
-| SW-09 **(P)** | Basis | – | Fussball als Planungsfaktor: **im aktuellen Code nicht mehr wirksam** | – | – | – | keine Trainingsregel; Produkt- bzw. Fachurteil | gering | Entscheid E-K1/E-RO3 (nur Laufen) | Als gegenstandslos schliessen | PO (formell), Kenntnisnahme Sportwissenschaft | G7 |
+| SW-09 | Basis | – | Fussball als Planungsfaktor: **im aktuellen Code nicht mehr wirksam** | – | – | – | keine Trainingsregel; Produkt- bzw. Fachurteil | gering | Entscheid E-K1/E-RO3 (nur Laufen) | **Formell geschlossen (PE-7, 25.12.2026)**; keine sportwissenschaftliche Freigabe, Kenntnisnahme Sportwissenschaft | PO (formell) | G7 |
 | SW-10 **(P)** | Basis, P1 | `deload_and_taper` | Entlastungswoche | jede 4. Belastungswoche, − 20 % | E1 (C) | L10, L14, L16 | Volltext: 2; teilweise: 1 | gering | SW-12, SW-P2-01 | Rhythmus bestätigen | Sportwissenschaft | G6 |
 | SW-11 | Basis | – | Unterbrechung | 7 Tage Prüfung, 14 Tage Neuaufbau (Stufe R) | E5 (B) | L11, L55, L76 | Volltext: 1; frühere Phase: 1; Suchergebnis: 1 | mittel | SW-P2-06, MED-06 | Fristen bestätigen | Sportwissenschaft | G6 |
 | SW-12 **(P)** | Basis, P1 | `deload_and_taper` | Taper | 7 T −30 %; 7 T −35 %; 10 T −40 %; 17 T −27,5/−50 % | E2 (A), E3 (B), E4 (C) | L05, L04, L57, L07 | Volltext: 3; Abstract: 1 | gering | SW-13 | Werte bestätigen | Sportwissenschaft | G6 |
@@ -168,7 +168,22 @@ Parameter und eine eigene Aktivierung. Eine Foundation wird nie direkt freigegeb
 
 Die Paketfreigaben (SW-P2, SW-P3, SW-P4, MED-P3, MED-P4-1) prüft der Code zusätzlich zu den hier genannten Freigaben.
 
-## 8. Offene Produktentscheide
+## 8. Produktentscheide (vom Product Owner am 25.12.2026 bestätigt)
+
+Der Product Owner hat am 25.12.2026 alle sieben Empfehlungen ausdrücklich bestätigt. Die Entscheide sind verbindlich, aber
+**Produktentscheide**: Sie ersetzen keine sportwissenschaftliche oder medizinische Freigabe.
+
+| ID | Verbindlicher Entscheid (25.12.2026) | Geltung und Grenze |
+|---|---|---|
+| PE-1 | Mindestdauer einer Laufeinheit von **20 Minuten beibehalten**; keine Einheiten < 20 min im Pilot | Wiederaufbau bei sehr kleinem Umfang bleibt bei den normalen Grenzen |
+| PE-2 | **Kein zusätzliches rollierendes 7-Tage-Limit** einführen | Wochenrahmen × 1,05 und Sprungsignal bleiben unverändert |
+| PE-3 | Eine **abgebrochene Vorschau wird nicht gespeichert** | auch ein dabei eingegebenes Resultat nicht |
+| PE-4 | Anzeigetexte von Paket 1 und 4 werden **nach der fachlichen Prüfung gesammelt freigegeben** | bestätigt **das Vorgehen**, nicht die endgültigen Texte; die Texte selbst sind weiterhin nicht freigegeben |
+| PE-5 | **Schrittweise Pilotaktivierung: Basis-Engine → Paket 1 → Paket 2 → Paket 3 → Paket 4** | jede Stufe braucht eigene Fachfreigaben und eine eigene Pilotfreigabe ([Pilot-Freigabematrix](CP_SCIENTIFIC_PILOT_MATRIX.md)) |
+| PE-6 | **Bestehende Freigabesperren beibehalten** (`draft`-Status P2–P4, leere Freigabelisten) | Änderung erst nach dokumentierten Fachfreigaben in eigener Umsetzungsphase |
+| PE-7 | **SW-09 (Fussball) formell als gegenstandslos geschlossen** | formelle Schliessung einer nicht mehr wirksamen Regel, **keine** sportwissenschaftliche Freigabe |
+
+Ursprüngliche Vorlage:
 
 | ID | Thema | Heute | Empfehlung | Gruppe | Für den Pilot nötig? |
 |---|---|---|---|---|---|
