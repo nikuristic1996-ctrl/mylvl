@@ -177,6 +177,8 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 - **Edge Function:** `peki-scientific` muss vor einer Aktivierung neu deployt werden.
 - ~~**Plan-Assistent: veraltete Vorschau nach Check-in-Änderung.**~~ **Behoben**, mit fünf Browsertests
   ([§14.5](scientific-training/CP_SCIENTIFIC_FINAL_VALIDATION.md)).
+- ~~**P2 – Check-in in der P3-/P4-Karte während einer Bestätigung bearbeitbar.**~~ **Behoben**, mit zwei Browsertests
+  ([§14.6](scientific-training/CP_SCIENTIFIC_FINAL_VALIDATION.md)).
 - Details: [CP_SCIENTIFIC_PACKAGE4_DECISIONS.md §11a](scientific-training/CP_SCIENTIFIC_PACKAGE4_DECISIONS.md).
 
 ### Coach Peki Paket 4: Nachlauf (nicht blockierend)

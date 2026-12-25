@@ -103,7 +103,7 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
     </dl>
     {(readiness || v.blockers.some((b) => b.startsWith("B-2:SAFETY"))) && <>
       <p className="cp-muted" data-testid="peki-progression-checkin-note">{t("P3 check-in note")}</p>
-      <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} />
+      <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} />
     </>}
     {(v.reasons.length > 0 || v.blockers.length > 0) && <p className="cp-muted" data-testid="peki-progression-reasons">{[...v.reasons].slice(0, 3).map(reasonText).join(" · ")}</p>}
     {!preview && changes && <div className="peki-form-actions">

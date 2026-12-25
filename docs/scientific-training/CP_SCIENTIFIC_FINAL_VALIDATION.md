@@ -347,9 +347,9 @@ DEC-10K/P3 (lässt jede Woche den Long Run aus):
 
 - `tests/pekiFinalValidation.test.mjs`: 9 Tests am Review-Head, 4 neue Frequenztests, jetzt **13**.
 - `tests/e2e/peki-scientific.e2e.mjs`: 9 neue Browsertests (4 zu §14.2, 5 zu §14.5; jetzt 24).
-- `tests/e2e/peki-final-validation.e2e.mjs`: 1 neuer Browsertest (jetzt 6).
+- `tests/e2e/peki-final-validation.e2e.mjs`: 3 neue Browsertests (1 zu §14.2, 2 zu §14.6; jetzt 8).
 - Gegenprobe: Die 9 Tests zu §14.1 und §14.2 schlagen mit dem Code des Review-Heads fehl, die 5 Tests zu §14.5 mit
-  `5d08a9c`.
+  `5d08a9c`, die 2 Tests zu §14.6 mit `6c8dabe`.
 
 ### 14.5 Plan-Assistent (Neuerstellung)
 
@@ -363,3 +363,12 @@ DEC-10K/P3 (lässt jede Woche den Long Run aus):
   - Eine neue Anfrage, Abbrechen, erneutes Bearbeiten und Speichern machen ältere Antworten wirkungslos.
   - Während einer laufenden Bestätigung sind diese Felder und «Vorschau» gesperrt.
 - **Unverändert:** Legacy-Assistent (Engine 1.1.0), Server, Regeln und Freigaben.
+
+### 14.6 Nachreview: Check-in-Sperre in der P3- und P4-Karte (P2, erledigt)
+
+- **Befund (unabhängiges Codex-Nachreview, Head `6c8dabe`):** keine P0/P1, ein P2. In der P3- und P4-Karte blieb der
+  Check-in während einer laufenden Bestätigung bearbeitbar. GO für den deaktivierten Merge, NO-GO für Pilot und Aktivierung.
+- **Korrektur:** `disabled={saving}` an `PekiCheckInFields` in beiden Karten, wie in `PekiPlanUpgradeCard`.
+- **Browsertest je Karte:** verzögerte Bestätigung, Felder gesperrt, genau eine Bestätigungsanfrage, danach wieder
+  bearbeitbar.
+- **Unverändert:** Trainingsregeln, Serverlogik, Simulationen, Goldens und Freigaben.

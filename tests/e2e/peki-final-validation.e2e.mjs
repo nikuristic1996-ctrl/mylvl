@@ -169,3 +169,30 @@ test("final validation: P3 and P4 – a changed check-in drops the preview, also
     app.double.config.responseDelays = {};
   }
 });
+
+for (const [name, key, monday] of [["progression", "10K-improved", "2027-02-08"], ["pacing", "HM-sub2", "2027-01-11"]]) {
+  test(`final validation: ${name} card – the check-in is locked while a confirmation is running, then usable again`, { skip: skipReason }, async () => {
+    const { page, user } = await replayedPage(`e2e-final-lock-${name}@example.test`, key, monday);
+    const card = page.getByTestId("peki-" + name), checkIn = card.getByTestId("peki-checkin");
+    const fields = [checkIn.getByTestId("peki-checkin-recovery"), checkIn.getByTestId("peki-checkin-complaints"), ...["first", "last"].map((at) => checkIn.locator('input[type="checkbox"]')[at]())];
+    const confirms = () => app.double.requests.filter((c) => c.path === "/functions/v1/peki-scientific" && c.userId === user.id && c.body?.action === "confirm");
+    await card.waitFor();
+    const before = structuredClone(stored(user));
+    await freshCheckIn(card);
+    await card.getByTestId(`peki-${name}-open`).click();
+    await card.getByTestId(`peki-${name}-preview`).waitFor();
+    for (const field of fields) assert.equal(await field.isDisabled(), false, "editable before the confirmation");
+    app.double.config.responseDelays = { "/functions/v1/peki-scientific:confirm": [1500] };
+    await card.getByTestId(`peki-${name}-confirm`).click();
+    for (const field of fields) assert.equal(await field.isDisabled(), true, "locked while the confirmation is running");
+    assert.equal(await card.getByTestId(`peki-${name}-confirm`).isDisabled(), true, "no second confirmation");
+    await card.getByTestId(`peki-${name}-message`).waitFor();
+    assert.equal(await card.getByTestId(`peki-${name}-preview`).count(), 0, "the confirmed preview is closed");
+    for (const field of fields) assert.equal(await field.isDisabled(), false, "editable again");
+    assert.equal(await fields[0].inputValue(), "fresh");
+    await fields[1].selectOption("affects_running");
+    assert.equal(await fields[1].inputValue(), "affects_running", "complaints can be reported afterwards");
+    assert.equal(confirms().length, 1);
+    assert.equal(stored(user).plan.adjustments.length, before.plan.adjustments.length + 1, "exactly the confirmed step was stored");
+  });
+}
