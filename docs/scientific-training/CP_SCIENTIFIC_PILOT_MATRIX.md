@@ -13,8 +13,8 @@ Stand: 25.12.2026 · Code-Stand `main` `8adcae2` · [Freigaberegister](CP_SCIENT
 | | Basis-Engine | Paket 1 | Paket 2 | Paket 3 | Paket 4 |
 |---|---|---|---|---|---|
 | Inhalt | Plan aus Basis, Check-in, Sicherheit, Taper, flacher Umfang | Zielcheck, Zielzeit, Aufbauplan (Anzeige) | Basisprüfung, Anfängerschritte | Progression Umfang, langer Lauf, Häufigkeit | Tempo aus Leistung, wettkampfspezifische Einheiten |
-| SW-Freigaben | 23 SW-(P) | + SW-30, SW-31, SW-34 | + SW-P2-01 … SW-P2-11 | + SW-P3-01 … SW-P3-11 | + SW-P4-01 … SW-P4-06 |
-| MED-Freigaben | 18 Basis-MED (inkl. MED-10, MED-19) | – (MED-19 schon in Basis) | – | + MED-P3-1 | + MED-P4-1 |
+| SW-Freigaben | 23 SW-(P) | + SW-30, SW-31, SW-34 | + SW-P2-01 … -05, -07, -10; **gesperrt:** -06, -08, -11; -09 separat | + SW-P3-01 … SW-P3-11 | + SW-P4-01 … SW-P4-06 |
+| MED-Freigaben | 18 Basis-MED (inkl. MED-10, MED-19) | – (MED-19 schon in Basis) | – | MED-P3-1 nur für die Variante + 5 min/Woche | + MED-P4-1 |
 | Foundations | keine | `goal_capacity_check`, `goal_time_check`, `short_history`, `build_up_plan`, `deload_and_taper` | `basis_rebasing`, `beginner_plan`, `long_run_progression`, `build_up_plan` | `weekly_volume_progression`, `long_run_progression`, `frequency_adjustment`, `progression_corridor`, `beginner_plan` | `race_specific_quality`, `pace_from_reference` |
 | Entwurfsstatus | – | – | `PACKAGE2_DRAFT` aufheben (eigene Phase, PE-6) | `PACKAGE3_DRAFT` aufheben | `PACKAGE4_DRAFT` aufheben |
 | Offene Sicherheitskorrekturen | **E10, E11, E12** (Warnzeichen, Infekt/Fieber, Rückkehr), Notfalltexte MED-07, Starthinweis MED-14 | Wort «ausreichend» (A12) | keine bekannten | MED-P3-2/3 bleiben **gesperrt** | Ausschlussgründe MED-P4-1 |
@@ -22,6 +22,22 @@ Stand: 25.12.2026 · Code-Stand `main` `8adcae2` · [Freigaberegister](CP_SCIENT
 
 Foundations werden nie direkt freigegeben: Sie brauchen die verlangten SW/MED-Freigaben, eingetragene Parameter und eine
 eigene Aktivierung im Code (Register §7). Jede Stufe enthält alle Anforderungen der vorherigen Stufen.
+
+**Beurteilt ist nicht freigegeben.** Eine Freigabe-ID kommt nur dann in die Freigabeliste im Code, wenn die Fachperson die
+Regel **öffnen** will. Lautet das Urteil «gesperrt lassen» oder «nicht einführen», ist die Voraussetzung mit diesem Urteil
+erfüllt, und die ID bleibt **ausserhalb** der Liste. Sonst würde der Code die Variante öffnen.
+
+| ID | Was ein Eintrag in die Freigabeliste bewirkt | Für die Stufe nötig? |
+|---|---|---|
+| SW-P2-06 | nichts; schneller Wiederaufbau ist nicht implementiert | nein |
+| SW-P2-08 | öffnet die Ausnahme × 1,15 | nein, bleibt gesperrt |
+| SW-P2-09 | öffnet das 1-Minuten-Raster in Paket 2 | nein, eigener Entscheid |
+| SW-P2-11 | erlaubt Anfängern einen Anteil des langen Laufs über 45 % | nein, bleibt gesperrt |
+| MED-P3-1 | mit SW-P3-10: Wochenobergrenze max(× 1,05; + 5 min) | nein; ohne sie gilt × 1,05 |
+| MED-P3-2 | mit SW-P3-10: langer Lauf ohne Distanzdeckel | nein, bleibt gesperrt |
+| MED-P3-3 | mit SW-P3-11: Toleranz gegen Budget- und Sprungsignal | nein, bleibt gesperrt |
+
+SW-P2-08, SW-P2-09 und SW-P2-11 wertet der Code zurzeit nur im Testmodus aus, also auch mit Eintrag nicht im Pilot.
 
 ## 2. Je Stufe
 
@@ -55,26 +71,33 @@ eigene Aktivierung im Code (Register §7). Jede Stufe enthält alle Anforderunge
 
 ### Paket 2
 
-- **SW:** SW-P2-01 bis SW-P2-11 (SW-P2-06 «nicht einführen», SW-P2-08 «gesperrt lassen», SW-P2-09 1-Minuten-Raster).
+- **SW, technisch verlangt:** SW-P2-01 bis SW-P2-05 (Basisprüfung), SW-P2-07 (Anfängerschritte), SW-P2-10 (Aufbauplan).
+- **SW, nur zu beurteilen, keine Freigabe nötig:** SW-P2-06 («nicht einführen»), SW-P2-08 und SW-P2-11 («gesperrt lassen»),
+  SW-P2-09 (1-Minuten-Raster, eigener Entscheid).
 - **MED:** keine zusätzlichen.
-- **Foundations:** `basis_rebasing`, `beginner_plan`, `long_run_progression`, `build_up_plan`.
+- **Foundations:** `basis_rebasing`, `beginner_plan`, `build_up_plan` (vom Code geprüft); `long_run_progression` nur laut Register.
 - **Technisch:** `PACKAGE2_DRAFT.status` und `PACKAGE2_DOCUMENTED_APPROVALS` in eigener Umsetzungsphase (PE-6);
   `peki-scientific` mit diesem Stand deployt.
 - **Offene Sicherheitskorrekturen:** keine bekannten.
 
 ### Paket 3
 
-- **SW:** SW-P3-01 bis SW-P3-11 (SW-P3-10 nur für den Wochenumfang).
-- **MED:** MED-P3-1 (gemeinsam mit der Sportwissenschaft). **MED-P3-2 und MED-P3-3 bleiben gesperrt.**
+- **SW, technisch verlangt:** SW-P3-02 bis SW-P3-09; SW-P3-01 zusätzlich für die Startdosis auf Stufe I.
+- **SW, nur für Varianten:** SW-P3-10 (Mindestschritt 5 min), SW-P3-11 (Toleranz). Ohne sie gelten die strengeren Regeln.
+- **MED:** MED-P3-1 nur für die Variante + 5 min/Woche (gemeinsam mit der Sportwissenschaft). **MED-P3-2 und MED-P3-3
+  bleiben gesperrt** und sind keine Voraussetzung.
 - **Foundations:** `weekly_volume_progression`, `long_run_progression`, `frequency_adjustment`, `progression_corridor`,
-  `beginner_plan`.
-- **Technisch:** `PACKAGE3_DRAFT` aufheben (PE-6); Teilfreigabe SW-P3-10 nur wirksam, solange MED-P3-2 geschlossen bleibt.
+  `beginner_plan` – laut Register. Der Code von Paket 3 prüft sie **nicht**, er prüft nur die SW-P3-Freigaben; sie sind
+  deshalb von Hand sicherzustellen.
+- **Technisch:** `PACKAGE3_DRAFT` aufheben (PE-6). SW-P3-10 wirkt im Code auf Wochenumfang **und** langen Lauf; solange
+  MED-P3-2 gesperrt ist, bleibt der lange Lauf durch den Deckel von 10 % begrenzt.
 - **Offene Sicherheitskorrekturen:** keine neuen; die Sperren MED-P3-2/3 sind Teil der Voraussetzung.
 
 ### Paket 4
 
 - **SW:** SW-P4-01 bis SW-P4-06.
-- **MED:** MED-P4-1 mit festgelegten Ausschlussgründen für höhere Intensität.
+- **MED:** MED-P4-1 mit festgelegten Ausschlussgründen für höhere Intensität; der Code verlangt sie nur für schnelleres Tempo
+  und wettkampfspezifische Einheiten.
 - **Foundations:** `race_specific_quality`, `pace_from_reference`.
 - **Technisch:** `PACKAGE4_DRAFT` aufheben (PE-6); P4-Anzeigetexte nach PE-4 freigeben.
 - **Offene Sicherheitskorrekturen:** Ausschlussgründe MED-P4-1 umsetzen.
@@ -108,7 +131,7 @@ eine separate Freigabe. Ein bestehender Plan bleibt lesbar; es gibt kein automat
 
 Alle Punkte müssen erfüllt sein:
 
-1. mindestens **sechs Wochen** auf der aktuellen Stufe (D3) ohne Abbruchkriterium;
+1. Mindestdauer der aktuellen Stufe ohne Abbruchkriterium erreicht; **die Dauer je Stufe ist offen** (siehe unten);
 2. die stufentypischen Abläufe sind mindestens einmal real aufgetreten (z. B. Paket 2: eine Basisprüfung; Paket 3: ein
    Vorschlag mit Bestätigung oder Ablehnung; Paket 4: eine Tempoprüfung);
 3. wöchentliche Kurzberichte ohne offene kritische Befunde; Rückmeldung des Product Owners «Plan passend, keine Überlastung»;
@@ -116,6 +139,11 @@ Alle Punkte müssen erfüllt sein:
 5. Fachpersonen halten «Pilot vertretbar» für die nächste Stufe aufrecht;
 6. technische Voraussetzungen der nächsten Stufe umgesetzt und geprüft (inkl. Deployment als eigener Auftrag);
 7. ausdrückliche Freigabe des Product Owners für genau diese nächste Stufe.
+
+**Offener Vorschlag, kein PO-Entscheid: mindestens sechs Wochen je Stufe.** D3 beschliesst sechs Wochen für den
+ursprünglichen persönlichen Pilot insgesamt, nicht je Stufe; PE-5 legt nur die Reihenfolge fest. Der Vorschlag ergäbe bei
+fünf Stufen mindestens 30 Wochen. Bis der Product Owner entscheidet, gilt keine kürzere Dauer als beschlossen, und ohne
+diesen Entscheid gibt es keinen Übergang zur nächsten Stufe.
 
 Ein Ein-Personen-Pilot liefert **keinen** Nachweis für Wirksamkeit oder Sicherheit. Er prüft, ob das System im Alltag wie
 beschrieben reagiert.

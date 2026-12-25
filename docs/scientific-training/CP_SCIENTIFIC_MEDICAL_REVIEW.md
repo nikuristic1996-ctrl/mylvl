@@ -213,7 +213,7 @@ Steigerungen nach regelmässig vertragenen Wochen. Vier Punkte sind **gesperrt**
 
 | Punkt | Inhalt |
 |---|---|
-| Rahmen | Ein Konto (der Product Owner selbst), ausdrückliche Zustimmung, jederzeit Austritt, sechs Wochen pro Stufe (D3), jede Planänderung nur mit Vorschau und Bestätigung (D5). Abschaltbar ohne Planänderung. |
+| Rahmen | Ein Konto (der Product Owner selbst), ausdrückliche Zustimmung, jederzeit Austritt, sechs Wochen für den ursprünglichen Pilot insgesamt (D3; Dauer je Stufe noch offen), jede Planänderung nur mit Vorschau und Bestätigung (D5). Abschaltbar ohne Planänderung. |
 | Abbruchkriterien | u. a. Empfehlung einer fordernden Einheit trotz Beschwerden oder Warnzeichen (K2), Schmerzen oder Überlastungszeichen (K6), Rückzug Ihrer Einschätzung (K7); vollständige Liste in der [Pilot-Freigabematrix](CP_SCIENTIFIC_PILOT_MATRIX.md). |
 | Grenze | Ein Ein-Personen-Pilot liefert **keinen** Nachweis für Wirksamkeit oder Sicherheit; er prüft nur, ob das System im Alltag wie beschrieben reagiert. |
 | Fragen an Sie | 1. Ist der persönliche Pilot unter diesen Bedingungen vertretbar, sobald Ihre Auflagen aus den Blöcken 1–7 umgesetzt sind? 2. Wollen Sie die Umsetzung Ihrer Auflagen vor dem Start noch einmal sehen? 3. Fehlen Abbruchkriterien? |
