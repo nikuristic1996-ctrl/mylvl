@@ -19,6 +19,7 @@ import type { SafetyState } from "../../../shared/domain/peki/scientific/types.t
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
 import { PekiPlanUpgradeCard, safetyText } from "./PekiPlanUpgradeCard";
 import { PekiPackage2Card } from "./PekiPackage2Card";
+import { usePreviewTicket } from "./PekiCheckInFields";
 import { PekiProgressionCard } from "./PekiProgressionCard";
 import { PekiPacingCard } from "./PekiPacingCard";
 import { pekiCopy as copy, localizePekiEngineText as localizeEngine, localizePekiPhase as phaseName, localizePekiWorkoutText as localizeWorkoutText } from "../../i18n/pekiCopy";
@@ -134,6 +135,12 @@ export function PekiPage({ scope, activities }: Props) {
   const scientific = useScientificAccess(scope);
   const scientificActive = scientific.active;
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  // As in the scientific cards: a plan preview belongs to the check-in it was requested with. Dropping it also makes an
+  // answer still on its way worthless, so only a new preview calculated by the server can be confirmed.
+  const previewTicket = usePreviewTicket();
+  const dropPreview = () => { previewTicket.invalidate(); setPendingPlan(null); setPendingRequestId(null); };
+  /** Answers the server's safety check uses (check-in, usual recovery, limitation). Legacy plans keep their behaviour. */
+  const changeSafetyInput = (patch: Partial<PekiProfile>) => { if (scientificActive) dropPreview(); setForm({ ...form, ...patch }); };
   const { saved, setSaved, loading, loadedFor, saving, error, setError, persist, completeLinkedWorkout, confirmScientific } = usePekiCoachState({
     scope,
     loginMessage: c.login,
@@ -141,12 +148,12 @@ export function PekiPage({ scope, activities }: Props) {
       const oldProfile = row.plan.profile;
       setForm({ ...blank, ...oldProfile, performanceResults: oldProfile.performanceResults ?? [], experience: normalizeExperience(oldProfile.experience) });
     },
-    onSaved: () => { setEditing(false); setPendingPlan(null); setPendingRequestId(null); setNotice(c.savedNotice); },
+    onSaved: () => { setEditing(false); dropPreview(); setNotice(c.savedNotice); },
   });
   // Running Only (E-K1): there are no additional-load inputs and no confirmation of stored loads any more. Historical
   // multisport fields of an older profile are neither shown nor required; the engines ignore them.
   const startEdit = (target: number) => {
-    setEditing(true); setStep(target); setPendingPlan(null); setPendingRequestId(null);
+    setEditing(true); setStep(target); dropPreview();
     setScrollTarget("peki-builder");
   };
   function toggle(field: "trainingDays", day: number, on: boolean) {
@@ -154,10 +161,14 @@ export function PekiPage({ scope, activities }: Props) {
     setForm({ ...form, [field]: on ? [...values, day] : values.filter((value) => value !== day) });
   }
   async function createOnServer(results: PekiPerformanceResult[]) {
+    dropPreview();
+    const wanted = previewTicket.begin();
     const reply = await requestScientificPreview(scope, "create", {
       profile: scientificProfilePayload({ ...form, performanceResults: results }),
       ...(readinessPayload(form.readiness) ? { readiness: readinessPayload(form.readiness) } : {}),
-    });
+    }).catch(() => null);
+    if (!wanted()) { if (reply?.body.error === "not_enabled") void scientific.refresh(); return; }
+    if (!reply) { setError(t("Could not build a plan.")); return; }
     const body = reply.body;
     if (reply.status !== 200) {
       const code = typeof body.error === "string" ? body.error : "";
@@ -440,21 +451,21 @@ export function PekiPage({ scope, activities }: Props) {
         {step === 2 && <div className="peki-step-content"><h3>{c.schedule}</h3><p>{c.scheduleIntro}</p>
           <fieldset><legend>{c.runDays}</legend><div className="peki-days">{days.map((day) => <label key={day}><input type="checkbox" checked={form.trainingDays.includes(day)} onChange={(event) => toggle("trainingDays", day, event.target.checked)} />{dayLabel(day, locale)}</label>)}</div></fieldset>
           <label className="peki-select-field">{c.longDay}<select value={form.longRunDay ?? ""} onChange={(event) => setForm({ ...form, longRunDay: event.target.value ? Number(event.target.value) : undefined })}><option value="">{t("Choose automatically")}</option>{days.map((day) => <option key={day} value={day}>{dayLabel(day, locale)}</option>)}</select></label>
-          <fieldset className="peki-capacity" data-testid="peki-builder-capacity"><legend>{t("Your load capacity")}</legend>
-            <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? ""} onChange={(event) => setForm({ ...form, recoveryBaseline: event.target.value ? event.target.value as RecoveryStatus : undefined })}><option value="">{c.unknown}</option><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => setForm({ ...form, limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
+          <fieldset className="peki-capacity" data-testid="peki-builder-capacity" disabled={scientificActive && saving}><legend>{t("Your load capacity")}</legend>
+            <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? ""} onChange={(event) => changeSafetyInput({ recoveryBaseline: event.target.value ? event.target.value as RecoveryStatus : undefined })}><option value="">{c.unknown}</option><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => changeSafetyInput({ limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
           {scientificActive && <fieldset className="peki-checkin" data-testid="peki-builder-checkin"><legend>{t("Short check-in")}</legend>
-            <label>{t("How do you feel today?")}<select value={form.readiness?.recovery ?? ""} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, recovery: (event.target.value || undefined) as RecoveryStatus | undefined } })}><option value="">{t("No answer")}</option><option value="fresh">{t("Fresh")}</option><option value="normal">{t("Normal")}</option><option value="tired">{t("Tired")}</option><option value="very_tired">{t("Very tired")}</option></select></label>
-            <label>{t("Complaints")}<select value={form.readiness?.complaints ?? "none"} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, complaints: event.target.value as "none" | "mild" | "affects_running" } })}><option value="none">{t("None")}</option><option value="mild">{t("Mild, running is not affected")}</option><option value="affects_running">{t("Affects running")}</option></select></label>
-            <label className="peki-checkbox"><input type="checkbox" checked={Boolean(form.readiness?.warningSigns)} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, warningSigns: event.target.checked } })} />{t("Chest pain, shortness of breath, dizziness or fainting")}</label>
-            <label className="peki-checkbox"><input type="checkbox" checked={Boolean(form.readiness?.medicalStop)} onChange={(event) => setForm({ ...form, readiness: { reportedAt: "", ...form.readiness, medicalStop: event.target.checked } })} />{t("A doctor advised me not to run")}</label>
+            <label>{t("How do you feel today?")}<select value={form.readiness?.recovery ?? ""} onChange={(event) => changeSafetyInput({ readiness: { reportedAt: "", ...form.readiness, recovery: (event.target.value || undefined) as RecoveryStatus | undefined } })}><option value="">{t("No answer")}</option><option value="fresh">{t("Fresh")}</option><option value="normal">{t("Normal")}</option><option value="tired">{t("Tired")}</option><option value="very_tired">{t("Very tired")}</option></select></label>
+            <label>{t("Complaints")}<select value={form.readiness?.complaints ?? "none"} onChange={(event) => changeSafetyInput({ readiness: { reportedAt: "", ...form.readiness, complaints: event.target.value as "none" | "mild" | "affects_running" } })}><option value="none">{t("None")}</option><option value="mild">{t("Mild, running is not affected")}</option><option value="affects_running">{t("Affects running")}</option></select></label>
+            <label className="peki-checkbox"><input type="checkbox" checked={Boolean(form.readiness?.warningSigns)} onChange={(event) => changeSafetyInput({ readiness: { reportedAt: "", ...form.readiness, warningSigns: event.target.checked } })} />{t("Chest pain, shortness of breath, dizziness or fainting")}</label>
+            <label className="peki-checkbox"><input type="checkbox" checked={Boolean(form.readiness?.medicalStop)} onChange={(event) => changeSafetyInput({ readiness: { reportedAt: "", ...form.readiness, medicalStop: event.target.checked } })} />{t("A doctor advised me not to run")}</label>
           </fieldset>}
           </fieldset>
         </div>}
         <div className="peki-form-actions">
           {step > 0 && <CpButton variant="secondary" onClick={() => setStep(step - 1)}>{c.back}</CpButton>}
           {step < 2 && <CpButton onClick={() => setStep(step + 1)}>{c.next}</CpButton>}
-          {step === 2 && <CpButton type="submit">{c.preview}</CpButton>}
-          {(saved || pendingPlan) && <button type="button" className="text-link" onClick={() => { setPendingPlan(null); setPendingRequestId(null); setEditing(false); setStep(0); }}>{c.cancel}</button>}
+          {step === 2 && <CpButton type="submit" disabled={scientificActive && saving}>{c.preview}</CpButton>}
+          {(saved || pendingPlan) && <button type="button" className="text-link" onClick={() => { dropPreview(); setEditing(false); setStep(0); }}>{c.cancel}</button>}
         </div>
       </form>
     </section>}
@@ -466,7 +477,7 @@ export function PekiPage({ scope, activities }: Props) {
       <PekiRunningOnlyNote />
       {pendingPlan.scientific && <PekiPlanInfluences plan={pendingPlan} />}
       {pendingPlan.scientific && <PekiPlanDataQuality plan={pendingPlan} />}
-      <div className="peki-form-actions"><CpButton loading={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { setPendingPlan(null); setPendingRequestId(null); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
+      <div className="peki-form-actions"><CpButton loading={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { dropPreview(); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
     </section>}
   </>;
   const tabs: Array<{ value: CpView; label: string; icon: ReactNode }> = [
