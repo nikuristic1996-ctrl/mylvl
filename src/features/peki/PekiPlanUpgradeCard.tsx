@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CpButton, CpCard } from "../../components/cp/ui";
-import type { PekiReadiness } from "../../../shared/domain/peki/pekiEngine.ts";
+import { checkInPayload, emptyCheckIn, PekiCheckInFields, usePreviewTicket, type CheckIn } from "./PekiCheckInFields";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientific/config.ts";
 import { undoableRevisions } from "../../../shared/domain/peki/scientific/server.ts";
@@ -34,12 +34,7 @@ export type ServerPreview = {
   reasons?: string[]; weeks?: { number: number; beforeMinutes: number; afterMinutes: number }[]; undo?: string;
 };
 
-type CheckIn = { recovery: NonNullable<PekiReadiness["recovery"]> | ""; complaints: NonNullable<PekiReadiness["complaints"]>; warningSigns: boolean; medicalStop: boolean };
-const emptyCheckIn: CheckIn = { recovery: "", complaints: "none", warningSigns: false, medicalStop: false };
-/** A check-in counts only when it has an answer; warning signs or a medical stop always count (S5 safety order). */
-export const checkInToReadiness = (c: CheckIn, now: string): PekiReadiness | undefined =>
-  c.recovery || c.warningSigns || c.medicalStop || c.complaints !== "none"
-    ? { reportedAt: now, ...(c.recovery ? { recovery: c.recovery } : {}), complaints: c.complaints, warningSigns: c.warningSigns, medicalStop: c.medicalStop } : undefined;
+export { checkInToReadiness } from "./PekiCheckInFields";
 
 type Props = {
   state: SavedPekiState;
@@ -71,19 +66,28 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
   const [message, setMessage] = useState("");
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
+  const ticket = usePreviewTicket();
   const reset = () => { setPreview(null); setReview(null); };
+  // Any change of the check-in drops the preview (and its request id), the review and an answer still on its way: only a
+  // new preview, calculated by the server with the current check-in, can be confirmed. While a confirmation is running
+  // the check-in is locked (that request can no longer be withdrawn).
+  function changeCheckIn(next: CheckIn) {
+    ticket.invalidate();
+    setCheckIn(next); reset(); setMessage(""); setLoading(false);
+  }
   const undoable = scientificPlan ? undoableRevisions(state.plan) : [];
 
   async function open(kind: "upgrade" | "revision" | "undo", adjustmentId?: string) {
+    const wanted = ticket.begin();
     setMessage(""); setDone(false); reset(); setLoading(true);
     try {
-      const readiness = checkInToReadiness(checkIn, "");
-      const check = readiness ? { recovery: readiness.recovery, complaints: readiness.complaints, warningSigns: readiness.warningSigns, medicalStop: readiness.medicalStop } : undefined;
+      const check = checkInPayload(checkIn);
       const reply = await requestScientificPreview(scope, kind, {
-        ...(check ? { readiness: Object.fromEntries(Object.entries(check).filter(([, v]) => v !== undefined && v !== false)) } : {}),
+        ...(check ? { readiness: check } : {}),
         ...(adjustmentId ? { adjustmentId } : {}),
       });
       const body = reply.body;
+      if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
         if (code === "not_enabled") onAccessLost();
@@ -98,8 +102,8 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
       if (kind === "revision" && body.status === "overlayOnly") return;
       const status = String(body.status ?? "");
       setMessage(t(blockedText[status] ?? blockedText.no_change));
-    } catch { setMessage(t("Could not load the preview. Please try again.")); }
-    finally { setLoading(false); }
+    } catch { if (wanted()) setMessage(t("Could not load the preview. Please try again.")); }
+    finally { if (wanted()) setLoading(false); }
   }
   // An undo restores earlier workouts and computes nothing new from the profile, so it needs no answer.
   async function confirm() {
@@ -117,14 +121,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
     {!scientificPlan && <p>{tFormat("Your plan was created with PEKI {from}. Version {to} adds structured sessions, safer spacing of hard days and clearer long-run limits.", { from: state.plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION })}</p>}
     <p className="cp-muted">{t("Nothing changes until you confirm. Past, completed, missed and linked workouts, your feedback and your history are kept.")}</p>
     <p className="cp-muted" data-testid="peki-pilot-note">{t("Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.")}</p>
-    <fieldset className="peki-checkin" data-testid="peki-checkin"><legend>{t("Short check-in")}</legend>
-      <label>{t("How do you feel today?")}<select data-testid="peki-checkin-recovery" value={checkIn.recovery} onChange={(event) => setCheckIn({ ...checkIn, recovery: event.target.value as CheckIn["recovery"] })}>
-        <option value="">{t("No answer")}</option><option value="fresh">{t("Fresh")}</option><option value="normal">{t("Normal")}</option><option value="tired">{t("Tired")}</option><option value="very_tired">{t("Very tired")}</option></select></label>
-      <label>{t("Complaints")}<select data-testid="peki-checkin-complaints" value={checkIn.complaints} onChange={(event) => setCheckIn({ ...checkIn, complaints: event.target.value as CheckIn["complaints"] })}>
-        <option value="none">{t("None")}</option><option value="mild">{t("Mild, running is not affected")}</option><option value="affects_running">{t("Affects running")}</option></select></label>
-      <label className="peki-checkbox"><input type="checkbox" data-testid="peki-checkin-warning" checked={checkIn.warningSigns} onChange={(event) => setCheckIn({ ...checkIn, warningSigns: event.target.checked })} />{t("Chest pain, shortness of breath, dizziness or fainting")}</label>
-      <label className="peki-checkbox"><input type="checkbox" checked={checkIn.medicalStop} onChange={(event) => setCheckIn({ ...checkIn, medicalStop: event.target.checked })} />{t("A doctor advised me not to run")}</label>
-    </fieldset>
+    <PekiCheckInFields value={checkIn} onChange={changeCheckIn} disabled={saving} />
     {!preview && <div className="peki-form-actions">
       <CpButton disabled={loading || saving} onClick={() => void open(scientificPlan ? "revision" : "upgrade")} data-testid="peki-upgrade-open">{scientificPlan ? t("Check plan") : t("Preview update")}</CpButton>
       {undoable.length > 0 && <CpButton variant="secondary" disabled={loading || saving} onClick={() => void open("undo", undoable[0])} data-testid="peki-undo-open">{t("Undo last plan check")}</CpButton>}

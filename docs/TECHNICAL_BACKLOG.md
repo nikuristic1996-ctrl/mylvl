@@ -124,6 +124,10 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 
 ### Coach Peki Paket 3: Long-Run-Anteil bis 45 min (P2 aus Codex-Review PR #84, Aktivierungsblocker SW-P3-06)
 
+- **Gesamtvalidierung:** technisch erledigt. Eine begrenzte Regel gilt: bis 45 min höchstens 5 Prozentpunkte über dem
+  Stufenwert, darüber nie; ein bestehender Anteil blockiert nie. Mit Regressionstest. **SW-P3-06 bleibt offen**
+  (fachliche Freigabe). Details: [CP_SCIENTIFIC_FINAL_VALIDATION.md §3.1](scientific-training/CP_SCIENTIFIC_FINAL_VALIDATION.md).
+
 - Reproduziert: 20 + 20 + 40 → 20 + 20 + 44 min. Der Long-Run-Anteil steigt von 50 % auf 52,4 %.
 - Wochenbudget und Distanzgrenze bleiben eingehalten.
 - Die Ausnahme «Anteil blockiert nie bis 45 min» ist fachlich offen.
@@ -132,15 +136,19 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 
 ### Coach Peki Paket 3: Vor dem Pilot (aus Codex-Review PR #84)
 
-- Den aktivierten P3-Browserfluss prüfen. Er wurde im Review lokal nicht unabhängig geprüft.
-- Die vollständige unabhängige Reproduktion der 43 Golden-Fälle erfolgt bei der Gesamtvalidierung nach Paket 4. Im Review
-  wurde sie mit Exit 130 abgebrochen; fünf Anfänger-Simulationen wurden separat geprüft.
+- ~~Den aktivierten P3-Browserfluss prüfen.~~ **Erledigt (Gesamtvalidierung):** 5 Browsertests auf nachgespielten
+  Serverständen. Dabei gefunden und behoben: Die Karten schickten keinen Check-in, deshalb wurde nie eine Steigerung
+  angeboten.
+- ~~Vollständige Reproduktion der 43 Golden-Fälle.~~ **Erledigt (Gesamtvalidierung):** lokal vollständig ausgeführt;
+  Änderungen nach Kategorie dokumentiert.
 - Undo: Für P3-Revisionen gibt es bewusst kein direktes Undo. Die Rückführung erfolgt über eine autoritative Reduktion
   (Produktentscheid für diese Version).
 
 ### Coach Peki Paket 3: Nachlauf (nicht blockierend, Review nach Paket 4)
 
-- **Wiederaufbau bei sehr kleinen Umfängen (P3 aus Codex-Review, konservativer Produktengpass):**
+- **Wiederaufbau bei sehr kleinen Umfängen (P3 aus Codex-Review, konservativer Produktengpass):** analysiert in der
+  Gesamtvalidierung (§5). Nach den Fehlerkorrekturen erreicht B-52-rebuild 45/2x und B-52-partial E. Der Grundsatz
+  (Einheiten < 20 min, höhere Decke beim Wiederaufbau, SW-P2-06) bleibt offen und gesperrt.
   - Mit Distanzschutz und B-5 bleibt die Dosis nach einem starken Rückgang bei einer Einheit (B-52-rebuild 30/1x,
     B-52-partial 25/1x).
   - Vor dem Pilot transparent bewerten, ohne pauschale Lockerung bestehender Grenzen.
@@ -149,33 +157,57 @@ Echte Android-Abnahme der aktuellen PWA, OCR-Sprachdaten, Kamerapositionierung, 
 
 ### Coach Peki Paket 4: Aktivierungsblocker aus dem unabhängigen Review (PR #86)
 
-- **P2 – Unvollständige Übernahme einer Leistungsverbesserung:**
+- **P2 – Unvollständige Übernahme einer Leistungsverbesserung:** **behoben (Gesamtvalidierung §3.2):** begrenzter
+  Annäherungsschritt an dieselbe Referenz (314,5 → 305,1 → 300,3), mit Regressionstests.
   - Bei 10 km 52:00 → 49:30 wird der 60-min-Pace-Index von 314,5 nur auf 305,1 s/km angepasst. Die neue Referenz ergibt
     300,3 s/km.
   - Die `sameRef`-Prüfung kann die weitere Annäherung verhindern.
   - Vor der Aktivierung reproduzieren, bewerten und gegebenenfalls korrigieren.
-- **P2 – Pace- vs. Umfangsprogression:**
+- **P2 – Pace- vs. Umfangsprogression:** **behoben (Gesamtvalidierung §3.3):** Eine Ablehnung bleibt bis zu einer
+  neueren Leistung bestehen und blockiert Paket 3 nicht mehr, mit Server- und Browsertest.
   - Eine abgelehnte Pace-Empfehlung kann in der Folgewoche erneut erscheinen und die Umfangsprogression aus Paket 3
     wiederholt blockieren.
   - Vor der Aktivierung eine praxisnahe Prioritätsregel festlegen und mit einem Regressionstest absichern.
   - Kein Drängen zur Pace-Steigerung, wenn der Läufer den Umfang entwickeln möchte.
-- **P3 – Mobile Darstellung:** Die Tempo-Karte zusätzlich bei 320 und 390 px in DE/EN prüfen.
+- ~~**P3 – Mobile Darstellung:** Tempo-Karte bei 320 und 390 px in DE/EN prüfen.~~ **Erledigt** (Browsertests 320/360/390, DE/EN).
 - **Fachlicher Freigabepunkt:** Die Volltextprüfung der neu ergänzten wissenschaftlichen Quellen steht aus.
-- **Nachzuholen in der Gesamtvalidierung:**
+- **Nachzuholen in der Gesamtvalidierung:** **erledigt** (16 Profile lokal ausgeführt, beide P2-Befunde End-to-End).
   - die 16 Simulationsprofile unabhängig lokal ausführen (im Review nur anhand der CI-Logs geprüft);
   - die beiden P2-Befunde mit End-to-End-Tests reproduzieren.
 - **Edge Function:** `peki-scientific` muss vor einer Aktivierung neu deployt werden.
+- ~~**Plan-Assistent: veraltete Vorschau nach Check-in-Änderung.**~~ **Behoben**, mit fünf Browsertests
+  ([§14.5](scientific-training/CP_SCIENTIFIC_FINAL_VALIDATION.md)).
+- ~~**P2 – Check-in in der P3-/P4-Karte während einer Bestätigung bearbeitbar.**~~ **Behoben**, mit zwei Browsertests
+  ([§14.6](scientific-training/CP_SCIENTIFIC_FINAL_VALIDATION.md)).
 - Details: [CP_SCIENTIFIC_PACKAGE4_DECISIONS.md §11a](scientific-training/CP_SCIENTIFIC_PACKAGE4_DECISIONS.md).
 
 ### Coach Peki Paket 4: Nachlauf (nicht blockierend)
 
-- **Neuplanung (Paket 2/3) verschiebt Einheiten:** Beim Neuplanen kann die Qualitätseinheit auf einen früheren Tag rücken.
+- ~~**Neuplanung (Paket 2/3) verschiebt Einheiten:**~~ **Behoben (Gesamtvalidierung, BUG 3):** Der Planer kennt die
+  beibehaltenen harten Tage (`priorHardDays`/`priorQualityDay`). Ursprünglicher Befund: Beim Neuplanen kann die Qualitätseinheit auf einen früheren Tag rücken.
   Dann entfällt sie in der ersten neuen Woche (7-Tage-Abstand), und lockere Läufe können kürzer werden (Beispiel HM-2h:
   190 → 165 min). Bestand vor Paket 4; Paket 4 umgeht es durch gezielten Austausch.
 - **Verkürzte Taperwoche mit nur einem Lauf:** Er kann eine Qualitätseinheit sein (24 % der Woche). Bestand vor Paket 4.
 - **Marathon ohne geeignete Referenz:** wettkampfspezifische Einheiten nur über RPE (früher SW-32 d) sind nicht umgesetzt.
 - Grössere Varianten von W18–W21 (5×2, 4×4, 2×9, W21-X im langen Lauf) werden nicht als eigene Steigerung vorgeschlagen.
 - Höhenmeter, Hitze und Untergrund gehen nicht in die Bewertung einer Leistung ein.
+
+### Coach Peki: Gesamtvalidierung – offene Punkte (Stand nach der Gesamtvalidierung)
+
+- Alle SW-/MED-/Foundation-Freigaben der Pakete 2–4 und die Volltextprüfung der Quellen sind offen. In der
+  Gesamtvalidierung wurde keine Quelle im Volltext gelesen.
+- Neue Werte und Messgrössen brauchen eine fachliche Bestätigung:
+  - SW-P2-04 0,80 und Median der Wochenerfüllung;
+  - SW-P3-11 Toleranz auf gelaufene Einheiten;
+  - SW-P4-04 Annäherungsschritt;
+  - SW-P4-06 Ablehnungsregel.
+- Produktgrenzen:
+  - langsame Anfängerentwicklung (MED-P3-2/3);
+  - Selbstangabe gegen Beobachtung;
+  - Wiederaufbau nach Unterbrechung;
+  - eine abgebrochene Resultat-Vorschau speichert das Resultat nicht.
+- `peki-scientific` vor einer Aktivierung deployen.
+- Details: [CP_SCIENTIFIC_FINAL_VALIDATION.md](scientific-training/CP_SCIENTIFIC_FINAL_VALIDATION.md).
 
 ### Coach Peki Paket-2-Simulation: Einzelschritt M-4:20 über den produktiven Revisionspfad (P3, aus Codex-Review PR #83, nicht blockierend)
 

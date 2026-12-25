@@ -168,6 +168,22 @@ function raceSpecificBlockers(input: P4Input, ctx: Package4Context, pacing: Pack
   return out;
 }
 const lastRejection = (plan: PekiPlan) => (plan.adjustments ?? []).filter((a) => String(a.id).startsWith(P4_REJECT_ENTRY)).map((a) => pekiLocalDay(a.createdAt) ?? "").sort().pop();
+/**
+ * Day of the newest rejected increase of intensity ("faster" or "race_specific"), or undefined. Final validation (P2):
+ * the runner's decision stands – the same kind of increase is not offered again (and Package 3 no longer waits for it)
+ * until a newer performance is available. Reductions ("slower", "suspend") are never suppressed.
+ */
+function declinedGrowth(plan: PekiPlan): { day: string; decision: P4Decision } | undefined {
+  let last: { day: string; decision: P4Decision } | undefined;
+  for (const a of plan.adjustments ?? []) {
+    if (!String(a.id).startsWith(P4_REJECT_ENTRY)) continue;
+    let decision: unknown;
+    try { decision = (JSON.parse(a.change) as { decision?: unknown }).decision; } catch { continue; }
+    const day = pekiLocalDay(a.createdAt);
+    if (day && isGrowth(decision as P4Decision) && (!last || day >= last.day)) last = { day, decision: decision as P4Decision };
+  }
+  return last;
+}
 
 /** Coach Peki's pace recommendation for the weeks from the next Monday (pure, read-only). */
 export function paceReview(input: P4Input, ctx: Package4Context): P4Review | P4Locked | null {
@@ -184,8 +200,13 @@ export function paceReview(input: P4Input, ctx: Package4Context): P4Review | P4L
   const known = new Set(classifyPerformances(plan, [], runs, today, breakSince).map(performanceIdentity));
   const added = input.performance && !known.has(performanceIdentity(input.performance)) ? references.find((r) => performanceIdentity(r) === performanceIdentity(input.performance!)) : undefined;
   const reasons: string[] = [];
-  const result = (decision: P4Decision, proposed: Package4Pacing | null, more: string[] = []): P4Review =>
+  const declined = declinedGrowth(plan);
+  const newerPerformance = Boolean(added) || (declined !== undefined && references.some((r) => r.status === "usable" && r.date > declined.day));
+  const reviewOf = (decision: P4Decision, proposed: Package4Pacing | null, more: string[] = []): P4Review =>
     ({ status: "review", decision, previewable: decision !== "maintain", today, effectiveFrom, current: cur, proposed, raceSpecific: sci.package4?.raceSpecific ?? false, reasons: [...new Set([...more, ...reasons])], references });
+  // A declined increase of the same kind stays declined until a newer performance; nothing else is suppressed.
+  const result = (decision: P4Decision, proposed: Package4Pacing | null, more: string[] = []): P4Review =>
+    declined && decision === declined.decision && !newerPerformance ? reviewOf("maintain", cur, [...more, "DECLINED_BY_RUNNER"]) : reviewOf(decision, proposed, more);
   /** Nothing to change now; a new usable performance is still kept, so the next review can compare it. */
   const hold = (more: string[]) => result(added?.status === "usable" ? "record" : "maintain", cur, more);
   const rejected = lastRejection(plan);
@@ -231,6 +252,23 @@ export function paceReview(input: P4Input, ctx: Package4Context): P4Review | P4L
       return result("slower", make(target), [curView?.status === "usable" ? "WORSE_RESULTS" : interrupted ? "AFTER_INTERRUPTION" : "WORSE_RESULT_NEWER"]);
     }
     if (sameRef || ref.date > cur.reference.date) return result("refresh", make(cur.index), ["CONFIRMED_BY_RESULT"]);
+  }
+  // Final validation (P2): a faster step limited by the step cap leaves the index above the same, still valid reference.
+  // The next step may approach it further – with the same cap, the same minimum distance and the same blockers (check-in,
+  // load signal, negative feedback, recent or pending Package 3 step, basis change), never past the reference itself and
+  // never after an interruption or with a contradictory newer result. No new race or test is needed.
+  if (sameRef && ref.class === cur.reference.class && !interrupted && !picked.contradictory) {
+    const f = PACKAGE4_DRAFT.dayForm.value;
+    const remaining = 1 - target / cur.index; // positive = the reference is still faster than the confirmed paces
+    if (remaining >= f.same / 2 - 1e-9) {
+      const cap = ref.class === "self_reported_race" ? PACKAGE4_DRAFT.fasterStep.value.self_reported : PACKAGE4_DRAFT.fasterStep.value.documented;
+      const index = Math.max(target, Math.ceil(cur.index * (1 - cap) * 10) / 10);
+      const blockers = growthBlockers(input, ctx, today, effectiveFrom);
+      const last = sci.package4?.lastFasterFrom;
+      if (last && dayDiff(last, effectiveFrom) < PACKAGE4_DRAFT.fasterStep.value.minDaysBetween) blockers.push("FASTER_STEP_RECENT");
+      if (blockers.length) return hold(["APPROACHING_REFERENCE", ...blockers]);
+      return result("faster", make(index), ["APPROACHING_REFERENCE", ...(index > target ? ["STEP_LIMITED"] : [])]);
+    }
   }
   if (!sci.package4?.raceSpecific) {
     const blockers = raceSpecificBlockers(input, ctx, cur, today, effectiveFrom);
