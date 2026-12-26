@@ -8,6 +8,10 @@ Stand: 25.12.2026 · Code-Stand `main` `8adcae2` · [Freigaberegister](CP_SCIENT
 > Freigabe aller Pakete**. Reihenfolge nach PO-Entscheid PE-5 (25.12.2026): **Basis-Engine → Paket 1 → Paket 2 → Paket 3 →
 > Paket 4**, jede Stufe einzeln. Scientific ist heute aus; MED-P3-2 und MED-P3-3 bleiben in jeder Stufe gesperrt.
 
+> **Nachtrag 25.12.2026:** Mindestdauer je Stufe entschieden (PE-8, §4). Die Sicherheitskorrekturen E10, E11, E12, MED-07 und
+> MED-14 sind **umgesetzt, aber weder gemergt noch deployt noch fachlich beurteilt** (§6). Der Vorschlag, D8, D12 und D13 zu
+> revidieren, steht in der [Entscheidungsvorlage §6](CP_SCIENTIFIC_APPROVAL_DECISIONS.md); bis zur Bestätigung gelten die Entscheide unverändert.
+
 ## 1. Übersicht
 
 | | Basis-Engine | Paket 1 | Paket 2 | Paket 3 | Paket 4 |
@@ -17,7 +21,7 @@ Stand: 25.12.2026 · Code-Stand `main` `8adcae2` · [Freigaberegister](CP_SCIENT
 | MED-Freigaben | 18 Basis-MED (inkl. MED-10, MED-19) | – (MED-19 schon in Basis) | – | MED-P3-1 nur für die Variante + 5 min/Woche | + MED-P4-1 |
 | Foundations | keine | `goal_capacity_check`, `goal_time_check`, `short_history`, `build_up_plan`, `deload_and_taper` | `basis_rebasing`, `beginner_plan`, `long_run_progression`, `build_up_plan` | `weekly_volume_progression`, `long_run_progression`, `frequency_adjustment`, `progression_corridor`, `beginner_plan` | `race_specific_quality`, `pace_from_reference` |
 | Entwurfsstatus | – | – | `PACKAGE2_DRAFT` aufheben (eigene Phase, PE-6) | `PACKAGE3_DRAFT` aufheben | `PACKAGE4_DRAFT` aufheben |
-| Offene Sicherheitskorrekturen | **E10, E11, E12** (Warnzeichen, Infekt/Fieber, Rückkehr), Notfalltexte MED-07, Starthinweis MED-14 | Wort «ausreichend» (A12) | keine bekannten | MED-P3-2/3 bleiben **gesperrt** | Ausschlussgründe MED-P4-1 |
+| Offene Sicherheitskorrekturen | E10, E11, E12, MED-07, MED-14: umgesetzt im Draft-PR (§6), Merge, Migration und Deployment offen | Wort «ausreichend» (A12) | keine bekannten | MED-P3-2/3 bleiben **gesperrt** | Ausschlussgründe MED-P4-1 |
 | Anzeigetexte (PE-4) | Sicherheitstexte (MED-07) | P1-Texte gesammelt freigeben | – | – | P4-Texte gesammelt freigeben |
 
 Foundations werden nie direkt freigegeben: Sie brauchen die verlangten SW/MED-Freigaben, eingetragene Parameter und eine
@@ -49,8 +53,8 @@ SW-P2-08, SW-P2-09 und SW-P2-11 wertet der Code zurzeit nur im Testmodus aus, al
 - **MED (18):** MED-01 bis MED-17 ohne MED-18, dazu MED-19; darin MED-10 «Pilot vertretbar».
 - **Foundations:** keine.
 - **Technisch:**
-  1. von der Medizin verlangte Anpassungen (voraussichtlich Infekt-Frage, Warnzeichen-Liste, Rückkehrbedingung, Notrufnummer,
-     Starthinweis) in einer eigenen Umsetzungsphase umgesetzt und erneut vorgelegt;
+  1. Sicherheitskorrekturen (Infekt-Frage, Warnzeichen-Liste, Rückkehrbedingung, Notrufnummer, Starthinweis): umgesetzt (§6);
+     offen sind Merge, Migration `peki_health_events` und Deployment, in dieser Reihenfolge: Migration → Edge Function → Frontend;
   2. Freigaben im Code dokumentiert (heute `clinicalSafetyCopy = "UNAPPROVED"`, Freigabelisten leer);
   3. Edge Function `peki-scientific` neu deployen: live ist **v5** (lesend geprüft am 25.12.2026, 09:07 UTC) und enthält die
      Korrekturen aus PR 87 nicht (eigener Auftrag);
@@ -58,7 +62,7 @@ SW-P2-08, SW-P2-09 und SW-P2-11 wertet der Code zurzeit nur im Testmodus aus, al
   5. Ausgangswerte festgehalten, Abschalten (Modus `off`, Grant entziehen) geprüft;
   6. Modus `pilot`, Grant für genau ein Konto, Opt-in im Plan: jeweils **separate** Freigabe;
   7. ausdrückliche Pilotfreigabe durch den Product Owner.
-- **Offene Sicherheitskorrekturen:** E10, E11, E12 (Klasse E), MED-07, MED-14. **Ohne sie kein Start.**
+- **Sicherheitskorrekturen:** E10, E11, E12 (Klasse E), MED-07, MED-14 sind umgesetzt (§6). **Ohne ihre produktive Bereitstellung kein Start.**
 
 ### Paket 1
 
@@ -131,7 +135,7 @@ eine separate Freigabe. Ein bestehender Plan bleibt lesbar; es gibt kein automat
 
 Alle Punkte müssen erfüllt sein:
 
-1. Mindestdauer der aktuellen Stufe ohne Abbruchkriterium erreicht; **die Dauer je Stufe ist offen** (siehe unten);
+1. Mindestdauer der aktuellen Stufe ohne Abbruchkriterium erreicht (Tabelle unten);
 2. die stufentypischen Abläufe sind mindestens einmal real aufgetreten (z. B. Paket 2: eine Basisprüfung; Paket 3: ein
    Vorschlag mit Bestätigung oder Ablehnung; Paket 4: eine Tempoprüfung);
 3. wöchentliche Kurzberichte ohne offene kritische Befunde; Rückmeldung des Product Owners «Plan passend, keine Überlastung»;
@@ -140,10 +144,21 @@ Alle Punkte müssen erfüllt sein:
 6. technische Voraussetzungen der nächsten Stufe umgesetzt und geprüft (inkl. Deployment als eigener Auftrag);
 7. ausdrückliche Freigabe des Product Owners für genau diese nächste Stufe.
 
-**Offener Vorschlag, kein PO-Entscheid: mindestens sechs Wochen je Stufe.** D3 beschliesst sechs Wochen für den
-ursprünglichen persönlichen Pilot insgesamt, nicht je Stufe; PE-5 legt nur die Reihenfolge fest. Der Vorschlag ergäbe bei
-fünf Stufen mindestens 30 Wochen. Bis der Product Owner entscheidet, gilt keine kürzere Dauer als beschlossen, und ohne
-diesen Entscheid gibt es keinen Übergang zur nächsten Stufe.
+**Mindestdauer je Stufe – Entscheid des Product Owners PE-8 (25.12.2026):**
+
+| Stufe | Mindestdauer |
+|---|---|
+| Basis-Engine | 14 Tage |
+| Paket 1 | 7 Tage |
+| Paket 2 | 28 Tage |
+| Paket 3 | 14 Tage |
+| Paket 4 | 21 Tage |
+| **Gesamt** | **mindestens 84 Tage** |
+
+Die Dauer ist eine **Produktentscheidung**, keine wissenschaftlich belegte Frist. Sie ersetzt den früheren Vorschlag von sechs
+Wochen je Stufe und die sechs Wochen aus D3. Sie ist eine Untergrenze: Die Abbruch- und Rückkehrkriterien (§3) und die übrigen
+Punkte dieser Liste gelten unverändert. Tage in einer Trainingspause nach Warnzeichen, Krankheit oder Schmerzen sind keine
+Bestätigung, dass die Stufe funktioniert; ist ein stufentypischer Ablauf (Punkt 2) deshalb nicht aufgetreten, dauert die Stufe länger.
 
 Ein Ein-Personen-Pilot liefert **keinen** Nachweis für Wirksamkeit oder Sicherheit. Er prüft, ob das System im Alltag wie
 beschrieben reagiert.
@@ -153,4 +168,42 @@ beschrieben reagiert.
 - `PEKI_AUTO_APPLY_ENABLED` (Automatik der alten Engine) ist ein eigener Schalter; zuletzt bestätigt `true`, live nicht
   verifiziert. Jede Änderung braucht eine separate Freigabe (CLAUDE.md §5).
 - Die automatische Anpassung durch die neue Engine (`newPolicyAutoApply`) ist fest aus.
-- Keine Migration ist für die Stufen bekannt; sollte eine nötig werden, braucht sie eine eigene Freigabe.
+- Eine Migration ist nötig: `supabase/proposals/peki_health_events.sql` (dauerhafter medizinischer Stopp). Sie ist nur in
+  Wegwerf-Datenbanken geprüft, produktiv **nicht** angewendet und braucht eine eigene Freigabe. Reihenfolge und Verhalten bei
+  Fehlern: `CP_HEALTH_ROLLOUT.md`.
+
+## 6. Umgesetzte Sicherheitskorrekturen (25./26.12.2026)
+
+Umgesetzt im Draft, nicht gemergt, nicht deployt. **Keine** medizinische Freigabe: Fragen, Texte und Reaktionen sind
+Produktentscheide auf Basis von E10 bis E12 (alle Klasse E) und wurden von keiner Fachperson beurteilt.
+
+| Punkt | Vorher | Nachher |
+|---|---|---|
+| E10 Warnzeichen | «Brustschmerz, Atemnot, Schwindel oder Ohnmacht» | ergänzt: Druck im Brustkorb, unverhältnismässige Atemnot, Beinahe-Ohnmacht, Herzrasen, Herzstolpern; Abgrenzung zur normalen Anstrengung |
+| E11 Infekt/Fieber | nicht gefragt | eine Frage. Fieber oder deutliches Krankheitsgefühl → Trainingspause; leicht erkältet → nur locker, keine Steigerung |
+| E12 Stopp | galt nur für die eine Anfrage; nächster Check-in ohne Häkchen oder Neuladen hob ihn auf | in der Datenbank gespeichert; endet **nur** durch die ausdrückliche Angabe, dass die Abklärung stattgefunden hat und man wieder laufen darf |
+| Vorschau und Bestätigung | Vorschau von vor einem Stopp war bestätigbar | Datenbank verweigert Speichern und Bestätigen unter einem Stopp und jede Vorschau, die älter ist als eine Meldung oder Angabe |
+| Meldung eines Warnzeichens | nur mit einer Vorschau übermittelt | sofort beim Ankreuzen, ohne Wartezeit und ohne Rücknahme durch Abwählen; bis zur Bestätigung des Servers gesperrt auf diesem Gerät |
+| Alte Engine 1.x | Automatik, Rückgängig und Planerstellung kannten keinen Stopp | bei jedem offenen Eintrag verweigert die Datenbank neue oder geänderte Trainings auf allen Speicherwegen; ohne Eintrag unverändert |
+| Startseite | bot die nächste Einheit trotz Stopp an | «Training pausiert», kein Startknopf |
+| Schmerzen | Pause nur beim aktuellen Check-in | auch wenn die Rückmeldung zum letzten Lauf «beeinträchtigt» lautet; Pause bis zur Angabe, dass es vorbei ist |
+| Rückkehr | fordernde Einheiten sofort wieder möglich | nur locker, bis zwei Läufe mit guter Rückmeldung eingetragen sind (bestehender Wert `progressAfterToleratedOccurrences`, keine neue Frist) |
+| Notruf | keine Nummer | 144 (Schweiz) und 112 (Europa) |
+| Starthinweis | keiner | kurzer Hinweis vor dem ersten Plan und vor dem Beitritt zum Pilot |
+
+**Normale Unterbrechung:** erzeugt keinen Eintrag und folgt unverändert der bestehenden Rückkehrregel (Stufe R ab 14 Tagen).
+
+**Datensparsamkeit:** Gespeichert werden nur Art (Warnzeichen, ärztliches Abraten, Krankheit, Schmerzen), Zeitpunkte und eine
+Zufallskennung der Meldung, keine Symptome, keine Diagnose, kein Freitext. Schreiben darf nur die Edge Function, lesen nur die Person selbst.
+
+**Grenzen (bewusst):**
+
+- Die App prüft die Angabe zur ärztlichen Abklärung nicht. Sie dokumentiert sie nur.
+- Regeln, Schalter und Einstellungen der alten Automatik sind unverändert; sie ruht nur, solange ein Eintrag offen ist. Die
+  Phase «zuerst nur locker» nach einem Stopp wirkt bei alten Plänen in der Anzeige, nicht in deren Automatik.
+- Ein versehentlich gesetztes Warnzeichen lässt sich nicht zurücknehmen. Es braucht die ausdrückliche Angabe.
+- Ohne Verbindung gilt ein Stopp nur auf dem Gerät, auf dem er angekreuzt wurde (`CP_HEALTH_ROLLOUT.md`).
+- Wer nach einer Pause ohne Rückmeldungen läuft, bleibt bei lockeren Läufen, bis zwei Rückmeldungen vorliegen.
+
+**Kein Sicherheitsfehler, sondern spätere Verbesserung:** das Wort «ausreichend» in Paket 1 (A12), Ausschlussgründe für
+MED-P4-1 (vor Paket 4 nötig), eigene Hinweise für den Wettkampftag (MED-17).

@@ -17,6 +17,7 @@ import { supabase } from "../../services/supabase";
 import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
 import { PekiServerSimulation } from "./PekiServerSimulation";
 import { actionLabels, latestPlanChange, snapshotText, type AdaptationEventRow } from "./planChanges";
+import type { HealthGate } from "./healthGate";
 import { PekiPlanChange } from "./PekiPlanChange";
 import { scrollBehavior } from "../../components/cp/motion";
 
@@ -27,6 +28,8 @@ type Props = {
   plan?: PekiPlan | null;
   /** Sign-in this review belongs to; every request is sent with its token and results of an older sign-in are dropped. */
   scope: SessionScope;
+  /** Saved or unconfirmed health stop: no review is requested and no suggestion or undo offered while it is not "clear". */
+  healthGate: HealthGate;
   state?: SavedPekiState | null;
   onPersist?: (next: SavedPekiState) => Promise<void>;
   onStateUpdated?: (next: SavedPekiState) => void;
@@ -62,7 +65,7 @@ type RunBook = {
 const newRunBook = (generation: number): RunBook => ({
   generation, activeRuns: 0, reviewsInFlight: new Set(), outcomes: new Map(), requested: new Set(), prior: null, requestSeq: 0, adoptedSeq: 0,
 });
-export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, onPersist, onStateUpdated, onHistory, focusEvent, planCheckAvailable = false, undoablePlanCheck = null, onOpenPlanCheck }: Props) {
+export function PekiAdaptivePreview({ activities, analysis, plan, scope, healthGate, state, onPersist, onStateUpdated, onHistory, focusEvent, planCheckAvailable = false, undoablePlanCheck = null, onOpenPlanCheck }: Props) {
   const { locale: appLocale } = useLanguage();
   const locale = appLocale === "de-CH" ? "de" : "en";
   const paces = useMemo(() => recommendPekiPaces(plan?.profile, activities, plan, analysis.generatedAt), [activities, analysis.generatedAt, plan]);
@@ -133,6 +136,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
 
   useEffect(() => {
     if (!supabase || !uid || !state?.plan || !legacyAdaptable) { setServerEnabled(null); return; }
+    if (healthGate === "loading") return; // the status decides first whether a review may be requested at all
     // Every request of this run is sent with the token of the sign-in it started for (`invokeForScope`); once
     // another sign-in is active, nothing more is sent and no result, error or `finally` touches the view.
     const owner = scope;
@@ -161,6 +165,8 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
         }
         setServerEnabled(statusResult.data.enabled);
         setStatusAt(new Date().toISOString());
+        // Not recorded as requested: once the stop has ended, this content is reviewed as usual.
+        if (healthGate !== "clear") { setRuntimeMessage(""); return; }
         if (runs.requested.has(runKey)) {
           // Same content as a review already requested: never send a second evaluate call, but show its state.
           if (runs.reviewsInFlight.has(runKey)) setRuntimeMessage(t("Automatic review is running…"));
@@ -197,6 +203,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
           adoptServerState(result.data.state, owner, runs, seq);
           finish(t("A future workout was adjusted automatically."));
         } else if (result.data?.status === "stale") finish(t("The plan changed elsewhere; no update was applied."));
+        else if (result.data?.status === "health_stop") finish(t("Health automation paused"));
         else if (result.data?.status === "not_applicable") finish(t("Automatic plan adjustments of the previous engine do not apply to this plan."));
         else finish(t(result.data?.status === "disabled" || result.data?.status === "user_disabled"
           ? "Automatic adjustments are disabled for this plan." : "No plan changes were needed."));
@@ -207,7 +214,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
         settle();
       }
     })();
-  }, [scope.generation, uid, key, preference, !!state?.plan, legacyAdaptable]);
+  }, [scope.generation, uid, key, preference, !!state?.plan, legacyAdaptable, healthGate]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setReviewTick((tick) => tick + 1), 6 * 60 * 60 * 1000);
@@ -258,7 +265,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
       if (result.error || result.data?.status !== "reverted") {
         setRuntimeMessage(result.data?.status === "stale" ? t("Undo is unavailable because the plan has changed since this adjustment.")
           : result.data?.status === "not_applicable" ? t("Automatic plan adjustments of the previous engine do not apply to this plan.")
-            : t("Status unavailable; automatic changes are paused."));
+            : result.data?.status === "health_stop" ? t("Health automation paused") : t("Status unavailable; automatic changes are paused."));
       } else {
         adoptServerState(result.data.state, owner, runs, seq);
         setRuntimeMessage(t("Reverted"));
@@ -304,7 +311,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
   const serverState = serverEnabled === null ? "unknown" : serverEnabled ? "on" : "off";
   const statusFailed = serverEnabled === null && !busy && Boolean(state && onPersist);
   const tone = statusFailed ? "alert" : active ? "on" : "off";
-  const runtimeText = runtimeMessage || tSafe(preview.reasonKey);
+  const paused = healthGate !== "clear";
+  const runtimeText = paused ? t(healthGate === "loading" ? "Health status loading" : healthGate === "unknown" ? "Health automation unknown" : "Health automation paused")
+    : runtimeMessage || tSafe(preview.reasonKey);
   return <section className="peki-adaptive panel" data-testid="peki-adaptive-preview" aria-labelledby="peki-adaptive-title">
     <div className="peki-area-head">
       <h3 id="peki-adaptive-title">{t("Adaptive training review")}</h3>
@@ -329,7 +338,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
     {runtimeText !== preferenceStatus ? <p className="peki-adaptive-status" role="status">{runtimeText}</p> : null}
     {reviewing && runtimeText !== t("Automatic review is running…") ? <p role="status">{t("Automatic review is running…")}</p> : null}
     {lastChange ? <PekiPlanChange change={lastChange} testId="peki-adaptive-last-change" onUndo={lastChange.eventId ? () => openHistoryAt(lastChange.eventId!) : undefined} /> : null}
-    {preview.proposals.length > 0 ? <div className="peki-adaptive-list" aria-label={t("Suggested changes")}>
+    {!paused && preview.proposals.length > 0 ? <div className="peki-adaptive-list" aria-label={t("Suggested changes")}>
       <small className="peki-label">{t("Suggested changes")} · {preview.proposals.length}</small>
       {preview.proposals.map((item) => <article className="peki-adaptive-item" key={item.idempotencyKey} data-testid="peki-adaptive-proposal">
         <div className="peki-adaptive-item-head"><div><strong>{tSafe(actionLabels[item.action])}</strong><small>{localizePekiWorkoutText(item.workoutTitle, locale)}</small></div>
@@ -358,8 +367,8 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, state, 
           {entry.evidence_claim_ids.length ? <ul>{entry.evidence_claim_ids.map((id) => PEKI_CLAIMS.find((claim) => claim.id === id)).filter((claim) => claim !== undefined).map((claim) =>
             <li key={claim.id}><strong>{tSafe(claim.topic)} · {t("Evidence")} {claim.grade}</strong><p>{tSafe(claim.statement)}</p><small>{tFormat("Limit: {text}", { text: tSafe(claim.boundary) })}</small></li>)}</ul> : null}
         </details>
-        {!entry.reverted_at ? <CpButton variant="secondary" size="sm" disabled={busy} onClick={() => void undo(entry.id)}>{t("Undo adjustment")}</CpButton> : null}</article>)}
+        {!entry.reverted_at ? <CpButton variant="secondary" size="sm" disabled={busy || paused} onClick={() => void undo(entry.id)}>{t("Undo adjustment")}</CpButton> : null}</article>)}
     </details> : null}
-    {uid ? <PekiServerSimulation scope={scope} /> : null}
+    {uid && !paused ? <PekiServerSimulation scope={scope} /> : null}
   </section>;
 }

@@ -46,7 +46,7 @@ function fakeClient(role, tables, log) {
       };
       return builder;
     },
-    rpc(name, args) { log.push({ role, op: "rpc", name, args }); const entry = tables["rpc:" + name]; return Promise.resolve((typeof entry === "function" ? entry(args) : entry) ?? (name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: { status: "ok" }, error: null })); },
+    rpc(name, args) { log.push({ role, op: "rpc", name, args }); const entry = tables["rpc:" + name]; return Promise.resolve((typeof entry === "function" ? entry(args) : entry) ?? (name === "peki_health_status" ? { data: null, error: { code: "PGRST202" } } : name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: { status: "ok" }, error: null })); },
     auth: { getUser: (token) => Promise.resolve(tables.auth ?? (token === "valid-token" ? { data: { user: { id: USER } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } })) },
   };
 }
@@ -150,8 +150,8 @@ test("activity data that changes between the two activity reads stops the reques
 test("activity basis: the analysed rows and their fingerprint come from one read through the caller's JWT and travel with the event", async () => {
   const result = await call({ action: "evaluate", trigger: "workout_feedback" }, { env: { PEKI_AUTO_APPLY_ENABLED: "true" }, tables: tablesFor(savedRow()) });
   const order = result.log.filter((entry) => entry.op === "rpc").map((entry) => entry.role + ":" + entry.name);
-  assert.deepEqual(order, ["user:peki_read_activity_basis", "user:peki_read_activity_basis", "service_role:peki_apply_adaptation"]);
-  const reread = result.log.filter((entry) => entry.op === "rpc")[1];
+  assert.deepEqual(order, ["user:peki_health_status", "user:peki_read_activity_basis", "user:peki_read_activity_basis", "service_role:peki_apply_adaptation"]);
+  const reread = result.log.filter((entry) => entry.op === "rpc")[2];
   assert.deepEqual(Object.keys(reread.args).sort(), ["p_since", "p_user_id"]);
   assert.equal(reread.args.p_user_id, USER);
   const [apply] = rpcCalls(result.log);

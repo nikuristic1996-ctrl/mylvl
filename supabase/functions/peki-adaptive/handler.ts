@@ -7,6 +7,7 @@ import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { activityFromDatabaseRow, type DatabaseActivityRow } from "../../../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline, GARMIN_TIMELINE_COLUMNS, type GarminTimelineImport } from "../../../shared/domain/activity/activityTimeline.ts";
 import { pekiAddDays, pekiAnalysisWindow } from "../../../shared/domain/peki/pekiRunEligibility.ts";
+import { parseHealthStatus } from "../../../shared/domain/peki/scientific/health.ts";
 import { simulatePekiAdaptation } from "../../../shared/domain/peki/pekiSimulation.ts";
 
 /**
@@ -28,6 +29,10 @@ import { simulatePekiAdaptation } from "../../../shared/domain/peki/pekiSimulati
  * - Activities and Garmin imports are mapped with the browser's own functions
  *   (activityFromDatabaseRow, buildActivityTimeline) and classified by the shared
  *   pekiRunEligibility module, so browser and server see the same runs.
+ * - Health interruptions (supabase/proposals/peki_health_events.sql) are read with the caller's JWT. While any entry is
+ *   open, nothing is evaluated, simulated or undone (`health_stop`); if they cannot be read, nothing is changed either.
+ *   The database trigger on `peki_coach_state` is the final arbiter for a report that arrives in between. A database
+ *   without the health function (migration not applied) has no entries and behaves as before.
  * - A failed read is reported as an error (503), never as "no plan" or
  *   "disabled", so a permission problem cannot look like a normal state.
  */
@@ -49,8 +54,8 @@ export type PekiAdaptiveDeps = {
 const allowedTriggers = new Set(["app_open","activity_saved","workout_feedback","workout_missed","sport_saved","scheduled_review"]);
 
 export class PekiReadError extends Error {
-  readonly code: "plan_read_failed" | "activity_read_failed";
-  constructor(code: "plan_read_failed" | "activity_read_failed") { super(code); this.code = code; }
+  readonly code: "plan_read_failed" | "activity_read_failed" | "health_read_failed";
+  constructor(code: "plan_read_failed" | "activity_read_failed" | "health_read_failed") { super(code); this.code = code; }
 }
 
 /** Columns read per table; the database tests use exactly these lists. */
@@ -101,6 +106,20 @@ async function readSaved(user: PekiDbClient, userId: string) {
   const state = decodePekiState(data?.state);
   return state && data ? { state, updatedAt: data.updated_at as string } : null;
 }
+
+/** An open health entry of the caller. PGRST202: the health function does not exist there, so there is no entry. */
+async function healthStopped(user: PekiDbClient): Promise<boolean> {
+  const { data, error } = await user.rpc("peki_health_status", {});
+  if (error) {
+    if ((error as { code?: unknown }).code === "PGRST202") return false;
+    throw new PekiReadError("health_read_failed");
+  }
+  const health = parseHealthStatus(data);
+  if (!health) throw new PekiReadError("health_read_failed");
+  return health.open.length > 0;
+}
+/** The database refused the write because of a report that arrived after the check above. */
+const refusedByHealth = (error: unknown) => (error as { message?: unknown }).message === "medical_stop";
 
 export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdaptiveDeps): Promise<Response> {
   const origin = request.headers.get("Origin");
@@ -162,6 +181,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
     try {
       const clock = deps.now?.() ?? new Date();
       const saved = await readSaved(user, userId);
+      if (saved && await healthStopped(user)) return response({ status: "health_stop" }, 200);
       const activities = saved ? await loadActivities(user, userId, clock) : [];
       return response(simulatePekiAdaptation(saved?.state ?? null, activities, clock.toISOString(), { enabled }), 200);
     } catch (error) {
@@ -177,11 +197,14 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
     try {
       const saved = await readSaved(user, userId);
       if (saved && !isLegacyAdaptablePlan(saved.state.plan)) return response({ status: "not_applicable", reason: "scientific_plan" }, 200);
+      // An undo can bring back a longer or harder session.
+      if (await healthStopped(user)) return response({ status: "health_stop" }, 200);
     } catch (error) {
       if (error instanceof PekiReadError) return response({ error: error.code }, 503);
       return response({ error: "revert_failed" }, 500);
     }
     const { data, error } = await adminClient().rpc("peki_revert_adaptation", { p_user_id: userId, p_event_id: body.eventId });
+    if (error && refusedByHealth(error)) return response({ status: "health_stop" }, 200);
     if (error) return response({ error: "revert_failed" }, 409);
     return response(data, 200);
   }
@@ -200,6 +223,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
     // 9.5d.5: the legacy rules never change a scientific 2.x plan. Its adaptations run only through the
     // peki-scientific server path (preview, explicit confirmation, CAS, undo); the database guard enforces the same.
     if (!isLegacyAdaptablePlan(current.state.plan)) return response({ status: "not_applicable", reason: "scientific_plan" }, 200);
+    if (await healthStopped(user)) return response({ status: "health_stop" }, 200);
     const activities = await loadActivities(user, userId, clock);
     const analysis = analyzePekiTraining(activities, current.state.plan, now);
     const paces = recommendPekiPaces(current.state.plan.profile, activities, current.state.plan, now);
@@ -236,6 +260,7 @@ export async function handlePekiAdaptiveRequest(request: Request, deps: PekiAdap
       p_user_id: userId, p_expected_state: fresh.state, p_expected_updated_at: fresh.updatedAt,
       p_idempotency_key: freshProposal.idempotencyKey, p_next_state: nextState, p_event: event,
     });
+    if (error && refusedByHealth(error)) return response({ status: "health_stop" }, 200);
     if (error) return response({ error: "apply_failed" }, 409);
     return response(data, 200);
   } catch (error) {

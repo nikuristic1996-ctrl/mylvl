@@ -5,8 +5,12 @@
 
 /** Edge Function actions that only read (checked in the handlers: no insert/update/RPC). */
 export const READ_FUNCTION_ACTIONS = Object.freeze({ "garmin-personal": "status", "peki-adaptive": "status", "peki-scientific": "status" });
-/** Database RPCs that only read: `get_my_progression_stats` is `language sql stable security invoker`. */
-export const READ_RPCS = Object.freeze(["get_my_progression_stats"]);
+/**
+ * Database RPCs that only read: `get_my_progression_stats` is `language sql stable security invoker`; `peki_health_status`
+ * is `stable` and returns the caller's own open health entries (supabase/proposals/peki_health_events.sql, requested only
+ * by pilot builds or for a scientific plan). Writing health functions are not callable by a browser and stay blocked.
+ */
+export const READ_RPCS = Object.freeze(["get_my_progression_stats", "peki_health_status"]);
 /**
  * Writing RPCs the app calls by itself while loading; answered locally with a neutral result instead of
  * being sent (archive_my_ended_seasons may insert into season_history; `0` = "nothing archived").

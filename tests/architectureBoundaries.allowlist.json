@@ -24,6 +24,7 @@
     "shared/domain/peki/scientific/config.ts",
     "shared/domain/peki/scientific/dataQuality.ts",
     "shared/domain/peki/scientific/evidence.ts",
+    "shared/domain/peki/scientific/health.ts",
     "shared/domain/peki/scientific/library.ts",
     "shared/domain/peki/scientific/observation.ts",
     "shared/domain/peki/scientific/package1.ts",

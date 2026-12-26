@@ -182,6 +182,11 @@ Der Product Owner hat am 25.12.2026 alle sieben Empfehlungen ausdrücklich best�
 | PE-5 | **Schrittweise Pilotaktivierung: Basis-Engine → Paket 1 → Paket 2 → Paket 3 → Paket 4** | jede Stufe braucht eigene Fachfreigaben und eine eigene Pilotfreigabe ([Pilot-Freigabematrix](CP_SCIENTIFIC_PILOT_MATRIX.md)) |
 | PE-6 | **Bestehende Freigabesperren beibehalten** (`draft`-Status P2–P4, leere Freigabelisten) | Änderung erst nach dokumentierten Fachfreigaben in eigener Umsetzungsphase |
 | PE-7 | **SW-09 (Fussball) formell als gegenstandslos geschlossen** | formelle Schliessung einer nicht mehr wirksamen Regel, **keine** sportwissenschaftliche Freigabe |
+| PE-8 | **Mindestdauer je Pilotstufe:** Basis-Engine 14, Paket 1 7, Paket 2 28, Paket 3 14, Paket 4 21 Tage; gesamt mindestens **84 Tage** | Untergrenze; Abbruch- und Stufenwechselkriterien bleiben verbindlich ([Matrix §3–4](CP_SCIENTIFIC_PILOT_MATRIX.md)) |
+
+**Stand der Klasse-E-Punkte (25.12.2026):** MED-02, MED-05, MED-06, MED-07, MED-11 und MED-14 sind als Produktentscheide
+**umgesetzt** (Draft, nicht deployt; [Matrix §6](CP_SCIENTIFIC_PILOT_MATRIX.md)). Die Tabelle in §6 beschreibt den Stand davor.
+Alle bleiben **medizinisch nicht beurteilt**, die Sperren im Code sind unverändert.
 
 Ursprüngliche Vorlage:
 

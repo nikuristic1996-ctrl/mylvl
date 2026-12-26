@@ -47,6 +47,10 @@ export type PekiReadiness = {
   reportedAt: string; recovery?: RecoveryStatus;
   /** Structured flags only. warningSigns → stopEmergency, medicalStop → stopMedical, complaints → hold. */
   warningSigns?: boolean; medicalStop?: boolean; complaints?: "none" | "mild" | "affects_running";
+  /** Acute illness: mild (no fever, otherwise well) → easy only; systemic (fever or feeling clearly ill) → hold. */
+  illness?: "none" | "mild" | "systemic";
+  /** Open health interruptions from the database (health.ts). Server-side only: never accepted from a request, never stored. */
+  guard?: { stop?: "warning_signs" | "medical_advice"; hold?: "illness" | "pain"; returnPhase?: true };
   /** User confirmed a planned break (illness, travel): differs from missing data (AD-13). */
   confirmedBreakSince?: string;
 };

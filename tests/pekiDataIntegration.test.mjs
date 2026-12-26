@@ -66,7 +66,7 @@ function fakeUserClient(tables, log) {
       };
       return builder;
     },
-    rpc(name, args) { log.push({ op: "rpc", name }); return Promise.resolve(name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: null, error: null }); },
+    rpc(name, args) { log.push({ op: "rpc", name }); return Promise.resolve(name === "peki_health_status" ? { data: null, error: { code: "PGRST202" } } : name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: null, error: null }); },
     auth: { getUser: () => Promise.resolve({ data: { user: { id: USER } }, error: null }) },
   };
 }

@@ -5,8 +5,11 @@
 // for every other write path. The real SQL is tested on PostgreSQL 17 in CI with the same cases.
 import { digestOf, workoutsOf } from "../../shared/domain/peki/scientific/revision.ts";
 import { savePathAdjustmentViolation, validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
+import { ScientificReadError } from "../../shared/domain/peki/scientific/server.ts";
 import { pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
+/** Mirror of supabase/proposals/peki_health_events.sql (kinds, stop kinds). */
+const STOP_KINDS = ["warning_signs", "medical_advice"];
 const canonical = (value) => JSON.stringify(value, (_k, item) => item && typeof item === "object" && !Array.isArray(item)
   ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);
 const clone = (value) => value === null || value === undefined ? value : structuredClone(value);
@@ -92,7 +95,7 @@ export function guardStateWrite(oldState, newState, links, today, garmin = {}) {
 export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000001", now = () => new Date().toISOString(), state = null, activities = [] } = {}) {
   const db = {
     userId, now, state: clone(state), activities: clone(activities), links: [],
-    settings: { mode: "off" }, access: new Map(), accessLog: [], previews: new Map(), writes: 0,
+    settings: { mode: "off" }, access: new Map(), accessLog: [], previews: new Map(), writes: 0, health: [], seq: 0,
   };
   const fingerprint = () => "v2:" + digestOf(db.activities.map((a) => [a.id, a.date, a.duration, a.distance ?? null, a.type]));
   const accessOf = (uid = db.userId) => {
@@ -134,9 +137,41 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
       try { guardStateWrite(db.state, next, db.links, pekiLocalDay(db.now())); } catch (error) { db.links.pop(); throw error; }
       db.state = next; db.writes += 1;
     },
+    /** peki_health_status: open entries and the latest closing per kind. */
+    healthStatus() {
+      const open = db.health.filter((e) => !e.closedAt).sort((a, b) => a.kind.localeCompare(b.kind)).map((e) => ({ kind: e.kind, reportedAt: e.reportedAt }));
+      return { open, closed: Object.fromEntries(db.health.filter((e) => e.closedAt).map((e) => [e.kind, e.closedAt])) };
+    },
+    /** peki_health_record (service_role). `seq` replaces the strictly increasing database clock under a fixed test clock. */
+    recordHealth(kinds, reportId) {
+      if (reportId && db.health.some((e) => e.reportId === reportId)) return db.healthStatus();
+      for (const kind of new Set(kinds)) {
+        const at = db.now(), seq = ++db.seq, open = db.health.find((e) => e.kind === kind && !e.closedAt);
+        if (!open) db.health.push({ kind, reportedAt: at, closedAt: null, seq, reportId });
+        else if (STOP_KINDS.includes(kind)) Object.assign(open, { reportedAt: at, seq, reportId: reportId ?? open.reportId });
+      }
+      return db.healthStatus();
+    },
+    /** peki_health_confirm (service_role). */
+    confirmHealth(kind, reportedAt) {
+      const open = db.health.find((e) => e.kind === kind && !e.closedAt);
+      if (!open) return { ok: false, code: "not_found" };
+      if (Date.parse(open.reportedAt) !== Date.parse(reportedAt)) return { ok: false, code: "stale_health" };
+      db.health = db.health.filter((e) => e.kind !== kind || !e.closedAt);
+      Object.assign(open, { closedAt: db.now(), seq: ++db.seq });
+      return { ok: true, health: db.healthStatus() };
+    },
+    /** Trigger peki_health_guard_legacy: under an open entry no write changes the training of a legacy plan. */
+    guardLegacyHealth(before, next) {
+      if (next?.plan?.scientific || String(next?.plan?.engineVersion ?? "").startsWith("2.") || !db.health.some((e) => !e.closedAt)) return;
+      const training = (s) => JSON.stringify([s?.plan?.planId, s?.plan?.createdAt, (s?.plan?.weeks ?? []).map((w) => ({ ...w, workouts: w.workouts.map(({ status: _s, linkedActivityId: _l, feedback: _f, ...rest }) => rest) }))]);
+      if (!before || training(before) !== training(next)) throw new GuardError("medical_stop");
+    },
+    stopOpen: () => db.health.some((e) => !e.closedAt && STOP_KINDS.includes(e.kind)),
     storePreview(row) {
+      if (db.stopOpen()) throw new GuardError("medical_stop");
       if (db.previews.has(row.requestId)) return "duplicate";
-      db.previews.set(row.requestId, { ...clone(row), consumedAt: null, userId: db.userId });
+      db.previews.set(row.requestId, { ...clone(row), consumedAt: null, userId: db.userId, seq: ++db.seq });
       return "stored";
     },
     commit(requestId, engineVersion) {
@@ -158,6 +193,8 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
       if (!identityChangeAllowed(db.state, p.nextState, { commitKind: p.kind, expectedMatches: true })) return { ok: false, code: "rejected" };
       for (const l of db.links) if (samePlan && expectedById.has(l.workout_id) && canonical(expectedById.get(l.workout_id)) !== canonical(nextById.get(l.workout_id))) return { ok: false, code: "stale_links" };
       if (validateScientificDocument(p.nextState, pekiLocalDay(nowIso))) return { ok: false, code: "rejected" };
+      // Trigger peki_health_guard_preview: an open stop, or any report or confirmation after the preview was stored.
+      if (db.stopOpen() || db.health.some((e) => e.seq > p.seq)) return { ok: false, code: "medical_stop" };
       db.state = clone(p.nextState); db.writes += 1; p.consumedAt = nowIso;
       return { ok: true, state: clone(db.state), replayed: false };
     },
@@ -169,7 +206,13 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
         readState: async () => clone(db.state),
         readBasis: async () => ({ fingerprint: fingerprint(), activities: clone(db.activities) }),
         readLinkedWorkoutIds: async () => db.links.map((l) => l.workout_id),
-        storePreview: async (row) => db.storePreview(row),
+        readHealth: async () => db.healthStatus(),
+        recordHealth: async (kinds, reportId) => db.recordHealth(kinds, reportId),
+        confirmHealth: async (kind, reportedAt) => db.confirmHealth(kind, reportedAt),
+        storePreview: async (row) => {
+          try { return db.storePreview(row); }
+          catch (error) { if (error instanceof GuardError) throw new ScientificReadError(error.code); throw error; }
+        },
         commit: async (requestId, engineVersion) => db.commit(requestId, engineVersion),
       };
     },

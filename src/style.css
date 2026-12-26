@@ -1839,6 +1839,15 @@ a {
 /* Long option texts must not stretch the page: card (grid item), fieldset and select may shrink to the available width. */
 .peki-upgrade-card,.peki-checkin{min-width:0}
 .peki-checkin select{max-width:100%}
+/* Safety check-in and saved health entries: readable on a phone, the stop stands out. */
+.peki-checkin{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.peki-checkin>label:not(.peki-checkbox){display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.peki-checkin .peki-checkbox,.peki-health-card .peki-checkbox{display:grid;grid-template-columns:20px 1fr;gap:8px;align-items:start}
+.peki-checkin .peki-checkbox small{display:block;margin-top:4px;color:var(--muted)}
+.peki-checkin-alert,.peki-health-card [role="alert"]{margin:0;border-left:3px solid #ff9780;border-radius:8px;padding:8px 12px;background:rgba(255,151,128,.1);font-weight:600}
+.peki-health-card,.peki-health-card>div{display:grid;gap:12px}
+.peki-health-card .cp-button{justify-self:start}
+.peki-health-notice{color:var(--muted)}
 .peki-pace-list{margin:8px 0;display:grid;gap:4px}
 .peki-pace-list div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
 .peki-pace-list dt{color:var(--muted)}

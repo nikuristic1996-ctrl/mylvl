@@ -43,7 +43,7 @@ const smokeUser = (username = MARKER) => app.double.addUser({ email: `smoke-${++
 const requestsSince = (start) => app.double.requests.slice(start);
 /** Requests that can change data (everything except reads, the token refresh and the logout of the run). */
 const writesBy = (requests, userId) => requests.filter((item) => item.userId === userId && item.method !== "GET" && item.method !== "HEAD"
-  && !["/rest/v1/rpc/get_my_progression_stats", "/auth/v1/token", "/auth/v1/logout"].includes(item.path)
+  && !["/rest/v1/rpc/get_my_progression_stats", "/rest/v1/rpc/peki_health_status", "/auth/v1/token", "/auth/v1/logout"].includes(item.path)
   && !(item.path.startsWith("/functions/v1/") && item.body?.action === "status"));
 /** The session was logged out and the script verified it (a refresh with its token was refused afterwards). */
 function assertLoggedOut(requests, user, output) {
