@@ -143,11 +143,12 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
       return { open, closed: Object.fromEntries(db.health.filter((e) => e.closedAt).map((e) => [e.kind, e.closedAt])) };
     },
     /** peki_health_record (service_role). `seq` replaces the strictly increasing database clock under a fixed test clock. */
-    recordHealth(kinds) {
+    recordHealth(kinds, reportId) {
+      if (reportId && db.health.some((e) => e.reportId === reportId)) return db.healthStatus();
       for (const kind of new Set(kinds)) {
         const at = db.now(), seq = ++db.seq, open = db.health.find((e) => e.kind === kind && !e.closedAt);
-        if (!open) db.health.push({ kind, reportedAt: at, closedAt: null, seq });
-        else if (STOP_KINDS.includes(kind)) Object.assign(open, { reportedAt: at, seq });
+        if (!open) db.health.push({ kind, reportedAt: at, closedAt: null, seq, reportId });
+        else if (STOP_KINDS.includes(kind)) Object.assign(open, { reportedAt: at, seq, reportId: reportId ?? open.reportId });
       }
       return db.healthStatus();
     },
@@ -159,6 +160,12 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
       db.health = db.health.filter((e) => e.kind !== kind || !e.closedAt);
       Object.assign(open, { closedAt: db.now(), seq: ++db.seq });
       return { ok: true, health: db.healthStatus() };
+    },
+    /** Trigger peki_health_guard_legacy: under an open entry no write changes the training of a legacy plan. */
+    guardLegacyHealth(before, next) {
+      if (next?.plan?.scientific || String(next?.plan?.engineVersion ?? "").startsWith("2.") || !db.health.some((e) => !e.closedAt)) return;
+      const training = (s) => JSON.stringify([s?.plan?.planId, s?.plan?.createdAt, (s?.plan?.weeks ?? []).map((w) => ({ ...w, workouts: w.workouts.map(({ status: _s, linkedActivityId: _l, feedback: _f, ...rest }) => rest) }))]);
+      if (!before || training(before) !== training(next)) throw new GuardError("medical_stop");
     },
     stopOpen: () => db.health.some((e) => !e.closedAt && STOP_KINDS.includes(e.kind)),
     storePreview(row) {
@@ -200,7 +207,7 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
         readBasis: async () => ({ fingerprint: fingerprint(), activities: clone(db.activities) }),
         readLinkedWorkoutIds: async () => db.links.map((l) => l.workout_id),
         readHealth: async () => db.healthStatus(),
-        recordHealth: async (kinds) => db.recordHealth(kinds),
+        recordHealth: async (kinds, reportId) => db.recordHealth(kinds, reportId),
         confirmHealth: async (kind, reportedAt) => db.confirmHealth(kind, reportedAt),
         storePreview: async (row) => {
           try { return db.storePreview(row); }

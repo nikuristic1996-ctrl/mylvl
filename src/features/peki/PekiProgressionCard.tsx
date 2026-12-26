@@ -25,7 +25,7 @@ const reasonText = (code: string) => REASONS[code] ? t(REASONS[code]) : tFormat(
 const doseText = (d: Dose) => tFormat("P3 dose", { minutes: formatShortDuration(d.weeklyMinutes), runs: d.runs, long: d.long !== null ? formatShortDuration(d.long) : "–" });
 const statusText: Record<string, TranslationKey> = { no_change: "P3 status no_change", no_step: "P3 status no_change", locked: "P3 status locked", not_allowed: "P3 status no_change", not_scientific: "P3 status locked" };
 
-type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void; onHealthChange?: () => void };
+type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; locked: boolean; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void; onHealthChange?: () => void };
 
 /**
  * Package 3 (integrated, locked): Coach Peki's progression recommendation – extend the long run, raise the weekly volume,
@@ -33,7 +33,7 @@ type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; onCo
  * browser names only the kind and confirms (or rejects) with the request id. Nothing is shown while Package 3 is locked
  * (production: no approvals, Scientific off). Not a medical or scientific approval: neutral texts only.
  */
-export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessLost, onHealthChange }: Props) {
+export function PekiProgressionCard({ state, scope, saving, locked, onConfirm, onAccessLost, onHealthChange }: Props) {
   const [view, setView] = useState<Package3View | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [message, setMessage] = useState("");
@@ -52,6 +52,7 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
       if (isCurrentSessionScope(owner)) setView(parsePackage3Overview(reply));
     } catch { if (isCurrentSessionScope(owner)) setView(null); }
   }, [scope, scientific, readinessKey]);
+  useEffect(() => { if (locked) { ticket.invalidate(); setPreview(null); setLoading(false); } }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load, state.plan.planId, state.plan.adjustments?.length]);
   if (!scientific || !view) return null;
 
@@ -104,12 +105,12 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
     </dl>
     {(readiness || v.blockers.some((b) => b.startsWith("B-2:SAFETY"))) && <>
       <p className="cp-muted" data-testid="peki-progression-checkin-note">{t("P3 check-in note")}</p>
-      <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} scope={scope} onReported={onHealthChange} />
+      <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} scope={scope} />
     </>}
     {(v.reasons.length > 0 || v.blockers.length > 0) && <p className="cp-muted" data-testid="peki-progression-reasons">{[...v.reasons].slice(0, 3).map(reasonText).join(" · ")}</p>}
     {!preview && changes && <div className="peki-form-actions">
-      <CpButton disabled={loading || saving} onClick={() => void open("progression")} data-testid="peki-progression-open">{t("P3 open preview")}</CpButton>
-      <CpButton variant="secondary" disabled={loading || saving} onClick={() => void open("progression_reject")} data-testid="peki-progression-reject-open">{t("P3 reject recommendation")}</CpButton>
+      <CpButton disabled={loading || saving || locked} onClick={() => void open("progression")} data-testid="peki-progression-open">{t("P3 open preview")}</CpButton>
+      <CpButton variant="secondary" disabled={loading || saving || locked} onClick={() => void open("progression_reject")} data-testid="peki-progression-reject-open">{t("P3 reject recommendation")}</CpButton>
     </div>}
     {message && <p role="status" data-testid="peki-progression-message">{message}</p>}
     {preview && <div data-testid="peki-progression-preview">
@@ -118,8 +119,8 @@ export function PekiProgressionCard({ state, scope, saving, onConfirm, onAccessL
         <ul>{preview.weeks.slice(0, 30).map((w) => <li key={w.startsOn}>{w.startsOn}: {formatShortDuration(w.beforeMinutes)} → {formatShortDuration(w.afterMinutes)}</li>)}</ul></details>}
       <p className="cp-muted">{t("Nothing changes until you confirm. Past, completed, missed and linked workouts, your feedback and your history are kept.")}</p>
       <div className="peki-form-actions">
-        <CpButton disabled={saving} onClick={() => void decide(true)} data-testid="peki-progression-confirm">{preview.kind === "progression" ? t("Confirm update") : t("P3 confirm reject")}</CpButton>
-        <CpButton variant="secondary" disabled={saving} onClick={() => void decide(false)} data-testid="peki-progression-cancel">{t("P3 cancel")}</CpButton>
+        <CpButton disabled={saving || locked} onClick={() => void decide(true)} data-testid="peki-progression-confirm">{preview.kind === "progression" ? t("Confirm update") : t("P3 confirm reject")}</CpButton>
+        <CpButton variant="secondary" disabled={saving || locked} onClick={() => void decide(false)} data-testid="peki-progression-cancel">{t("P3 cancel")}</CpButton>
       </div>
     </div>}
     {v.history.length > 0 && <details data-testid="peki-progression-history"><summary>{t("P3 history")}</summary><ul>{v.history.map((h) => <li key={h.id}>{h.createdAt.slice(0, 10)} · {h.kind === "progression_reject" ? t("P3 history rejected") : t("P3 history confirmed")}

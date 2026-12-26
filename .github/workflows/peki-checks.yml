@@ -97,6 +97,9 @@ jobs:
             -f tests/fixtures/peki-scientific-garmin-link-assertions.sql -f tests/fixtures/peki-scientific-planid-upgrade-assertions.sql \
             -f tests/fixtures/peki-health-assertions.sql
           node tests/fixtures/peki-health-concurrency.mjs
+          # The legacy save, apply and undo paths stay unchanged while no health entry is open.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/fixtures/peki-adaptation-safety-assertions.sql -f tests/fixtures/peki-automation-acceptance.sql
+          node tests/fixtures/peki-adaptation-safety-concurrency.mjs
       - name: Legacy PEKI paths with the DRAFT proposal applied first (second disposable database)
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/peki_proposal_first

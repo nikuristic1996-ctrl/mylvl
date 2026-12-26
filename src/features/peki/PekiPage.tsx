@@ -18,8 +18,10 @@ import { evaluateSafety, withReadiness } from "../../../shared/domain/peki/scien
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
 import { PekiPlanUpgradeCard } from "./PekiPlanUpgradeCard";
-import { PekiHealthCard, PekiHealthNotice, safetyText } from "./PekiHealthCard";
+import { PekiHealthCard, PekiHealthGateNote, PekiHealthNotice, PekiPendingStopNotice, safetyText } from "./PekiHealthCard";
 import { reportCheckIn, usePekiHealth } from "./pekiHealth";
+import { healthGateOf } from "./healthGate";
+import { hasPendingStop, usePendingStop } from "./pendingStop";
 import { guardedReadiness, healthGuard, painReportedAfterRun, isDemandingUnit, NO_HEALTH } from "../../../shared/domain/peki/scientific/health.ts";
 import { PekiPackage2Card } from "./PekiPackage2Card";
 import { emptyCheckIn, PekiCheckInFields, usePreviewTicket } from "./PekiCheckInFields";
@@ -154,7 +156,15 @@ export function PekiPage({ scope, activities }: Props) {
     onSaved: () => { setEditing(false); dropPreview(); setNotice(c.savedNotice); },
   });
   // E10–E12: a saved stop outlives the check-in and the page visit; it also applies after leaving the pilot.
-  const healthState = usePekiHealth(scope, scientific.enabledBuild || Boolean(saved?.plan.scientific));
+  const healthEnabled = scientific.enabledBuild || Boolean(saved?.plan.scientific);
+  const healthState = usePekiHealth(scope, healthEnabled);
+  // A ticked stop the server has not confirmed yet: every training action on this page is locked and open previews are
+  // dropped. The account-wide protection starts only when the server has saved it.
+  const pendingStop = usePendingStop(scope);
+  const locked = pendingStop.pending !== null;
+  useEffect(() => { if (locked) dropPreview(); }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const healthGate = healthGateOf(healthEnabled, healthState.health, locked);
+  const confirmServerPreview = async (requestId: string) => hasPendingStop(scope.userId) ? "medical_stop" : confirmScientific(requestId);
   // Pain that affected the last run (workout feedback) becomes a saved entry, so it can be confirmed as gone later.
   const painToRecord = Boolean(saved?.plan.scientific && healthState.health && !healthState.health.open.some((e) => e.kind === "pain") && painReportedAfterRun(saved, healthState.health));
   const refreshHealth = healthState.refresh;
@@ -206,13 +216,13 @@ export function PekiPage({ scope, activities }: Props) {
       const results = benchmarkDistances.map((distanceKm) => resultFor(form, distanceKm)).filter((item): item is PekiPerformanceResult => Boolean(item && item.timeMinutes > 0 && item.date));
       const mostRecent = [...results].sort((a, b) => b.date.localeCompare(a.date))[0];
       const observedTraining = deriveObservedTraining(activities, today);
+      if (locked) return;
       if (scientificActive) {
         void createOnServer(results).catch(() => setError(t("Could not build a plan.")));
         return;
       }
-      // A saved stop, fever or pain also applies to a plan of the previous engine.
-      const pause = healthState.health ? healthGuard(healthState.health, saved) : undefined;
-      if (pause?.stop || pause?.hold) { setError(safetyText(pause.stop ? "stopMedical" : "hold", (pause.stop ?? pause.hold) === "warning_signs" ? "warning_signs" : pause.hold === "illness" ? "illness" : undefined)); return; }
+      // A saved stop, fever or pain also applies to a plan of the previous engine; an unknown status is no "no stop".
+      if (healthGate !== "clear") return;
       setPendingPlan(generatePekiPlan({
         ...form, performanceResults: results,
         performanceDistanceKm: mostRecent?.distanceKm ?? form.performanceDistanceKm,
@@ -227,13 +237,15 @@ export function PekiPage({ scope, activities }: Props) {
     if (!pendingPlan) return;
     if (pendingRequestId) {
       // Server plan: confirmation commits the copy stored at preview time (only the request id is sent).
-      const code = await confirmScientific(pendingRequestId);
+      const code = await confirmServerPreview(pendingRequestId);
       if (code && code !== "session_changed" && code !== "failed") { setPendingPlan(null); setPendingRequestId(null); }
       if (code === "not_enabled") void scientific.refresh();
       return;
     }
+    // Previous engine: only with a known, open-entry-free status. The database refuses the save as well (second tab).
+    if (healthGate !== "clear") return;
     const next: Saved = { schemaVersion: 1, plan: pendingPlan, history: saved ? [...(saved.history ?? []), saved.plan] : [] };
-    try { await persist(next); } catch { /* error displayed */ }
+    try { await persist(next); } catch { void healthState.refresh(); /* error displayed */ }
   }
   const runs = useMemo(() => activities.filter((activity) => activity.type.toLowerCase() === "running" && !["rejected_or_demo", "unresolved_duplicate"].includes(classifyPekiRun(activity).reason ?? "")), [activities]);
   const analysisProfile = editing ? form : saved?.plan.profile ?? form;
@@ -352,16 +364,16 @@ export function PekiPage({ scope, activities }: Props) {
   const todaysCheckIn = checkInSafety && saved?.plan.planId === checkInSafety.planId && checkInSafety.day === today ? checkInSafety.state : null;
   const scientificSafety = profileSafety ? { state: effectiveSafetyState(profileSafety.state, todaysCheckIn), cause: profileSafety.cause } : null;
   // The saved health status could not be read: no call to action for a scientific plan (fail-closed).
-  const healthUnknown = Boolean(saved?.plan.scientific) && healthState.health === null;
+  const healthUnknown = Boolean(saved) && healthState.health === null;
   // After a health interruption a demanding session is no call to action either (no automatic return to intensity).
   const returnBlocked = Boolean(guard?.returnPhase && next && isDemandingUnit(next));
-  const ctaNote = scientificSafety && safetyBlocksTraining(scientificSafety.state) ? safetyText(scientificSafety.state, scientificSafety.cause)
+  const ctaNote = pendingStop.pending ? safetyText(pendingStop.pending.warningSigns ? "stopEmergency" : "stopMedical") : scientificSafety && safetyBlocksTraining(scientificSafety.state) ? safetyText(scientificSafety.state, scientificSafety.cause)
     : healthUnknown ? t("Health status unavailable") : returnBlocked ? safetyText("reduced") : null;
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const legacyPlan = !saved || isLegacyAdaptablePlan(saved.plan);
   const undoablePlanCheck = saved?.plan.scientific && scientificActive ? undoableRevisions(saved.plan)[0] ?? null : null;
   const openPlanCheck = () => { setView("plan"); setScrollTarget("peki-plan-upgrade"); };
-  const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} state={saved} onPersist={persist} onStateUpdated={setSaved}
+  const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} healthGate={healthGate} state={saved} onPersist={persist} onStateUpdated={setSaved}
     onHistory={(rows) => setAdaptationEvents({ generation: scope.generation, rows })} focusEvent={focusEvent}
     planCheckAvailable={scientificActive} undoablePlanCheck={undoablePlanCheck} onOpenPlanCheck={openPlanCheck} />;
   // Phase 9.5f (C5): the newest real plan change for the overview; Coach Peki's message keeps the plain coach notes.
@@ -477,15 +489,16 @@ export function PekiPage({ scope, activities }: Props) {
           <label className="peki-select-field">{c.longDay}<select value={form.longRunDay ?? ""} onChange={(event) => setForm({ ...form, longRunDay: event.target.value ? Number(event.target.value) : undefined })}><option value="">{t("Choose automatically")}</option>{days.map((day) => <option key={day} value={day}>{dayLabel(day, locale)}</option>)}</select></label>
           <fieldset className="peki-capacity" data-testid="peki-builder-capacity" disabled={scientificActive && saving}><legend>{t("Your load capacity")}</legend>
             <div className="peki-grid"><label>{c.recovery}<select value={form.recoveryBaseline ?? ""} onChange={(event) => changeSafetyInput({ recoveryBaseline: event.target.value ? event.target.value as RecoveryStatus : undefined })}><option value="">{c.unknown}</option><option value="fresh">{c.fresh}</option><option value="normal">{c.normal}</option><option value="tired">{c.tired}</option><option value="very_tired">{c.veryTired}</option></select></label><label>{c.limitation}<input maxLength={160} value={form.limitationNote ?? ""} onChange={(event) => changeSafetyInput({ limitationNote: event.target.value || undefined })} /><small>{c.limitationHint}</small></label></div>
-          {scientificActive && <PekiCheckInFields testId="peki-builder-checkin" scope={scope} onReported={() => void healthState.refresh()}
+          {scientificActive && <PekiCheckInFields testId="peki-builder-checkin" scope={scope}
             value={{ ...emptyCheckIn, ...(form.readiness?.recovery ? { recovery: form.readiness.recovery } : {}), complaints: form.readiness?.complaints ?? "none", illness: form.readiness?.illness ?? "none", warningSigns: Boolean(form.readiness?.warningSigns), medicalStop: Boolean(form.readiness?.medicalStop) }}
             onChange={(next) => changeSafetyInput({ readiness: { ...form.readiness, reportedAt: "", ...next, recovery: next.recovery || undefined } })} />}
           </fieldset>
         </div>}
+        {step === 2 && !scientificActive && <PekiHealthGateNote gate={healthGate} onRetry={() => void healthState.refresh()} />}
         <div className="peki-form-actions">
           {step > 0 && <CpButton variant="secondary" onClick={() => setStep(step - 1)}>{c.back}</CpButton>}
           {step < 2 && <CpButton onClick={() => setStep(step + 1)}>{c.next}</CpButton>}
-          {step === 2 && <CpButton type="submit" disabled={scientificActive && saving}>{c.preview}</CpButton>}
+          {step === 2 && <CpButton type="submit" disabled={locked || (scientificActive ? saving : healthGate !== "clear")}>{c.preview}</CpButton>}
           {(saved || pendingPlan) && <button type="button" className="text-link" onClick={() => { dropPreview(); setEditing(false); setStep(0); }}>{c.cancel}</button>}
         </div>
       </form>
@@ -498,7 +511,8 @@ export function PekiPage({ scope, activities }: Props) {
       <PekiRunningOnlyNote />
       {pendingPlan.scientific && <PekiPlanInfluences plan={pendingPlan} />}
       {pendingPlan.scientific && <PekiPlanDataQuality plan={pendingPlan} />}
-      <div className="peki-form-actions"><CpButton loading={saving} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { dropPreview(); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
+      {!pendingRequestId && <PekiHealthGateNote gate={healthGate} onRetry={() => void healthState.refresh()} />}
+      <div className="peki-form-actions"><CpButton loading={saving} disabled={locked || (!pendingRequestId && healthGate !== "clear")} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { dropPreview(); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
     </section>}
   </>;
   const tabs: Array<{ value: CpView; label: string; icon: ReactNode }> = [
@@ -516,6 +530,7 @@ export function PekiPage({ scope, activities }: Props) {
       </div> : <div><small>{c.eyebrow}</small><h1>{t("CP – Coach Peki")}</h1><p className="peki-intro-title">{c.title}</p><p className="cp-muted peki-intro-text">{c.intro}</p></div>}
       {saved && !editing && view !== "overview" && daysToRace !== null && daysToRace >= 0 ? <span className="cp-pill">{tFormat("{days} days", { days: daysToRace })}</span> : null}
     </header>
+    <PekiPendingStopNotice pending={pendingStop.pending} delivery={pendingStop.delivery} retry={pendingStop.retry} />
     {healthState.health && <PekiHealthCard health={healthState.health} scope={scope} onChanged={(confirmed) => { if (confirmed) setCheckInSafety(null); void healthState.refresh(); }} />}
     <CpTabs className="cp-area-tabs" idPrefix="peki-view" label={t("CP views")} value={view} onChange={setView} options={tabs} />
     {errorText && <div className="peki-alert" role="alert">{tSafe(errorText)}</div>}
@@ -633,11 +648,11 @@ export function PekiPage({ scope, activities }: Props) {
         {saved.plan.scientific ? <PekiPlanDataQuality plan={saved.plan} /> : null}
         {saved.plan.scientific ? <PekiPackage1Panel plan={saved.plan} scientificActive={scientificActive} /> : null}
       </CpCard>
-      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()}
+      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()}
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} onHealthChange={() => void healthState.refresh()} />}
-      {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} /> : null}
-      {saved && scientificActive && saved.plan.scientific ? <PekiProgressionCard state={saved} scope={scope} saving={saving} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}
-      {saved && scientificActive && saved.plan.scientific ? <PekiPacingCard state={saved} scope={scope} saving={saving} today={localDay()} onConfirm={confirmScientific} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}
+      {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} /> : null}
+      {saved && scientificActive && saved.plan.scientific ? <PekiProgressionCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}
+      {saved && scientificActive && saved.plan.scientific ? <PekiPacingCard state={saved} scope={scope} saving={saving} today={localDay()} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}
       {volumeChecks.length > 0 && <section className="panel peki-volume-note" id="peki-volume-check" data-testid="peki-volume-check">
         <div className="eyebrow">{t("More running than planned")}</div>

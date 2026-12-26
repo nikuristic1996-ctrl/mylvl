@@ -87,7 +87,7 @@ export type ScientificServerDeps = {
    */
   readHealth: () => Promise<HealthStatus>;
   /** Opens the reported kinds (idempotent). There is no way to close one through a check-in. */
-  recordHealth: (kinds: HealthKind[]) => Promise<HealthStatus>;
+  recordHealth: (kinds: HealthKind[], reportId?: string) => Promise<HealthStatus>;
   /** The user's explicit confirmation for exactly the entry they saw (`reportedAt`). */
   confirmHealth: (kind: HealthKind, reportedAt: string) => Promise<HealthConfirmResult>;
   storePreview: (row: PreviewRow) => Promise<StoreResult>;
@@ -130,6 +130,7 @@ export class ScientificReadError extends Error {
 
 /** Activity window: assessBasis uses 60 Europe/Zurich days; two extra days absorb time-zone offsets. */
 export const scientificBasisSince = (today: string) => pekiAddDays(today, -62) + "T00:00:00.000Z";
+const REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,80}$/;
 const ADJUSTMENT_ID = /^peki-revision:[A-Za-z0-9_-]{8,80}$/;
 
@@ -263,7 +264,7 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     // E10–E12: saves a check-in at once (a warning sign must not get lost when the page is closed) / the user's explicit
     // confirmation for one open health entry. The confirmation computes no plan and works without pilot access, so a
     // stop never outlives the pilot without a way to document the assessment.
-    checkin: ["action", "clientEngine", "readiness"],
+    checkin: ["action", "clientEngine", "readiness", "reportId"],
     health_confirm: ["action", "clientEngine", "kind", "reportedAt", "confirmed"],
   };
   const action = typeof body.action === "string" ? body.action : "";
@@ -281,13 +282,13 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
       return result.ok ? reply(200, { status: "confirmed", health: result.health }) : fail(result.code === "not_found" ? 404 : result.code === "stale_health" ? 409 : 500, result.code === "not_found" ? "health_not_found" : result.code);
     }
     if (action === "checkin") {
-      // Also after leaving the pilot while a scientific plan is still followed.
-      if (!active && !decodePekiState(await deps.readState())?.plan.scientific) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
+      // Also after leaving the pilot while a scientific plan is still followed or the grant remains (a pending stop is not lost).
+      if (!active && !access.granted && !decodePekiState(await deps.readState())?.plan.scientific) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
       const now = deps.now(), today = pekiLocalDay(now);
       const readiness = today ? sanitizeReadiness(body.readiness, now, today) : null;
-      if (!readiness) return fail(400, "invalid_readiness");
+      if (!readiness || body.reportId !== undefined && (typeof body.reportId !== "string" || !REPORT_ID.test(body.reportId))) return fail(400, "invalid_readiness");
       const kinds = reportedKinds(readiness);
-      return reply(200, { status: "checkin", health: kinds.length ? await deps.recordHealth(kinds) : await deps.readHealth() });
+      return reply(200, { status: "checkin", health: kinds.length ? await deps.recordHealth(kinds, body.reportId as string | undefined) : await deps.readHealth() });
     }
     if (action === "package2") {
       if (!active) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NO_HEALTH, parseHealthStatus, type HealthKind, type HealthStatus } from "../../../shared/domain/peki/scientific/health.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientific/config.ts";
 import { isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../../state/sessionScope.ts";
+import { onStopSaved } from "./pendingStop";
 import { callScientific } from "./scientificServer";
 
 /**
@@ -18,19 +19,23 @@ export async function loadHealthStatus(scope: SessionScope): Promise<HealthStatu
 /** `enabled`: only for builds or plans that can have such an entry, so other users cause no request. */
 export function usePekiHealth(scope: SessionScope, enabled: boolean) {
   const [health, setHealth] = useState<HealthStatus | null | undefined>(undefined);
+  const newest = useRef(0);
   const refresh = useCallback(async () => {
     const owner = scope;
     if (!enabled || !owner.userId) { setHealth(undefined); return; }
+    // An older answer that arrives late never replaces a newer one.
+    const own = ++newest.current, current = () => own === newest.current && isCurrentSessionScope(owner);
     try {
       const next = await loadHealthStatus(owner);
-      if (isCurrentSessionScope(owner)) setHealth(next);
-    } catch (error) { if (!isSessionChange(error) && isCurrentSessionScope(owner)) setHealth(null); }
+      if (current()) setHealth(next);
+    } catch (error) { if (!isSessionChange(error) && current()) setHealth(null); }
   }, [scope, enabled]);
   useEffect(() => { setHealth(undefined); void refresh(); }, [refresh]);
+  useEffect(() => onStopSaved(async (userId) => { if (userId === scope.userId) await refresh(); }), [scope, refresh]);
   return { health, refresh };
 }
 
-/** Saves a check-in at once; true when the server stored it. */
+/** Saves pain reported after a run (a ticked stop goes through pendingStop.ts); true when the server stored it. */
 export async function reportCheckIn(scope: SessionScope, readiness: Record<string, unknown>): Promise<boolean> {
   try { return (await callScientific(scope, { action: "checkin", clientEngine: SCIENTIFIC_ENGINE_VERSION, readiness })).status === 200; }
   catch { return false; }

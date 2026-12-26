@@ -334,12 +334,15 @@ export function createSupabaseDouble() {
       if (config.pekiEvaluateError) return [500, { error: "evaluate_failed" }];
       // Mirrors the handler (9.5d.5): the legacy rules never evaluate a scientific 2.x plan.
       if (isScientificPlan(coachState(user)?.plan)) return [200, { status: "not_applicable", reason: "scientific_plan" }];
+      if (config.healthStatusError) return [503, { error: "health_read_failed" }];
+      if (scientificDb(user).healthStatus().open.length) return [200, { status: "health_stop" }];
       const state = evaluateState;
       if (!state) return [200, { status: "no_change" }];
       setCoachState(user, state);
       return [200, { status: "applied", state }];
     }
     if (body?.action === "revert") {
+      if (scientificDb(user).healthStatus().open.length) return [200, { status: "health_stop" }];
       if (isScientificPlan(coachState(user)?.plan)) return [200, { status: "not_applicable", reason: "scientific_plan" }];
       const event = db.peki_adaptation_events.find((item) => item.user_id === user.id && item.id === body.eventId);
       if (!event || event.reverted_at || config.pekiRevertResult === "stale") return [200, { status: "stale" }];
@@ -379,9 +382,12 @@ export function createSupabaseDouble() {
     /** Test setup shortcut for the user's own opt-in (the app does it through peki_scientific_set_opt_in). */
     optIn: (userId) => scientificDb({ id: userId }).setOptIn(true),
     accessOf: (userId) => scientificDb({ id: userId }).accessOf(userId),
+    /** A stop saved from another device (what the Edge Function records). */
+    reportHealth: (userId, kinds) => scientificDb({ id: userId }).recordHealth(kinds),
+    health: (userId) => scientificDb({ id: userId }).healthStatus(),
     previews: (userId) => [...scientificDb({ id: userId }).previews.values()],
   };
-  const guardError = (error) => [400, { code: "22023", message: "invalid scientific write: " + error.code, details: null, hint: null }];
+  const guardError = (error) => error.code === "medical_stop" ? [400, { code: "MP409", message: "medical_stop", details: null, hint: null }] : [400, { code: "22023", message: "invalid scientific write: " + error.code, details: null, hint: null }];
   const zurichToday = () => pekiLocalDay(new Date().toISOString());
 
   const coachState = (user) => db.peki_coach_state.find((row) => row.user_id === user.id)?.state ?? null;
@@ -402,6 +408,7 @@ export function createSupabaseDouble() {
       }
       // The guard trigger of the 9.5d.5 proposal runs on every write of peki_coach_state.
       try {
+        scientificDb(user).guardLegacyHealth(coachState(user), body.p_state);
         guardStateWrite(coachState(user), body.p_state, scientificDb(user).links, zurichToday(), {
           imports: db.garmin_activity_imports.filter((row) => row.user_id === user.id), activities: db.activities.filter((row) => row.user_id === user.id) });
       }
@@ -418,6 +425,7 @@ export function createSupabaseDouble() {
       const access = scientificDb(user).accessOf(user.id);
       return [200, { mode: access.mode, granted: access.granted, opted_in: access.optedIn }];
     }
+    if (name === "peki_health_status" && config.healthStatusError) return [500, { code: "XX000", message: "simulated outage", details: null, hint: null }];
     if (name === "peki_health_status") return [200, scientificDb(user).healthStatus()];
     if (["peki_health_record", "peki_health_confirm", "peki_scientific_store_preview", "peki_scientific_commit", "peki_scientific_set_grant", "peki_scientific_set_mode"].includes(name)) {
       // EXECUTE granted to service_role only: an authenticated browser call is refused like PostgREST does.

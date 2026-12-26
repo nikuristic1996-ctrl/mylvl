@@ -46,14 +46,14 @@ export function PekiPaceTable({ paces, before, today }: { paces: Package4Paces |
   </>;
 }
 
-type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; today: string; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void; onHealthChange?: () => void };
+type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; locked: boolean; today: string; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void; onHealthChange?: () => void };
 
 /**
  * Package 4 (integrated, locked): Coach Peki's training paces. The server rates the performances, computes the ranges and
  * the next plan; the browser sends only the kind and – if the user enters one – a new result, and confirms with the request
  * id. Nothing is shown while Package 4 is locked (production). No finish time is promised.
  */
-export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAccessLost, onHealthChange }: Props) {
+export function PekiPacingCard({ state, scope, saving, locked, today, onConfirm, onAccessLost, onHealthChange }: Props) {
   const [view, setView] = useState<Package4View | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [message, setMessage] = useState("");
@@ -76,6 +76,7 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
       if (isCurrentSessionScope(owner)) setView(parsePackage4Overview(reply));
     } catch { if (isCurrentSessionScope(owner)) setView(null); }
   }, [scope, scientific, readinessKey]);
+  useEffect(() => { if (locked) { ticket.invalidate(); setPreview(null); setLoading(false); } }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load, state.plan.planId, state.plan.adjustments?.length]);
   if (!scientific || !view) return null;
 
@@ -124,13 +125,13 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
     <p className="cp-muted" data-testid="peki-pacing-draft">{t("P4 draft note")}</p>
     <p data-testid="peki-pacing-recommendation"><strong>{t(DECISION[v.decision])}</strong></p>
     {reasons.length > 0 && <p className="cp-muted" data-testid="peki-pacing-reasons">{reasons.join(" ")}</p>}
-    {(readiness || v.reasons.includes("CHECK_IN_NEEDED")) && <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} scope={scope} onReported={onHealthChange} />}
+    {(readiness || v.reasons.includes("CHECK_IN_NEEDED")) && <PekiCheckInFields value={checkIn} onChange={(next) => { ticket.invalidate(); setPreview(null); setLoading(false); setCheckIn(next); }} disabled={saving} scope={scope} />}
     <PekiPaceTable paces={v.current} today={today} />
     {g && GOAL[g.category] && <p data-testid="peki-pacing-goal">{[g.goalTimeMinutes ? tFormat("P4 goal time", { time: formatDurationSeconds(g.goalTimeMinutes * 60) }) : "", g.estimateMinutes ? tFormat("P4 goal estimate", { time: formatDurationSeconds(g.estimateMinutes * 60) }) : "", t(GOAL[g.category])].filter(Boolean).join(" ")}</p>}
     {v.intensity && <p className="cp-muted" data-testid="peki-pacing-intensity">{tFormat("P4 intensity", { total: formatShortDuration(v.intensity.totalMinutes), demanding: v.intensity.demandingMinutes })}</p>}
     {!preview && v.previewable && <div className="peki-form-actions">
-      <CpButton disabled={loading || saving} onClick={() => void open("pace_update")} data-testid="peki-pacing-open">{t("P4 open preview")}</CpButton>
-      <CpButton variant="secondary" disabled={loading || saving} onClick={() => void open("pace_reject")} data-testid="peki-pacing-reject-open">{t("P3 reject recommendation")}</CpButton>
+      <CpButton disabled={loading || saving || locked} onClick={() => void open("pace_update")} data-testid="peki-pacing-open">{t("P4 open preview")}</CpButton>
+      <CpButton variant="secondary" disabled={loading || saving || locked} onClick={() => void open("pace_reject")} data-testid="peki-pacing-reject-open">{t("P3 reject recommendation")}</CpButton>
     </div>}
     {message && <p role="status" data-testid="peki-pacing-message">{message}</p>}
     {preview && <div data-testid="peki-pacing-preview">
@@ -142,8 +143,8 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
       </>}
       <p className="cp-muted">{t("Nothing changes until you confirm. Past, completed, missed and linked workouts, your feedback and your history are kept.")}</p>
       <div className="peki-form-actions">
-        <CpButton disabled={saving} onClick={() => void confirm()} data-testid="peki-pacing-confirm">{t(preview.kind === "pace_reject" ? "P3 confirm reject" : "Confirm update")}</CpButton>
-        <CpButton variant="secondary" disabled={saving} onClick={() => setPreview(null)} data-testid="peki-pacing-cancel">{t("P3 cancel")}</CpButton>
+        <CpButton disabled={saving || locked} onClick={() => void confirm()} data-testid="peki-pacing-confirm">{t(preview.kind === "pace_reject" ? "P3 confirm reject" : "Confirm update")}</CpButton>
+        <CpButton variant="secondary" disabled={saving || locked} onClick={() => setPreview(null)} data-testid="peki-pacing-cancel">{t("P3 cancel")}</CpButton>
       </div>
     </div>}
     <details className="peki-benchmark-form"><summary>{t("P4 add result")}</summary>
@@ -155,7 +156,7 @@ export function PekiPacingCard({ state, scope, saving, today, onConfirm, onAcces
           <label>{t("Type")}<select value={kind} onChange={(e) => setKind(e.target.value as PekiPerformanceResult["kind"])}><option value="race_best">{t("P4 type race")}</option><option value="training_test">{t("Training test")}</option></select></label>
         </div>
         <small className="peki-muted">{t("P4 add result note")}</small>
-        <CpButton type="submit" variant="secondary" disabled={loading || saving} data-testid="peki-pacing-check">{t("P4 check result")}</CpButton>
+        <CpButton type="submit" variant="secondary" disabled={loading || saving || locked} data-testid="peki-pacing-check">{t("P4 check result")}</CpButton>
       </form>
     </details>
     {v.history.length > 0 && <details data-testid="peki-pacing-history"><summary>{t("P4 history")}</summary><ul>{v.history.map((h) => <li key={h.id}>{dateText(h.createdAt.slice(0, 10))} · {h.kind === "pace_reject" ? t("P4 rejected") : h.decision && h.decision in DECISION ? t(DECISION[h.decision as Package4View["decision"]]) : t("P4 confirmed")}</li>)}</ul></details>}

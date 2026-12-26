@@ -9,6 +9,7 @@ import { evaluateSafety, withReadiness } from "../shared/domain/peki/scientific/
 import { guardedReadiness, healthGuard, NO_HEALTH, painReportedAfterRun, parseHealthStatus, reportedKinds, withoutGuard } from "../shared/domain/peki/scientific/health.ts";
 import { workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
 import { readinessPayload } from "../src/features/peki/scientificProtocol.ts";
+import { healthGateOf } from "../src/features/peki/healthGate.ts";
 import { deCH, en } from "../src/i18n/catalogs.ts";
 import { serverFor, startOf, step } from "../docs/scientific-training/repro-package4/package4-sim.mjs";
 import { createScientificDb } from "./support/scientificDbFake.mjs";
@@ -228,6 +229,9 @@ test("pain that affected the last run holds further runs until the user says it 
 test("access: reports need the pilot or a scientific plan; the confirmation also works after leaving the pilot", async () => {
   const outside = world({ active: false });
   assert.equal((await outside.call({ action: "checkin", readiness: { warningSigns: true } })).status, 403);
+  // A legacy user who left the pilot (grant kept) can still deliver a stop that was not confirmed yet.
+  const left = world(); left.db.setOptIn(false);
+  assert.equal((await left.call({ action: "checkin", readiness: { warningSigns: true } })).status, 200);
   const w = await withPlan();
   w.db.setOptIn(false);
   assert.equal((await w.call({ action: "checkin", readiness: { warningSigns: true } })).status, 200);
@@ -289,4 +293,31 @@ test("SQL proposal: not a migration, no retryable SQLSTATE, no client write", ()
   assert.doesNotMatch(code, /'40[0-9A-Z]{3}'|serialization_failure/);
   assert.doesNotMatch(code, /grant (select|insert|update|delete|all)/i);
   assert.equal(readFileSync(new URL("../supabase/production-migrations.json", import.meta.url), "utf8").includes("peki_health"), false);
+});
+
+test("a repeated report is harmless: the same id neither renews nor reopens an entry, a new id does", async () => {
+  const w = await withPlan(), id = "0b0b0b0b-0000-4000-8000-000000000001";
+  const report = (reportId) => w.call({ action: "checkin", readiness: { warningSigns: true }, reportId });
+  const first = await report(id);
+  w.clock.now = new Date(Date.parse(NOW) + 60_000).toISOString();
+  assert.deepEqual((await report(id)).body, first.body);
+  assert.equal((await healthConfirm(w, "warning_signs")).status, 200, "the entry on screen stays confirmable");
+  assert.deepEqual((await report(id)).body.health.open, [], "a late repetition does not reopen it");
+  assert.equal((await report("0b0b0b0b-0000-4000-8000-000000000002")).body.health.open.length, 1);
+  for (const bad of ["x", 1, null, "0b0b0b0b-0000-4000-8000-00000000000Z"]) assert.equal((await report(bad)).status, 400);
+});
+
+test("health gate of the legacy engine: loading, unknown, stopped and clear are four different states", () => {
+  const open = (kind) => ({ open: [{ kind, reportedAt: NOW }], closed: {} });
+  assert.equal(healthGateOf(true, undefined, false), "loading");
+  assert.equal(healthGateOf(true, null, false), "unknown");
+  assert.equal(healthGateOf(true, NO_HEALTH, false), "clear");
+  for (const kind of ["warning_signs", "medical_advice", "illness", "pain"]) assert.equal(healthGateOf(true, open(kind), false), "stopped");
+  assert.equal(healthGateOf(true, NO_HEALTH, true), "stopped", "ticked, not confirmed by the server yet");
+  assert.equal(healthGateOf(false, undefined, false), "clear", "no health function for this user");
+});
+
+test("no artificial delay: the check-in reports in the change handler and has no timer", () => {
+  const source = readFileSync(new URL("../src/features/peki/PekiCheckInFields.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /setTimeout|DELAY|useEffect|pagehide/);
 });

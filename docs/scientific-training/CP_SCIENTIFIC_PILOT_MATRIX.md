@@ -169,9 +169,10 @@ beschrieben reagiert.
   verifiziert. Jede Änderung braucht eine separate Freigabe (CLAUDE.md §5).
 - Die automatische Anpassung durch die neue Engine (`newPolicyAutoApply`) ist fest aus.
 - Eine Migration ist nötig: `supabase/proposals/peki_health_events.sql` (dauerhafter medizinischer Stopp). Sie ist nur in
-  Wegwerf-Datenbanken geprüft, produktiv **nicht** angewendet und braucht eine eigene Freigabe.
+  Wegwerf-Datenbanken geprüft, produktiv **nicht** angewendet und braucht eine eigene Freigabe. Reihenfolge und Verhalten bei
+  Fehlern: `CP_HEALTH_ROLLOUT.md`.
 
-## 6. Umgesetzte Sicherheitskorrekturen (25.12.2026)
+## 6. Umgesetzte Sicherheitskorrekturen (25./26.12.2026)
 
 Umgesetzt im Draft, nicht gemergt, nicht deployt. **Keine** medizinische Freigabe: Fragen, Texte und Reaktionen sind
 Produktentscheide auf Basis von E10 bis E12 (alle Klasse E) und wurden von keiner Fachperson beurteilt.
@@ -182,6 +183,8 @@ Produktentscheide auf Basis von E10 bis E12 (alle Klasse E) und wurden von keine
 | E11 Infekt/Fieber | nicht gefragt | eine Frage. Fieber oder deutliches Krankheitsgefühl → Trainingspause; leicht erkältet → nur locker, keine Steigerung |
 | E12 Stopp | galt nur für die eine Anfrage; nächster Check-in ohne Häkchen oder Neuladen hob ihn auf | in der Datenbank gespeichert; endet **nur** durch die ausdrückliche Angabe, dass die Abklärung stattgefunden hat und man wieder laufen darf |
 | Vorschau und Bestätigung | Vorschau von vor einem Stopp war bestätigbar | Datenbank verweigert Speichern und Bestätigen unter einem Stopp und jede Vorschau, die älter ist als eine Meldung oder Angabe |
+| Meldung eines Warnzeichens | nur mit einer Vorschau übermittelt | sofort beim Ankreuzen, ohne Wartezeit und ohne Rücknahme durch Abwählen; bis zur Bestätigung des Servers gesperrt auf diesem Gerät |
+| Alte Engine 1.x | Automatik, Rückgängig und Planerstellung kannten keinen Stopp | bei jedem offenen Eintrag verweigert die Datenbank neue oder geänderte Trainings auf allen Speicherwegen; ohne Eintrag unverändert |
 | Startseite | bot die nächste Einheit trotz Stopp an | «Training pausiert», kein Startknopf |
 | Schmerzen | Pause nur beim aktuellen Check-in | auch wenn die Rückmeldung zum letzten Lauf «beeinträchtigt» lautet; Pause bis zur Angabe, dass es vorbei ist |
 | Rückkehr | fordernde Einheiten sofort wieder möglich | nur locker, bis zwei Läufe mit guter Rückmeldung eingetragen sind (bestehender Wert `progressAfterToleratedOccurrences`, keine neue Frist) |
@@ -190,15 +193,16 @@ Produktentscheide auf Basis von E10 bis E12 (alle Klasse E) und wurden von keine
 
 **Normale Unterbrechung:** erzeugt keinen Eintrag und folgt unverändert der bestehenden Rückkehrregel (Stufe R ab 14 Tagen).
 
-**Datensparsamkeit:** Gespeichert werden nur Art (Warnzeichen, ärztliches Abraten, Krankheit, Schmerzen) und Zeitpunkte, keine
-Symptome, keine Diagnose, kein Freitext. Schreiben darf nur die Edge Function, lesen nur die Person selbst.
+**Datensparsamkeit:** Gespeichert werden nur Art (Warnzeichen, ärztliches Abraten, Krankheit, Schmerzen), Zeitpunkte und eine
+Zufallskennung der Meldung, keine Symptome, keine Diagnose, kein Freitext. Schreiben darf nur die Edge Function, lesen nur die Person selbst.
 
 **Grenzen (bewusst):**
 
 - Die App prüft die Angabe zur ärztlichen Abklärung nicht. Sie dokumentiert sie nur.
-- Die Automatik der alten Engine 1.x und ihr Speicherweg sind unverändert. Für alte Pläne wirkt der Stopp in der Anzeige und
-  beim Erstellen eines Plans, aber nicht als Datenbanksperre.
-- Ein versehentlich gesetztes Warnzeichen lässt sich etwa vier Sekunden lang zurücknehmen. Danach braucht es die ausdrückliche Angabe.
+- Regeln, Schalter und Einstellungen der alten Automatik sind unverändert; sie ruht nur, solange ein Eintrag offen ist. Die
+  Phase «zuerst nur locker» nach einem Stopp wirkt bei alten Plänen in der Anzeige, nicht in deren Automatik.
+- Ein versehentlich gesetztes Warnzeichen lässt sich nicht zurücknehmen. Es braucht die ausdrückliche Angabe.
+- Ohne Verbindung gilt ein Stopp nur auf dem Gerät, auf dem er angekreuzt wurde (`CP_HEALTH_ROLLOUT.md`).
 - Wer nach einer Pause ohne Rückmeldungen läuft, bleibt bei lockeren Läufen, bis zwei Rückmeldungen vorliegen.
 
 **Kein Sicherheitsfehler, sondern spätere Verbesserung:** das Wort «ausreichend» in Paket 1 (A12), Ausschlussgründe für

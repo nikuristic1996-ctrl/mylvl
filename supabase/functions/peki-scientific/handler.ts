@@ -87,8 +87,8 @@ export function scientificDeps(user: ScientificDbClient, admin: () => Scientific
       if (!health) throw new ScientificReadError("health_read_failed");
       return health;
     },
-    async recordHealth(kinds) {
-      const { data, error } = await admin().rpc("peki_health_record", { p_user_id: userId, p_kinds: kinds });
+    async recordHealth(kinds, reportId) {
+      const { data, error } = await admin().rpc("peki_health_record", { p_user_id: userId, p_kinds: kinds, p_report_id: reportId ?? null });
       const health = error ? null : parseHealthStatus(data);
       if (!health) throw new ScientificReadError("health_write_failed");
       return health;

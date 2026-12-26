@@ -545,8 +545,9 @@ test("stale preview (legacy update): complaints, a medical stop, warning signs o
   const card = page.getByTestId("peki-plan-upgrade");
   const changes = [
     [() => card.getByTestId("peki-checkin-complaints").selectOption("affects_running"), () => card.getByTestId("peki-checkin-complaints").selectOption("none")],
-    [() => medicalStop(card).check(), () => medicalStop(card).uncheck()],
-    [() => card.getByTestId("peki-checkin-warning").check(), () => card.getByTestId("peki-checkin-warning").uncheck()],
+    // A ticked stop is reported at once: unticking does not take it back, only the explicit statement ends it.
+    [() => medicalStop(card).check(), async () => { await medicalStop(card).uncheck(); await confirmHealthEntry(page, "medical_advice"); }],
+    [() => card.getByTestId("peki-checkin-warning").check(), async () => { await card.getByTestId("peki-checkin-warning").uncheck(); await confirmHealthEntry(page, "warning_signs"); }],
     [() => card.getByTestId("peki-checkin-recovery").selectOption("very_tired"), () => card.getByTestId("peki-checkin-recovery").selectOption("fresh")],
   ];
   await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
@@ -721,7 +722,7 @@ test("stale preview (plan assistant): exhaustion, poor recovery, warning signs o
   const b = await builderPage("e2e-stale-builder-new@example.test");
   for (const [name, change, back] of [
     ["very tired today", () => b.recovery.selectOption("very_tired"), () => b.recovery.selectOption("fresh")],
-    ["warning signs", () => b.warning.check(), () => b.warning.uncheck()],
+    ["warning signs", () => b.warning.check(), async () => { await b.warning.uncheck(); await confirmHealthEntry(b.page, "warning_signs"); }],
     ["poor usual recovery", () => b.usualRecovery.selectOption("very_tired"), () => b.usualRecovery.selectOption("")],
     ["limitation", () => b.limitation.fill("Knee"), () => b.limitation.fill("")],
   ]) {
@@ -756,6 +757,7 @@ test("stale preview (plan assistant): a late answer to an earlier request never 
     await b.gone("medical stop during the request");
     // Overtaken by a newer request with the current check-in: only that one may be confirmed.
     await b.stop.uncheck();
+    await confirmHealthEntry(b.page, "medical_advice");
     app.double.config.responseDelays = { [PREVIEW_DELAY]: [1500] };
     late = previewReply(b.page, (body) => body.readiness?.recovery === "fresh");
     await b.open.click();
@@ -844,6 +846,172 @@ test("E11/pain: fever and pain that affected a run pause training until the user
   assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /No further runs/);
 });
 
+const CHECKIN = "/functions/v1/peki-scientific:checkin", STATUS = "/rest/v1/rpc/peki_health_status";
+const until = async (check, message) => { for (let i = 0; i < 100; i += 1) { if (check()) return; await new Promise((done) => setTimeout(done, 50)); } assert.fail(message); };
+
+test("P1: a ticked warning sign is sent without a delay; until the server confirms it, this device is locked and nothing claims an account-wide stop", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-health-now@example.test", { state: legacyState(), activities: syntheticRuns() });
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+  await card.getByTestId("peki-upgrade-open").click();
+  await card.getByTestId("peki-upgrade-confirm").waitFor();
+  app.double.config.delays = { [CHECKIN]: 2000 }; // the report is on its way, the server has not saved it yet
+  try {
+    const ticked = Date.now();
+    await card.getByTestId("peki-checkin-warning").check();
+    await until(() => userCalls(user, "checkin").length === 1, "report sent");
+    assert.ok(userCalls(user, "checkin")[0].at - ticked < 1000, "no artificial delay");
+    await previewGone(card);
+    const pending = page.locator('[data-testid="peki-pending-stop"][data-delivery="sending"]');
+    assert.match(await pending.textContent(), /locked on this device.*whole account only once the server confirms/);
+    assert.deepEqual(app.double.scientific.health(user.id).open, [], "not saved yet");
+    assert.equal(await page.getByTestId("peki-health").count(), 0, "no claim of a saved stop");
+    assert.equal(await card.getByTestId("peki-upgrade-open").isDisabled(), true);
+    await card.getByTestId("peki-checkin-warning").uncheck(); // no way to take it back
+    await page.getByTestId("peki-health-warning_signs").getByText("Saved on the server").waitFor();
+    await pending.waitFor({ state: "detached" });
+  } finally { app.double.config.delays = {}; }
+  assert.equal(app.double.scientific.health(user.id).open.length, 1);
+  assert.equal(userCalls(user, "checkin").length, 1);
+  assert.equal(userCalls(user, "confirm").length, 0);
+});
+
+test("P1: two devices and two tabs: a preview opened before the report cannot be confirmed anywhere", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, context, page } = await pekiPage("e2e-health-tabs@example.test", { state, activities: syntheticRuns() });
+  const other = await app.newContext({ user }); openContexts.push(other);
+  const tab = await context.newPage(), device = await other.newPage();
+  for (const p of [tab, device]) {
+    await p.goto("/peki?view=plan");
+    const card = p.getByTestId("peki-plan-upgrade");
+    await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+    await card.getByTestId("peki-upgrade-open").click();
+    await card.getByTestId("peki-upgrade-confirm").waitFor();
+  }
+  app.double.config.delays = { [CHECKIN]: 1200 };
+  try {
+    await page.getByTestId("peki-plan-upgrade").getByTestId("peki-checkin-warning").check();
+    // Same browser: the second tab is locked while the report is still on its way.
+    await tab.getByTestId("peki-pending-stop").waitFor();
+    await previewGone(tab.getByTestId("peki-plan-upgrade"));
+    await tab.getByTestId("peki-health-warning_signs").waitFor();
+  } finally { app.double.config.delays = {}; }
+  // Other device: it still shows the old preview; the server refuses it.
+  const card = device.getByTestId("peki-plan-upgrade");
+  await card.getByTestId("peki-upgrade-confirm").click();
+  await device.getByText("Your health information changed. Open the preview again.").first().waitFor();
+  await previewGone(card);
+  assert.deepEqual(storedState(user), state, "nothing was stored");
+});
+
+test("P2: a lost connection keeps the stop on this device, survives a reload and is delivered by a harmless repetition", { skip: skipReason }, async () => {
+  const { user, page, card } = await upgradedPage("e2e-health-offline@example.test");
+  app.double.config.networkErrors = { [CHECKIN]: (id) => id === user.id };
+  const failed = page.locator('[data-testid="peki-pending-stop"][data-delivery="failed"]');
+  try {
+    await card.getByTestId("peki-checkin-warning").check();
+    await failed.waitFor();
+    assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /Do not run/);
+    await page.reload(); // as after closing and reopening the app: sent again, still no connection
+    await failed.waitFor();
+    assert.equal(await card.getByTestId("peki-upgrade-open").isDisabled(), true);
+    await page.goto("/");
+    await page.getByTestId("home-training-paused").waitFor();
+    assert.equal(await page.getByTestId("home-next-cta").count(), 0);
+    await page.goto("/peki?view=plan");
+    await failed.waitFor();
+    assert.deepEqual(app.double.scientific.health(user.id).open, []);
+    // The server saves the report but its answer is lost: the next attempt carries the same id.
+    app.double.config.networkErrors = {};
+    app.double.config.responseDelays = { [CHECKIN]: [20_000] };
+    await page.getByTestId("peki-pending-stop-retry").click();
+    await until(() => app.double.scientific.health(user.id).open.length === 1, "saved");
+    const saved = app.double.scientific.health(user.id);
+    app.double.config.responseDelays = {};
+    await page.reload();
+    await page.getByTestId("peki-health-warning_signs").waitFor();
+    await failed.waitFor({ state: "detached" });
+    await page.getByTestId("peki-pending-stop").waitFor({ state: "detached" });
+    assert.deepEqual(app.double.scientific.health(user.id), saved, "the repetition changed nothing");
+    assert.equal(new Set(userCalls(user, "checkin").map((call) => call.body.reportId)).size, 1);
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes("pending-stop")).length), 0, "nothing stays on the device");
+    await confirmHealthEntry(page, "warning_signs");
+  } finally { app.double.config.networkErrors = {}; app.double.config.responseDelays = {}; }
+});
+
+/** Opens the plan assistant of a saved legacy plan at its last step. */
+async function legacyBuilder(page) {
+  await page.getByRole("button", { name: "Edit event / preview a replacement" }).click();
+  for (let i = 0; i < 2; i += 1) await page.getByRole("button", { name: "Continue" }).click();
+  return page.getByRole("button", { name: "Preview my plan" });
+}
+test("P2: legacy plan creation tells loading, unreadable, stopped and clear apart and creates a plan only when clear", { skip: skipReason }, async () => {
+  const state = legacyState();
+  const { user, page } = await pekiPage("e2e-health-legacy-create@example.test", { state, access: "none" });
+  const gate = (name) => page.locator(`[data-testid="peki-health-gate"][data-gate="${name}"]`);
+  try {
+    app.double.config.delays = { [STATUS]: 4000 };
+    app.double.config.healthStatusError = true;
+    await page.reload();
+    const create = await legacyBuilder(page);
+    await gate("loading").waitFor();
+    assert.equal(await create.isDisabled(), true);
+    await gate("unknown").waitFor();
+    assert.equal(await create.isDisabled(), true);
+    assert.equal(await page.locator(".peki-preview").count(), 0);
+    app.double.config.delays = {};
+    app.double.scientific.reportHealth(user.id, ["warning_signs"]);
+    app.double.config.healthStatusError = false;
+    await page.getByTestId("peki-health-gate-retry").click();
+    await gate("stopped").waitFor();
+    assert.equal(await create.isDisabled(), true);
+    // The existing plan stays readable, and a manipulated client cannot store a new one.
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByTestId("cp-plan-summary").waitFor();
+    const next = { schemaVersion: 1, history: [state.plan], plan: generatePekiPlan({ ...state.plan.profile, eventName: "Bypass", today: localDay(0) }) };
+    const saved = await directCall(page, "/rest/v1/rpc/peki_save_coach_state", { p_state: next, p_expected_state: state });
+    assert.deepEqual([saved.status, saved.json.message], [400, "medical_stop"]);
+    assert.deepEqual(storedState(user), state);
+    // After the explicit statement the legacy engine works as before.
+    await confirmHealthEntry(page, "warning_signs");
+    const again = await legacyBuilder(page);
+    assert.equal(await gate("stopped").count(), 0);
+    await again.click();
+    // A report from another device between preview and confirmation: the database refuses the save.
+    app.double.scientific.reportHealth(user.id, ["illness"]);
+    await page.getByRole("button", { name: "Confirm and save plan" }).click();
+    await page.getByText("Not saved: training is paused because of a health report.").waitFor();
+    assert.deepEqual(storedState(user), state);
+  } finally { app.double.config.delays = {}; app.double.config.healthStatusError = false; }
+});
+
+test("P1: the legacy automation neither runs nor suggests anything under a stop, is refused for a manipulated request and resumes afterwards", { skip: skipReason }, async () => {
+  const state = legacyState();
+  state.plan.profile.automaticAdaptationEnabled = true;
+  const adjusted = structuredClone(state);
+  adjusted.plan.adjustments = [{ id: "adj-1", createdAt: new Date().toISOString(), reason: "e2e", change: "e2e" }];
+  Object.assign(app.double.config, { pekiServerEnabled: true, pekiEvaluateState: adjusted });
+  const evaluations = (user) => callsTo(app.double, "/functions/v1/peki-adaptive").filter((call) => call.userId === user.id && call.body?.action === "evaluate").length;
+  try {
+    const user = app.double.addUser({ email: "e2e-health-legacy-auto@example.test" });
+    app.double.setCoachState(user, state);
+    app.double.scientific.reportHealth(user.id, ["warning_signs"]);
+    const context = await app.newContext({ user }); openContexts.push(context);
+    const page = await context.newPage();
+    await page.goto("/peki?view=adaptive");
+    const section = page.getByTestId("peki-adaptive-preview");
+    await section.getByText("your plan is not adjusted automatically until the pause has ended").waitFor();
+    assert.equal(await section.getByTestId("peki-adaptive-proposal").count(), 0);
+    assert.equal(evaluations(user), 0);
+    const direct = await directCall(page, "/functions/v1/peki-adaptive", { action: "evaluate", trigger: "app_open" });
+    assert.deepEqual(direct.json, { status: "health_stop" });
+    assert.deepEqual(storedState(user), state, "plan, history and settings are untouched");
+    await confirmHealthEntry(page, "warning_signs");
+    await section.getByText("A future workout was adjusted automatically.").waitFor();
+    assert.equal(evaluations(user), 2, "one refused direct call, one regular review");
+  } finally { Object.assign(app.double.config, { pekiServerEnabled: false, pekiEvaluateState: null }); }
+});
+
 for (const [language, words] of [["en", [/call emergency services/, /Training paused/, /does not replace medical advice/]], ["de-CH", [/Ruf sofort den Notruf an, 144 in der Schweiz/, /Training pausiert/, /ersetzt keine ärztliche Beratung/]]]) {
   test(`safety texts on a phone (${language}): first-start note, check-in, stop and confirmation fit without overflow`, { skip: skipReason }, async () => {
     const phone = { locale: language, viewport: { width: 360, height: 740 } };
@@ -864,6 +1032,19 @@ for (const [language, words] of [["en", [/call emergency services/, /Training pa
     assert.deepEqual(wide, []);
     await fits(alert, "alert");
     if (process.env.E2E_SHOTS) await card.screenshot({ path: `${process.env.E2E_SHOTS}/checkin-${language}.png` });
+    // Connection lost: the notice about the unconfirmed report fits as well and says what applies where.
+    const pending = await pekiPage(`e2e-health-pending-${language}@example.test`, { state: legacyState(), activities: syntheticRuns(), ...phone });
+    app.double.config.networkErrors = { [CHECKIN]: (id) => id === pending.user.id };
+    try {
+      await pending.page.getByTestId("peki-plan-upgrade").getByTestId("peki-checkin-warning").check();
+      const notice = pending.page.locator('[data-testid="peki-pending-stop"][data-delivery="failed"]');
+      await notice.waitFor();
+      assert.match(await notice.textContent(), language === "en" ? /Not saved on the server yet.*not yet on your other devices/ : /Noch nicht auf dem Server gespeichert.*auf anderen Geräten noch nicht/);
+      await notice.scrollIntoViewIfNeeded();
+      const box = await notice.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= 360.5 && await pending.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), JSON.stringify(box));
+      if (process.env.E2E_SHOTS) await pending.page.screenshot({ path: `${process.env.E2E_SHOTS}/pending-${language}.png` });
+    } finally { app.double.config.networkErrors = {}; }
     const health = page.getByTestId("peki-health");
     await health.waitFor();
     assert.match(await health.textContent(), words[1]);

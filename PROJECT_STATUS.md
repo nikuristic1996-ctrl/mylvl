@@ -14,7 +14,11 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 - Basis `main` 0813280. Warnzeichen und Infekt/Fieber im Check-in, dauerhafter medizinischer Stopp mit serverseitiger
   Rückkehrbedingung, nur lockere Läufe nach der Rückkehr, Notruf 144/112, Starthinweis (DE/EN).
 - Migration nur als Vorschlag `supabase/proposals/peki_health_events.sql` (nicht angewendet). Reihenfolge nach separater
-  Freigabe: Migration → Edge Function `peki-scientific` → Frontend. Scientific bleibt `off`, alle Sperren bestehen.
+  Freigabe: Migration → `peki-adaptive` → `peki-scientific` → Merge (veröffentlicht das Frontend), siehe
+  [Bereitstellung](docs/scientific-training/CP_HEALTH_ROLLOUT.md). Scientific bleibt `off`, alle Sperren bestehen.
+- Nach unabhängigem Review: Warnzeichen werden ohne Wartezeit gemeldet, ein Stopp gilt auch für die alte Engine
+  (Automatik, Rückgängig, Planerstellung; Datenbanksperre), unbekannter Gesundheitsstatus sperrt die Planerstellung,
+  nicht bestätigte Meldungen bleiben sichtbar gesperrt und werden wiederholt.
 - Pilotdauer (PE-8, mindestens 84 Tage) und vorgeschlagene Revision von D8/D12/D13:
   [Pilot-Matrix](docs/scientific-training/CP_SCIENTIFIC_PILOT_MATRIX.md),
   [Entscheidungsvorlage §6](docs/scientific-training/CP_SCIENTIFIC_APPROVAL_DECISIONS.md).

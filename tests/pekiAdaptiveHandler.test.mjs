@@ -45,7 +45,7 @@ function fakeClient(role, tables, log) {
       };
       return builder;
     },
-    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? (name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: { status: "ok" }, error: null })); },
+    rpc(name, args) { log.push({ role, op: "rpc", name, args }); return Promise.resolve(tables["rpc:" + name] ?? (name === "peki_health_status" ? { data: null, error: { code: "PGRST202" } } : name === "peki_read_activity_basis" ? fakeReadActivityBasis(tables, args) : { data: { status: "ok" }, error: null })); },
     auth: { getUser: (token) => Promise.resolve(tables.auth ?? (token === "valid-token" ? { data: { user: { id: USER } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } })) },
   };
 }
@@ -112,7 +112,7 @@ test("a permission error on activities or Garmin imports is reported as an error
     });
     assert.equal(result.status, 503, table);
     assert.deepEqual(result.json, { error: "activity_read_failed" }, table);
-    assert.equal(result.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_read_activity_basis").length, 0, table);
+    assert.equal(result.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_health_status" && entry.name !== "peki_read_activity_basis").length, 0, table);
   }
 });
 
@@ -144,7 +144,7 @@ test("a controlled adaptation reads via the JWT client and applies via the servi
   const reads = result.log.filter((entry) => entry.op === "rpc" && entry.name === "peki_read_activity_basis");
   assert.equal(reads.length, 2, "first read and re-read before apply");
   for (const read of reads) { assert.equal(read.role, "user"); assert.equal(read.args.p_user_id, USER); }
-  const rpcs = result.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_read_activity_basis");
+  const rpcs = result.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_health_status" && entry.name !== "peki_read_activity_basis");
   assert.equal(rpcs.length, 1);
   assert.equal(rpcs[0].role, "service_role");
   assert.equal(rpcs[0].name, "peki_apply_adaptation");
@@ -172,14 +172,14 @@ test("revert uses the verified user id and the service-only RPC; foreign ids in 
   const eventId = "11111111-2222-4333-8444-555555555555";
   const ok = await call({ action: "revert", eventId }, { tables: { "rpc:peki_revert_adaptation": { data: { status: "reverted" }, error: null } } });
   assert.equal(ok.status, 200);
-  const rpc = ok.log.find((entry) => entry.op === "rpc");
+  const rpc = ok.log.find((entry) => entry.op === "rpc" && entry.name !== "peki_health_status");
   assert.deepEqual(rpc.args, { p_user_id: USER, p_event_id: eventId });
   assert.equal(rpc.role, "service_role");
   const failed = await call({ action: "revert", eventId }, { tables: { "rpc:peki_revert_adaptation": { data: null, error: { code: "42501" } } } });
   assert.equal(failed.status, 409);
   const spoof = await call({ action: "revert", eventId, userId: "aabbccdd-0000-4000-8000-0000000000b2" });
   assert.equal(spoof.status, 400);
-  assert.equal(spoof.log.filter((entry) => entry.op === "rpc").length, 0);
+  assert.equal(spoof.log.filter((entry) => entry.op === "rpc" && entry.name !== "peki_health_status").length, 0);
 });
 
 test("9.5d.5: a legacy undo is not applicable to a scientific 2.x plan and never reaches the service-role RPC", async () => {
@@ -201,4 +201,51 @@ test("9.5d.5: a legacy undo is not applicable to a scientific 2.x plan and never
   const legacy = await call({ action: "revert", eventId }, { tables: { peki_coach_state: { data: savedRow(), error: null },
     "rpc:peki_revert_adaptation": { data: { status: "reverted" }, error: null } } });
   assert.deepEqual(legacy.json, { status: "reverted" });
+});
+
+const healthRow = (...kinds) => ({ data: { open: kinds.map((kind) => ({ kind, reportedAt: "2026-12-07T08:00:00.000Z" })), closed: {} }, error: null });
+const adaptable = (extra = {}) => ({ peki_coach_state: { data: savedRow(), error: null }, activities: { data: [], error: null }, garmin_activity_imports: { data: [], error: null },
+  "rpc:peki_apply_adaptation": { data: { status: "applied" }, error: null }, "rpc:peki_revert_adaptation": { data: { status: "reverted" }, error: null }, ...extra });
+const EVENT = "11111111-2222-4333-8444-555555555555";
+const actions = [{ action: "evaluate", trigger: "workout_feedback" }, { action: "preview" }, { action: "revert", eventId: EVENT }];
+const on = { PEKI_AUTO_APPLY_ENABLED: "true" };
+
+test("health: any open entry stops evaluate, preview and revert before training data is read or a service client exists", async () => {
+  for (const kind of ["warning_signs", "medical_advice", "illness", "pain"]) for (const body of actions) {
+    const r = await call(body, { env: on, tables: adaptable({ "rpc:peki_health_status": healthRow(kind) }) });
+    assert.deepEqual([r.status, r.json], [200, { status: "health_stop" }], kind + body.action);
+    assert.ok(r.clients.every((c) => c.role === "user"), "no service client");
+    assert.deepEqual(r.log.filter((e) => e.op === "rpc").map((e) => [e.role, e.name]), [["user", "peki_health_status"]]);
+  }
+});
+
+test("health: an unreadable or malformed status changes nothing (fail-closed), never reported as 'no change'", async () => {
+  for (const answer of [{ data: null, error: { code: "XX000" } }, { data: null, error: permissionDenied }, { data: null, error: null }, { data: { open: "x", closed: {} }, error: null }]) for (const body of actions) {
+    const r = await call(body, { env: on, tables: adaptable({ "rpc:peki_health_status": answer }) });
+    assert.deepEqual([r.status, r.json], [503, { error: "health_read_failed" }], body.action);
+    assert.ok(r.clients.every((c) => c.role === "user"));
+  }
+});
+
+test("health: without an open entry, or without the health function in the database, the legacy path is unchanged", async () => {
+  const applied = async (answer) => {
+    const r = await call(actions[0], { env: on, tables: adaptable(answer ? { "rpc:peki_health_status": answer } : {}) });
+    assert.deepEqual(r.json, { status: "applied" });
+    return r.log.find((e) => e.name === "peki_apply_adaptation").args;
+  };
+  const closed = { data: { open: [], closed: { warning_signs: "2026-12-06T08:00:00.000Z" } }, error: null };
+  const before = await applied(null);
+  assert.deepEqual(await applied(healthRow()), before);
+  assert.deepEqual(await applied(closed), before);
+  assert.deepEqual((await call(actions[2], { env: on, tables: adaptable({ "rpc:peki_health_status": healthRow() }) })).json, { status: "reverted" });
+});
+
+test("health: a report that arrives after the check is refused by the database and shown as a stop; a manipulated request has no override", async () => {
+  const refused = { data: null, error: { code: "MP409", message: "medical_stop" } };
+  const tables = adaptable({ "rpc:peki_health_status": healthRow(), "rpc:peki_apply_adaptation": refused, "rpc:peki_revert_adaptation": refused });
+  assert.deepEqual((await call(actions[0], { env: on, tables })).json, { status: "health_stop" });
+  assert.deepEqual((await call(actions[2], { env: on, tables })).json, { status: "health_stop" });
+  for (const extra of [{ health: { open: [] } }, { guard: null }, { force: true }]) {
+    assert.equal((await call({ ...actions[0], ...extra }, { env: on, tables: adaptable({ "rpc:peki_health_status": healthRow("warning_signs") }) })).status, 400);
+  }
 });

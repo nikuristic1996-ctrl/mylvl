@@ -10,6 +10,7 @@ import { formatPlannedKm } from "./pekiDisplay";
 import { evaluateSafety, withReadiness } from "../../../shared/domain/peki/scientific/safety.ts";
 import { guardedReadiness, healthGuard, isDemandingUnit } from "../../../shared/domain/peki/scientific/health.ts";
 import { loadHealthStatus } from "./pekiHealth";
+import { deliverPendingStop, hasPendingStop } from "./pendingStop";
 import { scientificPilotBuild } from "./scientificServer";
 import { safetyBlocksTraining } from "./scientificProtocol";
 
@@ -40,12 +41,16 @@ export async function loadHomePlanSummary(scope: SessionScope, locale: "de" | "e
   const weeks = saved.plan.weeks;
   const next = weeks.flatMap((week) => week.workouts).find((workout) => workout.status === "planned" && workout.date >= today && workout.kind !== "race");
   let hold: HomePlanSummary["hold"] = null;
-  if (saved.plan.scientific || scientificPilotBuild()) {
+  if (hasPendingStop(uid)) {
+    // Ticked on this device, not confirmed by the server yet: paused here, and sent again.
+    hold = "paused";
+    void deliverPendingStop(scope);
+  } else if (saved.plan.scientific || scientificPilotBuild()) {
     const health = await loadHealthStatus(scope).catch(() => null);
     const guard = health ? healthGuard(health, saved) : undefined;
     const now = new Date().toISOString();
     const profile = saved.plan.scientific ? saved.plan.profile : { ...saved.plan.profile, readiness: undefined };
-    if (saved.plan.scientific && !health || guard?.stop || guard?.hold
+    if (!health || guard?.stop || guard?.hold
       || saved.plan.scientific && safetyBlocksTraining(evaluateSafety(withReadiness(profile, guardedReadiness(undefined, guard, now)), [], today, now).state)) hold = "paused";
     else if (guard?.returnPhase && next && isDemandingUnit(next)) hold = "easy_only";
   }
