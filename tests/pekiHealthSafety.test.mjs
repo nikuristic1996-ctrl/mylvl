@@ -287,12 +287,15 @@ test("client check-in: illness is sent only when reported (an older server accep
   assert.deepEqual(readinessPayload({ illness: "systemic", guard: { stop: "warning_signs" } }), { illness: "systemic" });
 });
 
-test("SQL proposal: not a migration, no retryable SQLSTATE, no client write", () => {
-  const sql = readFileSync(new URL("../supabase/proposals/peki_health_events.sql", import.meta.url), "utf8"), code = sql.replace(/--.*$/gm, "");
-  assert.match(sql, /^-- PROPOSAL ONLY/);
+test("SQL migration: only new objects, no retryable SQLSTATE, no client write", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261227210000_peki_health_events.sql", import.meta.url), "utf8"), code = sql.replace(/--.*$/gm, "");
+  const names = (pattern) => [...code.matchAll(pattern)].map((match) => match[1]);
+  const functions = names(/create or replace function public\.(\w+)/g), triggers = names(/create trigger (\w+)/g);
+  assert.deepEqual([functions.length, triggers.length, names(/create table if not exists public\.(\w+)/g).length], [6, 2, 1]);
+  for (const name of [...functions, ...triggers]) assert.match(name, /^peki_health_/);
+  assert.doesNotMatch(code, /drop (table|function|policy)|alter table public\.(?!peki_health_events)|alter policy|create policy/i);
   assert.doesNotMatch(code, /'40[0-9A-Z]{3}'|serialization_failure/);
   assert.doesNotMatch(code, /grant (select|insert|update|delete|all)/i);
-  assert.equal(readFileSync(new URL("../supabase/production-migrations.json", import.meta.url), "utf8").includes("peki_health"), false);
 });
 
 test("a repeated report is harmless: the same id neither renews nor reopens an entry, a new id does", async () => {

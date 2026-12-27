@@ -128,11 +128,13 @@ export function PekiPage({ scope, activities }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedView = searchParams.get("view");
   const view: CpView = cpViews.includes(requestedView as CpView) ? requestedView as CpView : "overview";
-  const setView = (next: CpView) => setSearchParams(next === "overview" ? {} : { view: next }, { replace: true });
-  const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+  // The element to scroll to and the view it belongs to. The view follows the URL in a later render than this state, so
+  // the scroll waits until that view is shown; changing the view again drops it.
+  const [scrollTarget, setScrollTarget] = useState<{ id: string; view?: CpView } | null>(null);
+  const setView = (next: CpView) => { setScrollTarget(null); setSearchParams(next === "overview" ? {} : { view: next }, { replace: true }); };
   useEffect(() => {
-    if (!scrollTarget) return;
-    const frame = requestAnimationFrame(() => { document.getElementById(scrollTarget)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); setScrollTarget(null); });
+    if (!scrollTarget || (scrollTarget.view && scrollTarget.view !== view)) return;
+    const frame = requestAnimationFrame(() => { document.getElementById(scrollTarget.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }); setScrollTarget(null); });
     return () => cancelAnimationFrame(frame);
   }, [scrollTarget, view]);
   // Phase 9.5d.5: the scientific engine (2.0.0) is used only when the server says so (global pilot mode, a per-account
@@ -175,7 +177,7 @@ export function PekiPage({ scope, activities }: Props) {
   // multisport fields of an older profile are neither shown nor required; the engines ignore them.
   const startEdit = (target: number) => {
     setEditing(true); setStep(target); dropPreview();
-    setScrollTarget("peki-builder");
+    setScrollTarget({ id: "peki-builder" });
   };
   function toggle(field: "trainingDays", day: number, on: boolean) {
     const values = form[field] ?? [];
@@ -275,7 +277,7 @@ export function PekiPage({ scope, activities }: Props) {
     const target = selectCalendarWeek(weeks, workout.date);
     if (target) setSelectedWeekNumber(target.number);
     setFocusedWorkout(workout.id);
-    setScrollTarget(`peki-workout-${workout.id}`);
+    setScrollTarget({ id: `peki-workout-${workout.id}`, view: "plan" });
   }, [requestedWorkout, saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const linked = linkedActivityIds(saved?.plan);
   // Linkable runs come from the shared eligibility selection: unresolved or possible
@@ -372,7 +374,7 @@ export function PekiPage({ scope, activities }: Props) {
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const legacyPlan = !saved || isLegacyAdaptablePlan(saved.plan);
   const undoablePlanCheck = saved?.plan.scientific && scientificActive ? undoableRevisions(saved.plan)[0] ?? null : null;
-  const openPlanCheck = () => { setView("plan"); setScrollTarget("peki-plan-upgrade"); };
+  const openPlanCheck = () => { setView("plan"); setScrollTarget({ id: "peki-plan-upgrade", view: "plan" }); };
   const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} healthGate={healthGate} state={saved} onPersist={persist} onStateUpdated={setSaved}
     onHistory={(rows) => setAdaptationEvents({ generation: scope.generation, rows })} focusEvent={focusEvent}
     planCheckAvailable={scientificActive} undoablePlanCheck={undoablePlanCheck} onOpenPlanCheck={openPlanCheck} />;
@@ -405,7 +407,7 @@ export function PekiPage({ scope, activities }: Props) {
     if (target) setSelectedWeekNumber(target.number);
     setFocusedWorkout(workout.id);
     setView("plan");
-    setScrollTarget(`peki-workout-${workout.id}`);
+    setScrollTarget({ id: `peki-workout-${workout.id}`, view: "plan" });
   };
   const statusText = (workout: PlannedWorkout) => workout.status === "completed" ? t("Done") : workout.status === "missed" ? t("Missed") : t("Open");
   /** Distance or time as planned; a stored duration is added for distance runs (no new estimate). */
@@ -438,7 +440,7 @@ export function PekiPage({ scope, activities }: Props) {
   const volumeMax = Math.max(0, ...volume.map((item) => item.planned));
   const volumeShown = volumeMax > 0 && weeks.length > 1;
   const volumeText = (value: number) => volumeUnit === "km" ? km(value) : formatShortDuration(value);
-  const goToPlan = (target: string) => { setView("plan"); setScrollTarget(target); };
+  const goToPlan = (target: string) => { setView("plan"); setScrollTarget({ id: target, view: "plan" }); };
   const attention = saved ? [
     ...(matches.suggestions.length > 0 ? [{ key: "match", target: "peki-match-suggestions", label: tFormat("{count} run(s) to link", { count: matches.suggestions.length }) }] : []),
     ...(volumeChecks.length > 0 ? [{ key: "volume", target: "peki-volume-check", label: t("More running than planned") }] : []),
@@ -736,7 +738,7 @@ export function PekiPage({ scope, activities }: Props) {
         </PekiRaceForecastPanel>
       </div>
       <footer className="peki-footer">
-        <button type="button" className="text-link" onClick={() => { setShowMethodology(true); setView("analysis"); setScrollTarget("peki-methodology"); }}>{t("Scientific foundations & methodology")} →</button>
+        <button type="button" className="text-link" onClick={() => { setShowMethodology(true); setView("analysis"); setScrollTarget({ id: "peki-methodology", view: "analysis" }); }}>{t("Scientific foundations & methodology")} →</button>
       </footer>
     </div>
     <div hidden={view !== "adaptive"} data-testid="peki-adaptive-view" className="cp-area">

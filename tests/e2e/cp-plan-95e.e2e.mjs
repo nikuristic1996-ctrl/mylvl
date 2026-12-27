@@ -8,7 +8,8 @@ import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan, weekCalendar, selectCalendarWeek, normalizePlanCalendar } from "../../shared/domain/peki/pekiEngine.ts";
 import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
 import { TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
-import { callsTo, localDay, skipReason, startApp } from "./support/harness.mjs";
+import { callsTo, localDay, pinClock, skipReason, startApp, zurichNoonAnchor } from "./support/harness.mjs";
+import { e2eClock } from "./support/supabaseDouble.mjs";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
@@ -106,6 +107,48 @@ test("9.5e overview: «Let's go» opens the next session itself in the plan", { 
   await focused.waitFor();
   assert.equal(await focused.getAttribute("id"), `peki-workout-${next.id}`);
   await page.waitForFunction((id) => { const box = document.getElementById(id)?.getBoundingClientRect(); return Boolean(box) && box.top < window.innerHeight && box.bottom > 0; }, `peki-workout-${next.id}`);
+});
+
+// The jump could run before the plan view was shown and then did nothing. It depended on timing and was only visible when
+// the session is far down in the week, so every weekday is checked with the unfavourable timing.
+test("9.5e overview: «Let's go» scrolls to today's session on every day of the week", { skip: skipReason }, async () => {
+  const DAY = 86_400_000, iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const noon = zurichNoonAnchor(), seen = new Set();
+  try {
+    for (let back = 0; back < 7; back += 1) {
+      const now = noon - back * DAY, today = iso(now), weekday = new Date(now).getUTCDay();
+      seen.add(weekday);
+      const plan = generatePekiPlan({ eventName: "E2E jump", eventDate: iso(now + 100 * DAY), distanceKm: 42.195, currentWeeklyKm: 38, recentLongestKm: 21,
+        experience: "experienced", trainingDays: weekday === 4 ? [4, 6, 1] : [weekday, (weekday + 3) % 7], footballDays: [], otherSportDays: [], performanceResults: [], today: iso(now - 8 * DAY) });
+      const next = plan.weeks.flatMap((week) => week.workouts).find((workout) => workout.date >= today);
+      assert.equal(next.date, today, `weekday ${weekday}: a session today`);
+      e2eClock.offsetMs = now - Date.now();
+      const user = app.double.addUser({ email: `e2e-95e-jump-${weekday}@example.test` });
+      app.double.setCoachState(user, { schemaVersion: 1, plan, history: [] });
+      const context = await pinClock(await app.newContext({ user, ...PHONE }), now);
+      const page = await context.newPage();
+      await page.goto("/peki");
+      const start = page.getByTestId("cp-next-session").getByRole("button", { name: /^Let's go · / });
+      await start.waitFor();
+      // The next frame comes at once, i.e. before a view that is rendered later than the tap: the order that lost the jump.
+      await page.evaluate(() => {
+        const frame = window.requestAnimationFrame.bind(window);
+        let early = 20;
+        window.requestAnimationFrame = (callback) => early-- > 0 ? (queueMicrotask(() => callback(performance.now())), 0) : frame(callback);
+      });
+      await start.click();
+      const focused = page.getByTestId("peki-focused-workout");
+      await focused.waitFor();
+      assert.equal(await focused.getAttribute("id"), `peki-workout-${next.id}`);
+      // Scrolled to the session itself: at the top below the header, or as far down as the page goes.
+      await page.waitForFunction((id) => {
+        const { top, bottom } = document.getElementById(id).getBoundingClientRect(), end = document.documentElement.scrollHeight - innerHeight;
+        return scrollY > 0 && top >= 0 && top < innerHeight && bottom > 0 && (top < 160 || scrollY >= end - 2);
+      }, `peki-workout-${next.id}`, { timeout: 10_000 }).catch(() => assert.fail(`weekday ${weekday}: not scrolled to the session`));
+      await context.close();
+    }
+  } finally { e2eClock.offsetMs = 0; }
+  assert.equal(seen.size, 7);
 });
 
 test("9.5e plan: compact rows open details and actions; volume bars navigate weeks; race note only in the race week", { skip: skipReason }, async () => {

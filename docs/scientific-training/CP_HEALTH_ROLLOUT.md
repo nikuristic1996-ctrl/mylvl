@@ -1,48 +1,66 @@
 # Gesundheitsstopp: Bereitstellung und Verhalten bei Fehlern
 
-Stand 26.12.2026. **Nichts davon ist produktiv ausgeführt.** Jeder Schritt braucht die separate Freigabe nach `CLAUDE.md`.
+Stand 27.12.2026. **Nichts davon ist produktiv ausgeführt.** Jeder Schritt braucht die separate Freigabe nach `CLAUDE.md`.
 Scientific bleibt dabei `off`, `PEKI_AUTO_APPLY_ENABLED` und persönliche Einstellungen bleiben unverändert.
 
 ## Reihenfolge
 
-Der Merge nach `main` veröffentlicht das Frontend automatisch über Vercel. Darum müssen Datenbank und Functions **vor** dem
-Merge live sein; die Functions werden aus dem freigegebenen Stand des PR-Branches bereitgestellt.
+Die Migration liegt mit fester Version im PR: `supabase/migrations/20261227210000_peki_health_events.sql`, im Manifest
+`supabase/production-migrations.json` unter `pending` (vorbereitet, **nicht** angewendet). Datei und Version ändern sich nach
+der Anwendung nicht mehr.
 
-1. **Vorbedingungen:** aktuelles Backup bestätigt; Migration `20261220184835` ist angewendet; CI des PR ist grün; es laufen
-   gerade keine Trainings- oder Planänderungen im Pilotkonto.
-2. **Migration:** `supabase/proposals/peki_health_events.sql` als einzelne Migration `peki_health_events` anwenden (nie
-   `supabase db push`). Danach im selben PR: Datei mit der von Supabase vergebenen Version nach
-   `supabase/migrations/<version>_peki_health_events.sql` übernehmen (nur der Kopfkommentar ändert sich), die Version in
-   `supabase/production-migrations.json` eintragen und den Test «SQL proposal: not a migration» anpassen. CI erneut abwarten.
-   Kontrolle: 1 Tabelle mit RLS und ohne Rechte, 6 Funktionen, 2 Trigger; `peki_health_status()` antwortet für ein
-   angemeldetes Konto mit `{"open": [], "closed": {}}`.
-3. **Edge Function `peki-adaptive`:** bereitstellen. Kontrolle: `status` antwortet wie vorher.
-4. **Edge Function `peki-scientific`:** bereitstellen. Kontrolle: `status` antwortet mit `active: false`.
-5. **Merge:** Vercel veröffentlicht das Frontend. Kontrolle: Coach Peki und Startseite laden, der bestehende Plan ist lesbar.
+1. **Vorbedingungen:** Review und CI des PR sind grün; Backup bestätigt; letzte Produktionsversion ist `20261220184835`; im
+   Supabase-Dashboard ist geprüft, dass die GitHub-Integration nicht automatisch nach Produktion deployt (siehe unten);
+   `VITE_PEKI_SCIENTIFIC_PILOT` ist in Vercel Production nicht gesetzt; Scientific ist `off`.
+2. **Migration:** `node tests/tools/peki-release-migration-sql.mjs 20261227210000` gibt das SQL aus. Genau diese Ausgabe wird
+   einmal ausgeführt (Supabase MCP `execute_sql` oder SQL-Editor). Prüfung der Vorversion, Datei und Historieneintrag laufen in
+   **einer** Transaktion. Nicht `apply_migration` verwenden: Das Werkzeug vergibt eine eigene Version. Nie `supabase db push`.
+   Kontrolle: Historie endet mit `20261227210000`; 1 Tabelle mit RLS und ohne Rechte, 6 Funktionen, 2 Trigger; ein bestehender
+   Plan ist lesbar und speicherbar.
+3. **Merge** des geprüften Heads nach `main`: Vercel veröffentlicht das Frontend automatisch. Kontrolle: Startseite und Coach
+   Peki laden, der bestehende Plan ist lesbar.
+4. **Edge Function `peki-adaptive`** über den Workflow «PEKI Edge Function deployment» mit dem exakten `main`-Commit.
+   Kontrolle: `status` antwortet wie vorher.
+5. **Edge Function `peki-scientific`** auf demselben Weg. Kontrolle: `status` antwortet mit `active: false`.
+6. **Nachführen:** Der Manifest-Eintrag wechselt unverändert von `pending` nach `migrations` (kleiner Folge-PR, nur Status).
+
+**Warum Merge vor den Functions:** Der bestehende Workflow stellt Functions nur aus einem freigegebenen Commit auf `main`
+bereit. Das ist verträglich, weil die Migration dann schon wirkt, Scientific `off` ist und nur die neue `peki-scientific`
+Einträge anlegen kann. **Eine Pilotaktivierung ist erst nach Schritt 5 zulässig.**
+
+Live sind die Functions seit 23.12.2026 (`peki-adaptive` v10, `peki-scientific` v5). Schritt 4 und 5 bringen darum auch die
+seither gemergten, gesperrten Pakete aus `main` mit.
+
+## Keine automatische Migration
+
+- Kein Workflow und kein Build wendet Migrationen auf Produktion an (geprüft von `tests/productionMigrationMapping.test.mjs`).
+  Die CI verwendet Wegwerf-Datenbanken.
+- Der offene PR löst nichts aus: Das Projekt hat keine Supabase-Branches, Vercel deployt nur `main`.
+- Die Supabase-GitHub-App ist im Repository installiert. Bisher hat sie keine Checks erzeugt, und alle 25 Produktionsversionen
+  stammen aus einzeln angewendeten Migrationen. Ihre Einstellung «Deploy to production» ist nur im Dashboard sichtbar und
+  **nicht verifiziert**. Darum gehört die Kontrolle zu Schritt 1. Die Migration wird vor dem Merge unter derselben Version
+  angewendet, beim Merge ist sie also bereits in der Historie.
 
 ## Zwischenstände
 
 | Stand | Alte Clients | Alte Automatik (`peki-adaptive`) | Neue Engine (`peki-scientific`, `off`) |
 |---|---|---|---|
 | nach 2 | unverändert; ohne Eintrag lassen die Trigger alles zu | unverändert; mit Eintrag verweigert die Datenbank (`apply_failed`) | die bisherige Version legt keine Einträge an |
-| nach 3 | unverändert; `health_stop` erscheint als «keine Änderung nötig» | prüft den Status, Datenbank entscheidet zuletzt | wie oben |
-| nach 4 | unverändert; normale Check-ins werden weiter angenommen | wie oben | speichert Meldungen, sobald der Pilot aktiv ist |
-| nach 5 | offene alte Tabs bleiben durch die Datenbank geschützt | wie oben | vollständig |
-
-Einträge entstehen nur über die neue `peki-scientific`. Bis dahin ist die Migration wirkungslos.
+| nach 3 | offene alte Tabs unverändert; der neue Client liest den Status und findet keine Einträge | wie oben | wie oben |
+| nach 4 | `health_stop` erscheint alten Tabs als «keine Änderung nötig» | prüft den Status, Datenbank entscheidet zuletzt | wie oben |
+| nach 5 | durch die Datenbank geschützt | wie oben | speichert Meldungen, sobald der Pilot aktiv ist |
 
 ## Wenn ein Schritt fehlschlägt
 
 | Schritt | Verhalten | Vorgehen |
 |---|---|---|
-| Migration bricht ab | als eine Transaktion anwenden: nichts bleibt zurück | Ursache klären, nicht weitergehen |
-| `peki-adaptive` nicht bereitgestellt | alte Version läuft weiter und wird bei einem Stopp von der Datenbank gestoppt | Schritt wiederholen; 4 und 5 warten |
-| `peki-scientific` nicht bereitgestellt | alte Version läuft weiter, keine Meldungen möglich | **nicht mergen** und Pilot nicht aktivieren |
-| Frontend-Build schlägt fehl | bisheriges Frontend bleibt live | beheben; Datenbank und Functions sind damit verträglich |
-| Falsche Reihenfolge: Function vor Migration | `peki-adaptive` arbeitet wie bisher (Funktion fehlt: `PGRST202`); `peki-scientific` berechnet keine Vorschau | Migration nachholen |
-| Falsche Reihenfolge: Frontend vor `peki-scientific` | eine Meldung bleibt auf dem Gerät als «noch nicht gespeichert» sichtbar und gesperrt | Function nachholen; die Meldung wird erneut gesendet |
+| Migration bricht ab oder die Vorversion weicht ab | die ganze Transaktion wird zurückgenommen, auch der Historieneintrag | Ursache klären, **nicht mergen** |
+| Antwort der Migration geht verloren | unklar, ob angewendet | Historie lesen; ein zweiter Versuch wird sonst abgelehnt und ändert nichts |
+| Frontend-Build schlägt fehl | bisheriges Frontend bleibt live und ist verträglich | beheben; Functions erst danach |
+| `peki-adaptive` nicht bereitgestellt | alte Version läuft weiter; ein Stopp würde von der Datenbank durchgesetzt | Schritt wiederholen, 5 wartet |
+| `peki-scientific` nicht bereitgestellt | alte Version läuft weiter, keine Meldungen möglich | wiederholen; **Pilot nicht aktivieren** |
 
-Rückbau: zuerst das Frontend, dann die Functions, zuletzt die Trigger (Befehle im Kopf der SQL-Datei). Das Löschen der Tabelle
+Rückbau: zuerst die Functions, dann das Frontend, zuletzt die Trigger (Befehle im Kopf der SQL-Datei). Das Löschen der Tabelle
 entfernt gespeicherte Stopps und braucht eine eigene Freigabe.
 
 ## Ablauf einer Meldung

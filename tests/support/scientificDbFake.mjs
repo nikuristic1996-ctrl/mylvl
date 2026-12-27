@@ -8,7 +8,7 @@ import { savePathAdjustmentViolation, validateScientificDocument } from "../../s
 import { ScientificReadError } from "../../shared/domain/peki/scientific/server.ts";
 import { pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
-/** Mirror of supabase/proposals/peki_health_events.sql (kinds, stop kinds). */
+/** Mirror of supabase/migrations/20261227210000_peki_health_events.sql (kinds, stop kinds). */
 const STOP_KINDS = ["warning_signs", "medical_advice"];
 const canonical = (value) => JSON.stringify(value, (_k, item) => item && typeof item === "object" && !Array.isArray(item)
   ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item);

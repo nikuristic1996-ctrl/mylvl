@@ -54,7 +54,7 @@ SW-P2-08, SW-P2-09 und SW-P2-11 wertet der Code zurzeit nur im Testmodus aus, al
 - **Foundations:** keine.
 - **Technisch:**
   1. Sicherheitskorrekturen (Infekt-Frage, Warnzeichen-Liste, Rückkehrbedingung, Notrufnummer, Starthinweis): umgesetzt (§6);
-     offen sind Merge, Migration `peki_health_events` und Deployment, in dieser Reihenfolge: Migration → Edge Function → Frontend;
+     offen sind Merge, Migration `peki_health_events` und Deployment, in dieser Reihenfolge: Migration → Merge (Frontend) → Edge Functions (`CP_HEALTH_ROLLOUT.md`);
   2. Freigaben im Code dokumentiert (heute `clinicalSafetyCopy = "UNAPPROVED"`, Freigabelisten leer);
   3. Edge Function `peki-scientific` neu deployen: live ist **v5** (lesend geprüft am 25.12.2026, 09:07 UTC) und enthält die
      Korrekturen aus PR 87 nicht (eigener Auftrag);
@@ -168,7 +168,7 @@ beschrieben reagiert.
 - `PEKI_AUTO_APPLY_ENABLED` (Automatik der alten Engine) ist ein eigener Schalter; zuletzt bestätigt `true`, live nicht
   verifiziert. Jede Änderung braucht eine separate Freigabe (CLAUDE.md §5).
 - Die automatische Anpassung durch die neue Engine (`newPolicyAutoApply`) ist fest aus.
-- Eine Migration ist nötig: `supabase/proposals/peki_health_events.sql` (dauerhafter medizinischer Stopp). Sie ist nur in
+- Eine Migration ist nötig: `supabase/migrations/20261227210000_peki_health_events.sql` (dauerhafter medizinischer Stopp). Sie ist nur in
   Wegwerf-Datenbanken geprüft, produktiv **nicht** angewendet und braucht eine eigene Freigabe. Reihenfolge und Verhalten bei
   Fehlern: `CP_HEALTH_ROLLOUT.md`.
 

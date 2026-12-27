@@ -17,7 +17,7 @@ import { parseHealthStatus } from "../../../shared/domain/peki/scientific/health
  *   decides what is visible: the saved state (`peki_coach_state`), the link table (`peki_activity_links`), the
  *   activity basis with its fingerprint in one snapshot (`peki_read_activity_basis`, SECURITY INVOKER) and the
  *   access state (`peki_scientific_status`, own row only).
- * - Health interruptions (E10–E12, proposal supabase/proposals/peki_health_events.sql – must be applied before this
+ * - Health interruptions (E10–E12, migration supabase/migrations/20261227210000_peki_health_events.sql – must be applied before this
  *   version is deployed): read with the JWT (`peki_health_status`), written by the service role only
  *   (`peki_health_record`, `peki_health_confirm`). If they cannot be read, no preview is computed (fail-closed).
  * - Apart from those, the service role is used only for the two SECURITY DEFINER RPCs `peki_scientific_store_preview` and

@@ -7,7 +7,7 @@
 export const READ_FUNCTION_ACTIONS = Object.freeze({ "garmin-personal": "status", "peki-adaptive": "status", "peki-scientific": "status" });
 /**
  * Database RPCs that only read: `get_my_progression_stats` is `language sql stable security invoker`; `peki_health_status`
- * is `stable` and returns the caller's own open health entries (supabase/proposals/peki_health_events.sql, requested only
+ * is `stable` and returns the caller's own open health entries (supabase/migrations/20261227210000_peki_health_events.sql, requested only
  * by pilot builds or for a scientific plan). Writing health functions are not callable by a browser and stay blocked.
  */
 export const READ_RPCS = Object.freeze(["get_my_progression_stats", "peki_health_status"]);

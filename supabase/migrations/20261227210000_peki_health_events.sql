@@ -1,9 +1,9 @@
--- PROPOSAL ONLY (Coach Peki 2.0 safety corrections E10–E12) – NOT A MIGRATION, NOT APPLIED. Lives outside
--- supabase/migrations on purpose. Needs explicit user approval (CLAUDE.md: migrations only individually after approval).
--- After approval: copy to supabase/migrations/<timestamp>_peki_health_events.sql, apply that single file, record the
--- production version in supabase/production-migrations.json, THEN deploy `peki-adaptive` and `peki-scientific` (separate
--- approval), THEN merge (the merge publishes the frontend). Steps and failure cases: docs/scientific-training/CP_HEALTH_ROLLOUT.md. Requires 20261220184835_peki_scientific_server_9_5d5.sql. Changes no existing row, function or policy and
--- activates nothing.
+-- Coach Peki 2.0 safety corrections E10–E12. Migration version 20261227210000, fixed before its application. Whether it is applied
+-- in production is recorded in supabase/production-migrations.json ("pending" = not applied); this file is never edited
+-- after its application. Apply only after explicit approval, only with the SQL printed by
+-- tests/tools/peki-release-migration-sql.mjs (one transaction, history row with this version), never with `supabase db push`.
+-- Order and failure cases: docs/scientific-training/CP_HEALTH_ROLLOUT.md. Requires 20261220184835_peki_scientific_server_9_5d5.sql.
+-- Changes no existing row, function or policy and activates nothing.
 --
 -- Purpose: a medical stop outlives the check-in it was reported in.
 --   * peki_health_events keeps ONLY the kind and timestamps (no symptoms, no diagnosis, no free text). At most one open
