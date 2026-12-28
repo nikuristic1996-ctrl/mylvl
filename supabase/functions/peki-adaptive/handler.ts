@@ -29,7 +29,7 @@ import { simulatePekiAdaptation } from "../../../shared/domain/peki/pekiSimulati
  * - Activities and Garmin imports are mapped with the browser's own functions
  *   (activityFromDatabaseRow, buildActivityTimeline) and classified by the shared
  *   pekiRunEligibility module, so browser and server see the same runs.
- * - Health interruptions (supabase/migrations/20261227210000_peki_health_events.sql) are read with the caller's JWT. While any entry is
+ * - Health interruptions (supabase/migrations/20261228161929_peki_health_events.sql) are read with the caller's JWT. While any entry is
  *   open, nothing is evaluated, simulated or undone (`health_stop`); if they cannot be read, nothing is changed either.
  *   The database trigger on `peki_coach_state` is the final arbiter for a report that arrives in between. A database
  *   without the health function (migration not applied) has no entries and behaves as before.

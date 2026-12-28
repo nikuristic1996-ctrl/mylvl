@@ -1,23 +1,17 @@
 # Gesundheitsstopp: Bereitstellung und Verhalten bei Fehlern
 
-Stand 27.12.2026. **Nichts davon ist produktiv ausgeführt.** Jeder Schritt braucht die separate Freigabe nach `CLAUDE.md`.
-Scientific bleibt dabei `off`, `PEKI_AUTO_APPLY_ENABLED` und persönliche Einstellungen bleiben unverändert.
+Stand 28.12.2026: **Schritt 1 und 2 sind ausgeführt** (Freigabe des Product Owners vom 28.12.2026). Merge, Frontend und Edge
+Functions sind offen; jeder weitere Schritt braucht die separate Freigabe nach `CLAUDE.md`. Scientific bleibt `off`,
+`PEKI_AUTO_APPLY_ENABLED` und persönliche Einstellungen bleiben unverändert.
 
 ## Reihenfolge
 
-Die Migration liegt im PR: `supabase/migrations/20261227210000_peki_health_events.sql`, im Manifest
-`supabase/production-migrations.json` unter `pending` (vorbereitet, **nicht** angewendet). Die Version im Dateinamen ist
-vorläufig; die endgültige vergibt Supabase bei der Anwendung.
-
-1. **Vorbedingungen:** Review und CI des PR sind grün; Backup bestätigt; letzte Produktionsversion ist `20261220184835`; im
-   Supabase-Dashboard ist geprüft, dass die GitHub-Integration nicht automatisch nach Produktion deployt (siehe unten);
-   `VITE_PEKI_SCIENTIFIC_PILOT` ist in Vercel Production nicht gesetzt; Scientific ist `off`.
-2. **Migration** mit dem offiziellen Supabase-MCP-Werkzeug `apply_migration`: Name `peki_health_events`, Inhalt die unveränderte
-   Datei. Danach mit `list_migrations` die vergebene Version lesen. Kontrolle: genau ein neuer Eintrag am Ende der Historie;
-   1 Tabelle mit RLS und ohne Rechte, 6 Funktionen, 2 Trigger, Eigentümer `postgres`; ein bestehender Plan ist lesbar und
-   speicherbar.
-   **Vor dem Merge im selben PR:** Datei auf die vergebene Version umbenennen (Inhalt unverändert), den Manifest-Eintrag von
-   `pending` nach `migrations` verschieben, Pfade in Tests, Workflow und Kommentaren anpassen, CI abwarten.
+1. **Vorbedingungen – erledigt am 28.12.2026:** Review und CI grün; letzte Produktionsversion war `20261220184835`; Scientific
+   `off`; `VITE_PEKI_SCIENTIFIC_PILOT` in Vercel Production nicht gesetzt; vom Product Owner im Dashboard bestätigt:
+   «Deploy to production» der Supabase-GitHub-Integration ist aus, `PEKI_AUTO_APPLY_ENABLED` ist `true`. Sicherung: CSV-Export
+   der 19 Tabellen mit Nutzerdaten, privat beim Product Owner (Grenzen unten).
+2. **Migration – ausgeführt am 28.12.2026, 16:19 UTC**, Version **`20261228161929`**: `supabase/migrations/20261228161929_peki_health_events.sql`,
+   einmalig mit `apply_migration`. Nachkontrolle siehe unten. Datei und Manifest tragen die vergebene Version.
 3. **Merge** des geprüften Heads nach `main`: Vercel veröffentlicht das Frontend automatisch. Kontrolle: Startseite und Coach
    Peki laden, der bestehende Plan ist lesbar.
 4. **Edge Function `peki-adaptive`** über den Workflow «PEKI Edge Function deployment» mit dem exakten `main`-Commit.
@@ -31,11 +25,28 @@ Einträge anlegen kann. **Eine Pilotaktivierung ist erst nach Schritt 5 zulässi
 Live sind die Functions seit 23.12.2026 (`peki-adaptive` v10, `peki-scientific` v5). Schritt 4 und 5 bringen darum auch die
 seither gemergten, gesperrten Pakete aus `main` mit.
 
+## Nachkontrolle der Produktionsmigration (28.12.2026, nur lesend)
+
+| Bereich | Ergebnis |
+|---|---|
+| Historie | genau ein neuer, letzter Eintrag `20261228161929 peki_health_events`, insgesamt 26 |
+| Angewendetes SQL | 12 278 Bytes, Prüfsumme in der Historie gleich der Datei (SHA-256 `08d1f8a99cf281bf3d90fcd19f44b75f9187e9ce65671910628e1bf7be4aba1a`) |
+| Objekte | 1 Tabelle (leer), 3 Indizes, 6 Funktionen, 2 aktive Trigger; Prüfsummen des Schemas `public` gleich einer Nachbildung aus dem Repository |
+| Eigentümer und Rechte | alles `postgres`; Tabelle mit RLS und ohne Zugriff für `anon`, `authenticated`, `service_role`; `peki_health_status` nur für `authenticated`, `peki_health_record` und `peki_health_confirm` nur für `service_role` |
+| Bestandsdaten | Anzahl und Prüfsummen von Aktivitäten, EXP, Level, Plan, Planhistorie, Anpassungen, Verknüpfungen, Garmin-Daten und Coach-Einstellungen vor und nach der Migration identisch |
+| Scientific und Legacy | Modus `off`, keine Freigaben und Vorschauen; persönliche Automatik-Einstellung unverändert |
+
+Produktiv nicht geprüft: das Speichern eines Plans mit den neuen Triggern (wäre eine Datenänderung).
+
+**Grenzen der Sicherung:** Der CSV-Export enthält weder Anmeldekonto noch Schema, Rechte, Secrets oder Functions. Er eignet sich für
+beschädigte App-Daten im bestehenden Projekt, nicht für den Verlust des Projekts. Das Format wurde mit synthetischen Daten lokal
+wiederhergestellt. Automatische Backups gibt es im Free-Plan nicht.
+
 ## Migrationsweg: Begründung und Nachweis
 
 | Weg | Beurteilung |
 |---|---|
-| Supabase MCP `apply_migration` | **gewählt**: offiziell, ohne Installation und ohne neue Zugangsdaten; schreibt SQL und Historie selbst. Alle 25 Produktionseinträge tragen dessen Merkmale (lesend geprüft: `created_by` gesetzt, SQL als eine Anweisung). Die Version wird automatisch vergeben |
+| Supabase MCP `apply_migration` | **gewählt**: offiziell, ohne Installation und ohne neue Zugangsdaten; schreibt SQL und Historie selbst. Die 25 früheren Produktionseinträge tragen dessen Merkmale (lesend geprüft: `created_by` gesetzt, SQL als eine Anweisung). Die Version wird automatisch vergeben |
 | Supabase CLI (`db push`, `migration up`) | offiziell und mit fester Version, aber nicht gewählt: 14 alte Dateien tragen andere Versionen als die Historie und gälten als offen; dazu bräuchte es einen neuen produktiven Workflow mit Datenbankzugriff |
 | eigener Historieneintrag per SQL | verworfen: von Supabase nicht als Migrationsweg vorgesehen |
 
@@ -48,19 +59,17 @@ Die CI prüft den Weg bei jedem Lauf auf einem echten, wegwerfbaren Supabase-Sta
 4. Je eine Folgemigration über `apply_migration` und über die CLI ist anwendbar.
 
 **Nicht geprüft:** Der gehostete MCP-Server ruft die Management API von Supabase auf. Dieser Teil lässt sich ohne gehostetes
-Projekt nicht ausführen. Die einfachste offizielle Alternative wäre ein kostenpflichtiger Supabase-Branch oder ein eigenes
-Testprojekt. Im Stack läuft der MCP-Server unter der Administratorrolle, produktiv gehören die Objekte `postgres`; darum prüft
-Schritt 2 den Eigentümer. Dass der gehostete Weg Historie und Folgemigrationen richtig führt, zeigen die 25 bestehenden Produktionseinträge.
+Projekt nicht in der CI ausführen; am 28.12.2026 hat er in Produktion wie erwartet funktioniert. Die einfachste offizielle Alternative wäre ein kostenpflichtiger Supabase-Branch oder ein eigenes
+Testprojekt. Im Stack läuft der MCP-Server unter der Administratorrolle, produktiv gehören die Objekte `postgres` (nachkontrolliert).
 
 ## Keine automatische Migration
 
 - Kein Workflow und kein Build wendet Migrationen auf Produktion an (geprüft von `tests/productionMigrationMapping.test.mjs`).
   Die CI verwendet Wegwerf-Datenbanken.
 - Der offene PR löst nichts aus: Das Projekt hat keine Supabase-Branches, Vercel deployt nur `main`.
-- Die Supabase-GitHub-App ist im Repository installiert. Bisher hat sie keine Checks erzeugt, und alle 25 Produktionsversionen
-  stammen aus einzeln angewendeten Migrationen. Ihre Einstellung «Deploy to production» ist nur im Dashboard sichtbar und
-  **nicht verifiziert**. Darum gehört die Kontrolle zu Schritt 1. Die Migration ist vor dem Merge angewendet und die
-  Datei trägt dann dieselbe Version wie die Historie, beim Merge ist sie also nicht mehr offen.
+- Die Supabase-GitHub-App ist im Repository installiert. Bisher hat sie keine Checks erzeugt. Ihre Einstellung «Deploy to
+  production» ist aus (vom Product Owner im Dashboard bestätigt, 28.12.2026). Die Migration ist angewendet und die Datei trägt
+  dieselbe Version wie die Historie.
 
 ## Zwischenstände
 
@@ -75,8 +84,6 @@ Schritt 2 den Eigentümer. Dass der gehostete Weg Historie und Folgemigrationen 
 
 | Schritt | Verhalten | Vorgehen |
 |---|---|---|
-| `apply_migration` meldet einen Fehler oder die Antwort geht verloren | im Test wird alles zurückgenommen | `list_migrations` und Objekte lesen. Kein Eintrag: Ursache klären, dann erneut (die Datei ist wiederholbar). Eintrag vorhanden: **nicht** erneut anwenden. **Nicht mergen**, bis es geklärt ist |
-| Migration angewendet, Datei noch nicht umbenannt | Produktion ist verträglich, das Repository zeigt sie noch als offen | umbenennen und Manifest nachführen, **erst dann mergen** |
 | Frontend-Build schlägt fehl | bisheriges Frontend bleibt live und ist verträglich | beheben; Functions erst danach |
 | `peki-adaptive` nicht bereitgestellt | alte Version läuft weiter; ein Stopp würde von der Datenbank durchgesetzt | Schritt wiederholen, 5 wartet |
 | `peki-scientific` nicht bereitgestellt | alte Version läuft weiter, keine Meldungen möglich | wiederholen; **Pilot nicht aktivieren** |

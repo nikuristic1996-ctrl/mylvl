@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
--- Safety corrections E10–E12: prepared migration supabase/migrations/20261227210000_peki_health_events.sql on a disposable database only.
+-- Safety corrections E10–E12: migration supabase/migrations/20261228161929_peki_health_events.sql on a disposable database only.
 -- Runs in the same psql session after peki-scientific-server-assertions.sql and peki-scientific-planid-upgrade-assertions.sql
 -- (helpers, fixtures and the active synthetic user e1). Leaves the preview 'req-health-race1' for peki-health-concurrency.mjs.
 SELECT pg_temp.as_admin();

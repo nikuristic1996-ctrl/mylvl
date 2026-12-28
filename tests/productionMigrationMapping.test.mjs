@@ -2,6 +2,7 @@
 // already-applied migration is never mistaken for a pending one (and applied twice). "migrations" lists only what has
 // really been applied in production (with approval); a prepared file with a provisional version is listed under "pending".
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -11,20 +12,23 @@ const record = JSON.parse(readFileSync(join(ROOT, "supabase/production-migration
 const files = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql")).sort();
 
 test("production migration record is complete, ordered and points at existing files", () => {
-  assert.equal(record.migrations.length, 25);
+  assert.equal(record.migrations.length, 26);
   const versions = record.migrations.map((m) => m.version);
   assert.deepEqual(versions, [...versions].sort(), "production versions ascending");
   assert.equal(new Set(versions).size, versions.length);
   assert.deepEqual([...record.migrations, ...record.pending].map((m) => m.file), files, "same files, same order as the repository");
 });
 
-test("the pending health migration sorts after the latest applied one and is never applied by the repository", () => {
-  const version = "20261227210000", name = "peki_health_events";
-  assert.deepEqual(record.pending, [{ version, name, file: `${version}_${name}.sql` }]);
-  assert.ok(version > record.migrations.at(-1).version);
-  assert.ok(!record.migrations.some((m) => m.name.includes("peki_health")), "not recorded as applied");
-  const file = readFileSync(join(ROOT, "supabase/migrations", record.pending[0].file), "utf8");
-  assert.doesNotMatch(file.replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
+test("the health migration is recorded as applied, with exactly the applied SQL, and nothing is pending", () => {
+  assert.deepEqual(record.pending, []);
+  assert.deepEqual(record.migrations.at(-1), { version: "20261228161929", name: "peki_health_events", file: "20261228161929_peki_health_events.sql" });
+  // Checksum of the file applied on 2026-12-28; the statement stored in the production history has the same bytes.
+  const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));
+  assert.equal(createHash("sha256").update(file).digest("hex"), "08d1f8a99cf281bf3d90fcd19f44b75f9187e9ce65671910628e1bf7be4aba1a");
+  assert.doesNotMatch(file.toString("utf8").replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
+});
+
+test("nothing in the repository applies migrations to production", () => {
   // Nothing in CI, build or deployment pushes migrations to a linked project.
   const automation = [...readdirSync(join(ROOT, ".github/workflows")).map((item) => ".github/workflows/" + item), "package.json", "vercel.json"];
   for (const path of automation) assert.doesNotMatch(readFileSync(join(ROOT, path), "utf8"), /supabase\s+(db\s+push|migration\s+(up|repair)|link)/, path);
@@ -52,7 +56,7 @@ test("the Phase 9.5d.7a scientific server migration is an exact copy of the appr
   const name = "peki_scientific_server_9_5d5";
   const entry = record.migrations.find((m) => m.version === version);
   assert.deepEqual(entry, { version, name, file: `${version}_${name}.sql` });
-  assert.equal(record.migrations.at(-1), entry, "latest production migration");
+  assert.equal(record.migrations.at(-2), entry, "directly before the health migration");
   const [header, ...rest] = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8").split("\n");
   assert.match(header, new RegExp(`^-- APPLIED TO PRODUCTION on 2026-12-20 as migration version ${version} `));
   assert.equal(rest.join("\n"), readFileSync(join(ROOT, "supabase/proposals", `${name}.sql`), "utf8"));

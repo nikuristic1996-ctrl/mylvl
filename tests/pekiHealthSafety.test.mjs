@@ -288,7 +288,7 @@ test("client check-in: illness is sent only when reported (an older server accep
 });
 
 test("SQL migration: only new objects, no retryable SQLSTATE, no client write", () => {
-  const sql = readFileSync(new URL("../supabase/migrations/20261227210000_peki_health_events.sql", import.meta.url), "utf8"), code = sql.replace(/--.*$/gm, "");
+  const sql = readFileSync(new URL("../supabase/migrations/20261228161929_peki_health_events.sql", import.meta.url), "utf8"), code = sql.replace(/--.*$/gm, "");
   const names = (pattern) => [...code.matchAll(pattern)].map((match) => match[1]);
   const functions = names(/create or replace function public\.(\w+)/g), triggers = names(/create trigger (\w+)/g);
   assert.deepEqual([functions.length, triggers.length, names(/create table if not exists public\.(\w+)/g).length], [6, 2, 1]);

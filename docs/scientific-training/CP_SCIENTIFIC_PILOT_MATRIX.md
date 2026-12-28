@@ -21,7 +21,7 @@ Stand: 25.12.2026 · Code-Stand `main` `8adcae2` · [Freigaberegister](CP_SCIENT
 | MED-Freigaben | 18 Basis-MED (inkl. MED-10, MED-19) | – (MED-19 schon in Basis) | – | MED-P3-1 nur für die Variante + 5 min/Woche | + MED-P4-1 |
 | Foundations | keine | `goal_capacity_check`, `goal_time_check`, `short_history`, `build_up_plan`, `deload_and_taper` | `basis_rebasing`, `beginner_plan`, `long_run_progression`, `build_up_plan` | `weekly_volume_progression`, `long_run_progression`, `frequency_adjustment`, `progression_corridor`, `beginner_plan` | `race_specific_quality`, `pace_from_reference` |
 | Entwurfsstatus | – | – | `PACKAGE2_DRAFT` aufheben (eigene Phase, PE-6) | `PACKAGE3_DRAFT` aufheben | `PACKAGE4_DRAFT` aufheben |
-| Offene Sicherheitskorrekturen | E10, E11, E12, MED-07, MED-14: umgesetzt im Draft-PR (§6), Merge, Migration und Deployment offen | Wort «ausreichend» (A12) | keine bekannten | MED-P3-2/3 bleiben **gesperrt** | Ausschlussgründe MED-P4-1 |
+| Offene Sicherheitskorrekturen | E10, E11, E12, MED-07, MED-14: umgesetzt im Draft-PR (§6), Migration angewendet, Merge und Deployment offen | Wort «ausreichend» (A12) | keine bekannten | MED-P3-2/3 bleiben **gesperrt** | Ausschlussgründe MED-P4-1 |
 | Anzeigetexte (PE-4) | Sicherheitstexte (MED-07) | P1-Texte gesammelt freigeben | – | – | P4-Texte gesammelt freigeben |
 
 Foundations werden nie direkt freigegeben: Sie brauchen die verlangten SW/MED-Freigaben, eingetragene Parameter und eine
@@ -54,7 +54,7 @@ SW-P2-08, SW-P2-09 und SW-P2-11 wertet der Code zurzeit nur im Testmodus aus, al
 - **Foundations:** keine.
 - **Technisch:**
   1. Sicherheitskorrekturen (Infekt-Frage, Warnzeichen-Liste, Rückkehrbedingung, Notrufnummer, Starthinweis): umgesetzt (§6);
-     offen sind Merge, Migration `peki_health_events` und Deployment, in dieser Reihenfolge: Migration → Merge (Frontend) → Edge Functions (`CP_HEALTH_ROLLOUT.md`);
+     die Migration `peki_health_events` ist angewendet; offen sind Merge (Frontend) → Edge Functions (`CP_HEALTH_ROLLOUT.md`);
   2. Freigaben im Code dokumentiert (heute `clinicalSafetyCopy = "UNAPPROVED"`, Freigabelisten leer);
   3. Edge Function `peki-scientific` neu deployen: live ist **v5** (lesend geprüft am 25.12.2026, 09:07 UTC) und enthält die
      Korrekturen aus PR 87 nicht (eigener Auftrag);
@@ -165,12 +165,11 @@ beschrieben reagiert.
 
 ## 5. Unabhängig von jeder Stufe
 
-- `PEKI_AUTO_APPLY_ENABLED` (Automatik der alten Engine) ist ein eigener Schalter; zuletzt bestätigt `true`, live nicht
-  verifiziert. Jede Änderung braucht eine separate Freigabe (CLAUDE.md §5).
+- `PEKI_AUTO_APPLY_ENABLED` (Automatik der alten Engine) ist ein eigener Schalter; am 28.12.2026 `true` (vom
+  Product Owner im Dashboard abgelesen). Jede Änderung braucht eine separate Freigabe (CLAUDE.md §5).
 - Die automatische Anpassung durch die neue Engine (`newPolicyAutoApply`) ist fest aus.
-- Eine Migration ist nötig: `supabase/migrations/20261227210000_peki_health_events.sql` (dauerhafter medizinischer Stopp). Sie ist nur in
-  Wegwerf-Datenbanken geprüft, produktiv **nicht** angewendet und braucht eine eigene Freigabe. Reihenfolge und Verhalten bei
-  Fehlern: `CP_HEALTH_ROLLOUT.md`.
+- Die Migration `supabase/migrations/20261228161929_peki_health_events.sql` (dauerhafter medizinischer Stopp) ist seit dem 28.12.2026
+  produktiv angewendet und nachkontrolliert. Weitere Schritte und Verhalten bei Fehlern: `CP_HEALTH_ROLLOUT.md`.
 
 ## 6. Umgesetzte Sicherheitskorrekturen (25./26.12.2026)
 
