@@ -1938,7 +1938,7 @@ const extraPekiScientificDeCH = {
   "Segment warm-up": "Einlaufen",
   "Short check-in": "Kurzer Check-in",
   "Pilot: new training logic": "Pilot: neue Trainingslogik",
-  "Your account was invited to test the new Coach Peki training logic (version 2.0.0). New plans and plan checks are then calculated and checked on the server.": "Dein Konto wurde eingeladen, die neue Trainingslogik von Coach Peki (Version 2.0.0) zu testen. Neue Pläne und Planprüfungen werden dann auf dem Server berechnet und geprüft.",
+  "Your account was invited to test the new Coach Peki training logic (version 2.0.1). New plans and plan checks are then calculated and checked on the server.": "Dein Konto wurde eingeladen, die neue Trainingslogik von Coach Peki (Version 2.0.1) zu testen. Neue Pläne und Planprüfungen werden dann auf dem Server berechnet und geprüft.",
   "Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.": "Pilot: Die neue Trainingslogik ist nicht allgemein freigegeben und nicht klinisch validiert. Du kannst jederzeit austreten; dein gespeicherter Plan bleibt, wie er ist.",
   "Leave pilot": "Pilot verlassen",
   "Join pilot": "Am Pilot teilnehmen",

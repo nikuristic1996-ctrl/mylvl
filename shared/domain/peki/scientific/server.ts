@@ -475,6 +475,10 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   const ctx = state && (kind === "revision" || kind === "undo") ? b2Context(state, basis.activities, now, readiness) : undefined;
   const violation = serverValidateNext(p4Kind ?? p3Kind ?? p2Kind ?? kind, state, next, today, linkedIds, ctx);
   if (violation) return fail(422, "plan_rejected", { violation });
+  // The preview is a result of the current engine: a plan saved by an older 2.x version takes the current version with the
+  // confirmed change (the database requires the version of the document and of the preview to be equal).
+  if (next.plan.scientific && next.plan.engineVersion !== SCIENTIFIC_ENGINE_VERSION)
+    next = { ...next, plan: { ...next.plan, engineVersion: SCIENTIFIC_ENGINE_VERSION, scientific: { ...next.plan.scientific, engineVersion: SCIENTIFIC_ENGINE_VERSION } } };
   const expiresAt = new Date(Date.parse(now) + H.previewTtlMinutes.value * 60_000).toISOString();
   const stored = await deps.storePreview({
     requestId, kind, expectedState: raw, nextState: next, basisSince: since, basisFingerprint: basis.fingerprint,

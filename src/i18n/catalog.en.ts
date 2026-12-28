@@ -1929,7 +1929,7 @@ const extraPekiScientificEn: Record<keyof DeCHSections["extraPekiScientificDeCH"
   "Segment warm-up": "warm-up",
   "Short check-in": "Short check-in",
   "Pilot: new training logic": "Pilot: new training logic",
-  "Your account was invited to test the new Coach Peki training logic (version 2.0.0). New plans and plan checks are then calculated and checked on the server.": "Your account was invited to test the new Coach Peki training logic (version 2.0.0). New plans and plan checks are then calculated and checked on the server.",
+  "Your account was invited to test the new Coach Peki training logic (version 2.0.1). New plans and plan checks are then calculated and checked on the server.": "Your account was invited to test the new Coach Peki training logic (version 2.0.1). New plans and plan checks are then calculated and checked on the server.",
   "Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.": "Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.",
   "Leave pilot": "Leave pilot",
   "Join pilot": "Join pilot",

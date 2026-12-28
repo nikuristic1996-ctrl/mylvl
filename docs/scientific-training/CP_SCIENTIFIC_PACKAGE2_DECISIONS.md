@@ -5,6 +5,9 @@ Bausteine: `beginner_plan`, `basis_rebasing`, `build_up_plan` sowie die Stufenen
 Grundlage: [CP_SCIENTIFIC_PACKAGE1_DECISIONS.md](CP_SCIENTIFIC_PACKAGE1_DECISIONS.md) (E-1 bis E-11, Quellen Q1–Q20).
 Es gab keine neue Literaturrecherche.
 
+> **Nachtrag 28.12.2026:** Das Profil S-HM startet neu auf Stufe I (90/40 min) statt X (205/95). Seine Basis wird am 25.01. von 240 auf
+> 192 statt 200 ersetzt, danach Stufe E. Die Tabellenwerte zu S-HM unten zeigen den früheren Stand, siehe [CP_SCIENTIFIC_BASIS_CORRECTION.md](CP_SCIENTIFIC_BASIS_CORRECTION.md).
+
 **Implementiert ist eine isolierte, gesperrte Komponente** (`shared/domain/peki/scientific/package2.ts`). Es gibt:
 - keine Migration;
 - keine Änderung am Legacy-Planer;

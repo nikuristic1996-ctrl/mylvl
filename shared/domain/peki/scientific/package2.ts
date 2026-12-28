@@ -3,7 +3,7 @@ import type { PekiPlan, PekiReadiness, PlannedWorkout, TrainingWeek } from "../p
 import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_TEMPLATES_VERSION_P2, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
-import { assessBasis, toleratedQuality } from "./observation.ts";
+import { assessBasis, toleratedQuality, nthLargest as nth } from "./observation.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { fitStoredState, p3PlannerOptions } from "./package3Core.ts";
 import { b2Context, executedHardUnits, negativeFeedback } from "./protection.ts";
@@ -47,7 +47,7 @@ export const PACKAGE2_DRAFT = Object.freeze({
   /** Upward: the documented median may raise the weekly basis by at most this ratio per review. */
   upwardCapRatio: d(1.10, "SW-P2-02"),
   /** Long-run reference: longest duration reached at least this often, tolerated and documented, in the window. */
-  longRefRepeats: d(2, "SW-P2-03"),
+  longRefRepeats: d(H.longRunReferenceRepeats.value, "SW-P2-03"),
   /** Decline: median weekly fulfilment (documented / planned minutes of each week) below this share. Final validation: 0.80 (was
    *  0.90) – the value the decision documents name for normal deviations (SW-P3-11 "lower only below 80 %"); with 0.90
    *  ordinary weeks of 80–90 % lowered the basis at every checkpoint and re-planned weeks shrank step by step. */
@@ -172,7 +172,6 @@ export type BasisReview = {
 };
 
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-const nth = (xs: number[], n: number): number | undefined => xs.length >= n ? [...xs].sort((a, b) => b - a)[n - 1] : undefined;
 
 const packageState = (plan: PekiPlan): Package2PlanState => plan.scientific!.package2 ?? {
   longTerm: { level: plan.scientific!.basis.level, weeklyMinutes: plan.scientific!.basis.weeklyMinutes, d30Minutes: plan.scientific!.basis.d30Minutes, l30Km: plan.scientific!.basis.l30Km, source: plan.scientific!.basis.source },
@@ -431,6 +430,11 @@ export function replan(input: {
     if (monday < effectiveFrom || !isProtectedContainer(w) || (input.kind === "basis_review" && monday !== effectiveFrom)) continue;
     protectedWeekCaps[monday] = workoutsOf(plan).filter((x) => pekiMondayOf(x.date) === monday && x.kind !== "race").reduce((sum, x) => sum + (x.scientific?.durationSeconds ?? 0) / 60, 0);
   }
+  // Regular long run of the open loading weeks (the minimum leaves out a one-off step); of all loading weeks when only
+  // protected weeks are left.
+  const loadingWeeks = plan.weeks.filter((w) => !isProtectedContainer(w)), openWeeks = loadingWeeks.filter((w) => pekiMondayOf(w.startsOn) >= effectiveFrom);
+  const regularLongs = (openWeeks.length ? openWeeks : loadingWeeks).flatMap((w) => w.workouts)
+    .filter((w) => w.kind === "long" && w.scientific && w.scientific.templateId !== "W21").map((w) => w.scientific!.durationSeconds / 60);
   // Package 3 coordination: a confirmed Package 3 dose is carried into every re-plan (fitted to the new effective basis;
   // level I → E keeps the dose and its frequency, E/X → I drops it).
   let p3 = input.p3;
@@ -458,7 +462,7 @@ export function replan(input: {
       ...(dose?.exception && optionOpen("SW-P2-08", ctx) ? { envelopeRatio: PACKAGE2_DRAFT.beginnerEnvelopeExceptionRatio.value } : {}),
       ...((input.ext ?? plan.scientific!.package2)?.mode === "build_up" ? { buildUp: true } : {}),
       deloadMondays: plan.weeks.filter((w) => w.scientific?.deload).map((w) => pekiMondayOf(w.startsOn)),
-      protectedWeekCaps,
+      protectedWeekCaps, ...(regularLongs.length ? { regularLongMinutes: Math.min(...regularLongs) } : {}),
     },
     ...(p3?.planner ? { package3: p3.planner } : {}),
     // Package 4: carried paces; race-specific quality needs the quality sessions tolerated in this plan (existing gate).
@@ -489,7 +493,7 @@ export function replan(input: {
   if (eff.level !== "I" || input.ext === null) delete ext.beginnerDose;
   const nextPlan: PekiPlan = {
     ...plan, weeks: [...keptWeeks, ...newWeeks], warnings: fresh.warnings,
-    scientific: { ...fresh.scientific!, revision, today: plan.scientific!.today, package2: ext },
+    scientific: { ...fresh.scientific!, engineVersion: plan.scientific!.engineVersion, revision, today: plan.scientific!.today, package2: ext },
     adjustments: [...plan.adjustments, {
       id: input.entry + input.requestId, createdAt: input.now,
       reason: input.kind === "progression" ? "Confirmed Package 3 step." : "Confirmed Package 2 change (" + input.kind + ").",

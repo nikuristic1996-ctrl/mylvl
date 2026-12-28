@@ -242,6 +242,17 @@ test("P3 server: start dose → preview → confirm (CAS, idempotent replay, sta
   }
 });
 
+test("P3 engine update: the start dose of a stored 2.0.0 plan can be previewed and confirmed", async () => {
+  const s = scenario();
+  execute(s, pekiAddDays(START, 1), pekiAddDays(MON, 6));
+  Object.assign(s.state.plan, { engineVersion: "2.0.0", scientific: { ...s.state.plan.scientific, engineVersion: "2.0.0" } });
+  const env = server(s, at(pekiAddDays(MON, 7))), requestId = rid();
+  const pv = await preview(env, "progression", requestId);
+  assert.equal(pv.body.status, "preview", JSON.stringify(pv.body));
+  assert.equal((await confirm(env, requestId)).status, 200);
+  assert.deepEqual([env.db.state.plan.engineVersion, env.db.state.plan.scientific.engineVersion], [V, V]);
+});
+
 test("P3 server: rejection is an append-only entry; nothing else changes; no new proposal in the same week", async () => {
   const s = scenario();
   const monday = pekiAddDays(MON, 7);

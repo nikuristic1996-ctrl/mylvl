@@ -7,7 +7,12 @@
  * docs/PEKI_SCIENTIFIC_IMPLEMENTATION_9_5D2.md are signed off. A missing or unapproved value never means
  * "unlimited" (TR-20).
  */
-export const SCIENTIFIC_ENGINE_VERSION = "2.0.0";
+/**
+ * Raised with every change of the planning rules: the database refuses to confirm a preview stored by another version
+ * (peki_scientific_commit: `engine_version`). Stored plans of older 2.x versions stay valid and are not rewritten; their
+ * next confirmed change carries the current version. 2.0.1: basis correction (repeated long run) of 28.12.2026.
+ */
+export const SCIENTIFIC_ENGINE_VERSION = "2.0.1";
 export const SCIENTIFIC_CONFIG_VERSION = "s4-draft-1+s5-draft-1+s6-c01-c12";
 export const SCIENTIFIC_TEMPLATES_VERSION = "s4-draft-1";
 /**
@@ -25,7 +30,7 @@ export const CP_RPE_SCALE = "cp-0-10-v1";
  * factor). Storage: key `scope` inside the `change` JSON of every new `peki-revision:` (revision and undo) and
  * `peki-upgrade:` entry, and the `scope` field of the server `status` response. A missing key means "before Running
  * Only"; historical entries are never rewritten. The later B-2 marker uses its own key (`rules: "cp-b2-1"`), so it can
- * never overwrite this one. The engine version stays 2.0.0.
+ * never overwrite this one.
  */
 export const SCIENTIFIC_SCOPE_MARKER = "cp-ro-1";
 /**
@@ -33,7 +38,7 @@ export const SCIENTIFIC_SCOPE_MARKER = "cp-ro-1";
  * key `rules` in the `change` JSON of every new `peki-revision:` entry (revision and undo) next to `scope`, and reported
  * by the server `status` response. It is NOT a safety mechanism: protection lies in the proposal filter (adapt.ts), the
  * authoritative server validation (revision.ts/protection.ts), CAS and the rollout gates. A missing key means "before
- * B-2"; historical entries are never rewritten. The engine version stays 2.0.0 (V-A).
+ * B-2"; historical entries are never rewritten.
  */
 export const SCIENTIFIC_RULES_MARKER = "cp-b2-1";
 
@@ -80,8 +85,9 @@ export type BaseLevel = "U" | "I" | "R" | "E" | "X";
 /** All H candidates of S3/S4/S5 with stable keys (S6 §3: config contains source/rule ids, class, status). */
 export const H = Object.freeze({
   observationWindowDays: h("observationWindowDays", 28, ["TR-03", "TR-04", "AD-04"], ["S3 §10"], "W0…W3: four complete calendar weeks (Monday–Sunday, local) before the current week (C01, B-3)."),
-  consistencyHint: h("consistencyHint", { blocks: 3, runsPerBlock: 2 }, ["TR-04", "AD-05"], ["S3 §10"], "Hint for regular running, not a gate; self-report is an alternative."),
+  consistencyHint: h("consistencyHint", { blocks: 3, runsPerBlock: 2 }, ["TR-04", "AD-05"], ["S3 §10"], "Documented regular running: required for levels E and X. Self-report alone leads to level I at most (PO decision 28.12.2026)."),
   recentLongestRunDays: h("recentLongestRunDays", 30, ["TR-10", "AD-04"], ["S1 load-injury-2025 (Frandsen)"], "L30 = [today−29, today], completed before the reference time (C01)."),
+  longRunReferenceRepeats: h("longRunReferenceRepeats", 2, ["TR-11", "SW-P2-03"], ["S4 §5.2"], "Sustained long run = longest duration reached on at least this many days (L30 at plan start, tolerated plan units in Package 2). The L30 maximum stays the proven capacity: cap and spike reference, never the weekly dose."),
   singleRunSpikeReviewRatio: h("singleRunSpikeReviewRatio", 1.10, ["TR-10"], ["S1 load-injury-2025"], "Review trigger strictly > 1.10; not a safe limit."),
   personalDistanceFactor: h("personalDistanceFactor", 1.10, ["TR-11", "S4 §5.2"], ["S4 §5.2"], "Distance cap = min(profile cap, 1.10 × confirmed normal distance reference)."),
   personalDurationFactor: h("personalDurationFactor", 1.10, ["TR-11", "S4 §5.2"], ["S4 §5.2"], "Time analogy of the distance factor; not validated by Frandsen."),

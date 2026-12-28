@@ -790,7 +790,7 @@
   "key": "HM-short-history",
   "label": "Erfahren, 1 Woche App-Historie, 10 km 50:00",
   "goal": "hm",
-  "level": "X",
+  "level": "I",
   "steps": [
    {
     "date": "2026-12-28",
@@ -800,7 +800,7 @@
      "OWN_ENTRY",
      "EASY_RUNS_FAST"
     ],
-    "units": 14,
+    "units": 12,
     "before": null,
     "after": {
      "index": "5:06",
@@ -815,53 +815,25 @@
      "gueltigBis": "2027-01-31"
     },
     "minutes": [
-     3199,
-     3199
-    ]
-   },
-   {
-    "date": "2027-01-11",
-    "decision": "race_specific",
-    "reasons": [
-     "SPECIFIC_READY",
-     "OWN_ENTRY",
-     "EASY_RUNS_FAST"
-    ],
-    "units": 4,
-    "before": "5:06",
-    "after": {
-     "index": "5:06",
-     "regeneration": "6:20–7:25",
-     "locker": "5:40–6:05",
-     "lang": "5:45–6:15",
-     "steady": "5:25–5:50",
-     "tempo": "5:10–5:25",
-     "schwelle": "5:05–5:20",
-     "intervall": "4:40–4:55",
-     "wettkampf": "5:15–5:31",
-     "gueltigBis": "2027-01-31"
-    },
-    "minutes": [
-     2829,
-     2821
-    ],
-    "specific": [
-     "2027-04-01 W20 2x8",
-     "2027-04-15 W20 2x8"
+     1395,
+     1395
     ]
    }
   ],
   "holds": {
-   "UP_TO_DATE": 3,
-   "PROTECTED_WEEK": 1,
-   "OWN_ENTRY": 3,
-   "EASY_RUNS_FAST": 3,
+   "UP_TO_DATE": 4,
+   "BASE_FIRST": 3,
+   "PREPARATION_SHORT": 3,
+   "NEEDS_TOLERATED_QUALITY": 4,
+   "NO_SPECIFIC_WEEKS": 3,
+   "OWN_ENTRY": 4,
+   "EASY_RUNS_FAST": 4,
    "REFERENCE_OUTDATED": 13
   },
   "planned": [],
   "violations": [],
   "p3": 1,
-  "endLevel": "X",
+  "endLevel": "E",
   "final": {
    "index": "5:06",
    "regeneration": "6:20–7:25",
@@ -874,27 +846,26 @@
    "wettkampf": "5:15–5:31",
    "gueltigBis": "2027-01-31"
   },
-  "raceSpecific": true,
+  "raceSpecific": false,
   "quality": {
-   "W22": 6,
-   "W11": 3,
-   "W13": 6,
-   "W12": 2,
-   "W14": 1
+   "W22": 2,
+   "W11": 1,
+   "W13": 5,
+   "W12": 4
   },
-  "totalMinutes": 3332,
-  "demandingMinutes": 118,
-  "maxShare": 11,
+  "totalMinutes": 1578,
+  "demandingMinutes": 88,
+  "maxShare": 15,
   "control": {
    "quality": {
-    "W22": 6,
-    "W11": 3,
-    "W13": 6,
-    "W12": 3
+    "W22": 2,
+    "W11": 1,
+    "W13": 5,
+    "W12": 4
    },
-   "totalMinutes": 3376,
-   "demandingMinutes": 108,
-   "maxShare": 11,
+   "totalMinutes": 1578,
+   "demandingMinutes": 88,
+   "maxShare": 15,
    "violations": []
   }
  },

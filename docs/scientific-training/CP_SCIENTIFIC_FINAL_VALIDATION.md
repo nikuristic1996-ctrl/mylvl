@@ -5,6 +5,9 @@ Entwicklungspaket. **Status unverändert:** Scientific bleibt aus, alle Paket-2�
 (`status: "draft"`). Keine SW-, MED- oder Foundation-Freigabe wurde erteilt, auch nicht implizit. Keine Migration, kein
 Deployment, keine Pilotaktivierung, keine Änderung produktiver Daten. PR #74 bleibt unverändert.
 
+> **Nachtrag 28.12.2026:** Profil 6 (kurze App-Historie) startet neu auf Stufe I mit 90 statt X mit 205 min pro Woche. Die Zeilen zu
+> Profil 6 unten zeigen den früheren Stand, siehe [CP_SCIENTIFIC_BASIS_CORRECTION.md](CP_SCIENTIFIC_BASIS_CORRECTION.md).
+
 Alle Daten in diesem Dokument sind synthetisch. Simulationen laufen über den echten Serverpfad
 (`handleScientificAction`, Vorschau → Bestätigung, CAS, Idempotenz) in einem synthetischen Testkontext.
 

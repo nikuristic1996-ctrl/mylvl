@@ -147,7 +147,7 @@ test("9.5f C5 (2.x, isolated): a plan check change is shown without undo while t
   await page.getByRole("tab", { name: "Adaptive", exact: true }).click();
   const section = page.getByTestId("peki-adaptive-preview");
   await section.getByTestId("peki-adaptive-not-applicable").waitFor();
-  assert.match(await section.innerText(), /Plan engine\s*2\.0\.0/);
+  assert.match(await section.innerText(), /Plan engine\s*2\.0\.1/);
   assert.equal(await section.getByRole("switch").count(), 0);
   await pause(400);
   assert.equal(adaptiveCalls(user).length, 0, "no legacy status, review, history or undo call for a 2.x plan");

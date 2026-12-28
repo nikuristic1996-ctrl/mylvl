@@ -2184,22 +2184,19 @@
   "goal": "hm",
   "race": "2027-05-02",
   "goalTime": 110,
-  "level": "X",
+  "level": "I",
   "start": {
    "monday": "2026-12-28",
    "phase": "base",
    "deload": false,
-   "minutes": 205,
-   "runs": 4,
-   "long": 95,
-   "quality": [
-    "W22"
-   ],
+   "minutes": 90,
+   "runs": 3,
+   "long": 40,
+   "quality": [],
    "units": [
-    "12-28 W06 25′ 5:26–5:54",
-    "12-30 W05 50′ 5:26–5:54",
-    "12-31 W22 35′",
-    "01-03 W09 95′ 5:26–5:54"
+    "12-28 W04 25′ 5:26–5:54",
+    "12-30 W04 25′ 5:26–5:54",
+    "01-03 W07 40′ 5:26–5:54"
    ]
   },
   "weeks": [
@@ -2207,340 +2204,289 @@
     "monday": "2026-12-28",
     "phase": "base",
     "deload": false,
-    "minutes": 205,
-    "runs": 4,
-    "long": 95,
-    "quality": [
-     "W22"
-    ],
+    "minutes": 90,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "12-28 W06 25′ 5:26–5:54",
-     "12-30 W05 50′ 5:26–5:54",
-     "12-31 W22 35′",
-     "01-03 W09 95′ 5:26–5:54"
+     "12-28 W04 25′ 5:26–5:54",
+     "12-30 W04 25′ 5:26–5:54",
+     "01-03 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-01-04",
     "phase": "base",
     "deload": false,
-    "minutes": 195,
-    "runs": 4,
-    "long": 95,
-    "quality": [
-     "W11"
-    ],
+    "minutes": 100,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "01-04 W06 25′ 6:20–7:25",
-     "01-06 W05 50′ 5:40–6:05",
-     "01-07 W11 25′",
-     "01-10 W09 95′ 5:45–6:15"
+     "01-04 W04 30′ 5:40–6:05",
+     "01-06 W04 30′ 5:40–6:05",
+     "01-10 W07 40′ 5:45–6:15"
     ]
    },
    {
     "monday": "2027-01-11",
     "phase": "base",
     "deload": true,
-    "minutes": 175,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W11"
-    ],
+    "minutes": 70,
+    "runs": 3,
+    "long": null,
+    "quality": [],
     "units": [
-     "01-11 W06 25′ 6:20–7:25",
-     "01-13 W05 50′ 5:40–6:05",
-     "01-14 W11 25′",
-     "01-17 W08 75′ 5:45–6:15"
+     "01-11 W04 25′ 5:40–6:05",
+     "01-13 W04 25′ 5:40–6:05",
+     "01-17 W04 20′ 5:40–6:05"
     ]
    },
    {
     "monday": "2027-01-18",
     "phase": "base",
     "deload": false,
-    "minutes": 205,
-    "runs": 4,
-    "long": 95,
-    "quality": [
-     "W22"
-    ],
+    "minutes": 100,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "01-18 W06 25′ 6:20–7:25",
-     "01-20 W05 50′ 5:40–6:05",
-     "01-21 W22 35′ 5:25–5:50",
-     "01-24 W09 95′ 5:45–6:15"
+     "01-18 W04 30′ 5:40–6:05",
+     "01-20 W04 30′ 5:40–6:05",
+     "01-24 W07 40′ 5:45–6:15"
     ]
    },
    {
     "monday": "2027-01-25",
     "phase": "base",
     "deload": false,
-    "minutes": 205,
-    "runs": 4,
-    "long": 95,
-    "quality": [
-     "W22"
-    ],
+    "minutes": 100,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "01-25 W06 25′ 6:20–7:25",
-     "01-27 W05 50′ 5:40–6:05",
-     "01-28 W22 35′ 5:25–5:50",
-     "01-31 W09 95′ 5:45–6:15"
+     "01-25 W04 30′ 5:40–6:05",
+     "01-27 W04 30′ 5:40–6:05",
+     "01-31 W07 40′ 5:45–6:15"
     ]
    },
    {
     "monday": "2027-02-01",
     "phase": "base",
     "deload": false,
-    "minutes": 165,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W22"
-    ],
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "02-01 W06 25′ 5:26–5:54",
-     "02-03 W05 30′ 5:26–5:54",
-     "02-04 W22 35′",
-     "02-07 W08 75′ 5:26–5:54"
+     "02-01 W06 20′ 5:26–5:54",
+     "02-03 W04 25′ 5:26–5:54",
+     "02-07 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-02-08",
     "phase": "base",
     "deload": true,
-    "minutes": 120,
-    "runs": 3,
-    "long": 60,
-    "quality": [
-     "W22"
-    ],
+    "minutes": 57,
+    "runs": 2,
+    "long": 32,
+    "quality": [],
     "units": [
      "02-08 W06 25′ 5:26–5:54",
-     "02-11 W22 35′",
-     "02-14 W08 60′ 5:26–5:54"
+     "02-14 W07 32′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-02-15",
     "phase": "base",
     "deload": false,
-    "minutes": 165,
-    "runs": 4,
-    "long": 75,
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
     "quality": [
      "W11"
     ],
     "units": [
-     "02-15 W06 25′ 5:26–5:54",
-     "02-17 W05 40′ 5:26–5:54",
-     "02-18 W11 25′",
-     "02-21 W08 75′ 5:26–5:54"
+     "02-15 W06 20′ 5:26–5:54",
+     "02-17 W11 25′",
+     "02-21 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-02-22",
     "phase": "build",
     "deload": false,
-    "minutes": 163,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W13"
-    ],
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "02-22 W06 25′ 5:26–5:54",
-     "02-24 W05 30′ 5:26–5:54",
-     "02-25 W13 33′",
-     "02-28 W08 75′ 5:26–5:54"
+     "02-22 W06 20′ 5:26–5:54",
+     "02-24 W04 25′ 5:26–5:54",
+     "02-28 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-03-01",
     "phase": "build",
     "deload": false,
-    "minutes": 163,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W13"
-    ],
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "03-01 W06 25′ 5:26–5:54",
-     "03-03 W05 30′ 5:26–5:54",
-     "03-04 W13 33′",
-     "03-07 W08 75′ 5:26–5:54"
+     "03-01 W06 20′ 5:26–5:54",
+     "03-03 W04 25′ 5:26–5:54",
+     "03-07 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-03-08",
     "phase": "build",
     "deload": true,
-    "minutes": 118,
-    "runs": 3,
-    "long": 60,
-    "quality": [
-     "W13"
-    ],
+    "minutes": 57,
+    "runs": 2,
+    "long": 32,
+    "quality": [],
     "units": [
      "03-08 W06 25′ 5:26–5:54",
-     "03-11 W13 33′",
-     "03-14 W08 60′ 5:26–5:54"
+     "03-14 W07 32′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-03-15",
     "phase": "build",
     "deload": false,
-    "minutes": 163,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W12"
-    ],
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "03-15 W06 25′ 5:26–5:54",
-     "03-17 W05 35′ 5:26–5:54",
-     "03-18 W12 28′",
-     "03-21 W08 75′ 5:26–5:54"
+     "03-15 W06 20′ 5:26–5:54",
+     "03-17 W04 25′ 5:26–5:54",
+     "03-21 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-03-22",
     "phase": "build",
     "deload": false,
-    "minutes": 163,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W12"
-    ],
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "03-22 W06 25′ 5:26–5:54",
-     "03-24 W05 35′ 5:26–5:54",
-     "03-25 W12 28′",
-     "03-28 W08 75′ 5:26–5:54"
+     "03-22 W06 20′ 5:26–5:54",
+     "03-24 W04 25′ 5:26–5:54",
+     "03-28 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-03-29",
     "phase": "specific",
     "deload": false,
-    "minutes": 164,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W14"
-    ],
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
      "03-29 W06 20′ 5:26–5:54",
      "03-31 W04 25′ 5:26–5:54",
-     "04-01 W14 44′",
-     "04-04 W08 75′ 5:26–5:54"
+     "04-04 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-04-05",
     "phase": "specific",
     "deload": true,
-    "minutes": 118,
-    "runs": 3,
-    "long": 60,
-    "quality": [
-     "W13"
-    ],
+    "minutes": 57,
+    "runs": 2,
+    "long": 32,
+    "quality": [],
     "units": [
      "04-05 W06 25′ 5:26–5:54",
-     "04-08 W13 33′",
-     "04-11 W08 60′ 5:26–5:54"
+     "04-11 W07 32′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-04-12",
     "phase": "specific",
     "deload": false,
-    "minutes": 163,
-    "runs": 4,
-    "long": 75,
-    "quality": [
-     "W13"
-    ],
+    "minutes": 85,
+    "runs": 3,
+    "long": 40,
+    "quality": [],
     "units": [
-     "04-12 W06 25′ 5:26–5:54",
-     "04-14 W05 30′ 5:26–5:54",
-     "04-15 W13 33′",
-     "04-18 W08 75′ 5:26–5:54"
+     "04-12 W06 20′ 5:26–5:54",
+     "04-14 W04 25′ 5:26–5:54",
+     "04-18 W07 40′ 5:26–5:54"
     ]
    },
    {
     "monday": "2027-04-19",
     "phase": "specific",
     "deload": false,
-    "minutes": 113,
-    "runs": 4,
+    "minutes": 53,
+    "runs": 2,
     "long": null,
     "quality": [
-     "W13"
+     "W12"
     ],
     "units": [
      "04-19 W06 25′ 5:26–5:54",
-     "04-21 W05 35′ 5:26–5:54",
-     "04-22 W13 28′",
-     "04-25 W04 25′ 5:26–5:54"
+     "04-21 W12 28′"
     ]
    },
    {
     "monday": "2027-04-26",
     "phase": "race",
     "deload": false,
-    "minutes": 80,
-    "runs": 3,
+    "minutes": 40,
+    "runs": 2,
     "long": null,
     "quality": [],
     "units": [
-     "04-26 W04 25′ 5:26–5:54",
-     "04-28 W04 25′ 5:26–5:54",
-     "04-29 W05 30′ 5:26–5:54"
+     "04-26 W04 20′ 5:26–5:54",
+     "04-28 W04 20′ 5:26–5:54"
     ]
    }
   ],
   "confirmed": [
    "2026-12-28 pace:start",
-   "2027-01-11 pace:race_specific",
-   "2027-01-25 basis:preview",
-   "2027-01-25 load:develop_volume",
-   "2027-02-22 basis:preview"
+   "2026-12-28 load:start",
+   "2027-01-25 basis:preview"
   ],
   "declined": [],
   "holds": {
    "not_due": 13,
    "CHECKPOINT_NOT_DUE": 13,
-   "NEEDS_TOLERATED_WEEKS": 3,
-   "P3:TOLERATED_WEEKS 1/2": 3,
-   "UP_TO_DATE": 3,
-   "PROTECTED_WEEK": 8,
-   "OWN_ENTRY": 3,
-   "EASY_RUNS_FAST": 3,
+   "UP_TO_DATE": 4,
+   "BASE_FIRST": 3,
+   "PREPARATION_SHORT": 3,
+   "NEEDS_TOLERATED_QUALITY": 4,
+   "NO_SPECIFIC_WEEKS": 3,
+   "OWN_ENTRY": 4,
+   "EASY_RUNS_FAST": 4,
+   "PROTECTED_WEEK": 7,
    "B-2/F-6:PROTECTED_WEEK": 7,
-   "PACE_STEP_RECENT": 2,
+   "NEEDS_TOLERATED_WEEKS": 2,
+   "P3:TOLERATED_WEEKS 1/2": 2,
+   "ADOPTION_PENDING": 16,
+   "NO_FREE_RECOVERY_DAY": 8,
    "REFERENCE_OUTDATED": 13,
-   "ADOPTION_PENDING": 10,
-   "ALL_TRAINING_DAYS_USED": 5,
-   "LONG_EVIDENCE_CONSUMED": 1,
-   "LONG_SHARE_RULE": 4,
-   "unchanged": 2,
-   "CHECKPOINT_REGULAR": 2,
-   "X_NOT_CHANGED_BY_PACKAGE2": 2,
+   "unchanged": 3,
+   "CHECKPOINT_REGULAR": 3,
    "protected_phase": 1,
    "TAPER_OR_RACE_NO_REVIEW": 1
   },
   "deviations": {
-   "missed": 6,
-   "shorter": 9,
-   "longer": 11
+   "missed": 5,
+   "shorter": 6,
+   "longer": 8
   },
   "violations": [],
-  "endLevel": "X",
+  "endLevel": "E",
   "pace": {
    "index": "5:06",
    "easy": "5:40–6:05",

@@ -6,6 +6,10 @@ Stand: 25.12.2026 (PO-Entscheide PE-1 bis PE-7 nachgetragen) · Code-Stand `main
 > Foundation-Freigabe. Die Quellenbewertung stammt von einer KI und ersetzt keine Fachperson (Entscheid D13 A).
 > Scientific bleibt ausgeschaltet.
 
+> **Nachtrag 28.12.2026 (keine Freigabe):** Umgesetzt nach PO-Auftrag: SW-08/SW-34 – Stufen E und X nur mit dokumentierter
+> Historie und wiederholt erreichtem langem Lauf; SW-P2-03 – „≥ 2 × erreicht“ gilt auch für den Planstart. Die fachliche Bestätigung
+> steht weiter aus, siehe [CP_SCIENTIFIC_BASIS_CORRECTION.md](CP_SCIENTIFIC_BASIS_CORRECTION.md).
+
 ## 1. Überblick
 
 | Kategorie | Total | davon aktiv offen | Bemerkung |
