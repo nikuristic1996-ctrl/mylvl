@@ -31,6 +31,7 @@ ausdrücklich bestätigt:
 - PE-5: Schrittweise Pilotaktivierung **Basis-Engine → Paket 1 → Paket 2 → Paket 3 → Paket 4** (jede Stufe einzeln, siehe [Pilot-Freigabematrix](CP_SCIENTIFIC_PILOT_MATRIX.md)).
 - PE-6: Bestehende Freigabesperren beibehalten.
 - PE-7: SW-09 (Fussball) formell als gegenstandslos geschlossen. Das ist **keine** sportwissenschaftliche Freigabe, sondern die Schliessung einer nicht mehr wirksamen Regel.
+- PE-8 (Nachtrag 25.12.2026): Mindestdauer je Pilotstufe 14 / 7 / 28 / 14 / 21 Tage, gesamt mindestens 84 Tage.
 
 Keiner dieser Entscheide ersetzt eine SW-, MED- oder Foundation-Freigabe. Die fachlichen Fragen sind gebündelt im
 [medizinischen Prüfdossier](CP_SCIENTIFIC_MEDICAL_REVIEW.md) und im [sportwissenschaftlichen Prüfdossier](CP_SCIENTIFIC_SPORT_SCIENCE_REVIEW.md).
@@ -194,7 +195,7 @@ Verletzungsfreiheit. Regeln werden nur bei fachlich relevanten Problemen geände
 | 1 | Alle 18 aktiven MED-Basispunkte mit «Pilot vertretbar» | ärztliche Fachperson | offen |
 | 2 | Alle 23 SW-(P)-Punkte mit «Pilot vertretbar» (SW-09 durch PE-7 formell geschlossen) | Sportwissenschaft | offen |
 | 3 | Flache Marathonplanung fachlich geklärt (D12 B: SW-07, SW-21, SW-29) | Sportwissenschaft | offen |
-| 4 | Verlangte Anpassungen umgesetzt und erneut beurteilt, voraussichtlich G1 | Umsetzungsauftrag | offen |
+| 4 | Verlangte Anpassungen umgesetzt und erneut beurteilt, voraussichtlich G1 | Umsetzungsauftrag | umgesetzt im Draft (E10–E12, MED-07, MED-14); Beurteilung, Merge, Migration und Deployment offen |
 | 5 | Freigaben im Code dokumentiert (heute z. B. `clinicalSafetyCopy = "UNAPPROVED"`) | Umsetzungsauftrag | offen |
 | 6 | Pilotreihenfolge entschieden (PE-5) | Product Owner | **erledigt** (25.12.2026: Basis-Engine → P1 → P2 → P3 → P4) |
 | 7 | Aktuelle Version der Funktion `peki-scientific` bereitgestellt; produktiv läuft **v5** (live bestätigt, siehe unten) | separater Auftrag | offen |
@@ -245,3 +246,53 @@ Schreibzugriffe. Beide Systeme sind damit getrennt. Vor dem Pilot genügt es, de
 
 Keine Fachfreigabe, keine Foundation-Freigabe, keine Regeländerung, keine Aktivierung. Die Empfehlungen sind Vorschläge für die
 genannten Instanzen.
+
+## 6. Vorgeschlagene Revision von D8, D12 und D13 (vorbereitet, nicht in Kraft)
+
+> **Status: Vorschlag.** Der Product Owner möchte auf externe medizinische und sportwissenschaftliche Prüfungen verzichten und
+> Coach Peki als **persönlichen, nicht medizinisch validierten Laufcoach** testen. Diese Revision tritt erst in Kraft, wenn der
+> Product Owner sie nach Prüfung ausdrücklich bestätigt. Bis dahin gelten D8 B, D12 B und D13 A. Alle Sperren im Code bleiben
+> geschlossen, die Freigabelisten leer und `clinicalSafetyCopy` auf `"UNAPPROVED"`.
+
+### 6.1 Was ändert sich
+
+| Entscheid | Heute | Vorgeschlagen (D8-R, D12-R, D13-R) |
+|---|---|---|
+| **D8 B** | Alle 23 SW-(P)- und 18 MED-Punkte müssen vor dem Pilot von Fachpersonen mit «Pilot vertretbar» beurteilt sein | **D8-R:** Für den persönlichen Pilot des Product Owners (genau ein Konto) entfällt die externe Beurteilung als Startbedingung. Jeder Punkt erhält stattdessen eine der vier Kennzeichnungen aus §6.2. Kein Punkt gilt dadurch als fachlich freigegeben. |
+| **D12 B** | Die flache Marathonplanung muss vor dem Pilot fachlich geklärt sein | **D12-R:** Die Frage bleibt **fachlich offen**. Der Product Owner übernimmt die heutige Planung als Heuristik. Im Pilot wird kein Marathonplan als marathonspezifisch ausreichend bezeichnet. |
+| **D13 A** | Eine KI-Bewertung ersetzt keine Fachperson | **D13-R:** Der Satz **bleibt gültig**. Neu ist nur: Die fehlende Fachperson verhindert den persönlichen Pilot nicht mehr, sie wird offen ausgewiesen. |
+
+### 6.2 Vier Kennzeichnungen
+
+| Kennzeichnung | Bedeutung | Beispiele |
+|---|---|---|
+| **Wissenschaftliche Evidenz** | Quelle im Register vorhanden, Klasse A oder B; Prüftiefe (Volltext, Abstract, Suchergebnis) wird mitgenannt | subjektive Angaben im Check-in (E7), Rückkehr nach Unterbruch (E5) |
+| **Trainingsheuristik** | Klasse C oder D; plausibel, aber die genaue Zahl ist nicht belegt | × 1,05 pro Woche, + 5 min langer Lauf, 45 % Anteil, Tempoverhältnisse |
+| **Produktentscheidung** | vom Product Owner festgelegt, ohne Anspruch auf Beleg | PE-1 bis PE-8, Fragen und Texte im Check-in, zwei gut vertragene Läufe vor fordernden Einheiten |
+| **Fehlende externe Fachvalidierung** | gilt **zusätzlich** für alle SW- und MED-Punkte; besonders relevant bei Klasse E | E10, E11, E12, alle Sicherheitstexte, MED-10, MED-19, Marathonfrage |
+
+### 6.3 Was die Revision nicht erlaubt
+
+- keine Aussage «medizinisch geprüft», «sportwissenschaftlich freigegeben» oder ähnlich in App, Code oder Dokumenten;
+- kein Eintrag einer Produktentscheidung unter einer SW- oder MED-Freigabe-ID, als wäre sie eine Fachfreigabe;
+- keine Öffnung von **MED-P3-2 und MED-P3-3** (bleiben gesperrt), ebenso SW-P2-08 und SW-P2-11;
+- keine weiteren Konten. Sobald eine andere Person teilnimmt, gelten D8 B, D12 B und D13 A wieder vollständig;
+- keine Lockerung der Abbruchkriterien K1 bis K7. Wo sie eine Fachperson verlangen (K2, K6, K7), gilt für den persönlichen Pilot:
+  bei Schmerzen oder Warnzeichen ärztliche Abklärung der eigenen Beschwerden vor der Rückkehr; das ist keine Prüfung der App.
+
+### 6.4 Restrisiko, das der Product Owner damit übernimmt
+
+Regeln und Sicherheitstexte können unvollständig oder für die eigene Person falsch sein. Die App erkennt keine Krankheit, prüft
+keine Angaben und ist nur so gut wie der ehrliche Check-in. Ein Test mit einer Person belegt weder Wirksamkeit noch Sicherheit.
+
+### 6.5 Folgen für den Code (eigener Auftrag, hier nicht umgesetzt)
+
+Der Code kennt heute nur «fachlich freigegeben» oder «gesperrt». Damit keine Fachfreigabe vorgetäuscht wird, braucht es vor dem
+Start eine **getrennte** Kennzeichnung, zum Beispiel «vom Product Owner für den persönlichen Pilot übernommen, extern nicht
+validiert», beschränkt auf ein Konto und die jeweilige Stufe. Die bestehenden Freigabelisten bleiben dafür leer.
+
+### 6.6 Zu bestätigender Wortlaut
+
+> «Ich bestätige D8-R, D12-R und D13-R für meinen persönlichen Pilot mit genau einem Konto. Mir ist bekannt, dass Coach Peki
+> weder medizinisch noch sportwissenschaftlich extern geprüft ist. MED-P3-2 und MED-P3-3 bleiben gesperrt. Diese Bestätigung
+> aktiviert nichts.»

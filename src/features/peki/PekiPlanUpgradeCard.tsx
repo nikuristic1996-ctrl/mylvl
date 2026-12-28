@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CpButton, CpCard } from "../../components/cp/ui";
 import { checkInPayload, emptyCheckIn, PekiCheckInFields, usePreviewTicket, type CheckIn } from "./PekiCheckInFields";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
@@ -7,6 +7,7 @@ import { undoableRevisions } from "../../../shared/domain/peki/scientific/server
 import type { AdaptResult } from "../../../shared/domain/peki/scientific/adapt.ts";
 import type { SessionScope } from "../../state/sessionScope.ts";
 import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
+import { safetyText } from "./PekiHealthCard";
 import { reasonLabel, reasonLabels } from "./scientificDisplay";
 import { checkInSafetyState, requestScientificPreview, scientificErrorText } from "./scientificServer";
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
@@ -40,15 +41,19 @@ type Props = {
   state: SavedPekiState;
   scope: SessionScope;
   saving: boolean;
+  /** A ticked stop is not confirmed by the server yet: previews are dropped, nothing can be opened or confirmed. */
+  locked: boolean;
   /** Confirms a server preview by its request id (Edge Function `peki-scientific`, never the save path). */
   onConfirm: (requestId: string) => Promise<string | null>;
   /** Called when the server reports that the pilot is no longer active (kill switch, revoked grant, opt-out). */
   onAccessLost: () => void;
   /** Today's safety state from a plan check-in, so the page can block training calls to action as well. */
   onSafetyCheck?: (state: SafetyState) => void;
+  /** A check-in was saved on the server: the page reads the saved health status again. */
+  onHealthChange?: () => void;
 };
 
-type ReviewView = { safety?: { state: AdaptResult["safety"]["state"] }; todayBlocked?: boolean; proposals?: AdaptResult["proposals"] };
+type ReviewView = { safety?: Pick<AdaptResult["safety"], "state" | "cause">; todayBlocked?: boolean; proposals?: AdaptResult["proposals"] };
 
 /**
  * Phase 9.5d.2/9.5d.5 (S6): controlled plan update (legacy → 2.0.0), plan check and undo of the scientific engine.
@@ -58,7 +63,7 @@ type ReviewView = { safety?: { state: AdaptResult["safety"]["state"] }; todayBlo
  * rejects stale or manipulated confirmations. Past, completed, missed, linked and adapted workouts, feedback and
  * history stay untouched.
  */
-export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessLost, onSafetyCheck }: Props) {
+export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, onAccessLost, onSafetyCheck, onHealthChange }: Props) {
   const scientificPlan = Boolean(state.plan.scientific);
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
   const [preview, setPreview] = useState<ServerPreview | null>(null);
@@ -68,6 +73,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
   const [loading, setLoading] = useState(false);
   const ticket = usePreviewTicket();
   const reset = () => { setPreview(null); setReview(null); };
+  useEffect(() => { if (locked) { ticket.invalidate(); reset(); setLoading(false); } }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
   // Any change of the check-in drops the preview (and its request id), the review and an answer still on its way: only a
   // new preview, calculated by the server with the current check-in, can be confirmed. While a confirmation is running
   // the check-in is locked (that request can no longer be withdrawn).
@@ -87,6 +93,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
         ...(adjustmentId ? { adjustmentId } : {}),
       });
       const body = reply.body;
+      if (check) onHealthChange?.();
       if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {
         const code = typeof body.error === "string" ? body.error : "";
@@ -114,21 +121,21 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
     if (code === "not_enabled") onAccessLost();
   }
 
-  const overlay = review && review.safety && (review.todayBlocked || !preview) && !["normal", "unknown", "reduced"].includes(review.safety.state) ? review.safety.state : null;
+  const overlay = review && review.safety && (review.todayBlocked || !preview) && !["normal", "unknown", "reduced"].includes(review.safety.state) ? review.safety : null;
   const proposals = (review?.proposals ?? []).filter((p) => p.action !== "safety_overlay");
   return <CpCard id="peki-plan-upgrade" aria-labelledby="peki-upgrade-title" className="peki-upgrade-card" data-testid="peki-plan-upgrade">
     <h3 id="peki-upgrade-title">{scientificPlan ? t("Plan check") : t("Plan update available")}</h3>
     {!scientificPlan && <p>{tFormat("Your plan was created with PEKI {from}. Version {to} adds structured sessions, safer spacing of hard days and clearer long-run limits.", { from: state.plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION })}</p>}
     <p className="cp-muted">{t("Nothing changes until you confirm. Past, completed, missed and linked workouts, your feedback and your history are kept.")}</p>
     <p className="cp-muted" data-testid="peki-pilot-note">{t("Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.")}</p>
-    <PekiCheckInFields value={checkIn} onChange={changeCheckIn} disabled={saving} />
+    <PekiCheckInFields value={checkIn} onChange={changeCheckIn} disabled={saving} scope={scope} />
     {!preview && <div className="peki-form-actions">
-      <CpButton disabled={loading || saving} onClick={() => void open(scientificPlan ? "revision" : "upgrade")} data-testid="peki-upgrade-open">{scientificPlan ? t("Check plan") : t("Preview update")}</CpButton>
-      {undoable.length > 0 && <CpButton variant="secondary" disabled={loading || saving} onClick={() => void open("undo", undoable[0])} data-testid="peki-undo-open">{t("Undo last plan check")}</CpButton>}
+      <CpButton disabled={loading || saving || locked} onClick={() => void open(scientificPlan ? "revision" : "upgrade")} data-testid="peki-upgrade-open">{scientificPlan ? t("Check plan") : t("Preview update")}</CpButton>
+      {undoable.length > 0 && <CpButton variant="secondary" disabled={loading || saving || locked} onClick={() => void open("undo", undoable[0])} data-testid="peki-undo-open">{t("Undo last plan check")}</CpButton>}
     </div>}
     {message && <p role="status" data-testid="peki-upgrade-message">{message}</p>}
     {done && <p role="status" data-testid="peki-upgrade-done">{t("Your plan was updated. Past and completed workouts were kept.")}</p>}
-    {overlay && <p role="alert" data-testid="peki-safety-overlay">{safetyText(overlay)}</p>}
+    {overlay && <p role="alert" data-testid="peki-safety-overlay">{safetyText(overlay.state, overlay.cause)}</p>}
     {proposals.length > 0 && <ul data-testid="peki-review-proposals">{proposals.map((p, index) => <li key={index}>
       {reasonLabel(p.reason) ?? tSafe(p.reason)}{p.date ? " · " + p.date : ""}{p.before ? " · " + p.before + " → " + (p.after ?? t("removed")) : ""}</li>)}</ul>}
     {preview && <div data-testid="peki-plan-upgrade-preview">
@@ -142,16 +149,10 @@ export function PekiPlanUpgradeCard({ state, scope, saving, onConfirm, onAccessL
         <ul>{(preview.weeks ?? []).map((week) => <li key={week.number}>{tFormat("Plan week {number}", { number: week.number })}: {formatShortDuration(week.beforeMinutes)} → {formatShortDuration(week.afterMinutes)}</li>)}</ul>
       </details>}
       <div className="peki-form-actions">
-        <CpButton disabled={saving} onClick={() => void confirm()} data-testid="peki-upgrade-confirm">{preview.undo ? t("Confirm undo") : t("Confirm update")}</CpButton>
-        <CpButton variant="secondary" disabled={saving} onClick={reset}>{t("Cancel")}</CpButton>
+        <CpButton disabled={saving || locked} onClick={() => void confirm()} data-testid="peki-upgrade-confirm">{preview.undo ? t("Confirm undo") : t("Confirm update")}</CpButton>
+        <CpButton variant="secondary" disabled={saving || locked} onClick={reset}>{t("Cancel")}</CpButton>
       </div>
     </div>}
   </CpCard>;
 }
 
-/** Safety overlay texts (S5 §3). The wording is a draft: clinicalSafetyCopy is UNAPPROVED (see the 9.5d.2 docs). */
-export function safetyText(state: AdaptResult["safety"]["state"]): string {
-  if (state === "stopEmergency") return t("Stop training. With chest pain, shortness of breath, dizziness or fainting, seek medical help immediately.");
-  if (state === "stopMedical") return t("Follow your doctor's advice. Coach Peki does not plan runs until you are cleared.");
-  return t("Pause running for now. Your plan stays saved; Coach Peki suggests no demanding sessions until your complaints are gone.");
-}

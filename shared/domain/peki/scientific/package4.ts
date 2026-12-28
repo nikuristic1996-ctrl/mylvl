@@ -7,6 +7,7 @@ import { buildWorkout, chooseQuality, goalKey } from "./planner.ts";
 import { assessBasis, dayDiff, observedRuns, toleratedQuality, toleratedQualityUnits, type ObservedRun } from "./observation.ts";
 import { performanceIdentity, sameDistance, storedPerformanceReferences } from "./dataQuality.ts";
 import { b2Context, negativeFeedback } from "./protection.ts";
+import { withReadiness } from "./safety.ts";
 import { workoutsOf } from "./revision.ts";
 import { goalCapacity, goalTime, type GoalTimeResult } from "./package1.ts";
 import { reviewBasis, type Package2Context } from "./package2.ts";
@@ -193,7 +194,7 @@ export function paceReview(input: P4Input, ctx: Package4Context): P4Review | P4L
   if (!sci || !today || !goalKey(plan.profile.distanceKm)) return null;
   const goalKm = plan.profile.distanceKm;
   const effectiveFrom = pekiAddDays(pekiMondayOf(today), 7);
-  const breakSince = (input.readiness ?? plan.profile.readiness)?.confirmedBreakSince;
+  const breakSince = withReadiness(plan.profile, input.readiness).readiness?.confirmedBreakSince;
   const runs = observedRuns(input.activities, pekiAddDays(today, -62), today, input.now).runs;
   const references = classifyPerformances(plan, input.performance ? [input.performance] : [], runs, today, breakSince);
   const cur = sci.package4?.pacing ?? null;

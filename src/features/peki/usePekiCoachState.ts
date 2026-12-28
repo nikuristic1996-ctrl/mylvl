@@ -100,6 +100,7 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
         p_expected_state: saved,
       }).setHeader("Authorization", authorization);
       if (!owns(owner)) throw new SessionChangedError();
+      if (writeError?.message === "medical_stop") throw Error(t("Health save refused"));
       if (writeError) throw writeError;
       const returned = decodePekiState(data?.state);
       if (!returned) throw Error(t("The server returned an invalid PEKI state document."));

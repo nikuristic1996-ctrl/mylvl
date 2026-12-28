@@ -61,8 +61,16 @@ function client(role, db, log, overrides) {
         if (role !== "user" || args.p_user_id !== USER) return Promise.resolve(deny);
         return Promise.resolve({ data: { since: args.p_since, fingerprint: db.fingerprint(), activities: rows, imports: [] }, error: null });
       }
+      if (name === "peki_health_status") return Promise.resolve(role === "user" ? { data: db.healthStatus(), error: null } : deny);
+      if (name === "peki_health_record") return Promise.resolve(role === "service_role" && args.p_user_id === USER ? { data: db.recordHealth(args.p_kinds), error: null } : deny);
+      if (name === "peki_health_confirm") {
+        if (role !== "service_role" || args.p_user_id !== USER) return Promise.resolve(deny);
+        const r = db.confirmHealth(args.p_kind, args.p_reported_at);
+        return Promise.resolve(r.ok ? { data: r.health, error: null } : { data: null, error: { code: r.code === "not_found" ? "MP404" : "MP409", message: r.code } });
+      }
       if (name === "peki_scientific_store_preview") {
         if (role !== "service_role") return Promise.resolve(deny);
+        if (db.stopOpen()) return Promise.resolve({ data: null, error: { code: "MP409", message: "medical_stop" } });
         return Promise.resolve({ data: db.storePreview({ requestId: args.p_request_id, kind: args.p_kind, expectedState: args.p_expected_state, nextState: args.p_next_state,
           basisSince: args.p_basis_since, basisFingerprint: args.p_basis_fingerprint, engineVersion: args.p_engine_version, previewDay: args.p_preview_day, expiresAt: args.p_expires_at }), error: null });
       }
