@@ -170,6 +170,7 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
     stopOpen: () => db.health.some((e) => !e.closedAt && STOP_KINDS.includes(e.kind)),
     storePreview(row) {
       if (db.stopOpen()) throw new GuardError("medical_stop");
+      if (row.nextState.plan.engineVersion !== row.engineVersion) throw new Error("invalid preview"); // SQL: 22023
       if (db.previews.has(row.requestId)) return "duplicate";
       db.previews.set(row.requestId, { ...clone(row), consumedAt: null, userId: db.userId, seq: ++db.seq });
       return "stored";

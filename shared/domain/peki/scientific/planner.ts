@@ -222,9 +222,10 @@ export function p3LongList(level: "I" | "E" | "X", fine: boolean): Array<{ id: s
 /** The basis with the sustained long run (not stored); `d30Minutes`/`l30Km` are the proven maximum. */
 type PlannerBasis = BasisSummary & { repeatedLongMinutes?: number };
 /** Regular long-run load the dose starts from: the repeated duration, never above the reference. Without a repeated value
- *  (fewer than two running days, or only self-report) the reference itself. */
+ *  (fewer than two running days, or only self-report) there is none: the plan starts like one without a known long run
+ *  (walk-run introduction, no long run); the reference only stays a cap. */
 const sustainedLong = (basis: PlannerBasis): number | undefined =>
-  basis.d30Minutes === undefined ? undefined : Math.min(basis.d30Minutes, basis.repeatedLongMinutes ?? Infinity);
+  basis.d30Minutes === undefined || basis.repeatedLongMinutes === undefined ? undefined : Math.min(basis.d30Minutes, basis.repeatedLongMinutes);
 function chooseLong(goal: GoalKey, level: BaseLevel, basis: PlannerBasis, pace: PaceBasis, factor = 1, p2?: { minutes?: number; fine?: boolean }, p3?: { minutes: number; cap: number; fine?: boolean }): { id: string; key: string; seconds: number; reasons: ReasonCode[]; version?: string } | null {
   if (level === "U") return null;
   const caps = longRunCaps(goal, level, basis, pace.easyBand);
@@ -233,7 +234,9 @@ function chooseLong(goal: GoalKey, level: BaseLevel, basis: PlannerBasis, pace: 
   // beginner long-run dose replaces the tolerated duration, never above the caps. Package 3: the confirmed regular long
   // run, never above the Package 3 long-run cap (computed by package3.ts) and the absolute caps.
   const absByKm = pace.easyBand ? caps.absoluteKm * pace.easyBand.min / 60 : Infinity;
-  const target = p3 ? Math.min(p3.cap, caps.absoluteMinutes, absByKm, p3.minutes) * factor : Math.min(caps.minutesCap, p2?.minutes ?? sustainedLong(basis)!) * factor;
+  const regular = p3?.minutes ?? p2?.minutes ?? sustainedLong(basis);
+  if (regular === undefined) return null;
+  const target = p3 ? Math.min(p3.cap, caps.absoluteMinutes, absByKm, regular) * factor : Math.min(caps.minutesCap, regular) * factor;
   const list = p3 ? p3LongList(capLevel(level), Boolean(p3.fine)) : p2?.fine ? longVariantsP2() : longVariants(capLevel(level));
   const options = list.filter((item) => item.seconds <= target * 60 + 1e-6);
   if (!options.length) return null;
@@ -347,8 +350,8 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const tolerated = input.tolerated ?? [];
   const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated });
   if (input.basisOverride) Object.assign(basis, input.basisOverride);
-  if (input.package2?.regularLongMinutes !== undefined && basis.repeatedLongMinutes !== undefined)
-    basis.repeatedLongMinutes = Math.max(basis.repeatedLongMinutes, input.package2.regularLongMinutes);
+  if (input.package2?.regularLongMinutes !== undefined)
+    basis.repeatedLongMinutes = Math.max(basis.repeatedLongMinutes ?? 0, input.package2.regularLongMinutes);
   const assessed = assessPace(profile, basis, today!);
   const p4 = input.package4 ? carryState(input.package4, basis.level, assessed.easyBand) : undefined;
   const pace = withPacing(assessed, p4, profile.distanceKm, today!);

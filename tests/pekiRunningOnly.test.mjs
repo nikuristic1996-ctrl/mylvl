@@ -252,7 +252,7 @@ test("RO-S1: create with multisport fields (old client payload) → 200; the sto
   const status = await e.call({ action: "status" });
   assert.equal(status.body.scope, SCIENTIFIC_SCOPE_MARKER);
   assert.equal(SCIENTIFIC_SCOPE_MARKER, "cp-ro-1");
-  assert.equal(V, "2.0.0");
+  assert.equal(V, "2.0.1");
 });
 
 // A 2.x plan saved before Running Only: created with football days (historical profile), demanding runs moved away
@@ -276,7 +276,7 @@ test("RO-S2: revision and undo of a 2.x plan with historical fields work without
   const entry = revised.plan.adjustments.at(-1);
   const change = JSON.parse(entry.change);
   assert.equal(change.scope, "cp-ro-1", "revision audit marker");
-  assert.equal(change.engine, "2.0.0");
+  assert.equal(change.engine, V);
   for (const w of workoutsOf(revised.plan)) assert.ok(!(w.scientific?.reasonCodes ?? []).includes("MATCH_RECOVERY_UNCONFIRMED") || workoutsOf(old.plan).some((o) => o.id === w.id && o.scientific?.reasonCodes?.includes("MATCH_RECOVERY_UNCONFIRMED")), w.id);
   // Undo follows the current rules (no automatic undo); with a current check-in it passes and is marked as well.
   revised.plan.profile.readiness = { reportedAt: NOW, recovery: "fresh", complaints: "none" }; // test setup only

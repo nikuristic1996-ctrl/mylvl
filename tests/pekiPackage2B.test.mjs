@@ -125,6 +125,23 @@ test("P2B 200/80: a strong decline never yields a plan above the documented load
   assert.deepEqual(workoutsOf(c.body.state.plan).filter((w) => w.date < p.body.package2.effectiveFrom), before);
 });
 
+// Engine update: a plan confirmed under 2.0.0 stays re-plannable; the confirmed change carries the current version.
+test("P2B engine update: basis review and build-up of a stored 2.0.0 plan can be previewed and confirmed", async () => {
+  for (const [kind, p0, day, fn] of [["basis_review", P200, monday(5), (w) => w.kind === "easy"], ["plan_mode", PROFILES["B-M"], monday(2), () => true]]) {
+    const s = scenario(p0);
+    execute(s, pekiAddDays(START, 1), pekiAddDays(day, -1), p0.pace, fn);
+    Object.assign(s.state.plan, { engineVersion: "2.0.0", scientific: { ...s.state.plan.scientific, engineVersion: "2.0.0" } });
+    const env = server(s, { clock: at(day) });
+    const p = await preview(env, kind);
+    assert.equal(p.body.status, "preview", kind + JSON.stringify(p.body).slice(0, 400));
+    assert.equal(env.db.state.plan.engineVersion, "2.0.0", "a preview changes nothing");
+    const c = await confirm(env, p.body.requestId);
+    assert.equal(c.status, 200, kind + JSON.stringify(c.body).slice(0, 300));
+    assert.deepEqual([c.body.state.plan.engineVersion, c.body.state.plan.scientific.engineVersion], [V, V]);
+    assert.equal(validateScientificDocument(c.body.state, day), null);
+  }
+});
+
 test("P2B partial plan fulfilment: the plan follows the documented ~70 %; the return is +10 % per review and never above the long-term basis", () => {
   const s = scenario(PROFILES["R-10K"]);
   const pace = PROFILES["R-10K"].pace;

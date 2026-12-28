@@ -15,6 +15,8 @@ wöchentliche Vorgabe. Ein einmaliger 150-Minuten-Lauf wurde so zum langen Lauf 
 
 - „Wiederholt“ heisst: an mindestens zwei verschiedenen Tagen der letzten 30 Tage erreicht. Das ist der zweitgrösste
   Tageswert und dieselbe Regel wie in Paket 2 (SW-P2-03, jetzt ein gemeinsamer Parameter `H.longRunReferenceRepeats`).
+- Fehlt ein wiederholter Wert (kein Lauf, ein einzelner Lauf, nur Selbstangaben), gilt die vorhandene Einsteigerlogik:
+  Geh-/Laufeinheiten W02 (25 min) ohne langen Lauf. Das Maximum bleibt nur Deckel (siehe Abschnitt 6).
 - Es gibt **keine neue Anteilsgrenze**. Regelmässige lange Läufe bleiben erhalten, auch über 45 % der Woche.
 - Ausreisser werden nicht aus den Daten entfernt.
 - Beim Neuplanen eines laufenden Plans kürzt die Startregel den bereits bestätigten langen Lauf nicht (`regularLongMinutes`).
@@ -43,7 +45,7 @@ zusätzlich 12 konsistente Wochen (dafür zählt weiterhin auch die Selbstangabe
 | 5 km, sonst 40 min, einmal 75 | E 90/55 (2) | E 75/40 (2) | Ausreisser korrigiert |
 | Halbmarathon, eine Woche erfasst + Selbstangaben | X 205/95 (4) | I 95/45 (3) | Selbstangabe-Regel |
 | derselbe Läufer mit vier importierten Wochen | X 190/95 (4) | X 190/95 (4) | keine Wartezeit |
-| Marathon, nur Selbstangabe 60 km | X 260/150 (4) | I 95/45 (3) | Selbstangabe-Regel |
+| Marathon, nur Selbstangabe 60 km | X 260/150 (4) | I 75/0 (3), Geh-/Laufeinheiten | Selbstangabe-Regel |
 
 In allen 40 Nachher-Simulationen (10 Läufer × Basis/P1, P2, P3, P4) gab es 0 Regelverletzungen.
 
@@ -130,9 +132,43 @@ Der Aufbau zu marathonüblichen langen Läufen braucht einen fachlichen Entschei
 - **Marathonaufbau.** 80–95 min bis April reichen für einen Marathon nicht. P1 meldet das korrekt als „noch nicht ausreichend“.
 - **Vorsichtiger Start ohne Historie.** Erfahrene mit nur einer erfassten Woche starten bei rund 95 statt 205 min. Abhilfe: vor
   dem Planstart mindestens drei, besser vier passende Wochen importieren.
+- **Nur Selbstangaben oder ein einziger Lauf** führen auch bei Erfahrenen zu Geh-/Laufeinheiten ohne langen Lauf. Im
+  simulierten 16-Wochen-Plan kommt auch mit P2–P4 kein langer Lauf hinzu, weil diese nur einen vorhandenen langen Lauf
+  steigern. Das galt bisher schon für Einsteiger ohne Angaben. Abhilfe: Läufe von mindestens zwei Tagen vor dem Planstart
+  importieren.
 - **Nach dem Aufstieg I → E** sinken einzelne Wochen kurzer Historien von 95 auf 73–80 min bei zwei Läufen.
 - **Nur die letzten vier Kalenderwochen** zählen für die Einstufung. Ältere Historie allein genügt nicht.
 - **Zwei Ausreisser in 30 Tagen** gelten als wiederholt.
 - **P1-Hinweis der Datenklasse S** („Auf Basis deiner Angaben …“) passt nicht mehr genau zur Stufe I. Der Wortlaut gehört zu
   MED-19 und wurde nicht geändert.
 - Die Blockaden 1–3 sind nur dokumentiert, nicht behoben.
+
+## 6. Korrekturen nach dem unabhängigen Review (Codex, Stand `eed3ed5`)
+
+**P2 – fehlender Wiederholungswert.** `sustainedLong` fiel ohne zweiten Lauftag auf das Maximum zurück; ein einzelner Lauf von 60
+oder 150 min ergab sofort einen langen Lauf von 45 min. Neu gibt es dann keine nachhaltige Dosis, und der Planer nutzt
+denselben Weg wie ohne bekannten langen Lauf. Es gibt keinen neuen Schwellenwert.
+
+| Historie (Halbmarathon, ohne Selbstangaben) | Vorher, reguläre Woche | Nachher |
+|---|---|---|
+| keine Läufe | 3 × W02 25 min | unverändert |
+| ein Lauf 30 min | W04 25 + langer Lauf 30 | 3 × W02 25 min |
+| ein Lauf 60 oder 150 min | W04 25 + langer Lauf 45 | 3 × W02 25 min |
+| 60 + 60 min an zwei Tagen | W04 25 + langer Lauf 45 | unverändert |
+| 150 + 30 min an zwei Tagen | W04 25 + langer Lauf 30 | unverändert |
+
+Eine Neuplanung nach einer Pause behält den bestätigten langen Lauf auch ohne einen einzigen aktuellen Lauf, höchstens bis
+zur bestätigten Basis.
+
+**P3 – alte Vorschauen.** Die Datenbank bestätigt eine Vorschau nur mit derselben Engine-Version (`engine_version`, MP409). Die Version
+war trotz neuer Planungslogik gleich geblieben. Sie ist neu **2.0.1**; Vorschauen von 2.0.0 werden abgelehnt. Bestätigte Pläne
+von 2.0.0 bleiben unverändert lesbar und änderbar. Erst eine bestätigte Änderung trägt die neue Version in den Plan ein.
+Neuplanungen aus
+Paket 2 und 3 behalten dafür die Version des bestehenden Plans, bis der Server die geprüfte Vorschau speichert.
+Eine Migration ist nicht nötig. Bei einem späteren Deployment müssen App und Edge Function `peki-scientific` gemeinsam
+aktualisiert werden, sonst meldet der Server `engine_version_mismatch`.
+
+**Referenzpläne.** Alle 101 Referenzläufe sind identisch mit dem Review-Stand. Auch die Vergleichsmatrix des Laufkerns
+(`pekiRunningCoreMatrix`) ist bis auf die Versionsnummer byteidentisch; ihr Test rechnet denselben Code mit der Nummer 2.0.0 nach.
+Geändert hat sich nur der Vergleichsläufer `M-nur-Selbstangabe` in Abschnitt 2 (95/45 → 75/0), weil Selbstangaben kein
+wiederholt erreichter Lauf sind.

@@ -430,8 +430,10 @@ export function replan(input: {
     if (monday < effectiveFrom || !isProtectedContainer(w) || (input.kind === "basis_review" && monday !== effectiveFrom)) continue;
     protectedWeekCaps[monday] = workoutsOf(plan).filter((x) => pekiMondayOf(x.date) === monday && x.kind !== "race").reduce((sum, x) => sum + (x.scientific?.durationSeconds ?? 0) / 60, 0);
   }
-  // Regular long run of the open loading weeks (the minimum leaves out a one-off step).
-  const regularLongs = plan.weeks.filter((w) => pekiMondayOf(w.startsOn) >= effectiveFrom && !isProtectedContainer(w)).flatMap((w) => w.workouts)
+  // Regular long run of the open loading weeks (the minimum leaves out a one-off step); of all loading weeks when only
+  // protected weeks are left.
+  const loadingWeeks = plan.weeks.filter((w) => !isProtectedContainer(w)), openWeeks = loadingWeeks.filter((w) => pekiMondayOf(w.startsOn) >= effectiveFrom);
+  const regularLongs = (openWeeks.length ? openWeeks : loadingWeeks).flatMap((w) => w.workouts)
     .filter((w) => w.kind === "long" && w.scientific && w.scientific.templateId !== "W21").map((w) => w.scientific!.durationSeconds / 60);
   // Package 3 coordination: a confirmed Package 3 dose is carried into every re-plan (fitted to the new effective basis;
   // level I → E keeps the dose and its frequency, E/X → I drops it).
@@ -491,7 +493,7 @@ export function replan(input: {
   if (eff.level !== "I" || input.ext === null) delete ext.beginnerDose;
   const nextPlan: PekiPlan = {
     ...plan, weeks: [...keptWeeks, ...newWeeks], warnings: fresh.warnings,
-    scientific: { ...fresh.scientific!, revision, today: plan.scientific!.today, package2: ext },
+    scientific: { ...fresh.scientific!, engineVersion: plan.scientific!.engineVersion, revision, today: plan.scientific!.today, package2: ext },
     adjustments: [...plan.adjustments, {
       id: input.entry + input.requestId, createdAt: input.now,
       reason: input.kind === "progression" ? "Confirmed Package 3 step." : "Confirmed Package 2 change (" + input.kind + ").",

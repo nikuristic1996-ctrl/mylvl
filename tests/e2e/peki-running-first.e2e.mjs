@@ -92,7 +92,7 @@ test("RO-U1/RO-U2: the builder asks only about running; the preview and saved pl
   for (const key of ["footballMatchDays", "otherSportDays", "otherSportLabel"]) assert.equal(preview.body.profile[key], undefined, key);
   assert.equal("events" in preview.body, false, "no events are sent");
   const stored = storedState(user);
-  assert.equal(stored.plan.engineVersion, "2.0.0");
+  assert.equal(stored.plan.engineVersion, "2.0.1");
   // Week explanation and the note in the saved plan view.
   await page.goto("/peki?view=plan");
   await page.locator("#peki-week-view").waitFor();
@@ -197,7 +197,7 @@ test("performance references: modern and legacy copies of the same result are sh
   await page.getByRole("button", { name: "Confirm and save plan" }).click();
   await page.getByText("New plan saved. Your previous version remains in history.").waitFor();
   const stored = storedState(user);
-  assert.equal(stored.plan.engineVersion, "2.0.0");
+  assert.equal(stored.plan.engineVersion, "2.0.1");
   assert.equal(stored.plan.profile.performanceResults.length, 1);
   assert.equal(stored.plan.profile.performanceDistanceKm, 10, "both representations are stored (real path)");
   assert.equal(stored.plan.scientific.pace.raceReference.distanceKm, 10);

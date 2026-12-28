@@ -8,6 +8,8 @@ import { workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
 import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
 import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
 import { markWorkoutMissed, undoWorkoutMissed } from "../shared/domain/peki/pekiPlanActions.ts";
+import { decodePekiState } from "../shared/domain/peki/pekiState.ts";
+import { validateScientificDocument } from "../shared/domain/peki/scientific/planDocument.ts";
 import { weekday } from "../shared/domain/peki/scientific/calendar.ts";
 import { createScientificDb, GuardError } from "./support/scientificDbFake.mjs";
 import { NOW, TODAY, day, observedBase, profile } from "./support/scientificFixtures.mjs";
@@ -102,7 +104,7 @@ test("the client cannot send plan documents, contexts or unknown fields", async 
 
 test("engine version contract between browser and server", async () => {
   const env = setup();
-  for (const clientEngine of [undefined, "1.1.0", "2.0.1", "3.0.0"]) {
+  for (const clientEngine of [undefined, "1.1.0", "2.0.0", "3.0.0"]) {
     const r = await env.call({ action: "preview", kind: "create", requestId: rid(), clientEngine, profile: goalProfile() });
     assert.equal(r.status, 409);
     assert.equal(r.body.error, "engine_version_mismatch");
@@ -112,6 +114,51 @@ test("engine version contract between browser and server", async () => {
   const p = env.db.previews.get(requestId);
   p.engineVersion = "2.0.0-old";
   assert.equal((await env.call({ action: "confirm", requestId, clientEngine: V })).body.error, "engine_version");
+});
+
+/** The document as an older 2.x engine stored it. */
+const asEngine = (state, engineVersion) => ({ ...state, plan: { ...state.plan, engineVersion, scientific: { ...state.plan.scientific, engineVersion } } });
+
+test("engine update: a preview of the previous engine cannot be confirmed any more; a new preview can", async () => {
+  for (const kind of ["create", "revision"]) {
+    const env = setup(kind === "revision" ? { state: legacyState() } : {});
+    if (kind === "revision") { await upgradePlan(env); env.db.state = asEngine(env.db.state, "2.0.0"); }
+    const before = structuredClone(env.db.state), writes = env.db.writes, body = kind === "create" ? { profile: goalProfile() } : { readiness: { recovery: "very_tired" } };
+    const requestId = rid();
+    assert.equal((await env.call({ action: "preview", kind, requestId, clientEngine: V, ...body })).body.status, "preview");
+    const row = env.db.previews.get(requestId);
+    Object.assign(row, { engineVersion: "2.0.0", nextState: asEngine(row.nextState, "2.0.0") }); // stored before the update
+    const refused = await env.call({ action: "confirm", requestId, clientEngine: V });
+    assert.deepEqual([refused.status, refused.body.error], [409, "engine_version"], kind);
+    assert.deepEqual(env.db.state, before, "nothing is written");
+    assert.equal(env.db.writes, writes);
+    const fresh = rid();
+    assert.equal((await env.call({ action: "preview", kind, requestId: fresh, clientEngine: V, ...body })).body.status, "preview");
+    assert.equal((await env.call({ action: "confirm", requestId: fresh, clientEngine: V })).status, 200, kind);
+  }
+});
+
+test("engine update: a confirmed plan of the previous engine stays readable and changeable; it takes the new version only with a confirmed change", async () => {
+  const env = setup({ state: legacyState() });
+  await upgradePlan(env);
+  const [created] = env.db.previews.keys();
+  env.db.state = asEngine(env.db.state, "2.0.0");
+  Object.assign(env.db.previews.get(created), { engineVersion: "2.0.0" });
+  const old = structuredClone(env.db.state);
+  assert.deepEqual(decodePekiState(structuredClone(old)), old);
+  assert.equal(validateScientificDocument(old, TODAY), null);
+  const replay = await env.call({ action: "confirm", requestId: created, clientEngine: V });
+  assert.deepEqual([replay.status, replay.body.replayed], [200, true], "an already confirmed preview is still answered");
+  const requestId = rid();
+  const p = await env.call({ action: "preview", kind: "revision", requestId, clientEngine: V, readiness: { recovery: "very_tired" } });
+  assert.equal(p.body.status, "preview", JSON.stringify(p.body).slice(0, 300));
+  assert.deepEqual(env.db.state, old, "a preview changes nothing");
+  const c = await env.call({ action: "confirm", requestId, clientEngine: V });
+  assert.equal(c.status, 200, JSON.stringify(c.body));
+  assert.deepEqual([c.body.state.plan.engineVersion, c.body.state.plan.scientific.engineVersion], [V, V]);
+  assert.equal(c.body.state.plan.planId, old.plan.planId);
+  const after = new Map(workoutsOf(c.body.state.plan).map((w) => [w.id, w]));
+  for (const w of workoutsOf(old.plan).filter((x) => x.date <= TODAY)) assert.deepEqual(after.get(w.id), w);
 });
 
 test("profile and readiness are whitelisted; observedTraining and reportedAt come from the server", () => {

@@ -70,7 +70,7 @@ test("self-report alone leads to level I at most, for every goal and any self-re
     assert.equal(basisOf([], extra).level, "I", `${goal}/${experience}`);
     assert.equal(basisOf(history([[45, 50, 95]]), extra).level, "I", `${goal}/${experience}: one recorded week`);
   }
-  assert.ok(Math.max(0, ...longs(planOf([], { goal: "hm", experience: "experienced", currentWeeklyKm: 60, recentLongestKm: 25 }))) <= 45);
+  assert.deepEqual(longs(planOf([], { goal: "hm", experience: "experienced", currentWeeklyKm: 60, recentLongestKm: 25 })), [], "no long run from self-report alone");
 });
 
 test("documented history counts by run date: confirmed screenshots and complete provider records give E/X at once, no waiting time", () => {
@@ -99,4 +99,41 @@ test("re-planning an active plan never shortens its confirmed long run because o
   assert.equal(kept, 40);
   assert.ok(max() < kept);
   assert.equal(max({ regularLongMinutes: 90 }), 40, "the confirmed basis still limits");
+});
+
+// Generated plans without a repeated value (Codex review of PR 91): the existing introduction, whatever the maximum is.
+const units = (plan) => allWorkouts(plan).filter((w) => w.kind !== "race").map((w) => [w.date, w.scientific.templateId, w.scientific.variant]);
+const longRun = (offset, min) => run(offset, min, km(min));
+
+test("generated plan: no documented run or a single run of 30, 60 or 150 minutes give the same introduction without a long run", () => {
+  for (const goal of Object.keys(GOALS)) for (const self of [{}, { currentWeeklyKm: 40, recentLongestKm: 18, recentConsistencyWeeks: 20 }]) {
+    const extra = { goal, experience: "experienced", ...self };
+    const none = planOf([], extra);
+    assert.ok(units(none).length > 10);
+    assert.deepEqual([...new Set(units(none).map(([, id]) => id))], ["W02"], `${goal}: existing walk-run introduction`);
+    for (const min of [30, 60, 150]) {
+      const plan = planOf([longRun(-9, min)], extra);
+      assert.deepEqual(units(plan), units(none), `${goal}: one run of ${min} min does not set the dose`);
+      assert.deepEqual([plan.scientific.basis.level, plan.scientific.basis.d30Minutes, plan.scientific.basis.l30Km], ["I", min, km(min)], "the maximum stays the reference");
+    }
+    // Two runs on ONE day are one long run, not a repetition.
+    assert.deepEqual(units(planOf([longRun(-9, 60), longRun(-9, 45)], extra)), units(none));
+  }
+});
+
+test("generated plan: two runs on different days set the dose from the repeated duration, the maximum only limits", () => {
+  const max = (...runs) => Math.max(0, ...longs(planOf(runs, { goal: "hm" })));
+  assert.equal(max(longRun(-9, 60), longRun(-5, 60)), 45, "level I library maximum");
+  assert.equal(max(longRun(-9, 150), longRun(-5, 30)), 30);
+  assert.equal(max(longRun(-9, 150), longRun(-5, 35)), 35);
+  assert.equal(max(longRun(-9, 35), longRun(-5, 35)), 35);
+});
+
+test("re-planning after a break without any recent run keeps the confirmed long run, never above the confirmed basis", () => {
+  const base = { profile: profile({ goal: "hm", weeks: 16, readiness: freshCheckIn() }), activities: [], now: NOW, planId: PLAN_ID, context: TEST_ONLY_CONTEXT,
+    basisOverride: { level: "I", weeklyMinutes: 100, d30Minutes: 40, l30Km: 6 } };
+  const max = (package2) => Math.max(0, ...longs(generateScientificPlan({ ...base, package2 }).plan));
+  assert.equal(max({ regularLongMinutes: 35 }), 35);
+  assert.equal(max({ regularLongMinutes: 90 }), 40);
+  assert.equal(max({}), 0, "without a confirmed long run: introduction");
 });

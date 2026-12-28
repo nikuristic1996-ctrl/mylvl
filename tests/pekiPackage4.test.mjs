@@ -167,6 +167,17 @@ test("P4 start: preview → confirm (idempotent, CAS); only pace ranges of open 
   assert.notEqual(stale.status, 200);
 });
 
+test("P4 engine update: a pace step of a stored 2.0.0 plan can be previewed and confirmed", async () => {
+  const x = await created("10K-experienced"), { sim } = x;
+  execute(x, "2026-12-28");
+  Object.assign(sim.state.plan, { engineVersion: "2.0.0", scientific: { ...sim.state.plan.scientific, engineVersion: "2.0.0" } });
+  const env = serverFor(sim, at("2026-12-28")), requestId = "req-p4-engine-1";
+  const pv = await env.call({ action: "preview", kind: "pace_update", requestId, readiness: FRESH });
+  assert.equal(pv.body.status, "preview", JSON.stringify(pv.body));
+  assert.equal((await env.call({ action: "confirm", requestId })).status, 200);
+  assert.deepEqual([env.db.state.plan.engineVersion, env.db.state.plan.scientific.engineVersion], [V, V]);
+});
+
 test("P4 improvement: capped step, spacing, no parallel load step; own entry smaller step; day form keeps the paces", async () => {
   const x = await created("10K-experienced"), { sim } = x;
   await pace(sim, "2026-12-28");
