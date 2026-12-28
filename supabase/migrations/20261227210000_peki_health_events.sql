@@ -1,7 +1,7 @@
--- Coach Peki 2.0 safety corrections E10–E12. Migration version 20261227210000, fixed before its application. Whether it is applied
--- in production is recorded in supabase/production-migrations.json ("pending" = not applied); this file is never edited
--- after its application. Apply only after explicit approval, only with the SQL printed by
--- tests/tools/peki-release-migration-sql.mjs (one transaction, history row with this version), never with `supabase db push`.
+-- Coach Peki 2.0 safety corrections E10–E12. Whether it is applied in production is recorded in
+-- supabase/production-migrations.json ("pending" = not applied, version provisional). Apply only after explicit approval with
+-- the Supabase MCP tool `apply_migration` (name peki_health_events, this unchanged file), never with `supabase db push`. The
+-- tool assigns the final version; the file is then renamed to it before the merge.
 -- Order and failure cases: docs/scientific-training/CP_HEALTH_ROLLOUT.md. Requires 20261220184835_peki_scientific_server_9_5d5.sql.
 -- Changes no existing row, function or policy and activates nothing.
 --

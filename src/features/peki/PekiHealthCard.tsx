@@ -57,10 +57,10 @@ export function PekiHealthCard({ health, scope, onChanged }: Props) {
 
 /** A ticked stop the server has not confirmed yet: locked on this device, not yet for the account. */
 export function PekiPendingStopNotice({ pending, delivery, retry, testId = "peki-pending-stop" }: PendingStopView & { retry: () => void; testId?: string }) {
-  if (!pending) return delivery === "refused" ? <p role="alert" data-testid={testId + "-refused"}>{t("Health report refused")}</p> : null;
-  const failed = delivery === "failed";
+  if (!pending) return null;
+  const failed = delivery === "failed" || delivery === "refused";
   return <CpCard className="peki-health-card" data-testid={testId} data-delivery={delivery}>
-    <p role="alert"><strong>{t(failed ? "Health report failed title" : "Health report sending title")}</strong> {t(failed ? "Health report failed" : "Health report sending")}</p>
+    <p role="alert"><strong>{t(failed ? "Health report failed title" : "Health report sending title")}</strong> {t(delivery === "refused" ? "Health report refused" : failed ? "Health report failed" : "Health report sending")}</p>
     <p className="cp-muted">{tFormat("Health report ticked at", { time: timeText(pending.tickedAt) })}</p>
     {failed && <CpButton variant="secondary" size="sm" onClick={retry} data-testid={testId + "-retry"}>{t("Health report retry")}</CpButton>}
   </CpCard>;

@@ -1843,7 +1843,7 @@ const extraPekiScientificEn: Record<keyof DeCHSections["extraPekiScientificDeCH"
   "Health report sending": "Training is already locked on this device. The stop applies to your whole account only once the server confirms it.",
   "Health report failed title": "Not saved on the server yet.",
   "Health report failed": "Do not run. Training is locked on this device but not yet on your other devices. Coach Peki sends the report again when you are back online or reopen Coach Peki.",
-  "Health report refused": "Do not run. The stop could not be saved because this feature is no longer enabled for your account.",
+  "Health report refused": "Do not run. The stop was not saved because this feature is currently not enabled for your account. Training stays locked on this device, but not on your other devices, until the report is saved.",
   "Health report retry": "Send again now",
   "Health report ticked at": "Ticked on this device: {time}",
   "Health saved at": "Saved on the server: {time}",

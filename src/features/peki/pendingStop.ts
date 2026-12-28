@@ -74,9 +74,11 @@ export function deliverPendingStop(scope: SessionScope): Promise<boolean> {
       // The local lock is released only after the saved status was read again, so there is no gap between the two.
       if (result === "saved") await Promise.all([...savedListeners].map((listener) => listener(userId).catch(() => undefined)));
       if (pendingStopView(userId).pending?.id !== stop.id) continue; // ticked again meanwhile, or another tab finished it
-      if (result === "failed") { set(userId, { pending: stop, delivery: "failed" }); return false; }
-      set(userId, { pending: null, delivery: result === "refused" ? "refused" : "idle" });
-      return result === "saved";
+      // Not saved, also when the account no longer has access: the report and the local lock stay. It is sent again only by
+      // the triggers above (page opened, connection back, the user's button), never by itself.
+      if (result !== "saved") { set(userId, { pending: stop, delivery: result }); return false; }
+      set(userId, IDLE);
+      return true;
     }
   })().finally(() => running.delete(key));
   running.set(key, run);

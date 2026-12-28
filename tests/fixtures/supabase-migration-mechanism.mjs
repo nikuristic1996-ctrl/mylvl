@@ -1,0 +1,87 @@
+// Verifies the official Supabase migration mechanism with the prepared (pending) migration on a DISPOSABLE Supabase stack
+// started by the Supabase CLI in CI. The migration history is written only by official tools: the 25 recorded production
+// migrations by `supabase migration up`, the pending one by the MCP tool `apply_migration` of the stack's own Supabase MCP
+// server (the tool every production migration was applied with; it assigns the version itself). Then the CLI must recognise
+// the result, and further migrations must be applicable. The hosted Management API behind the production MCP server cannot
+// be exercised without a hosted project; docs/scientific-training/CP_HEALTH_ROLLOUT.md says what that leaves open.
+// Env: STACK_DIR (workdir of the running stack), DATABASE_URL and MCP_URL (both local only).
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const { STACK_DIR, DATABASE_URL, MCP_URL } = process.env;
+for (const url of [DATABASE_URL, MCP_URL]) if (!/^(postgres(ql)?:\/\/\w+:\w+@|http:\/\/)(127\.0\.0\.1|localhost):/.test(url ?? "")) throw new Error("only a local disposable stack");
+const ROOT = new URL("../..", import.meta.url).pathname, DIR = join(STACK_DIR, "supabase/migrations");
+const record = JSON.parse(readFileSync(join(ROOT, "supabase/production-migrations.json"), "utf8")), [pending] = record.pending;
+const run = (command, args) => { const r = spawnSync(command, args, { encoding: "utf8" }); return { code: r.status, out: (r.stdout ?? "") + (r.stderr ?? "") }; };
+const sql = (...args) => { const r = run("psql", [DATABASE_URL, "-v", "ON_ERROR_STOP=1", "-qAt", ...args]); assert.equal(r.code, 0, r.out); return r.out.trim(); };
+const cli = (...args) => { const r = run("supabase", [...args, "--local", "--workdir", STACK_DIR]); assert.equal(r.code, 0, `supabase ${args.join(" ")}\n${r.out}`); return r.out; };
+/** `supabase migration list` as [local, remote] version pairs. */
+const list = () => cli("migration", "list").split("\n").map((line) => line.split(/[|│]/).map((cell) => cell.trim())).filter((cells) => cells.some((cell) => /^\d{14}$/.test(cell))).map(([local, remote]) => [local, remote]);
+const history = () => sql("-c", "select version || ' ' || name from supabase_migrations.schema_migrations order by version").split("\n");
+const add = (m) => copyFileSync(join(ROOT, "supabase/migrations", m.file), join(DIR, `${m.version}_${m.name}.sql`));
+
+async function mcp(method, params) {
+  const response = await fetch(MCP_URL, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+  const text = await response.text();
+  assert.equal(response.status, 200, `${method}: ${response.status} ${text.slice(0, 500)}`);
+  const message = JSON.parse(text.startsWith("{") ? text : text.split("\n").filter((line) => line.startsWith("data:")).at(-1).slice(5));
+  assert.ok(!message.error, JSON.stringify(message.error));
+  return message.result;
+}
+const applyMigration = async (name, query) => { const r = await mcp("tools/call", { name: "apply_migration", arguments: { name, query } }); assert.ok(!r.isError, JSON.stringify(r).slice(0, 800)); };
+
+// 1. The production history, applied by the CLI under the production versions (base schema first, as in production).
+mkdirSync(DIR, { recursive: true });
+sql("-c", "create function public.rls_auto_enable() returns event_trigger language plpgsql as $f$ begin end; $f$", "-f", join(ROOT, "supabase/schema.sql"));
+const freezeAt = record.migrations.findIndex((m) => m.name === "garmin_exp_awards_9_4c2");
+record.migrations.slice(0, freezeAt).forEach(add);
+cli("migration", "up");
+sql("-f", join(ROOT, "tests/fixtures/exp-maintenance-freeze-for-migration.sql")); // operating step of that migration
+record.migrations.slice(freezeAt).forEach(add);
+cli("migration", "up");
+const applied = record.migrations.map((m) => `${m.version} ${m.name}`);
+assert.deepEqual(history(), applied);
+console.log(`production history: ${applied.length} migrations applied by the Supabase CLI`);
+
+// 2. The pending migration through apply_migration: a failing one leaves nothing behind, the real one gets its own version.
+const file = readFileSync(join(ROOT, "supabase/migrations", pending.file), "utf8");
+const tools = (await mcp("tools/list", {})).tools.map((tool) => tool.name);
+assert.ok(tools.includes("apply_migration") && tools.includes("list_migrations"), tools.join());
+const failing = await mcp("tools/call", { name: "apply_migration", arguments: { name: "failing", query: file + "\nselect 1/0;" } }).catch((error) => ({ isError: true, error }));
+assert.ok(failing.isError, "the failure is reported");
+assert.deepEqual(history(), applied);
+assert.equal(sql("-c", "select to_regclass('public.peki_health_events') is null"), "t", "rolled back as a whole");
+await applyMigration(pending.name, file);
+const entry = history().at(-1), version = entry.split(" ")[0];
+assert.equal(entry.split(" ")[1], pending.name);
+assert.equal(history().length, applied.length + 1);
+assert.ok(version > record.migrations.at(-1).version);
+assert.equal(sql("-c", "select (select count(*) from pg_proc where pronamespace='public'::regnamespace and proname like 'peki_health_%') || '/' || (select count(*) from pg_trigger where tgname like 'peki_health_%') || '/' || (select relrowsecurity from pg_class where oid='public.peki_health_events'::regclass)"), "6/2/true");
+console.log(`apply_migration: recorded as ${entry}`);
+
+// 3. The repository follows: the file gets the assigned version, then the CLI sees one consistent history without pending files.
+add(pending);
+const before = list();
+assert.ok(before.some(([local, remote]) => !local && remote === version), "the CLI sees the applied version as missing locally");
+renameSync(join(DIR, `${pending.version}_${pending.name}.sql`), join(DIR, `${version}_${pending.name}.sql`));
+const after = list();
+assert.equal(after.length, applied.length + 1);
+for (const [local, remote] of after) assert.equal(local, remote);
+cli("migration", "up");
+assert.equal(history().length, applied.length + 1, "nothing is applied twice");
+console.log("renamed file: local and applied versions are identical, nothing pending");
+
+// 4. Further migrations work through both tools; the CLI applies only the new one.
+await new Promise((done) => setTimeout(done, 1100)); // versions have a resolution of one second
+await applyMigration("follow_up_mcp", "create table public.follow_up_mcp (id int);");
+const followUp = history().at(-1);
+assert.match(followUp, /^\d{14} follow_up_mcp$/);
+writeFileSync(join(DIR, followUp.replace(" ", "_") + ".sql"), "create table public.follow_up_mcp (id int);\n");
+writeFileSync(join(DIR, "20991231000000_follow_up_cli.sql"), "alter table public.follow_up_mcp add column note text;\n");
+cli("migration", "up");
+assert.deepEqual(history(), [...applied, entry, followUp, "20991231000000 follow_up_cli"]);
+for (const [local, remote] of list()) assert.equal(local, remote);
+console.log("follow-up migrations applied by apply_migration and by the Supabase CLI");
+console.log("supabase migration mechanism passed");

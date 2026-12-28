@@ -1852,7 +1852,7 @@ const extraPekiScientificDeCH = {
   "Health report sending": "Auf diesem Gerät ist das Training schon gesperrt. Für dein ganzes Konto gilt der Stopp erst, wenn der Server ihn bestätigt.",
   "Health report failed title": "Noch nicht auf dem Server gespeichert.",
   "Health report failed": "Laufe nicht. Auf diesem Gerät ist das Training gesperrt, auf anderen Geräten noch nicht. Coach Peki sendet die Meldung nochmals, sobald du wieder online bist oder Coach Peki neu öffnest.",
-  "Health report refused": "Laufe nicht. Der Stopp konnte nicht gespeichert werden, weil diese Funktion für dein Konto nicht mehr freigeschaltet ist.",
+  "Health report refused": "Laufe nicht. Der Stopp wurde nicht gespeichert, weil diese Funktion für dein Konto zurzeit nicht freigeschaltet ist. Auf diesem Gerät bleibt das Training gesperrt, bis die Meldung gespeichert ist, auf anderen Geräten nicht.",
   "Health report retry": "Jetzt nochmals senden",
   "Health report ticked at": "Auf diesem Gerät angekreuzt: {time}",
   "Health saved at": "Auf dem Server gespeichert: {time}",

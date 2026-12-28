@@ -28,7 +28,7 @@
     { "version": "20261215205804", "name": "garmin_exp_awards_9_4c2", "file": "20261215205804_garmin_exp_awards_9_4c2.sql" },
     { "version": "20261220184835", "name": "peki_scientific_server_9_5d5", "file": "20261220184835_peki_scientific_server_9_5d5.sql" }
   ],
-  "pendingDescription": "Prepared, reviewed migrations with a fixed version that are NOT applied in production. After an approved application the entry moves to migrations unchanged.",
+  "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
   "pending": [
     { "version": "20261227210000", "name": "peki_health_events", "file": "20261227210000_peki_health_events.sql" }
   ]

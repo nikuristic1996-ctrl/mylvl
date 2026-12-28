@@ -1,11 +1,10 @@
 // Phase 7.2d: every repository migration is accounted for in the recorded production history, so an
 // already-applied migration is never mistaken for a pending one (and applied twice). "migrations" lists only what has
-// really been applied in production (with approval); a prepared file with a fixed version is listed under "pending".
+// really been applied in production (with approval); a prepared file with a provisional version is listed under "pending".
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { releaseSql } from "./tools/peki-release-migration-sql.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const record = JSON.parse(readFileSync(join(ROOT, "supabase/production-migrations.json"), "utf8"));
@@ -19,22 +18,16 @@ test("production migration record is complete, ordered and points at existing fi
   assert.deepEqual([...record.migrations, ...record.pending].map((m) => m.file), files, "same files, same order as the repository");
 });
 
-test("the pending health migration has a fixed version after the latest applied one and is never applied by the repository", () => {
+test("the pending health migration sorts after the latest applied one and is never applied by the repository", () => {
   const version = "20261227210000", name = "peki_health_events";
   assert.deepEqual(record.pending, [{ version, name, file: `${version}_${name}.sql` }]);
   assert.ok(version > record.migrations.at(-1).version);
   assert.ok(!record.migrations.some((m) => m.name.includes("peki_health")), "not recorded as applied");
   const file = readFileSync(join(ROOT, "supabase/migrations", record.pending[0].file), "utf8");
-  // The release SQL carries exactly this file, its history row and the expected predecessor in one transaction.
-  const sql = releaseSql(version);
-  assert.ok(sql.startsWith("begin;\n") && sql.endsWith("commit;\n"));
-  assert.equal(sql.split(file.trimEnd()).length, 3, "the file as statement and as history content");
-  assert.match(sql, /latest is distinct from '20261220184835'/);
-  assert.throws(() => releaseSql("20261220184835"), /not a pending migration/, "an applied migration cannot be released again");
   assert.doesNotMatch(file.replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
   // Nothing in CI, build or deployment pushes migrations to a linked project.
   const automation = [...readdirSync(join(ROOT, ".github/workflows")).map((item) => ".github/workflows/" + item), "package.json", "vercel.json"];
-  for (const path of automation) assert.doesNotMatch(readFileSync(join(ROOT, path), "utf8"), /supabase\s+(db\s+push|migration\s+(up|repair)|link)|peki-release-migration-sql/, path);
+  for (const path of automation) assert.doesNotMatch(readFileSync(join(ROOT, path), "utf8"), /supabase\s+(db\s+push|migration\s+(up|repair)|link)/, path);
 });
 
 test("the PEKI MP409 hotfix file carries its production version and is marked as applied", () => {

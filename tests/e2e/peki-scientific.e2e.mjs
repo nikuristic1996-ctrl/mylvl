@@ -939,6 +939,50 @@ test("P2: a lost connection keeps the stop on this device, survives a reload and
   } finally { app.double.config.networkErrors = {}; app.double.config.responseDelays = {}; }
 });
 
+test("P1: pilot access withdrawn between the tick and the server: the unsaved stop stays locked on this device until it is saved", { skip: skipReason }, async () => {
+  const { user, page } = await pekiPage("e2e-health-withdrawn@example.test", { state: legacyState(), activities: syntheticRuns() });
+  const refused = page.locator('[data-testid="peki-pending-stop"][data-delivery="refused"]');
+  const kept = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.includes("pending-stop")).map(([, value]) => JSON.parse(value).id));
+  const checkins = () => userCalls(user, "checkin");
+  const card = page.getByTestId("peki-plan-upgrade");
+  await card.waitFor();
+  app.double.scientific.setGrant(user.id, false); // the page still shows the check-in, the server no longer accepts it
+  await card.getByTestId("peki-checkin-warning").check();
+  await until(() => checkins().length === 1, "report sent");
+  await page.waitForTimeout(500);
+  assert.equal((await kept()).length, 1, "the refused report and its lock are kept");
+  await refused.waitFor();
+  assert.match(await refused.textContent(), /Do not run.*not saved.*stays locked on this device/);
+  const [id] = await kept();
+  assert.equal(id, checkins()[0].body.reportId, "the report is kept");
+  assert.match(await page.getByTestId("peki-cta-blocked").textContent(), /Do not run/);
+  await page.waitForTimeout(1500);
+  assert.equal(checkins().length, 1, "no automatic retry loop");
+  // The user can repeat it; another refusal changes nothing.
+  await page.getByTestId("peki-pending-stop-retry").click();
+  await until(() => checkins().length === 2, "sent again");
+  await refused.waitFor();
+  // Reopening Coach Peki and Home: still locked, one attempt each, no legacy plan can be created.
+  await page.reload();
+  await refused.waitFor();
+  assert.equal(await (await legacyBuilder(page)).isDisabled(), true);
+  await page.goto("/");
+  await page.getByTestId("home-training-paused").waitFor();
+  assert.equal(await page.getByTestId("home-next-cta").count(), 0);
+  await page.waitForTimeout(1000);
+  assert.ok(checkins().length <= 4, `one attempt per opening, not ${checkins().length}`);
+  assert.deepEqual(await kept(), [id]);
+  assert.deepEqual(app.double.scientific.health(user.id).open, [], "the server has not saved it");
+  // Access restored: the same report is saved, and only then the local entry disappears.
+  app.double.scientific.setGrant(user.id, true);
+  await page.goto("/peki?view=plan");
+  await page.getByTestId("peki-health-warning_signs").waitFor();
+  await page.getByTestId("peki-pending-stop").waitFor({ state: "detached" });
+  assert.deepEqual(await kept(), []);
+  assert.equal(app.double.scientific.health(user.id).open.length, 1);
+  assert.equal(new Set(checkins().map((call) => call.body.reportId)).size, 1);
+});
+
 /** Opens the plan assistant of a saved legacy plan at its last step. */
 async function legacyBuilder(page) {
   await page.getByRole("button", { name: "Edit event / preview a replacement" }).click();

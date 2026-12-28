@@ -92,8 +92,8 @@ Bundle-Grössen unverändert (Zahlen in `docs/PERFORMANCE_BASELINE.md`).
     `tests/productionMigrationMapping.test.mjs`). Neue Dateien möglichst unter genau dieser Version ablegen.
   - Die vollständige Zuordnung steht in [SUPABASE_AUDIT_7_2D.md](SUPABASE_AUDIT_7_2D.md).
 - **Vorschläge, die nicht angewendet sind,** liegen unter `supabase/proposals/` und nie unter
-  `supabase/migrations/`. Ausnahme: eine geprüfte Migration mit fester Version, die im Manifest unter `pending` steht und mit
-  `tests/tools/peki-release-migration-sql.mjs` angewendet wird ([Ablauf](scientific-training/CP_HEALTH_ROLLOUT.md)).
+  `supabase/migrations/`. Ausnahme: eine geprüfte Migration mit vorläufiger Version, die im Manifest unter `pending` steht. Nach
+  der Anwendung mit `apply_migration` erhält sie vor dem Merge die vergebene Version ([Ablauf](scientific-training/CP_HEALTH_ROLLOUT.md)).
 - **Fehlercodes in RPCs:**
   - Dauerhafte fachliche Konflikte melden einen eigenen Code wie `MP409`, nie einen der Klasse 40 (`40001`,
     `40P01`). PostgREST wiederholt Transaktionen mit Klasse-40-Fehlern automatisch und ohne Obergrenze (Vorfall
