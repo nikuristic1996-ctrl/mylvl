@@ -24,6 +24,7 @@ Gewinn. „Freigabe“ = braucht nach CLAUDE.md eine separate Nutzerfreigabe.
 | B-13 | Grenzen der Error Boundary: Shell, Overlays/Kamera, asynchrone Fehler ausserhalb des Renderns | P3 | mittel | mittel | 8.x | dokumentiert in [ARCHITECTURE_BOUNDARIES.md](ARCHITECTURE_BOUNDARIES.md); mit der neuen Shell (CP) eigene Grenzen für Overlays einplanen |
 | B-14 | `supabase db push` gegen Produktion unbrauchbar (15 historische Versionsabweichungen) | P3 | hoch, falls „repariert“ | gering | – | bewusst so belassen: Historie nicht umschreiben; Migrationen nur einzeln mit Freigabe anwenden; Zuordnung in `supabase/production-migrations.json` |
 | B-15 | Physische Abnahmen: Kamera 6.23 (WAITING), Android-PWA | P1 | – | hoch | laufend | Nutzeraktion auf echtem Gerät; nicht automatisierbar |
+| B-16 | Zeitabhängiger CI-Fehler in `tests/fixtures/peki-scientific-garmin-link-assertions.sql` („same run as a MYLVL screenshot/manual run“) | P3 | gering | gering (verlässliche CI) | bei Gelegenheit | Einmal am 28.12.2026 um 23:56 Uhr Schweizer Zeit fehlgeschlagen, Wiederholung ohne Änderung grün. Wahrscheinliche Ursache, nicht abschliessend bestätigt: `gl-same-run` liegt 5 Minuten nach dem MYLVL-Lauf und fällt zwischen 23:55 und 24:00 Uhr auf den nächsten Kalendertag. Kein Hinweis auf einen Produktionsfehler |
 
 Erledigt in 7.2d (aus den offenen P2/P3-Befunden): robuste Quelltextprüfung der Request-Bindung (alle
 Aufrufarten, mit Selbsttest), keine unbehandelten Ablehnungen beim Sitzungswechsel (in allen 20
