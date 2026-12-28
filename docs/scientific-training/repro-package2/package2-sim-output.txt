@@ -182,36 +182,39 @@ Package 2 simulation (real engine + locked Package 2 draft components, synthetic
    Ende: I · Basis 86 · d30 30 · Konsistenzverletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · heute (ohne Paket 2)
-   Start: X · Basis 240 · d30 95 · Plan 205/95
-   2027-01-25 keine (heute) | gespeichert X 240/95 | Doku X 200/95 | Woche 205/95 (4) | Kap. sufficient
-   2027-02-22 keine (heute) | gespeichert X 240/95 | Doku X 200/95 | Woche 203/95 (4) | Kap. sufficient
-   2027-03-22 keine (heute) | gespeichert X 240/95 | Doku X 201/95 | Woche 203/95 (4) | Kap. sufficient
-   2027-04-19 keine (heute) | gespeichert X 240/95 | Doku X 201/95 | Woche 155/55 (4) | Kap. sufficient
-   Ende: X · Basis 240 · d30 95 · Konsistenzverletzungen 0
+   Start: I · Basis 240 · d30 95 · Plan 90/40
+   2027-01-25 keine (heute) | gespeichert I 240/95 | Doku E 90/40 | Woche 90/40 (3) | Kap. not_yet_sufficient
+   2027-02-22 keine (heute) | gespeichert I 240/95 | Doku E 90/40 | Woche 90/40 (3) | Kap. not_yet_sufficient
+   2027-03-22 keine (heute) | gespeichert I 240/95 | Doku E 90/40 | Woche 90/40 (3) | Kap. not_yet_sufficient
+   2027-04-19 keine (heute) | gespeichert I 240/95 | Doku E 90/40 | Woche 75/0 (3) | Kap. not_yet_sufficient
+   Ende: I · Basis 240 · d30 95 · Konsistenzverletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · Paket 2, B-5 wirksam, 5-min-Raster
-   Start: X · Basis 240 · d30 95 · Plan 205/95
-   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
-   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 197 vs Plan 197, LR2× 95 (frisch 95), vollst. ja | Woche 198/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 198 vs Plan 198, LR2× 95 (frisch 95), vollst. ja | Woche 198/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 198 vs Plan 198, LR2× 95 (frisch 95), vollst. ja | Woche 50/0 (2) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   Ende: X · Basis 200 · d30 95 · Konsistenzverletzungen 0
+   Start: I · Basis 240 · d30 95 · Plan 90/40
+   2027-01-25 replace_self_report → confirmed | gespeichert E 192/76 (belegt 90/40) | Doku-Median 90 vs Plan 90, LR2× 40 (frisch -), vollst. ja | Woche 95/40 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,CURRENT_LOAD_LIMIT,LEVEL_UP_E
+   2027-02-22 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 82 vs Plan 82, LR2× 40 (frisch 40), vollst. ja | Woche 73/40 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (7/7 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 73 vs Plan 73, LR2× 40 (frisch 40), vollst. ja | Woche 73/40 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (3/7 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 73 vs Plan 73, LR2× 40 (frisch 40), vollst. ja | Woche 53/0 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (0/7 W) | CHECKPOINT_REGULAR
+     Schritt 2027-01-18: easy 90 → 95 (B-5 252)
+   Ende: E · Basis 192 · d30 76 (belegt 90/40) · erstmals E am 2027-01-25 · Konsistenzverletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · Paket 2, B-5 wirksam, 1-min-Raster (SW-P2-09)
-   Start: X · Basis 240 · d30 95 · Plan 205/95
-   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
-   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 197 vs Plan 197, LR2× 95 (frisch 95), vollst. ja | Woche 198/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 198 vs Plan 198, LR2× 95 (frisch 95), vollst. ja | Woche 198/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 198 vs Plan 198, LR2× 95 (frisch 95), vollst. ja | Woche 50/0 (2) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   Ende: X · Basis 200 · d30 95 · Konsistenzverletzungen 0
+   Start: I · Basis 240 · d30 95 · Plan 90/40
+   2027-01-25 replace_self_report → confirmed | gespeichert E 192/76 (belegt 90/40) | Doku-Median 90 vs Plan 90, LR2× 40 (frisch -), vollst. ja | Woche 95/40 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,CURRENT_LOAD_LIMIT,LEVEL_UP_E
+   2027-02-22 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 82 vs Plan 82, LR2× 40 (frisch 40), vollst. ja | Woche 73/40 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (7/7 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 73 vs Plan 73, LR2× 40 (frisch 40), vollst. ja | Woche 73/40 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (3/7 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 73 vs Plan 73, LR2× 40 (frisch 40), vollst. ja | Woche 53/0 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (0/7 W) | CHECKPOINT_REGULAR
+     Schritt 2027-01-18: easy 90 → 95 (B-5 252)
+   Ende: E · Basis 192 · d30 76 (belegt 90/40) · erstmals E am 2027-01-25 · Konsistenzverletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · Diagnose: + I-Ausnahme, Feinraster, Long-Run-Anteil (SW-P2-08/09/11, gesperrt)
-   Start: X · Basis 240 · d30 95 · Plan 205/95
-   2027-01-25 replace_self_report → confirmed | gespeichert X 200/95 | Doku-Median 200 vs Plan 200, LR2× 95 (frisch 95), vollst. ja | Woche 205/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,X_NOT_CHANGED_BY_PACKAGE2
-   2027-02-22 unchanged | gespeichert X 200/95 | Doku-Median 197 vs Plan 197, LR2× 95 (frisch 95), vollst. ja | Woche 198/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (7/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   2027-03-22 unchanged | gespeichert X 200/95 | Doku-Median 198 vs Plan 198, LR2× 95 (frisch 95), vollst. ja | Woche 198/95 (4) | Kap. sufficient | Aufbau race_plan/not_needed (3/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   2027-04-19 unchanged | gespeichert X 200/95 | Doku-Median 198 vs Plan 198, LR2× 95 (frisch 95), vollst. ja | Woche 50/0 (2) | Kap. sufficient | Aufbau race_plan/not_needed (0/7 W) | CHECKPOINT_REGULAR,X_NOT_CHANGED_BY_PACKAGE2
-   Ende: X · Basis 200 · d30 95 · Konsistenzverletzungen 0
+   Start: I · Basis 240 · d30 95 · Plan 90/40
+   2027-01-25 replace_self_report → confirmed | gespeichert E 192/76 (belegt 90/40) | Doku-Median 90 vs Plan 90, LR2× 40 (frisch -), vollst. ja | Woche 95/40 (3) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (11/7 W) | CHECKPOINT_REGULAR,SELF_REPORT_REPLACED,CURRENT_LOAD_LIMIT,LEVEL_UP_E
+   2027-02-22 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 82 vs Plan 82, LR2× 40 (frisch 40), vollst. ja | Woche 73/40 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (7/7 W) | CHECKPOINT_REGULAR
+   2027-03-22 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 73 vs Plan 73, LR2× 40 (frisch 40), vollst. ja | Woche 73/40 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (3/7 W) | CHECKPOINT_REGULAR
+   2027-04-19 unchanged | gespeichert E 192/76 (belegt 90/40) | Doku-Median 73 vs Plan 73, LR2× 40 (frisch 40), vollst. ja | Woche 53/0 (2) | Kap. not_yet_sufficient | Aufbau build_up/capacity_missing (0/7 W) | CHECKPOINT_REGULAR
+     Schritt 2027-01-18: easy 90 → 95 (B-5 252)
+   Ende: E · Basis 192 · d30 76 (belegt 90/40) · erstmals E am 2027-01-25 · Konsistenzverletzungen 0
 
 == R-10K (Regelmässiger 10-km-Läufer) · heute (ohne Paket 2)
    Start: E · Basis 135 · d30 60 · Plan 135/60

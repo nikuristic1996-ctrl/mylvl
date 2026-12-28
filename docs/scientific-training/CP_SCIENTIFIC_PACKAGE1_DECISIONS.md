@@ -3,6 +3,9 @@
 Stand: 23.12.2026, Revision 3 (abschliessende Korrekturen nach Review von Revision 2) · Produktion `main` = `fad2f8c`: Running Only, B-2, B-3, B-4, B-5 und F6 sind live · Scientific-Modus **off**
 Status: **Entscheidungsvorlage, keine Freigabe.**
 
+> **Nachtrag 28.12.2026 (PO-Entscheid):** Selbstangaben ohne dokumentierte Historie führen höchstens zu Stufe I. Die Aussagen zu
+> `selfEstablished` und zur Klasse S („regulär auf Stufe der Selbstangaben“) sind damit überholt, siehe [CP_SCIENTIFIC_BASIS_CORRECTION.md](CP_SCIENTIFIC_BASIS_CORRECTION.md).
+
 - keine Implementierung;
 - keine Planänderung;
 - keine Aktivierung von Foundations;

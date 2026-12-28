@@ -142,7 +142,11 @@ test("P2 sim: E is NOT reached after eight weeks; with the B-5 budget kept the p
   assert.ok(RUNS["B-5K/p2fine"].steps.some((s) => (s.rejected ?? []).includes("LONG_SHARE_REVIEW_PENDING")));
   // Steps never land in protected weeks and the server-side validation accepted every confirmed step.
   for (const r of Object.values(RUNS)) for (const s of r.steps) assert.ok(!(s.rejected ?? []).some((x) => x.startsWith("p2_") || x === "invalid"), `${r.key}/${r.variant} ${s.date}`);
-  for (const r of Object.values(RUNS)) if (r.firstE) assert.ok(r.firstE > pekiAddDays(MON, 7 * 9), r.key + "/" + r.variant);
+  // Basis correction 28.12.2026: S-HM (one recorded week 45/50/95 min plus self-report) starts at level I and reaches E at
+  // the first review, from its OWN documented weeks; every other runner still needs more than nine weeks.
+  for (const r of Object.values(RUNS)) if (r.firstE && r.key !== "S-HM") assert.ok(r.firstE > pekiAddDays(MON, 7 * 9), r.key + "/" + r.variant);
+  assert.equal(RUNS["S-HM/p2"].start.level, "I");
+  assert.equal(RUNS["S-HM/p2"].firstE, RUNS["S-HM/p2"].checkpoints[0].date);
 });
 
 test("P2 sim: beginner development keeps the effective weekly budget (B-5) without the locked exception", () => {
@@ -194,7 +198,7 @@ test("P2 sim: decline is floored at −20 % per review, interruption uses the R 
   assert.ok(RUNS["BRK-HM/p2"].end.level === "I", "no accelerated return to the pre-break basis");
   const shm = RUNS["S-HM/p2"].checkpoints;
   assert.equal(shm[0].decision, "replace_self_report");
-  assert.equal(shm[0].basis.weeklyMinutes, 200);
+  assert.equal(shm[0].basis.weeklyMinutes, 192); // 240 × 0.8 (−20 % floor); 200 before the basis correction (level-X weeks were run)
   assert.ok(shm.slice(1).every((c) => c.decision !== "replace_self_report"));
   for (const v of ["p2", "p2fine"]) assert.ok(RUNS[`R-10K/${v}`].checkpoints.every((c) => c.decision === "unchanged"));
 });
@@ -302,7 +306,7 @@ test("P2 preview: confirm, reject, repeat and stale; only future weeks change", 
   const preview = previewBasisChange({ state, activities, now, requestId: "req-1", review }, ctx);
   assert.equal(preview.ok, true);
   assert.equal(preview.before.weeklyMinutes, 240);
-  assert.equal(preview.after.weeklyMinutes, 200);
+  assert.equal(preview.after.weeklyMinutes, 192);
   const old = state.plan.weeks.flatMap((w) => w.workouts);
   const next = preview.next.plan.weeks.flatMap((w) => w.workouts);
   // Everything before effectiveFrom is byte-identical; nothing new lies before it.
@@ -313,7 +317,7 @@ test("P2 preview: confirm, reject, repeat and stale; only future weeks change", 
   assert.equal(rejected.state, state);
   const confirmed = decideBasisPreview(preview, { state, activities, now }, "confirm");
   assert.equal(confirmed.status, "confirmed");
-  assert.equal(storedBasis(confirmed.state.plan).weeklyMinutes, 200);
+  assert.equal(storedBasis(confirmed.state.plan).weeklyMinutes, 192);
   assert.equal(decideBasisPreview(preview, { state: confirmed.state, activities, now }, "confirm").status, "already_applied");
   const late = new Date(Date.parse(now) + 31 * 60_000).toISOString();
   assert.equal(decideBasisPreview(preview, { state, activities, now: late }, "confirm").status, "stale");

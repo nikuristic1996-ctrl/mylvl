@@ -2857,15 +2857,15 @@
   "label": "Erfahren, kurze App-Historie",
   "variant": "today",
   "start": {
-   "level": "X",
+   "level": "I",
    "weeklyMinutes": 240,
    "d30Minutes": 95,
    "l30Km": 16.76,
    "source": "self_reported",
    "plan": {
-    "minutes": 205,
-    "long": 95,
-    "runs": 4
+    "minutes": 90,
+    "long": 40,
+    "runs": 3
    }
   },
   "checkpoints": [
@@ -2873,96 +2873,96 @@
     "date": "2027-01-25",
     "decision": "keine (heute)",
     "basis": {
-     "level": "X",
+     "level": "I",
      "weeklyMinutes": 240,
      "d30Minutes": 95,
      "l30Km": 16.76,
      "source": "self_reported"
     },
     "documented": {
-     "level": "X",
-     "weekly": 200,
-     "d30": 95
+     "level": "E",
+     "weekly": 90,
+     "d30": 40
     },
     "plan": {
-     "minutes": 205,
-     "long": 95,
-     "runs": 4
+     "minutes": 90,
+     "long": 40,
+     "runs": 3
     },
-    "capacity": "sufficient"
+    "capacity": "not_yet_sufficient"
    },
    {
     "date": "2027-02-22",
     "decision": "keine (heute)",
     "basis": {
-     "level": "X",
+     "level": "I",
      "weeklyMinutes": 240,
      "d30Minutes": 95,
      "l30Km": 16.76,
      "source": "self_reported"
     },
     "documented": {
-     "level": "X",
-     "weekly": 200,
-     "d30": 95
+     "level": "E",
+     "weekly": 90,
+     "d30": 40
     },
     "plan": {
-     "minutes": 203,
-     "long": 95,
-     "runs": 4
+     "minutes": 90,
+     "long": 40,
+     "runs": 3
     },
-    "capacity": "sufficient"
+    "capacity": "not_yet_sufficient"
    },
    {
     "date": "2027-03-22",
     "decision": "keine (heute)",
     "basis": {
-     "level": "X",
+     "level": "I",
      "weeklyMinutes": 240,
      "d30Minutes": 95,
      "l30Km": 16.76,
      "source": "self_reported"
     },
     "documented": {
-     "level": "X",
-     "weekly": 201,
-     "d30": 95
+     "level": "E",
+     "weekly": 90,
+     "d30": 40
     },
     "plan": {
-     "minutes": 203,
-     "long": 95,
-     "runs": 4
+     "minutes": 90,
+     "long": 40,
+     "runs": 3
     },
-    "capacity": "sufficient"
+    "capacity": "not_yet_sufficient"
    },
    {
     "date": "2027-04-19",
     "decision": "keine (heute)",
     "basis": {
-     "level": "X",
+     "level": "I",
      "weeklyMinutes": 240,
      "d30Minutes": 95,
      "l30Km": 16.76,
      "source": "self_reported"
     },
     "documented": {
-     "level": "X",
-     "weekly": 201,
-     "d30": 95
+     "level": "E",
+     "weekly": 90,
+     "d30": 40
     },
     "plan": {
-     "minutes": 155,
-     "long": 55,
-     "runs": 4
+     "minutes": 75,
+     "long": 0,
+     "runs": 3
     },
-    "capacity": "sufficient"
+    "capacity": "not_yet_sufficient"
    }
   ],
   "steps": [],
   "violations": [],
   "firstE": null,
   "end": {
-   "level": "X",
+   "level": "I",
    "weeklyMinutes": 240,
    "d30Minutes": 95,
    "l30Km": 16.76,
@@ -2974,15 +2974,15 @@
   "label": "Erfahren, kurze App-Historie",
   "variant": "p2",
   "start": {
-   "level": "X",
+   "level": "I",
    "weeklyMinutes": 240,
    "d30Minutes": 95,
    "l30Km": 16.76,
    "source": "self_reported",
    "plan": {
-    "minutes": 205,
-    "long": 95,
-    "runs": 4
+    "minutes": 90,
+    "long": 40,
+    "runs": 3
    }
   },
   "checkpoints": [
@@ -2993,37 +2993,41 @@
     "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 200,
-    "plannedMedian": 200,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 90,
+    "plannedMedian": 90,
+    "longRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR",
      "SELF_REPORT_REPLACED",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CURRENT_LOAD_LIMIT",
+     "LEVEL_UP_E"
     ],
     "plan": {
-     "minutes": 205,
-     "long": 95,
-     "runs": 4
+     "minutes": 95,
+     "long": 40,
+     "runs": 3
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (11/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (11/7 W)"
    },
    {
     "date": "2027-02-22",
@@ -3032,36 +3036,39 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 197,
-    "plannedMedian": 197,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 82,
+    "plannedMedian": 82,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 198,
-     "long": 95,
-     "runs": 4
+     "minutes": 73,
+     "long": 40,
+     "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (7/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (7/7 W)"
    },
    {
     "date": "2027-03-22",
@@ -3070,36 +3077,39 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 198,
-    "plannedMedian": 198,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 73,
+    "plannedMedian": 73,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 198,
-     "long": 95,
-     "runs": 4
+     "minutes": 73,
+     "long": 40,
+     "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (3/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (3/7 W)"
    },
    {
     "date": "2027-04-19",
@@ -3108,47 +3118,64 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 198,
-    "plannedMedian": 198,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 73,
+    "plannedMedian": 73,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 50,
+     "minutes": 53,
      "long": 0,
      "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (0/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (0/7 W)"
    }
   ],
-  "steps": [],
+  "steps": [
+   {
+    "date": "2027-01-18",
+    "axis": "easy",
+    "week": "90 → 95",
+    "envelope": {
+     "b5": 252,
+     "exceptionLimit": 276,
+     "used": "b5"
+    },
+    "draftUnit": false
+   }
+  ],
   "violations": [],
-  "firstE": null,
+  "firstE": "2027-01-25",
   "end": {
-   "level": "X",
-   "weeklyMinutes": 200,
-   "d30Minutes": 95,
-   "l30Km": 16.76,
-   "source": "observed"
+   "level": "E",
+   "weeklyMinutes": 192,
+   "d30Minutes": 76,
+   "l30Km": 13.4,
+   "source": "observed",
+   "currentWeeklyMinutes": 90,
+   "currentD30Minutes": 40
   }
  },
  {
@@ -3156,15 +3183,15 @@
   "label": "Erfahren, kurze App-Historie",
   "variant": "p2fine",
   "start": {
-   "level": "X",
+   "level": "I",
    "weeklyMinutes": 240,
    "d30Minutes": 95,
    "l30Km": 16.76,
    "source": "self_reported",
    "plan": {
-    "minutes": 205,
-    "long": 95,
-    "runs": 4
+    "minutes": 90,
+    "long": 40,
+    "runs": 3
    }
   },
   "checkpoints": [
@@ -3175,37 +3202,41 @@
     "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 200,
-    "plannedMedian": 200,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 90,
+    "plannedMedian": 90,
+    "longRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR",
      "SELF_REPORT_REPLACED",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CURRENT_LOAD_LIMIT",
+     "LEVEL_UP_E"
     ],
     "plan": {
-     "minutes": 205,
-     "long": 95,
-     "runs": 4
+     "minutes": 95,
+     "long": 40,
+     "runs": 3
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (11/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (11/7 W)"
    },
    {
     "date": "2027-02-22",
@@ -3214,36 +3245,39 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 197,
-    "plannedMedian": 197,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 82,
+    "plannedMedian": 82,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 198,
-     "long": 95,
-     "runs": 4
+     "minutes": 73,
+     "long": 40,
+     "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (7/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (7/7 W)"
    },
    {
     "date": "2027-03-22",
@@ -3252,36 +3286,39 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 198,
-    "plannedMedian": 198,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 73,
+    "plannedMedian": 73,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 198,
-     "long": 95,
-     "runs": 4
+     "minutes": 73,
+     "long": 40,
+     "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (3/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (3/7 W)"
    },
    {
     "date": "2027-04-19",
@@ -3290,47 +3327,64 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 198,
-    "plannedMedian": 198,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 73,
+    "plannedMedian": 73,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 50,
+     "minutes": 53,
      "long": 0,
      "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (0/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (0/7 W)"
    }
   ],
-  "steps": [],
+  "steps": [
+   {
+    "date": "2027-01-18",
+    "axis": "easy",
+    "week": "90 → 95",
+    "envelope": {
+     "b5": 252,
+     "exceptionLimit": 276,
+     "used": "b5"
+    },
+    "draftUnit": false
+   }
+  ],
   "violations": [],
-  "firstE": null,
+  "firstE": "2027-01-25",
   "end": {
-   "level": "X",
-   "weeklyMinutes": 200,
-   "d30Minutes": 95,
-   "l30Km": 16.76,
-   "source": "observed"
+   "level": "E",
+   "weeklyMinutes": 192,
+   "d30Minutes": 76,
+   "l30Km": 13.4,
+   "source": "observed",
+   "currentWeeklyMinutes": 90,
+   "currentD30Minutes": 40
   }
  },
  {
@@ -3338,15 +3392,15 @@
   "label": "Erfahren, kurze App-Historie",
   "variant": "p2exc",
   "start": {
-   "level": "X",
+   "level": "I",
    "weeklyMinutes": 240,
    "d30Minutes": 95,
    "l30Km": 16.76,
    "source": "self_reported",
    "plan": {
-    "minutes": 205,
-    "long": 95,
-    "runs": 4
+    "minutes": 90,
+    "long": 40,
+    "runs": 3
    }
   },
   "checkpoints": [
@@ -3357,37 +3411,41 @@
     "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 200,
-    "plannedMedian": 200,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 90,
+    "plannedMedian": 90,
+    "longRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR",
      "SELF_REPORT_REPLACED",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CURRENT_LOAD_LIMIT",
+     "LEVEL_UP_E"
     ],
     "plan": {
-     "minutes": 205,
-     "long": 95,
-     "runs": 4
+     "minutes": 95,
+     "long": 40,
+     "runs": 3
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (11/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (11/7 W)"
    },
    {
     "date": "2027-02-22",
@@ -3396,36 +3454,39 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 197,
-    "plannedMedian": 197,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 82,
+    "plannedMedian": 82,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 198,
-     "long": 95,
-     "runs": 4
+     "minutes": 73,
+     "long": 40,
+     "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (7/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (7/7 W)"
    },
    {
     "date": "2027-03-22",
@@ -3434,36 +3495,39 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 198,
-    "plannedMedian": 198,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 73,
+    "plannedMedian": 73,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 198,
-     "long": 95,
-     "runs": 4
+     "minutes": 73,
+     "long": 40,
+     "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (3/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (3/7 W)"
    },
    {
     "date": "2027-04-19",
@@ -3472,47 +3536,64 @@
     "confirmed": null,
     "previewError": null,
     "proposed": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
     "basis": {
-     "level": "X",
-     "weeklyMinutes": 200,
-     "d30Minutes": 95,
-     "l30Km": 16.76,
-     "source": "observed"
+     "level": "E",
+     "weeklyMinutes": 192,
+     "d30Minutes": 76,
+     "l30Km": 13.4,
+     "source": "observed",
+     "currentWeeklyMinutes": 90,
+     "currentD30Minutes": 40
     },
-    "documentedMedian": 198,
-    "plannedMedian": 198,
-    "longRef": 95,
-    "freshLongRef": 95,
+    "documentedMedian": 73,
+    "plannedMedian": 73,
+    "longRef": 40,
+    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "X_NOT_CHANGED_BY_PACKAGE2"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 50,
+     "minutes": 53,
      "long": 0,
      "runs": 2
     },
-    "capacity": "sufficient",
-    "buildUp": "race_plan/not_needed (0/7 W)"
+    "capacity": "not_yet_sufficient",
+    "buildUp": "build_up/capacity_missing (0/7 W)"
    }
   ],
-  "steps": [],
+  "steps": [
+   {
+    "date": "2027-01-18",
+    "axis": "easy",
+    "week": "90 → 95",
+    "envelope": {
+     "b5": 252,
+     "exceptionLimit": 276,
+     "used": "b5"
+    },
+    "draftUnit": false
+   }
+  ],
   "violations": [],
-  "firstE": null,
+  "firstE": "2027-01-25",
   "end": {
-   "level": "X",
-   "weeklyMinutes": 200,
-   "d30Minutes": 95,
-   "l30Km": 16.76,
-   "source": "observed"
+   "level": "E",
+   "weeklyMinutes": 192,
+   "d30Minutes": 76,
+   "l30Km": 13.4,
+   "source": "observed",
+   "currentWeeklyMinutes": 90,
+   "currentD30Minutes": 40
   }
  },
  {

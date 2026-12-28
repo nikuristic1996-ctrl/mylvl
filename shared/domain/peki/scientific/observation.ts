@@ -20,6 +20,8 @@ const median = (values: number[]) => {
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };
+/** n-th largest value; undefined with fewer than n values (one mechanism for plan start and Package 2 reviews, SW-P2-03). */
+export const nthLargest = (values: number[], n: number): number | undefined => values.length >= n ? [...values].sort((a, b) => b - a)[n - 1] : undefined;
 export const dayDiff = (from: string, to: string) => Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY_MS);
 
 export type ObservedRun = { id: string; day: string; at: string; minutes: number; km?: number };
@@ -95,13 +97,26 @@ export function toleratedQuality(plan: PekiPlan | null | undefined, today: strin
 const familyOf = (id: string) => ({ W11: "strides", W12: "threshold", W13: "threshold", W14: "threshold", W15: "aerobicIntervals", W16: "aerobicIntervals", W17: "aerobicIntervals",
   W18: "racePace", W19: "racePace", W20: "racePace", W21: "racePace", W22: "progression", W23: "progression" } as Record<string, string>)[id] ?? "other";
 
+/**
+ * Sustained long run: the duration reached on at least H.longRunReferenceRepeats days of the given runs (longest run per
+ * day). A single historical maximum proves capacity (d30/l30: caps, spike reference) but is no regular training load.
+ */
+export function repeatedLongMinutes(runs: ObservedRun[]): number | undefined {
+  const perDay = new Map<string, number>();
+  for (const run of runs) perDay.set(run.day, Math.max(perDay.get(run.day) ?? 0, run.minutes));
+  return nthLargest([...perDay.values()], H.longRunReferenceRepeats.value);
+}
+
 export type BasisInput = { profile: PekiProfile; activities: Activity[]; today: string; now: string; tolerated?: ToleratedQuality[] };
 
 /**
  * Base status U/I/R/E/X (S4 §3.4) and three independent confidence axes (AD-05). Implementation thresholds are
  * H candidates listed in config (establishedBase, experiencedBase, selfReportMinutesPerKm).
+ * E and X need documented regular running (consistencyHint: trusted runs of the last four complete calendar weeks, by the
+ * day of the run – imported history counts at once, whenever it was imported). Self-report alone gives level I at most.
+ * `repeatedLongMinutes` (not stored in the plan) is the sustained long run; `d30Minutes`/`l30Km` stay the 30-day maximum.
  */
-export function assessBasis({ profile, activities, today, now, tolerated = [] }: BasisInput): BasisSummary {
+export function assessBasis({ profile, activities, today, now, tolerated = [] }: BasisInput): BasisSummary & { repeatedLongMinutes?: number } {
   const reasons: ReasonCode[] = [];
   const breakSince = profile.readiness?.confirmedBreakSince;
   const { runs, duplicates, unusable } = observedRuns(activities, pekiAddDays(today, -60), today, now);
@@ -116,6 +131,8 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   const observedWeekly = covered.length >= 2 ? median(covered.map((block) => block.minutes)) : undefined;
   const observedL30 = l30Runs.filter((run) => run.km !== undefined).reduce<number | undefined>((max, run) => Math.max(max ?? 0, run.km!), undefined);
   const observedD30 = l30Runs.length ? Math.max(...l30Runs.map((run) => run.minutes)) : undefined;
+
+  const repeatedLong = repeatedLongMinutes(l30Runs);
 
   const perKm = H.selfReportMinutesPerKm.value;
   const selfWeekly = profile.currentWeeklyKm > 0 ? profile.currentWeeklyKm * perKm : undefined;
@@ -132,22 +149,21 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   const lastRunDay = runs.length ? runs[runs.length - 1].day : undefined;
   const daysSinceLastRun = lastRunDay ? dayDiff(lastRunDay, today) : undefined;
   const est = H.establishedBase.value, exp = H.experiencedBase.value;
-  const observedEstablished = consistencyHint && (observedWeekly ?? 0) >= est.weeklyMinutes && (observedD30 ?? 0) >= est.longestMinutes;
-  const selfEstablished = experience !== "beginner" && (selfConsistency ?? 0) >= 4 && (selfWeekly ?? 0) >= est.weeklyMinutes && (selfLongestKm ?? 0) * perKm >= est.longestMinutes;
+  const observedEstablished = consistencyHint && (observedWeekly ?? 0) >= est.weeklyMinutes && (repeatedLong ?? 0) >= est.longestMinutes;
   const breakDays = breakSince ? dayDiff(breakSince, today) : undefined;
   let level: BaseLevel;
   if ((breakDays !== undefined && breakDays >= H.interruptionReviewDays.value.noOldQuality) ||
       (daysSinceLastRun !== undefined && daysSinceLastRun >= H.interruptionReviewDays.value.noOldQuality && observedWeekly === undefined)) {
     level = "R"; reasons.push("INTERRUPTION_REVIEW");
-  } else if (observedEstablished || (selfEstablished && !(runs.length >= 4 && !consistencyHint && (observedWeekly ?? Infinity) < est.weeklyMinutes))) {
-    // A clear contradiction (recorded runs well below a self-reported established base) keeps the cautious level.
+  } else if (observedEstablished) {
+    // E and X need their endurance as a REPEATED long run; one outlier never raises the level.
     const toleratedHistory = tolerated.length >= H.progressAfterToleratedOccurrences.value;
-    const xBySelf = experience !== "beginner" && (selfConsistency ?? (consistencyHint ? 4 : 0)) >= exp.consistencyWeeks && (d30Minutes ?? 0) >= exp.longestMinutes;
+    const xBySelf = experience !== "beginner" && (selfConsistency ?? (consistencyHint ? 4 : 0)) >= exp.consistencyWeeks && (repeatedLong ?? 0) >= exp.longestMinutes;
     // RC-08 (9.5d.8b.2a): a missing self-report is not 12 consistent weeks. Without it, only the weeks actually observed
     // in the four W28 blocks count (at most 4), so the existing 12-week requirement is applied to real data.
     const observedConsistentWeeks = blocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length;
-    const xByObserved = experience !== "beginner" && consistencyHint && (observedD30 ?? 0) >= exp.longestMinutes && (selfConsistency ?? observedConsistentWeeks) >= exp.consistencyWeeks;
-    level = (toleratedHistory && (d30Minutes ?? 0) >= exp.longestMinutes) || xBySelf || xByObserved ? "X" : "E";
+    const xByObserved = experience !== "beginner" && consistencyHint && (repeatedLong ?? 0) >= exp.longestMinutes && (selfConsistency ?? observedConsistentWeeks) >= exp.consistencyWeeks;
+    level = (toleratedHistory && (repeatedLong ?? 0) >= exp.longestMinutes) || xBySelf || xByObserved ? "X" : "E";
   } else if (runs.length || selfWeekly !== undefined || (selfLongestKm ?? 0) > 0) {
     level = "I";
   } else {
@@ -164,6 +180,7 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
     d30Minutes: d30Minutes === undefined ? undefined : Math.round(d30Minutes),
     referenceSource: observedL30 !== undefined || observedD30 !== undefined ? "observed" : selfLongestKm ? "self_reported" : undefined,
     easyPaceSecondsPerKm: w28.length >= 3 && easyPace ? Math.round(easyPace) : undefined,
+    ...(repeatedLong !== undefined ? { repeatedLongMinutes: Math.round(repeatedLong) } : {}),
     lastRunDay, daysSinceLastRun, duplicatesExcluded: duplicates, unusableRuns: unusable, reasons,
   };
 }

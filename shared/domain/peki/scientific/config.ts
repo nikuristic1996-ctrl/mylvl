@@ -80,8 +80,9 @@ export type BaseLevel = "U" | "I" | "R" | "E" | "X";
 /** All H candidates of S3/S4/S5 with stable keys (S6 §3: config contains source/rule ids, class, status). */
 export const H = Object.freeze({
   observationWindowDays: h("observationWindowDays", 28, ["TR-03", "TR-04", "AD-04"], ["S3 §10"], "W0…W3: four complete calendar weeks (Monday–Sunday, local) before the current week (C01, B-3)."),
-  consistencyHint: h("consistencyHint", { blocks: 3, runsPerBlock: 2 }, ["TR-04", "AD-05"], ["S3 §10"], "Hint for regular running, not a gate; self-report is an alternative."),
+  consistencyHint: h("consistencyHint", { blocks: 3, runsPerBlock: 2 }, ["TR-04", "AD-05"], ["S3 §10"], "Documented regular running: required for levels E and X. Self-report alone leads to level I at most (PO decision 28.12.2026)."),
   recentLongestRunDays: h("recentLongestRunDays", 30, ["TR-10", "AD-04"], ["S1 load-injury-2025 (Frandsen)"], "L30 = [today−29, today], completed before the reference time (C01)."),
+  longRunReferenceRepeats: h("longRunReferenceRepeats", 2, ["TR-11", "SW-P2-03"], ["S4 §5.2"], "Sustained long run = longest duration reached on at least this many days (L30 at plan start, tolerated plan units in Package 2). The L30 maximum stays the proven capacity: cap and spike reference, never the weekly dose."),
   singleRunSpikeReviewRatio: h("singleRunSpikeReviewRatio", 1.10, ["TR-10"], ["S1 load-injury-2025"], "Review trigger strictly > 1.10; not a safe limit."),
   personalDistanceFactor: h("personalDistanceFactor", 1.10, ["TR-11", "S4 §5.2"], ["S4 §5.2"], "Distance cap = min(profile cap, 1.10 × confirmed normal distance reference)."),
   personalDurationFactor: h("personalDurationFactor", 1.10, ["TR-11", "S4 §5.2"], ["S4 §5.2"], "Time analogy of the distance factor; not validated by Frandsen."),

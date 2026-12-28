@@ -7,8 +7,8 @@ B-5K | P3-MED | I 70/30 | E 80/35 · wirksam 80/35 | 85/3x/LR40 | 40 | 2027-03-2
 B-M | 2B | I 70/30 | I 70/30 · wirksam 70/30 | - | 30 | - | 1 | 0 | 0 | 0 | 0 | 0
 B-M | P3 | I 70/30 | E 75/35 · wirksam 75/35 | 77/3x/LR37 | 37 | 2027-08-09 | 7 | 0 | 0 | 0 | 0 | 0
 B-M | P3-MED | I 70/30 | E 90/40 · wirksam 90/40 | 95/3x/LR45 | 45 | 2027-03-22 | 6 | 0 | 0 | 0 | 0 | 0
-S-HM | 2B | X 240/95 | X 200/95 · wirksam 200/95 | - | 95 | - | 0 | 0 | 0 | 0 | 0 | 0
-S-HM | P3 | X 240/95 | X 201/95 · wirksam 201/95 | 210/4x/LR95 | 95 | - | 1 | 0 | 0 | 0 | 0 | 0
+S-HM | 2B | I 240/95 | E 192/76 · wirksam 90/40 | - | 40 | 2027-01-25 | 1 | 0 | 0 | 0 | 0 | 0
+S-HM | P3 | I 240/95 | E 192/76 · wirksam 96/40 | 99.7/3x/LR40 | 40 | 2027-01-25 | 1 | 0 | 0 | 0 | 0 | 0
 R-10K | 2B | E 135/60 | E 135/60 · wirksam 135/60 | - | 60 | - | 0 | 0 | 0 | 0 | 0 | 0
 R-10K | P3 | E 135/60 | E 137/60 · wirksam 137/60 | 140/3x/LR60 | 60 | - | 1 | 0 | 0 | 0 | 0 | 0
 HM-2h | 2B | E 205/80 | E 205/80 · wirksam 205/80 | - | 80 | - | 0 | 0 | 0 | 0 | 0 | 0
@@ -276,50 +276,50 @@ Regelverletzungen = vom Server oder von den unabhängigen Prüfungen gemeldete R
    Ende: E · Basis 90 · d30 40 · wirksam 90/40 · erstmals E am 2027-03-22 · Verletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · Paket-2B-Stand (Basisprüfung + Anfängerschritt, 1-min-Raster SW-P2-09) · Szenario full
-   Start: X · Basis 240 · d30 95
+   Start: I · Basis 240 · d30 95
    Wo | Montag | Stufe | Basis lang | belegt W/d30 | wirksam W/d30 | P3-Dosis | Plan | gelaufen | LR | LR-% | Einh. | Prüfung | Empfehlung | Sperren | Evidenz | verbraucht | Status
-   1 | 2026-12-28 | X | 240 | -/- | 240/95 | - | 205 | 205 | 95 | 46 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   2 | 2027-01-04 | X | 240 | -/- | 240/95 | - | 195 | 195 | 95 | 49 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   3 | 2027-01-11 | X | 240 | -/- | 240/95 | - | 175 | 175 | 75 | 43 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | deload
-   4 | 2027-01-18 | X | 240 | -/- | 240/95 | - | 205 | 205 | 95 | 46 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   5 | 2027-01-25 | X | 200 | -/- | 200/95 | - | 205 | 205 | 95 | 46 | 4 | ok:replace_self_report | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   6 | 2027-02-01 | X | 200 | -/- | 200/95 | - | 200 | 200 | 95 | 48 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   7 | 2027-02-08 | X | 200 | -/- | 200/95 | - | 160 | 160 | 75 | 47 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | deload
-   8 | 2027-02-15 | X | 200 | -/- | 200/95 | - | 195 | 195 | 95 | 49 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   9 | 2027-02-22 | X | 200 | -/- | 200/95 | - | 198 | 198 | 95 | 48 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   10 | 2027-03-01 | X | 200 | -/- | 200/95 | - | 198 | 198 | 95 | 48 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   11 | 2027-03-08 | X | 200 | -/- | 200/95 | - | 158 | 158 | 75 | 47 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | deload
-   12 | 2027-03-15 | X | 200 | -/- | 200/95 | - | 198 | 198 | 95 | 48 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   13 | 2027-03-22 | X | 200 | -/- | 200/95 | - | 198 | 198 | 95 | 48 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   14 | 2027-03-29 | X | 200 | -/- | 200/95 | - | 198 | 198 | 95 | 48 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   15 | 2027-04-05 | X | 200 | -/- | 200/95 | - | 158 | 158 | 75 | 47 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | deload
-   16 | 2027-04-12 | X | 200 | -/- | 200/95 | - | 198 | 198 | 95 | 48 | 4 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | –
-   17 | 2027-04-19 | X | 200 | -/- | 200/95 | - | 50 | 50 | 0 | 0 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | taper
-   18 | 2027-04-26 | X | 200 | -/- | 200/95 | - | 100 | 100 | 0 | 0 | 3 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 0 | race
-   Ende: X · Basis 200 · d30 95 · wirksam 200/95 · Verletzungen 0
+   1 | 2026-12-28 | I | 240 | -/- | 240/95 | - | 90 | 90 | 40 | 44 | 3 | - | maintain | NEEDS_TOLERATED_LOAD_WEEKS | - | 0 | –
+   2 | 2027-01-04 | I | 240 | -/- | 240/95 | - | 90 | 90 | 40 | 44 | 3 | - | maintain | PROTECTED_WEEK | - | 0 | –
+   3 | 2027-01-11 | I | 240 | -/- | 240/95 | - | 70 | 70 | 0 | 0 | 3 | - | beginner_step:easy | - | - | 8 | deload
+   4 | 2027-01-18 | I | 240 | -/- | 240/95 | - | 95 | 95 | 40 | 42 | 3 | - | maintain | NEEDS_TOLERATED_LOAD_WEEKS | - | 8 | –
+   5 | 2027-01-25 | E | 192 | 90/40 | 90/40 | - | 95 | 95 | 40 | 42 | 3 | ok:replace_self_report | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   6 | 2027-02-01 | E | 192 | 90/40 | 90/40 | - | 75 | 75 | 40 | 53 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   7 | 2027-02-08 | E | 192 | 90/40 | 90/40 | - | 65 | 65 | 30 | 46 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | deload
+   8 | 2027-02-15 | E | 192 | 90/40 | 90/40 | - | 90 | 90 | 40 | 44 | 3 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   9 | 2027-02-22 | E | 192 | 90/40 | 90/40 | - | 73 | 73 | 40 | 55 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   10 | 2027-03-01 | E | 192 | 90/40 | 90/40 | - | 73 | 73 | 40 | 55 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   11 | 2027-03-08 | E | 192 | 90/40 | 90/40 | - | 58 | 58 | 30 | 52 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | deload
+   12 | 2027-03-15 | E | 192 | 90/40 | 90/40 | - | 88 | 88 | 40 | 45 | 3 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   13 | 2027-03-22 | E | 192 | 90/40 | 90/40 | - | 73 | 73 | 40 | 55 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   14 | 2027-03-29 | E | 192 | 90/40 | 90/40 | - | 73 | 73 | 40 | 55 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   15 | 2027-04-05 | E | 192 | 90/40 | 90/40 | - | 63 | 63 | 30 | 48 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | deload
+   16 | 2027-04-12 | E | 192 | 90/40 | 90/40 | - | 88 | 88 | 40 | 45 | 3 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   17 | 2027-04-19 | E | 192 | 90/40 | 90/40 | - | 53 | 53 | 0 | 0 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | –
+   18 | 2027-04-26 | E | 192 | 90/40 | 90/40 | - | 45 | 45 | 0 | 0 | 2 | - | maintain | NO_E_X_PROGRESSION_IN_2B | - | 8 | race
+   Ende: E · Basis 192 · d30 76 · wirksam 90/40 · erstmals E am 2027-01-25 · Verletzungen 0
 
 == S-HM (Erfahren, kurze App-Historie) · Paket 3 integriert, SW-P3-01…11 offen, MED gesperrt (B-5-Wochendecke, Distanzschutz, B-2-Signale blockieren) · Szenario full
-   Start: X · Basis 240 · d30 95
+   Start: I · Basis 240 · d30 95
    Wo | Montag | Stufe | Basis lang | belegt W/d30 | wirksam W/d30 | P3-Dosis | Plan | gelaufen | LR | LR-% | Einh. | Prüfung | Empfehlung | Sperren | Evidenz | verbraucht | Status
-   1 | 2026-12-28 | X | 240 | -/- | 240/95 | - | 205 | 205 | 95 | 46 | 4 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 0 | –
-   2 | 2027-01-04 | X | 240 | -/- | 240/95 | - | 195 | 195 | 95 | 49 | 4 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | –
-   3 | 2027-01-11 | X | 240 | -/- | 240/95 | X:210/4x/LR95 | 175 | 175 | 75 | 43 | 4 | - | raise_volume:volume | - | 8 Einh. | 8 | deload
-   4 | 2027-01-18 | X | 240 | -/- | 240/95 | X:210/4x/LR95 | 205 | 205 | 95 | 46 | 4 | - | maintain | P3:TOLERATED_WEEKS 0/2 | - | 8 | –
-   5 | 2027-01-25 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 205 | 205 | 95 | 46 | 4 | ok:replace_self_report | maintain | P3:TOLERATED_WEEKS 1/2 | - | 8 | –
-   6 | 2027-02-01 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 205 | 205 | 95 | 46 | 4 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 8 | –
-   7 | 2027-02-08 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 165 | 165 | 75 | 45 | 4 | - | maintain | ALL_TRAINING_DAYS_USED,ADOPTION_PENDING | - | 8 | deload
-   8 | 2027-02-15 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 195 | 195 | 95 | 49 | 4 | - | maintain | ALL_TRAINING_DAYS_USED,ADOPTION_PENDING | - | 8 | –
-   9 | 2027-02-22 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 203 | 203 | 95 | 47 | 4 | - | maintain | ALL_TRAINING_DAYS_USED,ADOPTION_PENDING | - | 8 | –
-   10 | 2027-03-01 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 203 | 203 | 95 | 47 | 4 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 8 | –
-   11 | 2027-03-08 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 168 | 168 | 75 | 45 | 4 | - | maintain | ALL_TRAINING_DAYS_USED,ADOPTION_PENDING | - | 8 | deload
-   12 | 2027-03-15 | X | 200 | -/- | 200/95 | X:210/4x/LR95 | 198 | 198 | 95 | 48 | 4 | - | maintain | ALL_TRAINING_DAYS_USED,ADOPTION_PENDING | - | 8 | –
-   13 | 2027-03-22 | X | 201 | -/- | 201/95 | X:210/4x/LR95 | 203 | 203 | 95 | 47 | 4 | ok:raise | maintain | ALL_TRAINING_DAYS_USED,LONG_SHARE_RULE,ADOPTION_PENDING | - | 8 | –
-   14 | 2027-03-29 | X | 201 | -/- | 201/95 | X:210/4x/LR95 | 203 | 203 | 95 | 47 | 4 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 8 | –
-   15 | 2027-04-05 | X | 201 | -/- | 201/95 | X:210/4x/LR95 | 168 | 168 | 75 | 45 | 4 | - | maintain | ALL_TRAINING_DAYS_USED,LONG_SHARE_RULE,ADOPTION_PENDING | - | 8 | deload
-   16 | 2027-04-12 | X | 201 | -/- | 201/95 | X:210/4x/LR95 | 198 | 198 | 95 | 48 | 4 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 8 | –
-   17 | 2027-04-19 | X | 201 | -/- | 201/95 | X:210/4x/LR95 | 53 | 53 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 8 | taper
-   18 | 2027-04-26 | X | 201 | -/- | 201/95 | X:210/4x/LR95 | 100 | 100 | 0 | 0 | 3 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 8 | race
-   Ende: X · Basis 201 · d30 95 · wirksam 201/95 · Verletzungen 0
+   1 | 2026-12-28 | I | 240 | -/- | 240/95 | I:100/3x/LR40 | 90 | 90 | 40 | 44 | 3 | - | raise_volume | - | - | 0 | –
+   2 | 2027-01-04 | I | 240 | -/- | 240/95 | I:100/3x/LR40 | 100 | 100 | 40 | 40 | 3 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | –
+   3 | 2027-01-11 | I | 240 | -/- | 240/95 | I:100/3x/LR40 | 70 | 70 | 0 | 0 | 3 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 0 | deload
+   4 | 2027-01-18 | I | 240 | -/- | 240/95 | I:100/3x/LR40 | 100 | 100 | 40 | 40 | 3 | - | maintain | P3:TOLERATED_WEEKS 1/2 | - | 0 | –
+   5 | 2027-01-25 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 100 | 100 | 40 | 40 | 3 | ok:replace_self_report | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | –
+   6 | 2027-02-01 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 95 | 95 | 40 | 42 | 3 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | –
+   7 | 2027-02-08 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 67 | 67 | 32 | 48 | 2 | - | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | deload
+   8 | 2027-02-15 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 90 | 90 | 40 | 44 | 3 | - | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | –
+   9 | 2027-02-22 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 98 | 98 | 40 | 41 | 3 | - | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | –
+   10 | 2027-03-01 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 98 | 98 | 40 | 41 | 3 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | –
+   11 | 2027-03-08 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 60 | 60 | 32 | 53 | 2 | - | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | deload
+   12 | 2027-03-15 | E | 192 | 95/40 | 95/40 | E:99.7/3x/LR40 | 93 | 93 | 40 | 43 | 3 | - | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | –
+   13 | 2027-03-22 | E | 192 | 96/40 | 96/40 | E:99.7/3x/LR40 | 98 | 98 | 40 | 41 | 3 | ok:raise | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | –
+   14 | 2027-03-29 | E | 192 | 96/40 | 96/40 | E:99.7/3x/LR40 | 98 | 98 | 40 | 41 | 3 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | –
+   15 | 2027-04-05 | E | 192 | 96/40 | 96/40 | E:99.7/3x/LR40 | 65 | 65 | 32 | 49 | 2 | - | maintain | ADOPTION_PENDING,NO_FREE_RECOVERY_DAY | - | 0 | deload
+   16 | 2027-04-12 | E | 192 | 96/40 | 96/40 | E:99.7/3x/LR40 | 93 | 93 | 40 | 43 | 3 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | –
+   17 | 2027-04-19 | E | 192 | 96/40 | 96/40 | E:99.7/3x/LR40 | 53 | 53 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | –
+   18 | 2027-04-26 | E | 192 | 96/40 | 96/40 | E:99.7/3x/LR40 | 45 | 45 | 0 | 0 | 2 | - | maintain | B-2/F-6:PROTECTED_WEEK | - | 0 | race
+   Ende: E · Basis 192 · d30 76 · wirksam 96/40 · erstmals E am 2027-01-25 · Verletzungen 0
 
 == R-10K (Regelmässiger 10-km-Läufer) · Paket-2B-Stand (Basisprüfung + Anfängerschritt, 1-min-Raster SW-P2-09) · Szenario full
    Start: E · Basis 135 · d30 60

@@ -54,7 +54,10 @@ export type PlannerInput = {
     deloadMondays?: readonly string[];
     /** Protected weeks (deload/taper/race) of the plan being re-planned and their current planned minutes: a confirmed
      *  re-plan never makes such a week longer than it already is (reduction only). */
-    protectedWeekCaps?: Readonly<Record<string, number>> }>;
+    protectedWeekCaps?: Readonly<Record<string, number>>;
+    /** Regular long run of the plan being re-planned (minutes): the start rule for a single historical maximum never
+     *  shortens the confirmed long run of an active plan; the confirmed basis and all caps still apply. */
+    regularLongMinutes?: number }>;
   /**
    * Package 3 (package3.ts, approval-locked; only set by its server-built previews and by Package 2 re-plans while a
    * confirmed Package 3 dose exists). Undefined in every other caller. The regular dose of every LOADING week:
@@ -216,15 +219,21 @@ export function p3LongList(level: "I" | "E" | "X", fine: boolean): Array<{ id: s
   if (!fine || level === "X") return longVariants(level);
   return [...longVariantsP2(), ...longVariants(level).filter((v) => v.seconds > 45 * 60)].sort((a, b) => a.seconds - b.seconds);
 }
-function chooseLong(goal: GoalKey, level: BaseLevel, basis: BasisSummary, pace: PaceBasis, factor = 1, p2?: { minutes?: number; fine?: boolean }, p3?: { minutes: number; cap: number; fine?: boolean }): { id: string; key: string; seconds: number; reasons: ReasonCode[]; version?: string } | null {
+/** The basis with the sustained long run (not stored); `d30Minutes`/`l30Km` are the proven maximum. */
+type PlannerBasis = BasisSummary & { repeatedLongMinutes?: number };
+/** Regular long-run load the dose starts from: the repeated duration, never above the reference. Without a repeated value
+ *  (fewer than two running days, or only self-report) the reference itself. */
+const sustainedLong = (basis: PlannerBasis): number | undefined =>
+  basis.d30Minutes === undefined ? undefined : Math.min(basis.d30Minutes, basis.repeatedLongMinutes ?? Infinity);
+function chooseLong(goal: GoalKey, level: BaseLevel, basis: PlannerBasis, pace: PaceBasis, factor = 1, p2?: { minutes?: number; fine?: boolean }, p3?: { minutes: number; cap: number; fine?: boolean }): { id: string; key: string; seconds: number; reasons: ReasonCode[]; version?: string } | null {
   if (level === "U") return null;
   const caps = longRunCaps(goal, level, basis, pace.easyBand);
   if (caps.minutesCap === undefined || basis.d30Minutes === undefined) return null;
-  // Flat at the tolerated duration (no planned progression); taper/deload factor below 1. Package 2B: a confirmed
+  // Flat at the sustained (repeated) duration, not at a single maximum (no planned progression); taper/deload factor below 1. Package 2B: a confirmed
   // beginner long-run dose replaces the tolerated duration, never above the caps. Package 3: the confirmed regular long
   // run, never above the Package 3 long-run cap (computed by package3.ts) and the absolute caps.
   const absByKm = pace.easyBand ? caps.absoluteKm * pace.easyBand.min / 60 : Infinity;
-  const target = p3 ? Math.min(p3.cap, caps.absoluteMinutes, absByKm, p3.minutes) * factor : Math.min(caps.minutesCap, p2?.minutes ?? basis.d30Minutes) * factor;
+  const target = p3 ? Math.min(p3.cap, caps.absoluteMinutes, absByKm, p3.minutes) * factor : Math.min(caps.minutesCap, p2?.minutes ?? sustainedLong(basis)!) * factor;
   const list = p3 ? p3LongList(capLevel(level), Boolean(p3.fine)) : p2?.fine ? longVariantsP2() : longVariants(capLevel(level));
   const options = list.filter((item) => item.seconds <= target * 60 + 1e-6);
   if (!options.length) return null;
@@ -246,8 +255,8 @@ function easyChoice(level: BaseLevel, minutes: number, recovery: boolean): { id:
   return options.length ? options[options.length - 1] : { id: "W04", key: template("W04").variants[0].key };
 }
 /** Introductory sessions: walk-run without continuous tolerance, else short easy runs (S4 §4.1). */
-function introChoice(basis: BasisSummary): { id: string; key: string } {
-  const d30 = basis.d30Minutes ?? 0;
+function introChoice(basis: PlannerBasis): { id: string; key: string } {
+  const d30 = sustainedLong(basis) ?? 0;
   if (d30 * H.personalDurationFactor.value >= 25) return { id: "W04", key: "25" };
   if (d30 * H.personalDurationFactor.value >= 20) return { id: "W04", key: "20" };
   if (d30 >= 15) return { id: "W03", key: "5x1.5/1.5" };
@@ -336,8 +345,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     return { status: "blocked", reasons: safety.reasons, safety: safety.state };
   }
   const tolerated = input.tolerated ?? [];
-  const basis = assessBasis({ profile, activities, today: today!, now, tolerated });
+  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated });
   if (input.basisOverride) Object.assign(basis, input.basisOverride);
+  if (input.package2?.regularLongMinutes !== undefined && basis.repeatedLongMinutes !== undefined)
+    basis.repeatedLongMinutes = Math.max(basis.repeatedLongMinutes, input.package2.regularLongMinutes);
   const assessed = assessPace(profile, basis, today!);
   const p4 = input.package4 ? carryState(input.package4, basis.level, assessed.easyBand) : undefined;
   const pace = withPacing(assessed, p4, profile.distanceKm, today!);
@@ -450,7 +461,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     if (quality?.id === "W21" && level === "X" && long && tolerated.length >= H.progressAfterToleratedOccurrences.value) {
       const xSeconds = totalSeconds(variantOf("W21", "X-2x10-in-long").segments);
       const caps = longRunCaps(goal!, level, basis, pace.easyBand);
-      if (caps.minutesCap !== undefined && xSeconds <= caps.minutesCap * 60 && xSeconds <= (basis.d30Minutes ?? 0) * 60 * H.personalDurationFactor.value) {
+      if (caps.minutesCap !== undefined && xSeconds <= caps.minutesCap * 60 && xSeconds <= (sustainedLong(basis) ?? 0) * 60 * H.personalDurationFactor.value) {
         long = { id: "W21", key: "X-2x10-in-long", seconds: xSeconds, reasons: [] }; quality = null;
       }
     }
@@ -735,9 +746,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     used = new Set();
   }
   const { training: _training, ...storedPace } = pace;
+  const { repeatedLongMinutes: _repeated, ...storedBasis } = basis;
   const science: PlanScience = {
     engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, templatesVersion: SCIENTIFIC_TEMPLATES_VERSION, rpeScale: CP_RPE_SCALE,
-    policy: policy.basis, generatedAt: now, today: today!, reviewHorizonEnd: horizonEnd, goal: goal!, basis: { ...basis, level }, pace: storedPace, safety: safety.state,
+    policy: policy.basis, generatedAt: now, today: today!, reviewHorizonEnd: horizonEnd, goal: goal!, basis: { ...storedBasis, level }, pace: storedPace, safety: safety.state,
     phases, preparationGap: gap, reasonCodes: [...new Set(planReasons)],
     approval: { releaseApproval: SCIENTIFIC_APPROVAL.releaseApproval, clinicalSafetyCopy: SCIENTIFIC_APPROVAL.clinicalSafetyCopy, newPolicyAutoApply: false },
     revision: 0, ...(p4 ? { package4: p4 } : {}),
