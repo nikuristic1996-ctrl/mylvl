@@ -59,7 +59,10 @@ assert.equal(entry.split(" ")[1], pending.name);
 assert.equal(history().length, applied.length + 1);
 assert.ok(version > record.migrations.at(-1).version);
 assert.equal(sql("-c", "select (select count(*) from pg_proc where pronamespace='public'::regnamespace and proname like 'peki_health_%') || '/' || (select count(*) from pg_trigger where tgname like 'peki_health_%') || '/' || (select relrowsecurity from pg_class where oid='public.peki_health_events'::regclass)"), "6/2/true");
-console.log(`apply_migration: recorded as ${entry}`);
+// The stack's MCP server runs as its admin role, the hosted one as postgres (owner of the production tables), so the CLI
+// (postgres) cannot alter these objects here. The follow-up migrations below are therefore independent of them.
+const owner = sql("-c", "select pg_get_userbyid(relowner) from pg_class where oid='public.peki_health_events'::regclass");
+console.log(`apply_migration: recorded as ${entry} (object owner on this stack: ${owner})`);
 
 // 3. The repository follows: the file gets the assigned version, then the CLI sees one consistent history without pending files.
 add(pending);
@@ -79,9 +82,10 @@ await applyMigration("follow_up_mcp", "create table public.follow_up_mcp (id int
 const followUp = history().at(-1);
 assert.match(followUp, /^\d{14} follow_up_mcp$/);
 writeFileSync(join(DIR, followUp.replace(" ", "_") + ".sql"), "create table public.follow_up_mcp (id int);\n");
-writeFileSync(join(DIR, "20991231000000_follow_up_cli.sql"), "alter table public.follow_up_mcp add column note text;\n");
+writeFileSync(join(DIR, "20991231000000_follow_up_cli.sql"), "create table public.follow_up_cli (id int);\n");
 cli("migration", "up");
 assert.deepEqual(history(), [...applied, entry, followUp, "20991231000000 follow_up_cli"]);
+assert.equal(sql("-c", "select to_regclass('public.follow_up_cli') is not null"), "t");
 for (const [local, remote] of list()) assert.equal(local, remote);
 console.log("follow-up migrations applied by apply_migration and by the Supabase CLI");
 console.log("supabase migration mechanism passed");

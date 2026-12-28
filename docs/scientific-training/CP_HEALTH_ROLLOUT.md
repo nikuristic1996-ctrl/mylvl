@@ -14,7 +14,8 @@ vorläufig; die endgültige vergibt Supabase bei der Anwendung.
    `VITE_PEKI_SCIENTIFIC_PILOT` ist in Vercel Production nicht gesetzt; Scientific ist `off`.
 2. **Migration** mit dem offiziellen Supabase-MCP-Werkzeug `apply_migration`: Name `peki_health_events`, Inhalt die unveränderte
    Datei. Danach mit `list_migrations` die vergebene Version lesen. Kontrolle: genau ein neuer Eintrag am Ende der Historie;
-   1 Tabelle mit RLS und ohne Rechte, 6 Funktionen, 2 Trigger; ein bestehender Plan ist lesbar und speicherbar.
+   1 Tabelle mit RLS und ohne Rechte, 6 Funktionen, 2 Trigger, Eigentümer `postgres`; ein bestehender Plan ist lesbar und
+   speicherbar.
    **Vor dem Merge im selben PR:** Datei auf die vergebene Version umbenennen (Inhalt unverändert), den Manifest-Eintrag von
    `pending` nach `migrations` verschieben, Pfade in Tests, Workflow und Kommentaren anpassen, CI abwarten.
 3. **Merge** des geprüften Heads nach `main`: Vercel veröffentlicht das Frontend automatisch. Kontrolle: Startseite und Coach
@@ -48,7 +49,8 @@ Die CI prüft den Weg bei jedem Lauf auf einem echten, wegwerfbaren Supabase-Sta
 
 **Nicht geprüft:** Der gehostete MCP-Server ruft die Management API von Supabase auf. Dieser Teil lässt sich ohne gehostetes
 Projekt nicht ausführen. Die einfachste offizielle Alternative wäre ein kostenpflichtiger Supabase-Branch oder ein eigenes
-Testprojekt. Dass der gehostete Weg Historie und Folgemigrationen richtig führt, zeigen die 25 bestehenden Produktionseinträge.
+Testprojekt. Im Stack läuft der MCP-Server unter der Administratorrolle, produktiv gehören die Objekte `postgres`; darum prüft
+Schritt 2 den Eigentümer. Dass der gehostete Weg Historie und Folgemigrationen richtig führt, zeigen die 25 bestehenden Produktionseinträge.
 
 ## Keine automatische Migration
 
