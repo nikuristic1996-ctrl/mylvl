@@ -7,7 +7,7 @@ import { goalKey, p3LongList } from "./planner.ts";
 import { template, totalSeconds } from "./library.ts";
 import { dayDiff } from "./observation.ts";
 import { b2Context, negativeFeedback } from "./protection.ts";
-import { consumedEvidence, frequencyEvidence, isProtectedWeek } from "./evidence.ts";
+import { consumedEvidence, frequencyEvidence, isProtectedWeek, reductionAnsweredUntil, stepReachesPlan } from "./evidence.ts";
 import { workoutsOf } from "./revision.ts";
 import { beginnerWeekOf, replan, reviewBasis, type P2Preview, type Package2Context } from "./package2.ts";
 import { effectiveBasis, storedBasis } from "./package2Core.ts";
@@ -281,6 +281,10 @@ export type P3DecisionInput = {
   longShareMax?: number;
   /** Rule set; default: derived from the context's approvals (p3Policy). */
   policy?: P3Policy;
+  /** Weeks before this Monday were already the reason of a confirmed reduction (evidence.ts reductionAnsweredUntil). */
+  reductionsAnsweredUntil?: string;
+  /** Growth axes whose step would not reach the plan (see progressionReview). */
+  unrealisable?: P3Axis[];
   /** Tolerated weeks required for this step (default PACKAGE3_DRAFT.toleratedWeeksPerStep; after a reduction more). */
   toleratedWeeksRequired?: number;
 };
@@ -327,7 +331,7 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
   const negatives = loading.slice(0, P.reduceOnNegative.value.windowWeeks).filter((w) => w.negative).length;
   if (negatives >= P.reduceOnNegative.value.count) return out("reduce", back, ["REPEATED_NEGATIVE_FEEDBACK"], ["NEGATIVE_FEEDBACK"]);
   // 2) Partial fulfilment: fewer sessions (redistributed) instead of more load.
-  const last3 = loading.slice(0, 3);
+  const last3 = loading.filter((w) => !input.reductionsAnsweredUntil || w.monday >= input.reductionsAnsweredUntil).slice(0, 3);
   const share = last3.length ? last3.reduce((s, w) => s + w.completed, 0) / Math.max(1, last3.reduce((s, w) => s + w.units, 0)) : 1;
   if (last3.length === 3 && share < P.frequency.value.reduceBelowCompletedShare && doseRuns(cur) > 2) {
     const fewer = redistributeFewer(cur, lvl);
@@ -384,6 +388,7 @@ export function progressionDecision(input: P3DecisionInput, ctx: Package3Context
   for (let k = 0; k < order.length; k++) {
     const axis = order[(start + k) % order.length];
     const next: P3Dose = { easy: [...cur.easy], long: cur.long, quality: cur.quality };
+    if (input.unrealisable?.includes(axis)) { checks.push({ axis, ok: false, reason: "STEP_NOT_IN_PLAN" }); continue; }
     if (axis === "frequency") {
       if (doseRuns(cur) >= Math.min(MAX_RUNS[lvl], input.sessionsAvailable)) { checks.push({ axis, ok: false, reason: lvl === "I" && doseRuns(cur) >= 3 ? "I_MAX_RUNS" : "ALL_TRAINING_DAYS_USED" }); continue; }
       if (!input.freeNonAdjacentDay) { checks.push({ axis, ok: false, reason: "NO_FREE_RECOVERY_DAY" }); continue; }
@@ -607,7 +612,20 @@ function stepSignal(state: SavedPekiState, activities: Activity[], now: string, 
  * same week → start dose → progression decision (safety, negative feedback, fulfilment, protected week, tolerated
  * weeks, corridor return, one axis).
  */
-export function progressionReview(input: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness }, ctx: Package3Context): P3Review | P3Locked | null {
+export function progressionReview(input: P3Input, ctx: Package3Context): P3Review | P3Locked | null {
+  const unrealisable: P3Axis[] = [];
+  for (;;) {
+    const review = reviewStep(input, ctx, unrealisable);
+    if (!review || review.status === "locked" || !review.previewable || !review.axis || !isGrowthStep(review) || unrealisable.includes(review.axis)) return review;
+    // The step must reach the plan the runner gets; otherwise its axis is left out and the next one is judged.
+    const built = replanStep({ ...input, requestId: "step-check" }, review, ctx);
+    if (!built.ok || stepReachesPlan(input.state.plan, built.next.plan, review.effectiveFrom, review.axis)) return review;
+    unrealisable.push(review.axis);
+  }
+}
+type P3Input = { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness };
+const isGrowthStep = (r: P3Review) => r.decision === "develop_long" || r.decision === "develop_volume" || (r.decision === "change_frequency" && r.doseAfter.runs > r.doseBefore.runs);
+function reviewStep(input: P3Input, ctx: Package3Context, unrealisable: P3Axis[]): P3Review | P3Locked | null {
   const lock = locked(P3_DECISION_APPROVALS, ctx);
   if (lock) return lock;
   const plan = input.state.plan;
@@ -661,13 +679,15 @@ export function progressionReview(input: { state: SavedPekiState; activities: Ac
         reasons: start.reasons, blockers: [], evidenceUnits: [], toleratedWeeks: 0 };
     }
   }
+  const answered = reductionAnsweredUntil(plan);
   const decision = progressionDecision({
     goal, ref, dose: cur, easyPace: sci.pace.easyBand, weeks, sinceStep, nextWeekProtected: isProtectedWeek(plan, effectiveFrom),
     freeNonAdjacentDay: Boolean(next?.week.freeNonAdjacentDay), sessionsAvailable: plan.profile.trainingDays.length,
     ...(signal ? { loadSignal: signal } : {}), ...(stored?.lastAxis ? { lastAxis: stored.lastAxis } : {}),
     ...(stored?.previousDose && stored.previousDose.level === lvl ? { previousDose: fromStoredDose(stored.previousDose) } : {}),
     adoptionPending: adoption === "pending", consumedLongWeeks, policy,
-    toleratedWeeksRequired: p3WeeksRequired(stored?.step.decision),
+    toleratedWeeksRequired: p3WeeksRequired(stored?.step.decision), unrealisable,
+    ...(answered ? { reductionsAnsweredUntil: answered } : {}),
   }, ctx);
   if (decision.status === "locked") return decision;
   const doseAfter = toStoredDose(decision.dose, eff.level);
@@ -700,6 +720,10 @@ export function previewProgression(input: { state: SavedPekiState; activities: A
   if (!review) return { ok: false, reason: "not_scientific", detail: [] };
   if (review.status === "locked") return { ok: false, reason: "locked", detail: review.missing };
   if (!review.previewable) return { ok: false, reason: review.recommendation === "maintain" ? "no_change" : "no_step", detail: [...review.reasons, ...review.blockers] };
+  return replanStep(input, review, ctx);
+}
+/** Builds the plan of a decided step (also used by the decision itself to see whether the step reaches the plan). */
+function replanStep(input: P3Input & { requestId: string }, review: P3Review, ctx: Package3Context): P2Preview {
   const plan = input.state.plan;
   const sci = plan.scientific!;
   const goal = goalKey(plan.profile.distanceKm)!;

@@ -9,7 +9,7 @@ import { hardDayConflict } from "./calendar.ts";
 import { template } from "./library.ts";
 import { validateScientificDocument, type DocumentViolation } from "./planDocument.ts";
 import { dayDiff, toleratedQuality, toleratedQualityUnits } from "./observation.ts";
-import { consumedEvidence, frequencyEvidence, isGrowthUnit, isProtectedWeek, parseEvidence, toleratedLongUnits } from "./evidence.ts";
+import { consumedEvidence, frequencyEvidence, isGrowthUnit, isProtectedWeek, parseEvidence, stepReachesPlan, toleratedLongUnits } from "./evidence.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { classifyProtectedDay, executedHardUnits, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
@@ -253,7 +253,7 @@ export type RevisionViolation =
   | "p2_entry_invalid" | "p2_past_changed" | "p2_metadata_changed" | "p2_basis_mismatch" | "p2_growth_blocked" | "p2_consistency"
   | "p2_mode_invalid" | "p2_protected_week_growth" | "p2_fine_variant_unapproved"
   // Package 3: confirmed progression steps and rejections – see validatePackage3Revision.
-  | "p3_entry_invalid" | "p3_past_changed" | "p3_metadata_changed" | "p3_basis_changed" | "p3_state_invalid" | "p3_growth_blocked" | "p3_frequency_evidence"
+  | "p3_entry_invalid" | "p3_past_changed" | "p3_metadata_changed" | "p3_basis_changed" | "p3_state_invalid" | "p3_step_not_in_plan" | "p3_growth_blocked" | "p3_frequency_evidence"
   | "p3_more_than_one_axis" | "p3_dose_over_limit" | "p3_consistency" | "p3_protected_week_growth" | "p3_fine_variant_unapproved"
   // Package 4: confirmed pace steps, race-specific quality and rejections – see validatePackage4Revision.
   | "p4_entry_invalid" | "p4_past_changed" | "p4_metadata_changed" | "p4_state_invalid" | "p4_dose_changed" | "p4_pace_invalid"
@@ -554,6 +554,9 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
       if (!f.ok || canonical(named) !== canonical(expected)) return "p3_frequency_evidence";
     }
   }
+  // A growth step is a step of the plan, never of the stored dose alone.
+  const axis = decision === "develop_long" ? "long" : decision === "develop_volume" ? "volume" : decision === "change_frequency" && d.runs > before.runs ? "frequency" : null;
+  if (axis && !stepReachesPlan(a, b, effectiveFrom, axis)) return "p3_step_not_in_plan";
   // Future weeks within the limits; protected weeks never grow.
   if (package2Consistency(b, effectiveFrom).length) return "p3_consistency";
   const minutesOf = (p: PekiPlan, monday: string) => workoutsOf(p).filter((w) => w.kind !== "race" && pekiMondayOf(w.date) === monday).reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0), 0);

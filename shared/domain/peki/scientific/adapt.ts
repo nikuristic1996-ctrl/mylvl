@@ -11,7 +11,7 @@ import { buildWorkout, goalKey, longRunCaps, qualityDoseAllowed } from "./planne
 import { allowsDemanding, checkInRecord, withReadiness, type evaluateSafety } from "./safety.ts";
 import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
 import { freshEvidence, type GrowthEvidence } from "./evidence.ts";
-import { b2Context, isDemanding, protectionOf, reductionPlan, workoutLabel as label, type AdaptProposal } from "./protection.ts";
+import { b2Context, isDemanding, protectionOf, reductionPlan, returnLoadAllows, workoutLabel as label, type AdaptProposal } from "./protection.ts";
 export type { AdaptAction, AdaptProposal } from "./protection.ts";
 
 /**
@@ -111,6 +111,12 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
       if (code) proposals.push({ action: "info", reason: code, workoutId: w.id, date: w.date, requiresConfirmation: false });
       return code !== null;
     };
+    /** The step may not lift the week above the load actually run recently (reductionPlan 2c). */
+    const overReturn = (w: PlannedWorkout, r: PlannedWorkout) => {
+      if (returnLoadAllows(plan, ctx, w, r)) return false;
+      proposals.push({ action: "info", reason: ctx.returnLoad?.afterBreak ? "INTERRUPTION_REVIEW" : "RECENT_LOAD_LIMIT", workoutId: w.id, date: w.date, requiresConfirmation: false });
+      return true;
+    };
     if (consumedTarget) {
       // B-4: the step would only rest on consumed evidence → info (after the unchanged B-2 check), never a proposal.
       if (!blocked(consumedTarget) && qualityStep(consumedTarget, evidence.quality)) proposals.push({ action: "info", reason: "EVIDENCE_CONSUMED", workoutId: consumedTarget.id, date: consumedTarget.date, requiresConfirmation: false });
@@ -122,9 +128,11 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
       if (step) {
         const { t, nextVariant, used } = step;
         const r = buildWorkout({ id: newId(progressTarget.date, t.id), date: progressTarget.date, week: progressTarget.week, templateId: t.id, variant: nextVariant.key, status: "active", reasons: ["QUALITY_PROGRESSION_CANDIDATE", "CONFIRMATION_REQUIRED"], pace, profile: plan.profile });
-        replace.set(progressTarget.id, r);
-        growthEvidence = { kind: "quality", templateId: t.id, units: used.map((w) => w.id).sort() };
-        proposals.push({ action: "progress_quality", reason: "QUALITY_PROGRESSION_CANDIDATE", workoutId: progressTarget.id, date: progressTarget.date, before: label(progressTarget), after: label(r), requiresConfirmation: true });
+        if (!overReturn(progressTarget, r)) {
+          replace.set(progressTarget.id, r);
+          growthEvidence = { kind: "quality", templateId: t.id, units: used.map((w) => w.id).sort() };
+          proposals.push({ action: "progress_quality", reason: "QUALITY_PROGRESSION_CANDIDATE", workoutId: progressTarget.id, date: progressTarget.date, before: label(progressTarget), after: label(r), requiresConfirmation: true });
+        }
       }
     } else if (!qualityInHorizon && tolerated.length === 0) {
       // First controlled introduction (≤ 9 min) on a conflict-free open easy day ≥ 7 days after the last quality (A-T27).
@@ -137,7 +145,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
         const tid = phase === "base" ? "W22" : goal === "5k" ? "W15" : goal === "m" ? "W22" : "W13";
         if (slot) {
           const r = buildWorkout({ id: newId(slot.date, tid), date: slot.date, week: slot.week, templateId: tid, variant: template(tid).variants[template(tid).startIndex].key, status: "active", reasons: ["QUALITY_INTRO_ELIGIBLE", "CONFIRMATION_REQUIRED"], pace, profile: plan.profile });
-          if (r.scientific!.qualityWorkSeconds <= H.qualityIntroWorkMinutes.value * 60) {
+          if (r.scientific!.qualityWorkSeconds <= H.qualityIntroWorkMinutes.value * 60 && !overReturn(slot, r)) {
             replace.set(slot.id, r);
             proposals.push({ action: "intro_quality", reason: "QUALITY_INTRO_ELIGIBLE", workoutId: slot.id, date: slot.date, before: label(slot), after: label(r), requiresConfirmation: true });
           }
@@ -160,9 +168,11 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
           proposals.push({ action: "info", reason: "EVIDENCE_CONSUMED", workoutId: nextLong.id, date: nextLong.date, requiresConfirmation: false });
         } else if (option && caps.minutesCap !== undefined && target <= caps.minutesCap * 60) {
           const r = buildWorkout({ id: newId(nextLong.date, option.id), date: nextLong.date, week: nextLong.week, templateId: option.id, variant: option.key, status: "active", reasons: ["LONG_RUN_STEP_CANDIDATE", "CONFIRMATION_REQUIRED"], pace, profile: plan.profile });
-          replace.set(nextLong.id, r);
-          growthEvidence = { kind: "long", units: long(evidence.freshLongs).map((w) => w.id).sort() };
-          proposals.push({ action: "progress_long", reason: "LONG_RUN_STEP_CANDIDATE", workoutId: nextLong.id, date: nextLong.date, before: label(nextLong), after: label(r), requiresConfirmation: true });
+          if (!overReturn(nextLong, r)) {
+            replace.set(nextLong.id, r);
+            growthEvidence = { kind: "long", units: long(evidence.freshLongs).map((w) => w.id).sort() };
+            proposals.push({ action: "progress_long", reason: "LONG_RUN_STEP_CANDIDATE", workoutId: nextLong.id, date: nextLong.date, before: label(nextLong), after: label(r), requiresConfirmation: true });
+          }
         } else proposals.push({ action: "info", reason: "LONG_RUN_CAP", requiresConfirmation: false });
       }
     }

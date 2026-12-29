@@ -84,6 +84,8 @@ export function package3StateValid(s: unknown): s is Package3PlanState {
 
 export type P3PlannerOptions = { easy?: number[]; long: number | null; weeklyMinutes: number; runs: number; weekCeiling: number; longCap: number; fineLong: boolean };
 const W04_MINUTES = [20, 25, 30];
+/** Shortest easy unit of levels E/X (H.easyMinutesRange). */
+const FIT_MIN_EASY = H.easyMinutesRange.value.E[0];
 /**
  * A stored dose under a (possibly new) effective basis: never above the week ceiling or the long-run cap of its rule set
  * (shortened, never raised). Level I → E keeps the dose (frequency kept by the planner, `easy` becomes informative);
@@ -113,7 +115,24 @@ export function fitStoredState(state: Package3PlanState, goal: GoalKey, level: B
     }
     d.weeklyMinutes = Math.round(sum() * 10) / 10;
     d.runs = d.easy.length + (d.long !== null ? 1 : 0);
-  } else if (d.weeklyMinutes > ceiling + 1e-6) d.weeklyMinutes = Math.floor(ceiling * 10) / 10;
+  } else {
+    // E/X: the parts must still add up to the week (readers derive the quality minutes from the difference): shorten the
+    // easy units first, then the quality share, and keep the long run (already within its cap).
+    const round = (m: number) => Math.round(m * 10) / 10;
+    const easySum = () => d.easy.reduce((s, m) => s + m, 0);
+    let quality = Math.max(0, round(d.weeklyMinutes - state.dose.easy.reduce((s, m) => s + m, 0) - (state.dose.long ?? 0)));
+    const over = () => round(easySum() + (d.long ?? 0) + quality - Math.floor(ceiling * 10) / 10);
+    while (over() > 0 && d.easy.some((m) => m > FIT_MIN_EASY)) {
+      const i = d.easy.indexOf(Math.max(...d.easy));
+      d.easy[i] = round(Math.max(FIT_MIN_EASY, d.easy[i] - Math.min(5, over())));
+    }
+    if (over() > 0) quality = Math.max(0, round(quality - over()));
+    while (over() > 0 && d.easy.length > 1) d.easy.pop();
+    if (over() > 0 && d.long !== null) { d.long = Math.floor(d.long - over()); if (d.long < 30) d.long = null; }
+    d.easy.sort((x, y) => y - x);
+    d.weeklyMinutes = round(easySum() + (d.long ?? 0) + quality);
+    d.runs = d.easy.length + (d.long !== null ? 1 : 0) + (quality > 0 ? 1 : 0);
+  }
   const dose = d as Package3Dose;
   if (JSON.stringify(dose) === JSON.stringify(state.dose)) return state;
   // A fitted (shortened) dose has no "dose before the step" any more: a later reduction never returns to a higher one.

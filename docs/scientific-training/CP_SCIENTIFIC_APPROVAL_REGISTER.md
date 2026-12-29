@@ -10,6 +10,10 @@ Stand: 25.12.2026 (PO-Entscheide PE-1 bis PE-7 nachgetragen) · Code-Stand `main
 > Historie und wiederholt erreichtem langem Lauf; SW-P2-03 – „≥ 2 × erreicht“ gilt auch für den Planstart. Die fachliche Bestätigung
 > steht weiter aus, siehe [CP_SCIENTIFIC_BASIS_CORRECTION.md](CP_SCIENTIFIC_BASIS_CORRECTION.md).
 
+> **Nachtrag 29.12.2026 (keine Freigabe):** Neuer H-Kandidat `recentLoadReturn` (4 Wochen, 1,10, 75 min; nur Reduktionen) zu SW-P2-02 und
+> der Rückkehr nach Pausen. Er braucht dieselbe fachliche Bestätigung wie die übrigen Werte, siehe
+> [CP_SCIENTIFIC_PROGRESSION_STAGE1.md](CP_SCIENTIFIC_PROGRESSION_STAGE1.md). Alle Sperren bestehen weiter.
+
 ## 1. Überblick
 
 | Kategorie | Total | davon aktiv offen | Bemerkung |

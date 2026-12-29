@@ -9,6 +9,15 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Coach Peki – Progression Stufe 1 (Draft-PR, nicht gemergt, nicht deployt)
+
+- Basis `main` 44ad08b, Engine 2.0.2. Behoben: zu dichte Qualitätsreize, inkonsistente Dosis nach Basisanpassungen, 340-Minuten-Wochen,
+  Mehrfachreduktionen, Phantom-Schritte und die Rückkehr zur alten Belastung nach Pausen oder schwachen Wochen.
+- Keine Migration, kein Deployment, keine Pilotaktivierung; Scientific bleibt `off`, alle SW-/MED-Sperren bestehen.
+- Änderungen, 119 Vorher-Nachher-Verläufe und offene Probleme:
+  [CP_SCIENTIFIC_PROGRESSION_STAGE1.md](docs/scientific-training/CP_SCIENTIFIC_PROGRESSION_STAGE1.md); Zielmodell für Stufe 2 und 3:
+  [CP_SCIENTIFIC_LOAD_MODEL_DECISION.md](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_DECISION.md).
+
 ## Coach Peki – Sicherheitskorrekturen E10–E12 (Draft-PR, nicht gemergt, nicht deployt)
 
 - Basis `main` 0813280. Warnzeichen und Infekt/Fieber im Check-in, dauerhafter medizinischer Stopp mit serverseitiger

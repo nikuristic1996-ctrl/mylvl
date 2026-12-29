@@ -48,7 +48,7 @@ test("scientific mode active and a scientific plan: the Package 1 panel stays hi
   await page.getByRole("button", { name: "Confirm and save plan" }).click();
   await page.getByText("New plan saved. Your previous version remains in history.").waitFor();
   const stored = app.double.db.peki_coach_state.find((row) => row.user_id === user.id)?.state;
-  assert.equal(stored.plan.engineVersion, "2.0.1", "scientific plan");
+  assert.equal(stored.plan.engineVersion, "2.0.2", "scientific plan");
   await page.goto("/peki?view=plan");
   await page.getByTestId("peki-data-quality").first().waitFor();
   assert.equal(await page.getByTestId("peki-package1").count(), 0, "hidden: SW approvals and MED-19 missing");

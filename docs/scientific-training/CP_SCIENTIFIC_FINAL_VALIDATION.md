@@ -8,6 +8,9 @@ Deployment, keine Pilotaktivierung, keine Änderung produktiver Daten. PR #74 bl
 > **Nachtrag 28.12.2026:** Profil 6 (kurze App-Historie) startet neu auf Stufe I mit 90 statt X mit 205 min pro Woche. Die Zeilen zu
 > Profil 6 unten zeigen den früheren Stand, siehe [CP_SCIENTIFIC_BASIS_CORRECTION.md](CP_SCIENTIFIC_BASIS_CORRECTION.md).
 
+> **Nachtrag 29.12.2026:** Stufe 1 der Progressionskorrektur (Engine 2.0.2) ändert einzelne Wochen der Profile 4 und 7,
+> siehe [CP_SCIENTIFIC_PROGRESSION_STAGE1.md](CP_SCIENTIFIC_PROGRESSION_STAGE1.md).
+
 Alle Daten in diesem Dokument sind synthetisch. Simulationen laufen über den echten Serverpfad
 (`handleScientificAction`, Vorschau → Bestätigung, CAS, Idempotenz) in einem synthetischen Testkontext.
 

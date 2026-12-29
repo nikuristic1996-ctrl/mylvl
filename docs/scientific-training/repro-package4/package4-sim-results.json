@@ -368,8 +368,8 @@
      "gueltigBis": "2027-04-18"
     },
     "minutes": [
-     1453,
-     1453
+     1498,
+     1498
     ]
    }
   ],
@@ -382,7 +382,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 3,
+  "p3": 2,
   "endLevel": "E",
   "final": {
    "index": "5:26",
@@ -398,25 +398,25 @@
   },
   "raceSpecific": true,
   "quality": {
-   "W22": 6,
-   "W11": 3,
-   "W13": 5,
-   "W12": 1,
+   "W22": 5,
+   "W11": 4,
+   "W13": 4,
+   "W12": 2,
    "W20": 2
   },
-  "totalMinutes": 3090,
-  "demandingMinutes": 118,
+  "totalMinutes": 3175,
+  "demandingMinutes": 113,
   "maxShare": 8,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 8,
-    "W12": 1
+    "W13": 7,
+    "W12": 2
    },
-   "totalMinutes": 3106,
-   "demandingMinutes": 106,
-   "maxShare": 8,
+   "totalMinutes": 3201,
+   "demandingMinutes": 105,
+   "maxShare": 6,
    "violations": []
   }
  },
@@ -832,7 +832,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 2,
   "endLevel": "E",
   "final": {
    "index": "5:06",
@@ -853,7 +853,7 @@
    "W13": 5,
    "W12": 4
   },
-  "totalMinutes": 1578,
+  "totalMinutes": 1580,
   "demandingMinutes": 88,
   "maxShare": 15,
   "control": {
@@ -863,7 +863,7 @@
     "W13": 5,
     "W12": 4
    },
-   "totalMinutes": 1578,
+   "totalMinutes": 1580,
    "demandingMinutes": 88,
    "maxShare": 15,
    "violations": []
@@ -1342,29 +1342,29 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 4,
+  "p3": 1,
   "endLevel": "E",
   "final": null,
   "raceSpecific": false,
   "quality": {
    "W22": 5,
    "W11": 4,
-   "W13": 8,
-   "W12": 1
+   "W13": 7,
+   "W12": 2
   },
-  "totalMinutes": 3106,
-  "demandingMinutes": 106,
-  "maxShare": 8,
+  "totalMinutes": 3201,
+  "demandingMinutes": 105,
+  "maxShare": 6,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 8,
-    "W12": 1
+    "W13": 7,
+    "W12": 2
    },
-   "totalMinutes": 3106,
-   "demandingMinutes": 106,
-   "maxShare": 8,
+   "totalMinutes": 3201,
+   "demandingMinutes": 105,
+   "maxShare": 6,
    "violations": []
   }
  },
@@ -1486,7 +1486,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 2,
+  "p3": 1,
   "endLevel": "I",
   "final": {
    "index": "5:43",
@@ -1505,17 +1505,17 @@
    "W22": 6,
    "W11": 2
   },
-  "totalMinutes": 2270,
+  "totalMinutes": 2295,
   "demandingMinutes": 32,
-  "maxShare": 5,
+  "maxShare": 4,
   "control": {
    "quality": {
     "W22": 6,
     "W11": 2
    },
-   "totalMinutes": 2270,
+   "totalMinutes": 2295,
    "demandingMinutes": 32,
-   "maxShare": 5,
+   "maxShare": 4,
    "violations": []
   }
  },

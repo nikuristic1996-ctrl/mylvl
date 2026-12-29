@@ -40,12 +40,12 @@ Tempi in min/km; «nach Gefühl» = keine Vorgabe, Steuerung über RPE.
       Tempo 5:35–5:55 | Schwelle 5:30–5:50 | Intervall 5:05–5:25 | Wettkampf 5:44–6:01 | gültig bis 2027-02-07
    2027-01-11 race_specific (SPECIFIC_READY, OWN_ENTRY, EASY_RUNS_FAST) · 4 Einheiten · Minuten 2604 → 2596
       2027-04-01 W20 2x8, 2027-04-15 W20 2x8
-   2027-02-22 faster (BETTER_RESULT, EASY_RUNS_FAST) · 28 Einheiten · Minuten 1453 → 1453
+   2027-02-22 faster (BETTER_RESULT, EASY_RUNS_FAST) · 28 Einheiten · Minuten 1498 → 1498
       Basis 5:32 → 5:26 | Regeneration 6:45–7:55 | locker 6:05–6:30 | lang 6:10–6:40 | steady 5:45–6:15
       Tempo 5:30–5:50 | Schwelle 5:25–5:40 | Intervall 5:00–5:15 | Wettkampf 5:37–5:54 | gültig bis 2027-04-18
    Halten: EASY_RUNS_FAST×11 OWN_ENTRY×4 PROTECTED_WEEK×1 REFERENCE_OUTDATED×4 UP_TO_DATE×11
-   Qualität: W11×3 W12×1 W13×5 W20×2 W22×6 (ohne Paket 4: W11×4 W12×1 W13×8 W22×5)
-   Minuten gesamt/fordernd: 3090/118, höchster Wochenanteil 8 % (ohne Paket 4: 3106/106, 8 %)
+   Qualität: W11×4 W12×2 W13×4 W20×2 W22×5 (ohne Paket 4: W11×4 W12×2 W13×7 W22×5)
+   Minuten gesamt/fordernd: 3175/113, höchster Wochenanteil 8 % (ohne Paket 4: 3201/105, 6 %)
 
 == M-4:20 – Marathon 4:20 h, HM 2:02
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
@@ -93,7 +93,7 @@ Tempi in min/km; «nach Gefühl» = keine Vorgabe, Steuerung über RPE.
       Tempo 5:10–5:25 | Schwelle 5:05–5:20 | Intervall 4:40–4:55 | Wettkampf 5:15–5:31 | gültig bis 2027-01-31
    Halten: BASE_FIRST×3 EASY_RUNS_FAST×4 NEEDS_TOLERATED_QUALITY×4 NO_SPECIFIC_WEEKS×3 OWN_ENTRY×4 PREPARATION_SHORT×3 REFERENCE_OUTDATED×13 UP_TO_DATE×4
    Qualität: W11×1 W12×4 W13×5 W22×2 (ohne Paket 4: W11×1 W12×4 W13×5 W22×2)
-   Minuten gesamt/fordernd: 1578/88, höchster Wochenanteil 15 % (ohne Paket 4: 1578/88, 15 %)
+   Minuten gesamt/fordernd: 1580/88, höchster Wochenanteil 15 % (ohne Paket 4: 1580/88, 15 %)
 
 == 10K-no-reference – Keine geeignete Referenz (Test ohne Aufzeichnung)
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
@@ -146,8 +146,8 @@ Tempi in min/km; «nach Gefühl» = keine Vorgabe, Steuerung über RPE.
 == HM-outdated – Veraltete Referenz (10 km, 73 Tage alt)
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
    Halten: REFERENCE_OUTDATED×18
-   Qualität: W11×4 W12×1 W13×8 W22×5 (ohne Paket 4: W11×4 W12×1 W13×8 W22×5)
-   Minuten gesamt/fordernd: 3106/106, höchster Wochenanteil 8 % (ohne Paket 4: 3106/106, 8 %)
+   Qualität: W11×4 W12×2 W13×7 W22×5 (ohne Paket 4: W11×4 W12×2 W13×7 W22×5)
+   Minuten gesamt/fordernd: 3201/105, höchster Wochenanteil 6 % (ohne Paket 4: 3201/105, 6 %)
 
 == HM-interruption – 3 Wochen Pause, danach neuer Lauf 10 km 57:00 (Woche 11)
    Stufe E → I · wettkampfspezifisch: nein · Regelverletzungen: 0
@@ -162,7 +162,7 @@ Tempi in min/km; «nach Gefühl» = keine Vorgabe, Steuerung über RPE.
       Tempo 5:45–6:05 | Schwelle 5:40–6:00 | Intervall 5:15–5:35 | Wettkampf 5:56–6:14 | gültig bis 2027-05-09
    Halten: BASE_FIRST×7 EASY_RUNS_FAST×10 NEEDS_TOLERATED_QUALITY×7 NO_SPECIFIC_WEEKS×7 OWN_ENTRY×3 PREPARATION_SHORT×7 PROTECTED_WEEK×1 REFERENCE_OUTDATED×9 UP_TO_DATE×10
    Qualität: W11×2 W22×6 (ohne Paket 4: W11×2 W22×6)
-   Minuten gesamt/fordernd: 2270/32, höchster Wochenanteil 5 % (ohne Paket 4: 2270/32, 5 %)
+   Minuten gesamt/fordernd: 2295/32, höchster Wochenanteil 4 % (ohne Paket 4: 2295/32, 4 %)
 
 == 10K-fast-training – Einzelner schneller Trainingslauf, nicht als Wettkampf eingetragen
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0

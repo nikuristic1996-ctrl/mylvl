@@ -404,12 +404,14 @@ test("4.4 historical growth above ref(d) is never restored on a protected day; a
   // Revision 1 (pre-B-2, no rules marker): growth on the protected day, accepted by the base engine back then.
   const s1 = forgeRevision(prev, new Map([[q.id, higher]]), { rules: false, requestId: "req-hist-growth" });
   // K3: undoing that historical progression (back down to ref(d)) is allowed.
-  const downgrade = previewRevisionUndo(undoInput(s1, s1.plan.adjustments.at(-1).id, today, readinessAt(today)));
+  // The runner kept running as planned (after a break or weak weeks the return rule 2c would reduce the unit again: R-4).
+  const recent = Array.from({ length: 14 }, (_, i) => 3 + 2 * i).map((d) => ({ ...ACTS[0], duration: 60, id: "recent-" + d, date: pekiAddDays(today, -d) + "T06:00:00.000Z" }));
+  const downgrade = previewRevisionUndo(undoInput(s1, s1.plan.adjustments.at(-1).id, today, readinessAt(today), [...ACTS, ...recent]));
   assert.equal(downgrade.ok, true, "undo of a historical progression");
   // Revision 2: safety reduction of the grown unit; undoing it would restore the grown unit above ref(d) → invalid.
   const reduced = buildWorkout({ id: "sci2-" + q.date + "-w06", date: q.date, week: q.week, templateId: "W06", variant: "20", status: "active", reasons: ["RECOVERY_REDUCE"], pace: plan.scientific.pace, profile: plan.profile });
   const s2 = forgeRevision(s1, new Map([[higher.id, reduced]]), { requestId: "req-hist-red" });
-  assert.equal(previewRevisionUndo(undoInput(s2, s2.plan.adjustments.at(-1).id, today, readinessAt(today))).reason, "invalid", "growth above ref(d)");
+  assert.equal(previewRevisionUndo(undoInput(s2, s2.plan.adjustments.at(-1).id, today, readinessAt(today), [...ACTS, ...recent])).reason, "invalid", "growth above ref(d)");
   // 4.7: an unreadable earlier entry makes ref(d) unavailable → K5 unavailable.
   const broken = structuredClone(s2);
   broken.plan.adjustments[broken.plan.adjustments.length - 2].change = "{not json";

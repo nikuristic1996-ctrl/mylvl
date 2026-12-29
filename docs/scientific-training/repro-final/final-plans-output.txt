@@ -47,13 +47,13 @@ Minuten pro Woche ohne Rennen; Tempi in min/km; keine Garantie für Verbesserung
    Ziel hm am 2027-05-02, Zielzeit 1:59 h · Stufe E → E · Modus race · Regelverletzungen 0
    Abweichungen: 6 ausgelassen, 9 kürzer, 11 länger
    Wochenminuten: Start 190 (4 Läufe, Long 80) · Maximum 194 (4 Läufe, Long 80, 2027-04-12)
-   Verlauf: 190 180 160d 190 190 180 145d 180 183 183 143d 188 188 189 118d 194 70 105t
+   Verlauf: 190 180 160d 190 190 180 160d 190 188 188 163d 183 188 189 153d 194 70 105t
    Start 2026-12-28 (base): 12-28 W06 25′ 5:46–6:14 | 12-30 W05 50′ 5:46–6:14 | 12-31 W22 35′ | 01-03 W09 80′ 5:46–6:14
-   Mitte 2027-03-01 (build): 03-01 W06 25′ 6:45–7:55 | 03-03 W05 45′ 6:05–6:30 | 03-04 W13 33′ 5:25–5:40 | 03-07 W09 80′ 6:10–6:40
+   Mitte 2027-03-01 (build): 03-01 W06 25′ 6:45–7:55 | 03-03 W05 50′ 6:05–6:30 | 03-04 W13 33′ 5:25–5:40 | 03-07 W09 80′ 6:10–6:40
    Ende 2027-04-26 (race): 04-26 W06 25′ 5:46–6:14 | 04-28 W05 40′ 5:46–6:14 | 04-29 W05 40′ 5:46–6:14
-   Bestätigt: 2026-12-28 pace:start, 2027-01-11 pace:race_specific, 2027-01-25 load:develop_volume, 2027-02-22 pace:faster, 2027-03-08 load:develop_volume, 2027-04-05 load:develop_volume
+   Bestätigt: 2026-12-28 pace:start, 2027-01-11 pace:race_specific, 2027-02-22 pace:faster, 2027-03-15 load:develop_volume, 2027-04-05 load:develop_volume
    Abgelehnt: –
-   Halten: B-2/F-6:PROTECTED_WEEK×7 CHECKPOINT_NOT_DUE×13 CHECKPOINT_REGULAR×4 EASY_RUNS_FAST×11 NEEDS_TOLERATED_WEEKS×5 OWN_ENTRY×4 P3:TOLERATED_WEEKS 0/2×1 P3:TOLERATED_WEEKS 1/2×4 PACE_STEP_RECENT×3 PROTECTED_WEEK×8 REFERENCE_OUTDATED×4 TAPER_OR_RACE_NO_REVIEW×1 UP_TO_DATE×11 not_due×13 protected_phase×1 unchanged×4
+   Halten: ALL_TRAINING_DAYS_USED×4 B-2/F-6:PROTECTED_WEEK×7 CHECKPOINT_NOT_DUE×13 CHECKPOINT_REGULAR×4 EASY_RUNS_FAST×11 LONG_GRID_NOT_IN_LIBRARY×4 NEEDS_TOLERATED_WEEKS×2 NO_AXIS_AVAILABLE×4 OWN_ENTRY×4 P3:TOLERATED_WEEKS 0/2×1 P3:TOLERATED_WEEKS 1/2×1 PACE_STEP_RECENT×3 PROTECTED_WEEK×8 REFERENCE_OUTDATED×4 STEP_NOT_IN_PLAN×4 TAPER_OR_RACE_NO_REVIEW×1 UP_TO_DATE×11 not_due×13 protected_phase×1 unchanged×4
    Tempi: Basis 5:26 · locker 6:05–6:30 · Tempo 5:30–5:50 · Wettkampf 5:37–5:54
    Zielbewertung 2 Wochen vor dem Rennen: plausible, Schätzung 1:59 h
 
@@ -89,14 +89,14 @@ Minuten pro Woche ohne Rennen; Tempi in min/km; keine Garantie für Verbesserung
    Ziel hm am 2027-06-06, Zielzeit 1:59 h · Stufe E → I · Modus race_plan · Regelverletzungen 0
    Abweichungen: 4 ausgelassen, 6 kürzer, 7 länger
    Wochenminuten: Start 190 (4 Läufe, Long 80) · Maximum 190 (4 Läufe, Long 80, 2026-12-28)
-   Verlauf: 190 180 160d 190 190 140 95d 70 70 70 55d 70 70 70 55d 70 70 70 55d 70 70 50 25t
+   Verlauf: 190 180 160d 190 190 140 120d 70 70 70 55d 70 70 70 55d 70 59 59 40d 59 64 25 25t
    Start 2026-12-28 (base): 12-28 W06 25′ 5:46–6:14 | 12-30 W05 50′ 5:46–6:14 | 12-31 W22 35′ | 01-03 W09 80′ 5:46–6:14
    Mitte 2027-03-15 (base): 03-15 W04 25′ 5:46–6:14 | 03-21 W07 45′ 5:46–6:14
    Ende 2027-05-31 (race): 05-31 W04 25′ 5:46–6:14
-   Bestätigt: 2026-12-28 pace:start, 2027-01-11 pace:race_specific, 2027-01-25 load:change_frequency, 2027-02-01 pace:suspend, 2027-02-01 load:change_frequency, 2027-02-08 basis:preview, 2027-03-15 basis:preview, 2027-03-15 pace:start
+   Bestätigt: 2026-12-28 pace:start, 2027-01-11 pace:race_specific, 2027-01-25 load:change_frequency, 2027-02-01 pace:suspend, 2027-02-08 basis:preview, 2027-04-12 basis:preview, 2027-04-12 load:develop_long, 2027-05-10 basis:preview, 2027-05-10 load:develop_volume
    Abgelehnt: –
-   Halten: B-2/F-6:PROTECTED_WEEK×6 B5_HEADROOM_BELOW_GRID×7 BASE_FIRST×7 CHECKPOINT_NOT_DUE×17 CHECKPOINT_REGULAR×3 EASY_RUNS_FAST×10 FREQUENCY_NOT_COMPLETED×3 FREQUENCY_UNITS_BELOW_MINIMUM×4 LEVEL_HYSTERESIS×1 LONG_SHARE_RULE×7 NEEDS_TOLERATED_QUALITY×7 NEEDS_TOLERATED_WEEKS×1 NO_AXIS_AVAILABLE×7 NO_SPECIFIC_WEEKS×7 OWN_ENTRY×3 P3:TOLERATED_WEEKS 1/2×1 PACE_STEP_RECENT×2 PREPARATION_SHORT×7 PROTECTED_WEEK×7 REFERENCE_OUTDATED×9 R_PATH×5 R_PATH_ONLY×5 TAPER_OR_RACE_NO_REVIEW×1 UP_TO_DATE×10 WINDOW_INCOMPLETE×1 not_due×17 protected_phase×1 unchanged×3
-   Tempi: Basis 5:43 · locker 6:20–6:50 · Tempo 5:45–6:05 · Wettkampf 5:56–6:14
+   Halten: ADOPTION_PENDING×2 B-2/F-6:PROTECTED_WEEK×6 B-2:DISTANCE_SPIKE_REVIEW×1 B2_LOAD_SIGNAL×1 BASIS_REVIEW_FIRST×1 CHECKPOINT_NOT_DUE×17 CHECKPOINT_REGULAR×1 EASY_RUNS_FAST×3 FREQUENCY_UNITS_BELOW_MINIMUM×1 LEVEL_HYSTERESIS×1 NEEDS_TOLERATED_WEEKS×2 OWN_ENTRY×3 P2:BASIS_REVIEW_DUE×1 P3:TOLERATED_WEEKS 0/2×1 P3:TOLERATED_WEEKS 1/2×1 PACE_STEP_RECENT×2 PROTECTED_WEEK×7 REDUCE_VIA_ADAPTATION×1 REFERENCE_OUTDATED×17 R_PATH×7 R_PATH_ONLY×7 TAPER_OR_RACE_NO_REVIEW×1 UP_TO_DATE×3 WINDOW_INCOMPLETE×1 not_due×17 protected_phase×1 unchanged×2
+   Tempi: nach Gefühl (keine gültige Referenz)
    Zielbewertung 2 Wochen vor dem Rennen: not_assessable
 
 == 8-poor-tolerance – Wiederholt schlechte Verträglichkeit

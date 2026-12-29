@@ -74,12 +74,46 @@ export function freshEvidence(plan: PekiPlan, today: string) {
   return { consumed, quality, longs, freshQuality: quality.filter((w) => !consumed.has(w.id)), freshLongs: longs.filter((w) => !consumed.has(w.id)) };
 }
 
+/**
+ * The first Monday whose weeks may be the reason of a further reduction: weeks before the last confirmed reduction
+ * (Package 2 `lower`/`interruption`, Package 3 `reduce` or one run less) were already answered by it. Read from the
+ * append-only entries by Package 2 and Package 3 alike, nothing is stored. A re-plan starts next Monday, so the week of
+ * the confirmation still ran under the old dose and does not count either.
+ */
+export function reductionAnsweredUntil(plan: PekiPlan): string | null {
+  let from: string | null = null;
+  for (const entry of plan.adjustments ?? []) {
+    if (!String(entry.id).startsWith(REVISION_ENTRY)) continue;
+    let c: { decision?: unknown; effectiveFrom?: unknown; doseBefore?: { runs?: number }; doseAfter?: { runs?: number } };
+    try { c = JSON.parse(entry.change); } catch { continue; }
+    const fewer = c?.decision === "change_frequency" && (c.doseAfter?.runs ?? 0) < (c.doseBefore?.runs ?? 0);
+    if ((c?.decision === "lower" || c?.decision === "interruption" || c?.decision === "reduce" || fewer) && typeof c.effectiveFrom === "string" && (!from || c.effectiveFrom > from)) from = c.effectiveFrom;
+  }
+  return from;
+}
+
 /** A deload, taper or race week: never a regular training week (no evidence for a Package 3 step, never grows). */
 export function isProtectedWeek(plan: PekiPlan, monday: string, container?: TrainingWeek): boolean {
   const c = container ?? plan.weeks.find((w) => pekiMondayOf(w.startsOn) === monday);
   const taperFrom = plan.scientific?.phases.find((p) => p.phase === "taper")?.from ?? plan.profile.eventDate;
   return Boolean(c?.scientific?.deload || c?.phase === "taper" || c?.phase === "race" || pekiAddDays(monday, 6) >= taperFrom
     || workoutsOf(plan).some((w) => pekiMondayOf(w.date) === monday && (w.kind === "race" || (w.scientific?.reasonCodes ?? []).some((r) => r === "DELOAD_WEEK" || r === "TAPER_PROTECT"))));
+}
+
+/**
+ * Whether a growth step is really in the plan: in the next regular weeks (at most three from `from`) the highest value of
+ * its axis (long run, week minutes, runs) is above the plan before the step. A step that only raises the stored dose
+ * consumes evidence and time without a training effect; the decision skips it and the server refuses it.
+ */
+export function stepReachesPlan(before: PekiPlan, after: PekiPlan, from: string, axis: "long" | "volume" | "frequency"): boolean {
+  const highest = (plan: PekiPlan) => {
+    const mondays = [...new Set(workoutsOf(plan).filter((w) => w.date >= from).map((w) => pekiMondayOf(w.date)))].sort().filter((m) => !isProtectedWeek(plan, m)).slice(0, 3);
+    return Math.max(0, ...mondays.map((m) => {
+      const ws = workoutsOf(plan).filter((w) => w.scientific && w.kind !== "race" && pekiMondayOf(w.date) === m);
+      return axis === "frequency" ? ws.length : (axis === "long" ? ws.filter((w) => w.kind === "long") : ws).reduce((s, w) => s + w.scientific!.durationSeconds, 0);
+    }));
+  };
+  return highest(after) > highest(before);
 }
 
 /**

@@ -534,6 +534,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     if (longDay && long) {
       const w = make(longDay, long.id, long.key, [...long.reasons, ...(preferLong ? [] : ["CONGESTED_CALENDAR" as const]).filter(() => !qualityDay && Boolean(quality))], long.version);
       weekWorkouts.push(w); plannedMinutes.value += long.seconds / 60;
+      if (long.id === "W21") lastQuality = longDay; // W21-X carries the week's quality inside the long run (7-day spacing)
     }
     // B-5 final budget check: restore the quality bookkeeping if the session is removed again below.
     const qualityBefore = { lastQuality, familiar: quality ? familiar.has(quality.id) : true };

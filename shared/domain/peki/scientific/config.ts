@@ -10,9 +10,10 @@
 /**
  * Raised with every change of the planning rules: the database refuses to confirm a preview stored by another version
  * (peki_scientific_commit: `engine_version`). Stored plans of older 2.x versions stay valid and are not rewritten; their
- * next confirmed change carries the current version. 2.0.1: basis correction (repeated long run) of 28.12.2026.
+ * next confirmed change carries the current version. 2.0.1: basis correction (repeated long run) of 28.12.2026. 2.0.2:
+ * safety and progression defects (docs/scientific-training/CP_SCIENTIFIC_PROGRESSION_STAGE1.md) of 29.12.2026.
  */
-export const SCIENTIFIC_ENGINE_VERSION = "2.0.1";
+export const SCIENTIFIC_ENGINE_VERSION = "2.0.2";
 export const SCIENTIFIC_CONFIG_VERSION = "s4-draft-1+s5-draft-1+s6-c01-c12";
 export const SCIENTIFIC_TEMPLATES_VERSION = "s4-draft-1";
 /**
@@ -110,6 +111,7 @@ export const H = Object.freeze({
   referenceReviewDays: h("referenceReviewDays", 56, ["TR-07", "C06"], ["S3 §10"], "Performance reference older than 8 weeks → review, no exact band."),
   readinessFreshnessHours: h("readinessFreshnessHours", 24, ["AD-07"], ["S5 §9"], "Same local day, ≤ 24 h and after the last relevant demanding activity."),
   interruptionReviewDays: h("interruptionReviewDays", { review: 7, noOldQuality: 14 }, ["AD-13"], ["S5 §9"], "Confirmed break ≠ missing sync."),
+  recentLoadReturn: h("recentLoadReturn", { weeks: 4, ratio: 1.10, floorMinutes: 75 }, ["AD-13", "AD-16", "SW-P2-02"], ["S5 §9"], "Reduction only: the open units of the current week stay within ratio × the highest of the last complete weeks actually run (never below the level-I week). Same ratio as the upward cap of the basis review; no medical limit."),
   reviewHorizonDays: h("reviewHorizonDays", 6, ["AD-16", "C09", "C11"], ["S5 §9"], "Concrete review horizon today + 6 local days; later weeks provisional."),
   previewTtlMinutes: h("previewTtlMinutes", 30, ["AD-18"], ["S5 §9"], "Preview expires after 30 min or any relevant event."),
   deloadEveryLoadingWeeks: h("deloadEveryLoadingWeeks", 4, ["S4 §6.2"], ["S4 §6.2"], "Review a lighter week after about 3–4 loading weeks."),
@@ -147,5 +149,7 @@ export const REASON_CODES = [
   // Package 2B (approval-locked): build-up plan without race-specific quality (W18–W21); stored long-term basis above the
   // currently evidenced load (the plan follows the evidenced load).
   "BUILD_UP_NO_RACE_SPECIFIC", "CURRENT_LOAD_LIMIT",
+  // The open units of the current week are higher than the load actually run in the last four weeks (return after weak weeks).
+  "RECENT_LOAD_LIMIT",
 ] as const;
 export type ReasonCode = typeof REASON_CODES[number];
