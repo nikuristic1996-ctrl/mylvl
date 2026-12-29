@@ -24,6 +24,9 @@ unverändert.
 Bei gut verträglichem Training liegt der mittlere Umfang bei 16 von 17 Läufern zwischen −1 und +1 % des bisherigen Werts. Die
 Ausnahme ist `M-Erfahren` mit −4 % (Abschnitt 4).
 
+**Einschränkung (unabhängiger Review, 29.12.2026):** Unter 75 min bleiben zwölf Sprünge von mehr als 10 %. Dieser Punkt und die übrigen
+offenen Punkte stehen in Abschnitt 10 der [Entscheidungsvorlage](CP_SCIENTIFIC_LOAD_MODEL_DECISION.md). **NO-GO für die Pilotaktivierung.**
+
 ## 2. Was geändert wurde
 
 | Defekt | Ursache | Korrektur | Ort |

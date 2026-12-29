@@ -145,7 +145,7 @@ Keines wird unverändert als pauschale Hürde empfohlen, wenn es kurze Historien
 | 6 | Regelmässige lange Läufe schrumpfen nicht | geeignet mit Ausnahme | ausser Entlastung, Taper, Reduktionsgrund oder Deckel | teils (Rückfall nach Einmalschritt) |
 | 7 | Qualitätswochen höchstens −20 % | geeignet nur bei gutem Verlauf | Verläufe „gut“ und „schwankung“; bei Pause oder Schmerz ist weniger Qualität richtig | erfüllt |
 | 8 | Langer Lauf ≤ +10 % gegenüber dem längsten in 30 Tagen | **anpassen**: bei 30 min wären nur 3 min erlaubt; nach Pausen fehlt der Bezug | ab 45 min als Regel; darunter gilt der 5-Minuten-Entscheid (MED-P3-2); nach einer Pause gilt der Rückkehrpfad | 7 Fälle, alle ≤ 45 min |
-| 9 | Keine Woche > 15 % über den letzten vier gelaufenen | geeignet | 10 % wie in Stufe 1, erst ab 75 min; Rückkehrpfad nach E7 ausgenommen | erfüllt |
+| 9 | Keine Woche > 15 % über den letzten vier gelaufenen | geeignet | 10 % wie in Stufe 1; unter 75 min eigene Regel nach Fachentscheid (O1, O2); Rückkehrpfad nach E7 ausgenommen | ab 75 min erfüllt, darunter 12 Fälle |
 | 10 | Erste Woche nach ≥ 3 Wochen Pause ohne Intensität und alten langen Lauf | geeignet, zu eng | bereits ab 14 Tagen, wie in Stufe 1 | erfüllt |
 | 11 | Keine Steigerung bei Schmerz oder wiederholt schlechter Rückmeldung | geeignet, zwingend | unverändert, nicht abwägbar | erfüllt |
 | 12 | Dieselben Wochen reduzieren einmal | geeignet | unverändert; medizinische Stopps ausgenommen | erfüllt |
@@ -178,7 +178,33 @@ Keines wird unverändert als pauschale Hürde empfohlen, wenn es kurze Historien
 
 Bestätigte Pläne bleiben lesbar. Die Umstellung wirkt nur auf neue, bestätigte Änderungen.
 
-## 10. Was jetzt entschieden werden kann
+## 10. Verbindliche offene Punkte aus dem unabhängigen Review (29.12.2026)
+
+Codex hat Stufe 1 auf `3b2ab6e` geprüft: P0 0, P1 0, P2 2 (**beide Pilotblocker**), P3 1. GO für Merge und Deployment bei Scientific off,
+**NO-GO für die Pilotaktivierung**. Der Product Owner hat die folgenden Punkte verbindlich für Stufe 2 und 3 übernommen. Stufe 1 wird
+dafür nicht mehr geändert. Jeder Punkt braucht einen Entscheid oder Nachweis, bevor eine Pilotaktivierung beurteilt wird.
+
+| Nr. | Offener Punkt | Gehört zu | Erledigt, wenn |
+|---|---|---|---|
+| O1 | **Zwölf Belastungssprünge unter 75 min** bleiben. Das Testkriterium „18 → 0“ zählt sie nicht (Liste unten). | R1, R7, E6, E8, Kriterien 8 und 9 | Die Regel für kleine Umfänge ist fachlich entschieden, und das Kriterium misst auch unter 75 min |
+| O2 | **110 % / mindestens 75 min** (`H.recentLoadReturn`) ist fachlich nicht freigegeben. Ein technisches GO ersetzt die Freigabe nicht. | E6, E7 | Eine Fachperson hat die Werte bestätigt oder ersetzt |
+| O3 | **Der Rückkehrschutz greift erst nach geöffnetem und bestätigtem Plan-Check.** Bis dahin bleibt die geplante Woche unverändert sichtbar. | R7, R9 | Entschieden ist, wie Laufende ohne Plan-Check geschützt werden, ohne die Bestätigungspflicht zu umgehen |
+| O4 | **Kein ausdrücklicher Wiedereinstiegshinweis** im regulären Trainingsablauf nach einer Pause | R7, Kriterium 16 | Der Hinweis erscheint dort, wo die nächste Einheit gezeigt wird |
+| O5 | **17 leere Trainingswochen ohne ausreichende Erklärung** | E6, Kriterium 18 | Keine unbegründete leere Woche; sonst nennt die App Grund und nächsten Schritt. Keine Mindestdosis ohne Fachentscheid |
+| O6 | **Kein nachhaltiger Wiederaufbau** nach Reduktionen und Pausen | R6, R7, E7, Kriterium 13 | Der Rückkehrpfad ist fachlich bestätigt und in den 119 Verläufen nachgewiesen |
+| O7 | **Ursache des Datenbank-Paralleltestfehlers unbestätigt.** Der Test `peki-adaptation-safety-concurrency.mjs` (Runde 2) meldete einmal `22023` statt `MP409`; die Manipulation wurde abgelehnt. Vermutet ist die Startreihenfolge der zwei Prozesse. | technische Abklärung | Die Ursache ist durch Wiederholungen belegt. Ein erneutes Auftreten wird untersucht und nicht nur neu gestartet |
+
+**Zu O1:** höchste der letzten vier gelaufenen Wochen → geplante reguläre Woche, in Minuten:
+
+| Verlauf | Fälle |
+|---|---|
+| nach drei schlechten Wochen (8) | M-Anfänger 29 → 68, M-Anfänger 42 Wochen 29 → 60, 5-km- und 10-km-Anfänger je 40 → 70, HM-Anfänger 40 → 63, HM-Wiedereinstieg 45 → 70, HM kurze Historie 56 → 75, 5 km Freizeit 60 → 75 |
+| mit ausgelassenen Einheiten (4) | 5-km- und 10-km-Anfänger je 55 → 70, M-Anfänger 42 Wochen zweimal 64 → 73 |
+
+Auf der Basis `44ad08b` waren es zehn. Die zwei zusätzlichen (HM kurze Historie, 5 km Freizeit) lagen vorher über 75 min und werden neu bei
+75 min gekappt.
+
+## 11. Was jetzt entschieden werden kann
 
 - **Product Owner:** E1 und E2 als Richtung, die überarbeiteten Kriterien aus Abschnitt 8 und die Reihenfolge aus Abschnitt 9.
 - **Sportwissenschaftliche Fachperson:** E3 bis E5, danach E6 und E7 mit konkreten Zahlen.
