@@ -101,6 +101,8 @@ MED-P3-1 brauchen. Nötig ist ein fachlicher Entscheid über die Mindestdosis (E
 - Neuer Begründungscode `RECENT_LOAD_LIMIT` mit Text in Deutsch und Englisch.
 - Neue Tests: `tests/pekiProgressionStage1.test.mjs`. Die Testhistorie eines bestehenden Rückgängig-Tests (B-2, 4.4) enthält neu Läufe bis zum
   Prüftag, sonst greift dort zu Recht die Rückkehrregel.
+- Ein Browser-Test erwartete am 11.01. den Umfangsschritt 190 → 195 min (`HM-sub2`). Der Vergleich mit `main` zeigt: Dieser Schritt änderte
+  keine Belastungswoche und senkte drei Entlastungswochen um 5 bis 10 min. Der Test prüft neu, dass kein Schritt angeboten und der Grund genannt wird.
 
 ## 7. Reproduzieren
 

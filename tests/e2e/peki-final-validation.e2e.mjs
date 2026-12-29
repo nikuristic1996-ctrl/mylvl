@@ -105,7 +105,7 @@ test("final validation: P3 rejection keeps the dose and is recorded (EN, 390 px)
   assert.ok(await noOverflow(page));
 });
 
-test("final validation: P4 race-specific step rejected (EN 320 px) – the volume step stays possible, the reason is shown", { skip: skipReason }, async () => {
+test("final validation: P4 race-specific step rejected (EN 320 px) – the reason is shown, the progression card judges on its own", { skip: skipReason }, async () => {
   const { page, user } = await replayedPage("e2e-final-p4r@example.test", "HM-sub2", "2027-01-11", { locale: "en", width: 320 });
   const card = page.getByTestId("peki-pacing");
   await card.waitFor();
@@ -119,13 +119,17 @@ test("final validation: P4 race-specific step rejected (EN 320 px) – the volum
   const p4 = stored(user).plan.scientific.package4;
   assert.ok(stored(user).plan.adjustments.some((a) => a.change?.includes?.("race_specific") || /reject|declin/i.test(a.reason)), "rejection documented");
   assert.equal(p4?.raceSpecific ?? false, false, "no race-specific sessions after the rejection");
-  // The pace card names the user's decision (check-in kept on the card), the volume step is no longer held back by it.
+  // The pace card names the user's decision (check-in kept on the card). The progression is not held back by it:
+  // its volume step (190 → 195 min) would change no regular week of the plan (stage 1), so the card offers none and says why.
   await freshCheckIn(card).catch(() => {});
   await card.getByTestId("peki-pacing-reasons").waitFor();
   assert.match(await card.getByTestId("peki-pacing-reasons").innerText(), /You declined (a suggestion this week|this step)/);
   const progression = page.getByTestId("peki-progression");
   await freshCheckIn(progression);
-  await progression.getByTestId("peki-progression-open").waitFor();
+  const reasons = progression.getByTestId("peki-progression-reasons");
+  await reasons.filter({ hasText: "No further step fits your current limits." }).waitFor();
+  assert.doesNotMatch(await reasons.innerText(), /You declined/);
+  assert.equal(await progression.getByTestId("peki-progression-open").count(), 0, "no step that does not reach the plan");
   for (const width of [320, 360, 390]) { await page.setViewportSize({ width, height: 900 }); assert.ok(await noOverflow(page), `overflow at ${width} px`); }
 });
 
