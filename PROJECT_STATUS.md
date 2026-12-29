@@ -9,13 +9,21 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Coach Peki – Gemeinsames Belastungsmodell Stufe 2 (Draft-PR, nicht gemergt, nicht deployt)
+
+- Basis `main` ebf78b5, Engine 2.1.0. Ein berechneter Belastungsstand für P1, P2, P3, Plan-Check und Validator, nachhaltige Schritte, minutengenaue lange
+  Läufe, Achsenwahl nach Ziel, Schutz vertragener Qualität und langer Läufe, Wiedereinstiegshinweis. Keine Migration, Scientific `off`, alle
+  SW-/MED-Sperren bestehen.
+- Stufe 3 (kleine Umfänge, Pausen, Steigerungsgrössen) ist nur isoliert simuliert und wartet auf Fachentscheide. Pilot weiterhin NO-GO.
+- [Stufe 2](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md), [Regelvorschlag Stufe 3](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md).
+
 ## Coach Peki – Progression Stufe 1 (PR 93, abgeschlossen; Pilot NO-GO)
 
 - Basis `main` 44ad08b, Engine 2.0.2. Behoben: zu dichte Qualitätsreize, inkonsistente Dosis nach Basisanpassungen, 340-Minuten-Wochen,
   Mehrfachreduktionen, Phantom-Schritte und die Rückkehr zur alten Belastung nach Pausen oder schwachen Wochen.
 - Unabhängiger Review auf `3b2ab6e`: keine P0/P1, zwei P2 (Pilotblocker), ein P3. Merge und Deployment bei Scientific `off` am 29.12.2026
   vom Product Owner freigegeben. Keine Migration, keine Pilotaktivierung; alle SW-/MED-Sperren bestehen.
-- Verbindliche offene Punkte O1 bis O7: Abschnitt 10 der Entscheidungsvorlage. Stufe 2 und 3 sind nicht begonnen.
+- Verbindliche offene Punkte O1 bis O7: Abschnitt 10 der Entscheidungsvorlage. Stufe 2 und 3: Abschnitt oben.
 - Änderungen, 119 Vorher-Nachher-Verläufe und offene Probleme:
   [CP_SCIENTIFIC_PROGRESSION_STAGE1.md](docs/scientific-training/CP_SCIENTIFIC_PROGRESSION_STAGE1.md); Zielmodell für Stufe 2 und 3:
   [CP_SCIENTIFIC_LOAD_MODEL_DECISION.md](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_DECISION.md).

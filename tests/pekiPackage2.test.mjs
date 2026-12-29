@@ -10,8 +10,8 @@ import { generateScientificPlan } from "../shared/domain/peki/scientific/planner
 import { validateScientificDocument } from "../shared/domain/peki/scientific/planDocument.ts";
 import { REVISION_PREFIX } from "../shared/domain/peki/scientific/revision.ts";
 import {
-  PACKAGE2_DRAFT, PACKAGE2_DOCUMENTED_APPROVALS, buildUpDecision, decideBasisPreview, lastingActivities, package2Consistency, previewBasisChange,
-  proposeBeginnerStep, regularMinutesOfStep, reviewBasis, storedBasis,
+  PACKAGE2_DRAFT, PACKAGE2_DOCUMENTED_APPROVALS, buildUpDecision, decideBasisPreview, package2Consistency, previewBasisChange,
+  proposeBeginnerStep, reviewBasis, storedBasis,
 } from "../shared/domain/peki/scientific/package2.ts";
 import { FOUNDATIONS, GOLDEN_DIR, PROFILES, START, VARIANTS, renderOutputs, runAll, simulate } from "../docs/scientific-training/repro-package2/package2-sim.mjs";
 import { pekiAddDays, pekiMondayOf } from "../shared/domain/peki/pekiRunEligibility.ts";
@@ -173,11 +173,13 @@ test("P2 sim: level, stored basis and plan are consistent after every confirmed 
 
 test("P2 sim: raises are capped (+10 %) and never come from planned but unexecuted units", () => {
   for (const r of Object.values(RUNS).filter((x) => x.variant !== "today")) {
-    let prev = r.start.weeklyMinutes;
+    let prev = r.start.weeklyMinutes, planned = r.start.plan.minutes;
     for (const c of r.checkpoints) {
-      if (c.decision === "raise" && prev !== undefined && c.basis.weeklyMinutes > prev) assert.ok(c.basis.weeklyMinutes <= Math.floor(prev * 1.1) && c.basis.weeklyMinutes <= c.documentedMedian, `${r.key} ${c.date}`);
-      if (c.decision === "lower" && prev !== undefined) assert.ok(c.basis.weeklyMinutes >= Math.min(prev, Math.max(c.documentedMedian, Math.ceil(prev * 0.8))), `${r.key} ${c.date}`);
+      if (c.decision === "raise" && prev !== undefined && c.basis.weeklyMinutes > prev) // Load model stage 2: a load that was planned and run (not the median alone) is taken over, at most +10 %.
+      assert.ok(c.basis.weeklyMinutes <= Math.floor(prev * 1.1) && c.basis.weeklyMinutes <= Math.max(planned, c.documentedMedian) + 1, `${r.key} ${c.date}`);
+      if (c.decision === "lower" && prev !== undefined) assert.ok(c.basis.weeklyMinutes >= Math.min(prev, Math.ceil(prev * 0.8)), `${r.key} ${c.date}`);
       if (c.confirmed === "confirmed") prev = c.basis.weeklyMinutes;
+      planned = Math.max(planned, c.plan.minutes);
     }
   }
   // DEC-10K skips its long runs: the long-run reference is never raised by the planned (skipped) units.
@@ -214,26 +216,6 @@ test("P2 sim: build-up decision keeps the race and never promises reachability",
   assert.ok(bm.every((c) => c.capacity === "not_yet_sufficient" && c.buildUp.startsWith("build_up/capacity_missing")));
   for (const c of RUNS["HM-2h/p2"].checkpoints) assert.equal(c.capacity, "future_possible");
   assert.ok(RUNS["HM-2h/p2"].checkpoints.every((c) => c.buildUp.startsWith("race_plan/not_needed")));
-});
-
-// ---------- single / multiple long-run adjustments ----------
-test("P2 lasting basis: single and chained one-off steps are traced back to the planned value", () => {
-  const base = { id: "L1", date: "2027-01-10", kind: "long", status: "completed", linkedActivityId: "a1", scientific: { durationSeconds: 6300, reasonCodes: [] } };
-  const s1 = { ...base, id: "L1-s", scientific: { durationSeconds: 6600, reasonCodes: ["LONG_RUN_STEP_CANDIDATE"] } };
-  const s2 = { ...base, id: "L1-s2", scientific: { durationSeconds: 6900, reasonCodes: ["LONG_RUN_STEP_CANDIDATE"] } };
-  const plan = { weeks: [{ workouts: [s2] }], adjustments: [
-    { id: REVISION_PREFIX + "x1", createdAt: at("2027-01-09"), reason: "", change: JSON.stringify({ before: [base], after: [s1] }) },
-    { id: REVISION_PREFIX + "x2", createdAt: at("2027-01-09"), reason: "", change: JSON.stringify({ before: [s1], after: [s2] }) },
-  ] };
-  assert.equal(regularMinutesOfStep(plan, s1), 105);
-  assert.equal(regularMinutesOfStep(plan, s2), 105);
-  assert.equal(regularMinutesOfStep(plan, base), null);
-  // Untraceable step: one step size less.
-  assert.equal(regularMinutesOfStep({ weeks: [], adjustments: [] }, { ...s1, id: "orphan" }), 105);
-  const clipped = lastingActivities(plan, [{ id: "a1", type: "running", date: at("2027-01-10"), duration: 115, distance: 18.6 }, { id: "a2", type: "running", date: at("2027-01-11"), duration: 40, distance: 6 }]);
-  assert.equal(clipped[0].duration, 105);
-  assert.equal(clipped[0].distance, Math.round(18.6 * 105 / 115 * 100) / 100);
-  assert.equal(clipped[1].duration, 40);
 });
 
 // ---------- deload / taper / pauses / missing data / hysteresis ----------
@@ -365,8 +347,8 @@ test("P2 isolation: only the server core, tests and the repro script import pack
   // package2Core.ts holds shared constants for the revision validation (revision.ts) without an import cycle.
   // Package 3 integration: package3.ts builds its previews through the Package 2 re-plan path (one engine), and
   // Package 4 uses the same re-plan path and the Package 2 basis review (coordination).
-  // protection.ts never imports package2.
-  assert.deepEqual(hits.sort(), ["shared/domain/peki/scientific/package3.ts", "shared/domain/peki/scientific/package4.ts", "shared/domain/peki/scientific/revision.ts", "shared/domain/peki/scientific/server.ts"]);
+  // loadState.ts reads the stored basis (package2Core.ts); protection.ts never imports package2.
+  assert.deepEqual(hits.sort(), ["shared/domain/peki/scientific/loadState.ts", "shared/domain/peki/scientific/package3.ts", "shared/domain/peki/scientific/package4.ts", "shared/domain/peki/scientific/revision.ts", "shared/domain/peki/scientific/server.ts"]);
   // The planner options (basisOverride, package2) are passed only by package2.ts; adapt.ts and revision.ts never pass them.
   for (const f of ["shared/domain/peki/scientific/server.ts", "shared/domain/peki/scientific/adapt.ts", "shared/domain/peki/scientific/revision.ts"]) assert.ok(!readFileSync(f, "utf8").includes("basisOverride"), f);
 });

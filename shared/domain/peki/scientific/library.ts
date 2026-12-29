@@ -68,7 +68,7 @@ export const TEMPLATES: readonly Template[] = Object.freeze([
     variants: [v("20", easyRun(10)), v("25", easyRun(15)), v("30", easyRun(20))], startIndex: 1 },
   { id: "W05", family: "easy", minBase: "E", phases: ["base", "build", "specific", "taper"], goals: ALL, load: "low",
     name: { en: "Easy run", de: "Lockerer Lauf" }, purpose: { en: "Repeatable easy running that leaves room to recover.", de: "Wiederholbares lockeres Laufen mit Raum für Erholung." },
-    variants: [v("30", easyRun(20)), v("35", easyRun(25)), v("40", easyRun(30)), v("45", easyRun(35)), v("50", easyRun(40))], startIndex: 2 },
+    variants: [v("30", easyRun(20)), v("35", easyRun(25)), v("40", easyRun(30)), v("45", easyRun(35)), v("50", easyRun(40)), v("55", easyRun(45)), v("60", easyRun(50))], startIndex: 2 },
   { id: "W06", family: "recovery", minBase: "E", phases: ["build", "specific", "taper"], goals: ALL, load: "low",
     name: { en: "Recovery run", de: "Erholungslauf" }, purpose: { en: "Very easy movement after a demanding day; optional when tired.", de: "Sehr lockere Bewegung nach einem anspruchsvollen Tag; bei Müdigkeit optional." },
     variants: [v("20", [seg("warmup", 5, "easy", [1, 2]), easy(10, [1, 2]), seg("cooldown", 5, "easy", [1, 2])]),
@@ -148,15 +148,23 @@ export function variant(id: string, key: string, templateVersion: string = SCIEN
  * Package 2B (SW-P2-09): fine W07 variants of library version SCIENTIFIC_TEMPLATES_VERSION_P2 – whole minutes between
  * the existing 5-min variants (31–34, 36–39, 41–44), composed exactly like W07 (5 min in, main part, 5 min out). The
  * regular planner never selects them; only a confirmed beginner step with the open SW-P2-09 option does.
+ * Load model stage 2 (E3): the same version holds whole-minute variants of W08, W09 and W10 for confirmed Package 3
+ * doses; they close the gaps between the templates (46–49, 76–79 min) and are composed like their template.
  */
 export const FINE_LONG_RUN_VARIANTS: readonly Variant[] = Object.freeze(
   [31, 32, 33, 34, 36, 37, 38, 39, 41, 42, 43, 44].map((t) => v(String(t), easyRun(t - 10))));
+const longEdge = (t: number) => [seg("warmup", 10, "easy", [1, 2]), easy(t - 20), seg("cooldown", 10, "easy", [1, 2])];
+const fineRange = (from: number, to: number, build: (t: number) => SciSegment[]): Variant[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((t) => t % 5 !== 0).map((t) => v(String(t), build(t)));
+const FINE_VARIANTS: Readonly<Record<string, readonly Variant[]>> = Object.freeze({
+  W07: FINE_LONG_RUN_VARIANTS, W08: fineRange(46, 79, (t) => easyRun(t - 10)), W09: fineRange(81, 149, longEdge), W10: fineRange(111, 179, longEdge),
+});
 /** Variants of a template in a library version; unknown versions have none (fail-closed). */
 export function variantsOf(id: string, templateVersion: string = SCIENTIFIC_TEMPLATES_VERSION): Variant[] {
   const base = template(id).variants;
   if (templateVersion === SCIENTIFIC_TEMPLATES_VERSION) return base;
   if (templateVersion === SCIENTIFIC_TEMPLATES_VERSION_P2) {
-    return id === "W07" ? [...base, ...FINE_LONG_RUN_VARIANTS].sort((a, b) => totalSeconds(a.segments) - totalSeconds(b.segments)) : base;
+    return FINE_VARIANTS[id] ? [...base, ...FINE_VARIANTS[id]].sort((a, b) => totalSeconds(a.segments) - totalSeconds(b.segments)) : base;
   }
   return [];
 }
@@ -182,6 +190,14 @@ export function longVariants(level: "I" | "E" | "X") {
 export function longVariantsP2() {
   return variantsOf("W07", SCIENTIFIC_TEMPLATES_VERSION_P2).map((item) => ({ id: "W07", key: item.key, seconds: totalSeconds(item.segments), version: SCIENTIFIC_TEMPLATES_VERSION_P2 }))
     .sort((a, b) => a.seconds - b.seconds);
+}
+/** Load model stage 2 (E3): long-run units of a level in whole minutes; the regular 5-min units keep their version. */
+export function longVariantsFine(level: "I" | "E" | "X"): Array<{ id: string; key: string; seconds: number; version?: string }> {
+  const regular = longVariants(level);
+  const ids = level === "I" ? ["W07"] : level === "E" ? ["W07", "W08", "W09"] : ["W08", "W09", "W10"];
+  const fine = ids.flatMap((id) => (FINE_VARIANTS[id] ?? []).map((item) => ({ id, key: item.key, seconds: totalSeconds(item.segments), version: SCIENTIFIC_TEMPLATES_VERSION_P2 })))
+    .filter((item) => item.seconds >= regular[0].seconds && (level !== "X" || (item.id === "W09" ? item.seconds < 110 * 60 : true)));
+  return [...regular, ...fine].sort((a, b) => a.seconds - b.seconds);
 }
 /** RPE range of a whole session (max over its segments). */
 export function sessionRpe(segments: SciSegment[]): [number, number] {

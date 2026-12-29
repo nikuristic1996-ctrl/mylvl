@@ -7,13 +7,10 @@
 // the case is listed as an intended deviation with a documented reason, both hashes and a counter-check attribution.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { ADAPT_SCENARIOS, BASES, buildRunningCoreMatrix, GOALS, matrixRecord, MATRIX_BASE_COMMIT, NOW, READINESS, VARIANTS } from "./support/runningCoreMatrix.mjs";
-import { SCIENTIFIC_ENGINE_VERSION } from "../shared/domain/peki/scientific/config.ts";
 import { maskedSha } from "./support/runningOnlyCompare.mjs";
-import { SAFETY_BASE_COMMIT, SAFETY_REASONS } from "./support/safetyStages.mjs";
+import { matrixWithRecordVersion, SAFETY_BASE_COMMIT, SAFETY_REASONS } from "./support/safetyStages.mjs";
 
 const golden = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.golden.json", import.meta.url), "utf8"));
 const deviations = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.deviations.json", import.meta.url), "utf8"));
@@ -21,20 +18,6 @@ const deviations = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core
 const safety = JSON.parse(readFileSync(new URL("./fixtures/peki-running-core-matrix.safety.json", import.meta.url), "utf8"));
 const currentCases = await buildRunningCoreMatrix();
 const current = matrixRecord(currentCases);
-/** The current engine code with only the version label of the record (it also enters the digests); every byte counts. */
-const RECORD_ENGINE_VERSION = "2.0.0";
-async function casesWithRecordVersion() {
-  const root = mkdtempSync(join(tmpdir(), "peki-matrix-"));
-  try {
-    cpSync(new URL("../shared", import.meta.url), join(root, "shared"), { recursive: true });
-    writeFileSync(join(root, "package.json"), '{"type":"module"}');
-    const file = join(root, "shared/domain/peki/scientific/config.ts"), source = readFileSync(file, "utf8");
-    const label = `SCIENTIFIC_ENGINE_VERSION = "${SCIENTIFIC_ENGINE_VERSION}"`;
-    assert.equal(source.split(label).length, 2, "exactly one version constant");
-    writeFileSync(file, source.replace(label, `SCIENTIFIC_ENGINE_VERSION = "${RECORD_ENGINE_VERSION}"`));
-    return await buildRunningCoreMatrix(root);
-  } finally { rmSync(root, { recursive: true, force: true }); }
-}
 const currentById = new Map(currentCases.map((c) => [c.id, c]));
 const entries = Object.entries(current.cases);
 const ofKind = (prefix) => entries.filter(([id]) => id.startsWith(prefix));
@@ -111,7 +94,7 @@ test("Running Only record (base 9e7d2df) is linked to the safety base: every 959
 });
 
 test("every output equals the safety base byte for byte, except stage-classified, attributed deviations (B-2, B-4, F6, B-3)", async () => {
-  const recordCases = matrixRecord(await casesWithRecordVersion()).cases;
+  const recordCases = matrixRecord(await matrixWithRecordVersion(new URL("../shared", import.meta.url))).cases;
   assert.deepEqual(safety.reasons, SAFETY_REASONS);
   const order = Object.keys(SAFETY_REASONS);
   const unexpected = [];
@@ -136,12 +119,13 @@ test("every output equals the safety base byte for byte, except stage-classified
   for (const [id, entry] of Object.entries(safety.cases)) {
     for (const step of entry.chain) {
       if (step.reason === "B-2" || step.reason === "B-4") assert.ok(id.startsWith("adapt|"), `${id}: ${step.reason} only in adaptations`);
-      assert.ok(["marker", "growth-blocked", "evidence-consumed", "taper-weeks", "input-plan", "calendar-blocks", "week-1-budget", "budget-signal", "deload-week"].includes(step.class), `${id}: ${step.class}`);
+      assert.ok(["marker", "growth-blocked", "evidence-consumed", "taper-weeks", "input-plan", "calendar-blocks", "week-1-budget", "budget-signal", "deload-week", "load-model"].includes(step.class), `${id}: ${step.class}`);
       // B-3 never changes legacy plans; a budget signal is an adaptation-only class.
       if (step.reason === "B-3") assert.ok(!id.startsWith("legacy"), `${id}: B-3 never changes legacy output`);
       if (step.class === "budget-signal") assert.ok(id.startsWith("adapt|"), `${id}: budget-signal only in adaptations`);
       // P3-D (level-I deload defect fix) never changes legacy output.
       if (step.reason === "P3-D") assert.ok(!id.startsWith("legacy"), `${id}: P3-D never changes legacy output`);
+      if (step.reason === "LM-2") assert.ok(!id.startsWith("legacy"), `${id}: LM-2 never changes legacy output`);
     }
   }
   for (const s of safety.stages) assert.equal(s.changed, Object.values(safety.cases).filter((e) => e.chain.some((x) => x.reason === s.reason)).length, s.reason);

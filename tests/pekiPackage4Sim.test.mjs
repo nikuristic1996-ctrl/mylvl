@@ -23,6 +23,9 @@ test("P4 sim: reproduces the golden files; no rule violation; expected behaviour
   assert.ok(did("10K-improved").filter((d) => d === "faster").length === 2);
   assert.ok(did("10K-worse").indexOf("record") < did("10K-worse").indexOf("slower"));
   assert.deepEqual(did("HM-interruption").slice(-2), ["suspend", "start"]);
-  for (const k of ["10K-fast-training", "10K-contradictory"]) assert.ok(!did(k).includes("faster"), k);
+  assert.ok(!did("10K-fast-training").includes("faster"));
+  // Never faster while two results contradict each other. Once the older one has expired, the newer one counts (load model
+  // stage 2: no load step falls into the same days any more, which had held this step back by chance).
+  for (const s of get("10K-contradictory").steps) assert.ok(s.decision !== "faster" || !s.reasons.includes("CONTRADICTORY"), s.date);
   assert.ok(get("M-experienced").quality.W21 >= 1 && get("HM-sub2").quality.W20 >= 1 && get("10K-experienced").quality.W19 >= 1 && get("5K-experienced").quality.W18 >= 1);
 });

@@ -37,6 +37,9 @@ export type AdaptResult = {
 export type AdaptInput = {
   state: SavedPekiState; activities: Activity[]; now: string; context: ScientificContext; requestId: string;
   readiness?: PekiReadiness;
+  /** Load model stage 2 (E2): the progression (Package 3) owns the long-run steps of this plan. The one-off long-run step of
+   *  the plan check then no longer exists; it only remains while Package 3 is locked and no other step path exists. */
+  progressionOwned?: boolean;
 };
 
 export function adaptScientificPlan(input: AdaptInput): AdaptResult {
@@ -152,7 +155,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
         }
       }
     }
-    if (replace.size === 0) {
+    if (replace.size === 0 && !input.progressionOwned) {
       // Long-run step +5 min after two tolerated long runs of the current duration, within all caps (S4 §5.4, C03/C08).
       const nextLong = open.find((w) => w.kind === "long" && w.scientific && w.scientific.templateId !== "W21");
       const long = (units: PlannedWorkout[]) => nextLong ? units.filter((w) => (w.scientific?.durationSeconds ?? 0) >= nextLong.scientific!.durationSeconds) : [];

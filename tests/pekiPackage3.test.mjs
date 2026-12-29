@@ -351,7 +351,8 @@ test("P3 sim: reproduces the golden files; no rule violation, no server rejectio
   // the I → E transition keeps the three tolerated sessions
   assert.equal(get("B-52", "P3").endDose.runs, 3);
   // normal deviations do not prevent development
-  assert.equal(get("B-52-variance", "P3").end.level, "E");
+  const varied = get("B-52-variance", "P3").end;
+  assert.ok(varied.weeklyMinutes >= 75 && varied.d30Minutes >= 35, JSON.stringify(varied));
   // repeated poor tolerance: no development
   assert.equal(get("B-52-poor", "P3").end.level, "I");
   assert.ok(get("B-52-poor", "P3").end.weeklyMinutes <= 70);

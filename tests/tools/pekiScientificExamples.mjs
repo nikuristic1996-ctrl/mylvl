@@ -61,10 +61,10 @@ export async function scientificExample(ex) {
   db.setMode("pilot"); db.setGrant(db.userId, true); db.setOptIn(true);
   const index = EXAMPLES.indexOf(ex) + 1;
   const deps = db.deps({ newPlanId: () => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}` }); // deterministic synthetic UUID
-  const preview = await handleScientificAction({ action: "preview", kind: "create", requestId: "example-" + ex.key, clientEngine: "2.0.2",
+  const preview = await handleScientificAction({ action: "preview", kind: "create", requestId: "example-" + ex.key, clientEngine: "2.1.0",
     profile: ex.profile, ...(ex.readiness ? { readiness: ex.readiness } : {}) }, deps);
   if (preview.body.status !== "preview") return { status: preview.body.status ?? preview.body.error, body: preview.body };
-  const confirm = await handleScientificAction({ action: "confirm", requestId: "example-" + ex.key, clientEngine: "2.0.2" }, deps);
+  const confirm = await handleScientificAction({ action: "confirm", requestId: "example-" + ex.key, clientEngine: "2.1.0" }, deps);
   return { status: "saved", state: confirm.body.state, reasons: preview.body.reasons ?? [] };
 }
 

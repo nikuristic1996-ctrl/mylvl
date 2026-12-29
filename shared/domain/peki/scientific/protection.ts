@@ -1,4 +1,5 @@
 import { withPacing } from "./package4Core.ts";
+import { loadState, type LoadState } from "./loadState.ts";
 import { package3Limits } from "./package3Core.ts";
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
@@ -51,6 +52,8 @@ export type B2Context = {
   executedHard: Array<{ id: string; day: string; quality: boolean }>;
   /** Return after a longer break or weak weeks: what the current week may hold (reductions only, see returnLoad). */
   returnLoad?: ReturnLoad;
+  /** The one sustained load of the plan (loadState.ts), recomputed by the server; the validator checks every step against it. */
+  load?: LoadState;
 };
 
 /**
@@ -109,7 +112,8 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
     const l30 = before.length ? Math.max(...before.map((r) => r.km!)) : undefined;
     return singleRunSpikeReview(run.km, l30) === true;
   });
-  const weekly = plan.scientific?.basis.weeklyMinutes;
+  const load = plan.scientific ? loadState(plan, activities, today) : undefined;
+  const weekly = load?.weeklyMinutes;
   // B-3: the weekly budget is the current calendar week (Monday–today, completed runs only), the same unit as the basis
   // (complete calendar weeks, observation.ts). Short-term peaks are a separate check (spike, executedHard spacing).
   const w7 = calendarWeekRuns(activities, today, now).reduce((s, r) => s + r.minutes, 0);
@@ -119,7 +123,7 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
   const overBudget = weekly !== undefined && w7 > Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, p3?.weekCeiling ?? 0);
   const loadSignal: ReasonCode | null = negative ? "RECOVERY_REDUCE" : spike ? "DISTANCE_SPIKE_REVIEW" : overBudget ? "WEEK_BUDGET_REVIEW" : null;
   return { rulesId: SCIENTIFIC_RULES_MARKER, today, now, safety, loadSignal, calendarHard: (day) => externalEventsOn(plan.profile, day).some((e) => isHardLoad(e.load)),
-    weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today), returnLoad: returnLoadOf(plan, activities, today, now) };
+    weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today), returnLoad: returnLoadOf(plan, activities, today, now), ...(load ? { load } : {}) };
 }
 
 export type ReductionPlan = { stop: boolean; replace: Map<string, PlannedWorkout | null>; proposals: AdaptProposal[] };
@@ -198,12 +202,24 @@ export function reductionPlan(state: SavedPekiState, ctx: B2Context): ReductionP
   return { stop: false, replace, proposals };
 }
 
+/**
+ * E7/O4: whether the current week still holds more than a careful return after a break of at least 14 days. For the hint in
+ * the regular training view – the same rule as the plan check, nothing is changed or stored. False once the week fits.
+ */
+export function returnHintDue(state: SavedPekiState, activities: Activity[], now: string): boolean {
+  if (!state.plan.scientific || !pekiLocalDay(now)) return false;
+  const ctx = b2Context(state, activities, now);
+  return Boolean(ctx.returnLoad?.afterBreak) && reductionPlan(state, ctx).proposals.some((p) => p.reason === "INTERRUPTION_REVIEW");
+}
+
 /** W21 "in long" (level X) is the long run of its week with race-pace blocks. */
 const isLongRun = (w: PlannedWorkout) => w.kind === "long" || (w.scientific?.templateId === "W21" && w.scientific.variant === "X-2x10-in-long");
 /** Longest long run the stored basis allows (same caps as validatePlanInvariants). */
 function storedLongCap(plan: PekiPlan): number {
   const goal = goalKey(plan.profile.distanceKm), { level, d30Minutes } = plan.scientific!.basis;
-  const absolute = goal ? H.longRunAbsoluteCaps.value[goal][level === "X" ? "X" : level === "E" ? "E" : "I"][0] : Infinity;
+  const [absMin, absKm] = goal ? H.longRunAbsoluteCaps.value[goal][level === "X" ? "X" : level === "E" ? "E" : "I"] : [Infinity, Infinity];
+  const pace = plan.scientific!.pace.easyBand?.min;
+  const absolute = pace ? Math.min(absMin, absKm * pace / 60) : absMin;
   const personal = d30Minutes !== undefined ? d30Minutes * H.personalDurationFactor.value : undefined;
   const p3 = package3Limits(plan)?.longCap;
   return Math.min(absolute, p3 !== undefined ? Math.max(p3, personal ?? 0) : personal ?? Infinity);

@@ -29,6 +29,22 @@ function legacyState(extra = {}) {
     experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: localDay(-8), ...extra });
   return { schemaVersion: 1, plan, history: [] };
 }
+/** 2.x plan started 6 weeks ago with regular runs; the last run is `lastRun` days ago. */
+function returnState(lastRun) {
+  const start = -42, rows = [];
+  for (let day = start - 28; day <= -lastRun; day += 1) if ([1, 3, 6].includes(((day % 7) + 7) % 7)) rows.push(day);
+  if (rows.at(-1) !== -lastRun) rows.push(-lastRun);
+  const activities = rows.map((day) => ({ id: `e2e-return-${lastRun}-${day}`, type: "running", date: localDay(day) + "T05:00:00.000Z", duration: 50, distance: 8, source: "screenshot", validationStatus: "user_confirmed" }));
+  const now = localDay(start) + "T08:00:00.000Z";
+  const result = generateScientificPlan({
+    profile: { eventName: "E2E return HM", eventDate: localDay(7 * 10), distanceKm: 21.0975, currentWeeklyKm: 0, recentLongestKm: 0, experience: "regular",
+      trainingDays: [1, 3, 5, 6], footballDays: [], footballMatchDays: [], otherSportDays: [], performanceResults: [],
+      readiness: { reportedAt: now, recovery: "fresh", complaints: "none" } },
+    activities: activities.filter((a) => a.date < now), now, context: TEST_ONLY_CONTEXT, planId: "95f00000-0000-4000-8000-000000000003" });
+  assert.equal(result.status, "planCandidate", "the synthetic 2.x plan is generated");
+  return { state: { schemaVersion: 1, plan: result.plan, history: [] }, rows: activities.map((a) => ({ id: a.id, activity_type: "running", activity_date: a.date,
+    duration: a.duration, duration_minutes: a.duration, distance_km: a.distance, source: "screenshot", source_key: a.id, validation_status: "user_confirmed", metadata: {} })) };
+}
 function scientificState() {
   const activities = [];
   for (let week = 0; week < 4; week += 1) {
@@ -147,7 +163,7 @@ test("9.5f C5 (2.x, isolated): a plan check change is shown without undo while t
   await page.getByRole("tab", { name: "Adaptive", exact: true }).click();
   const section = page.getByTestId("peki-adaptive-preview");
   await section.getByTestId("peki-adaptive-not-applicable").waitFor();
-  assert.match(await section.innerText(), /Plan engine\s*2\.0\.2/);
+  assert.match(await section.innerText(), /Plan engine\s*2\.1\.0/);
   assert.equal(await section.getByRole("switch").count(), 0);
   await pause(400);
   assert.equal(adaptiveCalls(user).length, 0, "no legacy status, review, history or undo call for a 2.x plan");
@@ -227,5 +243,23 @@ test("9.5f layout: analysis, forecasts and adaptive view fit 320, 375 and 430 px
     await page.getByRole("tab", { name: "Adaptive", exact: true }).click();
     await page.getByTestId("peki-adaptive-last-change").waitFor();
     assert.ok(await overflow(page) <= 1, `${width}: adaptive`);
+  }
+});
+
+test("return after a break (2.x, isolated): the hint is visible without the plan check, changes nothing and stays away in regular training", { skip: skipReason }, async () => {
+  for (const [lastRun, due] of [[21, true], [2, false]]) {
+    const { state, rows } = returnState(lastRun);
+    const { user, page } = await openCp(`e2e-return-${lastRun}@example.test`, state, { activities: rows, locale: "de-CH" });
+    await page.getByTestId("cp-next-session").waitFor();
+    const hint = page.getByTestId("cp-return-hint");
+    if (due) await hint.waitFor({ timeout: 8000 }).catch(async () => assert.fail((await page.locator("main").first().innerText()).slice(0, 900)));
+    else await pause(1500);
+    assert.equal(await hint.count(), due ? 1 : 0, `last run ${lastRun} days ago`);
+    if (!due) continue;
+    assert.match(await hint.innerText(), /Dein Plan ändert sich erst, wenn du zustimmst/);
+    assert.equal(await overflow(page), 0);
+    assert.deepEqual(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state.plan, state.plan, "the stored plan stays as it was");
+    const writes = app.double.requests.filter((call) => call.userId === user.id && call.method !== "GET" && /peki_save_coach_state|peki_coach_state/.test(call.path));
+    assert.equal(writes.length, 0, "the hint alone writes nothing");
   }
 });

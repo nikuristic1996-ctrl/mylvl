@@ -10,6 +10,7 @@ import { b2Context, negativeFeedback } from "./protection.ts";
 import { withReadiness } from "./safety.ts";
 import { workoutsOf } from "./revision.ts";
 import { goalCapacity, goalTime, type GoalTimeResult } from "./package1.ts";
+import { loadState } from "./loadState.ts";
 import { reviewBasis, type Package2Context } from "./package2.ts";
 import { totalSeconds, variantsOf } from "./library.ts";
 import { P4_PACE_ENTRY, P4_RACE_TEMPLATES, P4_REJECT_ENTRY, P4_RULES, PACKAGE4_ENTRY, easyRunsFast, indexOf, pacingOf, racePacing, same, withPacing } from "./package4Core.ts";
@@ -161,7 +162,7 @@ function raceSpecificBlockers(input: P4Input, ctx: Package4Context, pacing: Pack
   if (!pacing?.race) out.push("NO_RACE_PACE");
   if (toleratedQualityUnits(plan, today).length < H.progressAfterToleratedOccurrences.value) out.push("NEEDS_TOLERATED_QUALITY");
   if (goalKey(plan.profile.distanceKm) === "m") {
-    const c = goalCapacity(plan, ctx.package2?.foundations ?? ctx.foundations);
+    const c = goalCapacity(plan, ctx.package2?.foundations ?? ctx.foundations, undefined, loadState(plan, input.activities, today));
     if (!c || c.status !== "enabled" || c.state !== "sufficient") out.push("ENDURANCE_FIRST");
   }
   if (!sci.phases.some((p) => p.phase === "specific" && p.to >= effectiveFrom)) out.push("NO_SPECIFIC_WEEKS");

@@ -12,7 +12,7 @@ type Props = { optedIn: boolean; busy: boolean; onChange: (optIn: boolean) => vo
 export function PekiPilotCard({ optedIn, busy, onChange }: Props) {
   return <CpCard aria-labelledby="peki-pilot-title" className="peki-pilot-card" data-testid="peki-pilot-card">
     <h3 id="peki-pilot-title">{t("Pilot: new training logic")}</h3>
-    <p>{t("Your account was invited to test the new Coach Peki training logic (version 2.0.2). New plans and plan checks are then calculated and checked on the server.")}</p>
+    <p>{t("Your account was invited to test the new Coach Peki training logic (version 2.1.0). New plans and plan checks are then calculated and checked on the server.")}</p>
     <p className="cp-muted">{t("Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.")}</p>
     {!optedIn && <PekiHealthNotice />}
     {optedIn

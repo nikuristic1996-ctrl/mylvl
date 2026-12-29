@@ -22,6 +22,16 @@ export const P3_STEP_ENTRY = PACKAGE3_ENTRY + "step:";
 export const P3_REJECT_ENTRY = PACKAGE3_ENTRY + "reject:";
 /** SW-P3-10 draft: absolute step at low volumes (proposal, never a guaranteed minimum). */
 export const P3_ABSOLUTE_STEP_MINUTES = 5;
+/**
+ * Long-run step (load model stage 2, E3/E8): up to +5 min inside `limit`. A round 5-min value is preferred when the step to
+ * it is a real one (≥ 3 min); otherwise the exact allowed minutes. Never above `limit`; null without a whole minute left.
+ */
+export function longStepTarget(current: number, limit: number): number | null {
+  const max = Math.floor(Math.min(current + P3_ABSOLUTE_STEP_MINUTES, limit) + 1e-6);
+  if (max <= current) return null;
+  const round = Math.floor(max / 5) * 5;
+  return round >= current + 3 ? round : max;
+}
 /** SW-P3-02 draft: tolerated weeks per confirmed step; after a reduction twice as many [P]. */
 export const P3_TOLERATED_WEEKS = 2;
 export const p3WeeksRequired = (lastStep: Package3PlanState["step"]["decision"] | undefined) => lastStep === "reduce" ? 2 * P3_TOLERATED_WEEKS : P3_TOLERATED_WEEKS;

@@ -14,7 +14,7 @@ import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { classifyProtectedDay, executedHardUnits, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
 import type { Package4Reference, PlanScience } from "./types.ts";
-import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis } from "./package2Core.ts";
+import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis, type StoredBasis } from "./package2Core.ts";
 import { SCIENTIFIC_TEMPLATES_VERSION_P2 } from "./config.ts";
 import { checkInRecord, withReadiness } from "./safety.ts";
 import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, p3WeeksRequired, package3Limits, package3StateValid } from "./package3Core.ts";
@@ -452,11 +452,18 @@ function validatePackage2Revision(previous: SavedPekiState, next: SavedPekiState
   return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
 }
 
+/** Without the server context (client-side mirror): the state only grows, at most by the take-over cap (+10 %, rounding). */
+function takeOverPlausible(a: StoredBasis, b: StoredBasis): boolean {
+  const ea = effectiveBasis(a), eb = effectiveBasis(b);
+  const ok = (x: number | undefined, y: number | undefined) => x === undefined ? y === undefined : y !== undefined && y >= x && y <= x * H.personalDurationFactor.value + 0.1;
+  return a.level === b.level && a.source === b.source && ok(ea.weeklyMinutes, eb.weeklyMinutes) && ok(ea.d30Minutes, eb.d30Minutes) && ok(ea.l30Km, eb.l30Km);
+}
 /**
  * Package 3: validation of a confirmed progression step ("peki-revision:p3-step:<decision>:") or a rejection
  * ("peki-revision:p3-reject:"). The generic checks above already ran. A rejection changes nothing but its entry. A step:
  * - same re-plan frame as Package 2 (effectiveFrom = next Monday; past and current week byte-identical; immutable
- *   metadata; revision + 1) and an unchanged stored basis and plan basis (a step never moves the reference);
+ *   metadata; revision + 1); the stored basis is unchanged or takes over exactly the shared load state the server
+ *   recomputes (loadState.ts: reached and tolerated twice, at most +10 %) – never anything else;
  * - a structurally valid Package 3 state whose dose equals the entry (doseBefore = previous dose or the planner week);
  * - exactly one axis per step (long: only the long run grows; volume: only minutes, same runs and long run; frequency:
  *   runs ± 1, same long run; start: level I documented load; reduce: never more minutes, runs or long run);
@@ -490,12 +497,15 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
   const sa = a.scientific, sb = b.scientific;
   const fixed = (s: PlanScience) => canonical({ e: s.engineVersion, c: s.configVersion, t: s.templatesVersion, r: s.rpeScale, p: s.policy, g: s.goal, d: s.today, a: s.approval });
   if (fixed(sa) !== fixed(sb) || sb.revision !== sa.revision + 1) return "p3_metadata_changed";
-  // The reference never moves through a step.
-  const ref = (s: PlanScience) => canonical({ l: s.basis.level, w: s.basis.weeklyMinutes ?? null, d: s.basis.d30Minutes ?? null, k: s.basis.l30Km ?? null });
-  if (ref(sa) !== ref(sb) || canonical(storedBasis(a)) !== canonical(storedBasis(b))) return "p3_basis_changed";
-  if (canonical(change.basisBefore) !== canonical(change.basisAfter)) return "p3_basis_changed";
-  const p2a = sa.package2 ? { ...sa.package2, beginnerDose: undefined } : null, p2b = sb.package2 ? { ...sb.package2, beginnerDose: undefined } : null;
-  if (canonical(p2a) !== canonical(p2b) || sb.package2?.beginnerDose) return "p3_basis_changed";
+  // The reference moves only to the shared load state (the validator reads the same function as every other package).
+  const basisA = storedBasis(a), basisB = storedBasis(b), effB = effectiveBasis(basisB);
+  if (canonical(change.basisBefore) !== canonical(basisA) || canonical(change.basisAfter) !== canonical(basisB)) return "p3_basis_changed";
+  if (sb.basis.level !== effB.level || sb.basis.weeklyMinutes !== effB.weeklyMinutes || sb.basis.d30Minutes !== effB.d30Minutes || sb.basis.l30Km !== effB.l30Km) return "p3_basis_changed";
+  if (canonical(basisA) !== canonical(basisB)) {
+    if (ctx ? !ctx.load || canonical(ctx.load.basis) !== canonical(basisB) : !takeOverPlausible(basisA, basisB)) return "p3_basis_changed";
+  }
+  if ((sa.package2?.mode ?? "race_plan") !== (sb.package2?.mode ?? "race_plan") || sb.package2?.beginnerDose) return "p3_basis_changed";
+  if (canonical(basisA) === canonical(basisB) && canonical(sa.package2 ? { ...sa.package2, beginnerDose: undefined } : null) !== canonical(sb.package2 ? { ...sb.package2, beginnerDose: undefined } : null)) return "p3_basis_changed";
   // State and dose bookkeeping.
   const st = sb.package3;
   if (!package3StateValid(st) || canonical(change.doseAfter) !== canonical(st.dose) || canonical(change.rules) !== canonical(st.rules)) return "p3_state_invalid";
@@ -516,7 +526,8 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
     : d.long === longB;
   if (!ok) return "p3_more_than_one_axis";
   const limits = package3Limits(b);
-  if (!limits || d.weeklyMinutes > limits.weekCeiling + 1e-6 || (d.long ?? 0) > limits.longCap + 1e-6) return "p3_dose_over_limit";
+  // The dose is stored to one decimal: half a decimal of rounding is no excess.
+  if (!limits || d.weeklyMinutes > limits.weekCeiling + 0.05 + 1e-6 || (d.long ?? 0) > limits.longCap + 1e-6) return "p3_dose_over_limit";
   // No growth under a load signal (B-2) or a non-normal safety state; a recorded tolerated signal must match.
   const grows = decision === "develop_long" || decision === "develop_volume" || decision === "start" || (decision === "change_frequency" && d.runs > before.runs);
   if (grows && ctx) {

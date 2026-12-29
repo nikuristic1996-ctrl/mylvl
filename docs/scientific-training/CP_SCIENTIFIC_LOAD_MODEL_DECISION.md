@@ -1,6 +1,11 @@
 # Coach Peki – Entscheidungsvorlage: gemeinsames Belastungsmodell (Stufe 2 und 3)
 
-Stand: 29.12.2026 · baut auf [Stufe 1](CP_SCIENTIFIC_PROGRESSION_STAGE1.md) auf. **Nichts davon ist umgesetzt oder freigegeben.**
+Stand: 29.12.2026 · baut auf [Stufe 1](CP_SCIENTIFIC_PROGRESSION_STAGE1.md) auf. **Keine Fachfreigabe.**
+
+**Nachtrag 29.12.2026:** Der Product Owner hat E1 bis E8 als Produktrichtung bestätigt, E6 bis E8 mit Ergänzungen. E1 bis E5 sind
+umgesetzt ([Stufe 2](CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md)), E6 bis E8 nur simuliert ([Regelvorschlag Stufe 3](CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md)). Der Text
+unten ist die ursprüngliche Vorlage; der aktuelle Stand der offenen Punkte steht am Ende von Abschnitt 10.
+
 Die Vorlage beschreibt ein zusammenhängendes Modell, das als Ganzes beurteilt werden kann.
 
 Kennzeichnung: **[G]** gemessen (Stufe 1, 119 Verläufe) · **[P]** gemessen mit einem Prototyp ausserhalb des Repositorys, auf dem Stand vor
@@ -203,6 +208,18 @@ dafür nicht mehr geändert. Jeder Punkt braucht einen Entscheid oder Nachweis, 
 
 Auf der Basis `44ad08b` waren es zehn. Die zwei zusätzlichen (HM kurze Historie, 5 km Freizeit) lagen vorher über 75 min und werden neu bei
 75 min gekappt.
+
+### Stand nach Stufe 2 (29.12.2026)
+
+| Nr. | Stand | Was fehlt |
+|---|---|---|
+| O1 | **offen.** Stufe 2: 11 Fälle, davon 7 über +15 min. Stufe 3 (simuliert): 1 Fall über +15 min | Fachentscheid zu S3-1 und MED-P3-1 |
+| O2 | **offen.** Werte unverändert; Ersatz für die 75 min als S3-1 simuliert | Fachentscheid |
+| O3 | **teilweise.** Der Hinweis erscheint ohne Plan-Check, der Plan selbst ändert sich weiterhin nur nach Bestätigung | Entscheid, ob ein Hinweis als Schutz genügt |
+| O4 | **erledigt.** Karte vor der nächsten Einheit, mit Test | – |
+| O5 | **erledigt.** 17 → 3 leere Wochen, alle mit gemeldetem Schmerz, und in der App erklärt | – |
+| O6 | **offen.** Weg als S3-2 bis S3-4 simuliert, für kleine Umfänge ohne Vorteil | Fachentscheid (SW-P2-06) |
+| O7 | **offen.** In diesem Auftrag nicht untersucht | Wiederholungen des Paralleltests |
 
 ## 11. Was jetzt entschieden werden kann
 

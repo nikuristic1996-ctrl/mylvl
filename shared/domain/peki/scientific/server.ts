@@ -11,7 +11,7 @@ import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, vali
 import { b2Context, type B2Context } from "./protection.ts";
 import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
 import { guardedReadiness, healthGuard, isHealthKind, painReportedAfterRun, reportedKinds, withoutGuard, type HealthKind, type HealthStatus } from "./health.ts";
-import { PACKAGE3_DOCUMENTED_APPROVALS, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
+import { PACKAGE3_DOCUMENTED_APPROVALS, progressionUnlocked, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
 import { PACKAGE3_ENTRY } from "./package3Core.ts";
 import { PACKAGE4_DOCUMENTED_APPROVALS, paceGrowthPending, paceOverview, paceReview, previewPaceReject, previewPaceUpdate, type Package4Context } from "./package4.ts";
 import { PACKAGE4_ENTRY } from "./package4Core.ts";
@@ -452,14 +452,14 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
       details = { package3: { kind: p3Kind, effectiveFrom: result.effectiveFrom, before: result.before, after: result.after, changedWeeks: result.changedWeeks, weeks: result.weeks, details: result.details } };
     }
   } else if (p2Kind) {
-    const p3ctx = serverPackage3Context(deps);
-    const p3Unlocked = Boolean(state.plan.scientific?.package3) || progressionOverview({ state, activities: basis.activities, now }, p3ctx)?.locked.length === 0;
+    const p3Unlocked = Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps));
     const result = package2Preview(p2Kind, state, basis.activities, now, requestId, readiness ?? undefined, serverPackage2Context(deps), p3Unlocked);
     if (!result.ok) return reply(200, { status: result.reason, kind: p2Kind, reasons: result.detail });
     next = result.next;
     details = { package2: { kind: p2Kind, effectiveFrom: result.effectiveFrom, before: result.before, after: result.after, changedWeeks: result.changedWeeks, weeks: result.weeks, details: result.details } };
   } else if (kind === "revision") {
-    const result = adaptScientificPlan({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}) });
+    const result = adaptScientificPlan({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}),
+      progressionOwned: Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps)) });
     const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals };
     if (!result.preview) return reply(200, { status: result.status, ...base });
     next = result.preview.next;

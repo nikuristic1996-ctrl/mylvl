@@ -70,7 +70,7 @@ test("1.1 protected days: P-a taper window per distance, deload weeks, week mark
   finally { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
 });
 
-test("1.6 checked downgrade table: 286 lower-variant pairs of the library, 281 proven, exactly the 5 unproven pairs of the spec", () => {
+test("1.6 checked downgrade table: 297 lower-variant pairs of the library, 292 proven, exactly the 5 unproven pairs of the spec", () => {
   const w = (t, v) => ({ scientific: { templateId: t.id, variant: v.key, segments: v.segments, durationSeconds: v.segments.reduce((s, x) => s + x.seconds, 0) } });
   const unproven = [];
   let pairs = 0;
@@ -78,7 +78,7 @@ test("1.6 checked downgrade table: 286 lower-variant pairs of the library, 281 p
     pairs += 1;
     if (!downgradeProven(w(t, t.variants[j]), w(t, t.variants[i]))) unproven.push(`${t.id} ${t.variants[i].key}→${t.variants[j].key}`);
   }
-  assert.equal(pairs, 286);
+  assert.equal(pairs, 297); // 286 + 11 pairs of W05 55/60 (load model stage 2)
   assert.deepEqual(unproven.sort(), ["W03 5x2/1→5x1.5/1.5", "W16 4x2.5→5x2", "W21 X-2x10-in-long→2x10", "W22 7→5", "W23 10→8"]);
   // K4: every strictly shorter long run of the family W07–W10 is easy-only and therefore proven zone-wise.
   const longs = TEMPLATES.filter((t) => ["W07", "W08", "W09", "W10"].includes(t.id)).flatMap((t) => t.variants.map((v) => w(t, v)));

@@ -7,7 +7,26 @@
 // Each safety stage (one commit per task) is compared with the previous stage by tests/tools/peki-safety-matrix.mjs. A
 // case may only change in a stage if the change satisfies that stage's predicate below; anything else is "unexplained"
 // and nothing is recorded. The test (tests/pekiRunningCoreMatrix.test.mjs) re-checks the chain of hashes.
-import { firstDifference, NOW, sha256 } from "./runningCoreMatrix.mjs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { buildRunningCoreMatrix, firstDifference, NOW, sha256 } from "./runningCoreMatrix.mjs";
+
+/** The version label of the record: later engine versions are compared with it, only the label is replaced (every byte counts). */
+export const RECORD_ENGINE_VERSION = "2.0.0";
+/** Builds the matrix from a temporary copy of `sharedDir` whose engine version label is the one of the record. */
+export async function matrixWithRecordVersion(sharedDir) {
+  const root = mkdtempSync(join(tmpdir(), "peki-matrix-"));
+  try {
+    cpSync(sharedDir, join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "package.json"), '{"type":"module"}');
+    const file = join(root, "shared/domain/peki/scientific/config.ts"), source = readFileSync(file, "utf8");
+    const label = /SCIENTIFIC_ENGINE_VERSION = "[^"]+"/g;
+    if (source.match(label)?.length !== 1) throw new Error("exactly one version constant expected");
+    writeFileSync(file, source.replace(label, `SCIENTIFIC_ENGINE_VERSION = "${RECORD_ENGINE_VERSION}"`));
+    return await buildRunningCoreMatrix(root);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
 
 export const SAFETY_BASE_COMMIT = "959d12e58203a3f4db2e6935a05331c67d76dfa4";
 export const SAFETY_REASONS = {
@@ -16,6 +35,7 @@ export const SAFETY_REASONS = {
   F6: "Taper anchored to the race date (F6). Allowed differences against the previous stage: only the transition week (the week containing the first taper day) and later weeks of a plan; every earlier week, the phases, the profile, the pace basis and the plan metadata stay byte-identical; no week gains a unit (K-Z). Adaptations change only through their F6-changed input plan, and never in proposals before the transition week. Legacy plans are unchanged.",
   "B-3": "Calendar-week budget and executed-unit spacing (B-3, B-5). Allowed differences against the previous stage: (calendar-blocks) the basis blocks are Monday–Sunday calendar weeks, so only the blocks (dates, and runs that move into another calendar week) and the digests derived from them change while every derived basis value (weekly base, level, axes, long run) stays identical; (week-1-budget) in addition only the first plan week (the week that contains today) may lose running time for minutes already run in that calendar week (B-5): no unit added, total duration not higher; (budget-signal) an adaptation loses a WEEK_BUDGET_REVIEW proposal (rolling 8 days replaced by the calendar week) or gains a reduction for SAME_OR_ADJACENT_HARD_DAY / QUALITY_SPACING next to an executed unit; nothing else changes. Legacy plans are unchanged.",
   "P3-D": "Level-I deload weeks derived from the regular week (Package 3, planner defect fix). Allowed differences against the previous stage: (deload-week) only deload weeks of a plan change; every other week, the phases, the profile, the pace basis and the plan metadata stay byte-identical; a changed deload week has no more units than the nearest earlier loading week and at most 90 % of its minutes (≤ 80 % where the library allows; never above the regular week); (input-plan) an adaptation changes only through its changed input plan, never in proposals outside deload weeks. Legacy plans are unchanged.",
+  "LM-2": "Shared load model, stage 2 (E3, O5). Allowed differences against the previous stage: (load-model) in a plan only weeks change, everything else stays byte-identical; in a changed week the same days are used, an easy run may become longer (W05, at most 60 min) while the week stays inside its budget (≤ 105 % of the weekly basis), and a demanding unit that did not fit the budget may become a shorter easy run; an unchanged unit stays byte-identical; no quality unit and no long run is added or longer; only in the last week before the taper (it contains the first taper day) an easy run may be planned on another training day before the taper, at most as much as the loading week before; (input-plan) an adaptation changes only through its changed input plan. Legacy plans are unchanged.",
 };
 
 const clone = (v) => JSON.parse(JSON.stringify(v ?? null));
@@ -93,6 +113,7 @@ export function classifyStage(reason, prev, cur, ctx) {
   }
   if (reason === "B-3") return classifyB3(prev, cur, ctx);
   if (reason === "P3-D") return classifyDeload(prev, cur, ctx);
+  if (reason === "LM-2") return classifyLoadModel(prev, cur, ctx);
   if (reason === "F6") {
     if (cur.kind === "plan") return prev.output.status === "planCandidate" && cur.output.status === "planCandidate" && unchangedOutsideTaper(prev.output.plan, cur.output.plan, ctx.taper) &&
       noExtraUnits(prev.output.plan, cur.output.plan) ? "taper-weeks" : null;
@@ -196,6 +217,49 @@ function deloadPlan(a, b) {
     changed += 1;
   }
   return changed || equal(a, b) ? "deload-week" : null;
+}
+/** First taper day of a plan (YYYY-MM-DD). */
+function pekiTaperStart(plan, taper) {
+  const d = new Date(plan.profile.eventDate + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() - taper[goalOf(plan)].days);
+  return d.toISOString().slice(0, 10);
+}
+/** LM-2: only easy runs grow (W05 ≤ 60 min, week ≤ 105 % of the basis); a demanding unit may only become a shorter easy run. */
+function loadModelPlan(a, b, taper) {
+  if (!a?.weeks || !b?.weeks) return equal(a, b) ? "load-model" : null;
+  const { weeks: wa, warnings: _xa, ...ra } = a, { weeks: wb, warnings: _xb, ...rb } = b;
+  if (!equal(ra, rb) || wa.length !== wb.length) return null;
+  const units = (w) => w.workouts.filter((x) => x.kind !== "race"), minutes = (x) => (x.scientific?.durationSeconds ?? (x.durationMinutes ?? 0) * 60) / 60;
+  const head = (w) => ({ ...w, workouts: null, plannedKm: null, scientific: { ...w.scientific, plannedMinutes: null, qualityMinutes: null, longShare: null, reasonCodes: (w.scientific?.reasonCodes ?? []).filter((r) => r !== "WEEK_BUDGET_REVIEW" && r !== "LONG_SHARE_REVIEW") } });
+  for (let i = 0; i < wa.length; i += 1) {
+    if (equal(wa[i], wb[i])) continue;
+    if (!equal(head(wa[i]), head(wb[i]))) return null;
+    const taperFrom = pekiTaperStart(b, taper), sum = (w) => units(w).reduce((s, x) => s + minutes(x), 0);
+    const lastBeforeTaper = wb[i].startsOn < taperFrom && transitionMonday(b, taper[goalOf(b)].days) <= wb[i].startsOn && i > 0 && sum(wb[i]) <= Math.max(...wb.slice(Math.max(0, i - 2), i).map(sum)) + 1e-6;
+    const before = new Map(units(wa[i]).map((x) => [x.date, x])), weekly = b.scientific.basis.weeklyMinutes;
+    for (const x of units(wb[i])) {
+      const old = before.get(x.date);
+      if (old && equal(old, x)) continue;
+      if (!old && x.kind === "easy" && lastBeforeTaper && x.date < taperFrom && minutes(x) <= 60) continue;
+      if (!old || x.kind !== "easy" || minutes(x) > 60) return null;
+      if (old.kind !== "easy" && minutes(x) > minutes(old)) return null;
+    }
+    if (weekly !== undefined && units(wb[i]).reduce((s, x) => s + minutes(x), 0) > Math.max(weekly * 1.05, units(wa[i]).reduce((s, x) => s + minutes(x), 0)) + 1e-6) return null;
+  }
+  return "load-model";
+}
+function classifyLoadModel(prev, cur, ctx) {
+  if (cur.kind === "plan") return prev.output.status === cur.output.status ? loadModelPlan(prev.output.plan, cur.output.plan, ctx.taper) : null;
+  if (cur.kind === "upgrade") {
+    if (!equal(prev.output.legacy, cur.output.legacy)) return null;
+    const a = prev.output.upgrade, b = cur.output.upgrade;
+    if (!a?.next || !b?.next) return null;
+    const strip = (u) => ({ ...u, next: null, nextDigest: "DIGEST", weeks: null, added: null, kept: null, replaced: null, reasons: null });
+    if (!equal(strip(a), strip(b))) return null;
+    const { plan: pa, ...na } = a.next, { plan: pb, ...nb } = b.next;
+    return equal(na, nb) ? loadModelPlan(pa, pb, ctx.taper) : null;
+  }
+  return cur.kind === "adapt" && !equal(ctx.planPrev.output, ctx.planCur.output) ? "input-plan" : null;
 }
 function classifyDeload(prev, cur, ctx) {
   if (cur.kind === "plan") return prev.output.status === cur.output.status ? deloadPlan(prev.output.plan, cur.output.plan) : null;

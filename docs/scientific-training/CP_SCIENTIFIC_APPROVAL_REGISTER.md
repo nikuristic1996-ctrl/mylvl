@@ -233,6 +233,10 @@ Vollständige Liste: [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md), Abschn
 
 ## 10. Abweichungen zwischen Dokumenten und Code
 
+**Nachtrag 29.12.2026 (Engine 2.1.0):** Stufe 2 des Belastungsmodells ändert Regeln, die fachlich noch zu bestätigen sind: lockere Läufe bis 60 min für Stufe E, minutengenaue lange Läufe auf allen
+Stufen (Erweiterung SW-P2-09), der Stand aus zwei regulären Wochen (SW-P2-01 bis SW-P2-05, SW-P3-01, SW-P3-02), Achse nach Ziel, langer Lauf und Umfang als ein Schritt. Keine Freigabe wurde erteilt
+oder geöffnet. Einordnung: [Stufe 2](CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md), Abschnitt 3.
+
 | Thema | Befund |
 |---|---|
 | SW-09 Fussball | In PR 74 weiterhin als offener (P)-Punkt geführt. Seit dem Entscheid «nur Laufen» berücksichtigt der Code keinen Fussball mehr. |

@@ -8,8 +8,9 @@
 //     node --experimental-strip-types tests/tools/peki-safety-matrix.mjs --stage /tmp/peki-safety-base B-2
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { buildRunningCoreMatrix, caseSummary, firstDifference } from "../support/runningCoreMatrix.mjs";
-import { classifyStage, outputSha, SAFETY_BASE_COMMIT, SAFETY_REASONS } from "../support/safetyStages.mjs";
+import { classifyStage, matrixWithRecordVersion, outputSha, SAFETY_BASE_COMMIT, SAFETY_REASONS } from "../support/safetyStages.mjs";
 
 const FILE = new URL("../fixtures/peki-running-core-matrix.safety.json", import.meta.url);
 const git = (dir, ...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trimEnd();
@@ -36,7 +37,7 @@ if (mode === "--base") {
     if (!entry.chain.length) delete file.cases[id];
   }
   const expectedPrev = (id) => file.cases[id]?.chain.at(-1)?.sha256 ?? file.baseCases[id];
-  const [prev, cur] = [await buildRunningCoreMatrix(root), await buildRunningCoreMatrix()];
+  const [prev, cur] = [await matrixWithRecordVersion(root + "/shared"), await matrixWithRecordVersion(fileURLToPath(new URL("../../shared", import.meta.url)))];
   const prevById = new Map(prev.map((c) => [c.id, c]));
   const curById = new Map(cur.map((c) => [c.id, c]));
   const { protectionOf } = existsSync(new URL("../../shared/domain/peki/scientific/protection.ts", import.meta.url))

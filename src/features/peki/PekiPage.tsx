@@ -24,6 +24,7 @@ import { healthGateOf } from "./healthGate";
 import { hasPendingStop, usePendingStop } from "./pendingStop";
 import { guardedReadiness, healthGuard, painReportedAfterRun, isDemandingUnit, NO_HEALTH } from "../../../shared/domain/peki/scientific/health.ts";
 import { PekiPackage2Card } from "./PekiPackage2Card";
+import { returnHintDue } from "../../../shared/domain/peki/scientific/protection.ts";
 import { emptyCheckIn, PekiCheckInFields, usePreviewTicket } from "./PekiCheckInFields";
 import { PekiProgressionCard } from "./PekiProgressionCard";
 import { PekiPacingCard } from "./PekiPacingCard";
@@ -369,8 +370,12 @@ export function PekiPage({ scope, activities }: Props) {
   const healthUnknown = Boolean(saved) && healthState.health === null;
   // After a health interruption a demanding session is no call to action either (no automatic return to intensity).
   const returnBlocked = Boolean(guard?.returnPhase && next && isDemandingUnit(next));
+  // E7/O4: after a break the careful return is named here as well, not only in an opened plan check. A stop, a hold or an
+  // unknown health status comes first. A hint only: the stored plan changes through a confirmed plan check.
+  const returnHint = Boolean(saved?.plan.scientific && !pendingStop.pending && !healthUnknown && !(scientificSafety && safetyBlocksTraining(scientificSafety.state)) && returnHintDue(saved, activities, nowIso));
   const ctaNote = pendingStop.pending ? safetyText(pendingStop.pending.warningSigns ? "stopEmergency" : "stopMedical") : scientificSafety && safetyBlocksTraining(scientificSafety.state) ? safetyText(scientificSafety.state, scientificSafety.cause)
-    : healthUnknown ? t("Health status unavailable") : returnBlocked ? safetyText("reduced") : null;
+    : healthUnknown ? t("Health status unavailable") : returnBlocked ? safetyText("reduced")
+      : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : null;
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const legacyPlan = !saved || isLegacyAdaptablePlan(saved.plan);
   const undoablePlanCheck = saved?.plan.scientific && scientificActive ? undoableRevisions(saved.plan)[0] ?? null : null;
@@ -564,6 +569,11 @@ export function PekiPage({ scope, activities }: Props) {
         </dl>
         {current ? <CpProgress value={current.number} max={Math.max(1, weeks.length)} label={tFormat("Week {week} of {weeks}", { week: current.number, weeks: weeks.length })} /> : null}
       </CpCard>
+      {returnHint ? <CpCard className="cp-attention" aria-label={t("Return hint title")} data-testid="cp-return-hint">
+        <small className="cp-eyebrow">{t("Return hint title")}</small>
+        <p>{t("Return hint text")}</p>
+        {scientificActive ? <CpButton block onClick={openPlanCheck}>{t("Return hint action")}</CpButton> : null}
+      </CpCard> : null}
       {next ? <CpCard className="cp-next-session" aria-label={t("Next session")} data-testid="cp-next-session">
         <div className="cp-next-session-main">
           <PekiKindMarker kind={next.kind} />
@@ -692,6 +702,7 @@ export function PekiPage({ scope, activities }: Props) {
           <span className="is-mint">{selectedSummary.plannedKm > 0 ? <><b>{km(shownWeekKm(selected.workouts, selected, true))}</b> / {km(shownWeekKm(selected.workouts, selected))}</> : <><b>{selectedSummary.completedMinutes}</b> / {selectedSummary.plannedMinutes} {t("min")}</>}</span>
           <CpInfo label={t("Week focus")} className="peki-week-focus"><p>{localizeEngine(selected.objective, locale)}</p><p>{c.noCatchup}</p></CpInfo>
         </div>
+        {selected.workouts.length === 0 && scientificPlan ? <p className="cp-muted" data-testid="peki-empty-week">{t(selected.phase === "taper" || selected.phase === "race" ? "Empty week race" : "Empty week recovery")}</p> : null}
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.workouts.length === 0 ? " is-rest" : "") + (day.date === today ? " is-today" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dayNumber(day.date)}</span></div>
           {day.workouts.length === 0 ? <div className="peki-rest">{!day.inPlan ? (day.boundary === "before" ? c.beforePlan : c.afterEvent) : c.rests}</div> : <div className="peki-day-workouts">{day.workouts.map((workout) => <div className={"peki-day-workout is-" + workout.status + (focusedWorkout === workout.id ? " is-focused" : "")} key={workout.id} id={`peki-workout-${workout.id}`} data-testid={focusedWorkout === workout.id ? "peki-focused-workout" : undefined}>

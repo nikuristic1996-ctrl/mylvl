@@ -282,7 +282,7 @@ function frequencyCase(runs, done, { week = {}, lastWeek = {}, ...input } = {}) 
   const total = dose.easy.reduce((s, m) => s + m, 0) + (dose.long ?? 0), weekly = level === "I" ? 60 : total + 20;
   const facts = { protected: false, plannedMinutes: total, doneMinutes: Math.round(total * done / runs), completedPlannedMinutes: Math.round(total * done / runs), units: runs, completed: done, missed: runs - done, negative: false, longMinutes: dose.long ?? 0, runs, ...week };
   const weeks = [{ ...facts, monday: "2027-01-25", ...lastWeek }, { ...facts, monday: "2027-01-18" }];
-  return progressionDecision({ goal: "10k", ref: { level, weekly, d30: dose.long ?? 20, l30: 9 }, dose, easyPace: PACE, weeks, sinceStep: weeks.map((w) => w.monday), lastAxis: level === "I" ? undefined : "volume", // frequency is the next axis
+  return progressionDecision({ goal: "10k", ref: { level, weekly, d30: dose.long ?? 20, l30: 9 }, dose, easyPace: PACE, weeks, sinceStep: weeks.map((w) => w.monday), ...(level === "I" ? {} : { unrealisable: ["volume"] }), // 10 km: frequency is judged after the volume
     nextWeekProtected: false, freeNonAdjacentDay: true, sessionsAvailable: 6, adoptionPending: false, policy: P3_POLICIES.protected, ...input }, P3CTX);
 }
 const runsOf = (d) => d.dose.easy.length + (d.dose.long !== null ? 1 : 0) + (d.dose.quality > 0 ? 1 : 0);
