@@ -6,9 +6,9 @@ import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_RULES_MARKER, SCIENTIFIC_TEMPLATES_VERSION, type ReasonCode } from "./config.ts";
 import { externalEventsOn, isHardLoad } from "./calendar.ts";
-import { template } from "./library.ts";
-import { calendarWeekRuns, dayDiff, observedRuns, singleRunSpikeReview } from "./observation.ts";
-import { buildWorkout, goalKey } from "./planner.ts";
+import { longVariants, template, totalSeconds } from "./library.ts";
+import { calendarWeekRuns, dayDiff, observedRuns, singleRunSpikeReview, weekBlocks } from "./observation.ts";
+import { buildWorkout, goalKey, longRunCaps } from "./planner.ts";
 import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
 
 /**
@@ -49,7 +49,39 @@ export type B2Context = {
    * across the turn of a calendar week. Unlinked activities have no known intensity and are not classified.
    */
   executedHard: Array<{ id: string; day: string; quality: boolean }>;
+  /** Return after a longer break or weak weeks: what the current week may hold (reductions only, see returnLoad). */
+  returnLoad?: ReturnLoad;
 };
+
+/**
+ * The load of the current calendar week against what was really run. A re-plan (Package 2/3) starts next Monday only, so
+ * without this check the old week returned once after a break or after several weak weeks. No second load state: it reads
+ * the runs themselves, stores nothing and only reduces.
+ * - `afterBreak`: at least H.interruptionReviewDays.noOldQuality days without a run (or completed unit) before this week.
+ * - `weekLimit`: H.recentLoadReturn.ratio × the highest of the last four complete weeks, at least the level-I week; only
+ *   once the plan covers these four weeks (the start of a plan is the business of the accepted start basis).
+ * - `spent`: minutes run this week plus the still open units of today, which a proposal can no longer change.
+ */
+export type ReturnLoad = { afterBreak: boolean; weekLimit?: number; spent: number; spentRuns: number };
+function returnLoadOf(plan: PekiPlan, activities: Activity[], today: string, now: string): ReturnLoad {
+  const monday = pekiMondayOf(today), R = H.recentLoadReturn.value;
+  const runs = observedRuns(activities, pekiAddDays(today, -60), today, now).runs;
+  const completed = workoutsOf(plan).filter((w) => w.status === "completed" && w.kind !== "race" && w.date <= today).map((w) => w.date);
+  const days = [...new Set([...runs.map((r) => r.day), ...completed])].sort();
+  const before = days.filter((d) => d < monday).pop(), thisWeek = days.some((d) => d >= monday);
+  const limitDays = H.interruptionReviewDays.value.noOldQuality;
+  // A plan just started has no break of its own (assessBasis handles the history before it).
+  const planDays = plan.scientific ? dayDiff(plan.scientific.today, today) : 0;
+  const afterBreak = planDays >= limitDays && before !== undefined && (dayDiff(before, monday) >= limitDays || (!thisWeek && dayDiff(before, today) >= limitDays));
+  const start = plan.scientific ? pekiMondayOf(plan.scientific.today) : monday;
+  const firstFull = plan.scientific && start === plan.scientific.today ? start : pekiAddDays(start, 7);
+  const covered = dayDiff(firstFull, monday) >= 7 * R.weeks;
+  const highest = Math.max(0, ...weekBlocks(runs, today).map((b) => b.minutes));
+  const openToday = workoutsOf(plan).filter((w) => w.date === today && w.status === "planned" && !w.linkedActivityId && w.kind !== "race");
+  const done = runs.filter((r) => r.day >= monday);
+  return { afterBreak, ...(covered && highest > 0 ? { weekLimit: Math.max(R.floorMinutes, highest * R.ratio) } : {}),
+    spent: done.reduce((s, r) => s + r.minutes, 0) + openToday.reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0), spentRuns: done.length + openToday.length };
+}
 
 /** A completed or linked demanding unit (scientific load demanding/high, or a kept legacy quality/long session). */
 const executedDemanding = (w: PlannedWorkout) => w.kind !== "race" && (w.status === "completed" || Boolean(w.linkedActivityId)) &&
@@ -87,7 +119,7 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
   const overBudget = weekly !== undefined && w7 > Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, p3?.weekCeiling ?? 0);
   const loadSignal: ReasonCode | null = negative ? "RECOVERY_REDUCE" : spike ? "DISTANCE_SPIKE_REVIEW" : overBudget ? "WEEK_BUDGET_REVIEW" : null;
   return { rulesId: SCIENTIFIC_RULES_MARKER, today, now, safety, loadSignal, calendarHard: (day) => externalEventsOn(plan.profile, day).some((e) => isHardLoad(e.load)),
-    weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today) };
+    weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today), returnLoad: returnLoadOf(plan, activities, today, now) };
 }
 
 export type ReductionPlan = { stop: boolean; replace: Map<string, PlannedWorkout | null>; proposals: AdaptProposal[] };
@@ -150,6 +182,9 @@ export function reductionPlan(state: SavedPekiState, ctx: B2Context): ReductionP
     proposals.push({ action: "reduce", reason, workoutId: w.id, date: w.date, before: workoutLabel(w), after: workoutLabel(r), requiresConfirmation: true });
   }
 
+  // 2c) Return after a longer break or weak weeks (returnLoad): the open units of the current week, reductions only.
+  returnReduction(state, ctx, open, replace, proposals, easyReplacement);
+
   // 3) Load signals: negative feedback, single-run spike (TR-10), weekly envelope → the earliest open demanding run.
   // B-3: the weekly-budget signal concerns the current calendar week only; it never reduces a run of the next week.
   if (ctx.loadSignal) {
@@ -161,6 +196,108 @@ export function reductionPlan(state: SavedPekiState, ctx: B2Context): ReductionP
     } else proposals.push({ action: "info", reason: ctx.loadSignal, requiresConfirmation: false });
   }
   return { stop: false, replace, proposals };
+}
+
+/** W21 "in long" (level X) is the long run of its week with race-pace blocks. */
+const isLongRun = (w: PlannedWorkout) => w.kind === "long" || (w.scientific?.templateId === "W21" && w.scientific.variant === "X-2x10-in-long");
+/** Longest long run the stored basis allows (same caps as validatePlanInvariants). */
+function storedLongCap(plan: PekiPlan): number {
+  const goal = goalKey(plan.profile.distanceKm), { level, d30Minutes } = plan.scientific!.basis;
+  const absolute = goal ? H.longRunAbsoluteCaps.value[goal][level === "X" ? "X" : level === "E" ? "E" : "I"][0] : Infinity;
+  const personal = d30Minutes !== undefined ? d30Minutes * H.personalDurationFactor.value : undefined;
+  const p3 = package3Limits(plan)?.longCap;
+  return Math.min(absolute, p3 !== undefined ? Math.max(p3, personal ?? 0) : personal ?? Infinity);
+}
+/** A growth step of the plan check stays within the week limit as well and is not offered in the week after a break. */
+export function returnLoadAllows(plan: PekiPlan, ctx: B2Context, before: PlannedWorkout, after: PlannedWorkout): boolean {
+  const load = ctx.returnLoad;
+  if (!load || before.date > ctx.weekEnd) return true;
+  if (load.afterBreak) return false;
+  if (load.weekLimit === undefined || minutesOf(after) <= minutesOf(before)) return true;
+  const open = workoutsOf(plan).filter((w) => w.date > ctx.today && w.date <= ctx.weekEnd && w.status === "planned" && w.kind !== "race" && w.id !== before.id);
+  return load.spent + open.reduce((s, w) => s + minutesOf(w), 0) + minutesOf(after) <= load.weekLimit + 1e-6;
+}
+const minutesOf = (w: PlannedWorkout | null | undefined) => (w?.scientific?.durationSeconds ?? 0) / 60;
+/**
+ * After a break: no quality, a long run only up to the restart dose of the R path (level-I caps, at most 45 min), easy units
+ * within the level-I range and at most three runs this week. Within
+ * the week limit otherwise: first the quality unit, then the long run (≤ the share review of the limit), then the longest
+ * easy unit gives way, step by step and only as far as needed. Existing library units and level-I values only.
+ */
+function returnReduction(state: SavedPekiState, ctx: B2Context, open: PlannedWorkout[], replace: Map<string, PlannedWorkout | null>, proposals: AdaptProposal[],
+  easyReplacement: (w: PlannedWorkout, reasons: ReasonCode[]) => PlannedWorkout) {
+  const load = ctx.returnLoad, plan = state.plan;
+  if (!load || (!load.afterBreak && load.weekLimit === undefined)) return;
+  const rev = plan.scientific!.revision + 1;
+  const pace = withPacing(plan.scientific!.pace, plan.scientific!.package4, plan.profile.distanceKm, ctx.today);
+  const week = open.filter((w) => w.date <= ctx.weekEnd).sort((a, b) => a.date.localeCompare(b.date));
+  const planned = new Map<string, PlannedWorkout | null>(week.map((w) => [w.id, replace.has(w.id) ? replace.get(w.id)! : w]));
+  const reason: ReasonCode = load.afterBreak ? "INTERRUPTION_REVIEW" : "RECENT_LOAD_LIMIT";
+  const unit = (w: PlannedWorkout, templateId: string, variant: string) => buildWorkout({ id: "sci" + rev + "-" + w.date + "-" + templateId.toLowerCase(), date: w.date, week: w.week,
+    templateId, variant, status: "active", reasons: [reason], pace, profile: plan.profile });
+  const now = (w: PlannedWorkout) => planned.get(w.id) ?? null;
+  const total = () => load.spent + [...planned.values()].reduce((s, w) => s + minutesOf(w), 0);
+  /** Longest easy unit (W05/W04) shorter than `below` and at most `max` minutes. */
+  const easyUnit = (w: PlannedWorkout, max: number) => {
+    const level = plan.scientific!.basis.level;
+    const options = (level === "E" || level === "X" ? ["W04", "W05"] : ["W04"]).flatMap((id) => template(id).variants.map((v) => ({ id, key: v.key, minutes: totalSeconds(v.segments) / 60 })))
+      .filter((v) => v.minutes <= max + 1e-6 && v.minutes < minutesOf(now(w))).sort((a, b) => a.minutes - b.minutes);
+    const pick = options.pop();
+    return pick ? unit(w, pick.id, pick.key) : null;
+  };
+  const maxEasy = H.easyMinutesRange.value.I[1], maxRuns = 3;
+  /** Long run of the restart: the level-I dose and caps the R path plans from the next Monday on, never above the old one. */
+  const basis = plan.scientific!.basis, goal = goalKey(plan.profile.distanceKm);
+  const restartCap = Math.min(storedLongCap(plan), goal ? longRunCaps(goal, "I", basis, plan.scientific!.pace.easyBand).minutesCap ?? 0 : 0);
+  const restartLong = (w: PlannedWorkout) => longVariants("I").filter((v) => v.seconds <= restartCap * 60 + 1e-6 && v.seconds <= w.scientific!.durationSeconds).pop();
+  if (load.afterBreak) {
+    for (const w of week) {
+      const n = now(w);
+      if (!n) continue;
+      if (isLongRun(n)) {
+        const v = restartLong(n);
+        if (!v) planned.set(w.id, easyReplacement(w, [reason]));
+        else if (v.seconds < n.scientific!.durationSeconds) planned.set(w.id, unit(w, v.id, v.key));
+      }
+      else if (isDemanding(n)) planned.set(w.id, easyReplacement(w, [reason]));
+      else if (minutesOf(n) > maxEasy) planned.set(w.id, easyUnit(w, maxEasy) ?? n);
+    }
+    // At most three runs, on days that are not next to each other where possible.
+    const running = week.filter((w) => now(w)), room = Math.max(0, maxRuns - load.spentRuns);
+    const kept: string[] = running.filter((w) => isLongRun(now(w)!)).map((w) => w.date).slice(0, room);
+    for (const w of running) if (kept.length < room && !kept.some((d) => Math.abs(dayDiff(d, w.date)) <= 1)) kept.push(w.date);
+    for (const w of running) if (kept.length < room && !kept.includes(w.date)) kept.push(w.date);
+    for (const w of running) if (!kept.includes(w.date)) planned.set(w.id, null);
+  }
+  const limit = load.weekLimit;
+  if (limit !== undefined && total() > limit + 1e-6) {
+    for (const w of week) { const n = now(w); if (n && isDemanding(n) && !isLongRun(n)) planned.set(w.id, easyReplacement(w, [reason])); }
+    for (const w of week) {
+      const n = now(w);
+      if (!n || !isLongRun(n) || total() <= limit + 1e-6) continue;
+      const target = Math.min(storedLongCap(plan), Math.max(limit * H.longRunShareReview.value, minutesOf(n) - (total() - limit)));
+      const level = plan.scientific!.basis.level;
+      const v = longVariants(level === "X" ? "X" : level === "E" ? "E" : "I").filter((x) => x.seconds <= target * 60 + 1e-6 && x.seconds < n.scientific!.durationSeconds).pop();
+      planned.set(w.id, v ? unit(w, v.id, v.key) : easyReplacement(w, [reason]));
+    }
+    for (let guard = 0; guard < 40 && total() > limit + 1e-6; guard += 1) {
+      const easy = week.filter((w) => { const n = now(w); return n && !isDemanding(n); }).sort((a, b) => minutesOf(now(b)) - minutesOf(now(a)) || b.date.localeCompare(a.date));
+      const shorter = easy.map((w) => ({ w, n: easyUnit(w, Infinity) })).find((x) => x.n);
+      if (shorter) planned.set(shorter.w.id, shorter.n);
+      else if (easy.length > 1) planned.set(easy[0].id, null);
+      else break;
+    }
+  }
+  for (const w of week) {
+    const n = now(w), old = replace.has(w.id) ? replace.get(w.id)! : w;
+    if (n === old) continue;
+    replace.set(w.id, n);
+    const at = proposals.findIndex((p) => p.workoutId === w.id && p.requiresConfirmation);
+    const proposal: AdaptProposal = { action: n ? "reduce" : "drop", reason, workoutId: w.id, date: w.date, before: workoutLabel(w), ...(n ? { after: workoutLabel(n) } : {}), requiresConfirmation: true };
+    if (at >= 0) proposals[at] = proposal; else proposals.push(proposal);
+  }
+  // Today's own unit can no longer be replaced (existing scope: from tomorrow); say it, so nobody starts it unaware.
+  if (load.afterBreak) for (const w of workoutsOf(plan)) if (w.date === ctx.today && w.status === "planned" && isDemanding(w)) proposals.push({ action: "info", reason, workoutId: w.id, date: w.date, requiresConfirmation: false });
 }
 
 /**
@@ -280,7 +417,7 @@ export function classifyProtectedDay(prevUnits: PlannedWorkout[], nextUnits: Pla
   if (canonical(sort(prevUnits)) === canonical(sort(nextUnits))) return "unchanged";
   const allowed = (n: PlannedWorkout, p: PlannedWorkout) => {
     if (canonical(n) === canonical(p)) return true; // K0
-    if (c.authoritative && isDemanding(p) && c.authoritative.has(p.id)) { // K2
+    if (c.authoritative?.has(p.id) && (isDemanding(p) || (n.scientific?.durationSeconds ?? Infinity) < (p.scientific?.durationSeconds ?? 0))) { // K2 (easy units: only shorter)
       const r = c.authoritative.get(p.id);
       if (r && canonical(r) === canonical(n)) return true;
     }

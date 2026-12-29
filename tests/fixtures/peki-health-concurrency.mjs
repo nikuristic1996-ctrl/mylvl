@@ -18,7 +18,7 @@ function run(sql) {
   });
 }
 const ok = async (sql) => { const r = await run(sql); assert.equal(r.code, 0, r.stderr); return r.stdout; };
-const commit = (id) => `select public.peki_scientific_commit('${USER}','${id}','2.0.1') ->> 'replayed';`;
+const commit = (id) => `select public.peki_scientific_commit('${USER}','${id}','2.0.2') ->> 'replayed';`;
 const record = (kind) => `select public.peki_health_record('${USER}', array['${kind}']);`;
 /** Holds the lock in an open transaction, then checks that the other session waited for it. */
 async function inParallel(first, second) {

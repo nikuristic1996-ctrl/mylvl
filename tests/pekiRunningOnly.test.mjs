@@ -252,7 +252,7 @@ test("RO-S1: create with multisport fields (old client payload) → 200; the sto
   const status = await e.call({ action: "status" });
   assert.equal(status.body.scope, SCIENTIFIC_SCOPE_MARKER);
   assert.equal(SCIENTIFIC_SCOPE_MARKER, "cp-ro-1");
-  assert.equal(V, "2.0.1");
+  assert.equal(V, "2.0.2");
 });
 
 // A 2.x plan saved before Running Only: created with football days (historical profile), demanding runs moved away

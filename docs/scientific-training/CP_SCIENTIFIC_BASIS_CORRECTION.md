@@ -3,6 +3,10 @@
 Stand: 28.12.2026 · Basis `main` = `7b80921` · Scientific bleibt **off**. Diese Korrektur ist keine Freigabe und keine
 Aktivierung. MED-P3-1, MED-P3-2, MED-P3-3, SW-P2-08 und SW-P2-11 bleiben gesperrt. Alle Daten sind synthetisch.
 
+> **Nachtrag 29.12.2026:** Die Engine ist inzwischen 2.0.2. Die Blockaden aus Abschnitt 4 bestehen weiter und sind Teil der
+> [Entscheidungsvorlage](CP_SCIENTIFIC_LOAD_MODEL_DECISION.md); die Korrekturen der Stufe 1 stehen in
+> [CP_SCIENTIFIC_PROGRESSION_STAGE1.md](CP_SCIENTIFIC_PROGRESSION_STAGE1.md).
+
 ## 1. Was korrigiert wurde
 
 **Ursache.** Die Basis kannte nur das Maximum der letzten 30 Tage. Derselbe Wert war Leistungsnachweis, Sicherheitsdeckel und

@@ -8,7 +8,7 @@ import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { fitStoredState, p3PlannerOptions } from "./package3Core.ts";
 import { b2Context, executedHardUnits, negativeFeedback } from "./protection.ts";
 import { hardDayConflict } from "./calendar.ts";
-import { consumedEvidence } from "./evidence.ts";
+import { consumedEvidence, reductionAnsweredUntil } from "./evidence.ts";
 import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision, workoutsOf } from "./revision.ts";
 import { goalCapacity, type CapacityState } from "./package1.ts";
 import { foundationStatus, type FoundationContext, type FoundationKey } from "./runningFoundations.ts";
@@ -243,7 +243,9 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   // Final validation: the decline check compares each week with its own plan (median of documented / planned per week).
   // Two separate medians were biased: every 4-week window holds one deload week, which lowers the documented median but
   // not the planned one, so a single missed unit in another week already looked like a decline.
-  const ratios = blocks.filter((b) => b.coverage === "observed").map((b) => {
+  // A week already answered by a confirmed reduction (Package 2 or 3) is no reason for a second one.
+  const answered = reductionAnsweredUntil(plan);
+  const ratios = blocks.filter((b) => b.coverage === "observed" && (!answered || b.from >= answered)).map((b) => {
     const ws = workoutsOf(plan).filter((w) => w.kind !== "race" && w.date >= b.from && w.date <= b.to);
     const p = ws.reduce((s, w) => s + (w.scientific?.durationSeconds ?? (w.durationMinutes ?? 0) * 60) / 60, 0);
     return p > 0 ? b.minutes / p : undefined;

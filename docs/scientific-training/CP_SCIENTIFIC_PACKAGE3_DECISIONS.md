@@ -9,6 +9,9 @@ Peki (Produkt- bzw. Coaching-Hypothesen), **keine wissenschaftliche oder medizin
 Basis: `main` 2b63250 (Paket 2B). Bausteine: `long_run_progression`, `weekly_volume_progression`, `frequency_adjustment`,
 `progression_corridor`.
 
+> **Nachtrag 29.12.2026:** Phantom-Schritte und Mehrfachreduktionen durch dieselben Wochen sind behoben (Engine 2.0.2), Dosiszahlen einzelner
+> Beispiele unten zeigen den früheren Stand, siehe [CP_SCIENTIFIC_PROGRESSION_STAGE1.md](CP_SCIENTIFIC_PROGRESSION_STAGE1.md).
+
 Artefakte:
 - Prototyp: `shared/domain/peki/scientific/package3.ts`. Er ist gesperrt und wird von keinem produktiven Modul importiert.
 - Simulation: `docs/scientific-training/repro-package3/package3-sim.mjs` mit den Golden-Dateien
