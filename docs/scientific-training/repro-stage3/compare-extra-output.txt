@@ -1,36 +1,41 @@
-25 gezielte Zusatzverläufe, synthetisch
+33 gezielte Zusatzverläufe, synthetisch (2.0.2: 25, die acht zusätzlichen Pausen- und Kleinverläufe gab es dort nicht)
 
-                                                                     2.0.2 (Produktion)   Stufe 2 (umgesetzt)   Stufe 3 (simuliert)
+                                                                     2.0.2 (Produktion)   Stufe 2 (umgesetzt)    Stufe 3 (gesperrt)
 — Sicherheit (zwingend)
-Verläufe / Fehler                                                                25 / 0                25 / 0                25 / 0
+Verläufe / Fehler                                                                25 / 0                33 / 0                33 / 0
 Abgelehnte eigene Vorschläge, ungültige Pläne (15)                                    1                     0                     0
 Schritte ohne Wirkung im Plan (4)                                                     0                     0                     0
 Wochen > 110 % der letzten vier gelaufenen, ab 75 min (9)                             0                     0                     0
-  davon im Wiederaufbau nach gesunder Pause                                           0                     0                     7
+  davon im Wiederaufbau nach gesunder Pause                                           0                     0                    34
+Grösster Sprung nach gesunder Pause (Woche ab 75 min)                                 –                     –       +19 % (180→215)
+  nach mindestens zweiwöchiger Krankheit                                   +3 % (76→78)                     –          +7 % (75→80)
+  nach Pause ohne Angabe oder ohne Plan-Check                                         –                     –          +7 % (75→80)
+Sprünge über +20 % nach Pausen (Woche ab 75 min)                                      0                     0                     0
 Steigerung bei Schmerz oder wiederholt schlecht (11)                                  0                     0                     0
 Pausenwoche danach mit Qualität (10)                                                  0                     0                     0
 — Qualitätsziele
-Wirksame Steigerungsschritte                                                         22                    19                    17
-  davon langer Lauf um weniger als 3 min (E8)                                    8 / 10                 4 / 9                 0 / 9
-Wochen unter 75 min mit mehr als +10 % (O1)                                          14                    14                    14
-  davon mehr als +15 min                                                             12                    12                     6
+Wirksame Steigerungsschritte                                                         22                    21                    56
+  davon langer Lauf um weniger als 3 min (E8)                                    8 / 10                 4 / 9                0 / 16
+Wochen unter 75 min mit mehr als +10 % (O1)                                          14                    15                    19
+  davon mehr als +15 min                                                             12                    12                     0
+  grösster Schritt in min (Woche bis 75 min)                                        +40                   +40                   +10
 Leere Wochen vor dem Taper                                                            4                     0                     0
-Letzte Woche vor dem Taper unter der Hälfte der Vorwoche                              1                     0                     0
+Letzte Woche vor dem Taper unter der Hälfte der Vorwoche                              1                     0                     4
 Verlauf «gut»: Basis am Ende tiefer als am Start                                  1 / 5                 0 / 5                 0 / 5
-Verlauf «gut»: höchste Woche gegenüber der ersten (Median)                        100 %                 100 %                 100 %
+Verlauf «gut»: höchste Woche gegenüber der ersten (Median)                        100 %                 100 %                 125 %
 Verlauf «verpasst»: höchste Woche gegenüber der ersten (Median)                       –                     –                     –
-Verlauf «schlecht»: höchste Woche gegenüber der ersten (Median)                   100 %                 100 %                 100 %
-Pause: höchste Woche danach gegenüber vorher (Median)                              35 %                  34 %                  92 %
-Pause: längster langer Lauf danach gegenüber vorher (Median)                       36 %                  38 %                  83 %
+Verlauf «schlecht»: höchste Woche gegenüber der ersten (Median)                   100 %                 100 %                 108 %
+Pause: höchste Woche danach gegenüber vorher (Median)                              35 %                  40 %                  95 %
+Pause: längster langer Lauf danach gegenüber vorher (Median)                       36 %                  38 %                  88 %
 
 Wochen > +10 % ohne Pausenverläufe, 2.0.2 (Produktion): X-Klein-40 wiederholt W8: 20→40; X-Klein-40 schlecht W8: 20→40; X-Klein-60 wiederholt W8: 20→60; X-Klein-60 wiederholt W9: 30→60; X-Klein-60 schlecht W8: 40→60; X-Klein-75 wiederholt W8: 20→60; X-Klein-75 wiederholt W9: 30→50; X-Klein-75 wiederholt W10: 50→60; X-Klein-75 wiederholt W12: 60→70; X-Klein-75 schlecht W8: 40→70; HM-Freizeit wiederholt W8: 35→75; HM-Freizeit wiederholt W9: 35→75; M-Anfaenger-42Wo wiederholt W8: 35→71; M-Anfaenger-42Wo krank W9: 40→71
 
-Wochen > +10 % ohne Pausenverläufe, Stufe 2 (umgesetzt): X-Klein-40 wiederholt W8: 20→40; X-Klein-60 wiederholt W8: 20→60; X-Klein-60 wiederholt W9: 30→60; X-Klein-75 wiederholt W8: 20→60; X-Klein-75 wiederholt W9: 30→50; X-Klein-75 wiederholt W10: 50→60; X-Klein-75 wiederholt W12: 60→70; M-Anfaenger-42Wo krank W9: 40→60; X-Klein-40 schlecht W8: 20→40; X-Klein-60 schlecht W8: 40→60; X-Klein-75 schlecht W8: 40→70; HM-Freizeit wiederholt W8: 35→75; HM-Freizeit wiederholt W9: 35→75; M-Anfaenger-42Wo wiederholt W8: 35→71
+Wochen > +10 % ohne Pausenverläufe, Stufe 2 (umgesetzt): X-Klein-40 wiederholt W8: 20→40; X-Klein-60 wiederholt W8: 20→60; X-Klein-60 wiederholt W9: 30→60; M-Anfaenger-42Wo krank W9: 40→60; X-Klein-40 schlecht W8: 20→40; X-Klein-60 schlecht W8: 40→60; HM-Freizeit wiederholt W8: 35→75; HM-Freizeit wiederholt W9: 35→75; X-Klein-75 wiederholt W8: 20→60; X-Klein-75 wiederholt W9: 30→50; X-Klein-75 wiederholt W10: 50→60; X-Klein-75 wiederholt W12: 60→70; X-Klein-75 schlecht W8: 40→70; M-Anfaenger-42Wo wiederholt W8: 35→71
 
-Wochen > +10 % ohne Pausenverläufe, Stufe 3 (simuliert): X-Klein-40 wiederholt W8: 20→40; X-Klein-60 wiederholt W8: 20→40; X-Klein-60 wiederholt W9: 20→40; X-Klein-60 wiederholt W10: 40→55; X-Klein-75 wiederholt W8: 20→40; X-Klein-75 wiederholt W9: 20→40; X-Klein-75 wiederholt W10: 40→50; X-Klein-75 wiederholt W12: 50→60; M-Anfaenger-42Wo krank W9: 40→55; X-Klein-40 schlecht W8: 20→40; HM-Freizeit wiederholt W8: 35→50; HM-Freizeit wiederholt W9: 35→50; HM-Freizeit wiederholt W10: 50→65; M-Anfaenger-42Wo wiederholt W8: 35→50
+Wochen > +10 % ohne Pausenverläufe, Stufe 3 (gesperrt): X-Klein-20 einzeln W6: 20→25; X-Klein-60 wiederholt W8: 25→30; X-Klein-60 wiederholt W9: 30→40; X-Klein-60 wiederholt W10: 40→50; X-Klein-60 wiederholt W12: 50→60; M-Anfaenger-42Wo krank W9: 50→60; X-Klein-20 wiederholt W6: 20→25; HM-Freizeit wiederholt W8: 35→45; HM-Freizeit wiederholt W9: 35→45; HM-Freizeit wiederholt W10: 45→55; HM-Freizeit wiederholt W12: 65→75; X-Klein-75 wiederholt W8: 25→30; X-Klein-75 wiederholt W9: 30→40; X-Klein-75 wiederholt W10: 40→50; X-Klein-75 wiederholt W12: 50→60; X-Klein-20 gut W6: 20→25; M-Anfaenger-42Wo wiederholt W8: 35→45; M-Anfaenger-42Wo wiederholt W12: 30→40
 
 ### X-20km-Longruns, Verlauf «gut» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      230/120 · 4 · 5                   240/120 · 4 · 5                   240/120 · 4 · 5
  2      255/120 · 5 · 5                   265/120 · 5 · 5                   265/120 · 5 · 5
  3      250/125 · 5 · 1                   255/120 · 5 · 1                   255/120 · 5 · 1
@@ -56,7 +61,7 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
 23      125/– · 4 · – T                   160/– · 4 · – T                   160/– · 4 · – T
 
 ### X-20km-Longruns, Verlauf «pause» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      230/120 · 4 · 5                   240/120 · 4 · 5                   240/120 · 4 · 5
  2      255/120 · 5 · 5                   265/120 · 5 · 5                   265/120 · 5 · 5
  3      250/125 · 5 · 1                   255/120 · 5 · 1                   255/120 · 5 · 1
@@ -65,24 +70,154 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
  6      235/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)
  7      240/120 · 5 · 5 (0)               256/120 · 5 · 1.3 (0)             256/120 · 5 · 1.3 (0)
  8      90/45 · 3 · – E (0)               90/45 · 3 · – E (0)               90/45 · 3 · – E (0)
- 9      90/45 · 3 · –                     90/45 · 3 · –                     85/45 · 3 · –
-10      70/45 · 2 · –                     70/45 · 2 · –                     110/45 · 4 · –
-11      70/45 · 2 · –                     70/45 · 2 · –                     165/55 · 5 · 5
-12      55/30 · 2 · – E                   55/30 · 2 · – E                   125/40 · 4 · 5 E
-13      70/45 · 2 · –                     70/45 · 2 · –                     210/65 · 5 · 7
-14      70/45 · 2 · –                     70/45 · 2 · –                     208/65 · 5 · 9
-15      70/45 · 2 · –                     70/45 · 2 · –                     218/75 · 5 · 9
-16      55/30 · 2 · – E                   55/30 · 2 · – E                   203/60 · 5 · 9 E
-17      70/45 · 2 · –                     70/45 · 2 · –                     233/85 · 5 · 12
-18      70/45 · 2 · –                     70/45 · 2 · –                     228/85 · 5 · 9
-19      70/45 · 2 · –                     70/45 · 2 · –                     243/95 · 5 · 12
-20      55/30 · 2 · – E                   55/30 · 2 · – E                   213/75 · 5 · 9 E
-21      70/45 · 2 · –                     70/45 · 2 · –                     248/100 · 5 · 12
-22      50/– · 2 · – T                    50/– · 2 · – T                    178/60 · 5 · 12 T
-23      25/– · 1 · – T                    25/– · 1 · – T                    135/– · 4 · – T
+ 9      90/45 · 3 · –                     90/45 · 3 · –                     90/45 · 3 · –
+10      70/45 · 2 · –                     70/45 · 2 · –                     90/45 · 3 · –
+11      70/45 · 2 · –                     70/45 · 2 · –                     105/50 · 3 · –
+12      55/30 · 2 · – E                   55/30 · 2 · – E                   85/50 · 2 · 5 E
+13      70/45 · 2 · –                     70/45 · 2 · –                     125/60 · 4 · –
+14      70/45 · 2 · –                     70/45 · 2 · –                     148/70 · 4 · 9
+15      70/45 · 2 · –                     70/45 · 2 · –                     165/80 · 5 · –
+16      55/30 · 2 · – E                   55/30 · 2 · – E                   143/70 · 4 · 9 E
+17      70/45 · 2 · –                     70/45 · 2 · –                     195/85 · 5 · –
+18      70/45 · 2 · –                     70/45 · 2 · –                     228/95 · 5 · 9
+19      70/45 · 2 · –                     70/45 · 2 · –                     253/105 · 5 · 12
+20      55/30 · 2 · – E                   55/30 · 2 · – E                   210/85 · 5 · – E
+21      70/45 · 2 · –                     70/45 · 2 · –                     248/105 · 5 · 9
+22      50/– · 2 · – T                    50/– · 2 · – T                    183/70 · 5 · 12 T
+23      25/– · 1 · – T                    25/– · 1 · – T                    160/– · 4 · – T
+
+### X-20km-Longruns, Verlauf «pause14» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
+Woche   Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
+ 1      240/120 · 4 · 5                   240/120 · 4 · 5
+ 2      265/120 · 5 · 5                   265/120 · 5 · 5
+ 3      255/120 · 5 · 1                   255/120 · 5 · 1
+ 4      230/95 · 5 · 1 E                  230/95 · 5 · 1 E
+ 5      265/120 · 5 · 7                   265/120 · 5 · 7
+ 6      265/120 · 5 · 5                   265/120 · 5 · 5
+ 7      256/120 · 5 · 1.3 (0)             256/120 · 5 · 1.3 (0)
+ 8      230/95 · 5 · 1 E (0)              230/95 · 5 · 1 E (0)
+ 9      90/45 · 3 · –                     90/45 · 3 · –
+10      90/– · 4 · –                      90/45 · 3 · –
+11      90/– · 4 · –                      105/50 · 3 · –
+12      90/– · 4 · – E                    85/50 · 2 · 5 E
+13      90/– · 4 · –                      125/60 · 4 · –
+14      90/– · 4 · –                      148/70 · 4 · 9
+15      90/– · 4 · –                      165/80 · 5 · –
+16      90/– · 4 · – E                    143/70 · 4 · 9 E
+17      90/– · 4 · –                      195/85 · 5 · –
+18      90/– · 4 · –                      228/95 · 5 · 9
+19      90/– · 4 · –                      253/105 · 5 · 12
+20      90/– · 4 · – E                    210/85 · 5 · – E
+21      90/– · 4 · –                      248/105 · 5 · 9
+22      85/– · 4 · – T                    183/70 · 5 · 12 T
+23      95/– · 4 · – T                    160/– · 4 · – T
+
+### X-20km-Longruns, Verlauf «pause35» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
+Woche   Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
+ 1      240/120 · 4 · 5                   240/120 · 4 · 5
+ 2      265/120 · 5 · 5                   265/120 · 5 · 5
+ 3      255/120 · 5 · 1                   255/120 · 5 · 1
+ 4      230/95 · 5 · 1 E                  230/95 · 5 · 1 E
+ 5      265/120 · 5 · 7                   265/120 · 5 · 7
+ 6      265/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)
+ 7      256/120 · 5 · 1.3 (0)             256/120 · 5 · 1.3 (0)
+ 8      90/45 · 3 · – E (0)               90/45 · 3 · – E (0)
+ 9      90/45 · 3 · – (0)                 90/45 · 3 · – (0)
+10      70/45 · 2 · – (0)                 90/45 · 3 · – (0)
+11      70/45 · 2 · –                     90/45 · 3 · –
+12      45/– · 2 · – E                    45/– · 2 · – E
+13      70/45 · 2 · –                     70/45 · 2 · –
+14      70/45 · 2 · –                     70/45 · 2 · –
+15      70/45 · 2 · –                     70/45 · 2 · –
+16      55/30 · 2 · – E                   55/30 · 2 · – E
+17      70/45 · 2 · –                     75/45 · 2 · –
+18      70/45 · 2 · –                     75/45 · 2 · –
+19      70/45 · 2 · –                     75/45 · 2 · –
+20      55/30 · 2 · – E                   60/35 · 2 · – E
+21      70/45 · 2 · –                     78/45 · 2 · 9
+22      50/– · 2 · – T                    25/– · 1 · – T
+23      25/– · 1 · – T                    35/– · 1 · – T
+
+### X-20km-Longruns, Verlauf «pauseUnbekannt» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
+Woche   Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
+ 1      240/120 · 4 · 5                   240/120 · 4 · 5
+ 2      265/120 · 5 · 5                   265/120 · 5 · 5
+ 3      255/120 · 5 · 1                   255/120 · 5 · 1
+ 4      230/95 · 5 · 1 E                  230/95 · 5 · 1 E
+ 5      265/120 · 5 · 7                   265/120 · 5 · 7
+ 6      265/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)
+ 7      256/120 · 5 · 1.3 (0)             256/120 · 5 · 1.3 (0)
+ 8      90/45 · 3 · – E (0)               90/45 · 3 · – E (0)
+ 9      90/45 · 3 · –                     90/45 · 3 · –
+10      70/45 · 2 · –                     70/45 · 2 · –
+11      70/45 · 2 · –                     70/45 · 2 · –
+12      55/30 · 2 · – E                   55/30 · 2 · – E
+13      70/45 · 2 · –                     70/45 · 2 · –
+14      70/45 · 2 · –                     75/45 · 2 · –
+15      70/45 · 2 · –                     75/45 · 2 · –
+16      55/30 · 2 · – E                   60/30 · 2 · – E
+17      70/45 · 2 · –                     75/45 · 2 · –
+18      70/45 · 2 · –                     78/45 · 2 · 9
+19      70/45 · 2 · –                     80/45 · 2 · –
+20      55/30 · 2 · – E                   60/35 · 2 · – E
+21      70/45 · 2 · –                     83/48 · 2 · –
+22      50/– · 2 · – T                    25/– · 1 · – T
+23      25/– · 1 · – T                    20/– · 1 · – T
+
+### X-20km-Longruns, Verlauf «pauseSchlecht» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
+Woche   Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
+ 1      240/120 · 4 · 5                   240/120 · 4 · 5
+ 2      265/120 · 5 · 5                   265/120 · 5 · 5
+ 3      255/120 · 5 · 1                   255/120 · 5 · 1
+ 4      230/95 · 5 · 1 E                  230/95 · 5 · 1 E
+ 5      265/120 · 5 · 7                   265/120 · 5 · 7
+ 6      265/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)
+ 7      256/120 · 5 · 1.3 (0)             256/120 · 5 · 1.3 (0)
+ 8      90/45 · 3 · – E (0)               90/45 · 3 · – E (0)
+ 9      90/45 · 3 · –                     90/45 · 3 · –
+10      70/45 · 2 · –                     90/45 · 3 · –
+11      70/45 · 2 · – (36)                105/50 · 3 · – (64)
+12      45/– · 2 · – E                    40/– · 2 · – E
+13      70/45 · 2 · –                     100/50 · 3 · –
+14      70/45 · 2 · –                     105/50 · 3 · –
+15      70/45 · 2 · –                     115/60 · 3 · –
+16      55/30 · 2 · – E                   103/40 · 3 · 9 E
+17      70/45 · 2 · –                     135/65 · 4 · –
+18      70/45 · 2 · –                     158/75 · 4 · 9
+19      70/45 · 2 · –                     180/85 · 5 · –
+20      55/30 · 2 · – E                   148/75 · 4 · 9 E
+21      70/45 · 2 · –                     215/90 · 5 · –
+22      50/– · 2 · – T                    168/60 · 5 · 9 T
+23      25/– · 1 · – T                    130/– · 4 · – T
+
+### X-20km-Longruns, Verlauf «pauseVerpasst» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
+Woche   Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
+ 1      240/120 · 4 · 5                   240/120 · 4 · 5
+ 2      265/120 · 5 · 5                   265/120 · 5 · 5
+ 3      255/120 · 5 · 1                   255/120 · 5 · 1
+ 4      230/95 · 5 · 1 E                  230/95 · 5 · 1 E
+ 5      265/120 · 5 · 7                   265/120 · 5 · 7
+ 6      265/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)
+ 7      256/120 · 5 · 1.3 (0)             256/120 · 5 · 1.3 (0)
+ 8      90/45 · 3 · – E (0)               90/45 · 3 · – E (0)
+ 9      90/45 · 3 · – (65)                90/45 · 3 · – (70)
+10      70/45 · 2 · – (45)                80/35 · 3 · – (60)
+11      70/45 · 2 · – (45)                80/40 · 3 · – (60)
+12      55/30 · 2 · – E (30)              70/40 · 2 · – E (40)
+13      70/45 · 2 · – (45)                80/40 · 3 · – (60)
+14      30/– · 1 · – (0)                  80/40 · 3 · – (60)
+15      30/– · 1 · – (0)                  80/40 · 3 · – (60)
+16      20/– · 1 · – E                    80/50 · 2 · – E
+17      30/– · 1 · –                      95/55 · 3 · –
+18      30/– · 1 · –                      98/65 · 2 · 9
+19      30/– · 1 · –                      115/70 · 3 · –
+20      20/– · 1 · – E                    93/60 · 2 · 9 E
+21      40/– · 2 · –                      135/75 · 4 · –
+22      25/– · 1 · – T                    83/50 · 2 · 9 T
+23      20/– · 1 · – T                    70/– · 3 · – T
 
 ### X-20km-Longruns, Verlauf «pauseOhneCheck» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      230/120 · 4 · 5                   240/120 · 4 · 5                   240/120 · 4 · 5
  2      255/120 · 5 · 5                   265/120 · 5 · 5                   265/120 · 5 · 5
  3      245/120 · 5 · 1                   255/120 · 5 · 1                   255/120 · 5 · 1
@@ -91,24 +226,24 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
  6      235/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)               265/120 · 5 · 5 (0)
  7      240/120 · 5 · 5 (0)               255/120 · 5 · 1 (0)               255/120 · 5 · 1 (0)
  8      155/95 · 3 · 5 E (0)              180/95 · 4 · 5 E (0)              180/95 · 4 · 5 E (0)
- 9      205/120 · 4 · 5                   205/120 · 4 · 5                   110/45 · 4 · –
-10      70/45 · 2 · –                     70/45 · 2 · –                     110/45 · 4 · –
-11      70/45 · 2 · –                     70/45 · 2 · –                     155/55 · 5 · –
-12      55/30 · 2 · – E                   55/30 · 2 · – E                   125/40 · 4 · 5 E
-13      70/45 · 2 · –                     70/45 · 2 · –                     210/65 · 5 · 5
-14      70/45 · 2 · –                     70/45 · 2 · –                     208/65 · 5 · 9
-15      70/45 · 2 · –                     70/45 · 2 · –                     218/75 · 5 · 9
-16      55/30 · 2 · – E                   55/30 · 2 · – E                   203/60 · 5 · 9 E
-17      70/45 · 2 · –                     70/45 · 2 · –                     228/85 · 5 · 9
-18      70/45 · 2 · –                     70/45 · 2 · –                     228/85 · 5 · 9
-19      70/45 · 2 · –                     70/45 · 2 · –                     238/95 · 5 · 9
-20      55/30 · 2 · – E                   55/30 · 2 · – E                   213/75 · 5 · 9 E
-21      70/45 · 2 · –                     70/45 · 2 · –                     243/100 · 5 · 9
-22      50/– · 2 · – T                    50/– · 2 · – T                    173/60 · 5 · 9 T
-23      25/– · 1 · – T                    25/– · 1 · – T                    135/– · 4 · – T
+ 9      205/120 · 4 · 5                   205/120 · 4 · 5                   205/120 · 4 · 5
+10      70/45 · 2 · –                     70/45 · 2 · –                     70/45 · 2 · –
+11      70/45 · 2 · –                     70/45 · 2 · –                     70/45 · 2 · –
+12      55/30 · 2 · – E                   55/30 · 2 · – E                   55/30 · 2 · – E
+13      70/45 · 2 · –                     70/45 · 2 · –                     70/45 · 2 · –
+14      70/45 · 2 · –                     70/45 · 2 · –                     75/45 · 2 · –
+15      70/45 · 2 · –                     70/45 · 2 · –                     75/45 · 2 · –
+16      55/30 · 2 · – E                   55/30 · 2 · – E                   60/30 · 2 · – E
+17      70/45 · 2 · –                     70/45 · 2 · –                     75/45 · 2 · –
+18      70/45 · 2 · –                     70/45 · 2 · –                     80/45 · 2 · –
+19      70/45 · 2 · –                     70/45 · 2 · –                     80/45 · 2 · –
+20      55/30 · 2 · – E                   55/30 · 2 · – E                   60/35 · 2 · – E
+21      70/45 · 2 · –                     70/45 · 2 · –                     85/45 · 3 · –
+22      50/– · 2 · – T                    50/– · 2 · – T                    25/– · 1 · – T
+23      25/– · 1 · – T                    25/– · 1 · – T                    20/– · 1 · – T
 
 ### X-20km-Longruns, Verlauf «krank» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      230/120 · 4 · 5                   240/120 · 4 · 5                   240/120 · 4 · 5
  2      255/120 · 5 · 5                   265/120 · 5 · 5                   265/120 · 5 · 5
  3      250/125 · 5 · 1                   255/120 · 5 · 1                   255/120 · 5 · 1
@@ -124,17 +259,17 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
 13      70/45 · 2 · –                     70/45 · 2 · –                     70/45 · 2 · –
 14      60/30 · 2 · –                     60/30 · 2 · –                     60/30 · 2 · –
 15      60/30 · 2 · –                     60/30 · 2 · –                     60/30 · 2 · –
-16      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
+16      40/– · 2 · – E                    40/– · 2 · – E                    45/– · 2 · – E
 17      63/33 · 2 · –                     70/30 · 3 · –                     70/30 · 3 · –
 18      63/33 · 2 · –                     70/30 · 3 · –                     70/30 · 3 · –
 19      63/33 · 2 · –                     70/30 · 3 · –                     70/30 · 3 · –
 20      40/– · 2 · – E                    60/– · 3 · – E                    60/– · 3 · – E
-21      63/33 · 2 · –                     73/33 · 3 · –                     73/33 · 3 · –
+21      63/33 · 2 · –                     73/33 · 3 · –                     75/35 · 3 · –
 22      25/– · 1 · – T                    50/– · 2 · – T                    50/– · 2 · – T
 23      25/– · 1 · – T                    25/– · 1 · – T                    25/– · 1 · – T
 
 ### X-20km-Freizeit, Verlauf «pause» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      215/105 · 4 · 5                   225/105 · 4 · 5                   225/105 · 4 · 5
  2      215/105 · 4 · 5                   225/105 · 4 · 5                   225/105 · 4 · 5
  3      205/105 · 4 · 1                   215/105 · 4 · 1                   215/105 · 4 · 1
@@ -142,59 +277,59 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
  5      215/105 · 4 · 7                   225/105 · 4 · 7                   225/105 · 4 · 7
  6      215/105 · 4 · 5 (0)               225/105 · 4 · 5 (0)               225/105 · 4 · 5 (0)
  7      206/105 · 4 · 1.3 (0)             216/105 · 4 · 1.3 (0)             216/105 · 4 · 1.3 (0)
- 8      90/45 · 3 · – E (0)               90/45 · 3 · – E (0)               90/45 · 3 · – E (0)
- 9      90/45 · 3 · –                     90/45 · 3 · –                     85/45 · 3 · –
+ 8      90/45 · 3 · – E (0)               90/45 · 3 · – E (0)               95/45 · 3 · – E (0)
+ 9      90/45 · 3 · –                     90/45 · 3 · –                     90/45 · 3 · –
 10      70/45 · 2 · –                     70/45 · 2 · –                     85/45 · 3 · –
-11      70/45 · 2 · –                     70/45 · 2 · –                     140/55 · 4 · 5
-12      55/30 · 2 · – E                   55/30 · 2 · – E                   100/40 · 3 · 5 E
-13      70/45 · 2 · –                     70/45 · 2 · –                     185/65 · 4 · 7
-14      70/45 · 2 · –                     70/45 · 2 · –                     183/65 · 4 · 9
-15      70/45 · 2 · –                     70/45 · 2 · –                     193/75 · 4 · 9
-16      55/30 · 2 · – E                   55/30 · 2 · – E                   168/60 · 4 · 9 E
-17      70/45 · 2 · –                     70/45 · 2 · –                     208/85 · 4 · 12
-18      70/45 · 2 · –                     70/45 · 2 · –                     203/85 · 4 · 9
-19      70/45 · 2 · –                     70/45 · 2 · –                     208/95 · 4 · 12
-20      55/30 · 2 · – E                   55/30 · 2 · – E                   168/75 · 4 · 9 E
-21      70/45 · 2 · –                     70/45 · 2 · –                     208/100 · 4 · 12
-22      45/– · 2 · – T                    45/– · 2 · – T                    123/60 · 3 · 12 T
-23      25/– · 1 · – T                    25/– · 1 · – T                    105/– · 3 · – T
+11      70/45 · 2 · –                     70/45 · 2 · –                     105/50 · 3 · –
+12      55/30 · 2 · – E                   55/30 · 2 · – E                   80/45 · 2 · 5 E
+13      70/45 · 2 · –                     70/45 · 2 · –                     125/60 · 4 · –
+14      70/45 · 2 · –                     70/45 · 2 · –                     148/70 · 4 · 9
+15      70/45 · 2 · –                     70/45 · 2 · –                     165/80 · 4 · –
+16      55/30 · 2 · – E                   55/30 · 2 · – E                   128/70 · 3 · 9 E
+17      70/45 · 2 · –                     70/45 · 2 · –                     195/90 · 4 · –
+18      70/45 · 2 · –                     70/45 · 2 · –                     223/100 · 4 · 12
+19      70/45 · 2 · –                     70/45 · 2 · –                     210/105 · 4 · –
+20      55/30 · 2 · – E                   55/30 · 2 · – E                   198/85 · 4 · 9 E
+21      70/45 · 2 · –                     70/45 · 2 · –                     228/105 · 4 · 12
+22      45/– · 2 · – T                    45/– · 2 · – T                    148/65 · 4 · 12 T
+23      25/– · 1 · – T                    25/– · 1 · – T                    125/– · 3 · – T
 
 ### X-Klein-20, Verlauf «gut» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
  2      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
  3      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
  4      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
  5      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
  6      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
- 7      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
+ 7      20/– · 1 · –                      20/– · 1 · –                      25/– · 1 · –
  8      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
- 9      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
-10      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
-11      20/– · 1 · –                      20/– · 1 · –                      20/– · 1 · –
+ 9      20/– · 1 · –                      20/– · 1 · –                      25/– · 1 · –
+10      20/– · 1 · –                      20/– · 1 · –                      25/– · 1 · –
+11      20/– · 1 · –                      20/– · 1 · –                      25/– · 1 · –
 12      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
 13      20/– · 1 · – T                    20/– · 1 · – T                    20/– · 1 · – T
 14      0/– · 0 · – T                     0/– · 0 · – T                     0/– · 0 · – T
 
 ### X-Klein-40, Verlauf «gut» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
  2      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
  3      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
  4      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
  5      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
  6      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
- 7      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
+ 7      40/– · 2 · –                      40/– · 2 · –                      45/– · 2 · –
  8      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
- 9      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
-10      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
-11      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
+ 9      40/– · 2 · –                      40/– · 2 · –                      45/– · 2 · –
+10      40/– · 2 · –                      40/– · 2 · –                      45/– · 2 · –
+11      40/– · 2 · –                      40/– · 2 · –                      45/– · 2 · –
 12      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
 13      20/– · 1 · – T                    20/– · 1 · – T                    20/– · 1 · – T
 14      20/– · 1 · – T                    20/– · 1 · – T                    20/– · 1 · – T
 
 ### X-Klein-40, Verlauf «schlecht» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
  2      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
  3      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
@@ -203,7 +338,7 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
  6      40/– · 2 · – (16)                 40/– · 2 · – (16)                 40/– · 2 · – (16)
  7      40/– · 2 · – (16)                 40/– · 2 · – (16)                 40/– · 2 · – (16)
  8      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
- 9      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
+ 9      40/– · 2 · –                      40/– · 2 · –                      20/– · 1 · –
 10      0/– · 0 · –                       20/– · 1 · –                      20/– · 1 · –
 11      0/– · 0 · –                       20/– · 1 · –                      20/– · 1 · –
 12      0/– · 0 · – E                     20/– · 1 · – E                    20/– · 1 · – E
@@ -211,25 +346,61 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
 14      0/– · 0 · – T                     0/– · 0 · – T                     0/– · 0 · – T
 
 ### X-Klein-60, Verlauf «gut» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  2      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  3      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  4      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
- 5      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
- 6      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
- 7      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
+ 5      60/– · 3 · –                      60/– · 3 · –                      65/– · 3 · –
+ 6      60/– · 3 · –                      60/– · 3 · –                      65/– · 3 · –
+ 7      60/– · 3 · –                      60/– · 3 · –                      65/– · 3 · –
  8      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
- 9      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
-10      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
-11      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
+ 9      60/– · 3 · –                      60/– · 3 · –                      70/– · 3 · –
+10      60/– · 3 · –                      60/– · 3 · –                      70/– · 3 · –
+11      60/– · 3 · –                      60/– · 3 · –                      70/– · 3 · –
 12      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
-13      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
+13      60/– · 3 · –                      60/– · 3 · –                      75/– · 3 · –
 14      40/– · 2 · – T                    40/– · 2 · – T                    40/– · 2 · – T
 15      20/– · 1 · – T                    20/– · 1 · – T                    20/– · 1 · – T
 
+### X-Klein-60, Verlauf «pause» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
+Woche   Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
+ 1      60/– · 3 · –                      60/– · 3 · –
+ 2      60/– · 3 · –                      60/– · 3 · –
+ 3      60/– · 3 · –                      60/– · 3 · –
+ 4      40/– · 2 · – E                    40/– · 2 · – E
+ 5      60/– · 3 · –                      65/– · 3 · –
+ 6      60/– · 3 · – (0)                  65/– · 3 · – (0)
+ 7      60/– · 3 · – (0)                  65/– · 3 · – (0)
+ 8      40/– · 2 · – E (0)                45/– · 2 · – E (0)
+ 9      60/– · 2 · –                      40/– · 2 · –
+10      60/– · 3 · –                      40/– · 2 · –
+11      60/– · 3 · –                      50/– · 2 · –
+12      40/– · 2 · – E                    40/– · 2 · – E
+13      60/– · 3 · –                      50/– · 2 · –
+14      40/– · 2 · – T                    40/– · 2 · – T
+15      20/– · 1 · – T                    20/– · 1 · – T
+
+### X-Klein-60, Verlauf «krank» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
+Woche   Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
+ 1      60/– · 3 · –                      60/– · 3 · –
+ 2      60/– · 3 · –                      60/– · 3 · –
+ 3      60/– · 3 · –                      60/– · 3 · –
+ 4      40/– · 2 · – E                    40/– · 2 · – E
+ 5      60/– · 3 · –                      65/– · 3 · –
+ 6      60/– · 3 · – (0)                  65/– · 3 · – (0)
+ 7      60/– · 3 · – (0)                  65/– · 3 · – (0)
+ 8      40/– · 2 · – E (0)                45/– · 2 · – E (0)
+ 9      60/– · 2 · –                      60/– · 2 · –
+10      60/– · 3 · –                      60/– · 3 · –
+11      60/– · 3 · –                      60/– · 3 · –
+12      40/– · 2 · – E                    40/– · 2 · – E
+13      60/– · 3 · –                      60/– · 3 · –
+14      40/– · 2 · – T                    40/– · 2 · – T
+15      20/– · 1 · – T                    20/– · 1 · – T
+
 ### X-Klein-75, Verlauf «gut» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      55/30 · 2 · –                     55/30 · 2 · –                     55/30 · 2 · –
  2      55/30 · 2 · –                     55/30 · 2 · –                     55/30 · 2 · –
  3      70/30 · 3 · –                     70/30 · 3 · –                     70/30 · 3 · –
@@ -237,53 +408,53 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
  5      70/30 · 3 · –                     70/30 · 3 · –                     70/30 · 3 · –
  6      70/30 · 3 · –                     70/30 · 3 · –                     70/30 · 3 · –
  7      71/31 · 3 · –                     75/30 · 3 · –                     75/30 · 3 · –
- 8      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
+ 8      40/– · 2 · – E                    40/– · 2 · – E                    60/– · 3 · – E
  9      71/31 · 3 · –                     75/30 · 3 · –                     75/30 · 3 · –
 10      71/31 · 3 · –                     75/30 · 3 · –                     75/30 · 3 · –
 11      76/31 · 3 · –                     76/31 · 3 · –                     78/33 · 3 · –
-12      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
+12      40/– · 2 · – E                    40/– · 2 · – E                    60/– · 3 · – E
 13      76/31 · 3 · –                     76/31 · 3 · –                     78/33 · 3 · –
 14      50/– · 2 · – T                    50/– · 2 · – T                    50/– · 2 · – T
 15      25/– · 1 · – T                    25/– · 1 · – T                    25/– · 1 · – T
 
 ### X-Klein-60, Verlauf «einzeln» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  2      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  3      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  4      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
- 5      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
- 6      60/– · 3 · – (40)                 60/– · 3 · – (40)                 60/– · 3 · – (40)
- 7      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
+ 5      60/– · 3 · –                      60/– · 3 · –                      65/– · 3 · –
+ 6      60/– · 3 · – (40)                 60/– · 3 · – (40)                 65/– · 3 · – (40)
+ 7      60/– · 3 · –                      60/– · 3 · –                      65/– · 3 · –
  8      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
- 9      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
-10      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
-11      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
+ 9      60/– · 3 · –                      60/– · 3 · –                      70/– · 3 · –
+10      60/– · 3 · –                      60/– · 3 · –                      70/– · 3 · –
+11      60/– · 3 · –                      60/– · 3 · –                      70/– · 3 · –
 12      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
-13      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
+13      60/– · 3 · –                      60/– · 3 · –                      75/– · 3 · –
 14      40/– · 2 · – T                    40/– · 2 · – T                    40/– · 2 · – T
 15      20/– · 1 · – T                    20/– · 1 · – T                    20/– · 1 · – T
 
 ### X-Klein-60, Verlauf «wiederholt» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  2      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  3      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
  4      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
- 5      60/– · 3 · – (20)                 60/– · 3 · – (20)                 60/– · 3 · – (20)
- 6      60/– · 3 · – (20)                 60/– · 3 · – (20)                 60/– · 3 · – (20)
- 7      60/– · 3 · – (20)                 60/– · 3 · – (20)                 60/– · 3 · – (20)
- 8      40/– · 2 · – E (20)               40/– · 2 · – E (20)               40/– · 2 · – E (20)
- 9      60/– · 2 · – (30)                 60/– · 2 · – (30)                 40/– · 2 · – (20)
+ 5      60/– · 3 · – (20)                 60/– · 3 · – (20)                 65/– · 3 · – (25)
+ 6      60/– · 3 · – (20)                 60/– · 3 · – (20)                 65/– · 3 · – (25)
+ 7      60/– · 3 · – (20)                 60/– · 3 · – (20)                 65/– · 3 · – (25)
+ 8      40/– · 2 · – E (20)               40/– · 2 · – E (20)               45/– · 2 · – E (20)
+ 9      60/– · 2 · – (30)                 60/– · 2 · – (30)                 30/– · 1 · –
 10      60/– · 2 · –                      60/– · 2 · –                      40/– · 2 · –
-11      60/– · 2 · –                      60/– · 2 · –                      55/– · 2 · –
-12      40/– · 2 · – E                    40/– · 2 · – E                    40/– · 2 · – E
-13      60/– · 3 · –                      60/– · 3 · –                      60/– · 2 · –
+11      60/– · 2 · –                      60/– · 2 · –                      50/– · 2 · –
+12      40/– · 2 · – E                    40/– · 2 · – E                    45/– · 2 · – E
+13      60/– · 3 · –                      60/– · 3 · –                      60/– · 3 · –
 14      40/– · 2 · – T                    40/– · 2 · – T                    40/– · 2 · – T
 15      20/– · 1 · – T                    20/– · 1 · – T                    20/– · 1 · – T
 
 ### HM-Freizeit, Verlauf «einzeln» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      185/75 · 4 · 5                    195/75 · 4 · 5                    195/75 · 4 · 5
  2      185/75 · 4 · 5                    195/75 · 4 · 5                    195/75 · 4 · 5
  3      175/75 · 4 · 1                    185/75 · 4 · 1                    185/75 · 4 · 1
@@ -302,7 +473,7 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
 16      100/– · 3 · – T                   100/– · 3 · – T                   100/– · 3 · – T
 
 ### HM-Freizeit, Verlauf «wiederholt» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      185/75 · 4 · 5                    195/75 · 4 · 5                    195/75 · 4 · 5
  2      185/75 · 4 · 5                    195/75 · 4 · 5                    195/75 · 4 · 5
  3      175/75 · 4 · 1                    185/75 · 4 · 1                    185/75 · 4 · 1
@@ -310,104 +481,104 @@ Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stuf
  5      185/75 · 4 · 7 (35)               195/75 · 4 · 7 (35)               195/75 · 4 · 7 (35)
  6      185/75 · 4 · 5 (35)               195/75 · 4 · 5 (35)               195/75 · 4 · 5 (35)
  7      183/75 · 4 · 9 (33)               193/75 · 4 · 9 (33)               193/75 · 4 · 9 (33)
- 8      118/60 · 3 · 9 E (33)             118/60 · 3 · 9 E (33)             118/60 · 3 · 9 E (33)
- 9      75/30 · 3 · – (20)                75/30 · 3 · – (20)                50/– · 2 · – (30)
-10      75/30 · 3 · –                     75/30 · 3 · –                     50/– · 2 · –
-11      80/35 · 3 · –                     80/35 · 3 · –                     65/– · 3 · –
-12      118/60 · 3 · 9 E                  85/40 · 3 · – E                   75/30 · 3 · – E
-13      125/55 · 4 · –                    90/45 · 3 · –                     80/35 · 3 · –
-14      133/75 · 3 · 9                    95/50 · 3 · –                     85/40 · 3 · –
+ 8      118/60 · 3 · 9 E (33)             118/60 · 3 · 9 E (33)             128/60 · 3 · 9 E (33)
+ 9      75/30 · 3 · – (20)                75/30 · 3 · – (20)                45/– · 2 · – (25)
+10      75/30 · 3 · –                     75/30 · 3 · –                     45/– · 2 · –
+11      80/35 · 3 · –                     80/35 · 3 · –                     55/– · 2 · –
+12      118/60 · 3 · 9 E                  85/40 · 3 · – E                   65/– · 3 · – E
+13      125/55 · 4 · –                    90/45 · 3 · –                     75/30 · 3 · –
+14      133/75 · 3 · 9                    95/50 · 3 · –                     80/35 · 3 · –
 15      85/40 · 3 · – T                   100/40 · 4 · – T                  118/45 · 4 · 8 T
 16      100/– · 3 · – T                   100/– · 3 · – T                   100/– · 3 · – T
 
 ### M-Anfaenger-42Wo, Verlauf «wiederholt» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      70/35 · 2 · 5                     70/35 · 2 · 5                     70/35 · 2 · 5
  2      70/35 · 2 · 5                     70/35 · 2 · 5                     70/35 · 2 · 5
  3      85/35 · 3 · 1                     85/35 · 3 · 1                     85/35 · 3 · 1
  4      65/– · 3 · 1 E                    65/– · 3 · 1 E                    65/– · 3 · 1 E
- 5      71/36 · 2 · 5 (35)                71/36 · 2 · 5 (35)                73/38 · 2 · 5 (35)
- 6      71/36 · 2 · 5 (35)                71/36 · 2 · 5 (35)                73/38 · 2 · 5 (35)
- 7      61/36 · 2 · 1 (25)                61/36 · 2 · 1 (25)                63/38 · 2 · 1 (25)
- 8      55/– · 2 · 1 E (25)               55/– · 2 · 1 E (25)               55/30 · 2 · 1 E (25)
- 9      71/36 · 2 · 5 (35)                71/36 · 2 · 5 (35)                50/30 · 2 · – (20)
+ 5      71/36 · 2 · 5 (35)                71/36 · 2 · 5 (35)                73/38 · 2 · – (35)
+ 6      71/36 · 2 · 5 (35)                71/36 · 2 · 5 (35)                73/38 · 2 · – (35)
+ 7      61/36 · 2 · 1 (25)                61/36 · 2 · 1 (25)                73/38 · 2 · – (35)
+ 8      55/– · 2 · 1 E (25)               55/– · 2 · 1 E (25)               55/30 · 2 · – E (25)
+ 9      71/36 · 2 · 5 (35)                71/36 · 2 · 5 (35)                45/– · 2 · – (25)
 10      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
 11      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
 12      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
-13      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-14      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-15      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
+13      30/– · 1 · –                      30/– · 1 · –                      40/– · 2 · –
+14      30/– · 1 · –                      30/– · 1 · –                      40/– · 2 · –
+15      30/– · 1 · –                      30/– · 1 · –                      40/– · 2 · –
 16      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
-17      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-18      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-19      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
+17      30/– · 1 · –                      30/– · 1 · –                      40/– · 2 · –
+18      30/– · 1 · –                      30/– · 1 · –                      45/– · 2 · –
+19      30/– · 1 · –                      30/– · 1 · –                      45/– · 2 · –
 20      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
-21      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-22      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-23      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-24      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
-25      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-26      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-27      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-28      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
-29      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-30      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-31      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-32      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
-33      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-34      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-35      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-36      20/– · 1 · – E                    20/– · 1 · – E                    20/– · 1 · – E
-37      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-38      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
-39      30/– · 1 · –                      30/– · 1 · –                      30/– · 1 · –
+21      30/– · 1 · –                      30/– · 1 · –                      45/– · 2 · –
+22      30/– · 1 · –                      30/– · 1 · –                      50/– · 2 · –
+23      30/– · 1 · –                      30/– · 1 · –                      50/– · 2 · –
+24      20/– · 1 · – E                    20/– · 1 · – E                    40/– · 2 · – E
+25      30/– · 1 · –                      30/– · 1 · –                      50/30 · 2 · –
+26      30/– · 1 · –                      30/– · 1 · –                      50/30 · 2 · –
+27      30/– · 1 · –                      30/– · 1 · –                      50/30 · 2 · –
+28      20/– · 1 · – E                    20/– · 1 · – E                    40/– · 2 · – E
+29      30/– · 1 · –                      30/– · 1 · –                      55/30 · 2 · –
+30      30/– · 1 · –                      30/– · 1 · –                      55/30 · 2 · –
+31      30/– · 1 · –                      30/– · 1 · –                      55/30 · 2 · –
+32      20/– · 1 · – E                    20/– · 1 · – E                    40/– · 2 · – E
+33      30/– · 1 · –                      30/– · 1 · –                      60/35 · 2 · –
+34      30/– · 1 · –                      30/– · 1 · –                      60/35 · 2 · –
+35      30/– · 1 · –                      30/– · 1 · –                      60/35 · 2 · –
+36      20/– · 1 · – E                    20/– · 1 · – E                    45/– · 2 · – E
+37      30/– · 1 · –                      30/– · 1 · –                      65/35 · 2 · –
+38      30/– · 1 · –                      30/– · 1 · –                      65/35 · 2 · –
+39      30/– · 1 · –                      30/– · 1 · –                      65/35 · 2 · –
 40      25/– · 1 · – T                    25/– · 1 · – T                    25/– · 1 · – T
-41      0/– · 0 · – T                     20/– · 1 · – T                    20/– · 1 · – T
-42      0/– · 0 · – T                     0/– · 0 · – T                     0/– · 0 · – T
+41      0/– · 0 · – T                     20/– · 1 · – T                    25/– · 1 · – T
+42      0/– · 0 · – T                     0/– · 0 · – T                     20/– · 1 · – T
 
 ### M-Anfaenger-42Wo, Verlauf «krank» – Umfang/langer Lauf in min · Läufe · Qualitätsminuten (gelaufen, wenn anders)
-Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (simuliert)
+Woche   2.0.2 (Produktion)                Stufe 2 (umgesetzt)               Stufe 3 (gesperrt)
  1      70/35 · 2 · 5                     70/35 · 2 · 5                     70/35 · 2 · 5
  2      70/35 · 2 · 5                     70/35 · 2 · 5                     70/35 · 2 · 5
  3      85/35 · 3 · 1                     85/35 · 3 · 1                     85/35 · 3 · 1
  4      65/– · 3 · 1 E                    65/– · 3 · 1 E                    65/– · 3 · 1 E
- 5      71/36 · 2 · 5                     71/36 · 2 · 5                     73/38 · 2 · 5
- 6      71/36 · 2 · 5 (0)                 71/36 · 2 · 5 (0)                 73/38 · 2 · 5 (0)
- 7      61/36 · 2 · 1 (0)                 61/36 · 2 · 1 (0)                 63/38 · 2 · 1 (0)
- 8      50/– · 2 · – E (0)                50/– · 2 · – E (0)                50/30 · 2 · – E (0)
- 9      40/– · 2 · –                      40/– · 2 · –                      40/– · 2 · –
-10      71/36 · 2 · 5                     60/35 · 2 · –                     55/30 · 2 · –
-11      56/36 · 2 · –                     45/– · 2 · –                      45/– · 2 · –
+ 5      71/36 · 2 · 5                     71/36 · 2 · 5                     73/38 · 2 · –
+ 6      71/36 · 2 · 5 (0)                 71/36 · 2 · 5 (0)                 73/38 · 2 · – (0)
+ 7      61/36 · 2 · 1 (0)                 61/36 · 2 · 1 (0)                 73/38 · 2 · – (0)
+ 8      50/– · 2 · – E (0)                50/– · 2 · – E (0)                55/30 · 2 · – E (0)
+ 9      40/– · 2 · –                      40/– · 2 · –                      50/– · 2 · –
+10      71/36 · 2 · 5                     60/35 · 2 · –                     60/35 · 2 · –
+11      56/36 · 2 · –                     45/– · 2 · –                      60/35 · 2 · –
 12      35/– · 1 · 5 E                    45/– · 2 · – E                    45/– · 2 · – E
 13      70/35 · 2 · 7                     60/35 · 2 · –                     60/35 · 2 · –
-14      70/35 · 2 · 5                     40/– · 2 · –                      45/– · 2 · –
-15      70/35 · 2 · 7                     40/– · 2 · –                      40/– · 2 · –
-16      55/– · 2 · 1 E                    20/– · 1 · – E                    20/– · 1 · – E
-17      60/35 · 2 · 1                     45/– · 2 · –                      40/– · 2 · –
-18      70/35 · 2 · 5                     45/– · 2 · –                      40/– · 2 · –
-19      73/38 · 2 · 5                     45/– · 2 · –                      40/– · 2 · –
-20      35/– · 1 · 5 E                    40/– · 2 · – E                    20/– · 1 · – E
-21      63/38 · 2 · 1                     50/– · 2 · –                      45/– · 2 · –
-22      63/38 · 2 · 1                     50/– · 2 · –                      45/– · 2 · –
-23      73/38 · 2 · 7                     50/– · 2 · –                      40/– · 2 · –
-24      35/– · 1 · 5 E                    40/– · 2 · – E                    20/– · 1 · – E
-25      63/38 · 2 · 1                     55/– · 2 · –                      40/– · 2 · –
-26      75/40 · 2 · 5                     55/– · 2 · –                      40/– · 2 · –
-27      75/40 · 2 · 7                     50/– · 2 · –                      40/– · 2 · –
-28      55/30 · 2 · 1 E                   40/– · 2 · – E                    20/– · 1 · – E
-29      66/40 · 2 · 1.3                   50/– · 2 · –                      45/– · 2 · –
-30      75/40 · 2 · 5                     50/– · 2 · –                      45/– · 2 · –
-31      75/40 · 2 · 7                     50/– · 2 · –                      40/– · 2 · –
-32      65/32 · 2 · 9 E                   40/– · 2 · – E                    20/– · 1 · – E
-33      76/41 · 2 · 5                     55/– · 2 · –                      40/– · 2 · –
-34      76/41 · 2 · 5                     55/– · 2 · –                      40/– · 2 · –
-35      74/41 · 2 · 9                     50/– · 2 · –                      40/– · 2 · –
-36      67/32 · 2 · 5 E                   40/– · 2 · – E                    20/– · 1 · – E
-37      76/41 · 2 · 7                     50/– · 2 · –                      45/– · 2 · –
-38      76/41 · 2 · 5                     50/– · 2 · –                      45/– · 2 · –
-39      78/43 · 2 · 5                     50/– · 2 · –                      40/– · 2 · –
-40      35/– · 1 · 5 T                    25/– · 1 · – T                    20/– · 1 · – T
-41      55/– · 2 · 5 T                    25/– · 1 · – T                    20/– · 1 · – T
-42      35/– · 1 · – T                    20/– · 1 · – T                    0/– · 0 · – T
+14      70/35 · 2 · 5                     40/– · 2 · –                      65/35 · 2 · –
+15      70/35 · 2 · 7                     40/– · 2 · –                      65/35 · 2 · –
+16      55/– · 2 · 1 E                    20/– · 1 · – E                    50/– · 2 · – E
+17      60/35 · 2 · 1                     45/– · 2 · –                      68/38 · 2 · –
+18      70/35 · 2 · 5                     45/– · 2 · –                      68/38 · 2 · –
+19      73/38 · 2 · 5                     45/– · 2 · –                      68/38 · 2 · –
+20      35/– · 1 · 5 E                    40/– · 2 · – E                    50/– · 2 · – E
+21      63/38 · 2 · 1                     50/– · 2 · –                      71/41 · 2 · –
+22      63/38 · 2 · 1                     50/– · 2 · –                      71/41 · 2 · –
+23      73/38 · 2 · 7                     50/– · 2 · –                      71/41 · 2 · –
+24      35/– · 1 · 5 E                    40/– · 2 · – E                    55/– · 2 · – E
+25      63/38 · 2 · 1                     55/– · 2 · –                      75/45 · 2 · –
+26      75/40 · 2 · 5                     55/– · 2 · –                      75/45 · 2 · –
+27      75/40 · 2 · 7                     50/– · 2 · –                      75/45 · 2 · –
+28      55/30 · 2 · 1 E                   40/– · 2 · – E                    60/30 · 2 · – E
+29      66/40 · 2 · 1.3                   50/– · 2 · –                      75/45 · 2 · –
+30      75/40 · 2 · 5                     50/– · 2 · –                      80/45 · 2 · 5
+31      75/40 · 2 · 7                     50/– · 2 · –                      80/45 · 2 · –
+32      65/32 · 2 · 9 E                   40/– · 2 · – E                    60/35 · 2 · – E
+33      76/41 · 2 · 5                     55/– · 2 · –                      84/49 · 2 · –
+34      76/41 · 2 · 5                     55/– · 2 · –                      84/49 · 2 · –
+35      74/41 · 2 · 9                     50/– · 2 · –                      84/49 · 2 · 5
+36      67/32 · 2 · 5 E                   40/– · 2 · – E                    65/35 · 2 · – E
+37      76/41 · 2 · 7                     50/– · 2 · –                      89/49 · 3 · –
+38      76/41 · 2 · 5                     50/– · 2 · –                      89/49 · 3 · –
+39      78/43 · 2 · 5                     50/– · 2 · –                      89/49 · 3 · –
+40      35/– · 1 · 5 T                    25/– · 1 · – T                    63/30 · 2 · 9 T
+41      55/– · 2 · 5 T                    25/– · 1 · – T                    28/– · 1 · 6 T
+42      35/– · 1 · – T                    20/– · 1 · – T                    30/– · 1 · – T
 
 E = Entlastungswoche, T = Woche mit Taper- oder Wettkampftagen.

@@ -10,6 +10,7 @@ import { withPacing } from "./package4Core.ts";
 import { buildWorkout, goalKey, longRunCaps, qualityDoseAllowed } from "./planner.ts";
 import { allowsDemanding, checkInRecord, withReadiness, type evaluateSafety } from "./safety.ts";
 import { basisFingerprint, digestOf, REVISION_PREFIX, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
+import type { Stage3Rules } from "./stage3.ts";
 import { freshEvidence, type GrowthEvidence } from "./evidence.ts";
 import { b2Context, isDemanding, protectionOf, reductionPlan, returnLoadAllows, workoutLabel as label, type AdaptProposal } from "./protection.ts";
 export type { AdaptAction, AdaptProposal } from "./protection.ts";
@@ -40,6 +41,10 @@ export type AdaptInput = {
   /** Load model stage 2 (E2): the progression (Package 3) owns the long-run steps of this plan. The one-off long-run step of
    *  the plan check then no longer exists; it only remains while Package 3 is locked and no other step path exists. */
   progressionOwned?: boolean;
+  /** Stage-3 rules open for this request (production: undefined). */
+  stage3?: Stage3Rules;
+  /** The runner named a healthy reason for the last break (stage3.ts breakReasonHealthy): noted with the confirmed change. */
+  healthyBreak?: boolean;
 };
 
 export function adaptScientificPlan(input: AdaptInput): AdaptResult {
@@ -48,7 +53,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
   const today = pekiLocalDay(now)!;
   const profile = withReadiness(plan.profile, input.readiness);
   // B-2: one server-side context for the reduction steps, the growth filter and the internal stage-2 validation (G-4).
-  const ctx = b2Context(state, activities, now, input.readiness);
+  const ctx = b2Context(state, activities, now, input.readiness, input.stage3);
   const safety = ctx.safety;
   const base: Omit<AdaptResult, "status"> = { safety, todayBlocked: !(safety.state === "normal" || safety.state === "unknown" || safety.state === "reduced"), proposals: [] };
   if (!scientificPolicyStatus(context).active) return { ...base, status: "policyUnapproved" };
@@ -190,7 +195,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     adjustments: [...plan.adjustments, { id: REVISION_PREFIX + requestId, createdAt: now,
       reason: "Confirmed scientific revision " + rev + " (" + [...new Set(proposals.filter((p) => p.requiresConfirmation).map((p) => p.reason))].join(", ") + ").",
       change: JSON.stringify({ revision: rev, engine: SCIENTIFIC_ENGINE_VERSION, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, ...(growthEvidence ? { evidence: growthEvidence } : {}), before: [...replace.keys()].map((id) => workouts.find((w) => w.id === id)),
-        after: [...replace.values()].filter(Boolean), readinessCheckIn: checkInRecord(input.readiness) }) }],
+        after: [...replace.values()].filter(Boolean), readinessCheckIn: checkInRecord(input.readiness), ...(input.healthyBreak === undefined ? {} : { healthyBreak: input.healthyBreak }) }) }],
   };
   const next: SavedPekiState = { ...state, plan: nextPlan, history: state.history ?? [] };
   const violation = validateScientificRevision(state, next, today, workouts.filter((w) => w.linkedActivityId).map((w) => w.id), ctx);
@@ -210,7 +215,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
  * Undo of a confirmed revision (AD-19, A-T37/A-T38), re-evaluated against the CURRENT state (B-2 §4.3, R-0–R-6), per
  * unit and day and atomic for the whole entry. Nothing is relaxed compared with 2.0.0; only blocks are added.
  */
-export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId: string; activities: Activity[]; now: string; context: ScientificContext; requestId: string; readiness?: PekiReadiness }):
+export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId: string; activities: Activity[]; now: string; context: ScientificContext; requestId: string; readiness?: PekiReadiness; stage3?: Stage3Rules }):
   { ok: true; next: SavedPekiState } | { ok: false; reason: "policy_unapproved" | "not_found" | "linked_or_reviewed" | "safety" | "invalid" } {
   if (!scientificPolicyStatus(input.context).active) return { ok: false, reason: "policy_unapproved" };
   const plan = input.state.plan;
@@ -228,7 +233,7 @@ export function previewRevisionUndo(input: { state: SavedPekiState; adjustmentId
     if (!now || now.status !== "planned" || now.linkedActivityId || now.feedback || now.date <= today) return { ok: false, reason: "linked_or_reviewed" };
   }
   // The current check-in (if any) is used for the safety gate only; it is not written into the saved profile.
-  const ctx = b2Context(input.state, input.activities, input.now, input.readiness);
+  const ctx = b2Context(input.state, input.activities, input.now, input.readiness, input.stage3);
   const safety = ctx.safety;
   // R-1: no plan change at all under stop.
   if (safety.state === "stopEmergency" || safety.state === "stopMedical") return { ok: false, reason: "safety" };

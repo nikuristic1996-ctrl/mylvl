@@ -5,6 +5,7 @@
  *
  *   node --experimental-strip-types docs/scientific-training/repro-progression/progression-sim.mjs --shard 0/4 --out a.json
  *   [--root <other checkout>] [--only <profile regex>] [--beh <behaviour regex>]
+ *   --stage3: opens the stage-3 rules (stage3.ts) in the synthetic context; without it every stage-3 approval stays closed.
  *   --set extra: the additional scenarios of load model stage 2/3 (20-km long runs, re-entry without plan check, weeks of
  *   20–75 min, single against repeated misses, illness) instead of the 119 preparations.
  */
@@ -31,6 +32,12 @@ const FOUNDATIONS = { documented: new Set(keys.flatMap((k) => RUNNING_FOUNDATION
   values: Object.fromEntries(keys.map((k) => [k, Object.fromEntries(Object.keys(RUNNING_FOUNDATIONS[k].parameters).map((n) => [n, 1]))])), enabled: new Map(keys.map((k) => [k, "sim"])) };
 const p2 = { scientific: TEST_ONLY_CONTEXT, foundations: FOUNDATIONS, approvals: new Set(["SW-P2-01","SW-P2-02","SW-P2-03","SW-P2-04","SW-P2-05","SW-P2-07","SW-P2-09","SW-P2-10"]) };
 const p3 = { scientific: TEST_ONLY_CONTEXT, approvals: new Set(P3_ALL_APPROVALS) };
+// Load model stage 3: draft rules, opened only here for the comparison (or by a test).
+const s3mod = await sci("stage3").catch(() => null);
+let stage3On = process.argv.includes("--stage3");
+export const setStage3 = (on) => { stage3On = on; };
+const s3ctx = () => ({ scientific: TEST_ONLY_CONTEXT, approvals: new Set(stage3On ? s3mod.S3_ALL_APPROVALS : []) });
+const s3rules = () => s3mod?.stage3Rules(s3ctx());
 const p4 = { scientific: TEST_ONLY_CONTEXT, approvals: new Set(P4_ALL_APPROVALS), foundations: FOUNDATIONS };
 const at = (d, t = "07:00") => `${d}T${t}:00.000Z`;
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -63,11 +70,11 @@ export const PROFILES = {
 const LONG20 = same([45, 55, 45, 50, 120]), SELF20 = { recentConsistencyWeeks: 20, currentWeeklyKm: 52, recentLongestKm: 20 };
 /** Additional scenarios (not part of the 119 comparable preparations): [profile, behaviours]. */
 export const EXTRA = {
-  "X-20km-Longruns": [P("hm", "experienced", 5, 360, LONG20, { ref: [10, 47], race: "2027-06-06", self: SELF20 }), ["gut", "pause", "pauseOhneCheck", "krank"]],
+  "X-20km-Longruns": [P("hm", "experienced", 5, 360, LONG20, { ref: [10, 47], race: "2027-06-06", self: SELF20 }), ["gut", "pause", "pauseOhneCheck", "krank", "pause14", "pause35", "pauseUnbekannt", "pauseVerpasst", "pauseSchlecht", "pauseSchlecht2"]],
   "X-20km-Freizeit": [P("hm", "experienced", 4, 360, same([45, 45, 40, 120]), { ref: [10, 50], race: "2027-06-06" }), ["pause"]],
   "X-Klein-20": [P("5k", "beginner", 2, 480, same([20]), { ref: [5, 39] }), ["gut", "einzeln", "wiederholt"]],
   "X-Klein-40": [P("5k", "beginner", 2, 480, same([20, 20]), { ref: [5, 39] }), ["gut", "einzeln", "wiederholt", "schlecht"]],
-  "X-Klein-60": [P("10k", "beginner", 3, 465, same([20, 20, 20]), { ref: [5, 37] }), ["gut", "einzeln", "wiederholt", "schlecht"]],
+  "X-Klein-60": [P("10k", "beginner", 3, 465, same([20, 20, 20]), { ref: [5, 37] }), ["gut", "einzeln", "wiederholt", "schlecht", "pause", "krank"]],
   "X-Klein-75": [P("10k", "beginner", 3, 450, same([20, 25, 30]), { ref: [5, 36] }), ["gut", "einzeln", "wiederholt", "schlecht"]],
   "HM-Freizeit": [null, ["einzeln", "wiederholt", "krank"]],
   "M-Anfaenger-42Wo": [null, ["wiederholt", "krank"]],
@@ -85,6 +92,11 @@ export const BEH = {
   pause: { off: [5, 6, 7] },
 };
 export const EXTRA_BEH = {
+  // Healthy breaks of two, three and five weeks and their variants after the return.
+  pause14: { off: [6, 7] }, pause35: { off: [5, 6, 7, 8, 9], reason: "everyday" },
+  pauseUnbekannt: { off: [5, 6, 7], reason: "unspecified" },
+  pauseVerpasst: { off: [5, 6, 7], missed: (n, w, i) => w >= 8 && w <= 14 && i === 1 },
+  pauseSchlecht: { off: [5, 6, 7], bad: [10] }, pauseSchlecht2: { off: [5, 6, 7], bad: [10, 13] },
   einzeln: { missed: (n, w, i) => w === 5 && i === 1 },
   wiederholt: { missed: (n, w, i) => w >= 4 && w <= 8 && i !== 1 },
   // Two or three weeks off with an infection: the check-in on the return names the complaints.
@@ -95,13 +107,13 @@ const FB = { rpe: 4, recovery: "normal", pain: "none" };
 let seq = 0;
 export async function simulate(key, beh, { trace } = {}) {
   const p = PROFILES[key], b = BEH[beh] ?? EXTRA_BEH[beh], race = p.race;
-  // Reason of the break, as the runner would state it; read only by the isolated stage-3 copy (repro-stage3), never by the engine.
-  globalThis.__S3_BREAK = b.ill !== undefined || b.pain !== undefined ? "illness" : b.off ? "healthy" : "none";
+  // Reason of the break, as the runner names it in the plan check and the basis review.
+  const reason = b.reason ?? (b.ill !== undefined ? "illness" : b.pain !== undefined ? "injury" : b.off && !b.noCheck ? "everyday" : undefined);
   const sim = { state: null, acts: [...p.acts], links: [], violations: [] };
   const step = async (now, kind, extra = {}, readiness = OK) => {
     const db = createScientificDb({ userId: USER, now: () => now, state: sim.state, activities: sim.acts });
     db.links = structuredClone(sim.links); db.setMode("pilot"); db.setGrant(USER, true); db.setOptIn(true);
-    const deps = () => ({ ...db.deps(), package2Context: () => p2, package3Context: () => p3, package4Context: () => p4 });
+    const deps = () => ({ ...db.deps(), package2Context: () => p2, package3Context: () => p3, package4Context: () => p4, stage3Context: s3ctx });
     const requestId = "req-prog-" + String(++seq).padStart(7, "0");
     const call = (body) => handleScientificAction({ clientEngine: SCIENTIFIC_ENGINE_VERSION, requestId, ...body }, deps());
     const pv = await call({ action: "preview", kind, readiness, ...extra });
@@ -143,8 +155,9 @@ export async function simulate(key, beh, { trace } = {}) {
     const today = pekiAddDays(monday, 7), now = at(today);
     if (today >= race) break;
     const readiness = bad ? { recovery: "very_tired", complaints: "none" } : painW ? { recovery: "tired", complaints: "affects_running" } : b.ill === w ? { recovery: "tired", complaints: "mild" } : b.pain !== undefined && w === b.pain + 1 ? { recovery: "normal", complaints: "mild" } : OK;
+    const back = b.off ? w >= b.off[0] + 1 && w <= b.off.at(-1) + 2 : b.pain !== undefined && w === b.pain + 1;
     const done = [];
-    const go = async (kind, extra) => { const x = await step(now, kind, extra, readiness); if (x.ok) done.push(kind); if (x.body.error) sim.violations.push(`${today}:${kind}:${x.body.violation ?? x.body.error}`); return x; };
+    const go = async (kind, extra) => { const x = await step(now, kind, { ...extra, ...(reason && s3mod && back && (kind === "basis_review" || kind === "revision") ? { breakReason: reason } : {}) }, readiness); if (x.ok) done.push(kind); if (x.body.error) sim.violations.push(`${today}:${kind}:${x.body.violation ?? x.body.error}`); return x; };
     const bb = sim.state.plan.scientific.basis;
     const br = await go("basis_review");
     const ba = sim.state.plan.scientific.basis;
@@ -153,7 +166,7 @@ export async function simulate(key, beh, { trace } = {}) {
     if (pu.ok) out.steps.push({ w: w + 1, today, kind: "pace", dec: pu.body.package4?.decision });
     // E7/O4: is the return hint shown in the regular view, without an opened plan check?
     if (protection.returnHintDue?.(sim.state, sim.acts, now)) out.steps.push({ w: w + 1, today, kind: "hint", dec: "INTERRUPTION_REVIEW" });
-    const review = progressionReview({ state: sim.state, activities: sim.acts, now, readiness: { reportedAt: now, ...readiness } }, { ...p3, package2: p2 });
+    const review = progressionReview({ state: sim.state, activities: sim.acts, now, readiness: { reportedAt: now, ...readiness } }, { ...p3, package2: { ...p2, ...(s3rules() ? { stage3: s3rules() } : {}) }, ...(s3rules() ? { stage3: s3rules() } : {}) });
     const planBefore = sim.state.plan;
     const pr = await go("progression");
     // Phantom check: does the confirmed step raise its axis in the next three regular weeks of the plan?

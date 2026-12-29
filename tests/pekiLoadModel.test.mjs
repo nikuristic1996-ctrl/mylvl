@@ -2,10 +2,6 @@
 // training load for the basis review, the progression, the plan check and the validation. Synthetic data only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { simulate } from "../docs/scientific-training/repro-progression/progression-sim.mjs";
 import { loadState, loadStateChanged } from "../shared/domain/peki/scientific/loadState.ts";
 import { TEST_ONLY_CONTEXT } from "../shared/domain/peki/scientific/config.ts";
@@ -167,14 +163,4 @@ test("E7/O4: the return hint is due after two weeks without a run, without a pla
   assert.equal(JSON.stringify(st), before, "a hint changes nothing");
   assert.equal(returnHintDue(st, [...p.activities, { id: "x", type: "running", date: at(pekiAddDays(START, 16)), duration: 40, distance: 6, source: "screenshot", validationStatus: "user_confirmed" }], now), false);
   assert.equal(returnHintDue({ plan: { ...p.plan, scientific: undefined } }, p.activities, now), false);
-});
-
-test("stage 3 stays an isolated simulation: no trace in productive code, the overlay still fits the engine", () => {
-  const files = readdirSync("shared/domain/peki/scientific").map((f) => join("shared/domain/peki/scientific", f));
-  for (const f of files) assert.ok(!/__S3_BREAK|stage3\.ts|S3_RETURN/.test(readFileSync(f, "utf8")), f);
-  const target = mkdtempSync(join(tmpdir(), "peki-stage3-"));
-  try {
-    execFileSync(process.execPath, ["docs/scientific-training/repro-stage3/stage3-overlay.mjs", target]);
-    assert.ok(existsSync(join(target, "shared/domain/peki/scientific/stage3.ts")));
-  } finally { rmSync(target, { recursive: true, force: true }); }
 });

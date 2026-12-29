@@ -209,17 +209,25 @@ dafür nicht mehr geändert. Jeder Punkt braucht einen Entscheid oder Nachweis, 
 Auf der Basis `44ad08b` waren es zehn. Die zwei zusätzlichen (HM kurze Historie, 5 km Freizeit) lagen vorher über 75 min und werden neu bei
 75 min gekappt.
 
-### Stand nach Stufe 2 (29.12.2026)
+### Stand nach Stufe 2 und 3 (29.12.2026)
+
+Stufe 3 ist umgesetzt, aber gesperrt: [Stufe 3](CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md).
 
 | Nr. | Stand | Was fehlt |
 |---|---|---|
-| O1 | **offen.** Stufe 2: 11 Fälle, davon 7 über +15 min. Stufe 3 (simuliert): 1 Fall über +15 min | Fachentscheid zu S3-1 und MED-P3-1 |
-| O2 | **offen.** Werte unverändert; Ersatz für die 75 min als S3-1 simuliert | Fachentscheid |
-| O3 | **teilweise.** Der Hinweis erscheint ohne Plan-Check, der Plan selbst ändert sich weiterhin nur nach Bestätigung | Entscheid, ob ein Hinweis als Schutz genügt |
-| O4 | **erledigt.** Karte vor der nächsten Einheit, mit Test | – |
-| O5 | **erledigt.** 17 → 3 leere Wochen, alle mit gemeldetem Schmerz, und in der App erklärt | – |
-| O6 | **offen.** Weg als S3-2 bis S3-4 simuliert, für kleine Umfänge ohne Vorteil | Fachentscheid (SW-P2-06) |
-| O7 | **offen.** In diesem Auftrag nicht untersucht | Wiederholungen des Paralleltests |
+| O1 | **Technisch gelöst, gesperrt.** Stufe 2: 11 Fälle, bis +39 min. Stufe 3: 26 Fälle, aber keiner über +10 min. Die Messung zählt auch unter 75 min | Fachentscheid `SW-S3-1`, `SW-S3-4`, `MED-S3-1` |
+| O2 | **offen.** 75 min gelten in Stufe 2 unverändert; S3-1 ersetzt sie durch die eigenen Wochen (+10 min) | Fachentscheid `SW-S3-1`. Der Wert 110 % bleibt ein Warnsignal, keine belegte sichere Grenze |
+| O3 | **erledigt als Hinweis.** Vor dem Start steht die Prüfung als Hauptknopf; der Plan ändert sich nur nach Bestätigung | Product Owner bestätigt, dass «Trotzdem zur Einheit» für lockere Einheiten bleiben darf |
+| O4 | **erledigt.** Hinweis mit Knopf auf Home, in Übersicht und Plan, mit Browsertest | – |
+| O5 | **erledigt.** 17 → 3 (Stufe 2, alle mit gemeldetem Schmerz) → 0 (Stufe 3) | – |
+| O6 | **Technisch gelöst, gesperrt.** Gesunde Pause: Wiederaufbau über erfolgreiche Einheiten, höchstens +20 % pro Stufe | Fachentscheid `SW-S3-2`, `MED-S3-2` |
+| O7 | **erledigt, Ursache reproduziert** (unten) | – |
+
+**Zu O7:** Der Test startete zwei Prozesse und verliess sich auf feste Wartezeiten. Unter normaler Last liefen 40 von 40 Wiederholungen richtig. Startet der
+erste Prozess künstlich 0,25 s oder mehr später, scheitert der Test jedes Mal, mit genau dem Bild aus der CI (`22023` statt `MP409`, in anderen Runden umgekehrt).
+Bei 0,15 s nicht. Es war also ein Fehler im Test: Beide Ablehnungen sind richtig, und die Plan-Identität blieb in jedem Lauf unverändert. Der Test
+wartet jetzt auf den tatsächlichen Sperrzustand der Datenbank. Danach bestanden 105 von 105 Wiederholungen mit je vier Runden, 45 davon mit
+künstlicher Verzögerung. **Restunsicherheit:** Für den damaligen CI-Lauf selbst ist die Verzögerung nicht aufgezeichnet; sie ist aus dem identischen Fehlerbild geschlossen.
 
 ## 11. Was jetzt entschieden werden kann
 

@@ -25,6 +25,9 @@ export type PlannerInput = {
   profile: PekiProfile; activities: Activity[]; now: string; context: ScientificContext;
   /** Load model stage 2 (R2, R8), re-plans only: tolerated quality of the plan. A confirmed larger variant that was tolerated
    *  stays the regular one of its template (inside the existing dose caps); it opens no template and no pace. */
+  /** Stage 3 (stage3.ts, closed in production; only set by re-plans): no quality yet in a rebuild; small weeks are filled
+   *  with the runs that fit instead of losing whole runs; `runsFirst`: below three runs per week no quality outside the taper. */
+  stage3?: Readonly<{ noQuality?: boolean; runsFirst?: boolean; fillSmallWeeks?: boolean }>;
   sustainedQuality?: readonly ToleratedQuality[];
   tolerated?: ToleratedQuality[]; planId?: string; createdAt?: string;
   /** First day that may receive new workouts (default: tomorrow, C11). */
@@ -465,7 +468,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     // Package 4: confirmed race-specific quality belongs to regular weeks; never as the main load of a shortened week.
     const p4Exclude = p4?.raceSpecific && weekPhase === "specific" && (deload || taperWeek) ? P4_RACE_TEMPLATES : undefined;
     let quality = chooseQuality({ goal: goal!, level: lvlForTemplates, phase: weekPhase, tolerated, pace, weekInPhase: inPhase, familiar, fatigueCaution: safety.fatigueCaution, ...(input.sustainedQuality && !deload ? { sustained: input.sustainedQuality } : {}), ...(p2Exclude || p4Exclude ? { exclude: [...(p2Exclude ?? []), ...(p4Exclude ?? [])] } : {}), ...(p4?.raceSpecific && !deload && !taperWeek ? { raceSpecific: { weeklyMinutes: weeklyBase } } : {}) });
-    if (quality && weekPhase === "race") quality = null;
+    if (quality && (weekPhase === "race" || input.stage3?.noQuality || (input.stage3?.runsFirst && !taperWeek))) quality = null;
     const preferLong = goal === "m" || (goal === "hm" && number % 2 === 0);
     // W21-X: replaces the long run and the separate quality in this week, never both (S4 §4.4).
     if (quality?.id === "W21" && level === "X" && long && tolerated.length >= H.progressAfterToleratedOccurrences.value) {
@@ -611,9 +614,12 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       // Load model stage 2 (R5): short recovery runs first, the other easy runs share what is left – so a confirmed week
       // reaches the plan instead of losing the minutes a recovery run cannot take.
       const isRecovery = (d: string) => followsHardDay(profile, d, plannedHard) || (nextToExternalHardLoad(profile, d) && d !== pekiAddDays(profile.eventDate, -1));
-      const picks = p3Week ? [...spread(slots)].sort((a, b) => Number(isRecovery(b)) - Number(isRecovery(a)) || a.localeCompare(b)) : spread(slots);
+      // SW-S3-4: the only easy run of a week takes a day without a recovery run where there is one.
+      const single = input.stage3?.fillSmallWeeks && slots === 1 ? remainingDays.filter((d) => !isRecovery(d))[0] : undefined;
+      const picks = single ? [single] : p3Week ? [...spread(slots)].sort((a, b) => Number(isRecovery(b)) - Number(isRecovery(a)) || a.localeCompare(b)) : spread(slots);
       for (const d of picks) {
-        const per = easyBudget / Math.max(1, picks.length - picks.indexOf(d));
+        // SW-S3-4: strides units last 24.8 min; the easy run that takes their place is the 25-min one, not the 20-min one.
+        const per = easyBudget / Math.max(1, picks.length - picks.indexOf(d)) + (input.stage3?.fillSmallWeeks && p3Week && !taperWeek && !deload ? 0.25 : 0);
         const recovery = isRecovery(d);
         const choice = easyChoice(lvlForTemplates, Math.min(per, H.easyMinutesRange.value[cap][1]), recovery);
         if (!choice) continue;
@@ -657,6 +663,22 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       // A protected week of a re-planned plan never grows (the level-I deload applies it in step 4b instead).
       const capWithProtection = protectedCap !== undefined && !iDeload ? Math.min(capMinutes, protectedCap - alreadyRun) : capMinutes;
       let total = weekWorkouts.filter((w) => w.kind !== "race").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+      // SW-S3-1: a small level-I week keeps the runs that fit best (at least 20 min each), a long run where it costs at most 10 min.
+      if (input.stage3?.fillSmallWeeks && cap === "I" && !p3Week && !taperWeek && !deload && alreadyRun === 0 && weeklyBase! < 75 && total > capWithProtection + 1e-6 && weekWorkouts.every((w) => w.kind === "easy" || w.kind === "long")) {
+        const units = [...weekWorkouts].sort((a, b) => a.date.localeCompare(b.date)), longUnit = units.find((w) => w.kind === "long"), easy = units.filter((w) => w !== longUnit);
+        const most = Math.max(20, ...easy.map((w) => w.scientific!.durationSeconds / 60));
+        let best: { t: number; n: number; m: number; long: boolean } | null = null;
+        for (const long of longUnit ? [true, false] : [false]) for (let n = long ? easy.length : units.length; n >= 1; n -= 1) for (const m of [30, 25, 20]) {
+          const t = n * m + (long ? longUnit!.scientific!.durationSeconds / 60 : 0);
+          if (m <= most && t <= capWithProtection + 1e-6 && (!best || t > best.t + (best.long && !long ? 10 : 0))) best = { t, n, m, long };
+        }
+        if (best) {
+          const days = (best.long ? easy : units).map((w) => w.date), spread = days.filter((_, i) => i % 2 === 0), order = [...spread, ...days.filter((d) => !spread.includes(d))].slice(0, best.n);
+          if (!best.long && longUnit) plannedHard.delete(longUnit.date);
+          weekWorkouts.splice(0, weekWorkouts.length, ...(best.long ? [longUnit!] : []), ...order.map((d) => make(d, "W04", String(best!.m), [])));
+          total = best.t;
+        }
+      }
       while (total > capWithProtection + 1e-6) {
         const easyRuns = weekWorkouts.filter((w) => w.kind === "easy" && !w.scientific!.qualityWorkSeconds);
         const longRun = weekWorkouts.find((w) => w.kind === "long" && w.scientific!.templateId !== "W21");
@@ -678,7 +700,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
           const hard = !smaller && !taperWeek ? weekWorkouts.find((w) => w.kind === "quality") : undefined;
           const room = hard ? capWithProtection - (total - hard.scientific!.durationSeconds / 60) : 0;
           if (hard && room >= H.easyMinutesRange.value.E[0]) total -= easeUnit(hard, room);
-          else if (!smaller) { weekWorkouts.splice(weekWorkouts.indexOf(longRun), 1); plannedHard.delete(longRun.date); total -= longRun.scientific!.durationSeconds / 60; }
+          // SW-S3-4: in a re-planned lighter week the long run becomes the longest easy run that fits instead of being lost.
+          else if (!smaller && input.stage3?.fillSmallWeeks && protectedCap !== undefined && capWithProtection - (total - longRun.scientific!.durationSeconds / 60) >= H.easyMinutesRange.value.E[0]) {
+            plannedHard.delete(longRun.date); total -= easeUnit(longRun, capWithProtection - (total - longRun.scientific!.durationSeconds / 60));
+          } else if (!smaller) { weekWorkouts.splice(weekWorkouts.indexOf(longRun), 1); plannedHard.delete(longRun.date); total -= longRun.scientific!.durationSeconds / 60; }
           else { const w = make(longRun.date, smaller.id, smaller.key, ["LONG_RUN_CAP", "WEEK_BUDGET_REVIEW"], (smaller as { version?: string }).version); weekWorkouts[weekWorkouts.indexOf(longRun)] = w; total -= (longRun.scientific!.durationSeconds - smaller.seconds) / 60; }
         } else if (easyRuns.length === 1) {
           weekWorkouts.splice(weekWorkouts.indexOf(easyRuns[0]), 1); total -= easyRuns[0].scientific!.durationSeconds / 60;

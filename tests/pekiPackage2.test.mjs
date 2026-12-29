@@ -347,8 +347,8 @@ test("P2 isolation: only the server core, tests and the repro script import pack
   // package2Core.ts holds shared constants for the revision validation (revision.ts) without an import cycle.
   // Package 3 integration: package3.ts builds its previews through the Package 2 re-plan path (one engine), and
   // Package 4 uses the same re-plan path and the Package 2 basis review (coordination).
-  // loadState.ts reads the stored basis (package2Core.ts); protection.ts never imports package2.
-  assert.deepEqual(hits.sort(), ["shared/domain/peki/scientific/loadState.ts", "shared/domain/peki/scientific/package3.ts", "shared/domain/peki/scientific/package4.ts", "shared/domain/peki/scientific/revision.ts", "shared/domain/peki/scientific/server.ts"]);
+  // loadState.ts reads the stored basis (package2Core.ts); stage3.ts reads a stored review (package2Core.ts); protection.ts never imports package2.
+  assert.deepEqual(hits.sort(), ["shared/domain/peki/scientific/loadState.ts", "shared/domain/peki/scientific/package3.ts", "shared/domain/peki/scientific/package4.ts", "shared/domain/peki/scientific/revision.ts", "shared/domain/peki/scientific/server.ts", "shared/domain/peki/scientific/stage3.ts"]);
   // The planner options (basisOverride, package2) are passed only by package2.ts; adapt.ts and revision.ts never pass them.
   for (const f of ["shared/domain/peki/scientific/server.ts", "shared/domain/peki/scientific/adapt.ts", "shared/domain/peki/scientific/revision.ts"]) assert.ok(!readFileSync(f, "utf8").includes("basisOverride"), f);
 });

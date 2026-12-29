@@ -9,13 +9,15 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Coach Peki – Gemeinsames Belastungsmodell Stufe 2 (Draft-PR, nicht gemergt, nicht deployt)
+## Coach Peki – Gemeinsames Belastungsmodell Stufe 2 und 3 (Draft-PR, nicht gemergt, nicht deployt)
 
 - Basis `main` ebf78b5, Engine 2.1.0. Ein berechneter Belastungsstand für P1, P2, P3, Plan-Check und Validator, nachhaltige Schritte, minutengenaue lange
   Läufe, Achsenwahl nach Ziel, Schutz vertragener Qualität und langer Läufe, Wiedereinstiegshinweis. Keine Migration, Scientific `off`, alle
   SW-/MED-Sperren bestehen.
-- Stufe 3 (kleine Umfänge, Pausen, Steigerungsgrössen) ist nur isoliert simuliert und wartet auf Fachentscheide. Pilot weiterhin NO-GO.
-- [Stufe 2](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md), [Regelvorschlag Stufe 3](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md).
+- Stufe 3 (Wiederaufbau nach gesunder Pause, kleine Umfänge, Steigerungsgrössen) ist umgesetzt, aber hinter sechs nicht erteilten Freigaben gesperrt.
+  Ungesperrt, nur bei aktivem Scientific-Zugang sichtbar: Grund der Pause, Hinweis mit Plan-Check, Prüfung vor dem Trainingsstart, Wochenliste in der
+  Vorschau. O7 geklärt (Fehler im Test). Pilot weiterhin NO-GO; Weg zum persönlichen Ansehen: Pilot-Matrix §7.
+- [Stufe 2](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md), [Stufe 3](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md).
 
 ## Coach Peki – Progression Stufe 1 (PR 93, abgeschlossen; Pilot NO-GO)
 

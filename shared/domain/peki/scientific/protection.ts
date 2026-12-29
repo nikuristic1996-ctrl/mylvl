@@ -1,4 +1,5 @@
 import { withPacing } from "./package4Core.ts";
+import { lastBreak, rebuildOf, relevantBreak, smallStepAsPlanned, smallWeekLimit, type Rebuild, type Stage3Rules } from "./stage3.ts";
 import { loadState, type LoadState } from "./loadState.ts";
 import { package3Limits } from "./package3Core.ts";
 import type { Activity } from "../../activity/activity.ts";
@@ -54,6 +55,8 @@ export type B2Context = {
   returnLoad?: ReturnLoad;
   /** The one sustained load of the plan (loadState.ts), recomputed by the server; the validator checks every step against it. */
   load?: LoadState;
+  /** Stage-3 rules open for this request (production: always undefined). */
+  stage3?: Stage3Rules;
 };
 
 /**
@@ -65,8 +68,8 @@ export type B2Context = {
  *   once the plan covers these four weeks (the start of a plan is the business of the accepted start basis).
  * - `spent`: minutes run this week plus the still open units of today, which a proposal can no longer change.
  */
-export type ReturnLoad = { afterBreak: boolean; weekLimit?: number; spent: number; spentRuns: number };
-function returnLoadOf(plan: PekiPlan, activities: Activity[], today: string, now: string): ReturnLoad {
+export type ReturnLoad = { afterBreak: boolean; weekLimit?: number; spent: number; spentRuns: number; /** Rebuild (stage 3): longest long run, no quality yet. */ longLimit?: number; noQuality?: boolean };
+function returnLoadOf(plan: PekiPlan, activities: Activity[], today: string, now: string, way: Rebuild | null, s3?: Stage3Rules): ReturnLoad {
   const monday = pekiMondayOf(today), R = H.recentLoadReturn.value;
   const runs = observedRuns(activities, pekiAddDays(today, -60), today, now).runs;
   const completed = workoutsOf(plan).filter((w) => w.status === "completed" && w.kind !== "race" && w.date <= today).map((w) => w.date);
@@ -79,10 +82,15 @@ function returnLoadOf(plan: PekiPlan, activities: Activity[], today: string, now
   const start = plan.scientific ? pekiMondayOf(plan.scientific.today) : monday;
   const firstFull = plan.scientific && start === plan.scientific.today ? start : pekiAddDays(start, 7);
   const covered = dayDiff(firstFull, monday) >= 7 * R.weeks;
-  const highest = Math.max(0, ...weekBlocks(runs, today).map((b) => b.minutes));
+  // The weeks before a break of 14 days or more are no recent load: after the return only the weeks since then count.
+  const back = lastBreak(plan, activities, today)?.back, since = back ? pekiMondayOf(back) : "";
+  const highest = Math.max(0, ...weekBlocks(runs, today).filter((b) => b.from >= since).map((b) => b.minutes));
+  const usual = s3?.small ? smallWeekLimit(highest, R.ratio) : Math.max(R.floorMinutes, highest * R.ratio);
+  const onWay = way && !way.finished ? way : null;
   const openToday = workoutsOf(plan).filter((w) => w.date === today && w.status === "planned" && !w.linkedActivityId && w.kind !== "race");
   const done = runs.filter((r) => r.day >= monday);
-  return { afterBreak, ...(covered && highest > 0 ? { weekLimit: Math.max(R.floorMinutes, highest * R.ratio) } : {}),
+  return { afterBreak, ...(onWay?.weekLimit !== undefined ? { weekLimit: onWay.weekLimit } : covered && highest > 0 ? { weekLimit: usual } : {}),
+    ...(onWay?.longLimit !== undefined ? { longLimit: onWay.longLimit } : {}), ...(onWay && !onWay.quality ? { noQuality: true } : {}),
     spent: done.reduce((s, r) => s + r.minutes, 0) + openToday.reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0), spentRuns: done.length + openToday.length };
 }
 
@@ -98,7 +106,7 @@ export function executedHardUnits(plan: PekiPlan, activities: Activity[], today:
   }).filter((e) => e.day >= pekiAddDays(today, -7) && e.day <= today).sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
 }
 
-export function b2Context(state: SavedPekiState, activities: Activity[], now: string, readiness?: PekiReadiness): B2Context {
+export function b2Context(state: SavedPekiState, activities: Activity[], now: string, readiness?: PekiReadiness, s3?: Stage3Rules): B2Context {
   const plan = state.plan;
   const today = pekiLocalDay(now)!;
   const profile = withReadiness(plan.profile, readiness);
@@ -106,8 +114,14 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
   const workouts = workoutsOf(plan);
   const recentRuns = observedRuns(activities, pekiAddDays(today, -7), today, now).runs;
   const negative = workouts.some((w) => w.feedback && w.date >= pekiAddDays(today, -7) && w.date <= today && negativeFeedback(w));
+  const way = rebuildOf(plan, activities, today, s3), byActivity = new Map(workouts.filter((w) => w.linkedActivityId).map((w) => [w.linkedActivityId!, w]));
   const spike = recentRuns.some((run) => {
     if (run.km === undefined) return false;
+    // Stage 3: the confirmed long-run step of a rebuild, run as planned, is known in advance (the longer runs before the break
+    // are no longer in the last 30 days). Unplanned or longer runs stay a signal.
+    const unit = byActivity.get(run.id);
+    if (way && !way.finished && way.longLimit !== undefined && unit?.scientific && run.minutes <= unit.scientific.durationSeconds / 60 * 1.05 + 1 && run.minutes <= way.long * 1.05 + 1) return false;
+    if (s3?.stable && smallStepAsPlanned(unit, run.minutes, Math.max(0, ...observedRuns(activities, pekiAddDays(run.day, -29), pekiAddDays(run.day, -1), now).runs.map((r) => r.minutes)))) return false;
     const before = observedRuns(activities, pekiAddDays(run.day, -29), pekiAddDays(run.day, -1), now).runs.filter((r) => r.km !== undefined);
     const l30 = before.length ? Math.max(...before.map((r) => r.km!)) : undefined;
     return singleRunSpikeReview(run.km, l30) === true;
@@ -123,7 +137,7 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
   const overBudget = weekly !== undefined && w7 > Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, p3?.weekCeiling ?? 0);
   const loadSignal: ReasonCode | null = negative ? "RECOVERY_REDUCE" : spike ? "DISTANCE_SPIKE_REVIEW" : overBudget ? "WEEK_BUDGET_REVIEW" : null;
   return { rulesId: SCIENTIFIC_RULES_MARKER, today, now, safety, loadSignal, calendarHard: (day) => externalEventsOn(plan.profile, day).some((e) => isHardLoad(e.load)),
-    weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today), returnLoad: returnLoadOf(plan, activities, today, now), ...(load ? { load } : {}) };
+    weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today), returnLoad: returnLoadOf(plan, activities, today, now, way, s3), ...(load ? { load } : {}), ...(s3 ? { stage3: s3 } : {}) };
 }
 
 export type ReductionPlan = { stop: boolean; replace: Map<string, PlannedWorkout | null>; proposals: AdaptProposal[] };
@@ -209,7 +223,9 @@ export function reductionPlan(state: SavedPekiState, ctx: B2Context): ReductionP
 export function returnHintDue(state: SavedPekiState, activities: Activity[], now: string): boolean {
   if (!state.plan.scientific || !pekiLocalDay(now)) return false;
   const ctx = b2Context(state, activities, now);
-  return Boolean(ctx.returnLoad?.afterBreak) && reductionPlan(state, ctx).proposals.some((p) => p.reason === "INTERRUPTION_REVIEW");
+  // Also in the weeks after the first run back: without a plan check the old weeks would simply continue.
+  if (!ctx.returnLoad?.afterBreak && !relevantBreak(state.plan, activities, pekiLocalDay(now)!)) return false;
+  return reductionPlan(state, ctx).proposals.some((p) => p.reason === "INTERRUPTION_REVIEW" || p.reason === "RECENT_LOAD_LIMIT");
 }
 
 /** W21 "in long" (level X) is the long run of its week with race-pace blocks. */
@@ -228,7 +244,7 @@ function storedLongCap(plan: PekiPlan): number {
 export function returnLoadAllows(plan: PekiPlan, ctx: B2Context, before: PlannedWorkout, after: PlannedWorkout): boolean {
   const load = ctx.returnLoad;
   if (!load || before.date > ctx.weekEnd) return true;
-  if (load.afterBreak) return false;
+  if (load.afterBreak || load.noQuality) return false;
   if (load.weekLimit === undefined || minutesOf(after) <= minutesOf(before)) return true;
   const open = workoutsOf(plan).filter((w) => w.date > ctx.today && w.date <= ctx.weekEnd && w.status === "planned" && w.kind !== "race" && w.id !== before.id);
   return load.spent + open.reduce((s, w) => s + minutesOf(w), 0) + minutesOf(after) <= load.weekLimit + 1e-6;
@@ -243,7 +259,7 @@ const minutesOf = (w: PlannedWorkout | null | undefined) => (w?.scientific?.dura
 function returnReduction(state: SavedPekiState, ctx: B2Context, open: PlannedWorkout[], replace: Map<string, PlannedWorkout | null>, proposals: AdaptProposal[],
   easyReplacement: (w: PlannedWorkout, reasons: ReasonCode[]) => PlannedWorkout) {
   const load = ctx.returnLoad, plan = state.plan;
-  if (!load || (!load.afterBreak && load.weekLimit === undefined)) return;
+  if (!load || (!load.afterBreak && load.weekLimit === undefined && load.longLimit === undefined)) return;
   const rev = plan.scientific!.revision + 1;
   const pace = withPacing(plan.scientific!.pace, plan.scientific!.package4, plan.profile.distanceKm, ctx.today);
   const week = open.filter((w) => w.date <= ctx.weekEnd).sort((a, b) => a.date.localeCompare(b.date));
@@ -285,6 +301,12 @@ function returnReduction(state: SavedPekiState, ctx: B2Context, open: PlannedWor
     for (const w of running) if (kept.length < room && !kept.includes(w.date)) kept.push(w.date);
     for (const w of running) if (!kept.includes(w.date)) planned.set(w.id, null);
   }
+  if (load.longLimit !== undefined) for (const w of week) {
+    const n = now(w);
+    if (!n || !isLongRun(n) || minutesOf(n) <= load.longLimit + 1e-6) continue;
+    const v = longVariants("I").concat(longVariants("E")).filter((x) => x.seconds <= load.longLimit! * 60 + 1e-6).sort((x, y) => x.seconds - y.seconds).pop();
+    planned.set(w.id, v ? unit(w, v.id, v.key) : easyReplacement(w, [reason]));
+  }
   const limit = load.weekLimit;
   if (limit !== undefined && total() > limit + 1e-6) {
     for (const w of week) { const n = now(w); if (n && isDemanding(n) && !isLongRun(n)) planned.set(w.id, easyReplacement(w, [reason])); }
@@ -302,6 +324,14 @@ function returnReduction(state: SavedPekiState, ctx: B2Context, open: PlannedWor
       if (shorter) planned.set(shorter.w.id, shorter.n);
       else if (easy.length > 1) planned.set(easy[0].id, null);
       else break;
+    }
+    // Stage 3 (SW-S3-1): when a run was left out, the remaining easy runs use the room again, never longer than planned.
+    if (ctx.stage3?.small && week.some((w) => !now(w))) for (const w of week) {
+      const n = now(w), most = Math.min(minutesOf(w), minutesOf(n) + limit - total());
+      if (!n || isDemanding(n) || most <= minutesOf(n)) continue;
+      const v = ["W04", "W05"].slice(0, ["E", "X"].includes(plan.scientific!.basis.level) ? 2 : 1).flatMap((id) => template(id).variants.map((x) => ({ id, key: x.key, minutes: totalSeconds(x.segments) / 60 })))
+        .filter((x) => x.minutes <= most + 1e-6 && x.minutes > minutesOf(n)).sort((x, y) => x.minutes - y.minutes).pop();
+      if (v) planned.set(w.id, unit(w, v.id, v.key));
     }
   }
   for (const w of week) {

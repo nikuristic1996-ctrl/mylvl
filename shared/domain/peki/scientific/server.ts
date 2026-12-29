@@ -11,6 +11,7 @@ import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, vali
 import { b2Context, type B2Context } from "./protection.ts";
 import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
 import { guardedReadiness, healthGuard, isHealthKind, painReportedAfterRun, reportedKinds, withoutGuard, type HealthKind, type HealthStatus } from "./health.ts";
+import { STAGE3_DOCUMENTED_APPROVALS, breakNote, isBreakReason, stage3Rules, type BreakReason, type Stage3Context, type Stage3Rules } from "./stage3.ts";
 import { PACKAGE3_DOCUMENTED_APPROVALS, progressionUnlocked, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
 import { PACKAGE3_ENTRY } from "./package3Core.ts";
 import { PACKAGE4_DOCUMENTED_APPROVALS, paceGrowthPending, paceOverview, paceReview, previewPaceReject, previewPaceUpdate, type Package4Context } from "./package4.ts";
@@ -102,19 +103,27 @@ export type ScientificServerDeps = {
   package3Context?: () => Package3Context;
   /** Package 4: same rule (tests/E2E double only; production → locked, documented approvals empty). */
   package4Context?: () => Package4Context;
+  /** Load model stage 3: same rule (tests/E2E double only; production → no rule open, documented approvals empty). */
+  stage3Context?: () => Stage3Context;
 };
+/** Stage-3 rules of the server: none open unless a (test) context is injected (stage3.ts). */
+export const serverStage3Rules = (deps: Pick<ScientificServerDeps, "stage3Context">, healthyBreak?: boolean): Stage3Rules | undefined =>
+  stage3Rules(deps.stage3Context ? deps.stage3Context() : { scientific: SERVER_PILOT_CONTEXT, approvals: STAGE3_DOCUMENTED_APPROVALS }, healthyBreak);
 /** Package 2 context of the server: locked unless a (test) context is injected. */
-export const serverPackage2Context = (deps: Pick<ScientificServerDeps, "package2Context">): Package2Context =>
-  deps.package2Context ? { ...deps.package2Context(), planContext: SERVER_PILOT_CONTEXT } : { scientific: SERVER_PILOT_CONTEXT, approvals: PACKAGE2_DOCUMENTED_APPROVALS, planContext: SERVER_PILOT_CONTEXT };
+export const serverPackage2Context = (deps: Pick<ScientificServerDeps, "package2Context" | "stage3Context">, healthyBreak?: boolean): Package2Context => {
+  const stage3 = serverStage3Rules(deps, healthyBreak), more = { planContext: SERVER_PILOT_CONTEXT, ...(stage3 ? { stage3 } : {}), ...(healthyBreak === undefined ? {} : { healthyBreak }) };
+  return deps.package2Context ? { ...deps.package2Context(), ...more } : { scientific: SERVER_PILOT_CONTEXT, approvals: PACKAGE2_DOCUMENTED_APPROVALS, ...more };
+};
 
 /** Package 3 context of the server: locked unless a (test) context is injected; always coordinated with Package 2. */
-export const serverPackage3Context = (deps: Pick<ScientificServerDeps, "package2Context" | "package3Context">): Package3Context => ({
+export const serverPackage3Context = (deps: Pick<ScientificServerDeps, "package2Context" | "package3Context" | "stage3Context">): Package3Context => ({
   ...(deps.package3Context ? deps.package3Context() : { scientific: SERVER_PILOT_CONTEXT, approvals: PACKAGE3_DOCUMENTED_APPROVALS }),
   package2: serverPackage2Context(deps),
+  ...(serverStage3Rules(deps) ? { stage3: serverStage3Rules(deps)! } : {}),
 });
 
 /** Package 4 context of the server: locked unless a (test) context is injected; always coordinated with Package 2. */
-export const serverPackage4Context = (deps: Pick<ScientificServerDeps, "package2Context" | "package4Context">): Package4Context => ({
+export const serverPackage4Context = (deps: Pick<ScientificServerDeps, "package2Context" | "package4Context" | "stage3Context">): Package4Context => ({
   ...(deps.package4Context ? deps.package4Context() : { scientific: SERVER_PILOT_CONTEXT, approvals: PACKAGE4_DOCUMENTED_APPROVALS }),
   package2: serverPackage2Context(deps),
 });
@@ -257,7 +266,7 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
   if (!isRecord(body)) return fail(400, "invalid_request");
   const allowed: Record<string, string[]> = {
     status: ["action"],
-    preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId", "performance"],
+    preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId", "performance", "breakReason"],
     confirm: ["action", "requestId", "clientEngine"],
     // Package 2B: read-only overview (basis, evidenced load, checkpoint, possible steps, block reasons, history).
     package2: ["action", "clientEngine", "readiness"],
@@ -384,6 +393,8 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   if (kind !== "create" && body.profile !== undefined) return fail(400, "invalid_request");
   if (kind !== "undo" && body.adjustmentId !== undefined) return fail(400, "invalid_request");
   if (p4Kind !== "pace_update" && body.performance !== undefined) return fail(400, "invalid_request");
+  // The reason of a training break belongs to the plan check and the basis review only.
+  if (body.breakReason !== undefined && (!isBreakReason(body.breakReason) || (requested !== "revision" && requested !== "basis_review"))) return fail(400, "invalid_request");
   const requestId = body.requestId as string;
   const now = deps.now();
   const today = pekiLocalDay(now);
@@ -403,6 +414,9 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   const basis = await deps.readBasis(since);
   const linkedIds = await deps.readLinkedWorkoutIds();
   const context = SERVER_PILOT_CONTEXT;
+  // Data minimisation: a confirmed change notes only whether the break was a healthy one; the reason itself is not stored.
+  const healthyBreak = state ? breakNote(state.plan, basis.activities, today, body.breakReason as BreakReason | undefined, readiness) : undefined;
+  const stage3 = serverStage3Rules(deps, healthyBreak);
   let next: SavedPekiState;
   let details: Record<string, unknown> = {};
 
@@ -453,12 +467,13 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     }
   } else if (p2Kind) {
     const p3Unlocked = Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps));
-    const result = package2Preview(p2Kind, state, basis.activities, now, requestId, readiness ?? undefined, serverPackage2Context(deps), p3Unlocked);
+    const result = package2Preview(p2Kind, state, basis.activities, now, requestId, readiness ?? undefined, serverPackage2Context(deps, healthyBreak), p3Unlocked);
     if (!result.ok) return reply(200, { status: result.reason, kind: p2Kind, reasons: result.detail });
     next = result.next;
     details = { package2: { kind: p2Kind, effectiveFrom: result.effectiveFrom, before: result.before, after: result.after, changedWeeks: result.changedWeeks, weeks: result.weeks, details: result.details } };
   } else if (kind === "revision") {
     const result = adaptScientificPlan({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}),
+      ...(stage3 ? { stage3 } : {}), ...(healthyBreak === undefined ? {} : { healthyBreak }),
       progressionOwned: Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps)) });
     const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals };
     if (!result.preview) return reply(200, { status: result.status, ...base });
@@ -466,13 +481,13 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     details = { ...summary(result.preview), ...base, adaptStatus: result.status };
   } else {
     if (typeof body.adjustmentId !== "string" || !ADJUSTMENT_ID.test(body.adjustmentId)) return fail(400, "invalid_adjustment");
-    const result = previewRevisionUndo({ state, adjustmentId: body.adjustmentId, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}) });
+    const result = previewRevisionUndo({ state, adjustmentId: body.adjustmentId, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}), ...(stage3 ? { stage3 } : {}) });
     if (!result.ok) return reply(200, { status: result.reason });
     next = result.next;
     details = { undo: body.adjustmentId };
   }
 
-  const ctx = state && (kind === "revision" || kind === "undo") ? b2Context(state, basis.activities, now, readiness) : undefined;
+  const ctx = state && (kind === "revision" || kind === "undo") ? b2Context(state, basis.activities, now, readiness, stage3) : undefined;
   const violation = serverValidateNext(p4Kind ?? p3Kind ?? p2Kind ?? kind, state, next, today, linkedIds, ctx);
   if (violation) return fail(422, "plan_rejected", { violation });
   // The preview is a result of the current engine: a plan saved by an older 2.x version takes the current version with the

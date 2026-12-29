@@ -263,3 +263,53 @@ test("return after a break (2.x, isolated): the hint is visible without the plan
     assert.equal(writes.length, 0, "the hint alone writes nothing");
   }
 });
+
+test("return after a break with the plan check available: the check comes before the start, asks for the reason and changes the plan only after confirmation", { skip: skipReason }, async () => {
+  const { state, rows } = returnState(21);
+  const { user, page } = await openCp("e2e-return-gate@example.test", state, { activities: rows, locale: "de-CH", viewport: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }, setup: (owner) => {
+    app.double.scientific.setMode("pilot"); app.double.scientific.setGrant(owner.id, true); app.double.scientific.optIn(owner.id);
+  } });
+  try {
+    const stored = () => app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state;
+    const session = page.getByTestId("cp-next-session"), checkFirst = "Zuerst den Plan prüfen";
+    await page.getByTestId("cp-return-hint").waitFor();
+    // An easy next session: the check is the main button, the session stays reachable. A demanding one stays blocked.
+    if (await page.getByTestId("cp-return-gate").count()) assert.equal(await session.getByRole("button", { name: "Trotzdem zur Einheit" }).count(), 1);
+    else await session.getByTestId("peki-cta-blocked").waitFor();
+    assert.equal(await session.getByRole("button", { name: /Los geht/ }).count(), 0, "no plain start");
+    assert.equal(await overflow(page), 0);
+    // Home leads to the check as well.
+    await page.goto("/");
+    await page.getByTestId("home-return-check").waitFor();
+    assert.equal(await page.getByTestId("home-next-cta").count(), 0);
+    await page.getByRole("link", { name: checkFirst }).click();
+    await page.getByTestId("cp-return-hint").getByRole("button").click();
+    await page.getByTestId("cp-return-hint-plan").waitFor(); // also above the week in the plan view
+    const card = page.getByTestId("peki-plan-upgrade"), reason = card.getByTestId("peki-break-reason-select");
+    await reason.waitFor();
+    assert.deepEqual(await reason.locator("option").allInnerTexts(), ["Ferien, Alltag oder Zeitmangel", "Krankheit", "Verletzung oder Schmerzen", "Sonstiges", "Keine Angabe"]);
+    assert.equal(await reason.inputValue(), "unspecified", "no reason is assumed");
+    await reason.selectOption("illness");
+    await card.getByTestId("peki-break-reason-health").waitFor();
+    await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+    await card.getByTestId("peki-upgrade-open").click();
+    await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+    // Another reason drops the preview; only a new one can be confirmed.
+    await reason.selectOption("everyday");
+    assert.equal(await card.getByTestId("peki-plan-upgrade-preview").count(), 0);
+    assert.deepEqual(stored().plan, state.plan, "previews change nothing");
+    await card.getByTestId("peki-upgrade-open").click();
+    await card.getByTestId("peki-upgrade-confirm").click();
+    await card.getByTestId("peki-upgrade-done").waitFor();
+    const sent = app.double.requests.filter((call) => call.userId === user.id && call.path.includes("peki-scientific") && call.body?.action === "preview" && call.body.kind === "revision").map((call) => call.body.breakReason);
+    assert.deepEqual(sent, ["illness", "everyday"]);
+    const last = JSON.stringify(stored().plan.adjustments.at(-1));
+    assert.ok(last.includes("healthyBreak") && !/everyday|illness_reason|unspecified/.test(last), "only whether the break was healthy is noted, not the reason");
+    assert.equal(await overflow(page), 0);
+    // The week now fits: the hint is gone and the normal start is back.
+    await page.goto("/peki");
+    await page.getByTestId("cp-next-session").getByRole("button").waitFor();
+    assert.equal(await page.getByTestId("cp-return-hint").count(), 0);
+    assert.equal(await page.getByTestId("cp-return-gate").count(), 0);
+  } finally { app.double.scientific.setMode("off"); }
+});

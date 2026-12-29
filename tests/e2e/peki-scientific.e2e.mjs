@@ -140,6 +140,25 @@ test("warning signs while creating a pilot plan show the emergency stop text and
   assert.equal(storedState(user), null, "nothing is saved");
 });
 
+test("personal look: with a saved legacy plan the whole scientific plan can be viewed and discarded; the saved plan stays identical", { skip: skipReason }, async () => {
+  const state = legacyState(), before = JSON.stringify(state);
+  const { user, page } = await pekiPage("e2e-sci-look@example.test", { state, activities: syntheticRuns(), viewport: { width: 360, height: 800 } });
+  await page.getByTestId("peki-plan-view").waitFor();
+  await page.getByRole("button", { name: "Edit event / preview a replacement" }).click();
+  for (let step = 0; step < 2; step += 1) await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Preview my plan" }).click();
+  const weeks = page.getByTestId("peki-preview-weeks");
+  await weeks.locator("summary").click();
+  assert.ok(await weeks.locator("section").count() >= 10, "every week is listed");
+  assert.ok(await weeks.locator("li").count() >= 25, "with its sessions");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+  await page.locator(".peki-preview").getByRole("button", { name: "Cancel" }).click();
+  assert.equal(await weeks.count(), 0);
+  assert.equal(userCalls(user, "confirm").length, 0);
+  assert.equal(saveCalls().filter((call) => call.userId === user.id).length, 0);
+  assert.equal(JSON.stringify(storedState(user)), before, "the legacy plan is byte-identical");
+});
+
 test("the update previews on the server, confirms by request id and keeps history", { skip: skipReason }, async () => {
   const state = legacyState();
   const { user, page } = await pekiPage("e2e-sci-upgrade@example.test", { state, activities: syntheticRuns() });

@@ -25,6 +25,7 @@ import { hasPendingStop, usePendingStop } from "./pendingStop";
 import { guardedReadiness, healthGuard, painReportedAfterRun, isDemandingUnit, NO_HEALTH } from "../../../shared/domain/peki/scientific/health.ts";
 import { PekiPackage2Card } from "./PekiPackage2Card";
 import { returnHintDue } from "../../../shared/domain/peki/scientific/protection.ts";
+import { relevantBreak, type BreakReason } from "../../../shared/domain/peki/scientific/stage3.ts";
 import { emptyCheckIn, PekiCheckInFields, usePreviewTicket } from "./PekiCheckInFields";
 import { PekiProgressionCard } from "./PekiProgressionCard";
 import { PekiPacingCard } from "./PekiPacingCard";
@@ -269,6 +270,7 @@ export function PekiPage({ scope, activities }: Props) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   // Phase 9.5f (C5): the adjustment history the adaptive view loads once, kept per sign-in for the overview.
   const [adaptationEvents, setAdaptationEvents] = useState<{ generation: number; rows: AdaptationEventRow[] }>({ generation: scope.generation, rows: [] });
+  const [breakAnswer, setBreakAnswer] = useState<{ key: string; reason: BreakReason } | null>(null);
   const [focusEvent, setFocusEvent] = useState<{ id: string; nonce: number } | null>(null);
   useEffect(() => {
     if (!requestedWorkout || !saved) return;
@@ -376,10 +378,18 @@ export function PekiPage({ scope, activities }: Props) {
   const ctaNote = pendingStop.pending ? safetyText(pendingStop.pending.warningSigns ? "stopEmergency" : "stopMedical") : scientificSafety && safetyBlocksTraining(scientificSafety.state) ? safetyText(scientificSafety.state, scientificSafety.cause)
     : healthUnknown ? t("Health status unavailable") : returnBlocked ? safetyText("reduced")
       : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : null;
+  // Stage 3: the reason is asked only after a break of at least 14 days; it belongs to this break (its last run).
+  const pauseGap = saved?.plan.scientific ? relevantBreak(saved.plan, activities, today) : null;
+  const breakReason = pauseGap ? breakAnswer?.key === pauseGap.lastRun ? breakAnswer.reason : "unspecified" : undefined;
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const legacyPlan = !saved || isLegacyAdaptablePlan(saved.plan);
   const undoablePlanCheck = saved?.plan.scientific && scientificActive ? undoableRevisions(saved.plan)[0] ?? null : null;
   const openPlanCheck = () => { setView("plan"); setScrollTarget({ id: "peki-plan-upgrade", view: "plan" }); };
+  const returnCard = (testId: string) => returnHint ? <CpCard className="cp-attention" aria-label={t("Return hint title")} data-testid={testId}>
+    <small className="cp-eyebrow">{t("Return hint title")}</small>
+    <p>{t("Return hint text")}</p>
+    {scientificActive ? <CpButton block onClick={openPlanCheck}>{t("Return hint action")}</CpButton> : null}
+  </CpCard> : null;
   const adaptiveCoach = <PekiAdaptivePreview activities={activities} analysis={analysis} plan={saved?.plan} scope={scope} healthGate={healthGate} state={saved} onPersist={persist} onStateUpdated={setSaved}
     onHistory={(rows) => setAdaptationEvents({ generation: scope.generation, rows })} focusEvent={focusEvent}
     planCheckAvailable={scientificActive} undoablePlanCheck={undoablePlanCheck} onOpenPlanCheck={openPlanCheck} />;
@@ -518,6 +528,11 @@ export function PekiPage({ scope, activities }: Props) {
       <PekiRunningOnlyNote />
       {pendingPlan.scientific && <PekiPlanInfluences plan={pendingPlan} />}
       {pendingPlan.scientific && <PekiPlanDataQuality plan={pendingPlan} />}
+      {pendingPlan.scientific && <details className="peki-preview-weeks" data-testid="peki-preview-weeks"><summary>{t("Preview all weeks")}</summary>
+        <p className="cp-muted">{t("Preview not saved")}</p>
+        {pendingPlan.weeks.map((week) => <section key={week.number}><h3>{tFormat("Plan week {number}", { number: week.number })} · {phaseName(week.phase, locale)} · {week.workouts.reduce((sum, item) => sum + (item.durationMinutes ?? 0), 0)} {t("min")}</h3>
+          <ul>{week.workouts.map((item) => <li key={item.id}>{dayLabel(new Date(item.date + "T00:00:00Z").getUTCDay(), locale)} {shortDate(item.date)}: {localizeWorkoutText(item.title, locale)}{item.durationMinutes ? " · " + item.durationMinutes + " " + t("min") : ""}</li>)}</ul></section>)}
+      </details>}
       {!pendingRequestId && <PekiHealthGateNote gate={healthGate} onRetry={() => void healthState.refresh()} />}
       <div className="peki-form-actions"><CpButton loading={saving} disabled={locked || (!pendingRequestId && healthGate !== "clear")} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { dropPreview(); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
     </section>}
@@ -569,11 +584,7 @@ export function PekiPage({ scope, activities }: Props) {
         </dl>
         {current ? <CpProgress value={current.number} max={Math.max(1, weeks.length)} label={tFormat("Week {week} of {weeks}", { week: current.number, weeks: weeks.length })} /> : null}
       </CpCard>
-      {returnHint ? <CpCard className="cp-attention" aria-label={t("Return hint title")} data-testid="cp-return-hint">
-        <small className="cp-eyebrow">{t("Return hint title")}</small>
-        <p>{t("Return hint text")}</p>
-        {scientificActive ? <CpButton block onClick={openPlanCheck}>{t("Return hint action")}</CpButton> : null}
-      </CpCard> : null}
+      {returnCard("cp-return-hint")}
       {next ? <CpCard className="cp-next-session" aria-label={t("Next session")} data-testid="cp-next-session">
         <div className="cp-next-session-main">
           <PekiKindMarker kind={next.kind} />
@@ -584,6 +595,11 @@ export function PekiPage({ scope, activities }: Props) {
           <span className="cp-next-figures"><b>{workoutLoadText(next)}</b>{rowPace(next) ? <small>{rowPace(next)}</small> : null}</span>
         </div>
         {ctaNote ? <p role="alert" data-testid="peki-cta-blocked">{ctaNote}</p>
+          // Return after a break: the plan check first; the easy session stays reachable on the user's own decision.
+          : returnHint && scientificActive ? <div className="peki-form-actions" data-testid="cp-return-gate">
+            <p role="status">{t("Return hint before start")}</p>
+            <CpButton block onClick={openPlanCheck}>{t("Return hint check first")}</CpButton>
+            <CpButton block variant="secondary" onClick={() => openWorkout(next)}>{t("Return hint start anyway")}</CpButton></div>
           : <CpButton block onClick={() => openWorkout(next)}>{tFormat("Let's go · {load}", { load: workoutLoadText(next) })}</CpButton>}
       </CpCard> : <CpCard aria-label={t("Next session")} data-testid="cp-next-session"><p className="cp-muted">{tFormat("No further workout planned for {event}.", { event: tSafe(saved.plan.profile.eventName) })}</p></CpCard>}
       {current && currentSummary ? <CpCard aria-label={t("Week progress")} className="cp-week-card">
@@ -630,6 +646,7 @@ export function PekiPage({ scope, activities }: Props) {
     </CpCard>}
     {saved && builderBlock}
     {saved && !editing && <>
+      {returnCard("cp-return-hint-plan")}
       <CpCard aria-label={t("Plan summary")} className="cp-plan-summary" data-testid="cp-plan-summary">
         <dl className="cp-plan-chips">
           <div><dt>{t("Race date")}</dt><dd>{dateText(saved.plan.profile.eventDate, locale)}</dd></div>
@@ -661,8 +678,9 @@ export function PekiPage({ scope, activities }: Props) {
         {saved.plan.scientific ? <PekiPackage1Panel plan={saved.plan} scientificActive={scientificActive} /> : null}
       </CpCard>
       {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()}
-        onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} onHealthChange={() => void healthState.refresh()} />}
-      {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} /> : null}
+        onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} onHealthChange={() => void healthState.refresh()}
+        breakReason={breakReason} onBreakReason={(reason) => setBreakAnswer(pauseGap ? { key: pauseGap.lastRun, reason } : null)} />}
+      {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card breakReason={breakReason} state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} /> : null}
       {saved && scientificActive && saved.plan.scientific ? <PekiProgressionCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}
       {saved && scientificActive && saved.plan.scientific ? <PekiPacingCard state={saved} scope={scope} saving={saving} today={localDay()} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}
       {planWarnings.safety.length > 0 && <section className="panel peki-notes peki-safety-notes" id="peki-safety-notes" aria-labelledby="peki-safety-title"><h3 id="peki-safety-title">{t("Load and safety notes")}</h3>{planWarnings.safety.map((warning, index) => <p key={index}>{localizeEngine(warning, locale)}</p>)}</section>}

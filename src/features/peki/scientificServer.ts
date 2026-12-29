@@ -79,8 +79,8 @@ export const requestScientificPreview = (scope: SessionScope, kind: "create" | "
 export const requestPackage2Overview = (scope: SessionScope, readiness?: Record<string, unknown>) =>
   callScientific(scope, { action: "package2", clientEngine: SCIENTIFIC_ENGINE_VERSION, ...(readiness ? { readiness } : {}) });
 /** Package 2B preview: only a kind and a request id. Basis, level, review and target mode are always computed by the server. */
-export const requestPackage2Preview = (scope: SessionScope, kind: "basis_review" | "beginner_step" | "plan_mode", readiness?: Record<string, unknown>) =>
-  callScientific(scope, { action: "preview", kind, requestId: newScientificRequestId(), clientEngine: SCIENTIFIC_ENGINE_VERSION, ...(readiness ? { readiness } : {}) });
+export const requestPackage2Preview = (scope: SessionScope, kind: "basis_review" | "beginner_step" | "plan_mode", readiness?: Record<string, unknown>, breakReason?: string) =>
+  callScientific(scope, { action: "preview", kind, requestId: newScientificRequestId(), clientEngine: SCIENTIFIC_ENGINE_VERSION, ...(breakReason && kind === "basis_review" ? { breakReason } : {}), ...(readiness ? { readiness } : {}) });
 /** Package 4 preview (pace step or rejection). `performance`: one new result of the user; the server checks and rates it. */
 export const requestPackage4Preview = (scope: SessionScope, kind: "pace_update" | "pace_reject", performance?: Record<string, unknown>, readiness?: Record<string, unknown>) =>
   callScientific(scope, { action: "preview", kind, requestId: newScientificRequestId(), clientEngine: SCIENTIFIC_ENGINE_VERSION, ...(performance ? { performance } : {}), ...(readiness ? { readiness } : {}) });

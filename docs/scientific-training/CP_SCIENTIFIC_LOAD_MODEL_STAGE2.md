@@ -61,7 +61,7 @@ einer Entlastungswoche von 114 auf 54 min.
 (2.0.2: 60 bis 78 min). In 2.0.2 lehnte der Server die schützende Reduktion wegen eines Fehlers ab, und der Aufbau lief
 ungeschützt weiter. Mit der Reduktion greift eine bestehende Sperre: Der Schritt von 25 auf 30 min löst das Distanzsignal aus und
 wird zurückgenommen. Die Ausnahme dafür ist MED-P3-3 und bleibt geschlossen. Das braucht einen Fachentscheid, siehe
-[Stufe 3](CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md), Abschnitt 6.
+[Stufe 3](CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md), Abschnitt 5.
 
 Der Vergleich Woche für Woche steht in
 [compare-119-output.txt](repro-stage3/compare-119-output.txt) und [compare-extra-output.txt](repro-stage3/compare-extra-output.txt).
@@ -76,7 +76,7 @@ Der Vergleich Woche für Woche steht in
 | **E4, R4** Achse nach Ziel | HM und M: langer Lauf, dann der Umfang, der ihn trägt. 5 und 10 km: Umfang und Häufigkeit zuerst. Keine Rotation. | `package3.ts` `axisOrderOf` |
 | **E5** ein Schritt | Der längere lange Lauf und die dadurch grössere Woche zählen als ein Schritt, solange Wochenrahmen und Deckel halten. | `package3.ts`, `revision.ts` |
 | **R6** einmal reduzieren | Beantwortete Wochen senken nicht erneut. Der frühere Stand bleibt als Orientierung lesbar, nie als Dosis. | `loadState.ts`, `package2.ts` |
-| **R7** Hinweis (O4) | Karte vor der nächsten Einheit nach mindestens 14 Tagen ohne Lauf. Sie ändert nichts am Plan. | `protection.ts` `returnHintDue`, `PekiPage.tsx` |
+| **R7** Hinweis (O3, O4) | Nach mindestens 14 Tagen ohne Lauf auf Home, in Übersicht und Plan, mit Knopf zum Plan-Check, Frage nach dem Grund und Prüfung vor dem Trainingsstart. Er bleibt bis 28 Tage nach dem ersten Lauf, solange die Woche zu gross ist. Ohne Bestätigung ändert sich nichts. | `protection.ts` `returnHintDue`, `PekiPage.tsx` |
 | **R8** Schutz | Passt nicht alles in die Woche, werden lockere Läufe gekürzt, bevor vertragene Qualität oder der lange Lauf entfällt. | `planner.ts` |
 | **R9** Sicherheit | Check-in, medizinische Stopps, Belastungssignale, absolute Deckel und Bestätigung sind unverändert. | – |
 

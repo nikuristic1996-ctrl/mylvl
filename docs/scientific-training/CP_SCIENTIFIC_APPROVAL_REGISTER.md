@@ -237,6 +237,17 @@ Vollständige Liste: [Evidenzprüfung](CP_SCIENTIFIC_EVIDENCE_REVIEW.md), Abschn
 Stufen (Erweiterung SW-P2-09), der Stand aus zwei regulären Wochen (SW-P2-01 bis SW-P2-05, SW-P3-01, SW-P3-02), Achse nach Ziel, langer Lauf und Umfang als ein Schritt. Keine Freigabe wurde erteilt
 oder geöffnet. Einordnung: [Stufe 2](CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md), Abschnitt 3.
 
+**Nachtrag 29.12.2026 (Stufe 3):** sechs neue IDs, **keine erteilt**. Der Code hält sie geschlossen (`STAGE3_DOCUMENTED_APPROVALS` ist leer, `STAGE3_DRAFT` ist `draft`).
+
+| ID | Öffnet | Klasse | Zu beurteilen durch |
+|---|---|---|---|
+| SW-S3-1 | kleine Wochen: +10 min statt pauschal 75 min | D/E, Heuristik | Sportwissenschaft |
+| SW-S3-2 und MED-S3-2 | Wiederaufbau nach gesunder Pause, höchstens +20 % pro Stufe | E, Heuristik; langer Lauf im Konflikt mit L01 | Sportwissenschaft **und** Medizin |
+| SW-S3-3 | langer Lauf mindestens 3 min pro Schritt, eigenes Tempo im Distanzdeckel | Produktentscheid | Sportwissenschaft |
+| SW-S3-4 und MED-S3-1 | 5-Minuten-Schritt bei kleinen Umfängen nach drei bis vier vertragenen Wochen | D/E, Heuristik | Sportwissenschaft **und** Medizin |
+
+MED-P3-1 wird durch SW-S3-4/MED-S3-1 enger gefasst und muss dafür nicht geöffnet werden. MED-P3-3 bleibt «in dieser Form nicht freigeben».
+
 | Thema | Befund |
 |---|---|
 | SW-09 Fussball | In PR 74 weiterhin als offener (P)-Punkt geführt. Seit dem Entscheid «nur Laufen» berücksichtigt der Code keinen Fussball mehr. |

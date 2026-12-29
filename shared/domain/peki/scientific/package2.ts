@@ -9,6 +9,7 @@ import { fitStoredState, p3PlannerOptions } from "./package3Core.ts";
 import { b2Context, executedHardUnits, negativeFeedback } from "./protection.ts";
 import { hardDayConflict } from "./calendar.ts";
 import { consumedEvidence, isProtectedWeek, reductionAnsweredUntil } from "./evidence.ts";
+import { rebuildOf, STAGE3_DRAFT, type Stage3Rules } from "./stage3.ts";
 import { loadState, loadStateChanged, type LoadState } from "./loadState.ts";
 import { basisFingerprint, digestOf, validateScientificRevision, workoutsOf } from "./revision.ts";
 import { goalCapacity, type CapacityState } from "./package1.ts";
@@ -86,7 +87,9 @@ export const PACKAGE2_DOCUMENTED_APPROVALS: ReadonlySet<P2ApprovalId> = new Set<
  * `scientific` gates the draft (only `test_only` may evaluate it while PACKAGE2_DRAFT is a draft). `planContext` is the
  * context the re-planned weeks are generated with (server: the context the plan was created with); default `scientific`.
  */
-export type Package2Context = { scientific: ScientificContext; foundations?: FoundationContext; approvals?: ReadonlySet<P2ApprovalId>; planContext?: ScientificContext };
+export type Package2Context = { scientific: ScientificContext; foundations?: FoundationContext; approvals?: ReadonlySet<P2ApprovalId>; planContext?: ScientificContext;
+  /** Stage-3 rules open for this request (stage3.ts; production: undefined) and a healthy break named in it. */
+  stage3?: Stage3Rules; healthyBreak?: boolean };
 export type Package2Locked = { status: "locked"; block: FoundationKey; missing: string[] };
 
 const BASIS_APPROVALS: P2ApprovalId[] = ["SW-P2-01", "SW-P2-02", "SW-P2-03", "SW-P2-04", "SW-P2-05"];
@@ -118,6 +121,8 @@ export type BasisReview = {
     loadSignal: string | null;
   };
   reasons: string[];
+  /** Rebuild after a healthy break (stage 3), recorded with the confirmed change. */
+  rebuild?: { steps: number; finished: boolean };
 };
 
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -188,7 +193,9 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   const consistent = blocks.filter((b) => b.runs >= H.consistencyHint.value.runsPerBlock).length >= H.consistencyHint.value.blocks;
   const regularMedian = observed.length >= 2 ? Math.round(median(observed.map((b) => b.minutes))) : undefined;
   // R6: what was carried last counts as well – an easy week run in full after weak weeks is no reason to plan even less.
-  const latest = blocks[0].coverage === "observed" && isProtectedWeek(plan, blocks[0].from) ? Math.round(blocks[0].minutes) : 0;
+  let latest = blocks[0].coverage === "observed" && isProtectedWeek(plan, blocks[0].from) ? Math.round(blocks[0].minutes) : 0;
+  // SW-S3-4: at the end of the restart path the weeks rise; the last regular week carried in full is the load, not their median.
+  if (ctx.stage3?.stable && current.level === "R") latest = Math.max(latest, Math.round(load.weeks.find((w) => w.tolerated && w.countedMinutes >= 0.8 * w.plannedMinutes)?.countedMinutes ?? 0));
   const documentedMedian = regularMedian === undefined ? undefined : Math.max(regularMedian, latest);
   // Planned minutes of the same weeks (only weeks the plan covers); a level-I plan plans less than its basis on purpose.
   const planned = blocks.filter((b) => !isProtectedWeek(plan, b.from)).map((b) => workoutsOf(plan).filter((w) => w.kind !== "race" && w.date >= b.from && w.date <= b.to))
@@ -216,7 +223,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   const longRefMinutes = nth(tolerated.map((t) => t.minutes), n);
   const kms = tolerated.filter((t) => t.km !== undefined).map((t) => t.km!);
   const longRefKm = nth(kms, n);
-  const ctxB2 = b2Context(input.state, input.activities, input.now, input.readiness);
+  const ctxB2 = b2Context(input.state, input.activities, input.now, input.readiness, ctx.stage3);
   const loadSignal = ctxB2.safety.state !== "normal" ? "SAFETY_" + ctxB2.safety.state : ctxB2.loadSignal;
   const negative = workoutsOf(plan).some((w) => w.feedback && w.date >= from && w.date <= to && negativeFeedback(w));
   const window = { from, to, complete, consistent, documentedMedian, plannedMedian, longRefMinutes, longRefKm, loadSignal };
@@ -228,6 +235,18 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
 
   const taperFrom = sci.phases.find((p) => p.phase === "taper")?.from ?? plan.profile.eventDate;
   if (today >= taperFrom) return out("protected_phase", current, ["TAPER_OR_RACE_NO_REVIEW"]);
+  // Stage 3 (SW-S3-2 + MED-S3-2, closed in production): the earlier load stays known, the current one follows successful units.
+  const way = rebuildOf(plan, input.activities, today, ctx.stage3);
+  if (way && current.level !== "R") {
+    // A break never ends in more load without a current, unremarkable check-in; before the return the plan only gets lighter.
+    if (loadSignal && !(loadSignal === "SAFETY_unknown" && !way.returned)) return out("unchanged", current, ["REBUILD_HOLD", "LOAD_SIGNAL:" + loadSignal]);
+    const w = Math.floor(way.weekly), dMin = Math.round(way.long), next: StoredBasis = { ...current, source: "observed" };
+    delete next.currentWeeklyMinutes; delete next.currentD30Minutes;
+    if (!way.finished && current.weeklyMinutes !== undefined && w < current.weeklyMinutes) next.currentWeeklyMinutes = w;
+    if (!way.finished && current.d30Minutes !== undefined && dMin < current.d30Minutes) next.currentD30Minutes = dMin;
+    next.level = way.finished && way.level ? way.level as BaseLevel : w >= H.establishedBase.value.weeklyMinutes && dMin >= H.establishedBase.value.longestMinutes ? "E" : "I";
+    return { ...out(way.steps > 0 ? "raise" : "lower", next, [way.finished ? "REBUILD_COMPLETE" : "REBUILD_STEP_" + way.steps]), rebuild: { steps: way.steps, finished: way.finished } };
+  }
   if (fresh.level === "R" && current.level !== "R") {
     // Existing conservative R path (AD-13), on any Monday: level R, no weekly basis and no evidenced load carried over
     // (the planner uses its level-I default), no accelerated return (SW-P2-06 stays open).
@@ -247,7 +266,14 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   const cur = current.weeklyMinutes;
   const curNow = current.currentWeeklyMinutes;
   // R2/E6: only repeated weak weeks (at least two) lower the state, never a single one next to a normal week.
-  const decline = fulfilmentMedian !== undefined && fulfilmentMedian < P.declineTrigger.value && ratios.filter((r) => r < P.declineTrigger.value).length >= 2;
+  // SW-S3-4: with two or three runs a week one missed unit is a large part of the week. Two single misses with a full week
+  // between them are no decline; consecutive weak weeks, a third one or several missed units are.
+  const weak = blocks.filter((b) => b.coverage === "observed" && b.from > pekiMondayOf(sci.today) && (!answered || b.from >= answered)).map((b) => {
+    const ws = workoutsOf(plan).filter((w) => w.kind !== "race" && w.date >= b.from && w.date <= b.to), p = ws.reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0);
+    return { from: b.from, weak: p > 0 && b.minutes / p < P.declineTrigger.value, missed: ws.filter((w) => w.status !== "completed").length };
+  }).filter((b) => b.weak);
+  const singleMisses = Boolean(ctx.stage3?.stable) && !negative && !loadSignal && weak.length === 2 && weak.every((b) => b.missed === 1) && weak[0].from !== pekiAddDays(weak[1].from, 7) && weak[1].from !== pekiAddDays(weak[0].from, 7);
+  const decline = !singleMisses && fulfilmentMedian !== undefined && fulfilmentMedian < P.declineTrigger.value && ratios.filter((r) => r < P.declineTrigger.value).length >= 2;
   // "combined" holds a measured weekly load (observation.ts); only a purely self-reported one is replaced by measurements.
   const selfReported = current.source === "self_reported";
   const upwardOk = complete && consistent && !loadSignal && !negative;
@@ -386,10 +412,17 @@ export function replan(input: {
   // level I → E keeps the dose and its frequency, E/X → I drops it).
   let p3 = input.p3;
   const goalNow = goalKey(plan.profile.distanceKm);
+  const way = rebuildOf(plan, input.activities, today, ctx.stage3), onWay = way && !way.finished ? way : null;
+  if (!p3 && onWay) p3 = { state: null };
   if (!p3 && plan.scientific!.package3 && goalNow) {
     const fitted = fitStoredState(plan.scientific!.package3, goalNow, eff.level, { weekly: eff.weeklyMinutes, d30: eff.d30Minutes, l30: eff.l30Km }, plan.scientific!.pace.easyBand);
     const planner = fitted ? p3PlannerOptions(fitted, goalNow, eff.level, { weekly: eff.weeklyMinutes, d30: eff.d30Minutes, l30: eff.l30Km }, plan.scientific!.pace.easyBand) : undefined;
     p3 = { ...(planner ? { planner } : {}), state: planner ? fitted : null };
+  }
+  // SW-S3-4: a deload week follows the confirmed dose (at most 80 % of it) instead of staying at the deload of a smaller one.
+  if (ctx.stage3?.stable && p3?.planner) for (const w of plan.weeks) {
+    const monday = pekiMondayOf(w.startsOn);
+    if (w.scientific?.deload && w.phase !== "taper" && w.phase !== "race" && protectedWeekCaps[monday] !== undefined) protectedWeekCaps[monday] = Math.max(protectedWeekCaps[monday], p3.planner.weeklyMinutes * (1 - H.deloadReduction.value));
   }
   const prefix = input.p3?.idPrefix ?? (input.kind === "basis_review" ? "p2b" : input.kind === "beginner_step" ? "p2s" : input.kind === "progression" ? "p3s" : "p2m");
   const p4 = plan.scientific!.package4;
@@ -409,10 +442,11 @@ export function replan(input: {
       ...(dose?.exception && optionOpen("SW-P2-08", ctx) ? { envelopeRatio: PACKAGE2_DRAFT.beginnerEnvelopeExceptionRatio.value } : {}),
       ...((input.ext ?? plan.scientific!.package2)?.mode === "build_up" ? { buildUp: true } : {}),
       deloadMondays: plan.weeks.filter((w) => w.scientific?.deload).map((w) => pekiMondayOf(w.startsOn)),
-      protectedWeekCaps, ...(regularLongs.length ? { regularLongMinutes: Math.min(...regularLongs) } : {}),
+      protectedWeekCaps, ...(onWay ? { regularLongMinutes: onWay.long } : way && input.basis.d30Minutes !== undefined ? { regularLongMinutes: input.basis.d30Minutes } : regularLongs.length ? { regularLongMinutes: Math.min(...regularLongs) } : {}),
     },
     ...(p3?.planner ? { package3: p3.planner } : {}),
     sustainedQuality: toleratedQuality(plan, today),
+    ...(ctx.stage3 ? { stage3: { noQuality: Boolean(onWay && !onWay.quality), runsFirst: Boolean(ctx.stage3.stable && p3?.planner && p3.planner.runs < Math.min(STAGE3_DRAFT.stable.minRuns, plan.profile.trainingDays.length)), fillSmallWeeks: ctx.stage3.small } } : {}),
     // Package 4: carried paces; race-specific quality needs the quality sessions tolerated in this plan (existing gate).
     ...(p4 ? { package4: p4 } : {}), ...(p4?.raceSpecific ? { tolerated: toleratedQuality(plan, today) } : {}),
   });
@@ -488,7 +522,8 @@ export function previewBasisChange(input: { state: SavedPekiState; activities: A
   return replan({
     state, activities: input.activities, now: input.now, requestId: input.requestId, kind: "basis_review", entry: P2_BASIS_ENTRY,
     basis: review.next, ext: nextExt,
-    change: { kind: "basis_rebasing", decision: review.decision, window: { from: review.window.from, to: review.window.to }, checkpoint: review.checkpoint.reason },
+    change: { kind: "basis_rebasing", decision: review.decision, window: { from: review.window.from, to: review.window.to }, checkpoint: review.checkpoint.reason,
+      ...(ctx.healthyBreak === undefined ? {} : { healthyBreak: ctx.healthyBreak }), ...(review.rebuild ? { rebuild: review.rebuild } : {}) },
     details: { decision: review.decision, reasons: review.reasons, doseKept: Boolean(keepDose) },
   }, ctx);
 }

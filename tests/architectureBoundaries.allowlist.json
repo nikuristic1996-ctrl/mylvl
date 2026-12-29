@@ -42,6 +42,7 @@
     "shared/domain/peki/scientific/runningFoundations.ts",
     "shared/domain/peki/scientific/safety.ts",
     "shared/domain/peki/scientific/server.ts",
+    "shared/domain/peki/scientific/stage3.ts",
     "shared/domain/peki/scientific/types.ts"
   ],
   "_comment_scientific": "Phase 9.5d.5: the prepared Edge Function peki-scientific (not deployed) runs the scientific engine server-side with exactly the browser's shared modules (server.ts entry point, planner, adaptation, revision, strict document validation). pekiObservedTraining.ts derives the training basis from the server's own activity read. Phase 9.5d.8b.1: additionalLoad.ts is the layer-B adapter for known additional loads (Running First)."

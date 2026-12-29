@@ -139,7 +139,7 @@ const protectedWeek = (plan: PekiPlan, monday: string) => {
 function growthBlockers(input: P4Input, ctx: Package4Context, today: string, effectiveFrom: string): string[] {
   const plan = input.state.plan, sci = plan.scientific!;
   const out: string[] = missingFor(GROWTH_APPROVALS, "pace_from_reference", ctx);
-  const b2 = b2Context(input.state, input.activities, input.now, input.readiness);
+  const b2 = b2Context(input.state, input.activities, input.now, input.readiness, ctx.package2?.stage3);
   if (b2.safety.state !== "normal" || b2.safety.fatigueCaution) out.push("CHECK_IN_NEEDED");
   if (b2.loadSignal) out.push("LOAD_SIGNAL");
   if (workoutsOf(plan).some((w) => w.date > pekiAddDays(today, -14) && w.date <= today && negativeFeedback(w))) out.push("NEGATIVE_FEEDBACK");
@@ -214,7 +214,7 @@ export function paceReview(input: P4Input, ctx: Package4Context): P4Review | P4L
   const rejected = lastRejection(plan);
   if (!added && rejected && pekiMondayOf(rejected) === pekiMondayOf(today)) return result("maintain", cur, ["REJECTED_THIS_WEEK"]);
   if (added && added.status !== "usable") reasons.push(added.status.toUpperCase());
-  const safety = b2Context(input.state, input.activities, input.now, input.readiness).safety.state;
+  const safety = b2Context(input.state, input.activities, input.now, input.readiness, ctx.package2?.stage3).safety.state;
   if (safety === "stopEmergency" || safety === "stopMedical" || safety === "hold") return hold(["CHECK_IN_NEEDED"]);
   const interrupted = sci.basis.level === "R" || Boolean(cur && pausedAfter(cur.reference.date, runs, today, breakSince));
   const picked = sci.basis.level === "R" ? null : selectReference(references);

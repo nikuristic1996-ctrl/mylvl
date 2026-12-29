@@ -206,3 +206,31 @@ Zufallskennung der Meldung, keine Symptome, keine Diagnose, kein Freitext. Schre
 
 **Kein Sicherheitsfehler, sondern spätere Verbesserung:** das Wort «ausreichend» in Paket 1 (A12), Ausschlussgründe für
 MED-P4-1 (vor Paket 4 nötig), eigene Hinweise für den Wettkampftag (MED-17).
+
+## 7. Persönlicher Blick auf den eigenen Plan, ohne ihn zu übernehmen (29.12.2026)
+
+Ziel: Der Product Owner erzeugt einen Scientific-Plan aus den eigenen Laufdaten und sieht ihn vollständig an. Der Legacy-Plan bleibt unverändert.
+**Das ist kein Trainingspilot.** Dafür gelten §2 bis §4 weiterhin vollständig.
+
+**Ablauf in der App:** CP → Plan → «Event ändern / Ersatz vorschauen» → Angaben prüfen → Vorschau → «Alle Wochen ansehen» → **Abbrechen**.
+Der Server rechnet mit den gespeicherten Läufen. Ohne «Bestätigen» wird nur eine befristete Vorschau abgelegt, kein Plan. Ein Browsertest zeigt, dass der
+Legacy-Plan danach Zeichen für Zeichen gleich ist.
+
+| Schritt | Nötig, weil | Freigabe |
+|---|---|---|
+| 1. Merge des Pull Requests; dabei wird das Frontend deployt | Wochenliste in der Vorschau und Engine 2.1.0 | Merge und Deployment |
+| 2. `VITE_PEKI_SCIENTIFIC_PILOT=1` in Vercel, **vor** dem Merge gesetzt, damit ein Build genügt | ohne den Schalter fragt die App den Server nicht | Konfiguration |
+| 3. `peki-scientific` vom gleichen Commit deployen (live: v8, Engine 2.0.2) | App und Server müssen dieselbe Engine verwenden | Edge-Function-Deployment |
+| 4. Modus `pilot` und Grant für genau ein Konto | der Server gibt sonst keine Vorschau aus | Aktivierung, **ausdrücklich** |
+| 5. Beitritt in der App durch den Product Owner | eigener Opt-in | durch die Person selbst |
+| 6. Danach Grant entziehen und Modus `off` | beendet den Zugang sofort | zusammen mit 4 erteilen |
+
+Keine Migration, keine SW-/MED-Freigabe im Code, `PEKI_AUTO_APPLY_ENABLED` unverändert.
+
+**Grenzen**
+
+- Einen technischen «Nur-Ansehen»-Modus gibt es nicht. Solange der Zugang offen ist, würde «Bestätigen» den Plan ersetzen; der alte Plan
+  läge dann in der Historie, ein automatischer Rückweg fehlt. Schutz: nicht bestätigen, Zugang nach dem Ansehen schliessen.
+- Zu sehen ist der **Grundplan** der Engine 2.1.0. Pakete 2 bis 4 und Stufe 3 sind gesperrt; Steigerung und Wiederaufbau zeigen nur die synthetischen Verläufe.
+- Nach dem Plan zu trainieren braucht die Freigaben aus §2 (Basis-Engine).
+- Stand Produktion am 29.12.2026, nur gelesen: Modus `off`, 0 Grants, 0 Opt-ins, 0 Vorschauen, Schalter in Vercel nicht gesetzt.
