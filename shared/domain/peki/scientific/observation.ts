@@ -39,6 +39,20 @@ export function observedRuns(activities: Activity[], from: string, to: string, n
   };
 }
 
+export type CanonicalRun = { id: string; day: string; minutes: number; km?: number };
+/**
+ * The one run basis of every load calculation (loadState.ts, stage3.ts, package2.ts, package3.ts): exactly the runs
+ * `selectPekiRuns` trusts, no further rule. `byId` finds the run of a linked activity; a record recognised as the same run
+ * leads to the one that counts. Rejected, demo, unresolved duplicate and unconfirmed records are neither load nor evidence.
+ */
+export function canonicalRuns(activities: Activity[], from: string, to: string): { runs: CanonicalRun[]; byId: Map<string, CanonicalRun> } {
+  const { decisions, used } = selectPekiRuns(activities, { from, to });
+  const runs = used.map(({ activity, day }) => ({ id: activity.id, day, minutes: activity.duration, ...(Number.isFinite(activity.distance) ? { km: activity.distance } : {}) }));
+  const byId = new Map(runs.map((run) => [run.id, run]));
+  for (const d of decisions) if (d.matchedWithId && byId.has(d.matchedWithId)) byId.set(d.activity.id, byId.get(d.matchedWithId)!);
+  return { runs, byId };
+}
+
 /**
  * B-3: running time of the current calendar week (Monday of `today` up to `today`, local days), completed runs only
  * (observedRuns: before `now`). Runs of the previous calendar week never count.

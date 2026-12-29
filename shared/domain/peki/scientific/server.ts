@@ -34,12 +34,19 @@ import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Ove
  *   the saved state, the data-basis fingerprint and the link table – atomically, idempotently per request id.
  * - Access: global mode `pilot` AND an explicit per-account grant AND the user's own opt-in. Default: off.
  *   Browser flags or localStorage are never read here.
+ * - Preview-only access (`previewOnly`): an explicitly marked account may only look at a new plan calculated from its own
+ *   runs. Nothing is stored (no preview row, so there is no ticket to confirm), nothing is recorded and every confirmation
+ *   is refused. It is not a pilot access: without a grant the database refuses every scientific write of the account too.
  */
 export const SCIENTIFIC_SERVER_PROTOCOL = 1;
 export const SERVER_PILOT_CONTEXT: ScientificContext = Object.freeze({ mode: "server_pilot", reason: "per-account pilot (server access check)" });
 
-export type ScientificAccess = { mode: "off" | "pilot"; granted: boolean; optedIn: boolean };
-export const scientificAccessActive = (a: ScientificAccess | null | undefined) => Boolean(a && a.mode === "pilot" && a.granted === true && a.optedIn === true);
+export type ScientificAccess = {
+  mode: "off" | "pilot"; granted: boolean; optedIn: boolean;
+  /** Account marked by the service role for looking only. It wins over every pilot access. */
+  previewOnly?: boolean;
+};
+export const scientificAccessActive = (a: ScientificAccess | null | undefined) => Boolean(a && a.previewOnly !== true && a.mode === "pilot" && a.granted === true && a.optedIn === true);
 
 export type PreviewKind = "create" | "upgrade" | "revision" | "undo";
 /**
@@ -282,7 +289,7 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     const access = await deps.readAccess();
     const active = scientificAccessActive(access);
     const versions = { engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, protocol: SCIENTIFIC_SERVER_PROTOCOL };
-    if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active });
+    if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active, ...(access.previewOnly === true ? { previewOnly: true } : {}) });
     // Version contract between browser, Edge Function and database (the commit checks the engine version again).
     if (body.clientEngine !== SCIENTIFIC_ENGINE_VERSION) return fail(409, "engine_version_mismatch", versions);
     if (action === "health_confirm") {
@@ -299,6 +306,8 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
       const kinds = reportedKinds(readiness);
       return reply(200, { status: "checkin", health: kinds.length ? await deps.recordHealth(kinds, body.reportId as string | undefined) : await deps.readHealth() });
     }
+    // Checked with every request, before any ticket is read: earlier previews of the account are worthless too.
+    if (access.previewOnly === true) return action === "preview" ? await readOnlyPreview(body, deps) : fail(403, "preview_only");
     if (action === "package2") {
       if (!active) return fail(403, "not_enabled", { access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn } });
       return await overview(body, deps);
@@ -381,6 +390,38 @@ const blockedCause = (r: PekiReadiness | undefined) => r?.guard?.stop === "warni
 function packageBlocked(p2Kind: Package2PreviewKind | null, state: SavedPekiState, activities: Activity[], today: string, now: string, readiness: PekiReadiness | undefined): boolean {
   const s = evaluateSafety(withReadiness(state.plan.profile, readiness), activities, today, now);
   return isStop(s.state) || ((p2Kind === "beginner_step" || p2Kind === "plan_mode") && s.state === "hold") || (p2Kind === "beginner_step" && s.cause === "return");
+}
+
+/**
+ * Preview-only access: a new plan from the caller's own runs, calculated and validated like every new plan, returned for
+ * display and forgotten. It reads only: no preview row, no health entry, no request id, nothing that could be confirmed.
+ * A check-in is not accepted here (it would have to be recorded); saved stops and reported pain still block.
+ */
+async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
+  if (body.kind !== "create" || Object.keys(body).some((key) => !["action", "kind", "requestId", "clientEngine", "profile"].includes(key))) return fail(403, "preview_only");
+  const now = deps.now();
+  const today = pekiLocalDay(now);
+  if (!today) return fail(500, "clock_invalid");
+  const health = await deps.readHealth();
+  const raw = await deps.readState();
+  const state = raw === null ? null : decodePekiState(raw);
+  if (raw !== null && !state) return fail(409, "state_unreadable");
+  const profile = sanitizeProfile(body.profile, today);
+  if (!profile) return fail(400, "invalid_profile");
+  const { activities } = await deps.readBasis(scientificBasisSince(today));
+  const readiness = guardedReadiness(undefined, healthGuard(health, state), now);
+  const observedTraining = deriveObservedTraining(activities, today);
+  const result = generateScientificPlan({
+    profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
+    activities, now, context: SERVER_PILOT_CONTEXT, planId: deps.newPlanId(),
+  });
+  if (result.status === "blocked") return reply(200, { status: "blocked", readOnly: true, reasons: result.reasons, safety: result.safety, ...blockedCause(readiness) });
+  if (result.status === "needsInput") return reply(200, { status: "needsInput", readOnly: true, reasons: result.reasons, missing: result.missing });
+  if (result.status !== "planCandidate") return fail(403, "not_enabled");
+  const plan = { ...result.plan, profile: withoutGuard(result.plan.profile) };
+  const violation = serverValidateNext("create", null, { schemaVersion: 1, plan, history: [] }, today, []);
+  if (violation) return fail(422, "plan_rejected", { violation });
+  return reply(200, { status: "preview", readOnly: true, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, plan, reasons: result.reasons });
 }
 
 async function preview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {

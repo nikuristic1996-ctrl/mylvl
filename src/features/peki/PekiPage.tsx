@@ -13,6 +13,8 @@ import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock
 import { scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
 import { blockedSafetyState, effectiveSafetyState, readinessPayload, safetyBlocksTraining, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
 import { PekiPilotCard } from "./PekiPilotCard";
+import { PekiReadOnlyPlan } from "./PekiReadOnlyPlan";
+import { breakAnswerKey } from "./breakAnswer";
 import { PekiKindMarker } from "./PekiKindMarker";
 import { evaluateSafety, withReadiness } from "../../../shared/domain/peki/scientific/safety.ts";
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
@@ -270,6 +272,7 @@ export function PekiPage({ scope, activities }: Props) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   // Phase 9.5f (C5): the adjustment history the adaptive view loads once, kept per sign-in for the overview.
   const [adaptationEvents, setAdaptationEvents] = useState<{ generation: number; rows: AdaptationEventRow[] }>({ generation: scope.generation, rows: [] });
+  // The answer belongs to one sign-in, one plan and one break. Anything else reads as "unspecified" (careful return).
   const [breakAnswer, setBreakAnswer] = useState<{ key: string; reason: BreakReason } | null>(null);
   const [focusEvent, setFocusEvent] = useState<{ id: string; nonce: number } | null>(null);
   useEffect(() => {
@@ -359,6 +362,11 @@ export function PekiPage({ scope, activities }: Props) {
       <li key={index}>{line.text}{line.rpe ? <small> ({line.rpe})</small> : null}</li>)}</ol>
       {reasons.length > 0 && <p className="cp-muted" data-testid="peki-workout-reasons">{reasons.join(" · ")}</p>}</div>;
   };
+  /** Every week and session of a plan that is only shown (preview): no links, no feedback, no actions. */
+  const planWeeks = (plan: PekiPlan) => plan.weeks.map((week) => <section key={week.number}>
+    <h3>{tFormat("Plan week {number}", { number: week.number })} · {phaseName(week.phase, locale)} · {week.workouts.reduce((sum, item) => sum + (item.durationMinutes ?? 0), 0)} {t("min")}</h3>
+    <ul>{week.workouts.map((item) => <li key={item.id}><details><summary>{dayLabel(new Date(item.date + "T00:00:00Z").getUTCDay(), locale)} {shortDate(item.date)}: {localizeWorkoutText(item.title, locale)}{item.durationMinutes ? " · " + item.durationMinutes + " " + t("min") : ""}</summary>
+      <p><b>{c.purpose}:</b> {localizeWorkoutText(item.purpose, locale)}</p>{structureView(item)}</details></li>)}</ul></section>);
   // S5 §3 / A-T14: with a stop or hold check-in, today's and future sessions are not offered as a call to action.
   // A plan check-in (warning signs, medical stop, complaints) applies to today's calls to action too: the stricter of
   // the saved profile and today's check-in for this plan wins.
@@ -380,7 +388,8 @@ export function PekiPage({ scope, activities }: Props) {
       : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : null;
   // Stage 3: the reason is asked only after a break of at least 14 days; it belongs to this break (its last run).
   const pauseGap = saved?.plan.scientific ? relevantBreak(saved.plan, activities, today) : null;
-  const breakReason = pauseGap ? breakAnswer?.key === pauseGap.lastRun ? breakAnswer.reason : "unspecified" : undefined;
+  const breakKey = saved && pauseGap ? breakAnswerKey(scope, saved.plan, pauseGap) : null;
+  const breakReason = pauseGap ? breakKey !== null && breakAnswer?.key === breakKey ? breakAnswer.reason : "unspecified" : undefined;
   const trainingAnalysis = <PekiTrainingAnalysis analysis={analysis} paces={paces} observed={observed} />;
   const legacyPlan = !saved || isLegacyAdaptablePlan(saved.plan);
   const undoablePlanCheck = saved?.plan.scientific && scientificActive ? undoableRevisions(saved.plan)[0] ?? null : null;
@@ -530,8 +539,7 @@ export function PekiPage({ scope, activities }: Props) {
       {pendingPlan.scientific && <PekiPlanDataQuality plan={pendingPlan} />}
       {pendingPlan.scientific && <details className="peki-preview-weeks" data-testid="peki-preview-weeks"><summary>{t("Preview all weeks")}</summary>
         <p className="cp-muted">{t("Preview not saved")}</p>
-        {pendingPlan.weeks.map((week) => <section key={week.number}><h3>{tFormat("Plan week {number}", { number: week.number })} · {phaseName(week.phase, locale)} · {week.workouts.reduce((sum, item) => sum + (item.durationMinutes ?? 0), 0)} {t("min")}</h3>
-          <ul>{week.workouts.map((item) => <li key={item.id}>{dayLabel(new Date(item.date + "T00:00:00Z").getUTCDay(), locale)} {shortDate(item.date)}: {localizeWorkoutText(item.title, locale)}{item.durationMinutes ? " · " + item.durationMinutes + " " + t("min") : ""}</li>)}</ul></section>)}
+        {planWeeks(pendingPlan)}
       </details>}
       {!pendingRequestId && <PekiHealthGateNote gate={healthGate} onRetry={() => void healthState.refresh()} />}
       <div className="peki-form-actions"><CpButton loading={saving} disabled={locked || (!pendingRequestId && healthGate !== "clear")} onClick={() => void confirmPlan()}>{saving ? (locale === "de" ? "Speichere…" : "Saving…") : c.confirm}</CpButton><CpButton variant="secondary" onClick={() => { dropPreview(); if (saved) setEditing(false); }}>{c.cancel}</CpButton></div>
@@ -677,9 +685,10 @@ export function PekiPage({ scope, activities }: Props) {
         {saved.plan.scientific ? <PekiPlanDataQuality plan={saved.plan} /> : null}
         {saved.plan.scientific ? <PekiPackage1Panel plan={saved.plan} scientificActive={scientificActive} /> : null}
       </CpCard>
+      {saved && scientific.previewOnly && <PekiReadOnlyPlan plan={saved.plan} scope={scope} renderWeeks={planWeeks} onAccessLost={() => void scientific.refresh()} />}
       {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()}
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} onHealthChange={() => void healthState.refresh()}
-        breakReason={breakReason} onBreakReason={(reason) => setBreakAnswer(pauseGap ? { key: pauseGap.lastRun, reason } : null)} />}
+        breakReason={breakReason} onBreakReason={(reason) => setBreakAnswer(breakKey ? { key: breakKey, reason } : null)} />}
       {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card breakReason={breakReason} state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} /> : null}
       {saved && scientificActive && saved.plan.scientific ? <PekiProgressionCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}
       {saved && scientificActive && saved.plan.scientific ? <PekiPacingCard state={saved} scope={scope} saving={saving} today={localDay()} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} onHealthChange={() => void healthState.refresh()} /> : null}

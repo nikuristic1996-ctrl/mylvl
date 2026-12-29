@@ -16,7 +16,10 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
   SW-/MED-Sperren bestehen.
 - Stufe 3 (Wiederaufbau nach gesunder Pause, kleine Umfänge, Steigerungsgrössen) ist umgesetzt, aber hinter sechs nicht erteilten Freigaben gesperrt.
   Ungesperrt, nur bei aktivem Scientific-Zugang sichtbar: Grund der Pause, Hinweis mit Plan-Check, Prüfung vor dem Trainingsstart, Wochenliste in der
-  Vorschau. O7 geklärt (Fehler im Test). Pilot weiterhin NO-GO; Weg zum persönlichen Ansehen: Pilot-Matrix §7.
+  Vorschau. O7 geklärt (Fehler im Test). Pilot weiterhin NO-GO.
+- Review auf `73bc1d4`: keine P0/P1/P3, drei P2, alle behoben: eine bereinigte Laufbasis für jede Belastungsberechnung; Pausengrund an Anmeldung, Plan
+  und Pause gebunden; persönlicher Vorschauzugang nur zum Ansehen (Server und Datenbank lehnen jede Bestätigung ab, keine Migration, Modus bleibt
+  `off`). Ablauf und Entzug: Pilot-Matrix §7. Merge, Deployment und Zugang sind nicht freigegeben.
 - [Stufe 2](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md), [Stufe 3](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md).
 
 ## Coach Peki – Progression Stufe 1 (PR 93, abgeschlossen; Pilot NO-GO)

@@ -3,6 +3,7 @@ import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, scientificPolicyStatus, type ScientificContext } from "./config.ts";
 import { isProtectedWeek } from "./evidence.ts";
+import { canonicalRuns } from "./observation.ts";
 import { storedBasis } from "./package2Core.ts";
 import { negativeFeedback } from "./protection.ts";
 
@@ -73,8 +74,7 @@ export type TrainingBreak = { lastRun: string; back?: string; days: number };
 /** Latest gap of at least H.interruptionReviewDays.noOldQuality days without a run that reaches into the plan. */
 export function lastBreak(plan: PekiPlan, activities: Activity[], today: string): TrainingBreak | null {
   if (!plan.scientific) return null;
-  const days = [...new Set(activities.filter((a) => String(a.type).toLowerCase() === "running" && a.duration > 0 && !a.demo && a.validationStatus !== "rejected")
-    .map((a) => pekiLocalDay(a.date)).filter((d): d is string => d !== undefined && d !== null && d <= today))].sort();
+  const days = [...new Set(canonicalRuns(activities, "0000-01-01", today).runs.map((run) => run.day))].sort();
   let found: TrainingBreak | null = null;
   days.forEach((day, i) => {
     const next = days[i + 1] ?? today;
@@ -167,7 +167,7 @@ export function rebuildOf(plan: PekiPlan, activities: Activity[], today: string,
   if (!(s3.healthyBreak ?? notedHealthy(notes)) || notes.some((n) => n.rebuild?.finished === true)) return null;
   const level = notes.find((n) => n.rebuild)?.basisBefore?.level;
   const units = unitsOf(plan), badWeek = new Set(units.filter((w) => w.feedback && negativeFeedback(w)).map((w) => pekiMondayOf(w.date)));
-  const runs = activities.filter((a) => String(a.type).toLowerCase() === "running" && a.duration > 0).map((a) => ({ id: a.id, day: pekiLocalDay(a.date) ?? "", minutes: a.duration })).filter((r) => r.day && r.day <= today);
+  const { runs, byId } = canonicalRuns(activities, "0000-01-01", today);
   // Earlier load: week and long run carried at least twice in the eight weeks before the break, never above the stored basis.
   const weeks = new Map<string, number>(), longs: number[] = [];
   for (const r of runs) if (r.day <= gap.lastRun && r.day >= pekiAddDays(gap.lastRun, -56) && !badWeek.has(pekiMondayOf(r.day))) { const m = pekiMondayOf(r.day); weeks.set(m, (weeks.get(m) ?? 0) + r.minutes); longs.push(r.minutes); }
@@ -178,7 +178,7 @@ export function rebuildOf(plan: PekiPlan, activities: Activity[], today: string,
   const start = Math.min(earlierWeek, R.startMinutes, Math.max(R.smallStart, share * earlierWeek)), startLong = Math.min(earlierLong, R.startLong);
   const base = { ...(level ? { level } : {}) };
   if (!gap.back) return { ...base, returned: false, steps: 0, longSteps: 0, weekly: start, long: startLong, quality: false, finished: false };
-  const byId = new Map(runs.map((r) => [r.id, r]));
+  const credited = new Set<string>(); // two records of the same run are one successful unit
   let steps = 0, longSteps = 0, open = 0, setbacks = 0, highest = 0, longest = 0;
   for (let m = pekiMondayOf(gap.back); pekiAddDays(m, 7) <= today; m = pekiAddDays(m, 7)) {
     const week = units.filter((w) => pekiMondayOf(w.date) === m);
@@ -188,7 +188,8 @@ export function rebuildOf(plan: PekiPlan, activities: Activity[], today: string,
       if (setbacks >= R.maxSetbacks) return null;
       continue;
     }
-    const good = week.filter((w) => w.status === "completed" && w.feedback && (byId.get(w.linkedActivityId ?? "")?.minutes ?? 0) >= R.successShare * minutesOf(w));
+    const good = week.filter((w) => w.status === "completed" && w.feedback && (byId.get(w.linkedActivityId ?? "")?.minutes ?? 0) >= R.successShare * minutesOf(w))
+      .filter((w) => { const id = byId.get(w.linkedActivityId!)!.id; return !credited.has(id) && Boolean(credited.add(id)); });
     highest = Math.max(highest, runs.filter((r) => pekiMondayOf(r.day) === m).reduce((s, r) => s + r.minutes, 0));
     longest = Math.max(longest, ...good.map((w) => Math.min(byId.get(w.linkedActivityId!)!.minutes, minutesOf(w))));
     if (isProtectedWeek(plan, m)) continue;

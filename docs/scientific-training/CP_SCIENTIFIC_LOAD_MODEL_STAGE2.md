@@ -89,6 +89,12 @@ Zusätzlich behoben:
   eine Steigerung bleibt gesperrt. Beschwerden führen weiterhin zu einer Reduktion.
 - **Unterbrechung nach langem Lauf.** Der Server lehnte eine schützende Reduktion ab, wenn der letzte Lauf knapp über dem gespeicherten Wert lag.
 
+- **Eine Laufbasis (P2-Befund, 29.12.2026).** Belastungsstand, Basisprüfung, Steigerung und Wiederaufbau lesen Läufe nur noch über
+  `canonicalRuns` (`observation.ts`), also über `selectPekiRuns`. Mögliche Garmin-Duplikate, abgelehnte, Demo- und unbestätigte Einträge zählen nicht
+  mehr als Belastung: Zwei Wochen mit 75 min und je einem 20-min-Duplikat ergeben 75 statt 95 min. Ist eine Einheit mit dem zweiten Eintrag desselben Laufs
+  verknüpft, zählt der Lauf genau einmal. Vergleich mit Head `73bc1d4`: alle 119 und 33 Verläufe sind in Stufe 2 und Stufe 3 Zeichen für Zeichen
+  gleich, denn die Simulation enthält nur bestätigte Läufe ohne Duplikate. Die Fehlerfälle prüft `tests/pekiCanonicalRuns.test.mjs`.
+
 **Entfernt:** Einmalschritte des Plan-Checks beim langen Lauf, die zweite Berechnung der regulären Wochenminuten in P2, die Sperre
 «noch nicht übernommen» als eigene Buchführung in P3 und die feste Achsenrotation. Bestehende Pläne bleiben lesbar.
 

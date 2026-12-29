@@ -5,7 +5,7 @@ import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.t
 import { H, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
 import { goalKey, p3LongList } from "./planner.ts";
 import { template, totalSeconds } from "./library.ts";
-import { dayDiff } from "./observation.ts";
+import { canonicalRuns, dayDiff } from "./observation.ts";
 import { b2Context, negativeFeedback } from "./protection.ts";
 import { consumedEvidence, frequencyEvidence, isProtectedWeek, reductionAnsweredUntil, stepReachesPlan } from "./evidence.ts";
 import { carriedBefore, rebuildOf, STAGE3_DRAFT, stableWeeksRequired, type Stage3Rules } from "./stage3.ts";
@@ -648,14 +648,14 @@ function stepSignal(state: SavedPekiState, activities: Activity[], now: string, 
   const today = pekiLocalDay(now)!;
   const from = pekiAddDays(today, -6);
   const easyMin = plan.scientific?.pace.easyBand?.min;
-  const recent = activities.filter((a) => String(a.type).toLowerCase() === "running" && (pekiLocalDay(a.date) ?? "") >= from && (pekiLocalDay(a.date) ?? "") <= today);
-  const linked = new Map(workoutsOf(plan).filter((w) => w.linkedActivityId).map((w) => [w.linkedActivityId!, w]));
+  const { runs: recent, byId } = canonicalRuns(activities, from, today);
+  const linked = new Map(workoutsOf(plan).filter((w) => w.linkedActivityId).map((w) => [byId.get(w.linkedActivityId!)?.id ?? w.linkedActivityId!, w]));
   let planned = 0, done = 0;
   for (const a of recent) {
     const w = linked.get(a.id);
     if (!w || w.status !== "completed" || !w.scientific || easyMin === undefined) return { signal };
-    planned += w.scientific.durationSeconds / 60; done += a.duration;
-    if (!toleratedDeviation({ runKm: a.distance ?? 0, runMinutes: a.duration, plannedMinutes: w.scientific.durationSeconds / 60, l30Km: ref.l30, easyPaceMin: easyMin })) return { signal };
+    planned += w.scientific.durationSeconds / 60; done += a.minutes;
+    if (!toleratedDeviation({ runKm: a.km ?? 0, runMinutes: a.minutes, plannedMinutes: w.scientific.durationSeconds / 60, l30Km: ref.l30, easyPaceMin: easyMin })) return { signal };
   }
   if (done > Math.max(corridor?.ceiling ?? 0, planned * (1 + PACKAGE3_DRAFT.tolerance.value.overPlan)) + 1e-6) return { signal };
   return { signal: null, tolerated: signal };
@@ -712,10 +712,12 @@ function reviewStep(input: P3Input, ctx: Package3Context, unrealisable: P3Axis[]
   const rejected = lastRejection(plan);
   if (rejected && pekiMondayOf(rejected) === pekiMondayOf(today)) return hold(["REJECTED_THIS_WEEK"]);
   // Weeks of the plan (most recent complete week first) with the minutes actually run (linked activities, full load).
-  const minutesById = new Map(input.activities.map((a) => [a.id, a.duration]));
+  const { byId } = canonicalRuns(input.activities, "0000-01-01", today);
+  const credited = new Set<string>(); // two records of the same run count once
+  const minutesOnce = (id: string) => { const run = byId.get(id); if (!run || credited.has(run.id)) return undefined; credited.add(run.id); return run.minutes; };
   const startMonday = pekiMondayOf(sci.today);
   const weeks: P3WeekFacts[] = [];
-  for (let m = pekiAddDays(pekiMondayOf(today), -7); m >= startMonday; m = pekiAddDays(m, -7)) weeks.push(weekFacts(plan, m, (id) => minutesById.get(id)));
+  for (let m = pekiAddDays(pekiMondayOf(today), -7); m >= startMonday; m = pekiAddDays(m, -7)) weeks.push(weekFacts(plan, m, minutesOnce));
   const stepFrom = stored?.step.effectiveFrom ?? startMonday;
   const sinceStep = weeks.filter((w) => w.monday >= stepFrom).map((w) => w.monday);
   const next = beginnerWeekOf(plan, today);

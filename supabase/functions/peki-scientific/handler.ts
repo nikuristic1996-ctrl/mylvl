@@ -33,7 +33,7 @@ type RpcResult = { data: unknown; error: { code?: string; message?: string } | n
 export type ScientificDbClient = {
   from(table: string): QueryBuilder;
   rpc(name: string, args: Record<string, unknown>): PromiseLike<RpcResult>;
-  auth: { getUser(token: string): PromiseLike<{ data: { user: { id: string } | null }; error: unknown }> };
+  auth: { getUser(token: string): PromiseLike<{ data: { user: { id: string; app_metadata?: Record<string, unknown> } | null }; error: unknown }> };
 };
 export type PekiScientificDeps = {
   env: (key: string) => string | undefined;
@@ -41,6 +41,13 @@ export type PekiScientificDeps = {
   now?: () => Date;
   newPlanId?: () => string;
 };
+
+/**
+ * Preview-only access of one account: `app_metadata.peki_scientific_preview_only = true`. Users cannot write app_metadata
+ * (service role only), and `auth.getUser` reads it from the auth server with every request, never from the token, so a
+ * withdrawal applies to the next request. Only the exact value `true` counts.
+ */
+export const PREVIEW_ONLY_KEY = "peki_scientific_preview_only";
 
 const COMMIT_CODES = new Set(["not_found", "expired", "stale_state", "stale_basis", "stale_links", "not_enabled", "engine_version", "medical_stop", "rejected"]);
 
@@ -52,7 +59,7 @@ export function commitErrorCode(error: { code?: string; message?: string } | nul
   return "failed";
 }
 
-export function scientificDeps(user: ScientificDbClient, admin: () => ScientificDbClient, userId: string, clock: () => Date, newPlanId: () => string): ScientificServerDeps {
+export function scientificDeps(user: ScientificDbClient, admin: () => ScientificDbClient, userId: string, clock: () => Date, newPlanId: () => string, previewOnly = false): ScientificServerDeps {
   return {
     now: () => clock().toISOString(),
     newPlanId,
@@ -60,7 +67,7 @@ export function scientificDeps(user: ScientificDbClient, admin: () => Scientific
       const { data, error } = await user.rpc("peki_scientific_status", {});
       const row = data as { mode?: unknown; granted?: unknown; opted_in?: unknown } | null;
       if (error || !row || (row.mode !== "off" && row.mode !== "pilot")) throw new ScientificReadError("access_read_failed");
-      return { mode: row.mode, granted: row.granted === true, optedIn: row.opted_in === true };
+      return { mode: row.mode, granted: row.granted === true, optedIn: row.opted_in === true, ...(previewOnly ? { previewOnly: true } : {}) };
     },
     async readState() {
       const { data, error } = await user.from("peki_coach_state").select("state").eq("user_id", userId).maybeSingle();
@@ -164,6 +171,6 @@ export async function handlePekiScientificRequest(request: Request, deps: PekiSc
   } catch { return response({ error: "invalid_json" }, 400); }
   const clock = deps.now ?? (() => new Date());
   const newPlanId = deps.newPlanId ?? (() => crypto.randomUUID());
-  const result = await handleScientificAction(body, scientificDeps(user, admin, userId, clock, newPlanId));
+  const result = await handleScientificAction(body, scientificDeps(user, admin, userId, clock, newPlanId, auth.user.app_metadata?.[PREVIEW_ONLY_KEY] === true));
   return response(result.body, result.status);
 }

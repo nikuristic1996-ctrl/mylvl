@@ -68,7 +68,7 @@ export function useScientificAccess(scope: SessionScope) {
     } catch { return false; }
     finally { if (isCurrentSessionScope(owner)) setBusy(false); }
   }, [scope, refresh]);
-  return { enabledBuild, status, active: Boolean(status?.active), busy, refresh, setOptIn };
+  return { enabledBuild, status, active: Boolean(status?.active), previewOnly: Boolean(status?.previewOnly), busy, refresh, setOptIn };
 }
 
 /** Request a server preview. The answer carries a display copy of the plan; it is never sent back. */

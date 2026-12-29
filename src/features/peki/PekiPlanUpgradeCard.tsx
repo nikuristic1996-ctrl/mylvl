@@ -82,6 +82,8 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
   const ticket = usePreviewTicket();
   const reset = () => { setPreview(null); setReview(null); };
   useEffect(() => { if (locked) { ticket.invalidate(); reset(); setLoading(false); } }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A preview belongs to this sign-in, this plan and this answer to the break question.
+  useEffect(() => { ticket.invalidate(); reset(); setLoading(false); }, [scope.generation, state.plan.planId, breakReason]); // eslint-disable-line react-hooks/exhaustive-deps
   // Any change of the check-in drops the preview (and its request id), the review and an answer still on its way: only a
   // new preview, calculated by the server with the current check-in, can be confirmed. While a confirmation is running
   // the check-in is locked (that request can no longer be withdrawn).

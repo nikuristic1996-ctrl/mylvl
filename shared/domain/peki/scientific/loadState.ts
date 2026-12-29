@@ -1,9 +1,10 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
-import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H } from "./config.ts";
 import { isProtectedWeek, reductionAnsweredUntil } from "./evidence.ts";
 import { negativeFeedback } from "./protection.ts";
+import { canonicalRuns } from "./observation.ts";
 import { effectiveBasis, storedBasis, type StoredBasis } from "./package2Core.ts";
 
 /**
@@ -23,7 +24,7 @@ import { effectiveBasis, storedBasis, type StoredBasis } from "./package2Core.ts
  */
 export type LoadWeek = {
   monday: string; protected: boolean; plannedMinutes: number;
-  /** Minutes run in the calendar week (every run, linked or not). */
+  /** Minutes run in the calendar week (every trusted, deduplicated run, linked or not). */
   doneMinutes: number;
   /** Minutes that count for the state (normal deviations up to +10 % count as planned). */
   countedMinutes: number;
@@ -60,14 +61,9 @@ export function loadWeeks(plan: PekiPlan, activities: Activity[], today: string,
   const start = plan.scientific!.today;
   const first = pekiMondayOf(start) === start ? start : pekiAddDays(pekiMondayOf(start), 7);
   const since = [first, from ?? first, pekiAddDays(pekiMondayOf(today), -7 * WINDOW_WEEKS)].sort().pop()!;
-  const byId = new Map(activities.map((a) => [a.id, a]));
+  const { runs, byId } = canonicalRuns(activities, since, today);
   const minutesByWeek = new Map<string, number>();
-  for (const a of activities) {
-    const day = pekiLocalDay(a.date);
-    if (String(a.type).toLowerCase() !== "running" || !day || day > today || !(a.duration > 0)) continue;
-    const m = pekiMondayOf(day);
-    minutesByWeek.set(m, (minutesByWeek.get(m) ?? 0) + a.duration);
-  }
+  for (const run of runs) minutesByWeek.set(pekiMondayOf(run.day), (minutesByWeek.get(pekiMondayOf(run.day)) ?? 0) + run.minutes);
   const out: LoadWeek[] = [];
   for (let monday = pekiAddDays(pekiMondayOf(today), -7); monday >= since; monday = pekiAddDays(monday, -7)) {
     const units = workoutsOf(plan).filter((w) => w.scientific && w.kind !== "race" && pekiMondayOf(w.date) === monday);
@@ -77,8 +73,8 @@ export function loadWeeks(plan: PekiPlan, activities: Activity[], today: string,
     const long = done.filter((w) => w.kind === "long" && w.linkedActivityId && w.feedback && !negativeFeedback(w)).map((w) => {
       const a = byId.get(w.linkedActivityId!);
       if (!a) return null;
-      const minutes = counted(a.duration, w.scientific!.durationSeconds / 60);
-      return { minutes, km: typeof a.distance === "number" && a.duration > 0 ? a.distance * minutes / a.duration : undefined };
+      const minutes = counted(a.minutes, w.scientific!.durationSeconds / 60);
+      return { minutes, km: a.km !== undefined ? a.km * minutes / a.minutes : undefined };
     }).filter((x): x is { minutes: number; km: number | undefined } => x !== null).sort((x, y) => y.minutes - x.minutes)[0];
     out.push({
       monday, protected: isProtectedWeek(plan, monday), plannedMinutes, doneMinutes, countedMinutes: counted(doneMinutes, plannedMinutes),

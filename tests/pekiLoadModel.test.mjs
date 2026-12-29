@@ -21,7 +21,7 @@ function planOf(weeks, { basis = {}, current, adjustments = [] } = {}) {
       const date = pekiAddDays(monday, [1, 3, 6][j]), id = `w${i}-${j}`, run = (w.run ?? w.planned)[j];
       const unit = { id, date, kind: j === 2 ? "long" : "easy", status: run === null ? "missed" : "completed", scientific: { templateId: j === 2 ? "W08" : "W05", durationSeconds: m * 60, qualityWorkSeconds: 0, reasonCodes: w.deload ? ["DELOAD_WEEK"] : [] } };
       if (run !== null) {
-        activities.push({ id: "a" + id, type: "running", date: at(date), duration: run, distance: run / 6 });
+        activities.push({ id: "a" + id, type: "running", date: at(date), duration: run, distance: run / 6, source: "manual", validationStatus: "user_confirmed" });
         Object.assign(unit, { linkedActivityId: "a" + id, feedback: { rpe: w.bad ? 9 : 4, recovery: w.bad ? "very_tired" : "normal", pain: "none" } });
       }
       return unit;

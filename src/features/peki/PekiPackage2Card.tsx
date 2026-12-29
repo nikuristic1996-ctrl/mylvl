@@ -52,6 +52,7 @@ export function PekiPackage2Card({ state, scope, saving, locked, onConfirm, onAc
     } catch { if (isCurrentSessionScope(owner)) setView(null); }
   }, [scope, scientific]);
   useEffect(() => { if (locked) { ticket.invalidate(); setPreview(null); setLoading(false); } }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { ticket.invalidate(); setPreview(null); setLoading(false); }, [scope.generation, state.plan.planId, breakReason]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load, state.plan.planId, state.plan.adjustments?.length]);
   if (!scientific || !package2Visible(view)) return null;
 

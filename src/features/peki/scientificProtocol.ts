@@ -8,7 +8,7 @@ import type { SafetyState } from "../../../shared/domain/peki/scientific/types.t
  */
 
 export type ScientificAccessView = { mode: "off" | "pilot"; granted: boolean; optedIn: boolean };
-export type ScientificStatus = { active: boolean; access: ScientificAccessView; engineVersion: string };
+export type ScientificStatus = { active: boolean; /** Looking only: the server stores and confirms nothing for this account. */ previewOnly: boolean; access: ScientificAccessView; engineVersion: string };
 export type ScientificReply = { status: number; body: Record<string, unknown> };
 
 export const newScientificRequestId = () =>
@@ -22,7 +22,8 @@ export function parseScientificStatus(reply: ScientificReply): ScientificStatus 
   if (reply.status !== 200 || !isRecord(access) || (access.mode !== "off" && access.mode !== "pilot")) return null;
   const view: ScientificAccessView = { mode: access.mode, granted: access.granted === true, optedIn: access.optedIn === true };
   const versionMatches = reply.body.engineVersion === SCIENTIFIC_ENGINE_VERSION;
-  return { access: view, engineVersion: String(reply.body.engineVersion ?? ""), active: versionMatches && reply.body.active === true && view.mode === "pilot" && view.granted && view.optedIn };
+  const previewOnly = versionMatches && reply.body.previewOnly === true;
+  return { access: view, previewOnly, engineVersion: String(reply.body.engineVersion ?? ""), active: versionMatches && !previewOnly && reply.body.active === true && view.mode === "pilot" && view.granted && view.optedIn };
 }
 
 const PROFILE_KEYS = new Set(["eventName", "eventDate", "distanceKm", "goalTimeMinutes", "currentWeeklyKm", "recentLongestKm", "experience",
@@ -72,6 +73,7 @@ export const scientificErrorText: Record<string, string> = {
   health_write_failed: "Your saved health status could not be loaded, so no plan was calculated. Please try again.",
   expired: "The preview is out of date. Open it again to see the current suggestion.",
   not_found: "The preview is out of date. Open it again to see the current suggestion.",
+  preview_only: "Read-only preview refused",
   not_enabled: "The scientific pilot is not active for your account.",
   engine_version_mismatch: "This app version does not match the server. Reload the page.",
   engine_version: "This app version does not match the server. Reload the page.",

@@ -29,6 +29,10 @@ Nur der erste Grund gilt als gesunde Pause, und nur ohne Beschwerden, Krankheit,
 auf den vorsichtigen Weg. Gespeichert wird im bestätigten Planeintrag nur, ob die Pause gesund war, nicht der Grund.
 Medizinische Stopps, Warnzeichen und die Rückkehrphase nach Krankheit sind unverändert und gehen immer vor.
 
+**Bindung der Antwort (P2-Befund, 29.12.2026).** Der Grund gilt nur für dieselbe Anmeldung, denselben Plan und dieselbe Pause (`breakAnswer.ts`). Nach
+Konto- oder Planwechsel und nach neuer Anmeldung steht er wieder auf «keine Angabe», also auf der vorsichtigen Rückkehr. Eine offene Vorschau verfällt dabei.
+Pausen und Wiederaufbau rechnen mit derselben bereinigten Laufbasis wie die Beobachtung.
+
 ## 3. Bevorzugtes Regelmodell
 
 | Regel | Zahlen |

@@ -148,7 +148,7 @@ test("personal look: with a saved legacy plan the whole scientific plan can be v
   for (let step = 0; step < 2; step += 1) await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Preview my plan" }).click();
   const weeks = page.getByTestId("peki-preview-weeks");
-  await weeks.locator("summary").click();
+  await weeks.locator("summary").first().click();
   assert.ok(await weeks.locator("section").count() >= 10, "every week is listed");
   assert.ok(await weeks.locator("li").count() >= 25, "with its sessions");
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
@@ -1119,3 +1119,46 @@ for (const [language, words] of [["en", [/call emergency services/, /Training pa
     assert.equal(storedState(user).plan.engineVersion.startsWith("1."), true, "nothing was changed");
   });
 }
+
+test("preview-only access: all weeks of a test plan are visible, nothing can be confirmed and nothing changes; withdrawal works at once", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-look-only@example.test" });
+  app.double.setCoachState(user, legacyState());
+  for (const row of syntheticRuns()) app.double.db.activities.push({ user_id: user.id, ...row });
+  app.double.scientific.setPreviewOnly(user, true); // no grant, no opt-in, global mode stays off
+  const own = () => JSON.stringify([storedState(user), ...["activities", "experience_transactions", "user_progress", "garmin_activity_imports", "peki_activity_links"].map((table) => app.double.db[table].filter((row) => row.user_id === user.id)),
+    app.double.scientific.previews(user.id), app.double.scientific.health(user.id), app.double.scientific.accessOf(user.id)]);
+  const context = await app.newContext({ user, locale: "de-CH", viewport: { width: 375, height: 800 } });
+  openContexts.push(context);
+  const page = await context.newPage();
+  await page.goto("/peki?view=plan");
+  const card = page.getByTestId("peki-read-only");
+  await card.waitFor();
+  const before = own(), saves = saveCalls().length;
+  assert.equal(await page.getByTestId("peki-pilot-card").count(), 0, "no pilot invitation");
+  assert.equal(await page.getByTestId("peki-plan-upgrade").count(), 0, "no update of the saved plan");
+  await page.getByTestId("peki-read-only-open").click();
+  const shown = page.getByTestId("peki-read-only-plan");
+  await shown.waitFor();
+  await shown.getByText("Unverbindlicher Testplan – nicht gespeichert").waitFor();
+  const request = scientificCalls("preview").filter((call) => call.userId === user.id).at(-1).body;
+  const { json } = await directCall(page, "/functions/v1/peki-scientific", request);
+  assert.equal(await shown.locator("section").count(), json.plan.weeks.length, "every week");
+  assert.equal(await shown.locator("li > details").count(), json.plan.weeks.flatMap((w) => w.workouts).length, "every session");
+  await shown.locator("li > details > summary").first().click();
+  await shown.getByTestId("peki-workout-steps").first().waitFor();
+  assert.deepEqual(await card.getByRole("button").allTextContents(), ["Testplan ansehen", "Testplan schliessen"], "no confirmation");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
+  // Manipulated requests: direct confirmation, joining the pilot and other plan changes.
+  const engine = { clientEngine: request.clientEngine };
+  for (const body of [{ action: "confirm", requestId: request.requestId, ...engine }, { action: "preview", kind: "upgrade", requestId: "e2e-look-0001", ...engine }])
+    assert.deepEqual((await directCall(page, "/functions/v1/peki-scientific", body)).json.error, "preview_only");
+  assert.ok((await directCall(page, "/rest/v1/rpc/peki_scientific_set_opt_in", { p_opt_in: true })).status >= 400);
+  assert.equal(own(), before, "plan, history, activities, EXP, level, Garmin data and links unchanged");
+  assert.equal(saveCalls().length, saves);
+  // Withdrawn while the page is open: the next request is refused and the card disappears.
+  app.double.scientific.setPreviewOnly(user, false);
+  await page.getByTestId("peki-read-only-open").click();
+  await card.waitFor({ state: "detached" });
+  assert.equal((await directCall(page, "/functions/v1/peki-scientific", { action: "confirm", requestId: request.requestId, ...engine })).json.error, "not_enabled");
+  assert.equal(own(), before);
+});

@@ -3,7 +3,7 @@ import type { PekiPlan, PekiReadiness, PlannedWorkout, TrainingWeek } from "../p
 import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_TEMPLATES_VERSION_P2, scientificPolicyStatus, type BaseLevel, type GoalKey, type ScientificContext } from "./config.ts";
-import { assessBasis, toleratedQuality, nthLargest as nth } from "./observation.ts";
+import { assessBasis, canonicalRuns, toleratedQuality, nthLargest as nth } from "./observation.ts";
 import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { fitStoredState, p3PlannerOptions } from "./package3Core.ts";
 import { b2Context, executedHardUnits, negativeFeedback } from "./protection.ts";
@@ -215,10 +215,10 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   }).filter((r): r is number => r !== undefined);
   const fulfilmentMedian = ratios.length >= 2 ? median(ratios) : undefined;
   // Tolerated, documented long runs (completed, linked, non-negative feedback) in the window.
-  const byId = new Map(input.activities.map((a) => [a.id, a]));
+  const canonical = canonicalRuns(input.activities, from, to);
   const tolerated = workoutsOf(plan).filter((w) => w.kind === "long" && w.status === "completed" && w.linkedActivityId && w.feedback && !negativeFeedback(w))
-    .map((w) => ({ w, a: byId.get(w.linkedActivityId!) })).filter((x) => x.a && (pekiLocalDay(x.a.date) ?? "") >= from && (pekiLocalDay(x.a.date) ?? "") <= to)
-    .map((x) => ({ id: x.w.id, minutes: x.a!.duration, km: typeof x.a!.distance === "number" ? x.a!.distance : undefined }));
+    .map((w) => ({ w, a: canonical.byId.get(w.linkedActivityId!) })).filter((x) => x.a)
+    .map((x) => ({ id: x.w.id, minutes: x.a!.minutes, km: x.a!.km }));
   const n = P.longRefRepeats.value;
   const longRefMinutes = nth(tolerated.map((t) => t.minutes), n);
   const kms = tolerated.filter((t) => t.km !== undefined).map((t) => t.km!);
@@ -313,7 +313,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   let d30 = current.d30Minutes, l30 = current.l30Km;
   let currentD30 = current.currentD30Minutes;
   const cap = (v: number | undefined, c: number | undefined) => c === undefined || v === undefined ? v : Math.min(v, c);
-  const longest = Math.max(0, ...observedLongest(input.activities, from, to));
+  const longest = Math.max(0, ...canonical.runs.map((run) => run.minutes));
   if (decision === "lower") {
     const ref = longRefMinutes ?? longest;
     if (d30 !== undefined) d30 = Math.min(d30, Math.max(ref, loadSignal ? 0 : d30 * P.downwardFloorRatio.value));
@@ -350,9 +350,6 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
     level, weeklyMinutes: weekly, d30Minutes: d30, l30Km: l30, source,
     ...(currentWeekly !== undefined ? { currentWeeklyMinutes: currentWeekly } : {}), ...(currentD30 !== undefined ? { currentD30Minutes: currentD30 } : {}),
   }, reasons);
-}
-function observedLongest(activities: Activity[], from: string, to: string): number[] {
-  return activities.filter((a) => String(a.type).toLowerCase() === "running" && (pekiLocalDay(a.date) ?? "") >= from && (pekiLocalDay(a.date) ?? "") <= to).map((a) => a.duration);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
