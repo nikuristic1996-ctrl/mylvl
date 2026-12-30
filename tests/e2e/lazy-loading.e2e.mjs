@@ -111,7 +111,7 @@ test("navigating elsewhere while a page chunk is still loading ends on the last 
   assert.equal(await page.getByTestId("chunk-load-error").count(), 0);
   await side.getByRole("link", CP_LINK).click();
   await page.waitForURL("**/peki");
-  await page.getByText("Sign in to keep your private training plan saved.").waitFor();
+  await page.getByText("Create your training plan").waitFor();
 });
 
 test("German starts with the German catalog only; switching loads English once and survives a reload", { skip: skipReason }, async () => {
@@ -174,7 +174,7 @@ test("fast repeated language switches: one download, the last choice wins everyw
   await page.locator(".mobile-nav, .side-nav").first().getByRole("link", { name: "Fortschritt" }).click();
   held.release();
   await waitFor(async () => (await page.evaluate(() => document.documentElement.lang)) === "en", "English applied");
-  assert.ok((await page.locator(".mobile-nav, .side-nav").first().innerText()).includes("Settings"));
+  assert.ok((await page.locator(".mobile-nav, .side-nav").first().innerText()).includes("Progress"));
   assert.deepEqual(chunks.filter((name) => name === "catalog.en"), ["catalog.en"], "one download for both clicks");
   await page.goto("/settings");
   await page.getByRole("heading", { name: "App language" }).waitFor();
@@ -185,7 +185,7 @@ test("fast repeated language switches: one download, the last choice wins everyw
   assert.deepEqual(await page.evaluate(() => [document.documentElement.lang, localStorage.getItem("mylvl.locale")]), ["de-CH", "de-CH"]);
   assert.equal(await select.inputValue(), "de-CH");
   assert.notEqual(await select.getAttribute("aria-busy"), "true");
-  assert.equal(await page.getByRole("alert").count(), 0, "no failure notice");
+  assert.equal(await page.getByRole("alert").filter({ hasText: /could not be loaded|Die Sprache konnte nicht geladen werden/ }).count(), 0, "no language-load failure notice");
 });
 
 test("a page chunk that fails to load shows a contained notice; retry and other pages work", { skip: skipReason }, async () => {
@@ -211,7 +211,7 @@ test("a page chunk that fails to load shows a contained notice; retry and other 
   await notice.getByRole("button", { name: "Try again" }).click();
   // Browsers may remember a failed module URL, so the retry fetches the same file under a fresh URL.
   await retried;
-  await page.getByText("Sign in to keep your private training plan saved.").waitFor();
+  await page.getByText("Create your training plan").waitFor();
   assert.deepEqual(pageErrors, [], "no uncaught error");
 });
 

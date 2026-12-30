@@ -16,8 +16,10 @@ export const DIST = process.env.MYLVL_E2E_DIST ?? join(ROOT, "node_modules/.cach
 export const AUTH_STORAGE_KEY = "sb-127-auth-token";
 
 let chromium;
-try { ({ chromium } = await import("playwright")); if (!existsSync(chromium.executablePath())) chromium = undefined; } catch { chromium = undefined; }
-export const skipReason = !chromium ? "Playwright Chromium is not installed"
+try { ({ chromium } = await import("playwright")); } catch { chromium = undefined; }
+const systemChromium = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find((path) => existsSync(path));
+const browserAvailable = Boolean(chromium || systemChromium);
+export const skipReason = !browserAvailable ? "Chromium is not installed"
   : !existsSync(join(DIST, "index.html")) ? "E2E build missing: run `npm run test:e2e`" : false;
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -25,6 +27,7 @@ const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".
 
 export async function startApp() {
   const double = createSupabaseDouble();
+  let anonymousFixtureSequence = 0;
   /** Optional per-path body overrides, e.g. a changed sw.js for the PWA update test. */
   const overrides = new Map();
   const server = createServer((req, res) => {
@@ -53,10 +56,14 @@ export async function startApp() {
     });
   });
   await new Promise((resolveListen, reject) => { server.once("error", reject); server.listen(E2E_PORT, "127.0.0.1", resolveListen); });
-  const browser = await chromium.launch({ args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] });
+  const playwrightBinary = chromium?.executablePath();
+  const browser = await chromium.launch({ ...(systemChromium && (!playwrightBinary || !existsSync(playwrightBinary)) ? { executablePath: systemChromium } : {}), args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--no-sandbox"] });
   const contexts = [];
 
-  async function newContext({ user = null, locale = "en", viewport = { width: 1280, height: 900 }, serviceWorkers = "block", isMobile = false, hasTouch = false, timezoneId } = {}) {
+  async function newContext({ user, locale = "en", viewport = { width: 1280, height: 900 }, serviceWorkers = "block", isMobile = false, hasTouch = false, timezoneId } = {}) {
+    // App-page E2E cases use a fresh synthetic authenticated identity unless they explicitly request
+    // `user: null`. This keeps the production auth gate real while avoiding any sign-in bypass flag.
+    const account = user === undefined ? double.addUser({ email: `e2e-fixture-${++anonymousFixtureSequence}@example.test` }) : user;
     const context = await browser.newContext({ baseURL: E2E_ORIGIN, viewport, serviceWorkers, isMobile, hasTouch, locale: locale === "en" ? "en-GB" : "de-CH", ...(timezoneId ? { timezoneId } : {}) });
     contexts.push(context);
     // Nothing may leave the machine: only the local origin is reachable.
@@ -70,7 +77,7 @@ export async function startApp() {
       localStorage.setItem("__e2e_seeded", "1");
       localStorage.setItem("mylvl.locale", appLocale);
       if (session) localStorage.setItem(key, JSON.stringify(session)); else localStorage.removeItem(key);
-    }, { key: AUTH_STORAGE_KEY, session: user ? fakeSession(user) : null, locale: locale === "en" ? "en" : "de-CH" });
+    }, { key: AUTH_STORAGE_KEY, session: account ? fakeSession(account) : null, locale: locale === "en" ? "en" : "de-CH" });
     return context;
   }
 

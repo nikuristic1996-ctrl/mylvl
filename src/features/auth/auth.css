@@ -1,0 +1,102 @@
+.auth-page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: var(--cp-space-xl);
+  overflow: hidden;
+  padding: max(env(safe-area-inset-top), var(--cp-space-xl)) var(--cp-page-margin) max(env(safe-area-inset-bottom), var(--cp-space-xl));
+  background: radial-gradient(ellipse at 50% 42%, #18213a 0%, var(--cp-surface) 55%);
+  color: var(--cp-on-surface);
+}
+.auth-glow {
+  position: absolute;
+  z-index: -1;
+  width: min(80vw, 500px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.09;
+  pointer-events: none;
+}
+.auth-glow-one { top: 12%; left: -18%; background: var(--cp-primary); }
+.auth-glow-two { right: -20%; bottom: 8%; background: var(--cp-secondary); }
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-md);
+  width: min(100%, 460px);
+  align-self: start;
+  color: var(--cp-on-surface);
+}
+.auth-brand > span:last-child { display: grid; gap: 2px; }
+.auth-brand b { font-family: var(--cp-font-display); font-size: var(--cp-text-headline-md); font-weight: var(--cp-weight-heavy); letter-spacing: 1px; }
+.auth-brand small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.auth-card.cp-card {
+  width: min(100%, 460px);
+  align-self: center;
+  padding: clamp(var(--cp-space-xl), 6vw, 40px);
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-2xl);
+  background: color-mix(in srgb, var(--cp-card) 94%, transparent);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.24);
+}
+.auth-card h1 { margin: var(--cp-space-md) 0 var(--cp-space-sm); font-size: var(--cp-text-headline-lg); line-height: var(--cp-leading-tight); }
+.auth-card .auth-intro { margin: 0 0 var(--cp-space-xl); color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-md); line-height: var(--cp-leading-normal); }
+.auth-card-kicker { display: flex; align-items: center; gap: var(--cp-space-xs); color: var(--cp-primary); font-size: var(--cp-text-label-sm); font-weight: var(--cp-weight-bold); letter-spacing: 0.5px; }
+.auth-google-mark {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #4285f4;
+  font-family: Arial, sans-serif;
+  font-size: var(--cp-text-body-md);
+  font-weight: var(--cp-weight-heavy);
+}
+.auth-divider { display: flex; align-items: center; gap: var(--cp-space-md); margin: var(--cp-space-xl) 0; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--cp-outline-variant); }
+.auth-form { display: grid; gap: var(--cp-space-lg); }
+.auth-field { display: grid; gap: var(--cp-space-sm); color: var(--cp-on-surface); font-size: var(--cp-text-body-sm); font-weight: var(--cp-weight-semibold); }
+.auth-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-sm);
+  min-height: 50px;
+  padding: 0 var(--cp-space-md);
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius);
+  background: var(--cp-surface-dim);
+  color: var(--cp-on-surface-variant);
+  transition: border-color var(--cp-motion-state), box-shadow var(--cp-motion-state);
+}
+.auth-input-wrap:focus-within { border-color: var(--cp-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-primary) 16%, transparent); }
+.auth-input-wrap input { width: 100%; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent; color: var(--cp-on-surface); font: inherit; font-size: var(--cp-text-body-lg); }
+.auth-input-wrap input::placeholder { color: var(--cp-outline); }
+.auth-show-password { display: inline-grid; flex: none; width: 36px; height: 36px; place-items: center; border: 0; border-radius: var(--cp-radius-sm); background: transparent; color: var(--cp-on-surface-variant); cursor: pointer; }
+.auth-show-password:hover { background: var(--cp-card-high); color: var(--cp-on-surface); }
+.auth-text-action { padding: 0; border: 0; background: transparent; color: var(--cp-primary); font: inherit; font-weight: var(--cp-weight-semibold); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.auth-text-action:disabled { opacity: 0.6; cursor: wait; }
+.auth-forgot { justify-self: end; margin-top: calc(-1 * var(--cp-space-sm)); font-size: var(--cp-text-body-sm); }
+.auth-link-signin { justify-self: center; font-size: var(--cp-text-body-sm); }
+.auth-switch { margin: var(--cp-space-xl) 0 0; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); text-align: center; }
+.auth-switch .auth-text-action { margin-left: var(--cp-space-xs); }
+.auth-message, .auth-alert { margin: 0; padding: var(--cp-space-md); border-radius: var(--cp-radius); font-size: var(--cp-text-body-sm); line-height: var(--cp-leading-normal); }
+.auth-message.is-error, .auth-alert { border: 1px solid color-mix(in srgb, var(--cp-error) 45%, var(--cp-outline-variant)); background: var(--cp-error-container); color: var(--cp-on-error-container); }
+.auth-message.is-success { border: 1px solid color-mix(in srgb, var(--cp-primary) 40%, var(--cp-outline-variant)); background: var(--cp-primary-container); color: var(--cp-on-primary-container); }
+.auth-loading { display: flex; align-items: center; gap: var(--cp-space-sm); color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.auth-spinner { width: 16px; height: 16px; border: 2px solid var(--cp-outline-variant); border-top-color: var(--cp-primary); border-radius: 50%; animation: auth-spin 900ms linear infinite; }
+.auth-footer { display: flex; align-items: center; justify-content: center; gap: var(--cp-space-xs); color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); text-align: center; }
+@keyframes auth-spin { to { transform: rotate(360deg); } }
+@media (min-width: 700px) {
+  .auth-page { padding-inline: 40px; }
+  .auth-brand { width: min(100%, 520px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-input-wrap { transition: none; }
+  .auth-spinner { animation-duration: 1.8s; }
+}

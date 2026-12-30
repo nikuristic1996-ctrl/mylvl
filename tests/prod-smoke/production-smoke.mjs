@@ -20,6 +20,7 @@
 // - nothing secret or personal is printed: tokens/IDs/e-mail are masked in GitHub logs, page text and
 //   response bodies are never logged; no traces, screenshots, videos or artifacts.
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { canonical, resolveOrigins } from "./config.mjs";
 import { classifyRequest } from "./guard.mjs";
@@ -140,7 +141,14 @@ async function run({ expectedUserId, appOrigin, supabaseOrigin }, state, api) {
   const before = await checksum(api, authorization);
 
   // 4. Browser with the real production build; the session is handed over the way supabase-js stores it.
-  state.browser = await chromium.launch();
+  // CI/cloud workspaces may provide system Chromium without Playwright's downloaded browser.
+  // Keep this local-only smoke harness runnable in either supported setup.
+  const playwrightBinary = chromium.executablePath();
+  const systemChromium = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find((path) => existsSync(path));
+  const launchOptions = process.env.PLAYWRIGHT_BROWSERS_PATH
+    ? { executablePath: playwrightBinary }
+    : systemChromium && !existsSync(playwrightBinary) ? { executablePath: systemChromium } : {};
+  state.browser = await chromium.launch(launchOptions);
   if (state.deadline.signal.aborted) throw new SmokeError("timeout");
   const context = await state.browser.newContext({ locale: "en-US", serviceWorkers: "block" });
   const storageKey = `sb-${new URL(supabaseOrigin).hostname.split(".")[0]}-auth-token`;
@@ -195,6 +203,8 @@ async function run({ expectedUserId, appOrigin, supabaseOrigin }, state, api) {
   const page = await context.newPage();
   for (const [path, name] of PAGES) {
     await page.goto(appOrigin + path, { waitUntil: "domcontentloaded" });
+    // Stop after the first failed refresh instead of waiting through every page's render timeout.
+    if (counts.refreshFailures > 0) { check(`${name} page renders signed in`, false); break; }
     const shown = await page.locator(".content-wrap h1").first().waitFor({ timeout: 20_000 }).then(() => true, () => false);
     const failed = await page.locator(".page-error, [data-testid=chunk-load-error]").count();
     check(`${name} page renders signed in`, shown && failed === 0 && new URL(page.url()).origin === appOrigin);
@@ -202,9 +212,9 @@ async function run({ expectedUserId, appOrigin, supabaseOrigin }, state, api) {
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
   }
   // The settings page shows the sync state once the cloud load has finished (it may still be loading here).
-  check("cloud profile is active (signed in, not demo)",
+  check("cloud profile is active (signed in, not demo)", counts.refreshFailures === 0 &&
     await page.getByText("Cloud sync active").first().waitFor({ timeout: 20_000 }).then(() => true, () => false));
-  await page.waitForLoadState("networkidle").catch(() => undefined);
+  if (counts.refreshFailures === 0) await page.waitForLoadState("networkidle").catch(() => undefined);
   await state.browser.close();
   state.browser = null;
   check("no uncaught errors in the app", pageErrors === 0 && unexpectedErrors === 0);

@@ -6,13 +6,13 @@ import { supabase } from "../services/supabase";
 import { type ArchivedSeasonSnapshot, type CosmeticRewardSnapshot, loadCloudData, type RecentExperienceTransaction, type ScheduledSeasonSnapshot, type SeasonSnapshot } from "../services/supabaseData";
 import { nextSeasonArchiveState, seasonArchiveDue, type SeasonArchiveState } from "../services/seasonArchive.ts";
 import type { GarminSyncSnapshot } from "../features/garmin/garminMenuStatus.ts";
-import { type AppData, loadData, saveData } from "../state/appData.ts";
+import { type AppData } from "../state/appData.ts";
 import { isCurrentSessionScope, isSessionChange, requestForScope, type SessionScope } from "../state/sessionScope.ts";
 
 export type CloudState = "local" | "loading" | "ready" | "error";
 export type CloudSnapshot = Awaited<ReturnType<typeof loadCloudData>>;
 
-/** Everything the app shows about the signed-in user (or the local demo data), owned by one session scope. */
+/** Everything the app shows about the signed-in user (or neutral signed-out state), owned by one session scope. */
 type CloudView = {
   /** Session scope generation this view belongs to. A view of another generation is never shown. */
   generation: number;
@@ -41,11 +41,11 @@ function emptyView(generation: number, cloudState: CloudState, data: AppData): C
 }
 
 /**
- * Neutral starting view of a scope: signed out → the local demo data; signed in → no personal data until
+ * Neutral starting view of a scope: signed out → empty state; signed in → no personal data until
  * this user's cloud profile has loaded. Nothing of a previous account is carried over.
  */
 function initialView(scope: SessionScope, email: string | null): CloudView {
-  if (!scope.userId) return emptyView(scope.generation, supabase && scope.generation === 0 ? "loading" : "local", loadData());
+  if (!scope.userId) return emptyView(scope.generation, supabase && scope.generation === 0 ? "loading" : "local", { activities: [], avatar: fallbackAvatar(email) });
   return emptyView(scope.generation, "loading", { activities: [], avatar: fallbackAvatar(email) });
 }
 
@@ -61,9 +61,10 @@ function snapshotView(generation: number, snapshot: CloudSnapshot, normalizeStat
 }
 
 /**
- * Profile, activities, EXP, seasons and statistics of the signed-in user (cloud), or the local demo data
- * when signed out. Loads on sign-in, reloads on the mylvl:refresh-cloud-data event and keeps the local demo
- * data in localStorage. Errors are reported through `notify` without technical details beyond the message.
+ * Profile, activities, EXP, seasons and statistics of the signed-in user (cloud), or a neutral view
+ * when signed out. Loads on sign-in and reloads on the mylvl:refresh-cloud-data event. Signed-out state is
+ * intentionally empty: no demo profile or previous account data is available behind the authentication gate.
+ * Errors are reported through `notify` without technical details beyond the message.
  *
  * Session safety (Phase 7.2b review): the whole view belongs to one session scope. A scope change shows a
  * neutral view in the same render; responses, errors and notices of an earlier scope are dropped; of
@@ -149,16 +150,10 @@ export function useCloudProfile(scope: SessionScope, email: string | null, notif
     return () => window.removeEventListener("mylvl:refresh-cloud-data", refreshCloudView);
   }, [scope.generation]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Only the local demo view of the active, signed-out scope is written to localStorage.
-  useEffect(() => {
-    if (!scope.userId && stored.generation === scope.generation) saveData(stored.data);
-  }, [stored, scope.generation, scope.userId]);
-
-  /** Changes the local demo data (signed out only); ignored once the scope has changed. */
+  /** No anonymous/local profile writes are allowed after account authentication became mandatory. */
   const updateLocalData = (owner: SessionScope, update: (current: AppData) => AppData) => {
-    if (owner.userId || !isCurrentSessionScope(owner)) return false;
-    setStored((previous) => (previous.generation === owner.generation ? { ...previous, data: update(previous.data) } : previous));
-    return true;
+    void owner; void update;
+    return false;
   };
   /** Shows a just-saved avatar of the signed-in user; ignored once the scope has changed. */
   const showSavedAvatar = (owner: SessionScope, avatar: AppData["avatar"]) => {

@@ -19,17 +19,10 @@ afterEach(async () => {
   app.double.config.restErrors = {};
 });
 
-test("a crashing page shows a contained notice while navigation and other pages keep working", { skip: skipReason }, async () => {
-  const context = await trackedContext();
-  // Corrupt local demo data (an activity type that is not text) makes the activity list throw while rendering.
-  await context.addInitScript(() => {
-    if (sessionStorage.getItem("__e2e_corrupt")) return;
-    sessionStorage.setItem("__e2e_corrupt", "1");
-    localStorage.setItem("mylvl-v1", JSON.stringify({
-      activities: [{ id: "e2e-corrupt", type: 5, date: new Date().toISOString(), duration: 10, xp: 0, source: "manual", notes: "private note e2e" }],
-      avatar: { name: "E2E Local", hair: "#b7f56a", skin: "#d89b73", outfit: "#a893ff" },
-    }));
-  });
+test("a corrupt private activity remains contained while navigation and other pages keep working", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-corrupt@example.test", username: "E2E Cloud" });
+  app.double.db.activities.push({ user_id: user.id, id: "e2e-corrupt", activity_type: 5, activity_date: new Date().toISOString(), duration: 10, duration_minutes: 10, source: "manual", source_key: "e2e-corrupt", validation_status: "user_confirmed", metadata: {} });
+  const context = await trackedContext({ user });
   const page = await context.newPage();
   const consoleLines = [];
   page.on("console", (message) => consoleLines.push(message.text()));
@@ -42,7 +35,7 @@ test("a crashing page shows a contained notice while navigation and other pages 
   // The shell is still there and another page renders normally.
   await page.locator(".sidebar").getByRole("link", { name: "Settings" }).click();
   await page.waitForURL("**/settings");
-  await page.getByText("Supabase ready").waitFor();
+  await page.getByText("Cloud sync active").waitFor();
   assert.equal(await page.getByText("This page could not be displayed.").count(), 0, "the notice resets after navigation");
   await page.locator(".sidebar").getByRole("link", { name: "Avatar" }).click();
   await page.getByRole("heading", { name: "Character details" }).waitFor();
@@ -51,16 +44,18 @@ test("a crashing page shows a contained notice while navigation and other pages 
   assert.ok(!consoleLines.some((line) => line.includes("toLowerCase") || line.includes("private note e2e")), "no error details or page data are logged");
 });
 
-test("signed-out demo changes are stored locally and survive a reload", { skip: skipReason }, async () => {
-  const context = await trackedContext();
+test("logout clears the old browser-only cache and returns to the public auth screen", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-logout-cache@example.test" });
+  const context = await trackedContext({ user });
   const page = await context.newPage();
-  await page.goto("/avatar");
-  await page.getByLabel("Avatar name").fill("Local Hero");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await waitFor(async () => (await page.evaluate(() => localStorage.getItem("mylvl-v1")))?.includes("Local Hero"), { message: "local save" });
+  await page.goto("/settings");
+  await page.evaluate(() => localStorage.setItem("mylvl-v1", JSON.stringify({ avatar: { name: "Previous account" }, activities: [] })));
+  await page.getByRole("button", { name: /Sign out/ }).click();
+  await page.waitForURL("**/auth");
   await page.reload();
-  assert.equal(await page.getByLabel("Avatar name").inputValue(), "Local Hero");
-  assert.equal(callsTo(app.double, "/rest/v1/profiles").filter((call) => call.method !== "GET").length, 0, "nothing is sent to the cloud while signed out");
+  await page.getByTestId("auth-page").waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem("mylvl-v1")), null, "no old profile cache remains after logout");
+  assert.equal(await page.getByText("Previous account").count(), 0, "the prior account is not visible after logout");
 });
 
 test("a failed cloud load reports the sync error and the app stays usable", { skip: skipReason }, async () => {
