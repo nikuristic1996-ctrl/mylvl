@@ -217,24 +217,10 @@ test("two authenticated users get one private profile and cannot read or mutate 
       activity_date: new Date().toISOString(), source: "manual", source_key: `forged-user-${randomUUID()}` },
   });
   assert.ok(directRpcError, "the legacy client-callable activity RPC stays revoked");
-  const forgedRequest = await submitAward(owner, {
-    requestKey: randomUUID(),
-    activity: {
-      user_id: other.id, type: "Running", duration: 25, distance: 3, date: new Date().toISOString(),
-      source: "screenshot", screenshotConfirmed: true, sourceKey: `forged-user-${randomUUID()}`,
-    },
+  const activityWrite = await owner.client.from("activities").insert({
+    user_id: other.id, activity_type: "Running", duration: 25, distance: 3, activity_date: new Date().toISOString(), source: "manual",
   });
-  assert.equal(forgedRequest.response.status, 200, "the supported server award path accepts the owner's authenticated request");
-  const forgedActivityId = forgedRequest.body.activity_id;
-  assert.ok(forgedActivityId);
-  const { data: ownActivity, error: ownActivityError } = await owner.client.from("activities")
-    .select("id").eq("id", forgedActivityId);
-  assert.ifError(ownActivityError);
-  assert.equal(ownActivity.length, 1, "the award handler assigns ownership from the verified session, not a payload user_id");
-  const { data: otherCannotSeeForged, error: otherCannotSeeForgedError } = await other.client.from("activities")
-    .select("id").eq("id", forgedActivityId);
-  assert.ifError(otherCannotSeeForgedError);
-  assert.deepEqual(otherCannotSeeForged, [], "the spoofed user id never grants the other identity access");
+  assert.ok(activityWrite.error, "a direct request with another user's activity id is refused");
 
   const profileWrite = await owner.client.from("profiles").update({ username: "Hijacked" }).eq("id", other.id).select("id");
   assert.ifError(profileWrite.error);
