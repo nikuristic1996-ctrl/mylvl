@@ -40,6 +40,8 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 - **Sechs getrennte Fragen:** Trainingserfahrung, belegte Ausdauer, belegte Geschwindigkeit, aktuelle Leistung, aktuelle Belastung, gesundheitliche Einschränkung. Die Kategorie (I Einstieg,
   E regelmässig, X erfahren) steht getrennt von der Datenqualität (`recorded`, `history`, `self_reported`, `none`).
 - **Historie:** Aufzeichnungen der letzten 365 Tage. Ein einzelner Ausreisser bestimmt den Plan nicht; gezählt wird der zweitgrösste Wert.
+  Die Datenbankfunktion `peki_read_activity_basis` gibt höchstens 120 Tage frei. Die Edge Function fragt deshalb zurzeit höchstens 118 Tage an; ältere Läufe fliessen erst nach einer eigenen, separat
+  freizugebenden Migration ein.
 - **Ohne Aufzeichnungen:** Stimmige Angaben ergeben einen vollwertigen Plan, der bei 90 % des angegebenen Umfangs beginnt. Bei Widersprüchen sind es 70 %, eine vorsichtigere Kategorie und ein Hinweis.
   Angaben erscheinen nie als belegt. Zwei freiwillige Fragen sind neu: Laufjahre und längster bisheriger Wettkampf. Ohne Leistung plant Peki nach Gefühl und bietet einen freiwilligen Test an.
 - **Obergrenzen** (Orientierung, keine Pflichtziele): Woche 35/45/50/60 km, langer Lauf 14/18/22/32 km für 5 km/10 km/Halbmarathon/Marathon. Wer schon mehr läuft, wird nicht darunter gedrückt.
