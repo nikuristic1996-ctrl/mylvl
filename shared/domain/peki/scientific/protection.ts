@@ -1,3 +1,4 @@
+import { developmentLimits, developmentReference, runAsPlanned, type DevelopmentReference } from "./development.ts";
 import { withPacing } from "./package4Core.ts";
 import { lastBreak, rebuildOf, relevantBreak, smallStepAsPlanned, smallWeekLimit, type Rebuild, type Stage3Rules } from "./stage3.ts";
 import { loadState, type LoadState } from "./loadState.ts";
@@ -55,6 +56,8 @@ export type B2Context = {
   returnLoad?: ReturnLoad;
   /** The one sustained load of the plan (loadState.ts), recomputed by the server; the validator checks every step against it. */
   load?: LoadState;
+  /** Stage 4 open for this request: what was really run, as the reference of every growth (developmentReview.ts). */
+  development?: DevelopmentReference;
   /** Stage-3 rules open for this request (production: always undefined). */
   stage3?: Stage3Rules;
 };
@@ -86,10 +89,12 @@ function returnLoadOf(plan: PekiPlan, activities: Activity[], today: string, now
   const back = lastBreak(plan, activities, today)?.back, since = back ? pekiMondayOf(back) : "";
   const highest = Math.max(0, ...weekBlocks(runs, today).filter((b) => b.from >= since).map((b) => b.minutes));
   const usual = s3?.small ? smallWeekLimit(highest, R.ratio) : Math.max(R.floorMinutes, highest * R.ratio);
+  // Stage 4: the shared reference of the development plan. A way back that was already planned after the break is not cut again.
+  const dev = developmentReference(plan, runs, today), planned = plan.scientific?.development?.anchor.rebuild, known = Boolean(dev && planned && (before === undefined || planned.since > before));
   const onWay = way && !way.finished ? way : null;
   const openToday = workoutsOf(plan).filter((w) => w.date === today && w.status === "planned" && !w.linkedActivityId && w.kind !== "race");
   const done = runs.filter((r) => r.day >= monday);
-  return { afterBreak, ...(onWay?.weekLimit !== undefined ? { weekLimit: onWay.weekLimit } : covered && highest > 0 ? { weekLimit: usual } : {}),
+  return { afterBreak: afterBreak && !known, ...(dev ? covered || planned ? { weekLimit: dev.weekLimit } : {} : onWay?.weekLimit !== undefined ? { weekLimit: onWay.weekLimit } : covered && highest > 0 ? { weekLimit: usual } : {}),
     ...(onWay?.longLimit !== undefined ? { longLimit: onWay.longLimit } : {}), ...(onWay && !onWay.quality ? { noQuality: true } : {}),
     spent: done.reduce((s, r) => s + r.minutes, 0) + openToday.reduce((s, w) => s + (w.scientific?.durationSeconds ?? 0) / 60, 0), spentRuns: done.length + openToday.length };
 }
@@ -116,7 +121,7 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
   const negative = workouts.some((w) => w.feedback && w.date >= pekiAddDays(today, -7) && w.date <= today && negativeFeedback(w));
   const way = rebuildOf(plan, activities, today, s3), byActivity = new Map(workouts.filter((w) => w.linkedActivityId).map((w) => [w.linkedActivityId!, w]));
   const spike = recentRuns.some((run) => {
-    if (run.km === undefined) return false;
+    if (run.km === undefined || runAsPlanned(plan, run)) return false;
     // Stage 3: the confirmed long-run step of a rebuild, run as planned, is known in advance (the longer runs before the break
     // are no longer in the last 30 days). Unplanned or longer runs stay a signal.
     const unit = byActivity.get(run.id);
@@ -134,7 +139,7 @@ export function b2Context(state: SavedPekiState, activities: Activity[], now: st
   // Package 3: a confirmed dose is planned up to its stored week ceiling (B-5 by default, identical; + 5 min only with
   // SW-P3-10 + MED-P3-1), so the budget signal uses that ceiling – never a lower one, and only for such a plan.
   const p3 = package3Limits(plan);
-  const overBudget = weekly !== undefined && w7 > Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, p3?.weekCeiling ?? 0);
+  const overBudget = weekly !== undefined && w7 > Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, p3?.weekCeiling ?? 0, (developmentLimits(plan)?.weekOf(today)?.minutes ?? 0) * H.weeklyEnvelopeReviewRatio.value);
   const loadSignal: ReasonCode | null = negative ? "RECOVERY_REDUCE" : spike ? "DISTANCE_SPIKE_REVIEW" : overBudget ? "WEEK_BUDGET_REVIEW" : null;
   return { rulesId: SCIENTIFIC_RULES_MARKER, today, now, safety, loadSignal, calendarHard: (day) => externalEventsOn(plan.profile, day).some((e) => isHardLoad(e.load)),
     weekEnd: pekiAddDays(pekiMondayOf(today), 6), executedHard: executedHardUnits(plan, activities, today), returnLoad: returnLoadOf(plan, activities, today, now, way, s3), ...(load ? { load } : {}), ...(s3 ? { stage3: s3 } : {}) };

@@ -1,0 +1,71 @@
+# Coach Peki – Entwicklungsplan (Stufe 4)
+
+Stand: 30.12.2026 · Engine 2.1.0, Kennung `cp-dev-1`, Bibliothek `s4-draft-1+dev-1`. **Entwurf ohne sportwissenschaftliche oder medizinische Freigabe. In Produktion und im
+Pilot geschlossen.** Ersetzt keine frühere Entscheidung; persönliche Ergebnisse gehören nicht ins Repository.
+
+## 1. Problem und Lösung
+
+Bisher wiederholte ein Plan die heutige Belastung in jeder Woche und wuchs nur durch einzelne, spätere Schritte. Darum blieben Umfang, langer Lauf und Qualität monatelang fast gleich.
+Stufe 4 gibt dem **bestehenden** Planner einen Wochenpfad von der heutigen Belastung bis zum Wettkampf. Es gibt keine zweite Engine: Planaufbau, Bibliothek, Schutzregeln, Prüfung auf dem Server,
+Vorschau und Bestätigung bleiben dieselben. Alle künftigen Wochen sind vorläufig. Jeden Montag wird der Pfad an die wirklich gelaufenen Wochen angeschlossen.
+
+| Datei (`shared/domain/peki/scientific/`) | Aufgabe |
+|---|---|
+| `development.ts` | Zahlen, Freigaben, Einschätzung des Läufers, Wochenpfad, Ziel, gemeinsame Zählregel |
+| `developmentLibrary.ts` | Vorlagen W25–W34; die Einheit steht vollständig im Schlüssel, z. B. `w12_5x400m124F.400m240_c10` |
+| `developmentPlan.ts` | Einheiten einer Woche, Reihenfolge der Qualität je Distanz |
+| `developmentReview.ts` | Wochenauswertung und Vorschau |
+| `trainingPace.ts` | Tempobereiche; Zeit und Kilometer jeder Einheit |
+
+Geändert: `planner.ts`, `revision.ts` (Prüfung `dev_*`), `protection.ts`, `adapt.ts`, `server.ts` (Vorschauart `development`), `simulation.ts`, `planDocument.ts`, `library.ts`, `types.ts`.
+
+## 2. Freigaben
+
+`developmentOpen` verlangt alle acht Freigaben **und** einen freigegebenen Status; bis dahin öffnet nur der synthetische Kontext `test_only` (Tests und Simulation).
+
+| Freigabe | Inhalt |
+|---|---|
+| SW-S4-1 | Wochenumfang: +10 % zurück zu einem wiederholt gelaufenen Umfang, darüber +5 % (unter 180 min +8 %, unter 80 min +10 min), höchstens zwei Wachstumswochen je Block, Entlastung −20 % |
+| SW-S4-2 | Langer Lauf: höchstens +10 % und +15 min (über den längsten belegten Lauf hinaus +10 min), höchstens zwei Schritte je Block, höchstens 40–50 % der Woche je nach Distanz |
+| SW-S4-3 | Qualität: Abfolge je Distanz und Phase, höchstens 14,5 % der Woche und 30 min, eine Einheit in sieben Tagen |
+| SW-S4-4 | Planungskategorie aus Aufzeichnungen, längerer Historie oder stimmigen Angaben |
+| SW-S4-5 | Abgestufte Gültigkeit von Leistungen; Schätzung von Tempo, Zeit und Distanz |
+| SW-S4-6, MED-S4-1 | Wochenentscheid: einzelne Ausfälle neutral, wiederholte reduzieren, drei Wochen fast ohne Laufen gelten als Pause |
+| MED-S4-2 | Wiederaufbau: ohne gesundheitlichen Grund bis +20 % je Woche, sonst +10 % und tieferer Beginn |
+
+Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert.
+
+## 3. Regeln
+
+- **Sechs getrennte Fragen:** Trainingserfahrung, belegte Ausdauer, belegte Geschwindigkeit, aktuelle Leistung, aktuelle Belastung, gesundheitliche Einschränkung. Die Kategorie (I Einstieg,
+  E regelmässig, X erfahren) steht getrennt von der Datenqualität (`recorded`, `history`, `self_reported`, `none`).
+- **Historie:** Aufzeichnungen der letzten 365 Tage. Ein einzelner Ausreisser bestimmt den Plan nicht; gezählt wird der zweitgrösste Wert.
+- **Ohne Aufzeichnungen:** Stimmige Angaben ergeben einen vollwertigen Plan, der bei 90 % des angegebenen Umfangs beginnt. Bei Widersprüchen sind es 70 %, eine vorsichtigere Kategorie und ein Hinweis.
+  Angaben erscheinen nie als belegt. Zwei freiwillige Fragen sind neu: Laufjahre und längster bisheriger Wettkampf. Ohne Leistung plant Peki nach Gefühl und bietet einen freiwilligen Test an.
+- **Obergrenzen** (Orientierung, keine Pflichtziele): Woche 35/45/50/60 km, langer Lauf 14/18/22/32 km für 5 km/10 km/Halbmarathon/Marathon. Wer schon mehr läuft, wird nicht darunter gedrückt.
+- **Qualität:** Steigerungen, Fahrtspiel, Distanz- und Zeitintervalle, Schwelle, Tempo, Steigerungslauf, Renntempo, langer Lauf mit schnelleren Abschnitten. Von Stufe zu Stufe wächst eine Grösse;
+  mehr als 6 min zusätzliche Arbeit auf einmal gibt es nicht. Eine Stufe zählt nur, wenn an dem Tag gelaufen wurde.
+- **Tempo:** Zielzeit, realistische Schätzung und Trainingstempo sind getrennt. Das Renntempo im Training ist höchstens 2 % schneller als die Schätzung. Ältere Leistungen gelten weiter, mit breiteren Bereichen.
+- **Zählregel** (Entscheid, Plan-Check und Prüfung gemeinsam): Eine Woche zählt ab 70 % als geplant gelaufen, ein langer Lauf ab 90 %. Alles andere zählt mit den wirklich gelaufenen Minuten.
+- **Gesundheit:** Stopp blockiert. Krankheit oder Beschwerden frieren das Wachstum ein. Eine fehlende freiwillige Rückmeldung ist neutral.
+
+Unverändert verbindlich sind: absolute Grenzen des langen Laufs (180 min / 32 km beim Marathon), höchstens +10 % über den längsten Lauf der letzten 30 Tage, eine Qualitätseinheit in sieben Tagen, Taper und Renntagsschutz.
+
+## 4. Anzeige
+
+Jede Einheit zeigt Dauer und geschätzte Kilometer; das massgebende Mass steht vorne. Jeder Abschnitt hat einen Tempobereich, sofern eine Tempogrundlage besteht. Jede Woche zeigt Einheiten, Zeit, Kilometer,
+langen Lauf und intensiven Anteil, der Plan Summen, umfangreichste Woche, längsten Lauf und Entwicklung. Schätzungen tragen «≈». Aktivitäten und Garmin-Daten sind nicht betroffen.
+
+## 5. Nachweis
+
+[Simulation über den echten Serverweg](repro-development/README.md) mit 205 synthetischen Verläufen, `tests/pekiDevelopment.test.mjs`, `tests/pekiPreviewSimulation.test.mjs`, Browser-Tests.
+Die 152 Verläufe der früheren Regeln sind mit geschlossener Stufe 4 byte-identisch zu `main` 7d39d3c.
+
+## 6. Grenzen und offene Entscheide
+
+- **Zeitgrenze langer Lauf:** 32 km dauern bei 7:00 min/km 3 h 44 min. Die verbindliche Grenze von 180 min verhindert das; bei diesem Tempo sind rund 25 km möglich.
+- **Kurze Vorbereitung:** Von 60 min langem Lauf ist in 16 Wochen kein voll vorbereiteter Marathon möglich. Der Plan sagt das, statt schneller zu steigern.
+- **Eine Qualitätseinheit pro Woche** ist eine bestehende Schutzregel; darum liegt der intensive Anteil meist bei 8 bis 14 %.
+- Tempo und Kilometer sind Schätzungen, das Wachstum der Leistung ist eine Annahme.
+- **Reihenfolge einer späteren Veröffentlichung:** Edge Function `peki-scientific` vor der App, weil ältere Serverversionen die beiden neuen Profilfelder ablehnen. Sie werden nur gesendet, wenn sie ausgefüllt sind.
+- Vor einer Öffnung nötig: Fachprüfung der acht Freigaben und eine Entscheidung zur Zeitgrenze von 180 min.

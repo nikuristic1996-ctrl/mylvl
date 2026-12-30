@@ -42,21 +42,24 @@ test("simulation: every scenario runs through without a single write and comes b
   assert.equal(snapshot(db), before);
 });
 
-test("simulation: starts from the same plan as the base plan and lets the whole engine develop it", async () => {
+test("simulation: develops the plan week by week; the base plan keeps the rules of today", async () => {
   const base = (await handleScientificAction(ask(), readOnly(world()))).body, optimal = await course("optimal");
   assert.equal(base.simulated, undefined);
   const first = (plan) => plan.weeks[0].workouts.map((w) => [w.date, w.scientific?.templateId, w.scientific?.durationSeconds]);
-  assert.deepEqual(first(optimal.plan), first(base.plan));
+  assert.deepEqual(first(optimal.plan).map((x) => x[0]), first(base.plan).map((x) => x[0]), "same training days");
+  assert.equal(base.plan.scientific.development, undefined, "the development plan is open in the simulation only");
   const { weeks, summary } = optimal.simulation;
   assert.equal(weeks.length, optimal.plan.weeks.length);
   // The invented runs count as evidence for the engine: otherwise it would see an interruption after four weeks.
   assert.ok(weeks.slice(1, -1).every((w) => w.load >= summary.firstWeekMinutes * 0.9), JSON.stringify(weeks.map((w) => w.load)));
   assert.equal(summary.doneSessions, summary.sessions);
-  assert.ok(summary.progressionSteps >= 2 && summary.highestWeekMinutes > summary.firstWeekMinutes && summary.longestLongMinutes > summary.firstLongMinutes, JSON.stringify(summary));
-  assert.ok(weeks.some((w) => w.zones) && weeks.some((w) => w.quality.length));
-  // Paces end with the reference (56 days): no later week shows them, and no better result is invented.
-  assert.ok(weeks.filter((w) => w.from > pekiAddDays("2026-12-20", 56)).every((w) => w.zones === null));
-  assert.equal(optimal.plan.scientific.package4.performances.length, 0);
+  assert.ok(summary.adjustments >= 2 && summary.reductions === 0 && summary.highestWeekMinutes > summary.firstWeekMinutes && summary.longestLongMinutes > summary.firstLongMinutes, JSON.stringify(summary));
+  assert.ok(new Set(weeks.flatMap((w) => w.quality.map((q) => q.template))).size >= 5, "different kinds of quality");
+  // Every week has a time and a distance, and they belong together (walking to fast running).
+  assert.ok(weeks.every((w) => w.km > 0 && w.minutes / w.km > 4 && w.minutes / w.km < 12));
+  // No better result is invented: the old performance only ages.
+  assert.equal(optimal.plan.scientific.development.performances.length, 0);
+  assert.equal(optimal.plan.scientific.development.pacing.confidence, "historic");
 });
 
 test("simulation: realistic course – about 90 % of the units, misses wander over the week, no lasting reduction", async () => {
@@ -65,18 +68,21 @@ test("simulation: realistic course – about 90 % of the units, misses wander ov
   assert.ok(share >= 0.86 && share <= 0.94, String(share));
   assert.ok(weeks.some((w) => w.longMinutes > 0 && w.doneLongMinutes === 0) && weeks.some((w) => w.doneSessions < w.sessions && w.doneLongMinutes > 0), "long runs and other units");
   assert.equal(summary.reductions, 0);
-  assert.ok(!weeks.some((w) => w.steps.some((s) => s.kind === "basis" && s.decision === "lower")));
 });
 
 test("simulation: break – three whole weeks without a run, no check during it, careful return below the earlier load", async () => {
-  const { weeks, pause } = (await course("break")).simulation, off = weeks.filter((w) => w.paused);
+  const { weeks, pause, summary } = (await course("break")).simulation, off = weeks.filter((w) => w.paused);
   assert.equal(off.length, 3);
   assert.deepEqual([pause.from, pause.to], [off[0].from, pekiAddDays(off[2].from, 6)]);
   assert.ok(off.every((w) => w.doneSessions === 0 && w.doneMinutes === 0) && off.slice(0, 2).every((w) => w.steps.length === 0));
   const i = weeks.indexOf(off[2]), earlier = weeks[i - 3].minutes;
-  assert.ok(off[2].steps.some((s) => s.kind === "basis" && s.decision === "lower"), "first check on the Monday of the return");
+  assert.ok(off[2].steps.some((s) => s.decision === "rebuild" && s.reasons.includes("HEALTHY_BREAK")), "first check on the Monday of the return");
   assert.ok(weeks[i + 1].minutes <= 0.6 * earlier && weeks[i + 1].quality.length === 0, "start of the rebuild");
   assert.ok(Math.max(...weeks.slice(i + 2).map((w) => w.minutes)) > weeks[i + 2].minutes, "and it grows again");
+  // Planned but never run: the weeks of the break count in no total and in no peak.
+  const run = weeks.filter((w) => !w.paused), sum = (f) => run.reduce((s, w) => s + f(w), 0);
+  assert.equal(summary.totalMinutes, sum((w) => w.minutes)); assert.equal(summary.doneMinutes, sum((w) => w.doneMinutes));
+  assert.equal(summary.highestWeekMinutes, Math.max(...run.map((w) => w.minutes))); assert.equal(summary.longestLongMinutes, Math.max(...run.map((w) => w.longMinutes)));
 });
 
 test("simulation: the same data always give the same course", async () => {
@@ -105,7 +111,7 @@ test("simulation: a saved stop blocks it like every plan, a hold allows no simul
   assert.deepEqual([blocked.body.status, blocked.body.simulation, blocked.body.plan], ["blocked", undefined, undefined]);
   const hold = world(); hold.recordHealth(["illness"]);
   const held = (await handleScientificAction(ask("optimal"), readOnly(hold))).body;
-  assert.equal(held.simulation?.summary.progressionSteps ?? 0, 0);
+  assert.ok(!held.simulation || held.simulation.weeks.every((w) => w.minutes <= held.simulation.weeks[0].minutes * 1.2), JSON.stringify(held).slice(0, 200));
 });
 
 test("simulation: too few weeks for a break are said openly, the other scenarios still work", async () => {
@@ -115,15 +121,16 @@ test("simulation: too few weeks for a break are said openly, the other scenarios
   assert.equal((await handleScientificAction(ask("optimal", near), readOnly(world()))).body.simulated, true);
 });
 
-test("simulation: the first long run of the summary is the first one planned, also when the first week has none", async () => {
+test("simulation: the first long run of the summary is the first one planned, and none is said as none", async () => {
   const { weeks, summary } = (await course("optimal")).simulation;
-  assert.deepEqual([weeks[0].longMinutes, weeks[1].longMinutes], [0, 80], "fixture: today is Monday evening, the first long run comes a week later");
-  assert.deepEqual([summary.firstWeekMinutes, summary.firstLongMinutes, summary.longestLongMinutes], [weeks[0].minutes, 80, 95]);
-  for (const scenario of ["realistic", "break"]) assert.equal((await course(scenario)).simulation.summary.firstLongMinutes, 80);
+  assert.deepEqual([weeks[0].longMinutes, weeks[1].longMinutes], [85, 90]);
+  assert.deepEqual([summary.firstWeekMinutes, summary.firstLongMinutes, summary.longestLongMinutes], [weeks[0].minutes, 85, Math.max(...weeks.map((w) => w.longMinutes))]);
+  assert.ok(summary.longestLongMinutes >= 120 && summary.longestLongMinutes <= 180);
+  for (const scenario of ["realistic", "break"]) assert.equal((await course(scenario)).simulation.summary.firstLongMinutes, 85);
   // No long run at all before a near 5 km race: said as "none", never as 0 minutes.
-  const near = { profile: profile({ eventDate: "2027-01-17", distanceKm: 5, goalTimeMinutes: undefined, performanceResults: [] }) };
+  const near = { profile: profile({ eventDate: "2027-01-10", distanceKm: 5, goalTimeMinutes: undefined, performanceResults: [] }) };
   const none = (await handleScientificAction(ask("optimal", near), readOnly(world()))).body.simulation;
-  assert.ok(none.weeks.length === 2 && none.weeks.every((w) => w.longMinutes === 0));
+  assert.ok(none.weeks.length === 1 && none.weeks.every((w) => w.longMinutes === 0));
   assert.deepEqual([none.summary.firstLongMinutes, none.summary.longestLongMinutes], [null, null]);
 });
 

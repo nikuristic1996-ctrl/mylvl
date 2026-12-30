@@ -17,6 +17,7 @@ import type { Package4Reference, PlanScience } from "./types.ts";
 import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis, type StoredBasis } from "./package2Core.ts";
 import { SCIENTIFIC_TEMPLATES_VERSION_P2 } from "./config.ts";
 import { carriedBefore, STAGE3_DRAFT, stableWeeksRequired } from "./stage3.ts";
+import { DEVELOPMENT_DRAFT, DEVELOPMENT_VERSION, developmentLimits, MIN_LONG, openingLimits } from "./development.ts";
 import { checkInRecord, withReadiness } from "./safety.ts";
 import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, p3ReferenceWeekly, p3WeeksRequired, package3Limits, package3StateValid } from "./package3Core.ts";
 
@@ -258,6 +259,8 @@ export type RevisionViolation =
   | "p3_more_than_one_axis" | "p3_dose_over_limit" | "p3_consistency" | "p3_protected_week_growth" | "p3_fine_variant_unapproved"
   // Package 4: confirmed pace steps, race-specific quality and rejections – see validatePackage4Revision.
   | "p4_entry_invalid" | "p4_past_changed" | "p4_metadata_changed" | "p4_state_invalid" | "p4_dose_changed" | "p4_pace_invalid"
+  // Stage 4: confirmed weekly review of a development plan – see validateDevelopmentRevision.
+  | "dev_entry_invalid" | "dev_past_changed" | "dev_metadata_changed" | "dev_locked" | "dev_path_invalid" | "dev_growth_blocked" | "dev_dose_over_limit"
   | "p4_growth_blocked" | "p4_transition_invalid" | "p4_consistency" | "p4_protected_week_growth" | DocumentViolation;
 
 /**
@@ -310,6 +313,11 @@ export function validateScientificRevision(previous: SavedPekiState, next: Saved
     if (before.has(w.id) || w.scientific?.paceBand?.source !== "performance_reference") continue;
     if (!same(w.scientific.paceBand, bandFor(b.scientific.package4?.pacing, w.scientific.templateId, w.date))) return "p4_pace_invalid";
   }
+  if (!isUpgrade && String(last.id).startsWith(DEVELOPMENT_ENTRY_PREFIX)) {
+    const added = after.filter((w) => !before.has(w.id)), found = validateDevelopmentRevision(previous, next, today, last, added, ctx);
+    return found ?? validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today)) ?? validatePlanInvariants(b, today);
+  }
+  if (!same(a.scientific?.development ?? null, b.scientific.development ?? null)) return "dev_metadata_changed";
   if (!isUpgrade && String(last.id).startsWith(PACKAGE4_ENTRY)) {
     const p4 = validatePackage4Revision(previous, next, today, last, after.filter((w) => !before.has(w.id)), ctx);
     if (p4) return p4;
@@ -452,6 +460,67 @@ function validatePackage2Revision(previous: SavedPekiState, next: SavedPekiState
     if (isProtected && minutesOf(b, monday) > minutesOf(a, monday)) return "p2_protected_week_growth";
   }
   return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
+}
+
+const DEVELOPMENT_ENTRY_PREFIX = "peki-revision:dev-";
+/** Week path of a development state inside its own rules (config caps, growth per week and block, taper). */
+function developmentPathOk(plan: PekiPlan, from: string): boolean {
+  const s = plan.scientific?.development, goal = goalKey(plan.profile.distanceKm);
+  if (!s || !goal || s.version !== DEVELOPMENT_VERSION || !Array.isArray(s.weeks) || !s.weeks.length) return false;
+  const D = DEVELOPMENT_DRAFT, weeks = s.weeks.filter((w) => w.monday >= pekiMondayOf(from));
+  let week = s.anchor.week, long = s.anchor.long, last = false;
+  for (const w of weeks) {
+    const [absolute] = H.longRunAbsoluteCaps.value[goal][w.cap];
+    if (![w.minutes, w.long, w.runs].every((n) => Number.isFinite(n) && n >= 0) || w.long > absolute + 1e-6 || w.runs > 6) return false;
+    if (w.kind === "load") {
+      if (last) return false;
+      const rebuild = w.step === "rebuild" && s.anchor.rebuild, R = s.anchor.rebuild?.healthy ? D.rebuild.healthy : D.rebuild.careful;
+      const limit = w.novice !== undefined ? Infinity : rebuild ? Math.min(week * R.ratio, week + R.maxStep) : Math.max(week * D.week.returnRatio, week <= D.week.smallBelow ? week + D.week.smallStep : 0);
+      if (w.minutes > limit + 1.5 && !(week === 0 || w.monday === weeks[0].monday && s.anchor.novice !== undefined)) return false;
+      if (long > 0 && w.long > Math.max(long * (rebuild || s.anchor.mode === "rebuild" ? R.longRatio : D.long.ratio) + D.long.tolerance, 25) + 1e-6) return false;
+      week = Math.max(w.minutes, w.novice === undefined ? 0 : week); long = w.long || long;
+    } else if (w.minutes > week + 1.5 || w.long > long + 1e-6) return false;
+    if (w.kind === "taper") last = true;
+  }
+  return true;
+}
+/**
+ * Stage 4: a weekly review plans the days from tomorrow on again. Everything up to today, the identity and the fixed
+ * metadata stay; the stored path keeps its own limits; no unit is longer than its week allows; and nothing grows above what
+ * was really run (the server context carries the longest run of 30 days and the best of the last four weeks).
+ */
+function validateDevelopmentRevision(previous: SavedPekiState, next: SavedPekiState, today: string, last: { change: string }, added: PlannedWorkout[], ctx?: B2Context): RevisionViolation | null {
+  const a = previous.plan, b = next.plan, sa = a.scientific, sb = b.scientific, da = sa?.development, db = sb?.development;
+  if (!sa || !sb || !da || !db) return "dev_entry_invalid";
+  if (ctx && !ctx.development) return "dev_locked";
+  let change: { effectiveFrom?: unknown; decision?: unknown };
+  try { change = JSON.parse(last.change); } catch { return "dev_entry_invalid"; }
+  const from = pekiAddDays(today, 1), monday = pekiMondayOf(today);
+  if (change.effectiveFrom !== from || change.decision !== db.decision.kind || db.decision.on !== today) return "dev_entry_invalid";
+  const past = (p: PekiPlan) => p.weeks.filter((w) => w.startsOn < monday), early = (p: PekiPlan) => workoutsOf(p).filter((w) => w.date <= today);
+  if (canonical(past(a)) !== canonical(past(b)) || canonical(early(a)) !== canonical(early(b)) || a.weeks.length !== b.weeks.length) return "dev_past_changed";
+  const fixed = (s: PlanScience) => canonical({ e: s.engineVersion, c: s.configVersion, t: s.templatesVersion, r: s.rpeScale, p: s.policy, g: s.goal, d: s.today, a: s.approval, v: s.development!.version, w: s.development!.planStart });
+  if (fixed(sa) !== fixed(sb) || sb.revision !== sa.revision + 1 || sb.package2 || sb.package3 || sb.package4) return "dev_metadata_changed";
+  if (canonical(da.weeks.filter((w) => w.monday < monday)) !== canonical(db.weeks.filter((w) => w.monday < monday))) return "dev_past_changed";
+  if (!developmentPathOk(b, from)) return "dev_path_invalid";
+  const loads = db.weeks.filter((w) => w.monday >= monday && w.kind === "load");
+  if (ctx?.development && loads[0]) {
+    if (ctx.safety.state === "stopEmergency" || ctx.safety.state === "stopMedical") return "dev_growth_blocked";
+    if ((ctx.safety.state === "hold" || ctx.safety.state === "reduced") && loads.some((w) => w.minutes > db.anchor.week + 1.5 || w.long > Math.max(db.anchor.long, MIN_LONG) + 1e-6)) return "dev_growth_blocked";
+    // One step above what was really run; after a break the small restart dose; without any records yet the confirmed path.
+    const limit = openingLimits(ctx.development, da), first = loads[0], back = db.decision.kind === "rebuild" && db.anchor.rebuild ? db.anchor : undefined;
+    if (first.novice === undefined && first.minutes > Math.max(limit.week, back ? back.week * 1.02 : 0) + 1.5) return "dev_growth_blocked";
+    if (first.long > Math.max(limit.long, back?.long ?? 0) + 1e-6) return "dev_growth_blocked";
+    if (ctx.loadSignal === "RECOVERY_REDUCE" && first.minutes > db.anchor.week + 1.5) return "dev_growth_blocked";
+  }
+  for (const week of b.weeks) {
+    const own = db.weeks.find((w) => w.monday === pekiMondayOf(week.startsOn));
+    if (!own) { if (added.some((w) => pekiMondayOf(w.date) === pekiMondayOf(week.startsOn))) return "dev_path_invalid"; continue; }
+    const units = added.filter((w) => w.kind !== "race" && pekiMondayOf(w.date) === own.monday), minutes = units.reduce((s, w) => s + w.scientific!.durationSeconds / 60, 0);
+    // One unit of rounding (5 min) and the smallest useful week stay possible.
+    if (minutes > Math.max(own.minutes, own.runs * 20) + 5 + 1e-6 || units.length > Math.max(own.runs, 1) || units.some((w) => w.kind === "long" && w.scientific!.durationSeconds / 60 > own.long + 1e-6)) return "dev_dose_over_limit";
+  }
+  return null;
 }
 
 /** Without the server context (client-side mirror): the state only grows, at most by the take-over cap (+10 %, rounding). */
@@ -821,10 +890,17 @@ export function validatePlanInvariants(plan: PekiPlan, today: string): RevisionV
   const caps = H.qualityTimeCaps.value;
   for (const w of quality) {
     const work = w.scientific!.qualityWorkSeconds / 60;
-    const cap = level === "X" ? caps.X[0] : caps.establishedE[0];
+    const cap = developmentLimits(plan)?.qualityMinutes ?? (level === "X" ? caps.X[0] : caps.establishedE[0]);
     if (work > cap + 1e-9) return "dose_cap";
   }
-  if (goal) {
+  const dev = developmentLimits(plan);
+  if (goal && dev) {
+    // Stage 4: the caps of the path week (absolute minutes by its cap) and the absolute distance cap.
+    for (const w of open.filter((x) => x.kind === "long")) {
+      const own = dev.weekOf(w.date), km = H.longRunAbsoluteCaps.value[goal][own?.cap ?? "I"][1];
+      if (!own || w.scientific!.durationSeconds > own.long * 60 + 1e-6 || (w.scientific!.distanceBandKm?.max ?? 0) > km * 1.05) return "long_run_cap";
+    }
+  } else if (goal) {
     for (const w of open.filter((x) => x.kind === "long")) {
       const [absMin, absKm] = H.longRunAbsoluteCaps.value[goal][level === "X" ? "X" : level === "E" ? "E" : "I"];
       if (w.scientific!.durationSeconds > absMin * 60 + 1e-6) return "long_run_cap";

@@ -9,7 +9,7 @@ import { safetyText } from "./PekiHealthCard";
 import { PekiSimulationSummary, type SimulationView } from "./PekiSimulationSummary";
 import { blockedSafetyState, requestScientificPreview, scientificErrorText, scientificProfilePayload } from "./scientificServer";
 
-type Props = { plan: PekiPlan; scope: SessionScope; renderWeeks: (plan: PekiPlan) => ReactNode; onAccessLost: () => void };
+type Props = { plan: PekiPlan; scope: SessionScope; renderWeeks: (plan: PekiPlan, pause?: { from: string; to: string }) => ReactNode; onAccessLost: () => void };
 
 type Choice = "base" | SimulationScenario;
 const choices: Array<{ value: Choice; key: TranslationKey }> = [
@@ -68,6 +68,6 @@ export function PekiReadOnlyPlan({ plan, scope, renderWeeks, onAccessLost }: Pro
       {shown && <CpButton variant="secondary" onClick={() => setShown(null)} data-testid="peki-read-only-close">{t(choice === "base" ? "Read-only plan close" : "Simulation close")}</CpButton>}</div>
     {message && <p role="status" data-testid="peki-read-only-message">{message}</p>}
     {shown && <div className="peki-preview-weeks" data-testid="peki-read-only-plan"><p role="status"><b>{t(shown.simulation ? "Simulation badge" : "Read-only plan badge")}</b></p>
-      {shown.simulation && <PekiSimulationSummary view={shown.simulation} />}{renderWeeks(shown.plan)}</div>}
+      {shown.simulation && <PekiSimulationSummary view={shown.simulation} />}{renderWeeks(shown.plan, shown.simulation?.pause)}</div>}
   </CpCard>;
 }

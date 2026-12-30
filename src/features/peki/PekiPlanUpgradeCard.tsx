@@ -7,8 +7,9 @@ import { undoableRevisions } from "../../../shared/domain/peki/scientific/server
 import { BREAK_REASONS, type BreakReason } from "../../../shared/domain/peki/scientific/stage3.ts";
 import type { AdaptResult } from "../../../shared/domain/peki/scientific/adapt.ts";
 import type { SessionScope } from "../../state/sessionScope.ts";
-import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
+import { formatLocaleDate, formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { safetyText } from "./PekiHealthCard";
+import { developmentStepText } from "./PekiPlanFigures";
 import { reasonLabel, reasonLabels } from "./scientificDisplay";
 import { checkInSafetyState, requestScientificPreview, scientificErrorText } from "./scientificServer";
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
@@ -23,6 +24,7 @@ const blockedText: Record<string, TranslationKey> = {
   blocked: "Coach Peki does not suggest training right now. Please check your answers in the check-in.",
   needs_input: "The update could not be calculated from the saved profile. Create a new plan instead.",
   no_change: "Your plan already fits; nothing needs to change.",
+  locked: "The new training logic is not released yet.",
   safety: "To restore demanding sessions, Coach Peki needs a current check-in without complaints.",
   linked_or_reviewed: "This plan check can no longer be undone: a changed workout was completed, linked or is already due.",
   not_found: "This plan check can no longer be undone.",
@@ -37,6 +39,7 @@ export type ServerPreview = {
   requestId: string; kind: string;
   kept?: { total: number; completed: number; linked: number; adapted: number };
   replaced?: number; added?: number; undoBecomesUnavailable?: boolean;
+  development?: { decision?: { kind?: string; reasons?: string[] }; changedUnits?: number; weeks?: { startsOn: string; beforeMinutes: number; afterMinutes: number }[] };
   reasons?: string[]; weeks?: { number: number; beforeMinutes: number; afterMinutes: number }[]; undo?: string;
 };
 
@@ -93,7 +96,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
   }
   const undoable = scientificPlan ? undoableRevisions(state.plan) : [];
 
-  async function open(kind: "upgrade" | "revision" | "undo", adjustmentId?: string) {
+  async function open(kind: "upgrade" | "revision" | "undo" | "development", adjustmentId?: string) {
     const wanted = ticket.begin();
     setMessage(""); setDone(false); reset(); setLoading(true);
     try {
@@ -101,7 +104,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
       const reply = await requestScientificPreview(scope, kind, {
         ...(check ? { readiness: check } : {}),
         ...(adjustmentId ? { adjustmentId } : {}),
-        ...(kind === "revision" && breakReason ? { breakReason } : {}),
+        ...((kind === "revision" || kind === "development") && breakReason ? { breakReason } : {}),
       });
       const body = reply.body;
       if (check) onHealthChange?.();
@@ -149,6 +152,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
     <PekiCheckInFields value={checkIn} onChange={changeCheckIn} disabled={saving} scope={scope} />
     {!preview && <div className="peki-form-actions">
       <CpButton disabled={loading || saving || locked} onClick={() => void open(scientificPlan ? "revision" : "upgrade")} data-testid="peki-upgrade-open">{scientificPlan ? t("Check plan") : t("Preview update")}</CpButton>
+      {state.plan.scientific?.development && <CpButton disabled={loading || saving || locked} onClick={() => void open("development")} data-testid="peki-development-open">{t("Development review open")}</CpButton>}
       {undoable.length > 0 && <CpButton variant="secondary" disabled={loading || saving || locked} onClick={() => void open("undo", undoable[0])} data-testid="peki-undo-open">{t("Undo last plan check")}</CpButton>}
     </div>}
     {message && <p role="status" data-testid="peki-upgrade-message">{message}</p>}
@@ -157,7 +161,8 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
     {proposals.length > 0 && <ul data-testid="peki-review-proposals">{proposals.map((p, index) => <li key={index}>
       {reasonLabel(p.reason) ?? tSafe(p.reason)}{p.date ? " · " + p.date : ""}{p.before ? " · " + p.before + " → " + (p.after ?? t("removed")) : ""}</li>)}</ul>}
     {preview && <div data-testid="peki-plan-upgrade-preview">
-      {preview.undo ? <p>{t("The last plan check is undone; the workouts it changed return to their earlier version.")}</p> : <ul>
+      {preview.development ? <><p data-testid="peki-development-decision">{developmentStepText(preview.development.decision?.kind ?? "continue", preview.development.decision?.reasons)}</p>
+        {(preview.development.weeks ?? []).length > 0 && <details><summary>{t("Weekly time before and after")}</summary><ul>{preview.development.weeks!.map((week) => <li key={week.startsOn}>{formatLocaleDate(week.startsOn + "T00:00:00Z", { day: "numeric", month: "short" })}: {formatShortDuration(week.beforeMinutes)} → {formatShortDuration(week.afterMinutes)}</li>)}</ul></details>}</> : preview.undo ? <p>{t("The last plan check is undone; the workouts it changed return to their earlier version.")}</p> : <ul>
         {preview.kept && <li>{tFormat("{count} workouts kept unchanged ({completed} completed, {linked} linked, {adapted} adapted)", { count: preview.kept.total, completed: preview.kept.completed, linked: preview.kept.linked, adapted: preview.kept.adapted })}</li>}
         <li>{tFormat("{replaced} open future workouts replaced by {added} new ones", { replaced: preview.replaced ?? 0, added: preview.added ?? 0 })}</li>
         {preview.undoBecomesUnavailable && <li>{t("Earlier automatic adjustments can no longer be undone after the update.")}</li>}

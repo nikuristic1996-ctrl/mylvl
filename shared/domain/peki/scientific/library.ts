@@ -1,4 +1,5 @@
 import { SCIENTIFIC_TEMPLATES_VERSION, SCIENTIFIC_TEMPLATES_VERSION_P2, type GoalKey } from "./config.ts";
+import { DEVELOPMENT_TEMPLATES_VERSION, developmentTemplate, developmentVariant, isDevelopmentTemplate } from "./developmentLibrary.ts";
 import type { LoadClass, SciPhase, SciSegment } from "./types.ts";
 
 /**
@@ -134,15 +135,20 @@ export const TEMPLATES: readonly Template[] = Object.freeze([
 
 export const TEMPLATE_IDS = TEMPLATES.map((t) => t.id);
 export function template(id: string): Template {
-  const found = TEMPLATES.find((t) => t.id === id);
+  const found = TEMPLATES.find((t) => t.id === id) ?? developmentTemplate(id);
   if (!found) throw new Error("Unknown template " + id);
   return found;
 }
 export function variant(id: string, key: string, templateVersion: string = SCIENTIFIC_TEMPLATES_VERSION): Variant {
-  const found = variantsOf(id, templateVersion).find((item) => item.key === key);
+  const found = findVariant(id, key, templateVersion);
   if (!found) throw new Error("Unknown variant " + id + "/" + key);
   return found;
 }
+
+/** A stored variant by its key. Development units (developmentLibrary.ts) are rebuilt from the key itself. */
+export const findVariant = (id: string, key: string, templateVersion: string): Variant | undefined =>
+  isDevelopmentTemplate(id) || templateVersion === DEVELOPMENT_TEMPLATES_VERSION ? (templateVersion === DEVELOPMENT_TEMPLATES_VERSION ? developmentVariant(id, key) : undefined)
+    : variantsOf(id, templateVersion).find((item) => item.key === key);
 
 /**
  * Package 2B (SW-P2-09): fine W07 variants of library version SCIENTIFIC_TEMPLATES_VERSION_P2 – whole minutes between

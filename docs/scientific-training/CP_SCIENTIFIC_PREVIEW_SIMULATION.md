@@ -2,14 +2,14 @@
 
 Stand: 30.12.2026 · Engine 2.1.0, unverändert · ergänzt [Pilot-Matrix §7](CP_SCIENTIFIC_PILOT_MATRIX.md). **Keine fachliche Freigabe, kein Trainingspilot.**
 
-Zweck: Wer den Vorschauzugang hat, sieht neben dem Grundplan, wie die vollständige Engine (P1 bis P4, Belastungsmodell Stufe 2 und 3) den Plan über die
-ganze Vorbereitung weiterführen würde. Persönliche Ergebnisse gehören nicht ins Repository.
+Zweck: Wer den Vorschauzugang hat, sieht neben dem Grundplan, wie der [Entwicklungsplan (Stufe 4)](CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md) über die ganze
+Vorbereitung verlaufen würde. Der Grundplan selbst folgt weiterhin den heutigen Regeln. Persönliche Ergebnisse gehören nicht ins Repository.
 
 ## 1. Ablauf
 
 `preview` / `create` mit `simulation: "optimal" | "realistic" | "break"`, nur für Konten mit `peki_scientific_preview_only`. Der Server liest dieselben Daten wie
 für den Testplan, prüft Gesundheitssperren und Grundplan und ruft dann `simulateTraining` (`simulation.ts`) auf. Woche für Woche laufen dort **derselbe Serverkern und
-dieselbe Prüfung** wie im echten Betrieb: Basisprüfung, Tempo, Progression, Plan-Check, jeweils Vorschau und Bestätigung.
+dieselbe Prüfung** wie im echten Betrieb: Wochenauswertung und Plan-Check, jeweils Vorschau und Bestätigung.
 
 | Szenario | Annahme (fest, daher wiederholbar) |
 |---|---|
@@ -23,14 +23,16 @@ bei 8 nach einer. Unter 8 Wochen gibt es dieses Szenario nicht (`simulation_too_
 Die Zusammenfassung bestimmt den ersten Wochenumfang und den ersten langen Lauf getrennt: massgebend ist der erste geplante lange Lauf ausserhalb von Entlastung und Taper, auch wenn
 die erste Trainingswoche keinen enthält. Gibt es keinen, steht dort «Kein langer Lauf geplant».
 
-Simulierte Läufe haben das eigene mediane lockere Tempo. Neue Resultate werden nicht erfunden; Tempi enden, wenn die echte Referenz veraltet. Kilometer sind geschätzt.
+Die Wochen der angenommenen Pause werden gezeigt, zählen aber in keiner Summe, Spitzenwoche und keinem längsten Lauf. Daneben steht, was in der Simulation wirklich gelaufen wurde.
+
+Simulierte Läufe haben die geplante Zeit und die dafür geschätzte Distanz. Neue Resultate werden nicht erfunden; eine ältere Leistung gilt mit breiteren Bereichen weiter.
 
 ## 2. Trennung vom echten Training
 
 - `simulateTraining` bekommt nur Werte: Profil, Läufe, Gesundheitsstatus, Zeitpunkt, Szenario. Keinen Datenbankclient und keine echten Serverfunktionen. Der «Speicher»
   sind Variablen einer einzigen Anfrage.
 - Die synthetischen Freigaben (`test_only`) sind in dieser Datei privat und hängen nur an diesem Speicher. Im Browser-Bundle fehlen sie; die App importiert nur Typen.
-- MED-P3-1 bis -3, SW-P2-08 und SW-P2-11 bleiben auch in der Simulation zu. Im Repository ist keine Freigabe eingetragen.
+- Geöffnet ist nur der Entwurf der Stufe 4. Alle Freigaben der Pakete 2 bis 4 und der Stufe 3 bleiben auch in der Simulation zu. Im Repository ist keine Freigabe eingetragen.
 - Die Antwort hat weder Plan-ID noch Vorschauticket, Anpassungseinträge, Verknüpfungen oder Rückmeldungen. `confirm` bleibt `403 preview_only`.
 - Pilotkonten erhalten mit `simulation` `400`, alle übrigen `403`. Ein gespeicherter Stopp blockiert die Simulation wie den Testplan.
 
@@ -43,6 +45,8 @@ Pro Anfrage wird ein Szenario gerechnet. Die Karte startet keine zweite Anfrage,
 
 Ursache der früheren Laufzeit: Über die Hälfte entfiel auf `pekiLocalDay`, `pekiAddDays` und `pekiMondayOf`, die für dieselben Tage sehr oft aufgerufen werden. Sie merken sich
 ihre Ergebnisse jetzt (höchstens 5000 Einträge je Funktion, reine Funktionen, gleiche Ergebnisse). Trainingsregeln sind nicht betroffen.
+
+Die folgende Messung stammt aus der ersten Fassung (Pakete 2 bis 4). Mit Stufe 4 brauchen 16 bis 20 Wochen, fünf Trainingstage und 48 Wochen Historie lokal unter Node 0,3 bis 0,45 s CPU.
 
 Messung lokal unter Deno 2.9.10, je Szenario ein neuer Prozess (Kaltstart), Millisekunden ohne Laden der Module. CPU umfasst alle Threads und liegt darum über der Wandzeit.
 
@@ -62,7 +66,8 @@ bis zu 2,0 s, ohne Reserve.
 
 ## 4. Für später vorgemerkt, nicht geändert
 
-- Deutsche und englische Trainingsbezeichnungen gemischt; Minuten teils mit Dezimalstellen.
+Betrifft nur die bisherigen Regeln, nicht den Entwicklungsplan:
+
 - Der Plan-Check senkt die laufende Rückkehrwoche nach einer Pause nur teilweise; die neue Basis gilt ab dem folgenden Montag. Die erste Woche kann dadurch grösser sein als die zweite.
 - Wochenschritte brauchen das 5-Minuten-Raster: Liegt die Grenze (+5 %) knapp darunter, entfällt der Schritt ganz.
 - Nur bei zusätzlich geöffneten, weiterhin gesperrten MED-P3-Regeln: Der Server lehnt manche eigenen Progressionsvorschläge ab (`p3_protected_week_growth`). Vor einer Freigabe dieser Regeln klären.

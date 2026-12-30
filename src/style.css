@@ -1603,9 +1603,9 @@ a {
 .peki-preview-weeks{grid-column:1/-1;min-width:0}
 .peki-preview-weeks h3{margin:.9rem 0 .2rem;font-size:1rem}
 .peki-read-only .cp-chips{flex-wrap:wrap;overflow:visible}
-.peki-simulation dl{display:grid;gap:.5rem;margin:.6rem 0}
-.peki-simulation dt{color:var(--muted);font-size:.85rem}
-.peki-simulation dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.peki-simulation dl,.peki-figures dl{display:grid;gap:.5rem;margin:.6rem 0}
+.peki-simulation dt,.peki-figures dt{color:var(--muted);font-size:.85rem}
+.peki-simulation dd,.peki-figures dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .peki-simulation ol{padding-left:1.1rem}
 .peki-simulation ol>li{margin:.5rem 0}
 .peki-simulation li small{display:block}

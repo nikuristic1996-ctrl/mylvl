@@ -57,6 +57,8 @@ export type SciSegment = {
   zone: "walk" | "easy" | "moderate" | "threshold" | "fastAerobic" | "racePace" | "strides" | "none" | "race";
   /** Repetition index (1-based) for work blocks; purely descriptive. */
   rep?: number;
+  /** Development units only: the distance is the target, `seconds` the estimated time at the runner's own pace. */
+  meters?: number;
 };
 
 export type WorkoutDecision = {
@@ -93,6 +95,8 @@ export type PlanScience = {
    * Package 2/3 re-plans). Confirmed training paces and the switch for race-specific quality; never a dose.
    */
   package4?: Package4PlanState;
+  /** Development plan (development.ts, approval-locked): ability, paces, week path and the last weekly decision. */
+  development?: import("./development.ts").DevelopmentState;
 };
 
 export type PaceBand = { min: number; max: number };

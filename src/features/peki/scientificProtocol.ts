@@ -27,7 +27,7 @@ export function parseScientificStatus(reply: ScientificReply): ScientificStatus 
 }
 
 const PROFILE_KEYS = new Set(["eventName", "eventDate", "distanceKm", "goalTimeMinutes", "currentWeeklyKm", "recentLongestKm", "experience",
-  "trainingDays", "recentConsistencyWeeks", "performanceDistanceKm", "performanceTimeMinutes",
+  "trainingDays", "recentConsistencyWeeks", "trainingYears", "raceExperience", "performanceDistanceKm", "performanceTimeMinutes",
   "performanceDate", "performanceResults", "easyPaceSecondsPerKm", "easyPaceDate", "longRunDay", "recoveryBaseline",
   "limitationNote", "automaticAdaptationEnabled"]);
 

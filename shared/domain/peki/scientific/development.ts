@@ -1,0 +1,411 @@
+import type { Activity } from "../../activity/activity.ts";
+import { normalizeExperience, type PekiPlan, type PekiProfile } from "../pekiEngine.ts";
+import { pekiAddDays, pekiMondayOf } from "../pekiRunEligibility.ts";
+import { H, scientificPolicyStatus, type GoalKey, type ScientificContext } from "./config.ts";
+import { canonicalRuns, type CanonicalRun } from "./observation.ts";
+import { riegelMinutes } from "./package4Core.ts";
+import { estimateRaceMinutes, PACE_RULES, trainingPacing, type TrainingPacing } from "./trainingPace.ts";
+import type { BasisSummary, SciPhase } from "./types.ts";
+
+/**
+ * Development plan, stage 4 (docs/scientific-training/CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md).
+ *
+ * Until now a plan repeated today's load in every week and could only grow by single later steps. With this stage the
+ * planner gets a week-by-week path from the runner's present load to the race: weekly minutes, long run, number of runs and
+ * the kind of the week. Everything ahead is PROVISIONAL and is anchored again every Monday to what was really run; a planned
+ * future week is never used as evidence of an ability.
+ *
+ * NOTHING HERE IS ACTIVE. All numbers are Coach Peki drafts without a sports-science or medical approval; no approval is
+ * documented, and while DEVELOPMENT_DRAFT.status is "draft" only a synthetic `test_only` context can use them. Production
+ * and the pilot keep the plan rules they had (`developmentOpen` is false).
+ *
+ *  SW-S4-1  week path: +10 % back to a volume that was run repeatedly, beyond it +5 % (small weeks: +8 % / +10 min), two
+ *           growth weeks per block, deload weeks counted back from the taper.
+ *  SW-S4-2  long run: at most +10 % and +15 min (beyond the longest documented run +10 min), at most half of the week.
+ *  SW-S4-3  quality ladder per race and phase, at most 15 % of the week, one session in seven days.
+ *  SW-S4-4  planning category from records, long-term history or a plausible own report; the evidence stays separate.
+ *  SW-S4-5  graded validity of performances and pace estimates (trainingPace.ts).
+ *  SW-S4-6 + MED-S4-1  weekly decision: single misses neutral, repeated misses reduce, three nearly empty weeks count as a break.
+ *  MED-S4-2 rebuild after a break (healthy reason +20 %, otherwise +10 %).
+ */
+export type S4ApprovalId = "SW-S4-1" | "SW-S4-2" | "SW-S4-3" | "SW-S4-4" | "SW-S4-5" | "SW-S4-6" | "MED-S4-1" | "MED-S4-2";
+export const S4_ALL_APPROVALS: readonly S4ApprovalId[] = ["SW-S4-1", "SW-S4-2", "SW-S4-3", "SW-S4-4", "SW-S4-5", "SW-S4-6", "MED-S4-1", "MED-S4-2"];
+export const STAGE4_DOCUMENTED_APPROVALS: ReadonlySet<S4ApprovalId> = new Set<S4ApprovalId>();
+export type Category = "I" | "E" | "X";
+export const DEVELOPMENT_VERSION = "cp-dev-1";
+export const DEVELOPMENT_DRAFT = Object.freeze({
+  status: "draft" as "draft" | "approved",
+  /** Weekly growth. `provenWeeks`: window for a repeatedly run weekly volume. */
+  week: { returnRatio: 1.10, growRatio: 1.05, midRatio: 1.08, midBelow: 180, smallBelow: 80, smallStep: 10, growthPerBlock: 2, loadingPerBlock: 3, provenWeeks: 26 },
+  /** Upper end of the usual weekly distance (km): growth stops there; more only if the runner already runs more. */
+  weekKm: { "5k": 35, "10k": 45, hm: 50, m: 60 } as Record<GoalKey, number>,
+  long: { ratio: 1.10, returnMinutes: 15, growMinutes: 10, tolerance: 1, stepsPerBlock: 2 },
+  /** Upper end of the usual long run (km) and its largest share of the week. The absolute caps of config.ts apply as well. */
+  longKm: { "5k": 14, "10k": 18, hm: 22, m: 32 } as Record<GoalKey, number>,
+  longShare: { "5k": 0.4, "10k": 0.42, hm: 0.45, m: 0.5 } as Record<GoalKey, number>,
+  /** A beginner changes to the caps of regular runners after this many tolerated loading weeks and weekly minutes. */
+  graduate: { weeks: 6, minutes: 100 },
+  quality: { share: 0.145, capMinutes: { I: 9, E: 25, X: 30 } as Record<Category, number>, introMinutes: 9, startWork: 10, workStep: 6 },
+  /** Own report: only this share of the stated volume is planned at first; less when the statements do not fit together. */
+  selfReport: { share: 0.9, unclear: 0.7 },
+  review: { counts: 0.7, longDone: 0.9, more: 1.15, /** Smallest week after repeated gaps without a complaint (a two-week break restarts with half). */ floor: 0.6, /** Three weeks in a row below half of the usual running are treated like a break. */ partial: 0.5, partialWeeks: 3 },
+  rebuild: {
+    gapDays: 14, start: { short: 0.5, medium: 0.4, long: 0.3 }, shortDays: 27, mediumDays: 41,
+    healthy: { ratio: 1.2, maxStep: 40, longRatio: 1.2, longStep: 10 }, careful: { ratio: 1.10, maxStep: 20, longRatio: 1.1, longStep: 5, start: 0.7 },
+    doneShare: 0.85, noQualityWeeks: { healthy: 1, careful: 3 },
+  },
+});
+const D = DEVELOPMENT_DRAFT;
+export type DevelopmentContext = { scientific: ScientificContext; approvals?: ReadonlySet<S4ApprovalId> };
+/** All rules of this stage belong together: they are open as a whole or not at all. */
+export function developmentOpen(ctx: DevelopmentContext | undefined): boolean {
+  if (!ctx || !scientificPolicyStatus(ctx.scientific).active || (D.status === "draft" && ctx.scientific.mode !== "test_only")) return false;
+  const docs = ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS;
+  return S4_ALL_APPROVALS.every((id) => docs.has(id));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ability: six separate questions, each with its own source
+// ---------------------------------------------------------------------------------------------------------------
+/** Where the planning values come from. Never mixed up with the planning category itself. */
+export type EvidenceKind = "recorded" | "history" | "self_reported" | "none";
+export type AbilityNote = "LONGEST_ABOVE_WEEK" | "EXPERIENCE_VS_VOLUME" | "RESULT_VS_LONGEST" | "CONSISTENCY_VS_VOLUME" | "YEARS_VS_RACES" | "RESULT_IMPLAUSIBLE" | "SELF_ABOVE_RECORDS";
+export type Ability = {
+  category: Category; evidence: EvidenceKind;
+  /** 1 Training experience (own report). */
+  experience: { self: "beginner" | "experienced" | "pro"; years?: number; races?: string; regularWeeks?: number };
+  /** 2 Endurance shown by recorded runs of the last twelve months. */
+  endurance: { runs: number; weeks: number; longestMinutes: number; longestKm: number; repeatedLongMinutes: number; over90: number; over120: number; over20km: number; repeatedWeekMinutes: number; bestWeekMinutes: number };
+  /** 3 Speed: performances with their age. */
+  speed: { performances: number; best?: { distanceKm: number; timeMinutes: number; date: string; recorded: boolean } };
+  /** 5 Present load. */
+  load: { weekMinutes: number; longMinutes: number; longest30: number; daysSinceLastRun?: number };
+  /** Own statements (minutes estimated from km), kept apart from the records. */
+  stated?: { weekKm: number; longestKm: number; weekMinutes: number; longMinutes: number };
+  notes: AbilityNote[];
+};
+const nth = (v: number[], n: number) => [...v].sort((a, b) => b - a)[n - 1] ?? 0;
+const r0 = Math.round, r1 = (x: number) => Math.round(x * 10) / 10;
+export const HISTORY_DAYS = 365;
+/** Weekly running minutes of the complete calendar weeks before `today`, newest first. */
+export function completeWeeks(runs: readonly CanonicalRun[], today: string, count: number): Array<{ monday: string; minutes: number; runs: number; longest: number }> {
+  const monday = pekiMondayOf(today), map = new Map<string, CanonicalRun[]>();
+  for (const run of runs) { const m = pekiMondayOf(run.day); if (m < monday) map.set(m, [...(map.get(m) ?? []), run]); }
+  return Array.from({ length: count }, (_, i) => { const m = pekiAddDays(monday, -7 * (i + 1)), list = map.get(m) ?? []; return { monday: m, minutes: list.reduce((s, r) => s + r.minutes, 0), runs: list.length, longest: Math.max(0, ...list.map((r) => r.minutes)) }; });
+}
+const experienceOf = (p: PekiProfile) => { try { return normalizeExperience(p.experience); } catch { return "beginner" as const; } };
+type Perf = { distanceKm: number; timeMinutes: number; date: string; kind?: string };
+export const statedPerformances = (p: PekiProfile, extra: readonly Perf[] = []): Perf[] => {
+  const all: Perf[] = [...(p.performanceResults ?? []), ...extra, ...(p.performanceDistanceKm && p.performanceTimeMinutes && p.performanceDate ? [{ distanceKm: p.performanceDistanceKm, timeMinutes: p.performanceTimeMinutes, date: p.performanceDate }] : [])];
+  return all.filter((x, i) => x.timeMinutes > 0 && all.findIndex((y) => y.date === x.date && Math.abs(y.distanceKm - x.distanceKm) < 0.01) === i);
+};
+
+export type AssessInput = { profile: PekiProfile; history: Activity[]; basis: BasisSummary & { repeatedLongMinutes?: number }; today: string; performances?: readonly Perf[];
+  /** Category of the plan so far: a plan does not lose it because only few own weeks are recorded yet. */
+  category?: Category; previous?: Pick<TrainingPacing, "zones" | "index"> };
+export function assessAbility({ profile, history, basis, today, performances = [], category: planned, previous }: AssessInput): { ability: Ability; pacing: TrainingPacing; runs: CanonicalRun[] } {
+  const { runs } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
+  const weeks = completeWeeks(runs, today, 52), recent = weeks.slice(0, D.week.provenWeeks).map((w) => w.minutes);
+  const minutes = runs.map((r) => r.minutes), kms = runs.map((r) => r.km ?? 0);
+  const endurance = { runs: runs.length, weeks: weeks.filter((w) => w.runs >= 2).length, longestMinutes: r0(Math.max(0, ...minutes)), longestKm: r1(Math.max(0, ...kms)), repeatedLongMinutes: r0(nth(minutes, 2)),
+    over90: minutes.filter((m) => m >= 90).length, over120: minutes.filter((m) => m >= 120).length, over20km: kms.filter((k) => k >= 20).length, repeatedWeekMinutes: r0(nth(recent, 2)), bestWeekMinutes: r0(nth(recent, 1)) };
+  const self = experienceOf(profile), years = profile.trainingYears, races = profile.raceExperience, regularWeeks = profile.recentConsistencyWeeks;
+  const stated = statedPerformances(profile, performances).filter((p) => p.date <= today);
+  const known = stated.map((p) => ({ ...p, race: p.kind === "race_best", recorded: runs.some((r) => r.day === p.date && r.km !== undefined && Math.abs(r.km / p.distanceKm - 1) <= 0.05 && Math.abs(r.minutes / p.timeMinutes - 1) <= 0.05) }));
+  const sound = known.filter((p) => { const i = riegelMinutes(p.distanceKm, p.timeMinutes, 10) * 6; return i >= 155 && i <= 720; });
+  // --- Do the own statements fit together? ---
+  const notes: AbilityNote[] = [], weekKm = profile.currentWeeklyKm, longestKm = profile.recentLongestKm;
+  if (weekKm > 0 && longestKm > weekKm * 0.9) notes.push("LONGEST_ABOVE_WEEK");
+  if (self !== "beginner" && (weekKm < 12 || longestKm < 6)) notes.push("EXPERIENCE_VS_VOLUME");
+  if (sound.some((p) => (Date.parse(today) - Date.parse(p.date)) / 864e5 <= 56 && p.distanceKm > longestKm * 1.5)) notes.push("RESULT_VS_LONGEST");
+  if (regularWeeks !== undefined && regularWeeks < 4 && weekKm >= 30) notes.push("CONSISTENCY_VS_VOLUME");
+  if (years !== undefined && years < 1 && races === "marathon" && self !== "beginner") notes.push("YEARS_VS_RACES");
+  if (sound.length < known.length) notes.push("RESULT_IMPLAUSIBLE");
+  // --- Planning category ---
+  const covered = basis.blocks.filter((b) => b.coverage === "observed").length, recorded = covered >= 2;
+  const longRaces = races === "hm" || races === "marathon" || sound.some((p) => p.distanceKm > 21);
+  const history8 = endurance.weeks >= 8 && endurance.repeatedWeekMinutes >= 100;
+  let category: Category, evidence: EvidenceKind;
+  const plausible = !notes.length && weekKm >= 18 && longestKm >= 8;
+  if (recorded || history8) {
+    evidence = recorded ? "recorded" : "history";
+    const established = basis.level === "E" || basis.level === "X" || history8 || (endurance.repeatedWeekMinutes >= 100 && endurance.repeatedLongMinutes >= 45 && self !== "beginner");
+    // Experienced: a long run of two hours or 20 km is on record, or the report of long races is supported by a solid volume.
+    const deep = endurance.over120 > 0 || endurance.over20km > 0 || endurance.repeatedLongMinutes >= 90;
+    category = basis.level === "X" || (established && self !== "beginner" && endurance.repeatedWeekMinutes >= 180 && (deep || longRaces)) ? "X" : established ? "E" : "I";
+  } else {
+    evidence = weekKm > 0 || longestKm > 0 ? "self_reported" : runs.length ? "recorded" : "none";
+    const steady = (years ?? 0) >= 2 || (regularWeeks ?? 0) >= 12, deep = weekKm >= 35 && longestKm >= 16 && (longRaces || steady) || weekKm >= 45 && steady;
+    category = plausible ? self !== "beginner" && deep ? "X" : self !== "beginner" || (weekKm >= 25 && longestKm >= 10) ? "E" : "I"
+      : self !== "beginner" && weekKm >= 25 && longestKm >= 8 ? "E" : "I";
+  }
+  const order: Category[] = ["I", "E", "X"];
+  if (planned && order.indexOf(planned) > order.indexOf(category)) category = planned;
+  const pacing = trainingPacing({ goalKm: profile.distanceKm, goalMinutes: profile.goalTimeMinutes, today, category, performances: sound, runs: runs.map((r) => ({ day: r.day, minutes: r.minutes, km: r.km })),
+    observedEasy: basis.easyPaceSecondsPerKm ?? profile.easyPaceSecondsPerKm, weeklyKm: Math.max(weekKm, 20), ...(previous ? { previous } : {}),
+    trainedSince: (day) => { const since = weeks.filter((w) => w.monday >= day); return since.length >= 4 && since.filter((w) => w.runs >= 2).length >= since.length * 0.8; } });
+  const easy = (pacing.zones.easy.min + pacing.zones.easy.max) / 2 / 60, statedWeek = r0(weekKm * easy), statedLong = r0(longestKm * easy);
+  // --- Present load ---
+  const day30 = runs.filter((r) => r.day >= pekiAddDays(today, -29)).map((r) => r.minutes), day42 = runs.filter((r) => r.day >= pekiAddDays(today, -41)).map((r) => r.minutes);
+  const last = runs.length ? runs.reduce((a, r) => r.day > a ? r.day : a, "") : undefined;
+  let weekMinutes = 0, longMinutes = 0, longest30 = r0(Math.max(0, ...day30));
+  if (recorded) {
+    weekMinutes = basis.weeklyMinutes ?? 0; longMinutes = nth(day42, 2) || longest30;
+    if (weekKm > 0 && statedWeek > weekMinutes * 1.5 && statedWeek - weekMinutes > 40) notes.push("SELF_ABOVE_RECORDS");
+  } else if (evidence === "history") { weekMinutes = nth(recent.slice(0, 8), 2); longMinutes = nth(day42, 1); }
+  else if (evidence === "self_reported") {
+    const share = notes.length ? D.selfReport.unclear : D.selfReport.share;
+    weekMinutes = statedWeek * share; longMinutes = Math.min(statedLong * share, weekMinutes * 0.6); longest30 = Math.max(longest30, r0(statedLong));
+  }
+  return {
+    pacing, runs,
+    ability: {
+      category, evidence, experience: { self, ...(years === undefined ? {} : { years }), ...(races ? { races } : {}), ...(regularWeeks === undefined ? {} : { regularWeeks }) }, endurance,
+      speed: { performances: sound.length, ...(pacing.source === "performance" && pacing.reference ? { best: pacing.reference } : {}) },
+      load: { weekMinutes: r0(weekMinutes), longMinutes: r0(longMinutes), longest30, ...(last ? { daysSinceLastRun: r0((Date.parse(today) - Date.parse(last)) / 864e5) } : {}) },
+      ...(weekKm > 0 || longestKm > 0 ? { stated: { weekKm, longestKm, weekMinutes: statedWeek, longMinutes: statedLong } } : {}), notes,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Week path
+// ---------------------------------------------------------------------------------------------------------------
+export type DevWeek = {
+  monday: string; kind: "load" | "deload" | "taper";
+  minutes: number; long: number; runs: number;
+  /** Which absolute caps apply; a beginner reaches "E" only after tolerated weeks. */
+  cap: Category; step: "start" | "return" | "growth" | "hold" | "rebuild" | "deload" | "taper";
+  /** The long run of this week is longer than the one of the loading week before. */
+  longStep: boolean;
+  /** Walk-run week of a complete beginner (index of NOVICE). */
+  novice?: number;
+};
+/** A run counts as the long run of its week from this length on (shortest long run of the library). */
+export const MIN_LONG = 30;
+/** Where the path starts: the last loading week that counts. Rewritten every Monday from what was really run. */
+export type Anchor = {
+  week: number; long: number; grow: boolean; growLong: boolean;
+  /** Growth steps already used in the running block. */
+  grown: number; longGrown: number;
+  mode: "normal" | "rebuild"; rebuild?: { week: number; long: number; since: string; healthy: boolean };
+  novice?: number; loads: number;
+  /** Largest next loading week and long run (openingLimits), so the path never starts above what the server accepts. */
+  limit?: { week: number; long: number };
+  /** A reported illness or complaint: nothing grows until a later review sees a normal state again. */
+  frozen?: boolean;
+};
+/** Walk-run start of a complete beginner: one step per tolerated week, then continuous easy runs. */
+export const NOVICE_AFTER = 20;
+export const NOVICE = [["W02", "5x1/2"], ["W02", "6x1/2"], ["W03", "5x1.5/1.5"], ["W03", "5x2/1"], ["W04", "20"]] as const;
+/** Minutes of one such run (warm-up walk included) and the continuous running after the last step. */
+const NOVICE_RUN = { minutes: 30, after: NOVICE_AFTER };
+const grid = (m: number) => m < 50 ? Math.floor(m + 1e-9) : Math.floor(m / 5 + 1e-9) * 5;
+
+export type PathInput = {
+  goal: GoalKey; category: Category; days: number; start: string; planStart: string; raceDay: string; taperFrom: string; anchor: Anchor;
+  proven: { week: number; long: number }; pacing: Pick<TrainingPacing, "zones">; taperFactor: (daysToRace: number) => number; previous?: readonly DevWeek[];
+};
+export function developmentPath(input: PathInput): DevWeek[] {
+  const { goal, anchor, proven, planStart, raceDay, taperFrom } = input, z = input.pacing.zones;
+  const easy = (z.easy.min + z.easy.max) / 2 / 60, longPace = (z.long.min + z.long.max) / 2 / 60;
+  const mondays: string[] = [];
+  for (let m = pekiMondayOf(input.start); m <= raceDay; m = pekiAddDays(m, 7)) mondays.push(m);
+  const loads = mondays.filter((m) => pekiAddDays(m, 6) < taperFrom), lastLoad = loads.at(-1);
+  const block = D.week.loadingPerBlock + 1, back = (m: string) => r0((Date.parse(lastLoad!) - Date.parse(m)) / 6048e5);
+  const since = anchor.rebuild?.since;
+  // Deload weeks are counted back from the taper, so the last weeks before it are the highest ones. Never in the first two
+  // weeks of a plan and not while the load after a break is still low.
+  const isDeload = (m: string) => back(m) % block === block - 1 && m >= pekiAddDays(planStart, 14) && !(anchor.mode === "rebuild" && since && m < pekiAddDays(pekiMondayOf(since), 21));
+  const ceiling = Math.max(D.weekKm[goal] * easy, proven.week, anchor.week);
+  const out: DevWeek[] = [];
+  let week = anchor.week, long = anchor.long, grown = anchor.grown, longGrown = anchor.longGrown, first = true, novice = anchor.novice, count = anchor.loads, rebuilding = anchor.mode === "rebuild", opened = false;
+  const runsOf = (minutes: number, l: number, cap: Category) => {
+    const most = Math.min(input.days, cap === "I" ? 4 : cap === "E" ? 5 : 6);
+    let n = most;
+    while (n > Math.min(2, most) && (minutes - l) / Math.max(1, n - 1) < 20 - 1e-6) n -= 1;
+    return n;
+  };
+  for (const monday of mondays) {
+    if (!lastLoad || monday > lastLoad) {
+      // Taper: the daily factors of config.ts applied to the last regular week.
+      const day = (d: string) => input.taperFactor(r0((Date.parse(raceDay) - Date.parse(d)) / 864e5));
+      const list = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((d) => d < raceDay);
+      const minutes = Math.floor(list.reduce((s, d) => s + week / 7 * day(d), 0)), cap = out.at(-1)?.cap ?? input.category;
+      const l = list.length === 7 ? grid(long * day(list[6])) : 0;
+      out.push({ monday, kind: "taper", minutes, long: l >= MIN_LONG ? l : 0, runs: runsOf(minutes, l, cap), cap, step: "taper", longStep: false, ...(novice !== undefined && novice < NOVICE.length ? { novice: Math.max(0, novice - 1) } : {}) });
+      continue;
+    }
+    const cap: Category = input.category !== "I" ? input.category : count >= D.graduate.weeks && week >= D.graduate.minutes ? "E" : "I";
+    if (isDeload(monday) && novice !== undefined && novice < NOVICE.length) {
+      // A lighter walk-run week: one run less, one step easier.
+      const runs = Math.max(2, Math.min(input.days, 3) - 1);
+      out.push({ monday, kind: "deload", minutes: Math.min(input.days, runs) * NOVICE_RUN.minutes, long: 0, runs: Math.min(input.days, runs), cap, step: "deload", longStep: false, novice: Math.max(0, novice - 1) });
+      grown = 0; longGrown = 0; first = false;
+      continue;
+    }
+    if (isDeload(monday)) {
+      out.push({ monday, kind: "deload", minutes: Math.floor(week * (1 - H.deloadReduction.value)), long: grid(long * (1 - H.deloadReduction.value)), runs: runsOf(week, long, cap), cap, step: "deload", longStep: false });
+      grown = 0; longGrown = 0; first = false;
+      continue;
+    }
+    if (novice !== undefined && novice < NOVICE.length) {
+      if (!first || anchor.grow) novice += first && anchor.loads === 0 ? 0 : 1;
+      if (novice < NOVICE.length) {
+        const runs = Math.min(input.days, 3), minutes = NOVICE_RUN.minutes * runs;
+        out.push({ monday, kind: "load", minutes, long: 0, runs, cap: "I", step: first ? "start" : "growth", longStep: false, novice }); week = NOVICE_RUN.after * runs; long = NOVICE_RUN.after; first = false; count += 1;
+        continue;
+      }
+    }
+    // --- week ---
+    // A week that has to be repeated stays the next LOADING week, also when a lighter week comes first.
+    const opening = !opened, mayGrow = !anchor.frozen && (opening ? anchor.grow : true), R = anchor.rebuild?.healthy ? D.rebuild.healthy : D.rebuild.careful;
+    let step: DevWeek["step"] = first && anchor.loads === 0 ? "start" : "hold";
+    if (mayGrow) {
+      const before = week;
+      if (rebuilding && anchor.rebuild && week < anchor.rebuild.week * D.rebuild.doneShare) { week = Math.min(week * R.ratio, week + R.maxStep, anchor.rebuild.week); step = "rebuild"; }
+      else {
+        rebuilding = false;
+        if (week < proven.week * 0.98) { week = Math.min(week * D.week.returnRatio, Math.max(proven.week, week * D.week.growRatio)); step = "return"; }
+        else if (grown < D.week.growthPerBlock && week < ceiling) {
+          week = week < D.week.smallBelow ? week + D.week.smallStep : week * (week < D.week.midBelow ? D.week.midRatio : D.week.growRatio); step = "growth"; grown += 1;
+        }
+      }
+      week = Math.min(week, ceiling, opening && anchor.limit ? anchor.limit.week : Infinity);
+      if (week <= before + 0.5) { week = before; step = "hold"; }
+    }
+    // --- long run ---
+    const [absMinutes, absKm] = H.longRunAbsoluteCaps.value[goal][cap], runs = runsOf(week, 0, cap);
+    const share = runs >= 3 ? D.longShare[goal] : runs === 2 ? 0.6 : 1;
+    // The distance cap holds at the fast end of the long-run pace, also with faster sections in it.
+    const longCap = Math.min(absMinutes, absKm * z.long.min * 0.96 / 60, Math.max(D.longKm[goal] * longPace, Math.min(proven.long, anchor.long)), week * share);
+    const beforeLong = long;
+    if (!anchor.frozen && (opening ? anchor.growLong : true)) {
+      if (rebuilding && anchor.rebuild && long < anchor.rebuild.long * D.rebuild.doneShare) long = Math.min(long * R.longRatio, long + R.longStep, anchor.rebuild.long);
+      else if (long < proven.long) long = Math.min(long * D.long.ratio + D.long.tolerance, long + D.long.returnMinutes);
+      else if (longGrown < D.long.stepsPerBlock) { long = Math.min(long * D.long.ratio + D.long.tolerance, long + D.long.growMinutes); longGrown += 1; }
+    }
+    if (opening && anchor.limit) { week = Math.min(week, anchor.limit.week); long = Math.min(long, anchor.limit.long); }
+    opened = true;
+    long = grid(Math.min(long, longCap));
+    out.push({ monday, kind: "load", minutes: r0(week), long, runs: runsOf(week, long, cap), cap, step, longStep: long > beforeLong });
+    first = false; count += 1;
+  }
+  return out;
+}
+
+/** The first anchor of a plan. */
+export function firstAnchor(ability: Ability, today: string): Anchor {
+  const L = ability.load, base = { grow: false, growLong: true, grown: 0, longGrown: 0, loads: 0 };
+  const gap = L.daysSinceLastRun, before = Math.max(ability.endurance.repeatedWeekMinutes, L.weekMinutes);
+  if (ability.evidence !== "self_reported" && gap !== undefined && gap >= D.rebuild.gapDays && before >= 60) return rebuildAnchor(before, Math.max(ability.endurance.repeatedLongMinutes, 30), gap, false, today);
+  if (L.weekMinutes < 45 && L.longMinutes < 20 && ability.endurance.repeatedLongMinutes < 20) return { ...base, week: 0, long: 0, novice: 0, mode: "normal" };
+  // The first long run takes the first step at once (at most +10 % on a duration that was run twice), the week does not.
+  const long = Math.max(20, L.longMinutes || L.weekMinutes * 0.35);
+  return { ...base, week: Math.max(40, L.weekMinutes), long, grow: L.weekMinutes < ability.endurance.repeatedWeekMinutes * 0.98, mode: "normal" };
+}
+export function rebuildAnchor(week: number, long: number, gap: number, healthy: boolean, since: string): Anchor {
+  const s = D.rebuild.start, share = (gap <= D.rebuild.shortDays ? s.short : gap <= D.rebuild.mediumDays ? s.medium : s.long) * (healthy ? 1 : D.rebuild.careful.start);
+  return { week: Math.max(40, week * share), long: Math.max(20, Math.min(60, long * share)), grow: false, growLong: false, grown: 0, longGrown: 0, loads: 0, mode: "rebuild", rebuild: { week: r0(week), long: r0(long), since, healthy } };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Goal: base, realism of the time and uncertainty are separate answers
+// ---------------------------------------------------------------------------------------------------------------
+export type GoalRealism = "realistic" | "ambitious" | "very_ambitious" | "not_realistic_now" | "not_assessable" | "no_goal";
+export type GoalBase = "not_recorded" | "solid" | "building" | "thin";
+export type GoalView = {
+  /** Estimated race time from today's paces (range); never a promise and not a proven performance. */
+  estimate: { minutes: number; from: number; to: number; confidence: TrainingPacing["confidence"] } | null;
+  goalMinutes?: number; realism: GoalRealism;
+  /** Assumed development until the race if the training succeeds (assumption, provisional). */
+  expected?: { from: number; to: number };
+  /** Running volume and long run compared with what is usual for the distance: shown by records so far, and once the plan is done. */
+  baseNow: GoalBase; basePlanned: GoalBase;
+  weeksToRace: number; timeShort: boolean;
+  planned: { peakWeekMinutes: number; longestMinutes: number };
+};
+/** Usual lower ends of the peak (weekly km, long-run km): orientation for the base only, never a target for the plan. */
+const ORIENTATION: Record<GoalKey, [number, number]> = { "5k": [20, 8], "10k": [25, 12], hm: [30, 16], m: [40, 25] };
+export function assessGoal(ability: Ability, pacing: TrainingPacing, weeks: readonly DevWeek[], profile: PekiProfile, goal: GoalKey, today: string, timeShort: boolean): GoalView {
+  const peak = Math.max(0, ...weeks.map((w) => w.minutes)), longest = Math.max(0, ...weeks.map((w) => w.long)), easy = (pacing.zones.easy.min + pacing.zones.easy.max) / 2 / 60;
+  const E = ability.endurance, own = ability.evidence === "self_reported" ? { week: 0, long: 0 } : { week: E.repeatedWeekMinutes, long: E.longestMinutes };
+  const known = pacing.confidence !== "rough", spread = PACE_RULES.widen[pacing.confidence] + (goal === "m" ? 0.05 : goal === "hm" ? 0.03 : 0.02);
+  const minutes = estimateRaceMinutes(pacing.index, profile.distanceKm, Math.max(20, Math.max(peak, own.week) / easy * 0.8)), goalMinutes = profile.goalTimeMinutes;
+  const toRace = Math.floor((Date.parse(profile.eventDate) - Date.parse(today)) / 6048e5), loads = weeks.filter((w) => w.kind === "load").length;
+  const gain = Math.min(0.05, loads * (ability.category === "I" ? 0.004 : ability.category === "E" ? 0.0025 : 0.002));
+  const d = goalMinutes ? minutes / goalMinutes - 1 : 0;
+  const [wKm, lKm] = ORIENTATION[goal], longPace = (pacing.zones.long.min + pacing.zones.long.max) / 120;
+  const baseOf = (week: number, long: number): GoalBase => { const share = Math.min(week / easy / wKm, long / longPace / lKm); return share >= 0.95 ? "solid" : share >= 0.7 ? "building" : "thin"; };
+  return {
+    estimate: known ? { minutes: r0(minutes), from: r0(minutes * (1 - spread / 2)), to: r0(minutes * (1 + spread)), confidence: pacing.confidence } : null,
+    ...(goalMinutes ? { goalMinutes } : {}), realism: !goalMinutes ? "no_goal" : !known ? "not_assessable" : d <= 0.01 ? "realistic" : d <= 0.05 ? "ambitious" : d <= 0.1 ? "very_ambitious" : "not_realistic_now",
+    ...(known ? { expected: { from: r0(minutes * (1 - gain)), to: r0(minutes) } } : {}),
+    baseNow: own.week || own.long ? baseOf(own.week, own.long) : "not_recorded", basePlanned: baseOf(Math.max(peak, own.week), Math.max(longest, own.long)), weeksToRace: toRace, timeShort,
+    planned: { peakWeekMinutes: peak, longestMinutes: longest },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stored state
+// ---------------------------------------------------------------------------------------------------------------
+export type DevelopmentDecision = "start" | "continue" | "hold" | "reduce" | "rebuild" | "more" | "pace";
+export type DevelopmentState = {
+  version: typeof DEVELOPMENT_VERSION; planStart: string; ability: Ability; pacing: TrainingPacing; anchor: Anchor; weeks: DevWeek[]; goal: GoalView;
+  decision: { kind: DevelopmentDecision; reasons: string[]; on: string };
+  /** Completed quality units per family: the ladder continues where the runner really is. */
+  ladder: Partial<Record<QualityFamily, number>>;
+  /** Largest quality work completed so far in this plan (minutes; since the last break). */
+  bestWork?: number;
+  /** Performances entered after the plan was created (the profile is immutable). */
+  performances: Array<{ distanceKm: number; timeMinutes: number; date: string; kind?: string }>;
+};
+export type QualityFamily = "strides" | "fartlek" | "progression" | "distance" | "time" | "threshold" | "tempo" | "race" | "longRace" | "longFast";
+export const TEMPLATE_FAMILY: Readonly<Record<string, QualityFamily>> = { W25: "distance", W26: "time", W27: "fartlek", W28: "threshold", W29: "tempo", W30: "progression", W31: "race", W34: "strides" };
+export const familyOfUnit = (templateId: string, variant: string): QualityFamily | undefined => templateId === "W32" ? /x\d+s/.test(variant) ? "longRace" : "longFast" : TEMPLATE_FAMILY[templateId];
+/**
+ * What counts as run (SW-S4-6), used by the weekly decision, the plan check and the server validation alike, so none of
+ * them blocks what another one planned. A week counts with its target when at least 70 % of the plan was run and a long
+ * run when at least 90 % was run: small deviations are normal. Everything else counts with the minutes really run.
+ * `weekLimit` / `longLimit`: one step above it (after a break: one step of the way back).
+ */
+export type DevelopmentReference = { week: number; long: number; weekLimit: number; longLimit: number };
+export function developmentReference(plan: Pick<PekiPlan, "weeks" | "scientific">, runs: readonly CanonicalRun[], today: string): DevelopmentReference | undefined {
+  const s = plan.scientific?.development;
+  if (!s) return undefined;
+  const monday = pekiMondayOf(today), since = s.anchor.rebuild ? s.anchor.rebuild.since : "", start = plan.scientific!.today;
+  const units = plan.weeks.flatMap((w) => w.workouts).filter((w) => w.scientific && w.kind !== "race"), length = (w: { scientific?: { durationSeconds: number } }) => w.scientific!.durationSeconds / 60;
+  // The next long run may be up to a week away and still has to look back on 30 days.
+  const real = runs.filter((r) => r.day <= today && r.day >= since), in30 = real.filter((r) => r.day >= pekiAddDays(today, -23));
+  let week = 0, long = Math.max(0, ...in30.map((r) => r.minutes));
+  for (let i = 1; i <= 4; i += 1) {
+    const from = pekiAddDays(monday, -7 * i), to = pekiAddDays(from, 6), own = s.weeks.find((w) => w.monday === from), done = real.filter((r) => r.day >= from && r.day <= to);
+    const minutes = done.reduce((n, r) => n + r.minutes, 0), mine = units.filter((u) => u.date >= from && u.date <= to), planned = mine.reduce((n, u) => n + length(u), 0);
+    const counts = own?.kind === "load" && from >= start && planned > 0 && minutes >= planned * D.review.counts;
+    week = Math.max(week, minutes, counts ? Math.min(own!.minutes, planned * 1.1 + 5) : 0);
+    const longest = Math.max(0, ...mine.filter((u) => u.kind === "long").map(length));
+    if (longest && Math.max(0, ...done.map((r) => r.minutes)) >= longest * D.review.longDone) long = Math.max(long, longest);
+  }
+  const back = s.anchor.rebuild && s.anchor.mode === "rebuild" ? s.anchor.rebuild : undefined, R = back?.healthy ? D.rebuild.healthy : D.rebuild.careful;
+  const weekLimit = back ? Math.max(Math.min(week * R.ratio, week + R.maxStep), s.anchor.week) : Math.max(week * D.week.returnRatio, week < D.week.smallBelow ? week + D.week.smallStep : 0);
+  const longLimit = back ? Math.max(Math.min(long * R.longRatio, long + R.longStep), s.anchor.long) : long * D.long.ratio;
+  return { week, long, weekLimit: weekLimit + 2, longLimit: Math.max(MIN_LONG, longLimit + D.long.tolerance) };
+}
+/** The next loading week and its long run: one step above what counts as run, or the start of the plan while nothing is recorded. */
+export function openingLimits(ref: DevelopmentReference, previous: DevelopmentState): { week: number; long: number } {
+  const start = previous.anchor, own = previous.ability.evidence === "self_reported" || start.loads === 0;
+  return { week: Math.max(ref.weekLimit, 50, own ? start.week * D.week.returnRatio : 0), long: Math.max(ref.longLimit, own ? start.long * D.long.ratio + D.long.tolerance : 0) };
+}
+/** A run of the development plan that was run about as planned: known in advance, no warning sign. */
+export function runAsPlanned(plan: Pick<PekiPlan, "weeks" | "scientific">, run: { day: string; minutes: number }): boolean {
+  if (!plan.scientific?.development) return false;
+  return plan.weeks.some((w) => w.workouts.some((u) => u.date === run.day && u.scientific && u.kind !== "race" && u.status !== "missed" && run.minutes <= u.scientific.durationSeconds / 60 * 1.08 + 2));
+}
+/** Limits for the shared validators; undefined for every plan without a development state. */
+export function developmentLimits(plan: Pick<PekiPlan, "scientific">) {
+  const s = plan.scientific?.development;
+  if (!s) return undefined;
+  const byMonday = new Map(s.weeks.map((w) => [w.monday, w]));
+  return { qualityMinutes: D.quality.capMinutes[s.ability.category === "I" ? "E" : s.ability.category], weekOf: (day: string) => byMonday.get(pekiMondayOf(day)) };
+}
+export type { SciPhase };

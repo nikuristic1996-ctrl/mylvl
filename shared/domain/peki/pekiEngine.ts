@@ -35,6 +35,8 @@ export type PekiProfile = {
   recentConsistencyWeeks?: number; performanceDistanceKm?: number; performanceTimeMinutes?: number; performanceDate?: string;
   performanceResults?: PekiPerformanceResult[]; easyPaceSecondsPerKm?: number; easyPaceDate?: string;
   observedTraining?: PekiObservedTraining; otherSportLabel?: string;
+  /** Optional own report for runners without recorded history (development plan): years of regular running and longest race so far. */
+  trainingYears?: number; raceExperience?: "none" | "short" | "hm" | "marathon";
   longRunDay?: number; otherSportDays?: number[]; recoveryBaseline?: RecoveryStatus; limitationNote?: string;
   /** User preference only; server-side auto-apply also requires its global default-off flag. */
   automaticAdaptationEnabled?: boolean;
@@ -67,7 +69,7 @@ export type PlannedWorkoutScience = {
   /** The chosen parameters are stored, not a reference to a mutable template (S4 §3.1). */
   segments: import("./scientific/types.ts").SciSegment[];
   /** Optional orientation band (s/km) for the matching segments only; never derived from the goal time. */
-  paceBand?: { min: number; max: number; source: "race_reference" | "observed_easy" | "performance_reference"; zone: string };
+  paceBand?: { min: number; max: number; source: "race_reference" | "observed_easy" | "performance_reference" | "development"; zone: string };
   /** Demanding main work in seconds (quality budget, S4 §5.3). */
   qualityWorkSeconds: number; load: "low" | "moderate" | "demanding" | "high";
   status: "active" | "provisional" | "reviewRequired"; reasonCodes: string[];
