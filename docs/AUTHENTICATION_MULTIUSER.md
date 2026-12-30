@@ -22,6 +22,14 @@ The E2E harness (`npm run test:e2e`) builds with a local dummy Supabase URL and 
 
 For database/RLS integration, use the existing `npm run test:integration` suite only against a disposable local Supabase stack started by the repository's Supabase test workflow. Never point it at the production URL. CI runs that job on its isolated stack. No persistent test account or long-lived user token is required. Claude and Codex can use this repository workflow independently; neither is granted a production login by this change.
 
+### Personal Coach Peki preview (read-only)
+
+Repository and CI access are not Supabase, Vercel, or personal-app access. A project owner's authorization to analyze personal training data does not itself create a technical session. Personal runs are not copied into CI fixtures, prompts, environment variables, or logs. CI uses synthetic identities and isolated data only.
+
+To reproduce a personal simulation, first deploy the reviewed preview-capable code through the separately authorized release process, with the global Scientific mode still off. The owner signs in to the app in a controlled, temporary browser session using the same existing identity/provider that owns the account. The server must report `previewOnly: true` for that identity. The agent may then use only the read-only new-plan preview/simulation; it must not call confirm, revision, upgrade, undo, package, or write APIs. Do not copy or export the browser's access token, refresh token, local storage, or password. The owner signs out and closes the temporary session after the review. Each agent/environment needs its own explicitly authorized browser handoff; GitHub or CI credentials do not substitute for it.
+
+If a controlled authenticated browser session or the preview-only server marker is unavailable, personal simulation results are not independently reproducible. Do not create a service-role shortcut, impersonation endpoint, persistent test account, or CI secret to work around that limit.
+
 ## External provider configuration
 
 The repository already starts Google OAuth through Supabase's `google` provider and currently redirects back to `window.location.origin`. This PR keeps that behavior and does not rotate, print, or replace the existing Google client ID or secret. The expected Supabase OAuth provider callback follows the Supabase project URL shown in the existing project documentation (`https://frkkkzzippiaklonpkuw.supabase.co/auth/v1/callback`); the app redirect allowlist must include the deployed MYLVL origin and the exact development/preview origins that are actually used.

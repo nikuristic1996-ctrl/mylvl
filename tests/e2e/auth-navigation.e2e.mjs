@@ -125,14 +125,37 @@ test("password registration waits for email verification, creates an isolated pr
   assert.equal(app.double.db.profiles.filter((row) => row.id === created.id).length, 1, "one trigger-created profile exists for the new user");
   assert.equal(app.double.db.user_progress.find((row) => row.user_id === created.id)?.total_exp, 0, "new account starts with zero EXP");
   assert.equal(await page.evaluate((key) => localStorage.getItem(key), AUTH_STORAGE_KEY), null, "no session exists before email confirmation");
+
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByLabel("Email address").fill("new-account@example.test");
   await page.getByLabel("Password", { exact: true }).fill("secure-test-password");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL("**/");
+  await page.getByRole("alert").getByText("Confirm your email using the link we sent before signing in.").waitFor();
+  assert.equal(await page.evaluate((key) => localStorage.getItem(key), AUTH_STORAGE_KEY), null, "unconfirmed credentials do not create a session");
+
+  // Simulate the existing Supabase confirmation link returning its session in the URL; no real email or test password
+  // is used. The app must remove the tokens from the URL and open the same profile created at signup.
+  created.emailConfirmed = true;
+  const token = fakeAccessToken(created);
+  await page.goto(`/#access_token=${token}&refresh_token=e2e-refresh-${created.id}&expires_in=3600&expires_at=${Math.floor(Date.now() / 1000) + 3600}&token_type=bearer&type=signup`);
+  await page.waitForFunction((key) => Boolean(localStorage.getItem(key)), AUTH_STORAGE_KEY);
   await page.locator(".sidebar").getByText("E2E Athlete").waitFor();
+  assert.doesNotMatch(page.url(), /access_token=|refresh_token=/, "confirmation tokens are removed from the address bar");
+  assert.equal(app.double.db.profiles.filter((row) => row.id === created.id).length, 1, "confirming the email does not create a duplicate profile");
   const profileRead = callsTo(app.double, "/rest/v1/profiles").at(-1);
   assert.match(profileRead.search, new RegExp(`id=eq.${created.id}`), "profile query is scoped to the authenticated signup identity");
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: /Sign out/ }).click();
+  await page.getByTestId("auth-page").waitFor();
+  await page.getByLabel("Email address").fill("new-account@example.test");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("alert").getByText("Email or password is incorrect.").waitFor();
+  assert.equal(await page.evaluate((key) => localStorage.getItem(key), AUTH_STORAGE_KEY), null, "wrong password creates no session");
+  await page.getByLabel("Password", { exact: true }).fill("secure-test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.locator(".sidebar").getByText("E2E Athlete").waitFor();
 });
 
 test("password confirmation, account-safe reset request, visibility toggle, and Google start use Supabase Auth", { skip: skipReason }, async () => {

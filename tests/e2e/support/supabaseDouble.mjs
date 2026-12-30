@@ -47,7 +47,9 @@ export function fakeSession(user, sessionId = randomUUID(), expiresIn = 3600) {
 }
 
 function authUser(user) {
-  return { id: user.id, aud: "authenticated", role: "authenticated", email: user.email, app_metadata: { provider: "email", ...(user.appMetadata ?? {}) }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  return { id: user.id, aud: "authenticated", role: "authenticated", email: user.email,
+    email_confirmed_at: user.emailConfirmed === false ? null : "2026-01-01T00:00:00Z",
+    app_metadata: { provider: "email", ...(user.appMetadata ?? {}) }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
 }
 
 const USER_TABLES = {
@@ -161,11 +163,11 @@ export function createSupabaseDouble() {
   }
 
   function addUser({ id = randomUUID(), email, username = "E2E Athlete" }) {
-    const user = { id, email };
+    const user = { id, email, emailConfirmed: true };
     users.set(id, user);
     passwords.set(id, E2E_PASSWORD);
     db.profiles.push({ id, username, avatar_configuration: { hair: "#b7f56a", skin: "#d89b73", outfit: "#a893ff", heightCm: 178 } });
-    db.user_progress.push({ user_id: id, total_exp: 0 });
+    db.user_progress.push({ user_id: id, total_exp: 0, current_level: 1 });
     return user;
   }
 
@@ -514,6 +516,7 @@ export function createSupabaseDouble() {
       const existing = [...users.values()].find((candidate) => candidate.email?.toLowerCase() === String(body?.email ?? "").toLowerCase());
       if (existing) return send(400, { code: "user_already_exists", msg: "User already registered" }), true;
       const created = addUser({ email: body?.email, username: body?.data?.username ?? "E2E Athlete" });
+      created.emailConfirmed = false;
       passwords.set(created.id, String(body?.password ?? ""));
       config.signupEmails.push(created.email);
       // Simulate Supabase with email confirmation enabled: user exists, but no session is issued yet.
@@ -547,6 +550,7 @@ export function createSupabaseDouble() {
       // Only for the dry run of the production smoke-test template (synthetic accounts, fixed test password).
       const known = [...users.values()].find((candidate) => candidate.email === body?.email);
       if (!known || body?.password !== passwords.get(known.id)) return send(400, { error: "invalid_grant", msg: "Invalid login credentials" }), true;
+      if (known.emailConfirmed === false) return send(400, { error: "invalid_grant", msg: "Email not confirmed" }), true;
       const session = fakeSession(known, randomUUID(), config.passwordSessionSeconds);
       refreshSessions.set(sessionIdOf(session.refresh_token), { userId: known.id, current: session.refresh_token, previous: null, rotatedAt: 0 });
       return send(200, session), true;

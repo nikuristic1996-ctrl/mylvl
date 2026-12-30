@@ -154,6 +154,106 @@ test("RLS hides another user's private progression and clients cannot modify EXP
   assert.ok(writeError, "Client-side progression mutation must be rejected.");
 });
 
+test("two authenticated users get one private profile and cannot read or mutate each other's base records", { skip: !enabled }, async () => {
+  const owner = await createSignedInUser();
+  const other = await createSignedInUser();
+
+  // The auth.users insert trigger is the only profile bootstrap path. Repeated app sign-in/read requests must
+  // neither create a second profile nor change the existing identity's initial progress.
+  for (const user of [owner, other]) {
+    const { data: profiles, error: profileError } = await user.client.from("profiles")
+      .select("id, username, avatar_configuration").eq("id", user.id);
+    assert.ifError(profileError);
+    assert.equal(profiles.length, 1, "exactly one profile was created for this auth identity");
+    assert.equal(profiles[0].id, user.id);
+    assert.equal(profiles[0].username, "Adventurer");
+    assert.deepEqual(profiles[0].avatar_configuration, { hair: "#b7f56a", skin: "#d89b73", outfit: "#a893ff" });
+    const { data: progress, error: progressError } = await user.client.from("user_progress")
+      .select("user_id, total_exp, current_level").eq("user_id", user.id);
+    assert.ifError(progressError);
+    assert.deepEqual(progress, [{ user_id: user.id, total_exp: 0, current_level: 1 }]);
+    for (const table of ["activities", "experience_transactions", "integrations"]) {
+      const ownerColumn = "user_id";
+      const { data, error } = await user.client.from(table).select("*").eq(ownerColumn, user.id);
+      assert.ifError(error);
+      assert.deepEqual(data, [], `new identity starts with no ${table}`);
+    }
+  }
+
+  const rows = await admin.from("activities").insert([
+    { user_id: owner.id, activity_type: "Running", duration: 30, distance: 5, activity_date: new Date().toISOString(), source: "manual", source_key: `auth-owner-${randomUUID()}` },
+    { user_id: other.id, activity_type: "Running", duration: 40, distance: 7, activity_date: new Date().toISOString(), source: "manual", source_key: `auth-other-${randomUUID()}` },
+  ]).select("id, user_id");
+  assert.ifError(rows.error);
+  const ownerActivity = rows.data.find((item) => item.user_id === owner.id);
+  const otherActivity = rows.data.find((item) => item.user_id === other.id);
+  assert.ok(ownerActivity && otherActivity);
+  const transactionResult = await admin.from("experience_transactions").insert([
+    { user_id: owner.id, activity_id: ownerActivity.id, exp_amount: 10, transaction_type: "activity", idempotency_key: `auth-owner-${randomUUID()}` },
+    { user_id: other.id, activity_id: otherActivity.id, exp_amount: 20, transaction_type: "activity", idempotency_key: `auth-other-${randomUUID()}` },
+  ]);
+  assert.ifError(transactionResult.error);
+  const integrationResult = await admin.from("integrations").insert([
+    { user_id: owner.id, provider: "garmin", connection_status: "connected", provider_user_id: `owner-${randomUUID()}` },
+    { user_id: other.id, provider: "garmin", connection_status: "connected", provider_user_id: `other-${randomUUID()}` },
+  ]);
+  assert.ifError(integrationResult.error);
+
+  for (const table of ["activities", "experience_transactions", "user_progress", "integrations"]) {
+    const { data, error } = await owner.client.from(table).select("*");
+    assert.ifError(error);
+    assert.ok(data.every((row) => row.user_id === owner.id), `${table} unfiltered reads return only the caller's rows`);
+    const { data: targeted, error: targetedError } = await owner.client.from(table).select("*").eq("user_id", other.id);
+    assert.ifError(targetedError);
+    assert.deepEqual(targeted, [], `${table} hides another user's row even when its id is supplied directly`);
+  }
+  const { data: foreignProfile, error: foreignProfileError } = await owner.client.from("profiles")
+    .select("id").eq("id", other.id);
+  assert.ifError(foreignProfileError);
+  assert.deepEqual(foreignProfile, [], "a manipulated profile id does not cross RLS");
+
+  const { data: forgedRpc, error: forgedRpcError } = await owner.client.rpc("record_activity", {
+    p_activity: {
+      user_id: other.id, activity_type: "Running", duration: 25, distance: 3,
+      activity_date: new Date().toISOString(), source: "manual", source_key: `forged-user-${randomUUID()}`,
+    },
+  });
+  assert.ifError(forgedRpcError);
+  assert.equal(forgedRpc?.length, 1, "the authenticated owner can still use the supported activity RPC");
+  const { data: ownActivity, error: ownActivityError } = await owner.client.from("activities")
+    .select("id").eq("id", forgedRpc[0].activity_id);
+  assert.ifError(ownActivityError);
+  assert.equal(ownActivity.length, 1, "record_activity assigns ownership from auth.uid(), not a payload user_id");
+  const { data: otherCannotSeeForged, error: otherCannotSeeForgedError } = await other.client.from("activities")
+    .select("id").eq("id", forgedRpc[0].activity_id);
+  assert.ifError(otherCannotSeeForgedError);
+  assert.deepEqual(otherCannotSeeForged, [], "the spoofed user id never grants the other identity access");
+
+  const profileWrite = await owner.client.from("profiles").update({ username: "Hijacked" }).eq("id", other.id).select("id");
+  assert.ifError(profileWrite.error);
+  assert.deepEqual(profileWrite.data, [], "cross-user profile update affects zero rows");
+  const activityDelete = await owner.client.from("activities").delete().eq("id", otherActivity.id).select("id");
+  assert.ifError(activityDelete.error);
+  assert.deepEqual(activityDelete.data, [], "cross-user activity deletion affects zero rows");
+  const integrationWrite = await owner.client.from("integrations").insert({
+    user_id: other.id, provider: "strava", connection_status: "connected",
+  });
+  assert.ok(integrationWrite.error, "an authenticated user cannot create an integration for another account");
+  const xpWrite = await owner.client.from("experience_transactions").insert({
+    user_id: other.id, exp_amount: 999999, transaction_type: "adjustment", idempotency_key: `forged-${randomUUID()}`,
+  });
+  assert.ok(xpWrite.error, "direct client requests cannot forge another account's EXP transaction");
+
+  const { data: stillOwned, error: stillOwnedError } = await other.client.from("activities")
+    .select("id").eq("id", otherActivity.id);
+  assert.ifError(stillOwnedError);
+  assert.equal(stillOwned.length, 1, "the owner still sees its record after another user's delete attempt");
+  const { data: profileAfter, error: profileAfterError } = await other.client.from("profiles")
+    .select("username").eq("id", other.id).single();
+  assert.ifError(profileAfterError);
+  assert.equal(profileAfter.username, "Adventurer", "the other user's profile was not changed");
+});
+
 test("CORS preflight allows local development and rejects an unrelated origin", { skip: !enabled }, async () => {
   const allowed = await fetch(functionUrl, { method: "OPTIONS", headers: { origin: "http://localhost:5173" } });
   assert.equal(allowed.status, 204);
