@@ -49,6 +49,16 @@ export type PekiScientificDeps = {
  */
 export const PREVIEW_ONLY_KEY = "peki_scientific_preview_only";
 
+/**
+ * `peki_read_activity_basis` refuses a start more than 120 days back (migration 20261210120000). The development history
+ * asks for up to a year and gets what the database releases. Two days of reserve: start of the day, differing clocks.
+ */
+export const BASIS_WINDOW_DAYS = 118;
+const withinBasisWindow = (since: string, now: Date) => {
+  const oldest = new Date(now.getTime() - BASIS_WINDOW_DAYS * 864e5).toISOString().slice(0, 10) + "T00:00:00.000Z";
+  return since < oldest ? oldest : since;
+};
+
 const COMMIT_CODES = new Set(["not_found", "expired", "stale_state", "stale_basis", "stale_links", "not_enabled", "engine_version", "medical_stop", "rejected"]);
 
 /** Maps the documented commit errors (SQLSTATE MP4xx, message = code) to the core's result codes. */
@@ -75,7 +85,7 @@ export function scientificDeps(user: ScientificDbClient, admin: () => Scientific
       return data?.state ?? null;
     },
     async readBasis(since: string) {
-      const { data, error } = await user.rpc("peki_read_activity_basis", { p_user_id: userId, p_since: since });
+      const { data, error } = await user.rpc("peki_read_activity_basis", { p_user_id: userId, p_since: withinBasisWindow(since, clock()) });
       const result = data as { fingerprint?: unknown; activities?: unknown; imports?: unknown } | null;
       if (error || !result || typeof result.fingerprint !== "string" || !Array.isArray(result.activities) || !Array.isArray(result.imports)) {
         throw new ScientificReadError("activity_read_failed");

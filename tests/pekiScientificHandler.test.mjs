@@ -3,7 +3,8 @@
 // No network, no Supabase project, no production data.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handlePekiScientificRequest, commitErrorCode } from "../supabase/functions/peki-scientific/handler.ts";
+import { readFileSync } from "node:fs";
+import { BASIS_WINDOW_DAYS, handlePekiScientificRequest, commitErrorCode } from "../supabase/functions/peki-scientific/handler.ts";
 import { handlePekiAdaptiveRequest } from "../supabase/functions/peki-adaptive/handler.ts";
 import { activityFromDatabaseRow } from "../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline } from "../shared/domain/activity/activityTimeline.ts";
@@ -20,6 +21,9 @@ for (let week = 0; week < 4; week += 1) for (let i = 0; i < 4; i += 1) {
   rows.push({ id: `syn-db-${week}-${i}`, activity_type: "running", activity_date: day(offset) + "T05:00:00.000Z", duration_minutes: i === 3 ? 100 : 50,
     distance_km: i === 3 ? 16 : 8.3, source: "screenshot", source_key: null, validation_status: "user_confirmed", metadata: {} });
 }
+
+// The oldest start that peki_read_activity_basis accepts, taken from the migration itself.
+const SQL_WINDOW_DAYS = Number(/p_since < now\(\) - interval '(\d+) days'/.exec(readFileSync(new URL("../supabase/migrations/20261210120000_peki_adaptation_safety.sql", import.meta.url), "utf8"))[1]);
 
 function world({ mode = "pilot", grant = true, optIn = true } = {}) {
   const db = createScientificDb({ userId: USER, now: () => NOW });
@@ -60,7 +64,9 @@ function client(role, db, log, overrides) {
       }
       if (name === "peki_read_activity_basis") {
         if (role !== "user" || args.p_user_id !== USER) return Promise.resolve(deny);
-        return Promise.resolve({ data: { since: args.p_since, fingerprint: db.fingerprint(), activities: rows, imports: [] }, error: null });
+        const since = Date.parse(args.p_since), clock = Date.parse(db.now());
+        if (since < clock - SQL_WINDOW_DAYS * 864e5 || since > clock) return Promise.resolve({ data: null, error: { code: "22023", message: "invalid activity basis window" } });
+        return Promise.resolve({ data: { since: args.p_since, fingerprint: db.fingerprint(), activities: rows.filter((r) => Date.parse(r.activity_date) >= since), imports: [] }, error: null });
       }
       if (name === "peki_health_status") return Promise.resolve(role === "user" ? { data: db.healthStatus(), error: null } : deny);
       if (name === "peki_health_record") return Promise.resolve(role === "service_role" && args.p_user_id === USER ? { data: db.recordHealth(args.p_kinds), error: null } : deny);
@@ -86,7 +92,7 @@ function client(role, db, log, overrides) {
   };
 }
 
-async function call(db, body, { token = "valid-token", method = "POST", origin = "http://localhost:5173", env = {}, overrides = {}, raw } = {}) {
+async function call(db, body, { token = "valid-token", method = "POST", origin = "http://localhost:5173", env = {}, overrides = {}, raw, now = NOW } = {}) {
   const log = [];
   const clients = [];
   let n = 0;
@@ -99,7 +105,7 @@ async function call(db, body, { token = "valid-token", method = "POST", origin =
       clients.push(c);
       return c;
     },
-    now: () => new Date(NOW),
+    now: () => new Date(now),
     newPlanId: () => `cccccccc-dddd-4eee-8fff-${String(++n).padStart(12, "0")}`,
   };
   const headers = { Origin: origin, "Content-Type": "application/json" };
@@ -180,6 +186,24 @@ test("read failures are errors (503), never 'not enabled' or 'no plan'", async (
   db.state = { schemaVersion: 1, plan: { profile: {}, weeks: [], adjustments: [], engineVersion: "1.1.0" }, history: [] };
   assert.equal((await call(db, body, { overrides: { "rpc:peki_read_activity_basis": denied } })).json.error, "activity_read_failed");
   assert.equal((await call(db, body, { overrides: { "from:peki_activity_links": denied } })).json.error, "link_read_failed");
+});
+
+test("preview-only simulation: every course stays inside the window of the database function (production error of 2026-12-30)", async () => {
+  // The simulation asked for twelve months, the database refused (22023) and the app got 503 activity_read_failed.
+  const preview = (simulation, clock = NOW) => { const db = world({ mode: "off", grant: false }); db.appMetadata = { peki_scientific_preview_only: true }; db.now = () => clock;
+    return call(db, { action: "preview", kind: "create", requestId: "req-window-000001", clientEngine: V, profile: hmProfile(), ...(simulation ? { simulation } : {}) }, { now: clock }); };
+  assert.equal((await preview()).status, 200, "the base plan reads the short basis only");
+  for (const simulation of ["optimal", "realistic", "break"]) {
+    const { status, json, log } = await preview(simulation);
+    assert.deepEqual([status, json.error, json.simulated, json.simulation?.scenario], [200, undefined, true, simulation]);
+    const calls = log.filter((e) => e.op === "rpc"), reads = calls.filter((e) => e.name === "peki_read_activity_basis").map((e) => Math.round((Date.parse(NOW) - Date.parse(e.args.p_since)) / 864e5));
+    assert.equal(reads.length, 2);
+    assert.ok(reads[0] < 64 && reads[1] > 100, "short basis unchanged, long history as far back as allowed: " + reads);
+    assert.deepEqual([...new Set(calls.map((e) => e.role))], ["user"], "read-only: nothing runs with the service role");
+  }
+  // Just before midnight UTC the start of the day is almost one day further away.
+  for (const clock of [NOW.slice(0, 10) + "T00:00:00.000Z", NOW.slice(0, 10) + "T23:59:59.999Z"]) assert.equal((await preview("optimal", clock)).status, 200, clock);
+  assert.ok(BASIS_WINDOW_DAYS <= SQL_WINDOW_DAYS - 2, "a day of reserve for the time of day and differing clocks");
 });
 
 test("commit errors map only documented codes; anything else is a generic failure", () => {
