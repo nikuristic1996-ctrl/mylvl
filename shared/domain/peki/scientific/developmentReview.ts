@@ -29,14 +29,14 @@ const runMinutes = (runs: CanonicalRun[], from: string, to: string) => runs.filt
 export const stateFeedback = (state: SavedPekiState): UnitFeedback[] => feedbackOf([state.plan, ...(state.history ?? [])]);
 /** What was really run (development.ts developmentReference): the limits of every growth. */
 export function realLimits(plan: PekiPlan, history: Activity[], today: string) {
-  const { runs } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
-  return { runs, ...developmentReference(plan, runs, today)! };
+  const { runs, byId } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
+  return { runs, byId, ...developmentReference(plan, runs, today, undefined, byId)! };
 }
 
 export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | null {
   const { state, now } = input, plan = state.plan, dev = plan.scientific?.development, today = pekiLocalDay(now);
   if (!dev || !today) return null;
-  const monday = pekiMondayOf(today), limits = realLimits(plan, input.history, today), { runs } = limits, caps = plannedCaps(plan), start = plan.scientific!.today;
+  const monday = pekiMondayOf(today), limits = realLimits(plan, input.history, today), { runs, byId } = limits, caps = plannedCaps(plan), start = plan.scientific!.today;
   const units = workoutsOf(plan).filter(isUnit), byMonday = new Map(dev.weeks.map((w) => [w.monday, w]));
   // Weeks of this plan that are over, with the part of them that belonged to the plan.
   const past: Reviewed[] = [...byMonday.values()].filter((w) => w.monday < monday && w.kind === "load").sort((a, b) => a.monday.localeCompare(b.monday)).map((w) => {
@@ -55,12 +55,12 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
     }
   }
   const answer = (kind: DevelopmentState["decision"]["kind"], reasons: string[], anchor: Anchor, blocked?: string): DevelopmentReview => ({ decision: { kind, reasons, on: today }, anchor, ladder, bestWork: kind === "rebuild" ? D.quality.startWork : bestWork, weeks: past, ...(blocked ? { blocked } : {}),
-    ...(kind === "continue" || kind === "more" ? { asPlanned: { proven: provenLoad(runs, stateFeedback(state), today, caps), limit: openingLimits(developmentReference(plan, runs, today, caps)!, dev) } } : {}) });
+    ...(kind === "continue" || kind === "more" ? { asPlanned: { proven: provenLoad(runs, stateFeedback(state), today, caps, byId), limit: openingLimits(developmentReference(plan, runs, today, caps, byId)!, dev) } } : {}) });
   const safety = evaluateSafety(withReadiness(plan.profile, input.readiness), input.activities, today, now);
   if (safety.state === "stopEmergency" || safety.state === "stopMedical") return answer("hold", ["SAFETY_FIRST"], dev.anchor, "SAFETY_FIRST");
   // A way back never aims above the planned load where the running was rated badly.
-  const tolerance = toleranceOf(runs, stateFeedback(state));
-  const weekLoad = (m: string, list: CanonicalRun[]) => Math.min(list.reduce((s, r) => s + r.minutes, 0), tolerance.week(m) === "negative" ? caps.week(m) : Infinity), runLoad = (r: CanonicalRun) => Math.min(r.minutes, tolerance.run(r) === "negative" ? caps.long(r.day) : Infinity);
+  const tolerance = toleranceOf(runs, stateFeedback(state), byId);
+  const weekLoad = (m: string, list: CanonicalRun[]) => Math.min(list.reduce((s, r) => s + r.minutes, 0), tolerance.week(m) === "negative" ? caps.week(m) : Infinity), runLoad = (r: CanonicalRun) => Math.min(r.minutes, tolerance.blocked(r) ? caps.long(r.day) : Infinity);
   // 1) A break: no run for two weeks or more. The way back starts from the load before it, never from the plan.
   const lastRun = runs.reduce((a, r) => r.day > a ? r.day : a, ""), gap = lastRun ? Math.round((Date.parse(today) - Date.parse(lastRun)) / 864e5) : Math.round((Date.parse(today) - Date.parse(start)) / 864e5);
   if (gap >= D.rebuild.gapDays) {

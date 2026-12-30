@@ -58,10 +58,13 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 
 | Rückmeldung | Wiederholt | Einmalig |
 |---|---|---|
-| Positiv (beantwortet, nicht negativ) | zählt | langer Lauf der letzten 30 Tage: höchstens 1,10 × wiederholter Wert |
+| Positiv (beantwortet, nicht negativ) | zählt | langer Lauf, weniger als 30 Tage alt: höchstens 1,10 × wiederholter Wert |
 | Keine | zählt als objektive Aufzeichnung, gilt aber nicht als bestätigt | zählt nicht und reduziert nichts |
 | Negativ (`feedback.ts`) | zählt nicht als Grundlage | zählt nicht als Grundlage |
 
+- Das 30-Tage-Fenster ist **exklusiv**: Ein 29 Tage alter Lauf liegt innerhalb, ein genau 30 Tage alter ausserhalb.
+- Eine Rückmeldung gehört zu genau einem Lauf: zum verknüpften (auch über ein bekanntes Duplikat) oder ohne Verknüpfung zum einzigen Lauf des Tages. Eine Verknüpfung, die ins Leere führt, wird nie auf einen
+  anderen Lauf desselben Tages übertragen. Ohne klare Zuordnung bestätigt eine Rückmeldung nichts. Eine negative zählt weiter für die Woche, und unbewertete Läufe dieses Tages tragen keine Steigerung.
 - Schlecht vertragene Wochen und Läufe bleiben in allen Summen, in der 30-Tage-Grenze der Sprungprüfung und im Plan-Check. Für die Obergrenze des nächsten Schrittes zählen sie höchstens wie geplant.
 - «Wiederholt» ist unverändert der zweitgrösste Wert: Wochen aus 26 Wochen, lange Läufe von zwei verschiedenen Tagen aus 365 Tagen.
 - Die Auswertung nennt Mehrleistung als Grund (`REPEATED_EXTRA_WEEK`, `EXTRA_LONG_RUN`), wenn der Plan ohne sie sichtbar tiefer läge. Dafür wird derselbe Pfad mit den geplanten Minuten gerechnet. Die 115-%-Regel ist unverändert.

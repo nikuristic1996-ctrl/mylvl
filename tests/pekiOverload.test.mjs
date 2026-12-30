@@ -3,11 +3,12 @@
 // with the same runner doing exactly the plan.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEVELOPMENT_DRAFT, S4_ALL_APPROVALS, STAGE4_DOCUMENTED_APPROVALS, developmentOpen, provenLoad } from "../shared/domain/peki/scientific/development.ts";
+import { DEVELOPMENT_DRAFT, S4_ALL_APPROVALS, STAGE4_DOCUMENTED_APPROVALS, assessAbility, developmentOpen, developmentReference, provenLoad, toleranceOf } from "../shared/domain/peki/scientific/development.ts";
 import { SCIENTIFIC_ENGINE_VERSION, TEST_ONLY_CONTEXT } from "../shared/domain/peki/scientific/config.ts";
 import { handleScientificAction, serverDevelopmentOpen } from "../shared/domain/peki/scientific/server.ts";
 import { validateScientificDocument } from "../shared/domain/peki/scientific/planDocument.ts";
 import { workoutsOf } from "../shared/domain/peki/scientific/revision.ts";
+import { assessBasis, canonicalRuns } from "../shared/domain/peki/scientific/observation.ts";
 import { coachAfterWorkout, generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
 import { volumeNoteMode } from "../shared/domain/peki/pekiVolumeCheck.ts";
 import { pekiAddDays, pekiMondayOf } from "../shared/domain/peki/pekiRunEligibility.ts";
@@ -129,6 +130,56 @@ test("proven load: performance and tolerated load are two answers", () => {
   const weeks = [run("2027-02-02", 100), run("2027-02-09", 200), run("2027-02-16", 200)];
   assert.equal(provenLoad(weeks, [], today).week, 200); assert.equal(provenLoad(weeks, [fb("2027-02-16", true)], today).week, 100);
   assert.equal(provenLoad(weeks, [], today).confirmed, false); assert.equal(provenLoad(weeks, [fb("2027-02-09", false), fb("2027-02-16", false)], today).confirmed, true);
+});
+
+// --- Which run does an answer belong to? (review finding P2 on PR 99) ---
+const TODAY = "2027-03-01", DAY = "2027-02-21", fb = (o = {}) => ({ day: DAY, planned: 90, ran: true, negative: false, ...o });
+const twoRuns = [{ id: "a", day: "2027-02-07", minutes: 100 }, { id: "b", day: "2027-02-14", minutes: 100 }, { id: "long", day: DAY, minutes: 150 }, { id: "short", day: DAY, minutes: 30 }], oneRun = twoRuns.slice(0, 3);
+const credit = (runs, f, aliases) => provenLoad(runs, [f], TODAY, undefined, aliases).long;
+
+test("answers: a link counts only for its run; a stale link never moves to another run of the day", () => {
+  assert.equal(credit(twoRuns, fb({ runId: "long" })), 110, "linked correctly: the exception"); assert.equal(credit(twoRuns, fb({ runId: "short" })), 100, "the good answer belongs to the short run");
+  for (const runs of [twoRuns, oneRun]) assert.equal(credit(runs, fb({ runId: "gone" })), 100, "a stale link gives no credit");
+  const good = toleranceOf(twoRuns, [fb({ runId: "gone" })]), bad = toleranceOf(twoRuns, [fb({ runId: "gone", negative: true })]);
+  for (const t of [good, bad]) for (const r of twoRuns.slice(2)) assert.equal(t.run(r), "unknown");
+  assert.deepEqual([good.blocked(twoRuns[2]), bad.blocked(twoRuns[2]), bad.blocked(twoRuns[1])], [false, true, false]);
+});
+
+test("answers: a bad answer hits only its own run and is never lost for the week", () => {
+  const short = toleranceOf(twoRuns, [fb({ runId: "short", negative: true }), fb({ runId: "long" })]);
+  assert.deepEqual([short.run(twoRuns[2]), short.run(twoRuns[3]), short.blocked(twoRuns[2]), short.week("2027-02-15")], ["positive", "negative", false, "negative"]);
+  assert.equal(provenLoad(twoRuns, [fb({ runId: "short", negative: true }), fb({ runId: "long" })], TODAY).long, 110);
+  assert.equal(credit(twoRuns, fb({ runId: "long", negative: true })), 100);
+  // Two long runs of 150: the second one is only known from a day with a bad answer that has no clear run.
+  const repeated = [...oneRun, { id: "c", day: "2027-02-28", minutes: 150 }];
+  assert.equal(provenLoad(repeated, [], TODAY).long, 150);
+  for (const f of [fb({ runId: "gone", negative: true })]) { assert.equal(credit(repeated, f), 100, "it carries no growth"); assert.equal(toleranceOf(repeated, [f]).week("2027-02-15"), "negative"); }
+});
+
+test("answers: without a link only the single run of the day counts", () => {
+  assert.equal(credit(oneRun, fb()), 110); assert.equal(credit(oneRun, fb({ negative: true })), 100); assert.equal(toleranceOf(oneRun, [fb({ negative: true })]).run(oneRun[2]), "negative");
+  assert.equal(credit(twoRuns, fb()), 100, "two runs: nobody knows which one"); const t = toleranceOf(twoRuns, [fb({ negative: true })]);
+  assert.deepEqual([t.run(twoRuns[2]), t.blocked(twoRuns[2]), t.week("2027-02-15")], ["unknown", true, "negative"]);
+  assert.equal(toleranceOf(oneRun, [fb({ ran: false, negative: true })]).run(oneRun[2]), "unknown", "a unit that was not run rates no run");
+});
+
+test("answers: a known duplicate leads to the run that counts, through ability and limits alike", () => {
+  const act = (id, day, minutes, source) => ({ id, type: "running", date: at(day), duration: minutes, distance: minutes / 6, ...(source ? { source: "provider", providerDetails: { dataQuality: "complete" } } : { source: "screenshot", validationStatus: "user_confirmed" }) });
+  const history = [act("a", "2027-02-07", 100), act("b", "2027-02-14", 100), act("own", DAY, 150), act("garmin-import:1", DAY, 150, true), act("other", DAY, 30)], { runs, byId } = canonicalRuns(history, "2027-01-01", TODAY);
+  assert.deepEqual([runs.length, byId.get("garmin-import:1").id], [4, "own"], "one of the two records counts");
+  assert.equal(credit(runs, fb({ runId: "garmin-import:1" }), byId), 110); assert.equal(credit(runs, fb({ runId: "garmin-import:1", negative: true }), byId), 100); assert.equal(credit(runs, fb({ runId: "garmin-import:2" }), byId), 100);
+  const profile = { eventName: "Synthetic", eventDate: RACE, distanceKm: 42.195, experience: "experienced", trainingDays: [0, 2, 3, 5], longRunDay: 0, currentWeeklyKm: 30, recentLongestKm: 16 };
+  const ability = (feedback) => assessAbility({ profile, history, today: TODAY, feedback, basis: assessBasis({ profile, activities: history, today: TODAY, now: at(TODAY), tolerated: [] }) }).ability.proven.long;
+  assert.deepEqual([ability([fb({ runId: "garmin-import:1" })]), ability([fb({ runId: "gone" })])], [110, 100]);
+  const unit = { id: "u", date: DAY, kind: "long", status: "completed", linkedActivityId: "garmin-import:1", feedback: BAD, scientific: { durationSeconds: 5400 } };
+  const plan = { weeks: [{ workouts: [unit] }], scientific: { today: "2027-02-15", development: { anchor: {}, weeks: [] } } }, reference = (linkedActivityId, recovery) => developmentReference({ ...plan, weeks: [{ workouts: [{ ...unit, linkedActivityId, feedback: { ...BAD, recovery } }] }] }, runs, TODAY, undefined, byId).long;
+  assert.deepEqual([reference("garmin-import:1", "tired"), reference("other", "tired"), reference("garmin-import:1", "normal")], [100, 150, 150], "a bad answer limits its own run only");
+  assert.equal(reference("gone", "tired"), 100, "without a clear run the limit stays careful");
+});
+
+test("one longer run: the 30-day window is exclusive (29 days inside, exactly 30 days outside)", () => {
+  const on = (today) => provenLoad(oneRun, [fb({ runId: "long" })], today).long;
+  assert.deepEqual([on(pekiAddDays(DAY, 29)), on(pekiAddDays(DAY, 30))], [110, 100]);
 });
 
 test("locks and the 1.x engine: closed in production, plan and advice unchanged, the note fits the engine", () => {
