@@ -426,7 +426,7 @@ async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificSe
   if (body.simulation !== undefined) {
     // Only values go in: the simulation has no access to `deps`, so it can neither store nor confirm anything real.
     const simulated = await simulateTraining({ profile, activities, health, now, scenario: body.simulation as SimulationScenario }, handleScientificAction);
-    if (!simulated.ok) return fail(422, simulated.error);
+    if (!simulated.ok) { const { ok: _no, error, ...limit } = simulated; return fail(422, error, limit); }
     const { ok: _ok, plan: course, ...simulation } = simulated;
     return reply(200, { status: "preview", readOnly: true, simulated: true, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, plan: course, simulation });
   }

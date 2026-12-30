@@ -1166,6 +1166,30 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
     if (process.env.E2E_SHOTS) await card.screenshot({ path: `${process.env.E2E_SHOTS}/simulation-${scenario}.png` });
   }
+  // One calculation at a time: no second request by a double click, by another choice while one is running, or for a shown result.
+  const asked = () => scientificCalls("preview").filter((call) => call.userId === user.id).length, open = page.getByTestId("peki-read-only-open"), count = asked();
+  assert.ok(await open.isDisabled(), "the shown result is not calculated again");
+  app.double.config.delays = { "/functions/v1/peki-scientific:preview": 1500 };
+  try {
+    await card.getByRole("button", { name: choices[1] }).click();
+    await open.evaluate((button) => { button.click(); button.click(); });
+    await card.getByRole("button", { name: choices[2] }).click();
+    assert.ok(await open.isDisabled(), "waits for the running calculation");
+    await open.evaluate((button) => button.click());
+    await page.waitForFunction(() => !document.querySelector('[data-testid="peki-read-only-open"]').disabled);
+    assert.equal(await shown.count(), 0, "the late answer belongs to the earlier choice");
+  } finally { app.double.config.delays = {}; }
+  assert.equal(asked(), count + 1);
+  // Refused as a whole and explained; a preparation without a long run says so.
+  const answer = async (status, body) => { await page.route("**/functions/v1/peki-scientific", (route) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })); await open.click(); };
+  await answer(422, { error: "simulation_too_long", weeks: 25, maxWeeks: 20 });
+  await card.getByText("Bis zum Wettkampf sind es noch 25 Wochen. Eine Simulation rechnet höchstens 20 Wochen", { exact: false }).waitFor();
+  assert.equal(await shown.count(), 0);
+  await page.unroute("**/functions/v1/peki-scientific");
+  const real = (await directCall(page, "/functions/v1/peki-scientific", { ...request, simulation: "realistic" })).json;
+  await answer(200, { ...real, simulation: { ...real.simulation, summary: { ...real.simulation.summary, firstLongMinutes: null, longestLongMinutes: null } } });
+  await shown.getByText("Kein langer Lauf geplant").waitFor();
+  await page.unroute("**/functions/v1/peki-scientific");
   assert.equal(own(), before, "nothing simulated is stored");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
   // Manipulated requests: direct confirmation, joining the pilot and other plan changes.
@@ -1177,6 +1201,7 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
   assert.equal(saveCalls().length, saves);
   // Withdrawn while the page is open: the next request is refused and the card disappears.
   app.double.scientific.setPreviewOnly(user, false);
+  await page.getByTestId("peki-read-only-close").click();
   await page.getByTestId("peki-read-only-open").click();
   await card.waitFor({ state: "detached" });
   assert.equal((await directCall(page, "/functions/v1/peki-scientific", { action: "confirm", requestId: request.requestId, ...engine })).json.error, "not_enabled");

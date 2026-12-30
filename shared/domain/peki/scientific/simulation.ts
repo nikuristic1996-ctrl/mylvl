@@ -38,9 +38,15 @@ export const SIMULATION_ASSUMPTIONS = Object.freeze({
    *  shares no factor with 2–6 units per week, so the misses wander over all weekdays instead of always hitting the long run. */
   realistic: { cycle: 11, missed: 6, shortened: 2, share: 0.8, variation: [1, 1.04, 0.96, 1.02, 0.93, 1] },
   /** break: three whole weeks without a run after five weeks of training, reason "everyday" (holidays or no time).
-   *  No plan check during the break, the first one on the Monday of the return. */
+   *  No plan check during the break, the first one on the Monday of the return. With fewer than twelve weeks to the race the
+   *  break starts earlier, so that four weeks remain after it; with fewer than eight there is no break scenario. */
   break: { afterWeeks: 5, weeks: 3, minWeeksAfter: 4 },
 });
+
+/** Calendar weeks of one simulation, from the current week to the race week. The time grows faster than the number of
+ *  weeks and one request has about 2 s of CPU, so a longer preparation is refused as a whole, never cut short.
+ *  Only this module knows the limit: plans themselves have none. */
+const MAX_WEEKS = 20;
 
 type Dose = { week: number; long: number; runs: number };
 export type SimulationStep = {
@@ -65,13 +71,13 @@ export type SimulationWeek = {
 };
 export type SimulationGoal = { capacity: CapacityState | "not_assessed" | null; weeklyMinutes?: number; planLongRunMinutes?: number; time: Pick<GoalTimeResult, "category" | "estimateMinutes" | "goalDeviation" | "reason"> | null };
 export type SimulationSummary = {
-  firstWeekMinutes: number; highestWeekMinutes: number; firstLongMinutes: number; longestLongMinutes: number;
+  firstWeekMinutes: number; highestWeekMinutes: number; firstLongMinutes: number | null; longestLongMinutes: number | null;
   progressionSteps: number; reductions: number; qualitySessions: number; sessions: number; doneSessions: number;
   goalStart: SimulationGoal; goalEnd: SimulationGoal;
 };
 export type SimulationResult =
   | { ok: true; scenario: SimulationScenario; plan: PekiPlan; weeks: SimulationWeek[]; summary: SimulationSummary; easyPaceSecondsPerKm: number; pause?: { from: string; to: string } }
-  | { ok: false; error: "simulation_unavailable" | "simulation_too_short" };
+  | { ok: false; error: "simulation_unavailable" | "simulation_too_short" } | { ok: false; error: "simulation_too_long"; weeks: number; maxWeeks: number };
 export type SimulationInput = { profile: PekiProfile; activities: readonly Activity[]; health: HealthStatus; now: string; scenario: SimulationScenario };
 type Act = (body: unknown, deps: ScientificServerDeps) => Promise<ServerResponse>;
 
@@ -131,6 +137,9 @@ const at = (day: string, time: string) => `${day}T${time}:00.000Z`;
 
 export async function simulateTraining({ profile, activities, health, now, scenario }: SimulationInput, act: Act): Promise<SimulationResult> {
   const today = pekiLocalDay(now)!, race = profile.eventDate, A = SIMULATION_ASSUMPTIONS;
+  const start = pekiMondayOf(today), weeksTotal = Math.round((Date.parse(pekiMondayOf(race)) - Date.parse(start)) / 6048e5) + 1;
+  // Before the first calculated week.
+  if (weeksTotal > MAX_WEEKS) return { ok: false, error: "simulation_too_long", weeks: weeksTotal, maxWeeks: MAX_WEEKS };
   const { store, deps, foundations } = memoryStore(health);
   store.activities = [...activities];
   let request = 0;
@@ -143,7 +152,6 @@ export async function simulateTraining({ profile, activities, health, now, scena
     return { ok: confirmed.status === 200, body: confirmed.status === 200 ? preview.body : confirmed.body };
   };
   if (!(await go(now, "create", { profile })).ok) return { ok: false, error: "simulation_unavailable" };
-  const start = pekiMondayOf(today), weeksTotal = Math.round((Date.parse(pekiMondayOf(race)) - Date.parse(start)) / 6048e5) + 1;
   const pauseAt = Math.min(A.break.afterWeeks, weeksTotal - A.break.weeks - A.break.minWeeksAfter);
   if (scenario === "break" && pauseAt < 1) return { ok: false, error: "simulation_too_short" };
   const plan = () => store.state!.plan, sci = () => plan().scientific!;
@@ -232,6 +240,8 @@ export async function simulateTraining({ profile, activities, health, now, scena
     row.capacity = goalEnd.capacity;
   }
   const regular = weeks.filter((x) => !x.taper && !x.deload), full = regular.filter((x) => x.from >= today), first = full[0] ?? regular[0] ?? weeks[0];
+  // The first regular long run on its own: the first full week can be one without a long run.
+  const longs = weeks.filter((x) => x.longMinutes > 0), firstLong = longs.find((x) => regular.includes(x)) ?? longs[0];
   const growthSteps = weeks.flatMap((x) => x.steps).filter((s) => s.kind === "progression");
   const { planId: _planId, ...shown } = plan();
   return {
@@ -240,7 +250,8 @@ export async function simulateTraining({ profile, activities, health, now, scena
     // Display copy: as planned in each week, without the invented runs and answers.
     plan: { ...shown, adjustments: [], weeks: shown.weeks.map((x) => ({ ...x, workouts: x.workouts.map(({ linkedActivityId: _l, feedback: _f, ...rest }) => ({ ...rest, status: "planned" as const })) })) } as PekiPlan,
     summary: {
-      firstWeekMinutes: first.minutes, highestWeekMinutes: Math.max(...weeks.map((x) => x.minutes)), firstLongMinutes: first.longMinutes, longestLongMinutes: Math.max(...weeks.map((x) => x.longMinutes)),
+      firstWeekMinutes: first.minutes, highestWeekMinutes: Math.max(...weeks.map((x) => x.minutes)),
+      firstLongMinutes: firstLong?.longMinutes ?? null, longestLongMinutes: longs.length ? Math.max(...longs.map((x) => x.longMinutes)) : null,
       progressionSteps: growthSteps.filter((s) => s.decision.startsWith("develop") || (s.decision === "change_frequency" && (s.to?.runs ?? 0) > (s.from?.runs ?? 0))).length,
       reductions: growthSteps.filter((s) => s.decision === "reduce").length,
       qualitySessions: weeks.reduce((s, x) => s + x.quality.length, 0), sessions: weeks.reduce((s, x) => s + x.sessions, 0), doneSessions: weeks.reduce((s, x) => s + x.doneSessions, 0),

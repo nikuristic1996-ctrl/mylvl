@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { handleScientificAction } from "../shared/domain/peki/scientific/server.ts";
 import * as simulation from "../shared/domain/peki/scientific/simulation.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../shared/domain/peki/scientific/config.ts";
-import { pekiAddDays, pekiLocalDay } from "../shared/domain/peki/pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../shared/domain/peki/pekiRunEligibility.ts";
 import { createScientificDb } from "./support/scientificDbFake.mjs";
 
 const USER = "00000000-0000-4000-8000-0000000000c7", NOW = "2027-01-04T18:00:00.000Z", TODAY = "2027-01-04", RACE = "2027-05-02";
@@ -115,6 +115,43 @@ test("simulation: too few weeks for a break are said openly, the other scenarios
   assert.equal((await handleScientificAction(ask("optimal", near), readOnly(world()))).body.simulated, true);
 });
 
+test("simulation: the first long run of the summary is the first one planned, also when the first week has none", async () => {
+  const { weeks, summary } = (await course("optimal")).simulation;
+  assert.deepEqual([weeks[0].longMinutes, weeks[1].longMinutes], [0, 80], "fixture: today is Monday evening, the first long run comes a week later");
+  assert.deepEqual([summary.firstWeekMinutes, summary.firstLongMinutes, summary.longestLongMinutes], [weeks[0].minutes, 80, 95]);
+  for (const scenario of ["realistic", "break"]) assert.equal((await course(scenario)).simulation.summary.firstLongMinutes, 80);
+  // No long run at all before a near 5 km race: said as "none", never as 0 minutes.
+  const near = { profile: profile({ eventDate: "2027-01-17", distanceKm: 5, goalTimeMinutes: undefined, performanceResults: [] }) };
+  const none = (await handleScientificAction(ask("optimal", near), readOnly(world()))).body.simulation;
+  assert.ok(none.weeks.length === 2 && none.weeks.every((w) => w.longMinutes === 0));
+  assert.deepEqual([none.summary.firstLongMinutes, none.summary.longestLongMinutes], [null, null]);
+});
+
+test("simulation: at most 20 calendar weeks – longer ones are refused as a whole before anything is calculated, the base plan has no limit", async () => {
+  const until = (weeks) => profile({ eventDate: pekiAddDays(TODAY, 7 * weeks - 1) }); // Sunday of the last week
+  const full = (await handleScientificAction(ask("optimal", { profile: until(20) }), readOnly(world()))).body;
+  assert.deepEqual([full.simulated, full.simulation.weeks.length, full.plan.weeks.length], [true, 20, 20]);
+  for (const scenario of SCENARIOS) {
+    const { status, body } = await handleScientificAction(ask(scenario, { profile: until(21) }), readOnly(world()));
+    assert.deepEqual([status, body], [422, { error: "simulation_too_long", weeks: 21, maxWeeks: 20 }]);
+  }
+  const base = (await handleScientificAction(ask(undefined, { profile: until(79) }), readOnly(world()))).body;
+  assert.deepEqual([base.status, base.plan.weeks.length], ["preview", 79]);
+  const calls = [], input = { profile: until(79), activities: runs, health: { open: [], closed: {} }, now: NOW, scenario: "optimal" };
+  assert.equal((await simulation.simulateTraining(input, async (b) => { calls.push(b); throw new Error("calculated"); })).error, "simulation_too_long");
+  assert.deepEqual(calls, []);
+  // A saved stop still comes first.
+  const stop = world(); stop.recordHealth(["medical_advice"]);
+  assert.equal((await handleScientificAction(ask("optimal", { profile: until(21) }), readOnly(stop))).body.status, "blocked");
+});
+
+test("simulation: with a shorter preparation the break starts earlier and four weeks remain after it", async () => {
+  for (const [weeks, before] of [[12, 5], [11, 4], [8, 1]]) {
+    const { simulation: s } = (await handleScientificAction(ask("break", { profile: profile({ eventDate: pekiAddDays(TODAY, 7 * weeks - 1) }) }), readOnly(world()))).body;
+    assert.deepEqual([s.weeks.length, s.weeks.findIndex((w) => w.paused), s.weeks.filter((w) => w.paused).length, s.pause.from], [weeks, before, 3, pekiAddDays(TODAY, 7 * before)]);
+  }
+});
+
 test("simulation: the synthetic approvals stay private and out of the browser", () => {
   assert.deepEqual(Object.keys(simulation).sort(), ["SIMULATION_ASSUMPTIONS", "SIMULATION_SCENARIOS", "isSimulationScenario", "simulateTraining"]);
   const root = new URL("..", import.meta.url).pathname, files = (dir) => readdirSync(root + dir).flatMap((f) => statSync(`${root}${dir}/${f}`).isDirectory() ? files(`${dir}/${f}`) : /\.tsx?$/.test(f) ? [`${dir}/${f}`] : []);
@@ -128,4 +165,15 @@ test("local day: the shared formatter gives the same day as a new one, also arou
   for (let ms = Date.parse("2026-01-01T00:30:00Z"); ms < Date.parse("2028-01-01T00:00:00Z"); ms += 5.5 * 36e5) assert.equal(pekiLocalDay(new Date(ms)), fresh(ms));
   for (const v of ["2027-03-28T00:59:59Z", "2027-03-28T01:00:00Z", "2027-10-31T00:59:59Z", "2027-10-31T22:59:59Z", "2027-10-31T23:00:00Z"]) assert.equal(pekiLocalDay(v), fresh(v));
   assert.equal(pekiLocalDay("invalid"), null);
+});
+
+test("days: remembered answers equal fresh ones, also beyond the memo limit and for invalid input", () => {
+  const add = (d, n) => new Date(Date.parse(d + "T00:00:00.000Z") + n * 864e5).toISOString().slice(0, 10);
+  for (let round = 0; round < 2; round += 1) for (let i = 0; i < 6000; i += 1) {
+    const d = add("2020-01-01", i);
+    assert.equal(pekiAddDays("2020-01-01", i), d);
+    assert.equal(pekiAddDays(d, -i), "2020-01-01");
+    assert.equal(pekiMondayOf(d), add(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7)));
+  }
+  for (let i = 0; i < 2; i += 1) { assert.throws(() => pekiAddDays("invalid", 1), RangeError); assert.throws(() => pekiMondayOf("invalid"), RangeError); }
 });

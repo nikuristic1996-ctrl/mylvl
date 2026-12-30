@@ -41,7 +41,7 @@ export function PekiSimulationSummary({ view }: { view: SimulationView }) {
   const s = view.summary;
   const rows: Array<[TranslationKey, string]> = [
     ["Simulation weekly volume", tFormat("Simulation from to", { from: s.firstWeekMinutes, to: s.highestWeekMinutes })],
-    ["Simulation long run", tFormat("Simulation from to", { from: s.firstLongMinutes, to: s.longestLongMinutes })],
+    ["Simulation long run", s.firstLongMinutes === null || s.longestLongMinutes === null ? t("Simulation no long run") : tFormat("Simulation from to", { from: s.firstLongMinutes, to: s.longestLongMinutes })],
     ["Simulation steps", String(s.progressionSteps)],
     ["Simulation quality", String(s.qualitySessions)],
     ["Simulation done", tFormat("Simulation done value", { done: s.doneSessions, planned: s.sessions })],

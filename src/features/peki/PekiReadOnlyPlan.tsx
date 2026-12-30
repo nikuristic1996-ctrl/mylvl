@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { normalizeExperience, type PekiPlan } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SimulationScenario } from "../../../shared/domain/peki/scientific/simulation.ts";
 import { CpButton, CpCard, CpChips } from "../../components/cp/ui";
-import { t, tSafe, type TranslationKey } from "../../i18n/i18n";
+import { t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { isCurrentSessionScope, type SessionScope } from "../../state/sessionScope.ts";
 import { usePreviewTicket } from "./PekiCheckInFields";
 import { safetyText } from "./PekiHealthCard";
@@ -30,11 +30,15 @@ export function PekiReadOnlyPlan({ plan, scope, renderWeeks, onAccessLost }: Pro
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const ticket = usePreviewTicket();
+  /** One calculation at a time: the server finishes a request even if its answer is no longer wanted. */
+  const busy = useRef(false);
   const identity = plan.planId ?? plan.createdAt;
-  useEffect(() => { ticket.invalidate(); setShown(null); setMessage(""); setLoading(false); }, [scope.generation, identity]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** Another choice: a late answer and the shown plan belong to the earlier one. */
-  function choose(next: Choice) { if (next !== choice) { ticket.invalidate(); setShown(null); setMessage(""); setLoading(false); setChoice(next); } }
+  useEffect(() => { ticket.invalidate(); setShown(null); setMessage(""); }, [scope.generation, identity]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Another choice: a late answer and the shown plan belong to the earlier one. The next calculation waits for the running one. */
+  function choose(next: Choice) { if (next !== choice) { ticket.invalidate(); setShown(null); setMessage(""); setChoice(next); } }
   async function open() {
+    if (busy.current) return;
+    busy.current = true;
     const current = ticket.begin(), wanted = () => current() && isCurrentSessionScope(scope);
     setShown(null); setMessage(""); setLoading(true);
     try {
@@ -46,12 +50,13 @@ export function PekiReadOnlyPlan({ plan, scope, renderWeeks, onAccessLost }: Pro
       if (status === 200 && body.status === "blocked") { setMessage(safetyText(blockedSafetyState(body.safety), body.cause as "warning_signs" | "illness" | undefined)); return; }
       if (status === 200 && body.status === "needsInput") { setMessage(t("Read-only plan needs runs")); return; }
       const code = typeof body.error === "string" ? body.error : "";
+      if (code === "simulation_too_long") { setMessage(tFormat("Simulation too long", { weeks: Number(body.weeks), max: Number(body.maxWeeks) })); return; }
       if (code === "simulation_too_short") { setMessage(t("Simulation too short")); return; }
       if (code === "simulation_unavailable") { setMessage(t("Simulation unavailable")); return; }
       setMessage(tSafe(scientificErrorText[code] ?? "Could not load the preview. Please try again."));
       if (code === "not_enabled") onAccessLost();
     } catch { if (wanted()) setMessage(t("Could not load the preview. Please try again.")); }
-    finally { if (wanted()) setLoading(false); }
+    finally { busy.current = false; setLoading(false); }
   }
   return <CpCard aria-labelledby="peki-read-only-title" className="peki-read-only" data-testid="peki-read-only">
     <h3 id="peki-read-only-title">{t("Read-only plan title")}</h3>
@@ -59,7 +64,7 @@ export function PekiReadOnlyPlan({ plan, scope, renderWeeks, onAccessLost }: Pro
     <p className="cp-muted">{t("Read-only plan pilot")}</p>
     <CpChips<Choice> label={t("Simulation choice")} value={choice} onChange={choose} options={choices.map(({ value, key }) => ({ value, label: t(key) }))} />
     {choice !== "base" && <p className="cp-muted" data-testid="peki-simulation-note">{t("Simulation note")}</p>}
-    <div className="peki-form-actions"><CpButton loading={loading} disabled={loading} onClick={() => void open()} data-testid="peki-read-only-open">{t(choice === "base" ? "Read-only plan open" : "Simulation open")}</CpButton>
+    <div className="peki-form-actions"><CpButton loading={loading} disabled={loading || shown !== null} onClick={() => void open()} data-testid="peki-read-only-open">{t(choice === "base" ? "Read-only plan open" : "Simulation open")}</CpButton>
       {shown && <CpButton variant="secondary" onClick={() => setShown(null)} data-testid="peki-read-only-close">{t(choice === "base" ? "Read-only plan close" : "Simulation close")}</CpButton>}</div>
     {message && <p role="status" data-testid="peki-read-only-message">{message}</p>}
     {shown && <div className="peki-preview-weeks" data-testid="peki-read-only-plan"><p role="status"><b>{t(shown.simulation ? "Simulation badge" : "Read-only plan badge")}</b></p>
