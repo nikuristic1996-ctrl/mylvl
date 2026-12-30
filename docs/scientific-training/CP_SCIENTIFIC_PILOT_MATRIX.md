@@ -260,6 +260,7 @@ end $$;
 **Grenzen**
 
 - Zu sehen ist der **Grundplan** der Engine 2.1.0 für das Ziel des gespeicherten Plans. Pakete 2 bis 4 und Stufe 3 bleiben gesperrt.
+  Eine [hypothetische Simulation](CP_SCIENTIFIC_PREVIEW_SIMULATION.md) der vollständigen Engine ist vorbereitet (Draft-PR); sie öffnet keine Freigabe.
 - Nach dem Testplan zu trainieren braucht die Freigaben aus §2 (Basis-Engine).
 - Ein bereits angezeigter Testplan bleibt nach dem Entzug auf dem offenen Bildschirm, bis die Seite neu geladen wird. Speichern lässt er sich nicht.
 - Stand Produktion am 29.12.2026, nur gelesen: Modus `off`, 0 Grants, 0 Opt-ins, 0 Vorschauen, 0 Markierungen, `peki-scientific` v8, Schalter in Vercel nicht gesetzt.

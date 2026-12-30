@@ -293,3 +293,20 @@ test("preview-only: a saved stop still blocks, an invalid profile is refused", a
   assert.deepEqual([blocked.status, blocked.json.status, blocked.json.plan], [200, "blocked", undefined]);
   assert.equal((await call(db, lookAt({ profile: { ...hmProfile(), eventDate: null } }))).status, 400);
 });
+
+test("preview-only: a simulation is as read-only as the test plan – reads with the user's token, no service-role client, nothing changed", async () => {
+  const db = world({ mode: "off", grant: false });
+  db.state = legacyPlanState();
+  db.appMetadata = PREVIEW_ONLY;
+  const before = snapshot(db);
+  for (const simulation of ["optimal", "realistic", "break"]) {
+    const r = await call(db, lookAt({ simulation }));
+    assert.deepEqual([r.status, r.json.readOnly, r.json.simulated, r.json.requestId], [200, true, true, undefined], JSON.stringify(r.json).slice(0, 300));
+    assert.equal(r.log.filter((e) => e.role === "service_role").length, 0);
+    assert.deepEqual(r.log.filter((e) => e.op === "rpc").map((e) => e.name).filter((n) => !/^peki_(scientific_status|read_activity_basis|health_status)$/.test(n)), []);
+  }
+  assert.equal((await call(db, { action: "confirm", requestId: "req-look-0001", clientEngine: V })).status, 403);
+  assert.equal(snapshot(db), before);
+  db.appMetadata = {};
+  assert.equal((await call(db, lookAt({ simulation: "optimal" }))).status, 403, "withdrawn: the next request is refused");
+});

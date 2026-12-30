@@ -9,7 +9,13 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Coach Peki – Gemeinsames Belastungsmodell Stufe 2 und 3 (Draft-PR, nicht gemergt, nicht deployt)
+## Coach Peki – Persönliche Simulation im Vorschauzugang (Draft-PR, nicht gemergt, nicht deployt)
+
+- Basis `main` ed88344, Engine 2.1.0 unverändert. Der Vorschauzugang zeigt zusätzlich drei hypothetische Verläufe der vollständigen Engine (optimal, realistisch,
+  Trainingspause). Alles wird nur im Speicher einer Anfrage gerechnet: keine Migration, keine Freigabe, Scientific `off`, Pilot weiterhin NO-GO.
+- [Aufbau, Annahmen und Trennung](docs/scientific-training/CP_SCIENTIFIC_PREVIEW_SIMULATION.md).
+
+## Coach Peki – Gemeinsames Belastungsmodell Stufe 2 und 3 (PR 94, gemergt und deployt am 30.12.2026)
 
 - Basis `main` ebf78b5, Engine 2.1.0. Ein berechneter Belastungsstand für P1, P2, P3, Plan-Check und Validator, nachhaltige Schritte, minutengenaue lange
   Läufe, Achsenwahl nach Ziel, Schutz vertragener Qualität und langer Läufe, Wiedereinstiegshinweis. Keine Migration, Scientific `off`, alle
@@ -19,7 +25,7 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
   Vorschau. O7 geklärt (Fehler im Test). Pilot weiterhin NO-GO.
 - Review auf `73bc1d4`: keine P0/P1/P3, drei P2, alle behoben: eine bereinigte Laufbasis für jede Belastungsberechnung; Pausengrund an Anmeldung, Plan
   und Pause gebunden; persönlicher Vorschauzugang nur zum Ansehen (Server und Datenbank lehnen jede Bestätigung ab, keine Migration, Modus bleibt
-  `off`). Ablauf und Entzug: Pilot-Matrix §7. Merge, Deployment und Zugang sind nicht freigegeben.
+  `off`). Ablauf und Entzug: Pilot-Matrix §7. Merge-Commit ed88344, `peki-scientific` v9; der Vorschauzugang ist für ein Konto offen.
 - [Stufe 2](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md), [Stufe 3](docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md).
 
 ## Coach Peki – Progression Stufe 1 (PR 93, abgeschlossen; Pilot NO-GO)

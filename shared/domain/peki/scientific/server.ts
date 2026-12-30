@@ -10,6 +10,7 @@ import { generateScientificPlan } from "./planner.ts";
 import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, validateScientificRevision, workoutsOf, type RevisionPreview } from "./revision.ts";
 import { b2Context, type B2Context } from "./protection.ts";
 import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
+import { isSimulationScenario, simulateTraining, type SimulationScenario } from "./simulation.ts";
 import { guardedReadiness, healthGuard, isHealthKind, painReportedAfterRun, reportedKinds, withoutGuard, type HealthKind, type HealthStatus } from "./health.ts";
 import { STAGE3_DOCUMENTED_APPROVALS, breakNote, isBreakReason, stage3Rules, type BreakReason, type Stage3Context, type Stage3Rules } from "./stage3.ts";
 import { PACKAGE3_DOCUMENTED_APPROVALS, progressionUnlocked, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
@@ -273,7 +274,7 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
   if (!isRecord(body)) return fail(400, "invalid_request");
   const allowed: Record<string, string[]> = {
     status: ["action"],
-    preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId", "performance", "breakReason"],
+    preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId", "performance", "breakReason", "simulation"],
     confirm: ["action", "requestId", "clientEngine"],
     // Package 2B: read-only overview (basis, evidenced load, checkpoint, possible steps, block reasons, history).
     package2: ["action", "clientEngine", "readiness"],
@@ -398,7 +399,8 @@ function packageBlocked(p2Kind: Package2PreviewKind | null, state: SavedPekiStat
  * A check-in is not accepted here (it would have to be recorded); saved stops and reported pain still block.
  */
 async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
-  if (body.kind !== "create" || Object.keys(body).some((key) => !["action", "kind", "requestId", "clientEngine", "profile"].includes(key))) return fail(403, "preview_only");
+  if (body.kind !== "create" || Object.keys(body).some((key) => !["action", "kind", "requestId", "clientEngine", "profile", "simulation"].includes(key))) return fail(403, "preview_only");
+  if (body.simulation !== undefined && !isSimulationScenario(body.simulation)) return fail(400, "invalid_simulation");
   const now = deps.now();
   const today = pekiLocalDay(now);
   if (!today) return fail(500, "clock_invalid");
@@ -421,10 +423,19 @@ async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificSe
   const plan = { ...result.plan, profile: withoutGuard(result.plan.profile) };
   const violation = serverValidateNext("create", null, { schemaVersion: 1, plan, history: [] }, today, []);
   if (violation) return fail(422, "plan_rejected", { violation });
+  if (body.simulation !== undefined) {
+    // Only values go in: the simulation has no access to `deps`, so it can neither store nor confirm anything real.
+    const simulated = await simulateTraining({ profile, activities, health, now, scenario: body.simulation as SimulationScenario }, handleScientificAction);
+    if (!simulated.ok) return fail(422, simulated.error);
+    const { ok: _ok, plan: course, ...simulation } = simulated;
+    return reply(200, { status: "preview", readOnly: true, simulated: true, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, plan: course, simulation });
+  }
   return reply(200, { status: "preview", readOnly: true, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, plan, reasons: result.reasons });
 }
 
 async function preview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
+  // The hypothetical course exists only for preview-only access (readOnlyPreview), never next to a plan that can be confirmed.
+  if (body.simulation !== undefined) return fail(400, "invalid_request");
   const requested = body.kind as PreviewKind | Package2PreviewKind | Package3PreviewKind | Package4PreviewKind;
   const p2Kind = PACKAGE2_PREVIEW_KINDS.includes(requested as Package2PreviewKind) ? requested as Package2PreviewKind : null;
   const p3Kind = PACKAGE3_PREVIEW_KINDS.includes(requested as Package3PreviewKind) ? requested as Package3PreviewKind : null;

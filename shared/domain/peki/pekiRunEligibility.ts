@@ -30,12 +30,12 @@ export type PekiRunDecision = {
 export const PEKI_TIME_ZONE = "Europe/Zurich";
 const DAY_MS = 86_400_000;
 
+/** One formatter for all calls: creating it is by far the most expensive part, and it holds no state. */
+const localDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: PEKI_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 export function pekiLocalDay(value: string | Date): string | null {
   const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: PEKI_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(date);
+  const parts = localDayFormat.formatToParts(date);
   const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return fields.year && fields.month && fields.day ? `${fields.year}-${fields.month}-${fields.day}` : null;
 }

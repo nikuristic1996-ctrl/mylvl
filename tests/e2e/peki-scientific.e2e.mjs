@@ -1146,7 +1146,27 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
   assert.equal(await shown.locator("li > details").count(), json.plan.weeks.flatMap((w) => w.workouts).length, "every session");
   await shown.locator("li > details > summary").first().click();
   await shown.getByTestId("peki-workout-steps").first().waitFor();
-  assert.deepEqual(await card.getByRole("button").allTextContents(), ["Testplan ansehen", "Testplan schliessen"], "no confirmation");
+  const choices = ["Grundplan", "Simulation – optimaler Verlauf", "Simulation – realistischer Verlauf", "Simulation – Trainingspause"];
+  assert.deepEqual(await card.getByRole("button").allTextContents(), [...choices, "Testplan ansehen", "Testplan schliessen"], "no confirmation");
+  // Simulations: another choice takes the shown plan away; every week and session opens like in the test plan.
+  for (const [name, scenario] of [[choices[1], "optimal"], [choices[2], "realistic"], [choices[3], "break"]]) {
+    await card.getByRole("button", { name }).click();
+    assert.equal(await shown.count(), 0, "the earlier plan is gone");
+    await page.getByTestId("peki-read-only-open").click();
+    await shown.waitFor();
+    await shown.getByText("Hypothetische Simulation – nicht gespeichert, kein freigegebener Trainingsplan").waitFor();
+    assert.equal(await shown.getByTestId("peki-simulation").getAttribute("data-scenario"), scenario);
+    const sections = await shown.locator("section").count();
+    assert.ok(sections >= 8);
+    assert.equal(await shown.getByTestId("peki-simulation-weeks").locator("> li").count(), sections, "one line per week");
+    await shown.getByText("Wochenverlauf und Anpassungen").click();
+    await shown.locator("section li > details > summary").first().click();
+    await shown.getByTestId("peki-workout-steps").first().waitFor();
+    assert.deepEqual(await card.getByRole("button").allTextContents(), [...choices, "Simulation berechnen", "Simulation schliessen"], "no confirmation");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
+    if (process.env.E2E_SHOTS) await card.screenshot({ path: `${process.env.E2E_SHOTS}/simulation-${scenario}.png` });
+  }
+  assert.equal(own(), before, "nothing simulated is stored");
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
   // Manipulated requests: direct confirmation, joining the pilot and other plan changes.
   const engine = { clientEngine: request.clientEngine };
