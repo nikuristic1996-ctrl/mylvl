@@ -142,13 +142,33 @@ test("one award updates permanent and seasonal progression consistently", { skip
   assert.equal(seasonal.season_rank, expected.rank);
 });
 
-test("RLS hides another user's private progression and clients cannot modify EXP", { skip: !enabled }, async () => {
+test("two authenticated identities keep profile, activity, EXP and progress rows private", { skip: !enabled }, async () => {
   const owner = await createSignedInUser();
   const other = await createSignedInUser();
+  for (const user of [owner, other]) {
+    const { data: ownProfile, error: ownProfileError } = await user.client.from("profiles").select("id").eq("id", user.id);
+    assert.ifError(ownProfileError);
+    assert.deepEqual(ownProfile, [{ id: user.id }], "the auth trigger created exactly one profile for each identity");
+    for (const table of ["activities", "experience_transactions", "integrations"]) {
+      const { data, error } = await user.client.from(table).select("*").eq("user_id", user.id);
+      assert.ifError(error);
+      assert.deepEqual(data, [], `new identity starts without ${table}`);
+    }
+  }
   const { data: hidden, error: readError } = await owner.client.from("user_progress")
     .select("user_id, total_exp").eq("user_id", other.id);
   assert.ifError(readError);
   assert.deepEqual(hidden, []);
+  const { data: hiddenProfile, error: hiddenProfileError } = await owner.client.from("profiles").select("id").eq("id", other.id);
+  assert.ifError(hiddenProfileError);
+  assert.deepEqual(hiddenProfile, [], "a foreign profile id returns no row");
+  const foreignProfileWrite = await owner.client.from("profiles").update({ username: "Hijacked" }).eq("id", other.id).select("id");
+  assert.ifError(foreignProfileWrite.error);
+  assert.deepEqual(foreignProfileWrite.data, [], "a foreign profile id cannot update the other user");
+  const foreignActivityWrite = await owner.client.from("activities").insert({
+    user_id: other.id, activity_type: "Running", duration: 30, distance: 5, activity_date: new Date().toISOString(), source: "manual",
+  });
+  assert.ok(foreignActivityWrite.error, "a direct request with a foreign user_id cannot create an activity");
   const { error: writeError } = await owner.client.from("user_progress")
     .update({ total_exp: 999999 }).eq("user_id", owner.id);
   assert.ok(writeError, "Client-side progression mutation must be rejected.");

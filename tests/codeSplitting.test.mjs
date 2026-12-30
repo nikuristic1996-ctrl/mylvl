@@ -44,14 +44,14 @@ test("the start bundle contains the shell and the overview, but no lazily loaded
   const closure = staticClosure("src/main.tsx");
   assert.ok(closure.includes("src/App.tsx") && closure.includes("src/pages/Dashboard.tsx") && closure.includes("src/app/AppShell.tsx"));
   const lazy = [/^src\/pages\/(?!Dashboard\.tsx)/, /^src\/features\/peki\//, /^src\/features\/camera\/(ExerciseCamera|NoseCounter)/, /^src\/features\/import\/screenshotOcr/,
-    /^src\/features\/garmin\//, /^src\/i18n\/catalog/, /^src\/i18n\/pekiCopy/, /^shared\/domain\/peki\//];
+    /^src\/features\/garmin\//, /^src\/i18n\/catalog/, /^src\/i18n\/pekiCopy/, /^src\/pages\/AuthPage\.tsx$/, /^shared\/domain\/peki\//];
   const leaked = closure.filter((file) => lazy.some((pattern) => pattern.test(file)));
   assert.deepEqual(leaked, [], "statically reachable from src/main.tsx: " + leaked.join(", "));
 });
 
 test("every lazily loaded page and counter is loaded through lazyRoute with import()", () => {
   const app = source("src/App.tsx");
-  for (const page of ["./pages/ActivitiesPage", "./pages/AvatarPage", "./pages/ImportPage", "./features/peki/PekiPage", "./pages/ProgressPage", "./pages/SettingsPage"]) {
+  for (const page of ["./pages/ActivitiesPage", "./pages/AvatarPage", "./pages/ImportPage", "./features/peki/PekiPage", "./pages/ProgressPage", "./pages/SettingsPage", "./pages/AuthPage"]) {
     const name = page.split("/").pop();
     assert.ok(app.includes(`lazyRoute(() => importChunk("${name}", () => import("${page}"))`), page);
   }

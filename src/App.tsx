@@ -1,6 +1,6 @@
 import { Check, X } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { levelForXp } from "../shared/domain/exp/level.ts";
 import { AppShell } from "./app/AppShell";
 import { importChunk } from "./app/importChunk";
@@ -28,6 +28,7 @@ const ImportPage = lazyRoute(() => importChunk("ImportPage", () => import("./pag
 const PekiPage = lazyRoute(() => importChunk("PekiPage", () => import("./features/peki/PekiPage")).then((module) => module.PekiPage));
 const ProgressPage = lazyRoute(() => importChunk("ProgressPage", () => import("./pages/ProgressPage")).then((module) => module.ProgressPage));
 const SettingsPage = lazyRoute(() => importChunk("SettingsPage", () => import("./pages/SettingsPage")).then((module) => module.SettingsPage));
+const AuthPage = lazyRoute(() => importChunk("AuthPage", () => import("./pages/AuthPage")).then((module) => module.AuthPage));
 // Phase 8.2 (CP – Coach Peki): menu, knowledge and the two concept pages are separate chunks as well.
 const MenuPage = lazyRoute(() => importChunk("MenuPage", () => import("./pages/MenuPage")).then((module) => module.MenuPage));
 const FaqPage = lazyRoute(() => importChunk("FaqPage", () => import("./pages/FaqPage")).then((module) => module.FaqPage));
@@ -36,7 +37,7 @@ const RankingPage = lazyRoute(() => importChunk("ConceptPages", () => import("./
 
 const routeChunks: Record<string, { preload(): Promise<void> }> = {
   "/activities": ActivitiesPage, "/avatar": AvatarPage, "/import": ImportPage, "/peki": PekiPage, "/progress": ProgressPage, "/settings": SettingsPage,
-  "/menu": MenuPage, "/faq": FaqPage, "/feed": FeedPage, "/ranking": RankingPage,
+  "/menu": MenuPage, "/faq": FaqPage, "/feed": FeedPage, "/ranking": RankingPage, "/auth": AuthPage,
 };
 /**
  * Starts the download of the page a deep link opens, so it runs in parallel with the language catalog
@@ -52,7 +53,8 @@ export function preloadRouteChunk(pathname: string): void {
  */
 export default function App() {
   useLanguage();
-  const { session, scope } = useAuthSession();
+  const { session, scope, ready: authReady, event: authEvent } = useAuthSession();
+  const location = useLocation();
   const [toast, setToast] = useToast();
   const cloud = useCloudProfile(scope, session?.user.email ?? null, setToast);
   const { data, timelineActivities, cloudTotalXp, cloudSeason, seasonHistory, recentTransactions, scheduledSeason, progressionStats, cosmeticRewards, cloudState, garminSync, garminImportCount } = cloud;
@@ -61,14 +63,44 @@ export default function App() {
   const { updateAvailable, applyUpdate, dismissUpdate } = usePwaUpdate();
   const [showAdd, setShowAdd] = useState(false);
   const [signOutNotice, setSignOutNotice] = useState("");
-  const { pathname } = useLocation();
+  const { pathname, search, hash, state } = location;
   const userId = scope.userId;
+  const previousUserId = useRef<string | null>(null);
   // A new sign-in (or sign-out) closes the activity dialog and the notice of the previous account.
   useEffect(() => {
     setShowAdd(false);
     setToast("");
     if (scope.userId) setSignOutNotice("");
   }, [scope.generation]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (scope.userId) {
+      previousUserId.current = scope.userId;
+      return;
+    }
+    if (!previousUserId.current) return;
+    previousUserId.current = null;
+    // The old browser-only demo cache is not an account store. Remove it on sign-out so another
+    // person using this device cannot reopen data entered in the previous session.
+    try { localStorage.removeItem("mylvl-v1"); } catch { /* storage may be disabled */ }
+  }, [scope.generation, scope.userId]);
+
+  if (!authReady) return <Suspense fallback={<PageLoading />}><AuthPage ready={false} /></Suspense>;
+  if (authEvent === "PASSWORD_RECOVERY" && pathname !== "/auth") {
+    return <Navigate to="/auth?mode=recovery" replace />;
+  }
+  if (!session) {
+    if (pathname === "/auth") return <Suspense fallback={<PageLoading />}><AuthPage ready recoveryEvent={authEvent === "PASSWORD_RECOVERY"} initialNotice={signOutNotice} /></Suspense>;
+    return <Navigate to="/auth" replace state={{ from: `${pathname}${search}${hash}` }} />;
+  }
+  const passwordResetRoute = pathname === "/auth" && new URLSearchParams(search).get("mode") === "recovery";
+  if (passwordResetRoute || (pathname === "/auth" && authEvent === "PASSWORD_RECOVERY")) {
+    return <Suspense fallback={<PageLoading />}><AuthPage ready recoveryEvent={authEvent === "PASSWORD_RECOVERY"} /></Suspense>;
+  }
+  if (pathname === "/auth" && authEvent !== "PASSWORD_RECOVERY" && !passwordResetRoute) {
+    const from = (state as { from?: unknown } | null)?.from;
+    const destination = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") && !from.startsWith("/auth") ? from : "/";
+    return <Navigate to={destination} replace />;
+  }
   const totalXp = userId
     ? cloudTotalXp ?? 0
     : data.activities.reduce((sum, item) => sum + item.xp, 0) + 1240;
@@ -177,7 +209,6 @@ export default function App() {
               installPrompt={installPrompt}
               appInstalled={appInstalled}
               onInstallPromptConsumed={consumeInstallPrompt}
-              signOutNotice={signOutNotice}
               onSignOutNotice={setSignOutNotice}
             />
           }

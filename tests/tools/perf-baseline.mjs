@@ -65,7 +65,15 @@ function serve(dir, port) {
 async function measure(dir) {
   const { chromium } = await import("playwright");
   const server = await serve(dir, Number(new URL(DUMMY_ORIGIN).port));
-  const browser = await chromium.launch();
+  const systemChromium = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find((path) => existsSync(path));
+  const playwrightBinary = chromium.executablePath();
+  const browser = await chromium.launch({
+    ...(!process.env.PLAYWRIGHT_BROWSERS_PATH && process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : !process.env.PLAYWRIGHT_BROWSERS_PATH && systemChromium && !existsSync(playwrightBinary)
+        ? { executablePath: systemChromium }
+        : {}),
+  });
   const results = {};
   try {
     for (const profile of ["fast", "slow"]) {
@@ -84,7 +92,10 @@ async function measure(dir) {
         let requests = 0;
         page.on("request", () => { requests += 1; });
         await page.goto(DUMMY_ORIGIN + "/", { waitUntil: "load" });
-        await page.waitForSelector("nav.mobile-nav", { timeout: 60_000 });
+        // The production-like measurement has no authenticated session. The
+        // app intentionally gates its private navigation now, so measure the
+        // signed-out auth surface instead of waiting for the old public nav.
+        await page.waitForSelector("main.auth-page", { timeout: 60_000 });
         await page.waitForTimeout(300);
         const metrics = await page.evaluate(() => {
           const nav = performance.getEntriesByType("navigation")[0];

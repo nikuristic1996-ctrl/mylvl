@@ -47,7 +47,9 @@ export function fakeSession(user, sessionId = randomUUID(), expiresIn = 3600) {
 }
 
 function authUser(user) {
-  return { id: user.id, aud: "authenticated", role: "authenticated", email: user.email, app_metadata: { provider: "email", ...(user.appMetadata ?? {}) }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  return { id: user.id, aud: "authenticated", role: "authenticated", email: user.email,
+    email_confirmed_at: user.emailConfirmed === false ? null : "2026-01-01T00:00:00Z",
+    app_metadata: { provider: "email", ...(user.appMetadata ?? {}) }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
 }
 
 const USER_TABLES = {
@@ -63,6 +65,7 @@ const PUBLIC_TABLES = new Set(["seasons", "season_reward_catalog"]);
 export function createSupabaseDouble() {
   const db = Object.fromEntries([...Object.keys(USER_TABLES), ...PUBLIC_TABLES].map((name) => [name, []]));
   const users = new Map();
+  const passwords = new Map();
   /** Sessions ended by /auth/v1/logout: their refresh token and /auth/v1/user stop working (like GoTrue). */
   const revokedSessions = new Set();
   /** Refresh-token state per session id: { userId, current, previous, rotatedAt }. */
@@ -98,6 +101,10 @@ export function createSupabaseDouble() {
      * Default off. Tests change it only through `scientific.setMode` / `scientific.setGrant` (service-role actions).
      */
     otpEmails: [],
+    signupEmails: [],
+    recoveryEmails: [],
+    recoveryRedirects: [],
+    oauthRequests: [],
     /** REST tables that answer 500 (simulated database outage), e.g. { activities: true }, or only for one user id. */
     restErrors: {},
     /** Artificial response delays in ms, keyed by path or "path:action", to reproduce races. An array delays call by call. */
@@ -156,10 +163,11 @@ export function createSupabaseDouble() {
   }
 
   function addUser({ id = randomUUID(), email, username = "E2E Athlete" }) {
-    const user = { id, email };
+    const user = { id, email, emailConfirmed: true };
     users.set(id, user);
+    passwords.set(id, E2E_PASSWORD);
     db.profiles.push({ id, username, avatar_configuration: { hair: "#b7f56a", skin: "#d89b73", outfit: "#a893ff", heightCm: 178 } });
-    db.user_progress.push({ user_id: id, total_exp: 0 });
+    db.user_progress.push({ user_id: id, total_exp: 0, current_level: 1 });
     return user;
   }
 
@@ -504,7 +512,32 @@ export function createSupabaseDouble() {
         "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "" });
       return res.end(), true;
     }
+    if (path === "/auth/v1/signup" && req.method === "POST") {
+      const existing = [...users.values()].find((candidate) => candidate.email?.toLowerCase() === String(body?.email ?? "").toLowerCase());
+      if (existing) return send(400, { code: "user_already_exists", msg: "User already registered" }), true;
+      const created = addUser({ email: body?.email, username: body?.data?.username ?? "E2E Athlete" });
+      created.emailConfirmed = false;
+      passwords.set(created.id, String(body?.password ?? ""));
+      config.signupEmails.push(created.email);
+      // Simulate Supabase with email confirmation enabled: user exists, but no session is issued yet.
+      return send(200, { user: authUser(created), session: null }), true;
+    }
+    if (path === "/auth/v1/recover" && req.method === "POST") {
+      config.recoveryEmails.push(body?.email);
+      config.recoveryRedirects.push(url.searchParams.get("redirect_to") ?? body?.redirect_to);
+      return send(200, {}), true;
+    }
+    if (path === "/auth/v1/authorize" && req.method === "GET") {
+      config.oauthRequests.push({ provider: url.searchParams.get("provider"), redirectTo: url.searchParams.get("redirect_to") });
+      res.writeHead(302, { location: "https://accounts.google.com/o/oauth2/v2/auth", ...cors });
+      return res.end(), true;
+    }
     if (path === "/auth/v1/otp") { config.otpEmails.push(body?.email); return send(200, {}), true; }
+    if (path === "/auth/v1/user" && req.method === "PUT") {
+      if (!user || revokedSessions.has(claims?.session_id)) return send(401, { code: 401, msg: "invalid token" }), true;
+      if (body?.password) passwords.set(user.id, String(body.password));
+      return send(200, authUser(user)), true;
+    }
     if (path === "/auth/v1/user") {
       return user && !revokedSessions.has(claims?.session_id) ? send(200, authUser(user)) : send(401, { code: 401, msg: "invalid token" }), true;
     }
@@ -516,7 +549,8 @@ export function createSupabaseDouble() {
     if (path === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
       // Only for the dry run of the production smoke-test template (synthetic accounts, fixed test password).
       const known = [...users.values()].find((candidate) => candidate.email === body?.email);
-      if (!known || body?.password !== E2E_PASSWORD) return send(400, { error: "invalid_grant" }), true;
+      if (!known || body?.password !== passwords.get(known.id)) return send(400, { error: "invalid_grant", msg: "Invalid login credentials" }), true;
+      if (known.emailConfirmed === false) return send(400, { error: "invalid_grant", msg: "Email not confirmed" }), true;
       const session = fakeSession(known, randomUUID(), config.passwordSessionSeconds);
       refreshSessions.set(sessionIdOf(session.refresh_token), { userId: known.id, current: session.refresh_token, previous: null, rotatedAt: 0 });
       return send(200, session), true;

@@ -181,7 +181,8 @@ test("5 · signing out while A's requests run leaves only the signed-out view an
   const { context, page } = await firstTab(a);
   await waitFor(() => requestedBy("/rest/v1/profiles", a).length > 0 && requestedBy("/rest/v1/activities", a).length > 0, { message: "A's loads started" });
   await signOutElsewhere(context);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).waitFor();
+  await page.getByTestId("auth-page").waitFor();
+  await page.getByRole("heading", { name: "Welcome back" }).waitFor();
   await pause(LATE + 300);
   const text = await page.locator("body").innerText();
   assert.ok(!text.includes("Alpha Runner") && !text.includes("Alpha private note"), "nothing of A is shown after sign-out");

@@ -144,16 +144,15 @@ test("FAQ & knowledge: the library replaces the 8.2 FAQ and keeps its title in b
   await page.getByText("Weichen beide Werte um mehr als 10 % ab", { exact: false }).waitFor();
 });
 
-test("Home shows real values only and every next-training state", { skip: skipReason }, async () => {
-  // Signed out: no plan request, a sign-in hint; concepts are labelled.
-  const anonymous = await trackedContext({ ...PHONE });
+test("signed-out Home is gated and never reads a private Coach Peki plan", { skip: skipReason }, async () => {
+  const anonymous = await trackedContext({ user: null, ...PHONE });
   const anonPage = await anonymous.newPage();
   const before = callsTo(app.double, "/rest/v1/peki_coach_state").length;
   await anonPage.goto("/");
-  await anonPage.getByTestId("home-next-workout").getByText("Sign in to see your CP training plan.").waitFor();
+  await anonPage.waitForURL("**/auth");
+  await anonPage.getByTestId("auth-page").waitFor();
   assert.equal(callsTo(app.double, "/rest/v1/peki_coach_state").length, before, "no plan read while signed out");
-  await anonPage.getByText("Daily challenge").waitFor();
-  assert.ok(await anonPage.locator(".cp-concept-badge").count() >= 1, "concept items are labelled");
+  assert.equal(await anonPage.getByText("Daily challenge").count(), 0, "the private app shell is not rendered while signed out");
 
   // Signed in without a plan.
   const empty = app.double.addUser({ email: "e2e-cp-home-empty@example.test" });
@@ -336,8 +335,9 @@ test("capture dialog offers all camera exercises, the nose counter and every act
   assert.ok(await overflow(page) <= 1);
 });
 
-test("avatar editor tabs keep every field and save through the existing path", { skip: skipReason }, async () => {
-  const context = await trackedContext({ ...PHONE });
+test("avatar editor tabs keep every field and save through the authenticated cloud path", { skip: skipReason }, async () => {
+  const user = app.double.addUser({ email: "e2e-cp-figure-tabs@example.test", username: "Figure Hero" });
+  const context = await trackedContext({ user, ...PHONE });
   const page = await context.newPage();
   await page.goto("/avatar");
   for (const label of ["Avatar name", "Height for step estimates (cm, optional)", "Weight (kg, optional)", "Date of birth (optional)"]) await page.getByLabel(label).first().waitFor();
@@ -356,10 +356,11 @@ test("avatar editor tabs keep every field and save through the existing path", {
   await page.getByRole("tab", { name: "Profile" }).click();
   await page.getByLabel("Avatar name").fill("Tab Hero");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await waitFor(async () => (await page.evaluate(() => localStorage.getItem("mylvl-v1")))?.includes("Tab Hero"), { message: "local save" });
-  const saved = JSON.parse(await page.evaluate(() => localStorage.getItem("mylvl-v1")));
-  assert.equal(saved.avatar.character, "female", "the figure is saved with the avatar");
-  assert.ok(saved.avatar.hair && saved.avatar.skin && saved.avatar.outfit, "stored colours are kept");
+  await waitFor(() => callsTo(app.double, "/rest/v1/profiles").some((call) => call.method === "PATCH" && call.userId === user.id), { message: "cloud profile update" });
+  const saved = app.double.db.profiles.find((profile) => profile.id === user.id);
+  assert.equal(saved.avatar_configuration.character, "female", "the figure is saved with the avatar");
+  assert.ok(saved.avatar_configuration.hair && saved.avatar_configuration.skin && saved.avatar_configuration.outfit, "stored colours are kept");
+  assert.equal(await page.evaluate(() => localStorage.getItem("mylvl-v1")), null, "profile is not copied to anonymous browser storage");
   await page.goto("/");
   assert.match(await page.locator(".cp-home-avatar .cp-character-female").getAttribute("src"), /avatar-female/, "Home shows the chosen figure");
   assert.equal(await page.locator(".cp-home-avatar .cp-character-coach").count(), 1, "Coach Peki stands next to the avatar");

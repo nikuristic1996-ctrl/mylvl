@@ -43,7 +43,7 @@ export function MenuPage({
   const signedIn = Boolean(session);
   const signOut = async () => {
     const { error } = (await supabase?.auth.signOut()) ?? {};
-    onSignOutNotice(error ? error.message : t("You have signed out."));
+    onSignOutNotice(error ? t("Sign out could not be completed. Try again.") : t("You have signed out."));
   };
   const syncLabel = !supabase ? t("Local demo mode") : !signedIn ? t("Not signed in") : cloudState === "loading" ? t("Loading cloud data") : cloudState === "error" ? t("Cloud sync error") : t("Cloud sync active");
   const garminState = garminMenuState({ signedIn: Boolean(supabase) && signedIn, cloudState, sync: garminSync, importedCount: garminImportCount });

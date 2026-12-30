@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
-import { ArrowRight, Check, ChevronRight, Database, Download, Globe, LogOut, RotateCcw, UserRound, X, Zap } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { Check, ChevronRight, Database, Download, Globe, LogOut, UserRound, X, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import type { AppInstallPromptEvent } from "../hooks/usePwa";
 import { Link } from "react-router-dom";
@@ -19,7 +19,6 @@ export function SettingsPage({
   installPrompt,
   appInstalled,
   onInstallPromptConsumed,
-  signOutNotice,
   onSignOutNotice,
 }: {
   session: Session | null;
@@ -29,17 +28,10 @@ export function SettingsPage({
   installPrompt: AppInstallPromptEvent | null;
   appInstalled: boolean;
   onInstallPromptConsumed: () => void;
-  /** Result of the last sign-out. Kept by the app because the page starts fresh after every sign-in change. */
-  signOutNotice: string;
   onSignOutNotice: (message: string) => void;
 }) {
   const { locale, setLocale, switching, switchFailed } = useLanguage();
   const configured = Boolean(supabase);
-  const [email, setEmail] = useState("");
-  const [ownAuthMessage, setOwnAuthMessage] = useState("");
-  const authMessage = ownAuthMessage || signOutNotice;
-  const setAuthMessage = (message: string) => { setOwnAuthMessage(message); onSignOutNotice(""); };
-  const [authBusy, setAuthBusy] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const installApp = async () => {
     if (appInstalled) return;
@@ -55,52 +47,9 @@ export function SettingsPage({
       setShowInstallGuide(true);
     }
   };
-  const requestSignIn = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!supabase) return;
-    setAuthBusy(true);
-    setAuthMessage("");
-    try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        options: {
-          emailRedirectTo: window.location.origin,
-          shouldCreateUser: true,
-        },
-      });
-      setAuthMessage(
-        error
-          ? error.message
-          : t("Check your email for a secure link to create your account or sign in."),
-      );
-    } catch (error) {
-      setAuthMessage(
-        error instanceof Error ? error.message : t("Could not send sign-in link."),
-      );
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-  const signInWithGoogle = async () => {
-    if (!supabase) return;
-    setAuthBusy(true);
-    setAuthMessage("");
-    try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: window.location.origin },
-      });
-      if (error) setAuthMessage(error.message);
-    } catch (error) {
-      setAuthMessage(
-        error instanceof Error ? error.message : t("Could not start Google sign-in."),
-      );
-      setAuthBusy(false);
-    }
-  };
   const signOut = async () => {
     const { error } = (await supabase?.auth.signOut()) ?? {};
-    onSignOutNotice(error ? error.message : t("You have signed out."));
+    onSignOutNotice(error ? t("Sign out could not be completed. Try again.") : t("You have signed out."));
   };
   const signedIn = Boolean(session);
   // Menu entries link to a section of this page (/settings#garmin …): scroll it into view once.
@@ -135,30 +84,7 @@ export function SettingsPage({
               : t("Sign in securely to sync your profile and activity history.")
             : t("Your progress is saved in this browser for now.")}
         </p>
-        {configured ? (
-          signedIn ? (
-            <CpButton variant="secondary" size="sm" icon={<LogOut size={15} />} onClick={() => void signOut()}>{t("Sign out")}</CpButton>
-          ) : (
-            <div className="settings-auth-options">
-              <CpButton variant="secondary" block className="social-auth-button" disabled={authBusy} onClick={() => void signInWithGoogle()}
-                icon={<span className="social-provider-mark google-mark">G</span>}>
-                {t("Continue with Google / Gmail")}
-              </CpButton>
-              <div className="auth-divider"><span>{t("or use email")}</span></div>
-              <form className="settings-auth-form" onSubmit={requestSignIn}>
-                <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("you@example.com")} aria-label={t("Email address")} />
-                <CpButton variant="primary" block type="submit" loading={authBusy} icon={<ArrowRight size={16} />}>{t("Email me a sign-in link")}</CpButton>
-                <small className="auth-helper">{t("New accounts are created when you use your email link.")}</small>
-                {authMessage && <small role="status">{authMessage}</small>}
-              </form>
-            </div>
-          )
-        ) : (
-          <div className="setup-hint">
-            {t("Add")} <code>VITE_SUPABASE_URL</code> {t("and")}{" "}
-            <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> {t("to enable sign-in.")}
-          </div>
-        )}
+        {configured && signedIn && <CpButton variant="secondary" size="sm" icon={<LogOut size={15} />} onClick={() => void signOut()}>{t("Sign out")}</CpButton>}
       </section>
       <section className="cp-card settings-group settings-list-card" aria-label={t("App")}>
         <div id="language" className="settings-row">
@@ -196,14 +122,6 @@ export function SettingsPage({
           </span>
           <span className={`settings-chip ${signedIn && cloudState === "ready" ? "is-on" : "is-muted"}`}>{dataText}</span>
         </div>
-        {!signedIn && (
-          <div className="settings-admin">
-            <CpButton variant="danger" size="sm" icon={<RotateCcw size={15} />} onClick={() => {
-              localStorage.removeItem("mylvl-v1");
-              window.location.reload();
-            }}>{t("Reset demo data")}</CpButton>
-          </div>
-        )}
       </section>
       {showInstallGuide && (
         <div

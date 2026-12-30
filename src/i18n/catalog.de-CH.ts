@@ -460,6 +460,51 @@ const extraAppDeCH = {
   "Possible matches are unavailable for review; left unlinked.": "Mögliche Treffer können nicht geprüft werden und bleiben unverknüpft.",
 } as const;
 
+const extraAuthDeCH = {
+  "Your training, your progress": "Dein Training, dein Fortschritt",
+  "YOUR SPACE, SAFELY": "DEIN BEREICH, SICHER",
+  "Welcome back": "Willkommen zurück",
+  "Create your MYLVL account": "Erstelle dein MYLVL-Konto",
+  "Reset your password": "Passwort zurücksetzen",
+  "Choose a new password": "Neues Passwort festlegen",
+  "Create a private account to keep your profile and training history together.": "Erstelle ein privates Konto für dein Profil und deinen Trainingsverlauf.",
+  "Set a new password for your account.": "Lege ein neues Passwort für dein Konto fest.",
+  "Enter your email and we will send a secure reset link if an account matches.": "Gib deine E-Mail-Adresse ein. Falls ein Konto dazu passt, senden wir einen sicheren Link.",
+  "Sign in to open your personal profile and training history.": "Melde dich an, um dein Profil und deinen Trainingsverlauf zu öffnen.",
+  "Checking your session…": "Sitzung wird geprüft …",
+  "Account sign-in is temporarily unavailable. Please try again later.": "Die Kontoanmeldung ist vorübergehend nicht verfügbar. Bitte versuche es später erneut.",
+  "Sign in with Google": "Mit Google anmelden",
+  "or continue with email": "oder mit E-Mail fortfahren",
+  "Password": "Passwort",
+  "New password": "Neues Passwort",
+  "Confirm password": "Passwort bestätigen",
+  "Show password": "Passwort anzeigen",
+  "Hide password": "Passwort verbergen",
+  "Passwords do not match.": "Die Passwörter stimmen nicht überein.",
+  "Email or password is incorrect.": "E-Mail-Adresse oder Passwort ist falsch.",
+  "Confirm your email using the link we sent before signing in.": "Bestätige zuerst deine E-Mail-Adresse mit dem zugesandten Link.",
+  "Choose a longer password and try again.": "Wähle ein längeres Passwort und versuche es erneut.",
+  "Too many attempts. Wait a moment and try again.": "Zu viele Versuche. Warte kurz und versuche es erneut.",
+  "We could not create the account. If you already have one, sign in or reset your password.": "Das Konto konnte nicht erstellt werden. Falls du bereits eines hast, melde dich an oder setze dein Passwort zurück.",
+  "The password could not be updated. Request a new reset link and try again.": "Das Passwort konnte nicht aktualisiert werden. Fordere einen neuen Link an und versuche es erneut.",
+  "Authentication could not be completed. Check your connection and try again.": "Die Anmeldung konnte nicht abgeschlossen werden. Prüfe deine Verbindung und versuche es erneut.",
+  "Check your inbox to verify your email. You can sign in after confirming it.": "Prüfe deinen Posteingang und bestätige deine E-Mail-Adresse. Danach kannst du dich anmelden.",
+  "If an account matches that address, a password reset link is on its way.": "Falls ein Konto zu dieser Adresse passt, ist ein Link zum Zurücksetzen unterwegs.",
+  "Your password has been updated. You are signed in.": "Dein Passwort wurde aktualisiert. Du bist angemeldet.",
+  "Send reset link": "Link zum Zurücksetzen senden",
+  "Update password": "Passwort aktualisieren",
+  "Forgot password?": "Passwort vergessen?",
+  "Email me a secure sign-in link": "Sicheren Anmeldelink per E-Mail senden",
+  "If the address matches an account, a secure sign-in link is on its way.": "Falls die Adresse zu einem Konto passt, ist ein sicherer Anmeldelink unterwegs.",
+  "New to MYLVL?": "Neu bei MYLVL?",
+  "Create an account": "Konto erstellen",
+  "Already have an account?": "Hast du bereits ein Konto?",
+  "Back to sign in": "Zurück zur Anmeldung",
+  "Continue": "Weiter",
+  "Your account data stays private to you.": "Deine Kontodaten bleiben privat.",
+  "Sign out could not be completed. Try again.": "Die Abmeldung konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+};
+
 const extraAuditDeCH = {
   "rank": "rang",
   "TOTAL EXP": "Gesamt-EXP",
@@ -2497,7 +2542,7 @@ const extraPackage2DeCH = {
   "P2 reason other": "Andere Regel ({code})",
 };
 
-export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH, ...extraCameraV2DeCH, ...extraCameraV3DeCH, ...extraCpRedesignDeCH, ...extraPekiScientificDeCH, ...extraRunningFirstDeCH, ...extraPackage1DeCH, ...extraPackage2DeCH } as const;
+export const deCH = { ...coreDeCH, ...extraDeCH, ...extraUiDeCH, ...extraAppDeCH, ...extraAuthDeCH, ...extraAuditDeCH, ...extraPekiAnalysisDeCH, ...extraPekiAdaptiveDeCH, ...extraPekiForecastDeCH, ...extraPekiDailyDeCH, ...extraPekiDataDeCH, ...extraCameraV2DeCH, ...extraCameraV3DeCH, ...extraCpRedesignDeCH, ...extraPekiScientificDeCH, ...extraRunningFirstDeCH, ...extraPackage1DeCH, ...extraPackage2DeCH } as const;
 export type TranslationKey = keyof typeof deCH;
 /** Section key types, so the English catalog can check each section for completeness without a runtime import. */
-export type DeCHSections = { coreDeCH: typeof coreDeCH; extraDeCH: typeof extraDeCH; extraUiDeCH: typeof extraUiDeCH; extraAppDeCH: typeof extraAppDeCH; extraAuditDeCH: typeof extraAuditDeCH; extraPekiAnalysisDeCH: typeof extraPekiAnalysisDeCH; extraPekiAdaptiveDeCH: typeof extraPekiAdaptiveDeCH; extraPekiForecastDeCH: typeof extraPekiForecastDeCH; extraPekiDailyDeCH: typeof extraPekiDailyDeCH; extraPekiDataDeCH: typeof extraPekiDataDeCH; extraCameraV2DeCH: typeof extraCameraV2DeCH; extraCameraV3DeCH: typeof extraCameraV3DeCH; extraCpRedesignDeCH: typeof extraCpRedesignDeCH; extraPekiScientificDeCH: typeof extraPekiScientificDeCH; extraRunningFirstDeCH: typeof extraRunningFirstDeCH; extraPackage1DeCH: typeof extraPackage1DeCH; extraPackage2DeCH: typeof extraPackage2DeCH };
+export type DeCHSections = { coreDeCH: typeof coreDeCH; extraDeCH: typeof extraDeCH; extraUiDeCH: typeof extraUiDeCH; extraAppDeCH: typeof extraAppDeCH; extraAuthDeCH: typeof extraAuthDeCH; extraAuditDeCH: typeof extraAuditDeCH; extraPekiAnalysisDeCH: typeof extraPekiAnalysisDeCH; extraPekiAdaptiveDeCH: typeof extraPekiAdaptiveDeCH; extraPekiForecastDeCH: typeof extraPekiForecastDeCH; extraPekiDailyDeCH: typeof extraPekiDailyDeCH; extraPekiDataDeCH: typeof extraPekiDataDeCH; extraCameraV2DeCH: typeof extraCameraV2DeCH; extraCameraV3DeCH: typeof extraCameraV3DeCH; extraCpRedesignDeCH: typeof extraCpRedesignDeCH; extraPekiScientificDeCH: typeof extraPekiScientificDeCH; extraRunningFirstDeCH: typeof extraRunningFirstDeCH; extraPackage1DeCH: typeof extraPackage1DeCH; extraPackage2DeCH: typeof extraPackage2DeCH };

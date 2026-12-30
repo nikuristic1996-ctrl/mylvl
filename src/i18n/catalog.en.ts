@@ -452,6 +452,51 @@ const enBase = {
 
 };
 
+const extraAuthEn: Record<keyof DeCHSections["extraAuthDeCH"], string> = {
+  "Your training, your progress": "Your training, your progress",
+  "YOUR SPACE, SAFELY": "YOUR SPACE, SAFELY",
+  "Welcome back": "Welcome back",
+  "Create your MYLVL account": "Create your MYLVL account",
+  "Reset your password": "Reset your password",
+  "Choose a new password": "Choose a new password",
+  "Create a private account to keep your profile and training history together.": "Create a private account to keep your profile and training history together.",
+  "Set a new password for your account.": "Set a new password for your account.",
+  "Enter your email and we will send a secure reset link if an account matches.": "Enter your email and we will send a secure reset link if an account matches.",
+  "Sign in to open your personal profile and training history.": "Sign in to open your personal profile and training history.",
+  "Checking your session…": "Checking your session…",
+  "Account sign-in is temporarily unavailable. Please try again later.": "Account sign-in is temporarily unavailable. Please try again later.",
+  "Sign in with Google": "Sign in with Google",
+  "or continue with email": "or continue with email",
+  "Password": "Password",
+  "New password": "New password",
+  "Confirm password": "Confirm password",
+  "Show password": "Show password",
+  "Hide password": "Hide password",
+  "Passwords do not match.": "Passwords do not match.",
+  "Email or password is incorrect.": "Email or password is incorrect.",
+  "Confirm your email using the link we sent before signing in.": "Confirm your email using the link we sent before signing in.",
+  "Choose a longer password and try again.": "Choose a longer password and try again.",
+  "Too many attempts. Wait a moment and try again.": "Too many attempts. Wait a moment and try again.",
+  "We could not create the account. If you already have one, sign in or reset your password.": "We could not create the account. If you already have one, sign in or reset your password.",
+  "The password could not be updated. Request a new reset link and try again.": "The password could not be updated. Request a new reset link and try again.",
+  "Authentication could not be completed. Check your connection and try again.": "Authentication could not be completed. Check your connection and try again.",
+  "Check your inbox to verify your email. You can sign in after confirming it.": "Check your inbox to verify your email. You can sign in after confirming it.",
+  "If an account matches that address, a password reset link is on its way.": "If an account matches that address, a password reset link is on its way.",
+  "Your password has been updated. You are signed in.": "Your password has been updated. You are signed in.",
+  "Send reset link": "Send reset link",
+  "Update password": "Update password",
+  "Forgot password?": "Forgot password?",
+  "Email me a secure sign-in link": "Email me a secure sign-in link",
+  "If the address matches an account, a secure sign-in link is on its way.": "If the address matches an account, a secure sign-in link is on its way.",
+  "New to MYLVL?": "New to MYLVL?",
+  "Create an account": "Create an account",
+  "Already have an account?": "Already have an account?",
+  "Back to sign in": "Back to sign in",
+  "Continue": "Continue",
+  "Your account data stays private to you.": "Your account data stays private to you.",
+  "Sign out could not be completed. Try again.": "Sign out could not be completed. Try again.",
+};
+
 const extraAuditEn: Record<keyof DeCHSections["extraAuditDeCH"], string> = {
   "rank": "rank",
   "TOTAL EXP": "TOTAL EXP",
@@ -2487,4 +2532,4 @@ const extraPackage2En: Record<keyof DeCHSections["extraPackage2DeCH"], string> =
   "P2 reason other": "Other rule ({code})",
 };
 
-export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuditEn, extraPekiAnalysisEn, extraPekiAdaptiveEn, extraPekiForecastEn, extraPekiDailyEn, extraPekiDataEn, extraCameraV2En, extraCameraV3En, extraCpRedesignEn, extraPekiScientificEn, extraRunningFirstEn, extraPackage1En, extraPackage2En);
+export const en: Record<TranslationKey, string> = Object.assign({}, enBase, extraAuthEn, extraAuditEn, extraPekiAnalysisEn, extraPekiAdaptiveEn, extraPekiForecastEn, extraPekiDailyEn, extraPekiDataEn, extraCameraV2En, extraCameraV3En, extraCpRedesignEn, extraPekiScientificEn, extraRunningFirstEn, extraPackage1En, extraPackage2En);

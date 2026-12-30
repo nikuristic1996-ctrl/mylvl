@@ -162,10 +162,10 @@ try {
     if (body.action !== "status") nonStatusActions.push(body.action ?? "missing");
     await route.continue({ url: edgeUrl });
   });
-  await page.goto(`${appUrl}/settings`);
+  await page.goto(`${appUrl}/auth`);
   await page.getByLabel("Email address").fill(ownerEmail);
-  await page.getByRole("button", { name: /Email me a sign-in link/i }).click();
-  await page.getByRole("status").filter({ hasText: /Check your email/i }).waitFor();
+  await page.getByRole("button", { name: /Email me a secure sign-in link/i }).click();
+  await page.getByRole("status").filter({ hasText: /secure sign-in link is on its way/i }).waitFor();
   const magic = await createMagicLink(supabaseUrl, adminKey, ownerEmail, appUrl);
   await page.goto(magic);
   await page.waitForURL((url) => url.origin === new URL(appUrl).origin, { timeout: 15000 });
