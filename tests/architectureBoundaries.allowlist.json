@@ -42,6 +42,7 @@
     "shared/domain/peki/scientific/runningFoundations.ts",
     "shared/domain/peki/scientific/safety.ts",
     "shared/domain/peki/scientific/server.ts",
+    "shared/domain/peki/scientific/simulation.ts",
     "shared/domain/peki/scientific/stage3.ts",
     "shared/domain/peki/scientific/types.ts"
   ],

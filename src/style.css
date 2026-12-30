@@ -1602,6 +1602,13 @@ a {
 .peki-preview h2{margin:.4rem 0}
 .peki-preview-weeks{grid-column:1/-1;min-width:0}
 .peki-preview-weeks h3{margin:.9rem 0 .2rem;font-size:1rem}
+.peki-read-only .cp-chips{flex-wrap:wrap;overflow:visible}
+.peki-simulation dl{display:grid;gap:.5rem;margin:.6rem 0}
+.peki-simulation dt{color:var(--muted);font-size:.85rem}
+.peki-simulation dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.peki-simulation ol{padding-left:1.1rem}
+.peki-simulation ol>li{margin:.5rem 0}
+.peki-simulation li small{display:block}
 .peki-preview-weeks ul{margin:0;padding-left:1.1rem}
 .peki-preview-weeks summary{padding:.35rem 0;cursor:pointer}
 .peki-preview-stat{display:grid;align-content:center;gap:6px;padding:18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.025)}

@@ -30,19 +30,39 @@ export type PekiRunDecision = {
 export const PEKI_TIME_ZONE = "Europe/Zurich";
 const DAY_MS = 86_400_000;
 
-export function pekiLocalDay(value: string | Date): string | null {
+/**
+ * The three day functions below depend on nothing but their arguments and are asked for the same few hundred days again
+ * and again (more than half of the time of a simulated preparation). A bounded memo returns the known answer; a call that
+ * throws is not kept.
+ */
+const MEMO_LIMIT = 5_000;
+function memo<T>(calculate: (key: string) => T): (key: string) => T {
+  const known = new Map<string, T>();
+  return (key) => {
+    const hit = known.get(key);
+    if (hit !== undefined) return hit;
+    const value = calculate(key);
+    if (known.size >= MEMO_LIMIT) known.clear();
+    known.set(key, value);
+    return value;
+  };
+}
+
+/** One formatter for all calls: creating it is by far the most expensive part, and it holds no state. */
+const localDayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: PEKI_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+function localDay(value: string | Date): string | null {
   const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: PEKI_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(date);
+  const parts = localDayFormat.formatToParts(date);
   const fields = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   return fields.year && fields.month && fields.day ? `${fields.year}-${fields.month}-${fields.day}` : null;
 }
-export const pekiAddDays = (day: string, days: number) =>
-  new Date(new Date(day + "T00:00:00.000Z").getTime() + days * DAY_MS).toISOString().slice(0, 10);
-export const pekiMondayOf = (day: string) =>
-  pekiAddDays(day, -((new Date(day + "T00:00:00.000Z").getUTCDay() + 6) % 7));
+const localDayOfText = memo(localDay);
+export const pekiLocalDay = (value: string | Date): string | null => typeof value === "string" ? localDayOfText(value) : localDay(value);
+const startOf = memo((day) => new Date(day + "T00:00:00.000Z").getTime());
+const dayOf = memo((ms) => new Date(Number(ms)).toISOString().slice(0, 10));
+export const pekiAddDays = (day: string, days: number) => dayOf(String(startOf(day) + days * DAY_MS));
+export const pekiMondayOf = memo((day) => pekiAddDays(day, -((new Date(day + "T00:00:00.000Z").getUTCDay() + 6) % 7)));
 
 /**
  * The analysis window: eight completed Monday–Sunday weeks in Europe/Zurich before
