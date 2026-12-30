@@ -78,7 +78,9 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
         if (data.session) navigate(returnPath, { replace: true });
         else setNotice(t("Check your inbox to verify your email. You can sign in after confirming it."));
       } else if (mode === "forgot") {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth?mode=recovery` });
+        // Reuse the existing site-origin redirect allowlist. App routes to the recovery form from the
+        // PASSWORD_RECOVERY auth event after Supabase returns to this already-configured origin.
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
         if (authError) throw authError;
         // Same confirmation for known and unknown addresses to avoid account enumeration.
         setNotice(t("If an account matches that address, a password reset link is on its way."));

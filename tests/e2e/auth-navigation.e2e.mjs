@@ -168,9 +168,11 @@ test("password reset request does not reveal account existence and a recovery se
   await page.getByRole("button", { name: "Send reset link" }).click();
   await page.getByText("If an account matches that address").waitFor();
   assert.deepEqual(app.double.config.recoveryEmails, ["unknown@example.test"]);
+  assert.deepEqual(app.double.config.recoveryRedirects, [app.origin], "password reset reuses the existing site-origin allowlist");
 
   const token = fakeAccessToken(user);
-  await page.goto(`/auth?mode=recovery#access_token=${token}&refresh_token=e2e-refresh-${user.id}&expires_in=3600&expires_at=${Math.floor(Date.now() / 1000) + 3600}&token_type=bearer&type=recovery`);
+  await page.goto(`/#access_token=${token}&refresh_token=e2e-refresh-${user.id}&expires_in=3600&expires_at=${Math.floor(Date.now() / 1000) + 3600}&token_type=bearer&type=recovery`);
+  await page.waitForURL("**/auth?mode=recovery", { timeout: 10_000 });
   const newPassword = page.locator('input[autocomplete="new-password"]').first();
   await newPassword.waitFor();
   await newPassword.fill("replacement-password-123");

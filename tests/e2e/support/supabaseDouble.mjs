@@ -101,6 +101,7 @@ export function createSupabaseDouble() {
     otpEmails: [],
     signupEmails: [],
     recoveryEmails: [],
+    recoveryRedirects: [],
     oauthRequests: [],
     /** REST tables that answer 500 (simulated database outage), e.g. { activities: true }, or only for one user id. */
     restErrors: {},
@@ -520,6 +521,7 @@ export function createSupabaseDouble() {
     }
     if (path === "/auth/v1/recover" && req.method === "POST") {
       config.recoveryEmails.push(body?.email);
+      config.recoveryRedirects.push(url.searchParams.get("redirect_to") ?? body?.redirect_to);
       return send(200, {}), true;
     }
     if (path === "/auth/v1/authorize" && req.method === "GET") {
