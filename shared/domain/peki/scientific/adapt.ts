@@ -86,7 +86,8 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
 
   // 4) Controlled growth only with a normal, fresh check-in and no load signal (AD-15, C05). One axis at a time.
   const goal = goalKey(plan.profile.distanceKm);
-  const canGrow = allowsDemanding(safety.state) && !safety.fatigueCaution && !loadSignal && replace.size === 0 && goal !== null && (level === "E" || level === "X");
+  // A development plan grows by its weekly review only (developmentReview.ts).
+  const canGrow = !plan.scientific.development && allowsDemanding(safety.state) && !safety.fatigueCaution && !loadSignal && replace.size === 0 && goal !== null && (level === "E" || level === "X");
   const phaseOf = (d: string) => plan.scientific!.phases.find((p) => d >= p.from && d <= p.to)?.phase ?? "base";
   if (canGrow) {
     // B-3: units actually run count on their real day (moved units, also across the week boundary).

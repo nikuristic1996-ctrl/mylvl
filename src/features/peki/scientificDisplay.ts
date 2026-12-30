@@ -1,7 +1,8 @@
 import type { PlannedWorkout } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SciSegment } from "../../../shared/domain/peki/scientific/types.ts";
+import { segmentPace, type PaceTable, type UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
 import type { ReasonCode } from "../../../shared/domain/peki/scientific/config.ts";
-import { formatShortDuration, t, tFormat, type TranslationKey } from "../../i18n/i18n";
+import { formatLocaleNumber, formatShortDuration, t, tFormat, type TranslationKey } from "../../i18n/i18n";
 
 /** Phase 9.5d.2: display helpers for workouts of the scientific engine (2.0.0). Pure; they never write data. */
 
@@ -11,20 +12,24 @@ const zoneKey: Record<SciSegment["zone"], TranslationKey> = {
 };
 const partKey: Partial<Record<SciSegment["part"], TranslationKey>> = { warmup: "Segment warm-up", cooldown: "Segment cool-down" };
 
-const duration = (seconds: number) => seconds % 60 === 0 ? formatShortDuration(seconds / 60) : seconds < 60 ? tFormat("{seconds} s", { seconds }) : formatShortDuration(Math.round(seconds / 6) / 10);
+const duration = (seconds: number) => seconds % 60 === 0 ? formatShortDuration(seconds / 60) : seconds < 60 ? tFormat("{seconds} s", { seconds }) : clock(seconds) + " min";
 const rpeText = (rpe: [number, number]) => rpe[1] > 0 ? tFormat("RPE {min}–{max}", { min: rpe[0], max: rpe[1] }) : "";
+const clock = (seconds: number) => Math.floor(Math.round(seconds) / 60) + ":" + String(Math.round(seconds) % 60).padStart(2, "0");
 const segmentText = (s: SciSegment) => {
   const label = partKey[s.part] ? t(partKey[s.part]!) : s.part === "walk" ? t("Segment walk") : s.part === "event" ? t("Segment race") : t(zoneKey[s.zone]);
-  return duration(s.seconds) + " " + label;
+  // A repetition with a fixed distance is followed by its distance; the time is what it takes at the planned pace.
+  return (s.meters ? tFormat("{meters} m", { meters: s.meters }) : duration(s.seconds)) + " " + label + (s.meters && s.part === "work" ? " (≈ " + (s.seconds < 60 ? tFormat("{seconds} s", { seconds: s.seconds }) : clock(s.seconds) + " min") + ")" : "");
 };
 
-export type StepLine = { text: string; rpe: string };
+export type StepLine = { text: string; rpe: string; pace?: string };
 
-/** Groups repeated work/recovery blocks ("4 × 5 min threshold, 2 min easy between") and keeps every other step. */
-export function scientificSteps(workout: PlannedWorkout): StepLine[] | null {
+/** Groups repeated work/recovery blocks ("4 × 5 min threshold, 2 min easy between") and keeps every other step.
+ *  `paces`: the training paces of a development plan; every part then shows its own range. */
+export function scientificSteps(workout: PlannedWorkout, paces?: PaceTable): StepLine[] | null {
   const segments = workout.scientific?.segments;
   if (!segments?.length) return null;
   const lines: StepLine[] = [];
+  const paceOf = (s: SciSegment) => { const band = paces && s.part !== "walk" ? segmentPace(paces, workout.scientific!.templateId, s) : undefined; return band ? { pace: paceBandText(band) } : {}; };
   let i = 0;
   while (i < segments.length) {
     const s = segments[i];
@@ -42,11 +47,11 @@ export function scientificSteps(workout: PlannedWorkout): StepLine[] | null {
       if (rec && segments[j]?.part === rec.part && segments[j]?.seconds === rec.seconds) j += 1;
       const block = segmentText(s);
       const text = n > 1 ? tFormat("{count} × {block}", { count: n, block }) + (rec ? ", " + tFormat("{gap} between", { gap: segmentText(rec) }) : "") : block;
-      lines.push({ text, rpe: rpeText(s.rpe) });
+      lines.push({ text, rpe: rpeText(s.rpe), ...paceOf(s) });
       i = j;
       continue;
     }
-    lines.push({ text: segmentText(s), rpe: rpeText(s.rpe) });
+    lines.push({ text: segmentText(s), rpe: rpeText(s.rpe), ...paceOf(s) });
     i += 1;
   }
   return lines;
@@ -85,14 +90,18 @@ export const reasonLabels = (codes: readonly string[] = []) => [...new Set(codes
 
 /** Planned time of a scientific workout in minutes (time is the primary unit; distance is only an estimated band). */
 export const scientificMinutes = (workout: PlannedWorkout) => workout.scientific ? Math.round(workout.scientific.durationSeconds / 60) : undefined;
-export function scientificLoadText(workout: PlannedWorkout): string | null {
+const figure = (km: number) => formatLocaleNumber(km, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** Distance of a plan estimate; always marked as an estimate. */
+export const estimatedKm = (km: number) => tFormat("≈ {km} km", { km: figure(km) });
+/** Time and distance of a unit (`estimate`: trainingPace.ts, every segment with its own pace). The dimension the runner follows comes first. */
+export function scientificLoadText(workout: PlannedWorkout, estimate?: UnitEstimate | null): string | null {
   const sci = workout.scientific;
   if (!sci || workout.kind === "race") return null;
+  if (estimate) return estimate.primary === "distance" ? estimatedKm(estimate.km) + " · ≈ " + formatShortDuration(estimate.minutes) : formatShortDuration(estimate.minutes) + " · " + estimatedKm(estimate.km);
   const time = formatShortDuration(Math.round(sci.durationSeconds / 60));
   const band = sci.distanceBandKm;
   const text = band ? time + " · " + tFormat("≈ {min}–{max} km", { min: band.min.toFixed(1), max: band.max.toFixed(1) }) : time;
   // Package 4: the confirmed range of this session (the main part only for sessions with faster segments).
   return sci.paceBand?.source === "performance_reference" ? text + " · " + paceBandText(sci.paceBand) : text;
 }
-const clock = (seconds: number) => Math.floor(seconds / 60) + ":" + String(Math.round(seconds % 60)).padStart(2, "0");
-export const paceBandText = (band: { min: number; max: number }) => tFormat("P4 band", { min: clock(band.min), max: clock(band.max) });
+export const paceBandText = (band: { min: number; max: number }) => clock(band.min) === clock(band.max) ? tFormat("{pace} min/km", { pace: clock(band.min) }) : tFormat("P4 band", { min: clock(band.min), max: clock(band.max) });

@@ -7,6 +7,8 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
+import { TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
 import { callsTo, localDay, skipReason, startApp } from "./support/harness.mjs";
 import { isDemandingUnit } from "../../shared/domain/peki/scientific/health.ts";
 
@@ -1143,6 +1145,13 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
   const request = scientificCalls("preview").filter((call) => call.userId === user.id).at(-1).body;
   const { json } = await directCall(page, "/functions/v1/peki-scientific", request);
   assert.equal(await shown.locator("section").count(), json.plan.weeks.length, "every week");
+  // Time and distance everywhere: whole plan, every week and every session; distances are marked as estimates.
+  const figures = async () => {
+    assert.match(await shown.getByTestId("peki-plan-totals").innerText(), /Gesamter Plan[\s\S]*Einheiten · \d+ h \d\d min \(≈ [\d.]+ km\)[\s\S]*Umfangreichste Woche[\s\S]*Längster Lauf/);
+    for (const line of await shown.getByTestId("peki-week-figures").allTextContents()) assert.match(line, /^(Keine Laufeinheit|\d+ Einheiten · (\d+ h )?\d+ min · ≈ [\d.]+ km)/);
+    for (const line of await shown.locator("section li > details > summary").allTextContents()) if (!/: Wettkampf$/.test(line)) assert.match(line, /(min · ≈ [\d.]+ km|≈ [\d.]+ km · ≈ .*min)$/);
+  };
+  await figures();
   assert.equal(await shown.locator("li > details").count(), json.plan.weeks.flatMap((w) => w.workouts).length, "every session");
   await shown.locator("li > details > summary").first().click();
   await shown.getByTestId("peki-workout-steps").first().waitFor();
@@ -1159,6 +1168,9 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
     const sections = await shown.locator("section").count();
     assert.ok(sections >= 8);
     assert.equal(await shown.getByTestId("peki-simulation-weeks").locator("> li").count(), sections, "one line per week");
+    await figures();
+    await shown.getByText("Grundlage und Zieleinschätzung").click();
+    assert.match(await shown.getByTestId("peki-development-info").innerText(), /aus deinen aufgezeichneten Läufen[\s\S]*Tempogrundlage[\s\S]*Schätzungen sind keine Garantie/);
     await shown.getByText("Wochenverlauf und Anpassungen").click();
     await shown.locator("section li > details > summary").first().click();
     await shown.getByTestId("peki-workout-steps").first().waitFor();
@@ -1206,4 +1218,27 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
   await card.waitFor({ state: "detached" });
   assert.equal((await directCall(page, "/functions/v1/peki-scientific", { action: "confirm", requestId: request.requestId, ...engine })).json.error, "not_enabled");
   assert.equal(own(), before);
+});
+
+test("development plan (stage 4, only stored here for the display): time, distance, ranges per part; its review stays locked", { skip: skipReason }, async () => {
+  const profile = { eventName: "E2E Marathon", eventDate: localDay(112), distanceKm: 42.195, goalTimeMinutes: 260, experience: "experienced", trainingDays: [0, 2, 3, 5], longRunDay: 0, currentWeeklyKm: 40, recentLongestKm: 18,
+    trainingYears: 5, raceExperience: "hm", performanceResults: [{ distanceKm: 21.0975, timeMinutes: 122, date: localDay(-20), kind: "race_best", source: "self_reported" }] };
+  const activities = syntheticRuns().map((r) => ({ id: r.id, type: "running", date: r.activity_date, duration: r.duration, distance: r.distance_km, source: "screenshot", validationStatus: "user_confirmed" }));
+  const result = generateScientificPlan({ profile, activities, now: new Date().toISOString(), context: TEST_ONLY_CONTEXT, planId: "00000000-0000-4000-8000-0000000000e4", development: { history: activities } });
+  assert.equal(result.status, "planCandidate");
+  const { page } = await pekiPage("e2e-sci-dev@example.test", { state: { schemaVersion: 1, plan: result.plan, history: [] }, activities: syntheticRuns(), locale: "de-CH", viewport: { width: 390, height: 844 } });
+  await page.getByTestId("peki-plan-totals").waitFor();
+  const summary = page.getByTestId("cp-plan-summary");
+  await summary.getByText("Grundlage und Zieleinschätzung").click();
+  assert.match(await summary.getByTestId("peki-development-info").innerText(), /Zielzeit[\s\S]*Schätzung heute[\s\S]*Umfang und langer Lauf/);
+  const interval = result.plan.weeks.find((w) => w.workouts.some((x) => x.scientific?.templateId === "W25" || x.scientific?.templateId === "W28"));
+  for (let i = result.plan.weeks[0].number; i < interval.number; i += 1) await page.getByRole("button", { name: "Nächste Woche" }).click();
+  assert.match(await page.locator("#peki-week-view").getByTestId("peki-week-figures").innerText(), /Einheiten · .*≈ [\d.]+ km · langer Lauf .*intensiv \d+ %/);
+  for (const row of await page.locator("#peki-week-view .peki-workout-row").all()) await row.click();
+  assert.match(await page.getByTestId("peki-workout-steps").allInnerTexts().then((x) => x.join("\n")), /\d × [\s\S]*min\/km/);
+  assert.doesNotMatch(await page.locator("#peki-week-view").innerText(), /\d\.\d{3}|easy run|Long run|Easy,/, "rounded and in German");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
+  if (process.env.E2E_SHOTS) { await page.locator("#peki-week-view").screenshot({ path: `${process.env.E2E_SHOTS}/dev-week.png` }); await summary.screenshot({ path: `${process.env.E2E_SHOTS}/dev-summary.png` }); }
+  await page.getByTestId("peki-development-open").click();
+  await page.getByText("Die neue Trainingslogik ist noch nicht freigegeben.").waitFor();
 });

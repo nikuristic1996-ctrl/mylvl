@@ -9,7 +9,14 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
-## Coach Peki – Persönliche Simulation im Vorschauzugang (Draft-PR, nicht gemergt, nicht deployt)
+## Coach Peki – Entwicklungsplan Stufe 4 (Draft-PR, nicht gemergt, nicht deployt)
+
+- Basis `main` 7d39d3c. Wochenpfad bis zum Wettkampf statt gleichbleibender Wochen: wachsender Umfang und langer Lauf, abwechslungsreiche und aufbauende Qualität je Distanz,
+  Planung auch ohne Aufzeichnungen, abgestufte Tempogrundlage, wöchentliche Auswertung. Zeit und geschätzte Kilometer je Einheit, Woche und Plan.
+- Hinter acht nicht erteilten Freigaben (SW-S4-1 bis -6, MED-S4-1/-2) geschlossen; sichtbar nur in der hypothetischen Simulation des Vorschauzugangs. Keine Migration, Scientific `off`, Pilot NO-GO.
+- [Aufbau, Regeln, Grenzen](docs/scientific-training/CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md), [Simulation](docs/scientific-training/repro-development/README.md).
+
+## Coach Peki – Persönliche Simulation im Vorschauzugang (PR 95, gemergt und deployt)
 
 - Basis `main` ed88344, Engine 2.1.0 unverändert. Der Vorschauzugang zeigt zusätzlich drei hypothetische Verläufe der vollständigen Engine (optimal, realistisch,
   Trainingspause). Alles wird nur im Speicher einer Anfrage gerechnet: keine Migration, keine Freigabe, Scientific `off`, Pilot weiterhin NO-GO.

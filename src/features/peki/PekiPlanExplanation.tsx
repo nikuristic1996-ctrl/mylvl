@@ -151,7 +151,7 @@ export function PekiPlanDataQuality({ plan, open = false }: { plan: PekiPlan; op
         {tFormat("Performance reference", { distance: distanceText(r.distanceKm), time: formatDurationSeconds(r.timeMinutes * 60), date: shortDate(r.date), days: r.ageDays, kind: t(referenceKindKey[r.kind]) })}
         {r.usedForRacePace ? <>{" "}<b>{t("Used for the race pace (same distance).")}</b></> : null}
       </li>)}</ul> : <p className="cp-muted" data-testid="peki-no-reference">{t("No performance result entered: sessions use effort (RPE); no race pace is invented.")}</p>}
-      <p className="cp-muted" data-testid="peki-goal-assessment-locked">{t("Goal assessment (realistic or ambitious) is not available yet: it awaits the expert approval.")}</p>
+      {!plan.scientific?.development && <p className="cp-muted" data-testid="peki-goal-assessment-locked">{t("Goal assessment (realistic or ambitious) is not available yet: it awaits the expert approval.")}</p>}
     </section>
   </details>;
 }

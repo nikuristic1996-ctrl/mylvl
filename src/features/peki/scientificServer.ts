@@ -72,7 +72,7 @@ export function useScientificAccess(scope: SessionScope) {
 }
 
 /** Request a server preview. The answer carries a display copy of the plan; it is never sent back. */
-export const requestScientificPreview = (scope: SessionScope, kind: "create" | "upgrade" | "revision" | "undo", extra: Record<string, unknown>) =>
+export const requestScientificPreview = (scope: SessionScope, kind: "create" | "upgrade" | "revision" | "undo" | "development", extra: Record<string, unknown>) =>
   callScientific(scope, { action: "preview", kind, requestId: newScientificRequestId(), clientEngine: SCIENTIFIC_ENGINE_VERSION, ...extra });
 
 /** Package 2B overview (display only; the server computes everything from its own data). */

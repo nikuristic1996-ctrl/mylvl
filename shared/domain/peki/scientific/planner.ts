@@ -9,6 +9,9 @@ import { followsHardDay, hardDayConflict, nextToExternalHardLoad, weekday } from
 import { longVariants, longVariantsFine, longVariantsP2, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
 import { assessBasis, assessPace, calendarWeekRuns, dayDiff, paceAxis } from "./observation.ts";
 import { allowsDemanding, evaluateSafety } from "./safety.ts";
+import { DEVELOPMENT_DRAFT, DEVELOPMENT_VERSION, assessAbility, assessGoal, developmentPath, firstAnchor, type Anchor, type DevelopmentDecision, type DevelopmentState, type DevWeek, type QualityFamily } from "./development.ts";
+import { developmentWeek } from "./developmentPlan.ts";
+import { estimateSegments, segmentPace, type PaceTable } from "./trainingPace.ts";
 import { bandFor, carryState, P4_RACE_TEMPLATES, P4_RULES, P4_SPECIFIC_ORDER, withPacing, type WorkoutPace } from "./package4Core.ts";
 import type { BasisSummary, Package4PlanState, PaceBasis, PlanScience, SciPhase, ScientificResult, ToleratedQuality } from "./types.ts";
 
@@ -82,6 +85,13 @@ export type PlannerInput = {
    * quality session the week has anyway. No additional unit and no dose of its own.
    */
   package4?: Readonly<Package4PlanState>;
+  /**
+   * Stage 4 (development.ts, approval-locked; only set by the server while the rules are open). The weeks follow the
+   * development path instead of repeating today's load. `history`: the runner's runs of the last twelve months. A re-plan
+   * passes the anchor of the weekly decision and what stays in the current week.
+   */
+  development?: Readonly<{ history: Activity[]; anchor?: Anchor; decision?: DevelopmentState["decision"]; planStart?: string; ladder?: DevelopmentState["ladder"]; bestWork?: number; category?: DevelopmentState["ability"]["category"]; pacing?: DevelopmentState["pacing"];
+    performances?: DevelopmentState["performances"]; keep?: Readonly<{ minutes: number; runs: number; long: boolean }> }>;
 };
 const RACE_SPECIFIC = new Set(["W18", "W19", "W20", "W21"]);
 
@@ -308,7 +318,7 @@ export function describe(segments: ReturnType<typeof variantOf>["segments"]): st
 }
 const fmt = (seconds: number) => seconds % 60 === 0 ? seconds / 60 + " min" : seconds >= 60 ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + " min" : seconds + " s";
 
-export function buildWorkout(args: { id: string; date: string; week: number; templateId: string; variant: string; status: "active" | "provisional" | "reviewRequired"; reasons: ReasonCode[]; pace: WorkoutPace; profile: PekiProfile; templateVersion?: string }): PlannedWorkout {
+export function buildWorkout(args: { id: string; date: string; week: number; templateId: string; variant: string; status: "active" | "provisional" | "reviewRequired"; reasons: ReasonCode[]; pace: WorkoutPace; profile: PekiProfile; templateVersion?: string; table?: PaceTable & { rough: boolean } }): PlannedWorkout {
   const t = template(args.templateId);
   const templateVersion = args.templateVersion ?? SCIENTIFIC_TEMPLATES_VERSION;
   const v = variantOf(args.templateId, args.variant, templateVersion);
@@ -319,13 +329,17 @@ export function buildWorkout(args: { id: string; date: string; week: number; tem
   // Package 4: the confirmed range of the unit (undefined without a Package 4 state or after its validity).
   const trained = bandFor(args.pace.training, t.id, args.date);
   const easyPace = args.pace.easyBand && trained ? trained : args.pace.easyBand;
-  const band = easyLike && easyPace && t.family !== "walkRun" && seconds > 0
+  // Development plan: every segment is estimated with its own pace, so all units have a distance next to their time.
+  const estimate = args.table && kind !== "race" ? estimateSegments(args.table, t.id, v.segments) : undefined;
+  const main = v.segments.find((x) => x.part === "work" && t.family !== "walkRun") ?? v.segments.find((x) => x.part === "easy") ?? v.segments[0];
+  const target = args.table && !args.table.rough && kind !== "race" && t.family !== "walkRun" ? segmentPace(args.table, t.id, main) : undefined;
+  const band = estimate ? { min: estimate.kmMin, max: estimate.kmMax } : easyLike && easyPace && t.family !== "walkRun" && seconds > 0
     ? { min: Math.round(seconds / easyPace.max * 10) / 10, max: Math.round(seconds / easyPace.min * 10) / 10 } : undefined;
   const racePaceBand = t.qualityType === "racePace" && args.pace.racePaceBand && args.pace.training === undefined ? { ...args.pace.racePaceBand, source: "race_reference" as const, zone: "racePace" } : undefined;
-  const paceBand = trained ?? racePaceBand ?? (easyLike && args.pace.easyBand && t.family !== "walkRun" ? { ...args.pace.easyBand, source: "observed_easy" as const, zone: "easy" } : undefined);
+  const paceBand = args.table ? target ? { min: Math.round(target.min), max: Math.round(target.max), source: "development" as const, zone: main.part === "work" ? main.zone : "easy" } : undefined : trained ?? racePaceBand ?? (easyLike && args.pace.easyBand && t.family !== "walkRun" ? { ...args.pace.easyBand, source: "observed_easy" as const, zone: "easy" } : undefined);
   return {
     id: args.id, date: args.date, week: args.week, kind, title: t.name.en,
-    distanceKm: kind === "race" ? args.profile.distanceKm : band ? Math.round((band.min + band.max) / 2 * 10) / 10 : 0,
+    distanceKm: kind === "race" ? args.profile.distanceKm : estimate ? estimate.km : band ? Math.round((band.min + band.max) / 2 * 10) / 10 : 0,
     durationMinutes: kind === "race" ? undefined : Math.round(seconds / 60 * 100) / 100,
     structure: describe(v.segments), effort: rpe[1] ? "CP-RPE " + rpe[0] + "–" + rpe[1] : "Rest",
     purpose: t.purpose.en, status: "planned",
@@ -366,9 +380,11 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const p4 = input.package4 ? carryState(input.package4, basis.level, assessed.easyBand) : undefined;
   const pace = withPacing(assessed, p4, profile.distanceKm, today!);
   basis.axes.pace = paceAxis(pace, basis);
+  const dev = input.development ? { ...input.development, ...assessAbility({ profile, history: input.development.history, basis, today: today!, performances: input.development.performances, category: input.development.category, previous: input.development.pacing }) } : undefined;
   let level = basis.level;
   const planReasons: ReasonCode[] = [...safety.reasons, ...basis.reasons, ...pace.reasons];
-  if (level === "U") {
+  if (dev && level === "U") level = "I";
+  else if (level === "U") {
     // S4 §3.4: a short walk-run start only with a confirmed normal state; otherwise ask instead of dosing.
     if (safety.state === "normal") { level = "I"; planReasons.push("BASELINE_REQUIRED"); }
     else return { status: "needsInput", reasons: [...new Set([...planReasons, "BASELINE_REQUIRED" as const])], missing: ["runningBase", "readiness"] };
@@ -376,7 +392,14 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   if (level === "R") planReasons.push("INTERRUPTION_REVIEW");
   const firstDay = input.firstDay ?? pekiAddDays(today!, 1);
   const horizonEnd = pekiAddDays(today!, H.reviewHorizonDays.value);
-  const { phases, gap } = phaseCalendar(goal!, level, firstDay, profile.eventDate);
+  // Stage 4: the week path decides the caps and with them whether build and specific phases fit the runner.
+  const devTaperFrom = pekiAddDays(profile.eventDate, -H.taper.value[goal!].days), planStart = dev?.planStart ?? pekiMondayOf(firstDay);
+  const frozen = safety.state === "reduced";
+  const anchor = dev ? { ...(dev.anchor ?? firstAnchor(dev.ability, today!)), ...(frozen ? { frozen } : {}) } : undefined;
+  const path: DevWeek[] = dev ? developmentPath({ goal: goal!, category: dev.ability.category, days: new Set(profile.trainingDays).size, start: firstDay, planStart, raceDay: profile.eventDate, taperFrom: devTaperFrom, anchor: anchor!,
+    proven: { week: dev.ability.endurance.repeatedWeekMinutes, long: dev.ability.endurance.longestMinutes }, pacing: dev.pacing, taperFactor: (n) => taperDayFactor(goal!, n) }) : [];
+  const devTable = dev ? { zones: dev.pacing.zones, race: dev.pacing.race.band, rough: dev.pacing.confidence === "rough" } : undefined;
+  const { phases, gap } = phaseCalendar(goal!, dev ? path.some((w) => w.cap !== "I") ? "E" : "I" : level, dev ? planStart > firstDay ? firstDay : planStart : firstDay, profile.eventDate);
   if (gap) planReasons.push("RACE_PREPARATION_GAP");
   const cap = capLevel(level);
   const lvlForTemplates: BaseLevel = level === "R" ? "I" : level;
@@ -405,6 +428,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const weeks: TrainingWeek[] = [];
   let loadingWeeks = 0;
   const phaseWeekCounter = new Map<SciPhase, number>();
+  const ladder: Partial<Record<QualityFamily, number>> = { ...(dev?.ladder ?? {}) };
+  let bestWork = dev?.bestWork ?? DEVELOPMENT_DRAFT.quality.startWork;
+  const devPhase = (monday: string): SciPhase => phaseOn(phases, pekiAddDays(monday, 3));
   for (let monday = firstMonday, number = 1; monday <= raceMonday; monday = pekiAddDays(monday, 7), number += 1) {
     const sunday = pekiAddDays(monday, 6);
     const days = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((d) => d >= firstDay && d <= profile.eventDate);
@@ -442,13 +468,54 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     const runDays = days.filter((d) => d !== profile.eventDate && profile.trainingDays.includes(weekday(d)));
     const weekWorkouts: PlannedWorkout[] = [];
     const statusOf = (d: string): "active" | "provisional" => d <= horizonEnd ? "active" : "provisional";
-    const demandingAllowedOn = (d: string) => d > horizonEnd ? safety.state === "normal" || safety.state === "unknown" || safety.state === "reduced" : allowsDemanding(safety.state);
+    const demandingAllowedOn = (d: string) => d > horizonEnd ? safety.state === "normal" || safety.state === "unknown" || safety.state === "reduced" : allowsDemanding(safety.state) || Boolean(dev && safety.state === "unknown"); // Stage 4: a missing optional check-in is neutral.
     const make = (d: string, id: string, key: string, reasons: ReasonCode[], templateVersion?: string) =>
       buildWorkout({ id: idPrefix + "-" + d + "-" + id.toLowerCase(), date: d, week: number, templateId: id, variant: key,
-        status: statusOf(d), reasons: [...reasons, ...(statusOf(d) === "provisional" ? ["PROVISIONAL" as const] : [])], pace, profile, ...(templateVersion ? { templateVersion } : {}) });
+        status: statusOf(d), reasons: [...reasons, ...(statusOf(d) === "provisional" ? ["PROVISIONAL" as const] : [])], pace, profile, ...(templateVersion ? { templateVersion } : {}), ...(devTable ? { table: devTable } : {}) });
+    const pushWeek = (isDeload: boolean) => {
+      weekWorkouts.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+      const training = weekWorkouts.filter((w) => w.kind !== "race");
+      const minutes = training.reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+      const longMinutes = training.filter((w) => w.kind === "long").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
+      const longShare = minutes > 0 && longMinutes > 0 ? longMinutes / minutes : undefined;
+      if (longShare !== undefined && longShare > H.longRunShareReview.value) weekReasons.push("LONG_SHARE_REVIEW");
+      const allBands = training.every((w) => w.scientific!.distanceBandKm);
+      workouts.push(...weekWorkouts);
+      weeks.push({
+        number, startsOn: monday, endsOn: sunday, planStartsOn: days[0], planEndsOn: days[days.length - 1],
+        phase: LEGACY_PHASE[weekPhase], plannedKm: allBands ? Math.round(training.reduce((sum, w) => sum + w.distanceKm, 0) * 10) / 10 : 0,
+        objective: weekPhase, workouts: weekWorkouts,
+        scientific: { plannedMinutes: Math.round(minutes * 100) / 100, qualityMinutes: Math.round(training.reduce((s, w) => s + w.scientific!.qualityWorkSeconds, 0) / 60 * 100) / 100,
+          longShare: longShare === undefined ? undefined : Math.round(longShare * 1000) / 1000, deload: isDeload, provisional: (days[0] ?? monday) > horizonEnd, reasonCodes: [...new Set(weekReasons)] },
+      });
+    };
     // Race (W24) is a separate event load; it sits outside the training caps but inside the safety gates.
     if (days.includes(profile.eventDate)) { const race = make(profile.eventDate, "W24", "race", gap ? ["RACE_PREPARATION_GAP"] : []); weekWorkouts.push(race); plannedHard.add(profile.eventDate); }
     const hardOk = (d: string) => demandingAllowedOn(d) && hardDayConflict(profile, d, plannedHard) === null && d < pekiAddDays(profile.eventDate, -1);
+    if (dev) {
+      // Stage 4: the week comes from the development path (developmentPlan.ts); the rules below stay for every other plan.
+      const own = path.find((w) => w.monday === monday)!, loads = path.filter((w) => w.kind === "load"), at = loads.indexOf(own), same = loads.filter((w) => devPhase(w.monday) === devPhase(monday));
+      const current = monday === currentMonday, back = dev.anchor?.rebuild ?? anchor!.rebuild, done = current ? calendarWeekRuns(activities, today!, now) : [], keep = current ? dev.keep : undefined;
+      weekReasons.splice(0, weekReasons.length, ...(own.kind === "deload" ? ["DELOAD_WEEK" as const] : own.kind === "taper" ? ["TAPER_PROTECT" as const] : []));
+      const over = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((d) => d < firstDay && profile.trainingDays.includes(weekday(d))).length, runsDone = done.length + (keep?.runs ?? 0);
+      const result = developmentWeek({
+        week: own, goal: goal!, category: dev.ability.category, pacing: dev.pacing, phase: devPhase(monday), days: runDays, longRunDay: profile.longRunDay,
+        back: same.length - 1 - same.indexOf(own), loads: anchor!.loads + Math.max(0, at), ladder, bestWork,
+        established: dev.ability.category === "X" || (dev.ability.category === "E" && (dev.ability.endurance.weeks >= 8 || (dev.ability.speed.performances > 0 && dev.ability.experience.self !== "beginner"))),
+        noQuality: Boolean(back && monday < pekiAddDays(pekiMondayOf(back.since), 7 * (back.healthy ? DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.healthy : DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.careful))),
+        ...(frozen ? { reducedUntil: horizonEnd } : {}), ...(lastQuality ? { lastQuality } : {}), hardOk: hardOk, raceDay: profile.eventDate,
+        done: { minutes: done.reduce((s, r) => s + r.minutes, 0) + (keep?.minutes ?? 0), runs: runsDone, long: Boolean(keep?.long) || done.some((r) => own.long > 0 && r.minutes >= own.long * 0.9) }, passed: Math.max(0, over - runsDone),
+      });
+      for (const u of result.units) {
+        const w = make(u.date, u.id, u.key, u.reasons, u.version);
+        weekWorkouts.push(w);
+        if (w.scientific!.load === "demanding" || w.scientific!.load === "high") plannedHard.add(u.date);
+      }
+      if (result.quality) lastQuality = result.quality;
+      bestWork = Math.max(bestWork, result.work ?? 0);
+      pushWeek(own.kind === "deload");
+      continue;
+    }
     const maxRuns = MAX_RUNS[cap];
     let used = new Set<string>();
     // 1) Long run and quality candidates for this week.
@@ -799,21 +866,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       }
       taperPlanned += onTaper().reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
     }
-    weekWorkouts.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-    const training = weekWorkouts.filter((w) => w.kind !== "race");
-    const minutes = training.reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
-    const longMinutes = training.filter((w) => w.kind === "long").reduce((sum, w) => sum + w.scientific!.durationSeconds / 60, 0);
-    const longShare = minutes > 0 && longMinutes > 0 ? longMinutes / minutes : undefined;
-    if (longShare !== undefined && longShare > H.longRunShareReview.value) weekReasons.push("LONG_SHARE_REVIEW");
-    const allBands = training.every((w) => w.scientific!.distanceBandKm);
-    workouts.push(...weekWorkouts);
-    weeks.push({
-      number, startsOn: monday, endsOn: sunday, planStartsOn: days[0], planEndsOn: days[days.length - 1],
-      phase: LEGACY_PHASE[weekPhase], plannedKm: allBands ? Math.round(training.reduce((sum, w) => sum + w.distanceKm, 0) * 10) / 10 : 0,
-      objective: weekPhase, workouts: weekWorkouts,
-      scientific: { plannedMinutes: Math.round(minutes * 100) / 100, qualityMinutes: Math.round(training.reduce((s, w) => s + w.scientific!.qualityWorkSeconds, 0) / 60 * 100) / 100,
-        longShare: longShare === undefined ? undefined : Math.round(longShare * 1000) / 1000, deload, provisional: (days[0] ?? monday) > horizonEnd, reasonCodes: [...new Set(weekReasons)] },
-    });
+    pushWeek(deload);
     used = new Set();
   }
   const { training: _training, ...storedPace } = pace;
@@ -824,6 +877,8 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     phases, preparationGap: gap, reasonCodes: [...new Set(planReasons)],
     approval: { releaseApproval: SCIENTIFIC_APPROVAL.releaseApproval, clinicalSafetyCopy: SCIENTIFIC_APPROVAL.clinicalSafetyCopy, newPolicyAutoApply: false },
     revision: 0, ...(p4 ? { package4: p4 } : {}),
+    ...(dev ? { development: { version: DEVELOPMENT_VERSION, planStart, ability: dev.ability, pacing: dev.pacing, anchor: anchor!, weeks: path, goal: assessGoal(dev.ability, dev.pacing, path, profile, goal!, today!, gap),
+      decision: dev.decision ?? { kind: "start" as DevelopmentDecision, reasons: [], on: today! }, ladder: dev.ladder ?? {}, ...(dev.bestWork === undefined ? {} : { bestWork: dev.bestWork }), performances: dev.performances ?? [] } } : {}),
   };
   const plan: PekiPlan = {
     planId: input.planId, engineVersion: SCIENTIFIC_ENGINE_VERSION, createdAt: input.createdAt ?? now, profile,

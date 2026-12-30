@@ -1,7 +1,8 @@
 import type { PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
 import { H, KNOWN_TEMPLATE_VERSIONS, SCIENTIFIC_TEMPLATES_VERSION_P2, type GoalKey } from "./config.ts";
-import { template, totalSeconds, variantsOf, workSeconds } from "./library.ts";
+import { isDevelopmentTemplate } from "./developmentLibrary.ts";
+import { findVariant, template, totalSeconds, variantsOf, workSeconds } from "./library.ts";
 import type { SciSegment } from "./types.ts";
 
 /**
@@ -103,13 +104,14 @@ function scientificWorkoutViolation(w: PlannedWorkout, goal: GoalKey, eventDate:
   if (typeof s.templateVersion !== "string") return "workout_template";
   // Package 2B: a unit of the fine library version must be one of its variants (W07 whole minutes); every other version
   // string keeps the previous check against the base library (stored plans of earlier versions stay valid).
-  const variantDef = (s.templateVersion === SCIENTIFIC_TEMPLATES_VERSION_P2 ? variantsOf(t.id, SCIENTIFIC_TEMPLATES_VERSION_P2) : t.variants).find((v) => v.key === s.variant);
+  const variantDef = isDevelopmentTemplate(t.id) ? findVariant(t.id, String(s.variant), s.templateVersion)
+    : (s.templateVersion === SCIENTIFIC_TEMPLATES_VERSION_P2 ? variantsOf(t.id, SCIENTIFIC_TEMPLATES_VERSION_P2) : t.variants).find((v) => v.key === s.variant);
   if (!variantDef) return "workout_template";
   const race = w.kind === "race";
   if ((t.id === "W24") !== race) return "race_invalid";
   if (!segmentsOk(s.segments, race)) return "workout_segments";
   const segments = s.segments as SciSegment[];
-  if (KNOWN_TEMPLATE_VERSIONS.includes(s.templateVersion) && canonical(segments) !== canonical(variantDef.segments)) return "workout_segments";
+  if ((KNOWN_TEMPLATE_VERSIONS.includes(s.templateVersion) || isDevelopmentTemplate(t.id)) && canonical(segments) !== canonical(variantDef.segments)) return "workout_segments";
   if (!isInt(s.durationSeconds, 0, 24 * 3600) || s.durationSeconds !== totalSeconds(segments)) return "workout_dose";
   if (!isInt(s.qualityWorkSeconds, 0, 24 * 3600) || s.qualityWorkSeconds !== workSeconds(segments)) return "workout_dose";
   if (!LOADS.has(String(s.load)) || !SCI_STATUS.has(String(s.status)) || !Array.isArray(s.reasonCodes) || s.reasonCodes.length > 40 ||

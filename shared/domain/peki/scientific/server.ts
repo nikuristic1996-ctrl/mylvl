@@ -12,12 +12,14 @@ import { b2Context, type B2Context } from "./protection.ts";
 import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
 import { isSimulationScenario, simulateTraining, type SimulationScenario } from "./simulation.ts";
 import { guardedReadiness, healthGuard, isHealthKind, painReportedAfterRun, reportedKinds, withoutGuard, type HealthKind, type HealthStatus } from "./health.ts";
-import { STAGE3_DOCUMENTED_APPROVALS, breakNote, isBreakReason, stage3Rules, type BreakReason, type Stage3Context, type Stage3Rules } from "./stage3.ts";
+import { STAGE3_DOCUMENTED_APPROVALS, breakNote, breakReasonHealthy, isBreakReason, stage3Rules, type BreakReason, type Stage3Context, type Stage3Rules } from "./stage3.ts";
 import { PACKAGE3_DOCUMENTED_APPROVALS, progressionUnlocked, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
 import { PACKAGE3_ENTRY } from "./package3Core.ts";
 import { PACKAGE4_DOCUMENTED_APPROVALS, paceGrowthPending, paceOverview, paceReview, previewPaceReject, previewPaceUpdate, type Package4Context } from "./package4.ts";
 import { PACKAGE4_ENTRY } from "./package4Core.ts";
 import type { Package4Performance } from "./types.ts";
+import { developmentOpen, STAGE4_DOCUMENTED_APPROVALS, type DevelopmentContext } from "./development.ts";
+import { DEVELOPMENT_ENTRY, developmentHistorySince, previewDevelopment, realLimits } from "./developmentReview.ts";
 import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Overview, previewBasisChange, previewBeginnerStep, previewBuildUpChange, reviewBasis, type Package2Context, type P2Preview } from "./package2.ts";
 
 /**
@@ -71,6 +73,8 @@ export const PACKAGE3_PREVIEW_KINDS: readonly Package3PreviewKind[] = Object.fre
  */
 export type Package4PreviewKind = "pace_update" | "pace_reject";
 export const PACKAGE4_PREVIEW_KINDS: readonly Package4PreviewKind[] = Object.freeze(["pace_update", "pace_reject"]);
+/** Stage 4 (approval-locked, same storage): the weekly review of a development plan; may carry one new performance. */
+export type DevelopmentPreviewKind = "development";
 export type PreviewRow = {
   /** Stored DB kind; Package 2 previews are stored as "revision". */
   requestId: string; kind: PreviewKind; expectedState: unknown; nextState: SavedPekiState;
@@ -113,7 +117,12 @@ export type ScientificServerDeps = {
   package4Context?: () => Package4Context;
   /** Load model stage 3: same rule (tests/E2E double only; production → no rule open, documented approvals empty). */
   stage3Context?: () => Stage3Context;
+  /** Development plan, stage 4: same rule (tests/simulation only; production → closed, documented approvals empty). */
+  developmentContext?: () => DevelopmentContext;
 };
+/** Whether new plans follow the development path. Production: always false (draft, no documented approval). */
+export const serverDevelopmentOpen = (deps: Pick<ScientificServerDeps, "developmentContext">) =>
+  developmentOpen(deps.developmentContext ? deps.developmentContext() : { scientific: SERVER_PILOT_CONTEXT, approvals: STAGE4_DOCUMENTED_APPROVALS });
 /** Stage-3 rules of the server: none open unless a (test) context is injected (stage3.ts). */
 export const serverStage3Rules = (deps: Pick<ScientificServerDeps, "stage3Context">, healthyBreak?: boolean): Stage3Rules | undefined =>
   stage3Rules(deps.stage3Context ? deps.stage3Context() : { scientific: SERVER_PILOT_CONTEXT, approvals: STAGE3_DOCUMENTED_APPROVALS }, healthyBreak);
@@ -181,6 +190,8 @@ const PROFILE_RULES: Record<string, (v: unknown, today: string) => boolean> = {
     DISTANCES.includes(r.distanceKm as number) && num(r.timeMinutes, 10, 1440) && isCalendarDate(r.date) && (r.date as string) <= today &&
     (r.kind === "race_best" || r.kind === "training_test") && r.source === "self_reported"),
   easyPaceSecondsPerKm: (v) => int(v, 120, 1200),
+  trainingYears: (v) => num(v, 0, 60),
+  raceExperience: (v) => ["none", "short", "hm", "marathon"].includes(v as string),
   easyPaceDate: (v, today) => isCalendarDate(v) && v <= today,
   longRunDay: (v) => int(v, 0, 6),
   recoveryBaseline: (v) => RECOVERY.includes(v as string),
@@ -425,7 +436,7 @@ async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificSe
   if (violation) return fail(422, "plan_rejected", { violation });
   if (body.simulation !== undefined) {
     // Only values go in: the simulation has no access to `deps`, so it can neither store nor confirm anything real.
-    const simulated = await simulateTraining({ profile, activities, health, now, scenario: body.simulation as SimulationScenario }, handleScientificAction);
+    const simulated = await simulateTraining({ profile, activities: (await deps.readBasis(developmentHistorySince(today))).activities, health, now, scenario: body.simulation as SimulationScenario }, handleScientificAction);
     if (!simulated.ok) { const { ok: _no, error, ...limit } = simulated; return fail(422, error, limit); }
     const { ok: _ok, plan: course, ...simulation } = simulated;
     return reply(200, { status: "preview", readOnly: true, simulated: true, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, plan: course, simulation });
@@ -437,16 +448,17 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   // The hypothetical course exists only for preview-only access (readOnlyPreview), never next to a plan that can be confirmed.
   if (body.simulation !== undefined) return fail(400, "invalid_request");
   const requested = body.kind as PreviewKind | Package2PreviewKind | Package3PreviewKind | Package4PreviewKind;
+  const devKind = body.kind === "development";
   const p2Kind = PACKAGE2_PREVIEW_KINDS.includes(requested as Package2PreviewKind) ? requested as Package2PreviewKind : null;
   const p3Kind = PACKAGE3_PREVIEW_KINDS.includes(requested as Package3PreviewKind) ? requested as Package3PreviewKind : null;
   const p4Kind = PACKAGE4_PREVIEW_KINDS.includes(requested as Package4PreviewKind) ? requested as Package4PreviewKind : null;
-  if (!p2Kind && !p3Kind && !p4Kind && !["create", "upgrade", "revision", "undo"].includes(requested)) return fail(400, "invalid_kind");
-  const kind: PreviewKind = p2Kind || p3Kind || p4Kind ? "revision" : requested as PreviewKind;
+  if (!p2Kind && !p3Kind && !p4Kind && !devKind && !["create", "upgrade", "revision", "undo"].includes(requested)) return fail(400, "invalid_kind");
+  const kind: PreviewKind = p2Kind || p3Kind || p4Kind || devKind ? "revision" : requested as PreviewKind;
   if (kind !== "create" && body.profile !== undefined) return fail(400, "invalid_request");
   if (kind !== "undo" && body.adjustmentId !== undefined) return fail(400, "invalid_request");
-  if (p4Kind !== "pace_update" && body.performance !== undefined) return fail(400, "invalid_request");
+  if (p4Kind !== "pace_update" && !devKind && body.performance !== undefined) return fail(400, "invalid_request");
   // The reason of a training break belongs to the plan check and the basis review only.
-  if (body.breakReason !== undefined && (!isBreakReason(body.breakReason) || (requested !== "revision" && requested !== "basis_review"))) return fail(400, "invalid_request");
+  if (body.breakReason !== undefined && (!isBreakReason(body.breakReason) || (requested !== "revision" && requested !== "basis_review" && !devKind))) return fail(400, "invalid_request");
   const requestId = body.requestId as string;
   const now = deps.now();
   const today = pekiLocalDay(now);
@@ -469,6 +481,10 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   // Data minimisation: a confirmed change notes only whether the break was a healthy one; the reason itself is not stored.
   const healthyBreak = state ? breakNote(state.plan, basis.activities, today, body.breakReason as BreakReason | undefined, readiness) : undefined;
   const stage3 = serverStage3Rules(deps, healthyBreak);
+  const devOpen = serverDevelopmentOpen(deps), devPlan = Boolean(state?.plan.scientific?.development);
+  if (devKind && !devOpen) return reply(200, { status: "locked", kind: "development", reasons: ["STAGE4_LOCKED"] });
+  // The long history is read only for a development plan; without the approval nothing more than before is read.
+  const history = devOpen && (kind === "create" || devPlan) ? (await deps.readBasis(developmentHistorySince(today))).activities : [];
   let next: SavedPekiState;
   let details: Record<string, unknown> = {};
 
@@ -478,7 +494,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     const observedTraining = deriveObservedTraining(basis.activities, today);
     const result = generateScientificPlan({
       profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
-      activities: basis.activities, now, context, planId: deps.newPlanId(),
+      activities: basis.activities, now, context, planId: deps.newPlanId(), ...(devOpen ? { development: { history } } : {}),
     });
     if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety, ...blockedCause(readiness) });
     if (result.status === "needsInput") return reply(200, { status: "needsInput", reasons: result.reasons, missing: result.missing });
@@ -487,6 +503,17 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     details = { reasons: result.reasons };
   } else if (!state) {
     return fail(409, "no_plan");
+  } else if (devPlan && (p2Kind || p3Kind || p4Kind)) {
+    // One plan logic at a time: the development review covers basis, dose and paces.
+    return reply(200, { status: "not_allowed", kind: p4Kind ?? p3Kind ?? p2Kind, reasons: ["DEVELOPMENT_PLAN"] });
+  } else if (devKind) {
+    if (packageBlocked(null, state, basis.activities, today, now, readiness)) return reply(200, { status: "blocked", kind: "development", reasons: ["SAFETY_FIRST"] });
+    // Weeks with hardly any running have no 14-day gap to note, but the reason named in this request counts as well.
+    const healthy = body.breakReason === undefined ? healthyBreak : healthyBreak === true || breakReasonHealthy(body.breakReason as BreakReason, readiness ?? undefined);
+    const result = previewDevelopment({ state, activities: basis.activities, history, now, requestId, context, ...(readiness ? { readiness } : {}), ...(healthy === undefined ? {} : { healthyBreak: healthy }), ...(performance ? { performance } : {}) });
+    if (!result.ok) return reply(200, { status: result.reason, kind: "development", reasons: result.detail });
+    next = result.next;
+    details = { development: { decision: result.decision, effectiveFrom: result.effectiveFrom, changedUnits: result.changedUnits, weeks: result.weeks } };
   } else if ((p2Kind || p3Kind || p4Kind) && packageBlocked(p2Kind, state, basis.activities, today, now, readiness)) {
     return reply(200, { status: "blocked", kind: p4Kind ?? p3Kind ?? p2Kind, reasons: ["SAFETY_FIRST"] });
   } else if (kind === "upgrade") {
@@ -526,7 +553,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   } else if (kind === "revision") {
     const result = adaptScientificPlan({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}),
       ...(stage3 ? { stage3 } : {}), ...(healthyBreak === undefined ? {} : { healthyBreak }),
-      progressionOwned: Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps)) });
+      progressionOwned: devPlan || Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps)) });
     const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals };
     if (!result.preview) return reply(200, { status: result.status, ...base });
     next = result.preview.next;
@@ -539,7 +566,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     details = { undo: body.adjustmentId };
   }
 
-  const ctx = state && (kind === "revision" || kind === "undo") ? b2Context(state, basis.activities, now, readiness, stage3) : undefined;
+  const ctx = state && (kind === "revision" || kind === "undo") ? { ...b2Context(state, basis.activities, now, readiness, stage3), ...(devOpen && devPlan ? { development: realLimits(state.plan, history, today) } : {}) } : undefined;
   const violation = serverValidateNext(p4Kind ?? p3Kind ?? p2Kind ?? kind, state, next, today, linkedIds, ctx);
   if (violation) return fail(422, "plan_rejected", { violation });
   // The preview is a result of the current engine: a plan saved by an older 2.x version takes the current version with the
@@ -555,7 +582,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   // A report that arrived while this preview was computed: the preview is not offered (the commit re-checks as well).
   if (JSON.stringify(await deps.readHealth()) !== JSON.stringify(health)) return fail(409, "stale_health");
   return reply(200, {
-    status: "preview", kind: p4Kind ?? p3Kind ?? p2Kind ?? kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
+    status: "preview", kind: devKind ? "development" : p4Kind ?? p3Kind ?? p2Kind ?? kind, requestId, expiresAt, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, ...details,
     // For display only. The browser never sends it back; confirmation commits the stored server copy.
     plan: next.plan,
   });
@@ -563,6 +590,6 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
 
 /** Revision adjustments the user may undo (newest first), for the UI. */
 export const undoableRevisions = (plan: PekiPlan | null | undefined) =>
-  (plan?.adjustments ?? []).filter((a) => a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith(PACKAGE2_ENTRY) && !a.id.startsWith(PACKAGE3_ENTRY) && !a.id.startsWith(PACKAGE4_ENTRY) && !/"undo"/.test(a.change)).map((a) => a.id).reverse();
+  (plan?.adjustments ?? []).filter((a) => a.id.startsWith(REVISION_PREFIX) && !a.id.startsWith(PACKAGE2_ENTRY) && !a.id.startsWith(PACKAGE3_ENTRY) && !a.id.startsWith(PACKAGE4_ENTRY) && !a.id.startsWith(DEVELOPMENT_ENTRY) && !/"undo"/.test(a.change)).map((a) => a.id).reverse();
 
 export type { ReasonCode, PlannedWorkout };
