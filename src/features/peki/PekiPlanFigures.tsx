@@ -1,6 +1,6 @@
 import type { PekiPlan, TrainingWeek } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { Ability, DevelopmentState, GoalView } from "../../../shared/domain/peki/scientific/development.ts";
-import { planEstimate, type PlanEstimate, type TrainingPacing, type WeekEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
+import { planEstimate, type DatedPaces, type PlanEstimate, type TrainingPacing, type WeekEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
 import { formatLocaleDate, formatLocaleNumber, formatShortDuration, t, tFormat, type TranslationKey } from "../../i18n/i18n";
 import { formatDurationSeconds } from "./pekiDisplay";
 import { estimatedKm, paceBandText } from "./scientificDisplay";
@@ -20,9 +20,9 @@ export function weekFiguresText(week: WeekEstimate): string {
 }
 
 /** Time and distance of the whole plan and how both develop. The race itself is not part of any sum. */
-export function PekiPlanTotals({ plan, estimate: whole, pause }: { plan: PekiPlan; estimate: PlanEstimate; pause?: { from: string; to: string } }) {
+export function PekiPlanTotals({ plan, estimate: whole, pause, dated }: { plan: PekiPlan; estimate: PlanEstimate; pause?: { from: string; to: string }; dated?: DatedPaces }) {
   // Weeks of a simulated break are shown in the list but count in no sum.
-  const estimate = pause ? planEstimate({ ...plan, weeks: plan.weeks.filter((w) => w.startsOn < pause.from || w.startsOn > pause.to) }) ?? whole : whole;
+  const estimate = pause ? planEstimate({ ...plan, weeks: plan.weeks.filter((w) => w.startsOn < pause.from || w.startsOn > pause.to) }, dated) ?? whole : whole;
   const total = estimate.total(), first = total.first, race = plan.profile.eventDate;
   if (!first || !total.peakWeek) return null;
   const rows: Array<[TranslationKey, string]> = [

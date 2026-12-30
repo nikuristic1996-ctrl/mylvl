@@ -11,8 +11,9 @@ import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, r
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration } from "../../i18n/i18n";
 import { estimatedKm, paceBandText, scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
+import type { SimulationView } from "./PekiSimulationSummary";
 import { developmentInfoOf, PekiPlanTotals, weekEstimateOf } from "./PekiPlanFigures";
-import { planEstimate, planPaceTable, type UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
+import { pacesAt, planEstimate, planPaceTable, type DatedPaces, type UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
 import { blockedSafetyState, effectiveSafetyState, readinessPayload, safetyBlocksTraining, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
 import { PekiPilotCard } from "./PekiPilotCard";
 import { PekiReadOnlyPlan } from "./PekiReadOnlyPlan";
@@ -359,8 +360,8 @@ export function PekiPage({ scope, activities }: Props) {
   };
   // Phase 9.5d.2: scientific workouts show their segments (time first, CP-RPE per step) and their reason codes.
   // Stage 4: a development plan with a known pace basis shows a range for every part.
-  const structureView = (workout: PlannedWorkout, plan: PekiPlan | undefined = saved?.plan) => {
-    const dev = plan?.scientific?.development, steps = scientificSteps(workout, dev && dev.pacing.confidence !== "rough" ? planPaceTable(plan!) : undefined);
+  const structureView = (workout: PlannedWorkout, plan: PekiPlan | undefined = saved?.plan, dated?: DatedPaces) => {
+    const dev = plan?.scientific?.development, steps = scientificSteps(workout, dev && dev.pacing.confidence !== "rough" ? pacesAt(dated, workout.date) ?? planPaceTable(plan!) : undefined);
     if (!steps) return <p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p>;
     const reasons = reasonLabels(workout.scientific?.reasonCodes);
     return <div className="peki-workout-steps"><b>{c.structure}:</b><ol data-testid="peki-workout-steps">{steps.map((line, index) =>
@@ -368,11 +369,11 @@ export function PekiPage({ scope, activities }: Props) {
       {reasons.length > 0 && <p className="cp-muted" data-testid="peki-workout-reasons">{reasons.join(" · ")}</p>}</div>;
   };
   /** Every week and session of a plan that is only shown (preview): no links, no feedback, no actions. */
-  const planWeeks = (plan: PekiPlan, pause?: { from: string; to: string }) => { const estimate = planEstimate(plan); return <>{estimate && <PekiPlanTotals plan={plan} estimate={estimate} pause={pause} />}{plan.weeks.map((week) => <section key={week.number}>
+  const planWeeks = (plan: PekiPlan, course?: Pick<SimulationView, "pause" | "weeks">) => { const pause = course?.pause, estimate = planEstimate(plan, course?.weeks); return <>{estimate && <PekiPlanTotals plan={plan} estimate={estimate} pause={pause} dated={course?.weeks} />}{plan.weeks.map((week) => <section key={week.number}>
     <h3>{tFormat("Plan week {number}", { number: week.number })} · {phaseName(week.phase, locale)} · {Math.round(week.workouts.reduce((sum, item) => sum + (item.durationMinutes ?? 0), 0))} {t("min")}{pause && week.startsOn >= pause.from && week.startsOn <= pause.to ? " · " + t("Simulation mark pause") : ""}</h3>
     {estimate && <p className="cp-muted" data-testid="peki-week-figures">{weekEstimateOf(estimate, week)}</p>}
     <ul>{week.workouts.map((item) => <li key={item.id}><details><summary>{dayLabel(new Date(item.date + "T00:00:00Z").getUTCDay(), locale)} {shortDate(item.date)}: {localizeWorkoutText(item.title, locale)}{item.scientific && item.kind !== "race" ? " · " + workoutLoadText(item, estimate?.unit(item)) : item.durationMinutes ? " · " + item.durationMinutes + " " + t("min") : ""}</summary>
-      <p><b>{c.purpose}:</b> {localizeWorkoutText(item.purpose, locale)}</p>{estimate?.unit(item) ? <p className="cp-muted">{t(estimate.unit(item)!.primary === "distance" ? "Plan figures primary distance" : "Plan figures primary time")}</p> : null}{structureView(item, plan)}</details></li>)}</ul></section>)}</>; };
+      <p><b>{c.purpose}:</b> {localizeWorkoutText(item.purpose, locale)}</p>{estimate?.unit(item) ? <p className="cp-muted">{t(estimate.unit(item)!.primary === "distance" ? "Plan figures primary distance" : "Plan figures primary time")}</p> : null}{structureView(item, plan, course?.weeks)}</details></li>)}</ul></section>)}</>; };
   // S5 §3 / A-T14: with a stop or hold check-in, today's and future sessions are not offered as a call to action.
   // A plan check-in (warning signs, medical stop, complaints) applies to today's calls to action too: the stricter of
   // the saved profile and today's check-in for this plan wins.

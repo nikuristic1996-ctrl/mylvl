@@ -8,7 +8,7 @@ import { loadState } from "./loadState.ts";
 import { S4_ALL_APPROVALS, type Ability, type GoalView } from "./development.ts";
 import { workoutsOf } from "./revision.ts";
 import type { CommitResult, PreviewRow, ScientificServerDeps, ServerResponse } from "./server.ts";
-import type { TrainingPacing } from "./trainingPace.ts";
+import type { PaceTable, TrainingPacing } from "./trainingPace.ts";
 
 /**
  * Hypothetical course of a whole preparation for a preview-only account ("what would the complete engine do if I trained
@@ -55,6 +55,8 @@ export type SimulationWeek = {
   quality: Array<{ template: string; variant: string; minutes: number }>;
   /** Evidenced weekly load after this week and what the review on the following Monday did. */
   load?: number; steps: SimulationStep[];
+  /** Pace ranges the week was planned with. */
+  paces?: PaceTable;
   /** Why the plan was not changed on the following Monday (codes of the engine). */
   held: string[];
 };
@@ -140,7 +142,7 @@ export async function simulateTraining({ profile, activities, health, now, scena
       sessions: units.length, minutes: round(minutes), longMinutes: round(long), doneSessions: 0, doneMinutes: 0, doneLongMinutes: 0, doneKm: 0, km: km(units), longKm: km(units.filter(isLong)),
       qualityMinutes: round(units.reduce((s, u) => s + u.scientific!.qualityWorkSeconds, 0) / 60, 1),
       quality: units.filter(isQuality).map((u) => ({ template: u.scientific!.templateId, variant: u.scientific!.variant, minutes: round(u.scientific!.qualityWorkSeconds! / 60, 1) })),
-      steps: [], held: [],
+      steps: [], held: [], paces: { zones: sci().development!.pacing.zones, race: sci().development!.pacing.race.band },
     };
     weeks.push(row);
     let done = 0, doneLong = 0;

@@ -26,7 +26,7 @@ export type TrainingPacing = {
 export type PaceInput = {
   goalKm: number; goalMinutes?: number; today: string; observedEasy?: number;
   performances: ReadonlyArray<{ distanceKm: number; timeMinutes: number; date: string; recorded: boolean; race: boolean }>;
-  /** Own runs (last 12 weeks): the average pace of a longer run is a floor of the ability, never a race result. */
+  /** Own runs (last 12 months): the average pace of a longer run is a floor of the ability, never a race result. */
   runs: ReadonlyArray<{ day: string; minutes: number; km?: number }>;
   weeklyKm?: number; category: "I" | "E" | "X";
   /** Regular running since this day: a performance ages, but somebody who kept training did not lose it by the calendar. */
@@ -80,8 +80,8 @@ export function trainingPacing(input: PaceInput): TrainingPacing {
   let chosen: { index: number; source: PaceSource; confidence: PaceConfidence; reference?: TrainingPacing["reference"] } | null = null;
   if (top) chosen = { index: top.index, source: "performance", confidence: top.confidence, reference: { distanceKm: top.distanceKm, timeMinutes: top.timeMinutes, date: top.date, recorded: top.recorded } };
   // A run the runner has really done proves at least its own pace: it can only make an older or missing reference faster.
-  const proof = input.runs.filter((r) => r.km && r.km >= 4 && r.minutes >= R.minRunMinutes && (days(r.day, input.today) <= R.olderDays || input.trainedSince?.(r.day)))
-    .map((r) => ({ ...r, index: indexFrom(r.km!, r.minutes) * (days(r.day, input.today) <= R.olderDays ? 1 : 1 + R.shift.historic * R.trainedShare) })).filter((r) => r.index >= 170).sort((a, b) => a.index - b.index);
+  const proof = input.runs.filter((r) => r.km && r.km >= 4 && r.minutes >= R.minRunMinutes && days(r.day, input.today) <= R.historicDays)
+    .map((r) => ({ ...r, index: indexFrom(r.km!, r.minutes) * (days(r.day, input.today) <= R.olderDays ? 1 : 1 + R.shift.historic * (input.trainedSince?.(r.day) ? R.trainedShare : 1)) })).filter((r) => r.index >= 170).sort((a, b) => a.index - b.index);
   // One single unusually fast entry (GPS or typing error) does not set the paces: the second fastest supports it.
   const run = proof.length >= 2 ? { ...proof[0], index: Math.max(proof[0].index, proof[1].index * 0.95) } : undefined;
   if (run && (!chosen || run.index < chosen.index * 0.995)) chosen = { index: run.index, source: "runs", confidence: "estimated", reference: { distanceKm: Math.round(run.km! * 100) / 100, timeMinutes: Math.round(run.minutes * 10) / 10, date: run.day, recorded: true } };
@@ -166,11 +166,14 @@ export type PlanEstimate = {
 export type WeekEstimate = { units: number; minutes: number; km: number; longMinutes: number; longKm: number; workMinutes: number; workShare: number };
 export type PlanTotals = { units: number; minutes: number; km: number; peakWeek: { startsOn: string; minutes: number; km: number } | null; longest: { date: string; minutes: number; km: number } | null; first: WeekEstimate | null; workFirst: number; workPeak: number };
 const isLongUnit = (w: PlannedWorkout) => w.kind === "long" || (w.scientific?.templateId === "W21" && String(w.scientific.variant).endsWith("in-long"));
+/** Paces that held from this day on (simulated course: every week was planned with the paces of its time). */
+export type DatedPaces = ReadonlyArray<{ from: string; paces?: PaceTable }>;
+export const pacesAt = (dated: DatedPaces | undefined, date: string): PaceTable | undefined => dated?.filter((x) => x.from <= date).at(-1)?.paces;
 /** Estimates of a scientific plan; null for plans of the earlier engine. The race itself is never part of a training sum. */
-export function planEstimate(plan: PekiPlan): PlanEstimate | null {
+export function planEstimate(plan: PekiPlan, dated?: DatedPaces): PlanEstimate | null {
   if (!plan.scientific) return null;
   const table = planPaceTable(plan);
-  const unit = (w: PlannedWorkout) => w.scientific && w.kind !== "race" ? estimateSegments(table, w.scientific.templateId, w.scientific.segments) : null;
+  const unit = (w: PlannedWorkout) => w.scientific && w.kind !== "race" ? estimateSegments(pacesAt(dated, w.date) ?? table, w.scientific.templateId, w.scientific.segments) : null;
   const week = ({ workouts }: Pick<TrainingWeek, "workouts">): WeekEstimate => {
     const list = workouts.flatMap((w) => { const e = unit(w); return e ? [{ w, e, exact: w.scientific!.durationSeconds / 60 }] : []; });
     const minutes = list.reduce((s, x) => s + x.exact, 0), longs = list.filter((x) => isLongUnit(x.w)).sort((a, b) => b.exact - a.exact), work = list.reduce((s, x) => s + x.w.scientific!.qualityWorkSeconds / 60, 0);

@@ -1983,7 +1983,7 @@ const extraPekiScientificDeCH = {
   "Simulation assumption optimal": "Annahme: Du läufst jede Einheit wie geplant, verträgst sie gut und bestätigst jeden Vorschlag.",
   "Simulation assumption realistic": "Annahme: Du läufst rund 90 % der Einheiten. Einzelne fallen aus oder werden kürzer, ohne Beschwerden.",
   "Simulation assumption break": "Annahme: Du trainierst wie geplant, machst drei Wochen Pause wegen Ferien oder Zeitmangel und steigst danach ohne Beschwerden wieder ein.",
-  "Simulation pause dates": "Pause: {from} bis {to}.",
+  "Simulation pause dates": "Pause: {from} bis {to}",
   "Simulation weekly volume": "Wochenumfang, Beginn → Höchstwert",
   "Simulation long run": "Langer Lauf, Beginn → Höchstwert",
   "Simulation no long run": "Kein langer Lauf geplant",

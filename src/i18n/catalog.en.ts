@@ -1974,7 +1974,7 @@ const extraPekiScientificEn: Record<keyof DeCHSections["extraPekiScientificDeCH"
   "Simulation assumption optimal": "Assumption: you run every session as planned, tolerate it well and confirm every suggestion.",
   "Simulation assumption realistic": "Assumption: you run about 90% of the sessions. A few are missed or shortened, without complaints.",
   "Simulation assumption break": "Assumption: you train as planned, take three weeks off for holidays or lack of time and then return without complaints.",
-  "Simulation pause dates": "Break: {from} to {to}.",
+  "Simulation pause dates": "Break: {from} to {to}",
   "Simulation weekly volume": "Weekly volume, start → highest",
   "Simulation long run": "Long run, start → longest",
   "Simulation no long run": "No long run planned",

@@ -1,5 +1,6 @@
 // Preview simulation: hypothetical course of a whole preparation for preview-only accounts (shared/domain/peki/scientific/simulation.ts).
 // Synthetic data only: no network, no Supabase project, no production data.
+import { planEstimate } from "../shared/domain/peki/scientific/trainingPace.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -71,7 +72,7 @@ test("simulation: realistic course – about 90 % of the units, misses wander ov
 });
 
 test("simulation: break – three whole weeks without a run, no check during it, careful return below the earlier load", async () => {
-  const { weeks, pause, summary } = (await course("break")).simulation, off = weeks.filter((w) => w.paused);
+  const { simulation: { weeks, pause, summary }, plan } = await course("break"), off = weeks.filter((w) => w.paused);
   assert.equal(off.length, 3);
   assert.deepEqual([pause.from, pause.to], [off[0].from, pekiAddDays(off[2].from, 6)]);
   assert.ok(off.every((w) => w.doneSessions === 0 && w.doneMinutes === 0) && off.slice(0, 2).every((w) => w.steps.length === 0));
@@ -82,6 +83,11 @@ test("simulation: break – three whole weeks without a run, no check during it,
   // Planned but never run: the weeks of the break count in no total and in no peak.
   const run = weeks.filter((w) => !w.paused), sum = (f) => run.reduce((s, w) => s + f(w), 0);
   assert.equal(summary.totalMinutes, sum((w) => w.minutes)); assert.equal(summary.doneMinutes, sum((w) => w.doneMinutes));
+  // The page adds up the same kilometres as the summary (each week with the paces it was planned with).
+  const shown = planEstimate({ ...plan, weeks: plan.weeks.filter((w) => w.startsOn < pause.from || w.startsOn > pause.to) }, weeks).total();
+  assert.ok(Math.abs(shown.km - summary.totalKm) <= 0.02 * summary.totalKm, `${shown.km} / ${summary.totalKm}`);
+  // Three weeks off make the estimate more careful, not a different runner.
+  assert.ok(summary.goalEnd.estimate.minutes <= summary.goalStart.estimate.minutes * 1.08, `${summary.goalStart.estimate.minutes} → ${summary.goalEnd.estimate.minutes}`);
   assert.equal(summary.highestWeekMinutes, Math.max(...run.map((w) => w.minutes))); assert.equal(summary.longestLongMinutes, Math.max(...run.map((w) => w.longMinutes)));
 });
 
