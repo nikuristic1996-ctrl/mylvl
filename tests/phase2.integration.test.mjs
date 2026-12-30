@@ -221,7 +221,7 @@ test("two authenticated users get one private profile and cannot read or mutate 
     requestKey: randomUUID(),
     activity: {
       user_id: other.id, type: "Running", duration: 25, distance: 3, date: new Date().toISOString(),
-      source: "manual", sourceKey: `forged-user-${randomUUID()}`,
+      source: "screenshot", screenshotConfirmed: true, sourceKey: `forged-user-${randomUUID()}`,
     },
   });
   assert.equal(forgedRequest.response.status, 200, "the supported server award path accepts the owner's authenticated request");
