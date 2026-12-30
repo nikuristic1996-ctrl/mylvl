@@ -212,20 +212,27 @@ test("two authenticated users get one private profile and cannot read or mutate 
   assert.ifError(foreignProfileError);
   assert.deepEqual(foreignProfile, [], "a manipulated profile id does not cross RLS");
 
-  const { data: forgedRpc, error: forgedRpcError } = await owner.client.rpc("record_activity", {
-    p_activity: {
-      user_id: other.id, activity_type: "Running", duration: 25, distance: 3,
-      activity_date: new Date().toISOString(), source: "manual", source_key: `forged-user-${randomUUID()}`,
+  const { error: directRpcError } = await owner.client.rpc("record_activity", {
+    p_activity: { user_id: other.id, activity_type: "Running", duration: 25, distance: 3,
+      activity_date: new Date().toISOString(), source: "manual", source_key: `forged-user-${randomUUID()}` },
+  });
+  assert.ok(directRpcError, "the legacy client-callable activity RPC stays revoked");
+  const forgedRequest = await submitAward(owner, {
+    requestKey: randomUUID(),
+    activity: {
+      user_id: other.id, type: "Running", duration: 25, distance: 3, date: new Date().toISOString(),
+      source: "manual", sourceKey: `forged-user-${randomUUID()}`,
     },
   });
-  assert.ifError(forgedRpcError);
-  assert.equal(forgedRpc?.length, 1, "the authenticated owner can still use the supported activity RPC");
+  assert.equal(forgedRequest.response.status, 200, "the supported server award path accepts the owner's authenticated request");
+  const forgedActivityId = forgedRequest.body.activity_id;
+  assert.ok(forgedActivityId);
   const { data: ownActivity, error: ownActivityError } = await owner.client.from("activities")
-    .select("id").eq("id", forgedRpc[0].activity_id);
+    .select("id").eq("id", forgedActivityId);
   assert.ifError(ownActivityError);
-  assert.equal(ownActivity.length, 1, "record_activity assigns ownership from auth.uid(), not a payload user_id");
+  assert.equal(ownActivity.length, 1, "the award handler assigns ownership from the verified session, not a payload user_id");
   const { data: otherCannotSeeForged, error: otherCannotSeeForgedError } = await other.client.from("activities")
-    .select("id").eq("id", forgedRpc[0].activity_id);
+    .select("id").eq("id", forgedActivityId);
   assert.ifError(otherCannotSeeForgedError);
   assert.deepEqual(otherCannotSeeForged, [], "the spoofed user id never grants the other identity access");
 
