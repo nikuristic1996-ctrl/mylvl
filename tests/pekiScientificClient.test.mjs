@@ -15,7 +15,7 @@ test("status: active only with pilot mode, grant, opt-in, the server flag and a 
     assert.equal(parseScientificStatus(ok(access)).active, false, JSON.stringify(access));
   }
   assert.equal(parseScientificStatus(ok({ mode: "pilot", granted: true, optedIn: true }, { active: false })).active, false, "the server flag decides");
-  assert.equal(parseScientificStatus(ok({ mode: "pilot", granted: true, optedIn: true }, { engineVersion: "2.1.0" })).active, false, "version contract");
+  assert.equal(parseScientificStatus(ok({ mode: "pilot", granted: true, optedIn: true }, { engineVersion: "2.2.0" })).active, false, "version contract");
   assert.equal(parseScientificStatus({ status: 403, body: { access: { mode: "pilot", granted: true, optedIn: true }, active: true } }), null);
   assert.equal(parseScientificStatus({ status: 200, body: { active: true } }), null);
   assert.equal(parseScientificStatus({ status: 200, body: { access: { mode: "on" }, active: true } }), null);

@@ -4,6 +4,7 @@ import { checkInPayload, emptyCheckIn, PekiCheckInFields, usePreviewTicket, type
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../../../shared/domain/peki/scientific/config.ts";
 import { undoableRevisions } from "../../../shared/domain/peki/scientific/server.ts";
+import { BREAK_REASONS, type BreakReason } from "../../../shared/domain/peki/scientific/stage3.ts";
 import type { AdaptResult } from "../../../shared/domain/peki/scientific/adapt.ts";
 import type { SessionScope } from "../../state/sessionScope.ts";
 import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
@@ -25,6 +26,10 @@ const blockedText: Record<string, TranslationKey> = {
   safety: "To restore demanding sessions, Coach Peki needs a current check-in without complaints.",
   linked_or_reviewed: "This plan check can no longer be undone: a changed workout was completed, linked or is already due.",
   not_found: "This plan check can no longer be undone.",
+};
+
+const breakReasonText: Record<BreakReason, TranslationKey> = {
+  everyday: "Break reason everyday", illness: "Break reason illness", injury: "Break reason injury", other: "Break reason other", unspecified: "Break reason unspecified",
 };
 
 /** Display summary of a server preview (the plan itself is never sent back). */
@@ -51,6 +56,9 @@ type Props = {
   onSafetyCheck?: (state: SafetyState) => void;
   /** A check-in was saved on the server: the page reads the saved health status again. */
   onHealthChange?: () => void;
+  /** After a running break of at least 14 days: the answer to "why" (kept by the page). Absent without a break. */
+  breakReason?: BreakReason;
+  onBreakReason?: (reason: BreakReason) => void;
 };
 
 type ReviewView = { safety?: Pick<AdaptResult["safety"], "state" | "cause">; todayBlocked?: boolean; proposals?: AdaptResult["proposals"] };
@@ -63,7 +71,7 @@ type ReviewView = { safety?: Pick<AdaptResult["safety"], "state" | "cause">; tod
  * rejects stale or manipulated confirmations. Past, completed, missed, linked and adapted workouts, feedback and
  * history stay untouched.
  */
-export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, onAccessLost, onSafetyCheck, onHealthChange }: Props) {
+export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, onAccessLost, onSafetyCheck, onHealthChange, breakReason, onBreakReason }: Props) {
   const scientificPlan = Boolean(state.plan.scientific);
   const [checkIn, setCheckIn] = useState<CheckIn>(emptyCheckIn);
   const [preview, setPreview] = useState<ServerPreview | null>(null);
@@ -74,6 +82,8 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
   const ticket = usePreviewTicket();
   const reset = () => { setPreview(null); setReview(null); };
   useEffect(() => { if (locked) { ticket.invalidate(); reset(); setLoading(false); } }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A preview belongs to this sign-in, this plan and this answer to the break question.
+  useEffect(() => { ticket.invalidate(); reset(); setLoading(false); }, [scope.generation, state.plan.planId, breakReason]); // eslint-disable-line react-hooks/exhaustive-deps
   // Any change of the check-in drops the preview (and its request id), the review and an answer still on its way: only a
   // new preview, calculated by the server with the current check-in, can be confirmed. While a confirmation is running
   // the check-in is locked (that request can no longer be withdrawn).
@@ -91,6 +101,7 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
       const reply = await requestScientificPreview(scope, kind, {
         ...(check ? { readiness: check } : {}),
         ...(adjustmentId ? { adjustmentId } : {}),
+        ...(kind === "revision" && breakReason ? { breakReason } : {}),
       });
       const body = reply.body;
       if (check) onHealthChange?.();
@@ -128,6 +139,13 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
     {!scientificPlan && <p>{tFormat("Your plan was created with PEKI {from}. Version {to} adds structured sessions, safer spacing of hard days and clearer long-run limits.", { from: state.plan.engineVersion, to: SCIENTIFIC_ENGINE_VERSION })}</p>}
     <p className="cp-muted">{t("Nothing changes until you confirm. Past, completed, missed and linked workouts, your feedback and your history are kept.")}</p>
     <p className="cp-muted" data-testid="peki-pilot-note">{t("Pilot: the new training logic is not generally released and not clinically validated. You can leave at any time; your saved plan stays as it is.")}</p>
+    {scientificPlan && breakReason && <div className="peki-checkin" data-testid="peki-break-reason">
+      <label>{t("Break reason question")}<select data-testid="peki-break-reason-select" value={breakReason} disabled={saving}
+        onChange={(event) => { ticket.invalidate(); reset(); setMessage(""); setLoading(false); onBreakReason?.(event.target.value as BreakReason); }}>
+        {BREAK_REASONS.map((reason) => <option key={reason} value={reason}>{t(breakReasonText[reason])}</option>)}</select></label>
+      <p className="cp-muted peki-checkin-note">{t("Break reason note")}</p>
+      {(breakReason === "illness" || breakReason === "injury") && <p role="status" data-testid="peki-break-reason-health">{t("Break reason health")}</p>}
+    </div>}
     <PekiCheckInFields value={checkIn} onChange={changeCheckIn} disabled={saving} scope={scope} />
     {!preview && <div className="peki-form-actions">
       <CpButton disabled={loading || saving || locked} onClick={() => void open(scientificPlan ? "revision" : "upgrade")} data-testid="peki-upgrade-open">{scientificPlan ? t("Check plan") : t("Preview update")}</CpButton>

@@ -47,7 +47,7 @@ export function fakeSession(user, sessionId = randomUUID(), expiresIn = 3600) {
 }
 
 function authUser(user) {
-  return { id: user.id, aud: "authenticated", role: "authenticated", email: user.email, app_metadata: { provider: "email" }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+  return { id: user.id, aud: "authenticated", role: "authenticated", email: user.email, app_metadata: { provider: "email", ...(user.appMetadata ?? {}) }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
 }
 
 const USER_TABLES = {
@@ -381,6 +381,8 @@ export function createSupabaseDouble() {
     setGrant: (userId, granted) => scientificDb({ id: userId }).setGrant(userId, granted),
     /** Test setup shortcut for the user's own opt-in (the app does it through peki_scientific_set_opt_in). */
     optIn: (userId) => scientificDb({ id: userId }).setOptIn(true),
+    /** Preview-only marker in app_metadata (service role; the Edge Function reads it through auth.getUser). */
+    setPreviewOnly: (user, on) => { user.appMetadata = on ? { peki_scientific_preview_only: true } : {}; },
     accessOf: (userId) => scientificDb({ id: userId }).accessOf(userId),
     /** A stop saved from another device (what the Edge Function records). */
     reportHealth: (userId, kinds) => scientificDb({ id: userId }).recordHealth(kinds),
@@ -529,7 +531,7 @@ export function createSupabaseDouble() {
       const failing = config.functionErrors[`${name}:${body?.action ?? ""}`];
       if (failing === true || failing === user.id) return send(500, { error: "simulated_failure" }), true;
       if (name === "peki-scientific") {
-        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package3Context ? { package3Context: () => config.package3Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
+        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(user.appMetadata?.peki_scientific_preview_only === true ? { readAccess: async () => ({ ...scientificDb(user).accessOf(user.id), previewOnly: true }) } : {}), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package3Context ? { package3Context: () => config.package3Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
         return send(result.status, result.body), true;
       }
       const [status, payload] = name === "award-activity" ? award(user, body)

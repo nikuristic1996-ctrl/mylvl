@@ -203,7 +203,8 @@ function futurePossible(plan: PekiPlan, goal: GoalKey, target: number, current: 
   return d + 1e-9 >= target;
 }
 
-export function goalCapacity(plan: PekiPlan, ctx: FoundationContext = {}, p = PACKAGE1_PROPOSALS): GoalCapacityResult | Disabled | null {
+/** `load`: the shared load state (loadState.ts) where the caller knows the runs; without it the state at the last confirmed change (the plan basis). */
+export function goalCapacity(plan: PekiPlan, ctx: FoundationContext = {}, p = PACKAGE1_PROPOSALS, load?: { weeklyMinutes?: number }): GoalCapacityResult | Disabled | null {
   const disabled = gate("goal_capacity_check", ctx);
   if (disabled) return disabled;
   const sci = plan.scientific;
@@ -211,7 +212,7 @@ export function goalCapacity(plan: PekiPlan, ctx: FoundationContext = {}, p = PA
   if (!sci || !goal) return null;
   const threshold = p.capacity[goal];
   if (!threshold) return { status: "enabled", state: "not_assessed" };
-  const weeklyMinutes = sci.basis.weeklyMinutes ?? 0;
+  const weeklyMinutes = (load ?? sci.basis).weeklyMinutes ?? 0;
   const planLongRunMinutes = planLongRun(plan);
   const longRunMet = planLongRunMinutes >= threshold.longRunMinutes;
   const weeklyMet = weeklyMinutes >= threshold.weeklyMinutes;

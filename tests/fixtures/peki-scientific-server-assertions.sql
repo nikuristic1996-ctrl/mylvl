@@ -62,7 +62,7 @@ BEGIN
     p_expires_at => now() + interval '30 minutes');
 END $$;
 CREATE FUNCTION pg_temp.commit(p_request text) RETURNS jsonb LANGUAGE sql AS $$
-  SELECT public.peki_scientific_commit('aabbccdd-0000-4000-8000-0000000000e1', p_request, '2.0.2')
+  SELECT public.peki_scientific_commit('aabbccdd-0000-4000-8000-0000000000e1', p_request, '2.1.0')
 $$;
 CREATE FUNCTION pg_temp.fx(p_name text) RETURNS jsonb LANGUAGE sql AS $$ SELECT doc FROM sci_fx WHERE name = p_name $$;
 CREATE FUNCTION pg_temp.state() RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $$
@@ -211,24 +211,24 @@ SELECT pg_temp.as_service();
 SELECT pg_temp.expect($$SELECT pg_temp.store('x', 'create', NULL, pg_temp.fx('plan_a'))$$, '22023', 'bad request id');
 SELECT pg_temp.expect($$SELECT pg_temp.store('req-sql-0001', 'hack', NULL, pg_temp.fx('plan_a'))$$, '22023', 'bad kind');
 SELECT pg_temp.expect($$SELECT public.peki_scientific_store_preview('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0001', 'create', NULL, pg_temp.fx('plan_a'),
-  now() - interval '1 day', 'v2:abcdefgh', '2.0.2', (now() AT TIME ZONE 'Europe/Zurich')::date + 1, now() + interval '10 minutes')$$, '22023', 'wrong preview day');
+  now() - interval '1 day', 'v2:abcdefgh', '2.1.0', (now() AT TIME ZONE 'Europe/Zurich')::date + 1, now() + interval '10 minutes')$$, '22023', 'wrong preview day');
 SELECT pg_temp.expect($$SELECT public.peki_scientific_store_preview('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0001', 'create', NULL, pg_temp.fx('plan_a'),
-  now() - interval '1 day', 'v2:abcdefgh', '2.0.2', (now() AT TIME ZONE 'Europe/Zurich')::date, now() + interval '2 hours')$$, '22023', 'expiry too far');
+  now() - interval '1 day', 'v2:abcdefgh', '2.1.0', (now() AT TIME ZONE 'Europe/Zurich')::date, now() + interval '2 hours')$$, '22023', 'expiry too far');
 SELECT pg_temp.expect($$SELECT pg_temp.store('req-sql-0001', 'create', NULL, pg_temp.fx('km_500'))$$, 'MP422', '500 km preview', 'rejected');
 SELECT pg_temp.expect($$SELECT pg_temp.store('req-sql-0001', 'create', NULL, pg_temp.fx('date_null'))$$, 'MP422', 'null date preview', 'rejected');
 SELECT pg_temp.expect($$SELECT pg_temp.store('req-sql-0001', 'create', NULL, pg_temp.fx('test_only_policy'))$$, 'MP422', 'test-only plan', 'rejected');
 SELECT pg_temp.expect($$SELECT public.peki_scientific_store_preview('aabbccdd-0000-4000-8000-0000000000e2', 'req-sql-0001', 'create', NULL, pg_temp.fx('plan_a'),
-  now() - interval '1 day', 'v2:abcdefgh', '2.0.2', (now() AT TIME ZONE 'Europe/Zurich')::date, now() + interval '10 minutes')$$, 'MP403', 'inactive account preview', 'not_enabled');
+  now() - interval '1 day', 'v2:abcdefgh', '2.1.0', (now() AT TIME ZONE 'Europe/Zurich')::date, now() + interval '10 minutes')$$, 'MP403', 'inactive account preview', 'not_enabled');
 DO $$ BEGIN
   IF pg_temp.store('req-sql-0001', 'create', NULL, pg_temp.fx('plan_a')) <> 'stored' THEN RAISE EXCEPTION 'store'; END IF;
   IF pg_temp.store('req-sql-0001', 'create', NULL, pg_temp.fx('plan_b')) <> 'duplicate' THEN RAISE EXCEPTION 'duplicate request id'; END IF;
 END $$;
 
 -- 6. Commit: cross-user, user role, success, replay.
-SELECT pg_temp.expect($$SELECT public.peki_scientific_commit('aabbccdd-0000-4000-8000-0000000000e2', 'req-sql-0001', '2.0.2')$$, 'MP404', 'other user commit', 'not_found');
+SELECT pg_temp.expect($$SELECT public.peki_scientific_commit('aabbccdd-0000-4000-8000-0000000000e2', 'req-sql-0001', '2.1.0')$$, 'MP404', 'other user commit', 'not_found');
 SELECT pg_temp.expect($$SELECT public.peki_scientific_commit('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0001', '2.0.0')$$, 'MP409', 'engine version', 'engine_version');
 SELECT pg_temp.as_user('aabbccdd-0000-4000-8000-0000000000e1');
-SELECT pg_temp.expect($$SELECT public.peki_scientific_commit('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0001', '2.0.2')$$, '42501', 'user commit');
+SELECT pg_temp.expect($$SELECT public.peki_scientific_commit('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0001', '2.1.0')$$, '42501', 'user commit');
 SELECT pg_temp.as_service();
 DO $$
 DECLARE v jsonb;
@@ -250,9 +250,9 @@ SELECT pg_temp.as_service();
 SELECT pg_temp.expect($$SELECT pg_temp.commit('req-sql-0003')$$, 'MP409', 'stale activity basis', 'stale_basis');
 SELECT pg_temp.as_admin();
 INSERT INTO public.peki_scientific_previews(user_id, request_id, kind, expected_state, next_state, basis_since, basis_fingerprint, engine_version, preview_day, expires_at)
-VALUES ('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0004', 'create', pg_temp.fx('plan_a'), pg_temp.fx('plan_b'), now() - interval '1 day', 'v2:abcdefgh', '2.0.2',
+VALUES ('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0004', 'create', pg_temp.fx('plan_a'), pg_temp.fx('plan_b'), now() - interval '1 day', 'v2:abcdefgh', '2.1.0',
         (now() AT TIME ZONE 'Europe/Zurich')::date, now() - interval '1 second'),
-       ('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0005', 'create', pg_temp.fx('plan_a'), pg_temp.fx('plan_b'), now() - interval '1 day', 'v2:abcdefgh', '2.0.2',
+       ('aabbccdd-0000-4000-8000-0000000000e1', 'req-sql-0005', 'create', pg_temp.fx('plan_a'), pg_temp.fx('plan_b'), now() - interval '1 day', 'v2:abcdefgh', '2.1.0',
         (now() AT TIME ZONE 'Europe/Zurich')::date - 1, now() + interval '5 minutes');
 SELECT pg_temp.as_service();
 SELECT pg_temp.expect($$SELECT pg_temp.commit('req-sql-0004')$$, 'MP410', 'expired preview', 'expired');

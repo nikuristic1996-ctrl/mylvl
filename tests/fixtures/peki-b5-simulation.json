@@ -36,11 +36,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 150,
+   "planned": 160,
    "weekBudget": 204.75,
-   "weekRatio": 0.77,
+   "weekRatio": 0.82,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:60 W08:65",
    "violations": []
   },
   {
@@ -84,11 +84,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 150,
+   "planned": 160,
    "weekBudget": 204.75,
-   "weekRatio": 0.77,
+   "weekRatio": 0.82,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:60 W08:65",
    "violations": []
   },
   {
@@ -108,11 +108,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 150,
+   "planned": 160,
    "weekBudget": 204.75,
-   "weekRatio": 0.77,
+   "weekRatio": 0.82,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:60 W08:65",
    "violations": []
   },
   {
@@ -156,11 +156,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 150,
+   "planned": 160,
    "weekBudget": 204.75,
-   "weekRatio": 0.77,
+   "weekRatio": 0.82,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:60 W08:65",
    "violations": []
   },
   {
@@ -180,11 +180,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 150,
+   "planned": 160,
    "weekBudget": 204.75,
-   "weekRatio": 0.77,
+   "weekRatio": 0.82,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:60 W08:65",
    "violations": []
   },
   {
@@ -228,11 +228,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 150,
+   "planned": 160,
    "weekBudget": 204.75,
-   "weekRatio": 0.77,
+   "weekRatio": 0.82,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:60 W08:65",
    "violations": []
   },
   {
@@ -252,11 +252,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -300,11 +300,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -324,11 +324,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -372,11 +372,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -396,11 +396,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -444,11 +444,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -468,11 +468,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -516,11 +516,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -540,11 +540,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -588,11 +588,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -612,11 +612,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -660,11 +660,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -684,11 +684,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -732,11 +732,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -756,11 +756,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -804,11 +804,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -828,11 +828,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -876,11 +876,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 0,
-   "planned": 160,
+   "planned": 170,
    "weekBudget": 204.75,
-   "weekRatio": 0.82,
+   "weekRatio": 0.87,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:75",
+   "units": "W22:35Q W05:60 W08:75",
    "violations": []
   },
   {
@@ -1138,16 +1138,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 59,
+   "planned": 134,
    "weekBudget": 165.83,
-   "weekRatio": 0.37,
+   "weekRatio": 0.85,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 16.5,
     "phaseTotal": 95,
     "phaseBudget": 115.5
    },
-   "units": "W16:34Q W06:25",
+   "units": "W16:34Q W06:25 W04:25 W04:25 W04:25",
    "violations": []
   },
   {
@@ -1155,16 +1155,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 34,
+   "planned": 94,
    "weekBudget": 165.83,
-   "weekRatio": 0.6,
+   "weekRatio": 0.98,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 16.5,
     "phaseTotal": 95,
     "phaseBudget": 115.5
    },
-   "units": "W16:34Q",
+   "units": "W16:34Q W06:20 W04:20 W04:20",
    "violations": []
   },
   {
@@ -1410,16 +1410,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 58,
+   "planned": 133,
    "weekBudget": 164.59,
-   "weekRatio": 0.37,
+   "weekRatio": 0.85,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 15.32,
     "phaseTotal": 90,
     "phaseBudget": 107.25
    },
-   "units": "W13:33Q W06:25",
+   "units": "W13:33Q W06:25 W05:35 W05:40",
    "violations": []
   },
   {
@@ -1427,16 +1427,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 33,
+   "planned": 93,
    "weekBudget": 164.59,
-   "weekRatio": 0.59,
+   "weekRatio": 0.98,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 15.32,
     "phaseTotal": 90,
     "phaseBudget": 107.25
    },
-   "units": "W13:33Q",
+   "units": "W13:33Q W06:20 W04:20 W04:20",
    "violations": []
   },
   {
@@ -1988,11 +1988,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 40,
-   "planned": 150,
+   "planned": 155,
    "weekBudget": 204.75,
-   "weekRatio": 0.97,
+   "weekRatio": 1,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:55 W08:65",
    "violations": []
   },
   {
@@ -2060,11 +2060,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 40,
-   "planned": 150,
+   "planned": 155,
    "weekBudget": 204.75,
-   "weekRatio": 0.97,
+   "weekRatio": 1,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:55 W08:65",
    "violations": []
   },
   {
@@ -2132,11 +2132,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 40,
-   "planned": 150,
+   "planned": 155,
    "weekBudget": 204.75,
-   "weekRatio": 0.97,
+   "weekRatio": 1,
    "taper": null,
-   "units": "W22:35Q W05:50 W08:65",
+   "units": "W22:35Q W05:55 W08:65",
    "violations": []
   },
   {
@@ -4548,11 +4548,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 40,
-   "planned": 125,
+   "planned": 135,
    "weekBudget": 204.75,
-   "weekRatio": 0.85,
+   "weekRatio": 0.9,
    "taper": null,
-   "units": "W05:50 W08:75",
+   "units": "W05:60 W08:75",
    "violations": []
   },
   {
@@ -4620,11 +4620,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 40,
-   "planned": 125,
+   "planned": 135,
    "weekBudget": 204.75,
-   "weekRatio": 0.85,
+   "weekRatio": 0.9,
    "taper": null,
-   "units": "W05:50 W08:75",
+   "units": "W05:60 W08:75",
    "violations": []
   },
   {
@@ -4692,11 +4692,11 @@
    "status": "planCandidate",
    "weekly": 195,
    "done": 40,
-   "planned": 125,
+   "planned": 135,
    "weekBudget": 204.75,
-   "weekRatio": 0.85,
+   "weekRatio": 0.9,
    "taper": null,
-   "units": "W05:50 W08:75",
+   "units": "W05:60 W08:75",
    "violations": []
   },
   {
@@ -5472,16 +5472,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 33,
+   "planned": 58,
    "weekBudget": 153.45,
-   "weekRatio": 0.23,
+   "weekRatio": 0.4,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 28.29,
     "phaseTotal": 98,
     "phaseBudget": 141.43
    },
-   "units": "W13:33Q",
+   "units": "W13:33Q W06:25",
    "violations": []
   },
   {
@@ -5489,16 +5489,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 33,
+   "planned": 58,
    "weekBudget": 153.45,
-   "weekRatio": 0.64,
+   "weekRatio": 0.81,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 28.29,
     "phaseTotal": 98,
     "phaseBudget": 141.43
    },
-   "units": "W13:33Q",
+   "units": "W13:33Q W06:25",
    "violations": []
   },
   {
@@ -5506,16 +5506,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 33,
+   "planned": 73,
    "weekBudget": 153.45,
-   "weekRatio": 0.23,
+   "weekRatio": 0.5,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 20,
     "weekBudget": 28.29,
-    "phaseTotal": 98,
+    "phaseTotal": 118,
     "phaseBudget": 141.43
    },
-   "units": "W13:33Q",
+   "units": "W13:33Q W06:20 W04:20",
    "violations": []
   },
   {
@@ -5523,16 +5523,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 33,
+   "planned": 73,
    "weekBudget": 153.45,
-   "weekRatio": 0.64,
+   "weekRatio": 0.91,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 20,
     "weekBudget": 28.29,
-    "phaseTotal": 98,
+    "phaseTotal": 118,
     "phaseBudget": 141.43
    },
-   "units": "W13:33Q",
+   "units": "W13:33Q W06:20 W04:20",
    "violations": []
   },
   {
@@ -5848,11 +5848,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -5920,11 +5920,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -5992,11 +5992,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6064,11 +6064,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6136,11 +6136,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6208,11 +6208,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6280,11 +6280,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6352,11 +6352,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6424,11 +6424,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6496,11 +6496,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6568,11 +6568,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -6640,11 +6640,11 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 120,
-   "planned": 35,
+   "planned": 30,
    "weekBudget": 173.25,
-   "weekRatio": 0.94,
+   "weekRatio": 0.91,
    "taper": null,
-   "units": "W22:35Q",
+   "units": "W07:30",
    "violations": []
   },
   {
@@ -7418,16 +7418,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 33,
+   "planned": 58,
    "weekBudget": 163.35,
-   "weekRatio": 0.21,
+   "weekRatio": 0.37,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 14.14,
     "phaseTotal": 123,
     "phaseBudget": 141.43
    },
-   "units": "W13:33Q",
+   "units": "W13:33Q W06:25",
    "violations": []
   },
   {
@@ -7435,16 +7435,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 33,
+   "planned": 58,
    "weekBudget": 163.35,
-   "weekRatio": 0.6,
+   "weekRatio": 0.76,
    "taper": {
     "weekTotal": 0,
     "weekBudget": 14.14,
     "phaseTotal": 123,
     "phaseBudget": 141.43
    },
-   "units": "W13:33Q",
+   "units": "W13:33Q W06:25",
    "violations": []
   },
   {
@@ -9126,16 +9126,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 0,
+   "planned": 25,
    "weekBudget": 103.95,
-   "weekRatio": 0,
+   "weekRatio": 0.25,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 25,
     "weekBudget": 99,
-    "phaseTotal": 0,
+    "phaseTotal": 25,
     "phaseBudget": 99
    },
-   "units": "",
+   "units": "W04:25",
    "violations": []
   },
   {
@@ -9143,16 +9143,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 0,
+   "planned": 25,
    "weekBudget": 103.95,
-   "weekRatio": 0.61,
+   "weekRatio": 0.86,
    "taper": {
-    "weekTotal": 60,
+    "weekTotal": 85,
     "weekBudget": 99,
-    "phaseTotal": 60,
+    "phaseTotal": 85,
     "phaseBudget": 99
    },
-   "units": "",
+   "units": "W04:25",
    "violations": []
   },
   {
@@ -9194,16 +9194,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 0,
+   "planned": 25,
    "weekBudget": 103.95,
-   "weekRatio": 0,
+   "weekRatio": 0.25,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 25,
     "weekBudget": 99,
-    "phaseTotal": 40,
+    "phaseTotal": 65,
     "phaseBudget": 141.43
    },
-   "units": "",
+   "units": "W04:25",
    "violations": []
   },
   {
@@ -9211,16 +9211,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 0,
+   "planned": 25,
    "weekBudget": 103.95,
-   "weekRatio": 0.61,
+   "weekRatio": 0.86,
    "taper": {
-    "weekTotal": 60,
+    "weekTotal": 85,
     "weekBudget": 99,
-    "phaseTotal": 100,
+    "phaseTotal": 125,
     "phaseBudget": 141.43
    },
-   "units": "",
+   "units": "W04:25",
    "violations": []
   },
   {
@@ -9262,16 +9262,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 0,
+   "planned": 25,
    "weekBudget": 133.65,
-   "weekRatio": 0,
+   "weekRatio": 0.2,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 25,
     "weekBudget": 56.57,
-    "phaseTotal": 80,
+    "phaseTotal": 105,
     "phaseBudget": 141.43
    },
-   "units": "",
+   "units": "W04:25",
    "violations": []
   },
   {
@@ -9378,16 +9378,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 0,
+   "planned": 20,
    "weekBudget": 86.63,
-   "weekRatio": 0,
+   "weekRatio": 0.24,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 20,
     "weekBudget": 82.5,
-    "phaseTotal": 0,
+    "phaseTotal": 20,
     "phaseBudget": 82.5
    },
-   "units": "",
+   "units": "W04:20",
    "violations": []
   },
   {
@@ -9395,16 +9395,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 0,
+   "planned": 20,
    "weekBudget": 86.63,
-   "weekRatio": 0.73,
+   "weekRatio": 0.97,
    "taper": {
-    "weekTotal": 60,
+    "weekTotal": 80,
     "weekBudget": 82.5,
-    "phaseTotal": 60,
+    "phaseTotal": 80,
     "phaseBudget": 82.5
    },
-   "units": "",
+   "units": "W04:20",
    "violations": []
   },
   {
@@ -9446,16 +9446,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 0,
+   "planned": 20,
    "weekBudget": 103.33,
-   "weekRatio": 0,
+   "weekRatio": 0.2,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 20,
     "weekBudget": 98.41,
-    "phaseTotal": 35,
+    "phaseTotal": 55,
     "phaseBudget": 133.77
    },
-   "units": "",
+   "units": "W04:20",
    "violations": []
   },
   {
@@ -9463,16 +9463,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 0,
+   "planned": 20,
    "weekBudget": 103.33,
-   "weekRatio": 0.61,
+   "weekRatio": 0.81,
    "taper": {
-    "weekTotal": 60,
+    "weekTotal": 80,
     "weekBudget": 98.41,
-    "phaseTotal": 95,
+    "phaseTotal": 115,
     "phaseBudget": 133.77
    },
-   "units": "",
+   "units": "W04:20",
    "violations": []
   },
   {
@@ -9514,16 +9514,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 0,
-   "planned": 0,
+   "planned": 25,
    "weekBudget": 120.04,
-   "weekRatio": 0,
+   "weekRatio": 0.22,
    "taper": {
-    "weekTotal": 0,
+    "weekTotal": 25,
     "weekBudget": 114.32,
-    "phaseTotal": 70,
+    "phaseTotal": 95,
     "phaseBudget": 185.04
    },
-   "units": "",
+   "units": "W04:25",
    "violations": []
   },
   {
@@ -9531,16 +9531,16 @@
    "status": "planCandidate",
    "weekly": 165,
    "done": 60,
-   "planned": 0,
+   "planned": 25,
    "weekBudget": 120.04,
-   "weekRatio": 0.52,
+   "weekRatio": 0.74,
    "taper": {
-    "weekTotal": 60,
+    "weekTotal": 85,
     "weekBudget": 114.32,
-    "phaseTotal": 130,
+    "phaseTotal": 155,
     "phaseBudget": 185.04
    },
-   "units": "",
+   "units": "W04:25",
    "violations": []
   },
   {

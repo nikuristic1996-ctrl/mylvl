@@ -1,6 +1,11 @@
 # Coach Peki – Entscheidungsvorlage: gemeinsames Belastungsmodell (Stufe 2 und 3)
 
-Stand: 29.12.2026 · baut auf [Stufe 1](CP_SCIENTIFIC_PROGRESSION_STAGE1.md) auf. **Nichts davon ist umgesetzt oder freigegeben.**
+Stand: 29.12.2026 · baut auf [Stufe 1](CP_SCIENTIFIC_PROGRESSION_STAGE1.md) auf. **Keine Fachfreigabe.**
+
+**Nachtrag 29.12.2026:** Der Product Owner hat E1 bis E8 als Produktrichtung bestätigt, E6 bis E8 mit Ergänzungen. E1 bis E5 sind
+umgesetzt ([Stufe 2](CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md)), E6 bis E8 nur simuliert ([Regelvorschlag Stufe 3](CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md)). Der Text
+unten ist die ursprüngliche Vorlage; der aktuelle Stand der offenen Punkte steht am Ende von Abschnitt 10.
+
 Die Vorlage beschreibt ein zusammenhängendes Modell, das als Ganzes beurteilt werden kann.
 
 Kennzeichnung: **[G]** gemessen (Stufe 1, 119 Verläufe) · **[P]** gemessen mit einem Prototyp ausserhalb des Repositorys, auf dem Stand vor
@@ -203,6 +208,26 @@ dafür nicht mehr geändert. Jeder Punkt braucht einen Entscheid oder Nachweis, 
 
 Auf der Basis `44ad08b` waren es zehn. Die zwei zusätzlichen (HM kurze Historie, 5 km Freizeit) lagen vorher über 75 min und werden neu bei
 75 min gekappt.
+
+### Stand nach Stufe 2 und 3 (29.12.2026)
+
+Stufe 3 ist umgesetzt, aber gesperrt: [Stufe 3](CP_SCIENTIFIC_LOAD_MODEL_STAGE3_PROPOSAL.md).
+
+| Nr. | Stand | Was fehlt |
+|---|---|---|
+| O1 | **Technisch gelöst, gesperrt.** Stufe 2: 11 Fälle, bis +39 min. Stufe 3: 26 Fälle, aber keiner über +10 min. Die Messung zählt auch unter 75 min | Fachentscheid `SW-S3-1`, `SW-S3-4`, `MED-S3-1` |
+| O2 | **offen.** 75 min gelten in Stufe 2 unverändert; S3-1 ersetzt sie durch die eigenen Wochen (+10 min) | Fachentscheid `SW-S3-1`. Der Wert 110 % bleibt ein Warnsignal, keine belegte sichere Grenze |
+| O3 | **erledigt als Hinweis.** Vor dem Start steht die Prüfung als Hauptknopf; der Plan ändert sich nur nach Bestätigung | Product Owner bestätigt, dass «Trotzdem zur Einheit» für lockere Einheiten bleiben darf |
+| O4 | **erledigt.** Hinweis mit Knopf auf Home, in Übersicht und Plan, mit Browsertest | – |
+| O5 | **erledigt.** 17 → 3 (Stufe 2, alle mit gemeldetem Schmerz) → 0 (Stufe 3) | – |
+| O6 | **Technisch gelöst, gesperrt.** Gesunde Pause: Wiederaufbau über erfolgreiche Einheiten, höchstens +20 % pro Stufe | Fachentscheid `SW-S3-2`, `MED-S3-2` |
+| O7 | **erledigt, Ursache reproduziert** (unten) | – |
+
+**Zu O7:** Der Test startete zwei Prozesse und verliess sich auf feste Wartezeiten. Unter normaler Last liefen 40 von 40 Wiederholungen richtig. Startet der
+erste Prozess künstlich 0,25 s oder mehr später, scheitert der Test jedes Mal, mit genau dem Bild aus der CI (`22023` statt `MP409`, in anderen Runden umgekehrt).
+Bei 0,15 s nicht. Es war also ein Fehler im Test: Beide Ablehnungen sind richtig, und die Plan-Identität blieb in jedem Lauf unverändert. Der Test
+wartet jetzt auf den tatsächlichen Sperrzustand der Datenbank. Danach bestanden 105 von 105 Wiederholungen mit je vier Runden, 45 davon mit
+künstlicher Verzögerung. **Restunsicherheit:** Für den damaligen CI-Lauf selbst ist die Verzögerung nicht aufgezeichnet; sie ist aus dem identischen Fehlerbild geschlossen.
 
 ## 11. Was jetzt entschieden werden kann
 

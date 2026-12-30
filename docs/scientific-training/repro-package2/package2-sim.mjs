@@ -106,7 +106,7 @@ export function simulate(key, variantKey, opts = {}) {
         out.checkpoints.push({ date: monday, decision: review.decision, changed: review.changed, confirmed: decision?.status ?? null,
           previewError: preview && !preview.ok ? preview.reason + ":" + preview.detail.join(",") : decision?.reason ?? null,
           proposed: review.next, basis: after, documentedMedian: review.window.documentedMedian, plannedMedian: review.window.plannedMedian, longRef: review.window.longRefMinutes,
-          freshLongRef: review.window.freshLongRefMinutes, complete: review.window.complete, consistent: review.window.consistent, reasons: review.reasons });
+          complete: review.window.complete, consistent: review.window.consistent, reasons: review.reasons });
       }
     }
     // 2. Beginner step through the real preview → validation → confirmation path (Package 2B): the server-side preview

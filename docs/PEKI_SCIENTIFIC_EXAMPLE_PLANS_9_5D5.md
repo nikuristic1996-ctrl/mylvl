@@ -91,18 +91,18 @@ Profil: Ziel 21.0975 km am 2027-04-05, 32 km/Woche angegeben, längster Lauf 15 
 
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
-| 1 | 3 | 150 | 0 | W05, W05, W05 |
+| 1 | 3 | 180 | 0 | W05, W05, W05 |
 | 2 | 4 | 220 | 85 | W22, W05, W05, W09 |
 | 3 | 4 | 218 | 85 | W13, W05, W05, W09 |
 | 4 | 4 | 173 | 65 | W13, W05, W05, W08 |
-| 5 | 4 | 213 | 85 | W12, W05, W05, W09 |
-| 6 | 4 | 213 | 85 | W12, W05, W05, W09 |
+| 5 | 4 | 218 | 85 | W12, W05, W05, W09 |
+| 6 | 4 | 218 | 85 | W12, W05, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
-- 2027-01-13 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:16–5:42 min/km (observed_easy); Gründe –
-- 2027-01-15 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:16–5:42 min/km (observed_easy); Gründe –
-- 2027-01-16 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:16–5:42 min/km (observed_easy); Gründe –
+- 2027-01-13 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:16–5:42 min/km (observed_easy); Gründe –
+- 2027-01-15 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:16–5:42 min/km (observed_easy); Gründe –
+- 2027-01-16 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:16–5:42 min/km (observed_easy); Gründe –
 - 2027-01-18 W22 5: 35 min, Belastung demanding, Qualität 5 min; warmup 5′ RPE 1–2 · easy 20′ RPE 2–3 · work 5′ RPE 4–5 · cooldown 5′ RPE 1–2; kein Pace-Band (RPE-gesteuert); Gründe QUALITY_INTRO_ELIGIBLE, PROVISIONAL
 
 ## Marathon mit wenig Trainingshistorie (`marathon-low-history`)
@@ -157,19 +157,19 @@ Profil: Ziel 42.195 km am 2027-05-03, 60 km/Woche angegeben, längster Lauf 28 k
 
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
-| 1 | 4 | 200 | 0 | W05, W05, W05, W05 |
-| 2 | 5 | 280 | 120 | W22, W06, W05, W05, W09 |
-| 3 | 5 | 270 | 120 | W11, W06, W05, W05, W09 |
-| 4 | 5 | 255 | 95 | W22, W06, W05, W05, W09 |
-| 5 | 5 | 280 | 120 | W22, W06, W05, W05, W09 |
-| 6 | 5 | 278 | 120 | W13, W06, W05, W05, W09 |
+| 1 | 4 | 240 | 0 | W05, W05, W05, W05 |
+| 2 | 5 | 300 | 120 | W22, W06, W05, W05, W09 |
+| 3 | 5 | 290 | 120 | W11, W06, W05, W05, W09 |
+| 4 | 5 | 275 | 95 | W22, W06, W05, W05, W09 |
+| 5 | 5 | 300 | 120 | W22, W06, W05, W05, W09 |
+| 6 | 5 | 298 | 120 | W13, W06, W05, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
-- 2027-01-12 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
-- 2027-01-14 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
-- 2027-01-15 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
-- 2027-01-16 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
+- 2027-01-12 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
+- 2027-01-14 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
+- 2027-01-15 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
+- 2027-01-16 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 4:48–5:12 min/km (observed_easy); Gründe –
 
 ## Marathon mit historischen Fussballfeldern (Running Only: nicht planungswirksam) (`marathon-football`)
 
@@ -190,19 +190,19 @@ Profil: Ziel 42.195 km am 2027-05-03, 38 km/Woche angegeben, längster Lauf 20 k
 
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
-| 1 | 2 | 100 | 0 | W05, W05 |
-| 2 | 3 | 195 | 110 | W22, W05, W09 |
-| 3 | 3 | 185 | 110 | W11, W05, W09 |
+| 1 | 2 | 120 | 0 | W05, W05 |
+| 2 | 3 | 205 | 110 | W22, W05, W09 |
+| 3 | 3 | 195 | 110 | W11, W05, W09 |
 | 4 | 3 | 165 | 85 | W22, W05, W09 |
-| 5 | 3 | 195 | 110 | W22, W05, W09 |
-| 6 | 3 | 193 | 110 | W13, W05, W09 |
+| 5 | 3 | 205 | 110 | W22, W05, W09 |
+| 6 | 3 | 203 | 110 | W13, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
-- 2027-01-13 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
-- 2027-01-16 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
+- 2027-01-13 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
+- 2027-01-16 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe –
 - 2027-01-18 W22 5: 35 min, Belastung demanding, Qualität 5 min; warmup 5′ RPE 1–2 · easy 20′ RPE 2–3 · work 5′ RPE 4–5 · cooldown 5′ RPE 1–2; kein Pace-Band (RPE-gesteuert); Gründe QUALITY_INTRO_ELIGIBLE, PROVISIONAL
-- 2027-01-20 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe PROVISIONAL
+- 2027-01-20 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:17–5:43 min/km (observed_easy); Gründe PROVISIONAL
 
 ## Hohe Müdigkeit / Beschwerden (Halbmarathon) (`fatigue-complaints`)
 
@@ -227,8 +227,8 @@ Profil: Ziel 21.0975 km am 2027-04-05, 32 km/Woche angegeben, längster Lauf 15 
 | 2 | 4 | 220 | 85 | W22, W05, W05, W09 |
 | 3 | 4 | 218 | 85 | W13, W05, W05, W09 |
 | 4 | 4 | 173 | 65 | W13, W05, W05, W08 |
-| 5 | 4 | 213 | 85 | W12, W05, W05, W09 |
-| 6 | 4 | 213 | 85 | W12, W05, W05, W09 |
+| 5 | 4 | 218 | 85 | W12, W05, W05, W09 |
+| 6 | 4 | 218 | 85 | W12, W05, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
@@ -256,17 +256,17 @@ Profil: Ziel 42.195 km am 2027-05-31, 35 km/Woche angegeben, längster Lauf 21 k
 
 | Woche | Einheiten | Minuten | Long Run (min) | Vorlagen (W-Katalog) |
 |---|---|---|---|---|
-| 1 | 3 | 150 | 0 | W05, W05, W05 |
+| 1 | 3 | 180 | 0 | W05, W05, W05 |
 | 2 | 4 | 250 | 115 | W22, W05, W05, W09 |
-| 3 | 4 | 240 | 115 | W11, W05, W05, W09 |
+| 3 | 4 | 250 | 115 | W11, W05, W05, W09 |
 | 4 | 4 | 200 | 90 | W11, W05, W05, W09 |
 | 5 | 4 | 250 | 115 | W22, W05, W05, W09 |
 | 6 | 4 | 250 | 115 | W22, W05, W05, W09 |
 
 Erste Einheiten (Struktur, CP-RPE, Pace-Band, Begründung):
 
-- 2027-01-13 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
-- 2027-01-15 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
-- 2027-01-16 W05 50: 50 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 40′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
+- 2027-01-13 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
+- 2027-01-15 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
+- 2027-01-16 W05 60: 60 min, Belastung low, Qualität 0 min; warmup 5′ RPE 1–2 · easy 50′ RPE 2–3 · cooldown 5′ RPE 1–2; 5:20–5:46 min/km (observed_easy); Gründe –
 - 2027-01-18 W22 5: 35 min, Belastung demanding, Qualität 5 min; warmup 5′ RPE 1–2 · easy 20′ RPE 2–3 · work 5′ RPE 4–5 · cooldown 5′ RPE 1–2; kein Pace-Band (RPE-gesteuert); Gründe QUALITY_INTRO_ELIGIBLE, PROVISIONAL
 

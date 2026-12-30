@@ -8,7 +8,7 @@ Tempi in min/km; «nach Gefühl» = keine Vorgabe, Steuerung über RPE.
       Tempo 7:35–8:00 | Schwelle 7:25–7:50 | Intervall 7:00–7:25 | Wettkampf 7:06–7:27 | gültig bis 2027-01-31
    Halten: BASE_FIRST×4 EASY_RUNS_FAST×4 NEEDS_TOLERATED_QUALITY×4 NO_SPECIFIC_WEEKS×4 OWN_ENTRY×4 REFERENCE_OUTDATED×19 UP_TO_DATE×4
    Qualität: – (ohne Paket 4: –)
-   Minuten gesamt/fordernd: 1591/0, höchster Wochenanteil 0 % (ohne Paket 4: 1591/0, 0 %)
+   Minuten gesamt/fordernd: 1600/0, höchster Wochenanteil 0 % (ohne Paket 4: 1600/0, 0 %)
 
 == M-beginner – Anfänger, Marathonziel, 5 km 36:00
    Stufe I → E · wettkampfspezifisch: nein · Regelverletzungen: 0
@@ -16,75 +16,75 @@ Tempi in min/km; «nach Gefühl» = keine Vorgabe, Steuerung über RPE.
       Basis 7:29 | Regeneration 9:20–10:55 | locker 8:20–8:55 | lang 8:30–9:05 | steady 8:00–8:35
       Tempo 7:35–8:00 | Schwelle 7:25–7:50 | Intervall 7:00–7:25 | Wettkampf nach Gefühl | gültig bis 2027-01-31
    Halten: BASE_FIRST×4 EASY_RUNS_FAST×4 ENDURANCE_FIRST×4 NEEDS_TOLERATED_QUALITY×4 NO_RACE_PACE×4 NO_SPECIFIC_WEEKS×4 OWN_ENTRY×4 PREPARATION_SHORT×4 REFERENCE_OUTDATED×37 UP_TO_DATE×4
-   Qualität: W22×2 (ohne Paket 4: W22×2)
-   Minuten gesamt/fordernd: 2817/10, höchster Wochenanteil 14 % (ohne Paket 4: 2817/10, 14 %)
+   Qualität: W13×2 (ohne Paket 4: W13×2)
+   Minuten gesamt/fordernd: 2906/15, höchster Wochenanteil 14 % (ohne Paket 4: 2906/15, 14 %)
 
 == 10K-experienced – Erfahrener 10-km-Läufer, 10 km 52:00 (aufgezeichnet)
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND) · 14 Einheiten · Minuten 1763 → 1763
+   2026-12-28 start (REFERENCE_FOUND) · 14 Einheiten · Minuten 1823 → 1823
       Basis 5:15 | Regeneration 6:30–7:40 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:35–6:00
       Tempo 5:20–5:35 | Schwelle 5:10–5:30 | Intervall 4:50–5:05 | Wettkampf 5:04–5:20 | gültig bis 2027-02-14
-   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1523 → 1519
+   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1583 → 1579
       2027-03-25 W19 3x4, 2027-04-01 W19 3x4
-   2027-02-15 refresh (CONFIRMED_BY_RESULT) · 19 Einheiten · Minuten 899 → 899
+   2027-02-15 refresh (CONFIRMED_BY_RESULT) · 20 Einheiten · Minuten 959 → 959
       Basis 5:15 → 5:15 | Regeneration 6:30–7:40 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:35–6:00
       Tempo 5:20–5:35 | Schwelle 5:10–5:30 | Intervall 4:50–5:05 | Wettkampf 5:04–5:20 | gültig bis 2027-04-11
    Halten: PROTECTED_WEEK×1 REFERENCE_OUTDATED×1 UP_TO_DATE×12
-   Qualität: W11×4 W13×3 W15×2 W19×2 W22×5 (ohne Paket 4: W11×4 W13×5 W15×1 W16×1 W22×5)
-   Minuten gesamt/fordernd: 2066/86, höchster Wochenanteil 11 % (ohne Paket 4: 2084/85, 10 %)
+   Qualität: W11×3 W13×4 W15×1 W19×2 W22×6 (ohne Paket 4: W11×4 W13×6 W15×1 W22×5)
+   Minuten gesamt/fordernd: 2080/96, höchster Wochenanteil 10 % (ohne Paket 4: 2148/86, 10 %)
 
 == HM-sub2 – Halbmarathon unter 2 h, 10 km 54:30
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 17 Einheiten · Minuten 2944 → 2944
+   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 17 Einheiten · Minuten 3064 → 3064
       Basis 5:32 | Regeneration 6:55–8:05 | locker 6:10–6:35 | lang 6:15–6:45 | steady 5:55–6:20
       Tempo 5:35–5:55 | Schwelle 5:30–5:50 | Intervall 5:05–5:25 | Wettkampf 5:44–6:01 | gültig bis 2027-02-07
-   2027-01-11 race_specific (SPECIFIC_READY, OWN_ENTRY, EASY_RUNS_FAST) · 4 Einheiten · Minuten 2604 → 2596
+   2027-01-11 race_specific (SPECIFIC_READY, OWN_ENTRY, EASY_RUNS_FAST) · 4 Einheiten · Minuten 2714 → 2706
       2027-04-01 W20 2x8, 2027-04-15 W20 2x8
-   2027-02-22 faster (BETTER_RESULT, EASY_RUNS_FAST) · 28 Einheiten · Minuten 1498 → 1498
+   2027-02-22 faster (BETTER_RESULT, EASY_RUNS_FAST) · 28 Einheiten · Minuten 1528 → 1528
       Basis 5:32 → 5:26 | Regeneration 6:45–7:55 | locker 6:05–6:30 | lang 6:10–6:40 | steady 5:45–6:15
       Tempo 5:30–5:50 | Schwelle 5:25–5:40 | Intervall 5:00–5:15 | Wettkampf 5:37–5:54 | gültig bis 2027-04-18
    Halten: EASY_RUNS_FAST×11 OWN_ENTRY×4 PROTECTED_WEEK×1 REFERENCE_OUTDATED×4 UP_TO_DATE×11
-   Qualität: W11×4 W12×2 W13×4 W20×2 W22×5 (ohne Paket 4: W11×4 W12×2 W13×7 W22×5)
-   Minuten gesamt/fordernd: 3175/113, höchster Wochenanteil 8 % (ohne Paket 4: 3201/105, 6 %)
+   Qualität: W11×3 W12×1 W13×5 W20×2 W22×6 (ohne Paket 4: W11×4 W12×1 W13×8 W22×5)
+   Minuten gesamt/fordernd: 3319/118, höchster Wochenanteil 8 % (ohne Paket 4: 3419/106, 6 %)
 
 == M-4:20 – Marathon 4:20 h, HM 2:02
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 14 Einheiten · Minuten 4107 → 4107
+   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 14 Einheiten · Minuten 4192 → 4192
       Basis 5:37 | Regeneration 7:00–8:10 | locker 6:15–6:40 | lang 6:20–6:50 | steady 6:00–6:25
       Tempo 5:40–6:00 | Schwelle 5:35–5:55 | Intervall 5:10–5:25 | Wettkampf 6:14–6:33 | gültig bis 2027-01-31
-   2027-03-01 record (BETTER_RESULT, LOAD_SIGNAL, PROTECTED_WEEK, EASY_RUNS_FAST) · 0 Einheiten · Minuten 2078 → 2078
-   2027-03-08 faster (BETTER_RESULT, EASY_RUNS_FAST) · 24 Einheiten · Minuten 1805 → 1805
+   2027-03-01 record (BETTER_RESULT, LOAD_SIGNAL, PROTECTED_WEEK, EASY_RUNS_FAST) · 0 Einheiten · Minuten 2130 → 2130
+   2027-03-08 faster (BETTER_RESULT, EASY_RUNS_FAST) · 24 Einheiten · Minuten 1915 → 1915
       Basis 5:37 → 5:31 | Regeneration 6:50–8:00 | locker 6:10–6:35 | lang 6:15–6:45 | steady 5:50–6:20
       Tempo 5:35–5:55 | Schwelle 5:30–5:45 | Intervall 5:05–5:20 | Wettkampf 6:07–6:26 | gültig bis 2027-04-25
    Halten: EASY_RUNS_FAST×10 ENDURANCE_FIRST×10 OWN_ENTRY×4 PREPARATION_SHORT×6 REFERENCE_OUTDATED×7 UP_TO_DATE×10
-   Qualität: W11×4 W13×5 W22×11 (ohne Paket 4: W11×4 W13×5 W22×11)
-   Minuten gesamt/fordernd: 4454/98, höchster Wochenanteil 4 % (ohne Paket 4: 4454/98, 4 %)
+   Qualität: W11×4 W13×6 W22×10 (ohne Paket 4: W11×4 W13×6 W22×10)
+   Minuten gesamt/fordernd: 4634/102, höchster Wochenanteil 4 % (ohne Paket 4: 4634/102, 4 %)
 
 == M-experienced – Erfahrener Marathonläufer mit ausreichender Ausdauerbasis, HM 1:45
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND) · 20 Einheiten · Minuten 4712 → 4712
+   2026-12-28 start (REFERENCE_FOUND) · 20 Einheiten · Minuten 4997 → 4997
       Basis 4:49 | Regeneration 6:00–7:00 | locker 5:30–6:00 | lang 5:30–6:10 | steady 5:05–5:30
       Tempo 4:55–5:10 | Schwelle 4:45–5:05 | Intervall 4:25–4:40 | Wettkampf 5:19–5:35 | gültig bis 2027-02-14
-   2027-01-11 race_specific (SPECIFIC_READY) · 6 Einheiten · Minuten 4222 → 4220
+   2027-01-11 race_specific (SPECIFIC_READY) · 6 Einheiten · Minuten 4477 → 4475
       2027-04-01 W21 2x10, 2027-04-15 W21 2x10, 2027-04-22 W21 2x10
-   2027-02-22 refresh (CONFIRMED_BY_RESULT) · 28 Einheiten · Minuten 2650 → 2650
+   2027-02-22 refresh (CONFIRMED_BY_RESULT) · 28 Einheiten · Minuten 2795 → 2795
       Basis 4:49 → 4:49 | Regeneration 6:00–7:00 | locker 5:30–6:00 | lang 5:30–6:10 | steady 5:05–5:30
       Tempo 4:55–5:10 | Schwelle 4:45–5:05 | Intervall 4:25–4:40 | Wettkampf 5:19–5:35 | gültig bis 2027-04-18
    Halten: PROTECTED_WEEK×1 REFERENCE_OUTDATED×5 UP_TO_DATE×12
    Qualität: W11×4 W13×2 W21×3 W22×11 (ohne Paket 4: W11×6 W13×4 W22×10)
-   Minuten gesamt/fordernd: 5054/137, höchster Wochenanteil 7 % (ohne Paket 4: 5151/92, 4 %)
+   Minuten gesamt/fordernd: 5464/137, höchster Wochenanteil 7 % (ohne Paket 4: 5456/92, 4 %)
 
 == 5K-experienced – Erfahrener 5-km-Läufer, 5 km 23:00
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND) · 16 Einheiten · Minuten 1874 → 1874
+   2026-12-28 start (REFERENCE_FOUND) · 16 Einheiten · Minuten 1899 → 1899
       Basis 4:51 | Regeneration 6:00–7:05 | locker 5:35–6:05 | lang 5:35–6:15 | steady 5:10–5:35
       Tempo 4:55–5:10 | Schwelle 4:50–5:05 | Intervall 4:25–4:40 | Wettkampf 4:29–4:43 | gültig bis 2027-02-14
-   2027-02-15 refresh (CONFIRMED_BY_RESULT) · 19 Einheiten · Minuten 984 → 984
+   2027-02-15 refresh (CONFIRMED_BY_RESULT) · 19 Einheiten · Minuten 1024 → 1024
       Basis 4:51 → 4:51 | Regeneration 6:00–7:05 | locker 5:35–6:05 | lang 5:35–6:15 | steady 5:10–5:35
       Tempo 4:55–5:10 | Schwelle 4:50–5:05 | Intervall 4:25–4:40 | Wettkampf 4:29–4:43 | gültig bis 2027-04-11
-   Halten: NO_SPECIFIC_WEEKS×13 REFERENCE_OUTDATED×1 UP_TO_DATE×13
-   Qualität: W11×5 W15×2 W16×1 W18×2 W22×6 (ohne Paket 4: W11×5 W15×2 W16×1 W18×2 W22×6)
-   Minuten gesamt/fordernd: 2142/65, höchster Wochenanteil 10 % (ohne Paket 4: 2142/65, 10 %)
+   Halten: NO_SPECIFIC_WEEKS×10 PREPARATION_SHORT×4 REFERENCE_OUTDATED×1 UP_TO_DATE×13
+   Qualität: W11×5 W15×3 W18×2 W22×6 (ohne Paket 4: W11×5 W15×3 W16×2 W22×6)
+   Minuten gesamt/fordernd: 2213/60, höchster Wochenanteil 9 % (ohne Paket 4: 2213/60, 9 %)
 
 == HM-short-history – Erfahren, 1 Woche App-Historie, 10 km 50:00
    Stufe I → E · wettkampfspezifisch: nein · Regelverletzungen: 0
@@ -93,96 +93,99 @@ Tempi in min/km; «nach Gefühl» = keine Vorgabe, Steuerung über RPE.
       Tempo 5:10–5:25 | Schwelle 5:05–5:20 | Intervall 4:40–4:55 | Wettkampf 5:15–5:31 | gültig bis 2027-01-31
    Halten: BASE_FIRST×3 EASY_RUNS_FAST×4 NEEDS_TOLERATED_QUALITY×4 NO_SPECIFIC_WEEKS×3 OWN_ENTRY×4 PREPARATION_SHORT×3 REFERENCE_OUTDATED×13 UP_TO_DATE×4
    Qualität: W11×1 W12×4 W13×5 W22×2 (ohne Paket 4: W11×1 W12×4 W13×5 W22×2)
-   Minuten gesamt/fordernd: 1580/88, höchster Wochenanteil 15 % (ohne Paket 4: 1580/88, 15 %)
+   Minuten gesamt/fordernd: 1635/88, höchster Wochenanteil 15 % (ohne Paket 4: 1635/88, 15 %)
 
 == 10K-no-reference – Keine geeignete Referenz (Test ohne Aufzeichnung)
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
    Halten: NO_REFERENCE×16
-   Qualität: W11×4 W13×5 W15×1 W16×1 W22×5 (ohne Paket 4: W11×4 W13×5 W15×1 W16×1 W22×5)
-   Minuten gesamt/fordernd: 2084/85, höchster Wochenanteil 10 % (ohne Paket 4: 2084/85, 10 %)
+   Qualität: W11×4 W13×6 W15×1 W22×5 (ohne Paket 4: W11×4 W13×6 W15×1 W22×5)
+   Minuten gesamt/fordernd: 2148/86, höchster Wochenanteil 10 % (ohne Paket 4: 2148/86, 10 %)
 
 == M-ambitious – Ehrgeizige Zielzeit 3:45 bei HM 2:02
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 14 Einheiten · Minuten 4107 → 4107
+   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 14 Einheiten · Minuten 4192 → 4192
       Basis 5:37 | Regeneration 7:00–8:10 | locker 6:15–6:40 | lang 6:20–6:50 | steady 6:00–6:25
       Tempo 5:40–6:00 | Schwelle 5:35–5:55 | Intervall 5:10–5:25 | Wettkampf 6:14–6:33 | gültig bis 2027-01-31
    Halten: EASY_RUNS_FAST×4 ENDURANCE_FIRST×4 OWN_ENTRY×4 REFERENCE_OUTDATED×15 UP_TO_DATE×4
-   Qualität: W11×4 W13×6 W22×10 (ohne Paket 4: W11×4 W13×6 W22×10)
-   Minuten gesamt/fordernd: 4537/102, höchster Wochenanteil 4 % (ohne Paket 4: 4537/102, 4 %)
+   Qualität: W11×4 W13×2 W22×14 (ohne Paket 4: W11×4 W13×2 W22×14)
+   Minuten gesamt/fordernd: 4702/92, höchster Wochenanteil 5 % (ohne Paket 4: 4702/92, 5 %)
 
 == 10K-improved – Verbesserung: 10 km 52:00 → 49:30 in Woche 6 → 48:30 in Woche 11
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND) · 12 Einheiten · Minuten 1763 → 1763
+   2026-12-28 start (REFERENCE_FOUND) · 12 Einheiten · Minuten 1823 → 1823
       Basis 5:15 | Regeneration 6:30–7:40 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:35–6:00
       Tempo 5:20–5:35 | Schwelle 5:10–5:30 | Intervall 4:50–5:05 | Wettkampf 5:04–5:20 | gültig bis 2027-02-07
-   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1523 → 1519
+   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1583 → 1579
       2027-03-25 W19 3x4, 2027-04-01 W19 3x4
-   2027-02-08 faster (BETTER_RESULT, STEP_LIMITED) · 21 Einheiten · Minuten 1009 → 1009
+   2027-02-08 faster (BETTER_RESULT, STEP_LIMITED) · 20 Einheiten · Minuten 1099 → 1099
       Basis 5:15 → 5:05 | Regeneration 6:20–7:25 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:25–5:50
       Tempo 5:10–5:25 | Schwelle 5:05–5:20 | Intervall 4:40–4:55 | Wettkampf 4:55–5:10 | gültig bis 2027-04-04
-   2027-03-08 faster (APPROACHING_REFERENCE) · 3 Einheiten · Minuten 517 → 517
+   2027-03-08 faster (APPROACHING_REFERENCE) · 3 Einheiten · Minuten 583 → 583
       Basis 5:05 → 5:00 | Regeneration 6:15–7:20 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:20–5:45
       Tempo 5:05–5:20 | Schwelle 5:00–5:15 | Intervall 4:35–4:50 | Wettkampf 4:50–5:04 | gültig bis 2027-04-04
-   2027-03-15 record (BETTER_RESULT, FASTER_STEP_RECENT) · 0 Einheiten · Minuten 381 → 381
-   Halten: APPROACHING_REFERENCE×3 BETTER_RESULT×4 FASTER_STEP_RECENT×3 LOAD_STEP_RECENT×1 PROTECTED_WEEK×5 UP_TO_DATE×4
-   Qualität: W11×4 W13×3 W15×1 W16×1 W19×2 W22×5 (ohne Paket 4: W11×4 W13×5 W15×2 W22×5)
-   Minuten gesamt/fordernd: 2005/91, höchster Wochenanteil 24 % (ohne Paket 4: 2080/80, 11 %)
+   2027-03-15 record (BETTER_RESULT, FASTER_STEP_RECENT) · 0 Einheiten · Minuten 445 → 445
+   Halten: APPROACHING_REFERENCE×3 BETTER_RESULT×4 FASTER_STEP_RECENT×3 LOAD_STEP_RECENT×2 PROTECTED_WEEK×5 UP_TO_DATE×4
+   Qualität: W11×3 W13×4 W15×1 W19×2 W22×6 (ohne Paket 4: W11×4 W13×6 W15×1 W22×5)
+   Minuten gesamt/fordernd: 2080/96, höchster Wochenanteil 10 % (ohne Paket 4: 2148/86, 10 %)
 
 == 10K-worse – Verschlechterung: 52:00 → 55:00 (Woche 4) → 55:30 (Woche 7)
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND) · 14 Einheiten · Minuten 1763 → 1763
+   2026-12-28 start (REFERENCE_FOUND) · 14 Einheiten · Minuten 1823 → 1823
       Basis 5:15 | Regeneration 6:30–7:40 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:35–6:00
       Tempo 5:20–5:35 | Schwelle 5:10–5:30 | Intervall 4:50–5:05 | Wettkampf 5:04–5:20 | gültig bis 2027-02-14
-   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1523 → 1519
+   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1583 → 1579
       2027-03-25 W19 3x4, 2027-04-01 W19 3x4
-   2027-01-25 record (SINGLE_WORSE_RESULT) · 0 Einheiten · Minuten 1249 → 1249
-   2027-02-15 slower (WORSE_RESULT_NEWER) · 19 Einheiten · Minuten 899 → 899
+   2027-01-25 record (SINGLE_WORSE_RESULT) · 0 Einheiten · Minuten 1309 → 1309
+   2027-02-15 slower (WORSE_RESULT_NEWER) · 20 Einheiten · Minuten 959 → 959
       Basis 5:15 → 5:35 | Regeneration 6:55–8:10 | locker 6:10–6:40 | lang 6:20–6:50 | steady 5:55–6:25
       Tempo 5:40–5:55 | Schwelle 5:30–5:50 | Intervall 5:05–5:25 | Wettkampf 5:25–5:41 | gültig bis 2027-04-11
    Halten: PROTECTED_WEEK×1 REFERENCE_OUTDATED×1 SINGLE_WORSE_RESULT×2 UP_TO_DATE×9
-   Qualität: W11×4 W13×3 W15×2 W19×2 W22×5 (ohne Paket 4: W11×4 W13×5 W15×1 W16×1 W22×5)
-   Minuten gesamt/fordernd: 2066/86, höchster Wochenanteil 11 % (ohne Paket 4: 2084/85, 10 %)
+   Qualität: W11×3 W13×4 W15×1 W19×2 W22×6 (ohne Paket 4: W11×4 W13×7 W22×5)
+   Minuten gesamt/fordernd: 2080/96, höchster Wochenanteil 10 % (ohne Paket 4: 2155/92, 10 %)
 
 == HM-outdated – Veraltete Referenz (10 km, 73 Tage alt)
    Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
    Halten: REFERENCE_OUTDATED×18
-   Qualität: W11×4 W12×2 W13×7 W22×5 (ohne Paket 4: W11×4 W12×2 W13×7 W22×5)
-   Minuten gesamt/fordernd: 3201/105, höchster Wochenanteil 6 % (ohne Paket 4: 3201/105, 6 %)
+   Qualität: W11×4 W12×1 W13×8 W22×5 (ohne Paket 4: W11×4 W12×1 W13×8 W22×5)
+   Minuten gesamt/fordernd: 3424/106, höchster Wochenanteil 6 % (ohne Paket 4: 3424/106, 6 %)
 
 == HM-interruption – 3 Wochen Pause, danach neuer Lauf 10 km 57:00 (Woche 11)
-   Stufe E → I · wettkampfspezifisch: nein · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 17 Einheiten · Minuten 3849 → 3849
+   Stufe E → E · wettkampfspezifisch: nein · Regelverletzungen: 0
+   2026-12-28 start (REFERENCE_FOUND, OWN_ENTRY, EASY_RUNS_FAST) · 17 Einheiten · Minuten 4009 → 4009
       Basis 5:32 | Regeneration 6:55–8:05 | locker 6:10–6:35 | lang 6:15–6:45 | steady 5:55–6:20
       Tempo 5:35–5:55 | Schwelle 5:30–5:50 | Intervall 5:05–5:25 | Wettkampf 5:44–6:01 | gültig bis 2027-02-07
-   2027-01-11 race_specific (SPECIFIC_READY, OWN_ENTRY, EASY_RUNS_FAST) · 4 Einheiten · Minuten 3509 → 3501
+   2027-01-11 race_specific (SPECIFIC_READY, OWN_ENTRY, EASY_RUNS_FAST) · 4 Einheiten · Minuten 3659 → 3651
       2027-05-13 W20 2x8, 2027-05-20 W20 2x8
-   2027-02-01 suspend (AFTER_INTERRUPTION) · 0 Einheiten · Minuten 2216 → 2216
-   2027-03-15 start (REFERENCE_FOUND, EASY_RUNS_FAST) · 14 Einheiten · Minuten 675 → 675
+   2027-02-01 suspend (AFTER_INTERRUPTION) · 0 Einheiten · Minuten 2226 → 2226
+   2027-03-15 start (REFERENCE_FOUND, EASY_RUNS_FAST) · 14 Einheiten · Minuten 832 → 832
       Basis 5:43 | Regeneration 7:05–8:20 | locker 6:20–6:50 | lang 6:30–7:00 | steady 6:05–6:35
       Tempo 5:45–6:05 | Schwelle 5:40–6:00 | Intervall 5:15–5:35 | Wettkampf 5:56–6:14 | gültig bis 2027-05-09
-   Halten: BASE_FIRST×7 EASY_RUNS_FAST×10 NEEDS_TOLERATED_QUALITY×7 NO_SPECIFIC_WEEKS×7 OWN_ENTRY×3 PREPARATION_SHORT×7 PROTECTED_WEEK×1 REFERENCE_OUTDATED×9 UP_TO_DATE×10
-   Qualität: W11×2 W22×6 (ohne Paket 4: W11×2 W22×6)
-   Minuten gesamt/fordernd: 2295/32, höchster Wochenanteil 4 % (ohne Paket 4: 2295/32, 4 %)
+   Halten: EASY_RUNS_FAST×10 NEEDS_TOLERATED_QUALITY×2 OWN_ENTRY×3 PREPARATION_SHORT×7 PROTECTED_WEEK×1 REFERENCE_OUTDATED×9 UP_TO_DATE×10
+   Qualität: W11×2 W12×1 W13×8 W22×7 (ohne Paket 4: W11×2 W12×1 W13×8 W22×7)
+   Minuten gesamt/fordernd: 2496/117, höchster Wochenanteil 27 % (ohne Paket 4: 2513/117, 27 %)
 
 == 10K-fast-training – Einzelner schneller Trainingslauf, nicht als Wettkampf eingetragen
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND) · 14 Einheiten · Minuten 1763 → 1763
+   2026-12-28 start (REFERENCE_FOUND) · 14 Einheiten · Minuten 1823 → 1823
       Basis 5:15 | Regeneration 6:30–7:40 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:35–6:00
       Tempo 5:20–5:35 | Schwelle 5:10–5:30 | Intervall 4:50–5:05 | Wettkampf 5:04–5:20 | gültig bis 2027-02-14
-   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1523 → 1519
+   2027-01-11 race_specific (SPECIFIC_READY) · 4 Einheiten · Minuten 1583 → 1579
       2027-03-25 W19 3x4, 2027-04-01 W19 3x4
    Halten: PROTECTED_WEEK×1 REFERENCE_OUTDATED×9 UP_TO_DATE×5
-   Qualität: W11×4 W13×4 W15×2 W19×1 W22×5 (ohne Paket 4: W11×4 W13×5 W15×1 W16×1 W22×5)
-   Minuten gesamt/fordernd: 2068/83, höchster Wochenanteil 11 % (ohne Paket 4: 2084/85, 10 %)
+   Qualität: W11×3 W13×6 W15×1 W22×6 (ohne Paket 4: W11×4 W13×6 W15×1 W22×5)
+   Minuten gesamt/fordernd: 2084/90, höchster Wochenanteil 10 % (ohne Paket 4: 2148/86, 10 %)
 
 == 10K-contradictory – Widersprüchlich: 52:00 aufgezeichnet, 8 Tage später 47:00 nur eingetragen
    Stufe E → E · wettkampfspezifisch: ja · Regelverletzungen: 0
-   2026-12-28 start (REFERENCE_FOUND, CONTRADICTORY) · 12 Einheiten · Minuten 1763 → 1763
+   2026-12-28 start (REFERENCE_FOUND, CONTRADICTORY) · 12 Einheiten · Minuten 1823 → 1823
       Basis 5:15 | Regeneration 6:30–7:40 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:35–6:00
       Tempo 5:20–5:35 | Schwelle 5:10–5:30 | Intervall 4:50–5:05 | Wettkampf 5:04–5:20 | gültig bis 2027-02-07
-   2027-01-11 race_specific (SPECIFIC_READY, CONTRADICTORY) · 4 Einheiten · Minuten 1523 → 1519
+   2027-01-11 race_specific (SPECIFIC_READY, CONTRADICTORY) · 4 Einheiten · Minuten 1583 → 1579
       2027-03-25 W19 3x4, 2027-04-01 W19 3x4
-   Halten: BETTER_RESULT×1 CONTRADICTORY×4 LOAD_STEP_RECENT×1 OWN_ENTRY×1 PROTECTED_WEEK×1 REFERENCE_OUTDATED×9 UP_TO_DATE×4
-   Qualität: W11×4 W13×5 W15×2 W22×5 (ohne Paket 4: W11×4 W13×5 W15×1 W16×1 W22×5)
-   Minuten gesamt/fordernd: 2070/80, höchster Wochenanteil 11 % (ohne Paket 4: 2084/85, 10 %)
+   2027-02-15 faster (BETTER_RESULT, STEP_LIMITED, OWN_ENTRY) · 0 Einheiten · Minuten 959 → 959
+      Basis 5:15 → 5:08 | Regeneration 6:25–7:30 | locker 6:00–6:30 | lang 6:00–6:40 | steady 5:25–5:55
+      Tempo 5:10–5:30 | Schwelle 5:05–5:25 | Intervall 4:40–5:00 | Wettkampf 4:58–5:13 | gültig bis 2027-02-21
+   Halten: CONTRADICTORY×4 PROTECTED_WEEK×1 REFERENCE_OUTDATED×9 UP_TO_DATE×4
+   Qualität: W11×3 W13×6 W15×1 W22×6 (ohne Paket 4: W11×4 W13×6 W15×1 W22×5)
+   Minuten gesamt/fordernd: 2093/90, höchster Wochenanteil 10 % (ohne Paket 4: 2148/86, 10 %)
 

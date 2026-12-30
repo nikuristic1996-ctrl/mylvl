@@ -10,6 +10,7 @@ import { b2Context, negativeFeedback } from "./protection.ts";
 import { withReadiness } from "./safety.ts";
 import { workoutsOf } from "./revision.ts";
 import { goalCapacity, goalTime, type GoalTimeResult } from "./package1.ts";
+import { loadState } from "./loadState.ts";
 import { reviewBasis, type Package2Context } from "./package2.ts";
 import { totalSeconds, variantsOf } from "./library.ts";
 import { P4_PACE_ENTRY, P4_RACE_TEMPLATES, P4_REJECT_ENTRY, P4_RULES, PACKAGE4_ENTRY, easyRunsFast, indexOf, pacingOf, racePacing, same, withPacing } from "./package4Core.ts";
@@ -138,7 +139,7 @@ const protectedWeek = (plan: PekiPlan, monday: string) => {
 function growthBlockers(input: P4Input, ctx: Package4Context, today: string, effectiveFrom: string): string[] {
   const plan = input.state.plan, sci = plan.scientific!;
   const out: string[] = missingFor(GROWTH_APPROVALS, "pace_from_reference", ctx);
-  const b2 = b2Context(input.state, input.activities, input.now, input.readiness);
+  const b2 = b2Context(input.state, input.activities, input.now, input.readiness, ctx.package2?.stage3);
   if (b2.safety.state !== "normal" || b2.safety.fatigueCaution) out.push("CHECK_IN_NEEDED");
   if (b2.loadSignal) out.push("LOAD_SIGNAL");
   if (workoutsOf(plan).some((w) => w.date > pekiAddDays(today, -14) && w.date <= today && negativeFeedback(w))) out.push("NEGATIVE_FEEDBACK");
@@ -161,7 +162,7 @@ function raceSpecificBlockers(input: P4Input, ctx: Package4Context, pacing: Pack
   if (!pacing?.race) out.push("NO_RACE_PACE");
   if (toleratedQualityUnits(plan, today).length < H.progressAfterToleratedOccurrences.value) out.push("NEEDS_TOLERATED_QUALITY");
   if (goalKey(plan.profile.distanceKm) === "m") {
-    const c = goalCapacity(plan, ctx.package2?.foundations ?? ctx.foundations);
+    const c = goalCapacity(plan, ctx.package2?.foundations ?? ctx.foundations, undefined, loadState(plan, input.activities, today));
     if (!c || c.status !== "enabled" || c.state !== "sufficient") out.push("ENDURANCE_FIRST");
   }
   if (!sci.phases.some((p) => p.phase === "specific" && p.to >= effectiveFrom)) out.push("NO_SPECIFIC_WEEKS");
@@ -213,7 +214,7 @@ export function paceReview(input: P4Input, ctx: Package4Context): P4Review | P4L
   const rejected = lastRejection(plan);
   if (!added && rejected && pekiMondayOf(rejected) === pekiMondayOf(today)) return result("maintain", cur, ["REJECTED_THIS_WEEK"]);
   if (added && added.status !== "usable") reasons.push(added.status.toUpperCase());
-  const safety = b2Context(input.state, input.activities, input.now, input.readiness).safety.state;
+  const safety = b2Context(input.state, input.activities, input.now, input.readiness, ctx.package2?.stage3).safety.state;
   if (safety === "stopEmergency" || safety === "stopMedical" || safety === "hold") return hold(["CHECK_IN_NEEDED"]);
   const interrupted = sci.basis.level === "R" || Boolean(cur && pausedAfter(cur.reference.date, runs, today, breakSince));
   const picked = sci.basis.level === "R" ? null : selectReference(references);

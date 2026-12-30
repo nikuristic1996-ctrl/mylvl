@@ -44,7 +44,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 4,
+  "p3": 6,
   "endLevel": "I",
   "final": {
    "index": "7:29",
@@ -60,12 +60,12 @@
   },
   "raceSpecific": false,
   "quality": {},
-  "totalMinutes": 1591,
+  "totalMinutes": 1600,
   "demandingMinutes": 0,
   "maxShare": 0,
   "control": {
    "quality": {},
-   "totalMinutes": 1591,
+   "totalMinutes": 1600,
    "demandingMinutes": 0,
    "maxShare": 0,
    "violations": []
@@ -119,7 +119,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 7,
+  "p3": 9,
   "endLevel": "E",
   "final": {
    "index": "7:29",
@@ -135,17 +135,17 @@
   },
   "raceSpecific": false,
   "quality": {
-   "W22": 2
+   "W13": 2
   },
-  "totalMinutes": 2817,
-  "demandingMinutes": 10,
+  "totalMinutes": 2906,
+  "demandingMinutes": 15,
   "maxShare": 14,
   "control": {
    "quality": {
-    "W22": 2
+    "W13": 2
    },
-   "totalMinutes": 2817,
-   "demandingMinutes": 10,
+   "totalMinutes": 2906,
+   "demandingMinutes": 15,
    "maxShare": 14,
    "violations": []
   }
@@ -177,8 +177,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1763,
-     1763
+     1823,
+     1823
     ]
    },
    {
@@ -202,8 +202,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1523,
-     1519
+     1583,
+     1579
     ],
     "specific": [
      "2027-03-25 W19 3x4",
@@ -216,7 +216,7 @@
     "reasons": [
      "CONFIRMED_BY_RESULT"
     ],
-    "units": 19,
+    "units": 20,
     "before": "5:15",
     "after": {
      "index": "5:15",
@@ -231,8 +231,8 @@
      "gueltigBis": "2027-04-11"
     },
     "minutes": [
-     899,
-     899
+     959,
+     959
     ]
    }
   ],
@@ -243,7 +243,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 3,
   "endLevel": "E",
   "final": {
    "index": "5:15",
@@ -259,25 +259,24 @@
   },
   "raceSpecific": true,
   "quality": {
-   "W22": 5,
-   "W11": 4,
-   "W13": 3,
-   "W15": 2,
+   "W22": 6,
+   "W11": 3,
+   "W13": 4,
+   "W15": 1,
    "W19": 2
   },
-  "totalMinutes": 2066,
-  "demandingMinutes": 86,
-  "maxShare": 11,
+  "totalMinutes": 2080,
+  "demandingMinutes": 96,
+  "maxShare": 10,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 5,
-    "W15": 1,
-    "W16": 1
+    "W13": 6,
+    "W15": 1
    },
-   "totalMinutes": 2084,
-   "demandingMinutes": 85,
+   "totalMinutes": 2148,
+   "demandingMinutes": 86,
    "maxShare": 10,
    "violations": []
   }
@@ -311,8 +310,8 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     2944,
-     2944
+     3064,
+     3064
     ]
    },
    {
@@ -338,8 +337,8 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     2604,
-     2596
+     2714,
+     2706
     ],
     "specific": [
      "2027-04-01 W20 2x8",
@@ -368,8 +367,8 @@
      "gueltigBis": "2027-04-18"
     },
     "minutes": [
-     1498,
-     1498
+     1528,
+     1528
     ]
    }
   ],
@@ -382,7 +381,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 2,
+  "p3": 3,
   "endLevel": "E",
   "final": {
    "index": "5:26",
@@ -398,24 +397,24 @@
   },
   "raceSpecific": true,
   "quality": {
-   "W22": 5,
-   "W11": 4,
-   "W13": 4,
-   "W12": 2,
+   "W22": 6,
+   "W11": 3,
+   "W13": 5,
+   "W12": 1,
    "W20": 2
   },
-  "totalMinutes": 3175,
-  "demandingMinutes": 113,
+  "totalMinutes": 3319,
+  "demandingMinutes": 118,
   "maxShare": 8,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 7,
-    "W12": 2
+    "W13": 8,
+    "W12": 1
    },
-   "totalMinutes": 3201,
-   "demandingMinutes": 105,
+   "totalMinutes": 3419,
+   "demandingMinutes": 106,
    "maxShare": 6,
    "violations": []
   }
@@ -449,8 +448,8 @@
      "gueltigBis": "2027-01-31"
     },
     "minutes": [
-     4107,
-     4107
+     4192,
+     4192
     ]
    },
    {
@@ -477,8 +476,8 @@
      "gueltigBis": "2027-01-31"
     },
     "minutes": [
-     2078,
-     2078
+     2130,
+     2130
     ]
    },
    {
@@ -503,8 +502,8 @@
      "gueltigBis": "2027-04-25"
     },
     "minutes": [
-     1805,
-     1805
+     1915,
+     1915
     ]
    }
   ],
@@ -518,7 +517,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 2,
+  "p3": 3,
   "endLevel": "E",
   "final": {
    "index": "5:31",
@@ -534,21 +533,21 @@
   },
   "raceSpecific": false,
   "quality": {
-   "W22": 11,
+   "W22": 10,
    "W11": 4,
-   "W13": 5
+   "W13": 6
   },
-  "totalMinutes": 4454,
-  "demandingMinutes": 98,
+  "totalMinutes": 4634,
+  "demandingMinutes": 102,
   "maxShare": 4,
   "control": {
    "quality": {
-    "W22": 11,
+    "W22": 10,
     "W11": 4,
-    "W13": 5
+    "W13": 6
    },
-   "totalMinutes": 4454,
-   "demandingMinutes": 98,
+   "totalMinutes": 4634,
+   "demandingMinutes": 102,
    "maxShare": 4,
    "violations": []
   }
@@ -580,8 +579,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     4712,
-     4712
+     4997,
+     4997
     ]
    },
    {
@@ -605,8 +604,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     4222,
-     4220
+     4477,
+     4475
     ],
     "specific": [
      "2027-04-01 W21 2x10",
@@ -635,8 +634,8 @@
      "gueltigBis": "2027-04-18"
     },
     "minutes": [
-     2650,
-     2650
+     2795,
+     2795
     ]
    }
   ],
@@ -668,7 +667,7 @@
    "W13": 2,
    "W21": 3
   },
-  "totalMinutes": 5054,
+  "totalMinutes": 5464,
   "demandingMinutes": 137,
   "maxShare": 7,
   "control": {
@@ -677,7 +676,7 @@
     "W11": 6,
     "W13": 4
    },
-   "totalMinutes": 5151,
+   "totalMinutes": 5456,
    "demandingMinutes": 92,
    "maxShare": 4,
    "violations": []
@@ -710,8 +709,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1874,
-     1874
+     1899,
+     1899
     ]
    },
    {
@@ -735,19 +734,20 @@
      "gueltigBis": "2027-04-11"
     },
     "minutes": [
-     984,
-     984
+     1024,
+     1024
     ]
    }
   ],
   "holds": {
    "UP_TO_DATE": 13,
-   "NO_SPECIFIC_WEEKS": 13,
+   "NO_SPECIFIC_WEEKS": 10,
+   "PREPARATION_SHORT": 4,
    "REFERENCE_OUTDATED": 1
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 3,
   "endLevel": "E",
   "final": {
    "index": "4:51",
@@ -765,24 +765,22 @@
   "quality": {
    "W22": 6,
    "W11": 5,
-   "W15": 2,
-   "W16": 1,
+   "W15": 3,
    "W18": 2
   },
-  "totalMinutes": 2142,
-  "demandingMinutes": 65,
-  "maxShare": 10,
+  "totalMinutes": 2213,
+  "demandingMinutes": 60,
+  "maxShare": 9,
   "control": {
    "quality": {
     "W22": 6,
     "W11": 5,
-    "W15": 2,
-    "W16": 1,
-    "W18": 2
+    "W15": 3,
+    "W16": 2
    },
-   "totalMinutes": 2142,
-   "demandingMinutes": 65,
-   "maxShare": 10,
+   "totalMinutes": 2213,
+   "demandingMinutes": 60,
+   "maxShare": 9,
    "violations": []
   }
  },
@@ -832,7 +830,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 2,
+  "p3": 4,
   "endLevel": "E",
   "final": {
    "index": "5:06",
@@ -853,7 +851,7 @@
    "W13": 5,
    "W12": 4
   },
-  "totalMinutes": 1580,
+  "totalMinutes": 1635,
   "demandingMinutes": 88,
   "maxShare": 15,
   "control": {
@@ -863,7 +861,7 @@
     "W13": 5,
     "W12": 4
    },
-   "totalMinutes": 1580,
+   "totalMinutes": 1635,
    "demandingMinutes": 88,
    "maxShare": 15,
    "violations": []
@@ -880,30 +878,28 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 3,
   "endLevel": "E",
   "final": null,
   "raceSpecific": false,
   "quality": {
    "W22": 5,
    "W11": 4,
-   "W13": 5,
-   "W15": 1,
-   "W16": 1
+   "W13": 6,
+   "W15": 1
   },
-  "totalMinutes": 2084,
-  "demandingMinutes": 85,
+  "totalMinutes": 2148,
+  "demandingMinutes": 86,
   "maxShare": 10,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 5,
-    "W15": 1,
-    "W16": 1
+    "W13": 6,
+    "W15": 1
    },
-   "totalMinutes": 2084,
-   "demandingMinutes": 85,
+   "totalMinutes": 2148,
+   "demandingMinutes": 86,
    "maxShare": 10,
    "violations": []
   }
@@ -937,8 +933,8 @@
      "gueltigBis": "2027-01-31"
     },
     "minutes": [
-     4107,
-     4107
+     4192,
+     4192
     ]
    }
   ],
@@ -951,7 +947,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 4,
   "endLevel": "E",
   "final": {
    "index": "5:37",
@@ -967,22 +963,22 @@
   },
   "raceSpecific": false,
   "quality": {
-   "W22": 10,
+   "W22": 14,
    "W11": 4,
-   "W13": 6
+   "W13": 2
   },
-  "totalMinutes": 4537,
-  "demandingMinutes": 102,
-  "maxShare": 4,
+  "totalMinutes": 4702,
+  "demandingMinutes": 92,
+  "maxShare": 5,
   "control": {
    "quality": {
-    "W22": 10,
+    "W22": 14,
     "W11": 4,
-    "W13": 6
+    "W13": 2
    },
-   "totalMinutes": 4537,
-   "demandingMinutes": 102,
-   "maxShare": 4,
+   "totalMinutes": 4702,
+   "demandingMinutes": 92,
+   "maxShare": 5,
    "violations": []
   }
  },
@@ -1013,8 +1009,8 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     1763,
-     1763
+     1823,
+     1823
     ]
    },
    {
@@ -1038,8 +1034,8 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     1523,
-     1519
+     1583,
+     1579
     ],
     "specific": [
      "2027-03-25 W19 3x4",
@@ -1053,7 +1049,7 @@
      "BETTER_RESULT",
      "STEP_LIMITED"
     ],
-    "units": 21,
+    "units": 20,
     "before": "5:15",
     "after": {
      "index": "5:05",
@@ -1068,8 +1064,8 @@
      "gueltigBis": "2027-04-04"
     },
     "minutes": [
-     1009,
-     1009
+     1099,
+     1099
     ]
    },
    {
@@ -1093,8 +1089,8 @@
      "gueltigBis": "2027-04-04"
     },
     "minutes": [
-     517,
-     517
+     583,
+     583
     ]
    },
    {
@@ -1119,8 +1115,8 @@
      "gueltigBis": "2027-04-04"
     },
     "minutes": [
-     381,
-     381
+     445,
+     445
     ]
    }
   ],
@@ -1129,12 +1125,12 @@
    "PROTECTED_WEEK": 5,
    "APPROACHING_REFERENCE": 3,
    "FASTER_STEP_RECENT": 3,
-   "LOAD_STEP_RECENT": 1,
+   "LOAD_STEP_RECENT": 2,
    "BETTER_RESULT": 4
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 3,
   "endLevel": "E",
   "final": {
    "index": "5:00",
@@ -1150,26 +1146,25 @@
   },
   "raceSpecific": true,
   "quality": {
-   "W22": 5,
-   "W11": 4,
-   "W13": 3,
+   "W22": 6,
+   "W11": 3,
+   "W13": 4,
    "W15": 1,
-   "W19": 2,
-   "W16": 1
+   "W19": 2
   },
-  "totalMinutes": 2005,
-  "demandingMinutes": 91,
-  "maxShare": 24,
+  "totalMinutes": 2080,
+  "demandingMinutes": 96,
+  "maxShare": 10,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 5,
-    "W15": 2
+    "W13": 6,
+    "W15": 1
    },
-   "totalMinutes": 2080,
-   "demandingMinutes": 80,
-   "maxShare": 11,
+   "totalMinutes": 2148,
+   "demandingMinutes": 86,
+   "maxShare": 10,
    "violations": []
   }
  },
@@ -1200,8 +1195,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1763,
-     1763
+     1823,
+     1823
     ]
    },
    {
@@ -1225,8 +1220,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1523,
-     1519
+     1583,
+     1579
     ],
     "specific": [
      "2027-03-25 W19 3x4",
@@ -1254,8 +1249,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1249,
-     1249
+     1309,
+     1309
     ]
    },
    {
@@ -1264,7 +1259,7 @@
     "reasons": [
      "WORSE_RESULT_NEWER"
     ],
-    "units": 19,
+    "units": 20,
     "before": "5:15",
     "after": {
      "index": "5:35",
@@ -1279,8 +1274,8 @@
      "gueltigBis": "2027-04-11"
     },
     "minutes": [
-     899,
-     899
+     959,
+     959
     ]
    }
   ],
@@ -1292,7 +1287,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 3,
   "endLevel": "E",
   "final": {
    "index": "5:35",
@@ -1308,25 +1303,23 @@
   },
   "raceSpecific": true,
   "quality": {
-   "W22": 5,
-   "W11": 4,
-   "W13": 3,
-   "W15": 2,
+   "W22": 6,
+   "W11": 3,
+   "W13": 4,
+   "W15": 1,
    "W19": 2
   },
-  "totalMinutes": 2066,
-  "demandingMinutes": 86,
-  "maxShare": 11,
+  "totalMinutes": 2080,
+  "demandingMinutes": 96,
+  "maxShare": 10,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 5,
-    "W15": 1,
-    "W16": 1
+    "W13": 7
    },
-   "totalMinutes": 2084,
-   "demandingMinutes": 85,
+   "totalMinutes": 2155,
+   "demandingMinutes": 92,
    "maxShare": 10,
    "violations": []
   }
@@ -1342,28 +1335,28 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 4,
   "endLevel": "E",
   "final": null,
   "raceSpecific": false,
   "quality": {
    "W22": 5,
    "W11": 4,
-   "W13": 7,
-   "W12": 2
+   "W13": 8,
+   "W12": 1
   },
-  "totalMinutes": 3201,
-  "demandingMinutes": 105,
+  "totalMinutes": 3424,
+  "demandingMinutes": 106,
   "maxShare": 6,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 7,
-    "W12": 2
+    "W13": 8,
+    "W12": 1
    },
-   "totalMinutes": 3201,
-   "demandingMinutes": 105,
+   "totalMinutes": 3424,
+   "demandingMinutes": 106,
    "maxShare": 6,
    "violations": []
   }
@@ -1397,8 +1390,8 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     3849,
-     3849
+     4009,
+     4009
     ]
    },
    {
@@ -1424,8 +1417,8 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     3509,
-     3501
+     3659,
+     3651
     ],
     "specific": [
      "2027-05-13 W20 2x8",
@@ -1442,8 +1435,8 @@
     "before": "5:32",
     "after": null,
     "minutes": [
-     2216,
-     2216
+     2226,
+     2226
     ]
    },
    {
@@ -1468,8 +1461,8 @@
      "gueltigBis": "2027-05-09"
     },
     "minutes": [
-     675,
-     675
+     832,
+     832
     ]
    }
   ],
@@ -1479,15 +1472,13 @@
    "OWN_ENTRY": 3,
    "EASY_RUNS_FAST": 10,
    "REFERENCE_OUTDATED": 9,
-   "BASE_FIRST": 7,
    "PREPARATION_SHORT": 7,
-   "NEEDS_TOLERATED_QUALITY": 7,
-   "NO_SPECIFIC_WEEKS": 7
+   "NEEDS_TOLERATED_QUALITY": 2
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
-  "endLevel": "I",
+  "p3": 2,
+  "endLevel": "E",
   "final": {
    "index": "5:43",
    "regeneration": "7:05–8:20",
@@ -1502,20 +1493,24 @@
   },
   "raceSpecific": false,
   "quality": {
-   "W22": 6,
-   "W11": 2
+   "W22": 7,
+   "W11": 2,
+   "W13": 8,
+   "W12": 1
   },
-  "totalMinutes": 2295,
-  "demandingMinutes": 32,
-  "maxShare": 4,
+  "totalMinutes": 2496,
+  "demandingMinutes": 117,
+  "maxShare": 27,
   "control": {
    "quality": {
-    "W22": 6,
-    "W11": 2
+    "W22": 7,
+    "W11": 2,
+    "W13": 8,
+    "W12": 1
    },
-   "totalMinutes": 2295,
-   "demandingMinutes": 32,
-   "maxShare": 4,
+   "totalMinutes": 2513,
+   "demandingMinutes": 117,
+   "maxShare": 27,
    "violations": []
   }
  },
@@ -1546,8 +1541,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1763,
-     1763
+     1823,
+     1823
     ]
    },
    {
@@ -1571,8 +1566,8 @@
      "gueltigBis": "2027-02-14"
     },
     "minutes": [
-     1523,
-     1519
+     1583,
+     1579
     ],
     "specific": [
      "2027-03-25 W19 3x4",
@@ -1587,7 +1582,7 @@
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 3,
   "endLevel": "E",
   "final": {
    "index": "5:15",
@@ -1603,25 +1598,23 @@
   },
   "raceSpecific": true,
   "quality": {
-   "W22": 5,
-   "W11": 4,
-   "W13": 4,
-   "W15": 2,
-   "W19": 1
+   "W22": 6,
+   "W11": 3,
+   "W13": 6,
+   "W15": 1
   },
-  "totalMinutes": 2068,
-  "demandingMinutes": 83,
-  "maxShare": 11,
+  "totalMinutes": 2084,
+  "demandingMinutes": 90,
+  "maxShare": 10,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 5,
-    "W15": 1,
-    "W16": 1
+    "W13": 6,
+    "W15": 1
    },
-   "totalMinutes": 2084,
-   "demandingMinutes": 85,
+   "totalMinutes": 2148,
+   "demandingMinutes": 86,
    "maxShare": 10,
    "violations": []
   }
@@ -1654,8 +1647,8 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     1763,
-     1763
+     1823,
+     1823
     ]
    },
    {
@@ -1680,12 +1673,39 @@
      "gueltigBis": "2027-02-07"
     },
     "minutes": [
-     1523,
-     1519
+     1583,
+     1579
     ],
     "specific": [
      "2027-03-25 W19 3x4",
      "2027-04-01 W19 3x4"
+    ]
+   },
+   {
+    "date": "2027-02-15",
+    "decision": "faster",
+    "reasons": [
+     "BETTER_RESULT",
+     "STEP_LIMITED",
+     "OWN_ENTRY"
+    ],
+    "units": 0,
+    "before": "5:15",
+    "after": {
+     "index": "5:08",
+     "regeneration": "6:25–7:30",
+     "locker": "6:00–6:30",
+     "lang": "6:00–6:40",
+     "steady": "5:25–5:55",
+     "tempo": "5:10–5:30",
+     "schwelle": "5:05–5:25",
+     "intervall": "4:40–5:00",
+     "wettkampf": "4:58–5:13",
+     "gueltigBis": "2027-02-21"
+    },
+    "minutes": [
+     959,
+     959
     ]
    }
   ],
@@ -1693,47 +1713,43 @@
    "UP_TO_DATE": 4,
    "PROTECTED_WEEK": 1,
    "CONTRADICTORY": 4,
-   "REFERENCE_OUTDATED": 9,
-   "BETTER_RESULT": 1,
-   "LOAD_STEP_RECENT": 1,
-   "OWN_ENTRY": 1
+   "REFERENCE_OUTDATED": 9
   },
   "planned": [],
   "violations": [],
-  "p3": 1,
+  "p3": 2,
   "endLevel": "E",
   "final": {
-   "index": "5:15",
-   "regeneration": "6:30–7:40",
+   "index": "5:08",
+   "regeneration": "6:25–7:30",
    "locker": "6:00–6:30",
    "lang": "6:00–6:40",
-   "steady": "5:35–6:00",
-   "tempo": "5:20–5:35",
-   "schwelle": "5:10–5:30",
-   "intervall": "4:50–5:05",
-   "wettkampf": "5:04–5:20",
-   "gueltigBis": "2027-02-07"
+   "steady": "5:25–5:55",
+   "tempo": "5:10–5:30",
+   "schwelle": "5:05–5:25",
+   "intervall": "4:40–5:00",
+   "wettkampf": "4:58–5:13",
+   "gueltigBis": "2027-02-21"
   },
   "raceSpecific": true,
   "quality": {
-   "W22": 5,
-   "W11": 4,
-   "W13": 5,
-   "W15": 2
+   "W22": 6,
+   "W11": 3,
+   "W13": 6,
+   "W15": 1
   },
-  "totalMinutes": 2070,
-  "demandingMinutes": 80,
-  "maxShare": 11,
+  "totalMinutes": 2093,
+  "demandingMinutes": 90,
+  "maxShare": 10,
   "control": {
    "quality": {
     "W22": 5,
     "W11": 4,
-    "W13": 5,
-    "W15": 1,
-    "W16": 1
+    "W13": 6,
+    "W15": 1
    },
-   "totalMinutes": 2084,
-   "demandingMinutes": 85,
+   "totalMinutes": 2148,
+   "demandingMinutes": 86,
    "maxShare": 10,
    "violations": []
   }

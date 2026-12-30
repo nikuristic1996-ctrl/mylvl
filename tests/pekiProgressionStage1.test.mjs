@@ -25,7 +25,7 @@ test("D1/D3: marathon with race-pace blocks in the long run – no refused own p
   const days = qualityDays(r);
   for (let i = 1; i < days.length; i += 1) assert.ok((days[i] - days[i - 1]) / 864e5 >= 7, "quality spacing");
   assert.deepEqual(jumps(r).map((w) => w.m), []);
-  assert.ok(Math.max(...r.weeks.map((w) => w.plan)) <= 265);
+  assert.ok(Math.max(...r.weeks.map((w) => w.plan)) <= 300); // basis 345 min, ≤ 110 % of the weeks actually run
 });
 
 test("D2: a stored E/X dose fitted to a lower basis stays consistent (parts add up, second fit changes nothing)", () => {

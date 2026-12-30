@@ -14,10 +14,11 @@ import { generateScientificPlan, goalKey, longRunCaps } from "./planner.ts";
 import { classifyProtectedDay, executedHardUnits, isProtectedDay, planReference, reductionPlan, type B2Context } from "./protection.ts";
 import type { BaseLevel } from "./config.ts";
 import type { Package4Reference, PlanScience } from "./types.ts";
-import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis } from "./package2Core.ts";
+import { P2_EXCEPTION_RATIO_DRAFT, P2_BASIS_ENTRY, P2_BEGINNER_ENTRY, P2_MODE_ENTRY, PACKAGE2_ENTRY, RACE_SPECIFIC_TEMPLATES, effectiveBasis, package2Consistency, storedBasis, type StoredBasis } from "./package2Core.ts";
 import { SCIENTIFIC_TEMPLATES_VERSION_P2 } from "./config.ts";
+import { carriedBefore, STAGE3_DRAFT, stableWeeksRequired } from "./stage3.ts";
 import { checkInRecord, withReadiness } from "./safety.ts";
-import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, p3WeeksRequired, package3Limits, package3StateValid } from "./package3Core.ts";
+import { P3_REJECT_ENTRY, P3_STEP_ENTRY, PACKAGE3_ENTRY, p3ReferenceWeekly, p3WeeksRequired, package3Limits, package3StateValid } from "./package3Core.ts";
 
 /**
  * S5 AD-16–19 / S6 C11, §6: controlled plan updates (first upgrade to the scientific engine and later revisions).
@@ -383,7 +384,7 @@ function validatePackage2Revision(previous: SavedPekiState, next: SavedPekiState
   const id = String(last.id);
   const kind = id.startsWith(P2_BASIS_ENTRY) ? "basis" : id.startsWith(P2_BEGINNER_ENTRY) ? "beginner" : id.startsWith(P2_MODE_ENTRY) ? "mode" : null;
   if (!kind) return "p2_entry_invalid";
-  let change: { effectiveFrom?: unknown; basisBefore?: unknown; basisAfter?: unknown; modeBefore?: unknown; modeAfter?: unknown; evidence?: unknown; before?: unknown; after?: unknown };
+  let change: { effectiveFrom?: unknown; basisBefore?: unknown; basisAfter?: unknown; modeBefore?: unknown; modeAfter?: unknown; evidence?: unknown; before?: unknown; after?: unknown; rebuild?: unknown };
   try { change = JSON.parse(last.change); } catch { return "p2_entry_invalid"; }
   const effectiveFrom = pekiAddDays(pekiMondayOf(today), 7);
   if (change.effectiveFrom !== effectiveFrom || canonical(change.before) !== "[]" || canonical(change.after) !== "[]") return "p2_entry_invalid";
@@ -416,6 +417,7 @@ function validatePackage2Revision(previous: SavedPekiState, next: SavedPekiState
   const grows = kind === "beginner" || (eff.weeklyMinutes ?? 0) > (effA.weeklyMinutes ?? 0) || (eff.d30Minutes ?? 0) > (effA.d30Minutes ?? 0)
     || (eff.level === "E" && effA.level !== "E" && effA.level !== "X");
   if (grows && ctx && (ctx.loadSignal || ctx.safety.state !== "normal")) return "p2_growth_blocked";
+  if (change.rebuild !== undefined && ctx && !ctx.stage3?.rebuild) return "p2_growth_blocked";
   for (const w of added) {
     const codes = w.scientific?.reasonCodes ?? [];
     if (codes.includes("LONG_RUN_STEP_CANDIDATE") || codes.includes("QUALITY_PROGRESSION_CANDIDATE")) return "p2_growth_blocked";
@@ -452,11 +454,18 @@ function validatePackage2Revision(previous: SavedPekiState, next: SavedPekiState
   return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
 }
 
+/** Without the server context (client-side mirror): the state only grows, at most by the take-over cap (+10 %, rounding). */
+function takeOverPlausible(a: StoredBasis, b: StoredBasis): boolean {
+  const ea = effectiveBasis(a), eb = effectiveBasis(b);
+  const ok = (x: number | undefined, y: number | undefined) => x === undefined ? y === undefined : y !== undefined && y >= x && y <= x * H.personalDurationFactor.value + 0.1;
+  return a.level === b.level && a.source === b.source && ok(ea.weeklyMinutes, eb.weeklyMinutes) && ok(ea.d30Minutes, eb.d30Minutes) && ok(ea.l30Km, eb.l30Km);
+}
 /**
  * Package 3: validation of a confirmed progression step ("peki-revision:p3-step:<decision>:") or a rejection
  * ("peki-revision:p3-reject:"). The generic checks above already ran. A rejection changes nothing but its entry. A step:
  * - same re-plan frame as Package 2 (effectiveFrom = next Monday; past and current week byte-identical; immutable
- *   metadata; revision + 1) and an unchanged stored basis and plan basis (a step never moves the reference);
+ *   metadata; revision + 1); the stored basis is unchanged or takes over exactly the shared load state the server
+ *   recomputes (loadState.ts: reached and tolerated twice, at most +10 %) – never anything else;
  * - a structurally valid Package 3 state whose dose equals the entry (doseBefore = previous dose or the planner week);
  * - exactly one axis per step (long: only the long run grows; volume: only minutes, same runs and long run; frequency:
  *   runs ± 1, same long run; start: level I documented load; reduce: never more minutes, runs or long run);
@@ -490,17 +499,20 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
   const sa = a.scientific, sb = b.scientific;
   const fixed = (s: PlanScience) => canonical({ e: s.engineVersion, c: s.configVersion, t: s.templatesVersion, r: s.rpeScale, p: s.policy, g: s.goal, d: s.today, a: s.approval });
   if (fixed(sa) !== fixed(sb) || sb.revision !== sa.revision + 1) return "p3_metadata_changed";
-  // The reference never moves through a step.
-  const ref = (s: PlanScience) => canonical({ l: s.basis.level, w: s.basis.weeklyMinutes ?? null, d: s.basis.d30Minutes ?? null, k: s.basis.l30Km ?? null });
-  if (ref(sa) !== ref(sb) || canonical(storedBasis(a)) !== canonical(storedBasis(b))) return "p3_basis_changed";
-  if (canonical(change.basisBefore) !== canonical(change.basisAfter)) return "p3_basis_changed";
-  const p2a = sa.package2 ? { ...sa.package2, beginnerDose: undefined } : null, p2b = sb.package2 ? { ...sb.package2, beginnerDose: undefined } : null;
-  if (canonical(p2a) !== canonical(p2b) || sb.package2?.beginnerDose) return "p3_basis_changed";
+  // The reference moves only to the shared load state (the validator reads the same function as every other package).
+  const basisA = storedBasis(a), basisB = storedBasis(b), effB = effectiveBasis(basisB);
+  if (canonical(change.basisBefore) !== canonical(basisA) || canonical(change.basisAfter) !== canonical(basisB)) return "p3_basis_changed";
+  if (sb.basis.level !== effB.level || sb.basis.weeklyMinutes !== effB.weeklyMinutes || sb.basis.d30Minutes !== effB.d30Minutes || sb.basis.l30Km !== effB.l30Km) return "p3_basis_changed";
+  if (canonical(basisA) !== canonical(basisB)) {
+    if (ctx ? !ctx.load || canonical(ctx.load.basis) !== canonical(basisB) : !takeOverPlausible(basisA, basisB)) return "p3_basis_changed";
+  }
+  if ((sa.package2?.mode ?? "race_plan") !== (sb.package2?.mode ?? "race_plan") || sb.package2?.beginnerDose) return "p3_basis_changed";
+  if (canonical(basisA) === canonical(basisB) && canonical(sa.package2 ? { ...sa.package2, beginnerDose: undefined } : null) !== canonical(sb.package2 ? { ...sb.package2, beginnerDose: undefined } : null)) return "p3_basis_changed";
   // State and dose bookkeeping.
   const st = sb.package3;
   if (!package3StateValid(st) || canonical(change.doseAfter) !== canonical(st.dose) || canonical(change.rules) !== canonical(st.rules)) return "p3_state_invalid";
   if (st.step.decision !== decision || st.step.confirmedOn !== today || st.step.effectiveFrom !== effectiveFrom) return "p3_state_invalid";
-  if (st.fineLong !== (st.rules.long === "distance_protected")) return "p3_state_invalid";
+  if (st.fineLong !== (st.rules.long !== "no_km_cap")) return "p3_state_invalid";
   const level = sb.basis.level === "X" ? "X" : sb.basis.level === "E" ? "E" : "I";
   if (st.dose.level !== level || sb.basis.level === "R") return "p3_state_invalid";
   const before = change.doseBefore as { level?: string; easy?: number[]; long?: number | null; weeklyMinutes?: number; runs?: number } | undefined;
@@ -509,16 +521,22 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
   if (decision === "start" && (sa.package3 || level !== "I")) return "p3_entry_invalid";
   // One axis per step.
   const d = st.dose, longB = before.long ?? null;
-  const ok = decision === "develop_long" ? d.long !== null && longB !== null && d.long > longB && d.runs === before.runs && canonical(d.easy) === canonical([...before.easy].sort((x, y) => y - x))
+  // SW-S3-4: a tolerated 30-min easy run becomes the long run (same minutes, same runs).
+  const fromEasy = STAGE3_DRAFT.stable.longFromEasy, easyLess = [...before.easy].sort((x, y) => y - x); easyLess.splice(easyLess.indexOf(fromEasy), 1);
+  const converted = st.rules.week === "stable" && longB === null && d.long === fromEasy && before.easy.includes(fromEasy) && canonical(d.easy) === canonical(easyLess) && d.runs === before.runs && Math.abs(d.weeklyMinutes - before.weeklyMinutes) < 0.05;
+  const ok = decision === "develop_long" ? converted || d.long !== null && longB !== null && d.long > longB && d.runs === before.runs && canonical(d.easy) === canonical([...before.easy].sort((x, y) => y - x))
     : decision === "develop_volume" ? d.long === longB && d.runs === before.runs && d.weeklyMinutes > before.weeklyMinutes
     : decision === "change_frequency" ? d.long === longB && Math.abs(d.runs - before.runs) === 1
     : decision === "reduce" ? d.weeklyMinutes <= before.weeklyMinutes + 1e-6 && d.runs <= before.runs && (d.long ?? 0) <= (longB ?? 0)
     : d.long === longB;
   if (!ok) return "p3_more_than_one_axis";
   const limits = package3Limits(b);
-  if (!limits || d.weeklyMinutes > limits.weekCeiling + 1e-6 || (d.long ?? 0) > limits.longCap + 1e-6) return "p3_dose_over_limit";
+  // The dose is stored to one decimal: half a decimal of rounding is no excess.
+  if (!limits || d.weeklyMinutes > limits.weekCeiling + 0.05 + 1e-6 || (d.long ?? 0) > limits.longCap + 1e-6) return "p3_dose_over_limit";
   // No growth under a load signal (B-2) or a non-normal safety state; a recorded tolerated signal must match.
   const grows = decision === "develop_long" || decision === "develop_volume" || decision === "start" || (decision === "change_frequency" && d.runs > before.runs);
+  // Stage 3: its rules only grow a plan while their approvals are open in the server context (production: never).
+  if (grows && ctx && ((st.rules.week === "stable" && !ctx.stage3?.stable) || (st.rules.long === "own_pace" && !ctx.stage3?.steps))) return "p3_growth_blocked";
   if (grows && ctx) {
     if (ctx.safety.state !== "normal") return "p3_growth_blocked";
     if (ctx.loadSignal && !(change.toleratedSignal === ctx.loadSignal && (ctx.loadSignal === "WEEK_BUDGET_REVIEW" || ctx.loadSignal === "DISTANCE_SPIKE_REVIEW"))) return "p3_growth_blocked";
@@ -539,13 +557,19 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
       if (!w || w.status !== "completed" || !w.feedback || w.date > today) return "evidence_invalid";
       if (consumed.has(u)) return "evidence_consumed";
     }
+    // SW-S3-4: a 5-min step above +5 % names the units of a correspondingly longer series.
+    const reference = p3ReferenceWeekly(sb.basis.level, sb.basis.weeklyMinutes);
+    if (st.rules.week === "stable" && grows && reference !== undefined
+      && new Set((e.units as string[]).map((u) => pekiMondayOf(byId.get(u)!.date))).size < stableWeeksRequired(reference, d.weeklyMinutes, carriedBefore(a), p3WeeksRequired(sa.package3?.step.decision))) return "evidence_missing";
   } else if (grows && decision !== "start") return "evidence_missing";
+  const usualNeed = p3WeeksRequired(sa.package3?.step.decision), reference = p3ReferenceWeekly(sb.basis.level, sb.basis.weeklyMinutes);
+  const stableNeed = st.rules.week === "stable" && decision !== "start" && reference !== undefined ? stableWeeksRequired(reference, d.weeklyMinutes, carriedBefore(a), usualNeed) : usualNeed;
   // Frequency: the previous number of runs is the stored dose or, without one, the next regular week of the previous plan.
   const stored = sa.package3?.dose.level === level ? sa.package3 : undefined;
   const runsBefore = stored?.dose.runs ?? regularRuns(a, effectiveFrom);
   if (d.runs > runsBefore || d.runs > before.runs) {
     const from = sa.package3?.step.effectiveFrom ?? pekiMondayOf(sa.today);
-    const f = frequencyEvidence(a, { today, from, runs: decision === "start" ? 0 : runsBefore, need: p3WeeksRequired(sa.package3?.step.decision) });
+    const f = frequencyEvidence(a, { today, from, runs: decision === "start" ? 0 : runsBefore, need: stableNeed });
     if (decision === "start") { if (f.shortfall) return "p3_frequency_evidence"; }
     else {
       const consumed = consumedEvidence(a);
@@ -564,7 +588,9 @@ function validatePackage3Revision(previous: SavedPekiState, next: SavedPekiState
     const monday = pekiMondayOf(week.startsOn);
     if (monday < effectiveFrom) continue;
     const protectedWeek = week.phase === "taper" || week.phase === "race" || Boolean(week.scientific?.reasonCodes?.includes("TAPER_PROTECT")) || Boolean(week.scientific?.deload);
-    if (protectedWeek && minutesOf(b, monday) > minutesOf(a, monday)) return "p3_protected_week_growth";
+    // SW-S3-4: a deload week may follow a confirmed dose up to 80 % of it; taper and race weeks never grow.
+    const deloadLimit = st.rules.week === "stable" && week.scientific?.deload && week.phase !== "taper" && week.phase !== "race" && !week.scientific.reasonCodes?.includes("TAPER_PROTECT") ? d.weeklyMinutes * (1 - H.deloadReduction.value) * 60 + 1 : 0;
+    if (protectedWeek && minutesOf(b, monday) > Math.max(minutesOf(a, monday), deloadLimit)) return "p3_protected_week_growth";
   }
   return validateExecutedSpacing(added, ctx?.executedHard ?? executedHardUnits(a, [], today));
 }

@@ -58,14 +58,14 @@ async function freshCheckIn(card) {
 }
 
 test("final validation: Package 3/4 cards stay hidden without approvals, also on a replayed scientific plan", { skip: skipReason }, async () => {
-  const { page } = await replayedPage("e2e-final-locked@example.test", "10K-improved", "2027-02-08", { unlock: false });
+  const { page } = await replayedPage("e2e-final-locked@example.test", "10K-improved", "2027-01-25", { unlock: false });
   await page.getByTestId("peki-plan-upgrade").waitFor().catch(() => {});
   await page.waitForTimeout(500);
   for (const id of ["peki-progression", "peki-pacing", "peki-package2"]) assert.equal(await page.getByTestId(id).count(), 0, id);
 });
 
 test("final validation: P3 asks for a check-in, then previews and confirms a volume step (DE, 320/360/390 px)", { skip: skipReason }, async () => {
-  const { page, user } = await replayedPage("e2e-final-p3@example.test", "10K-improved", "2027-02-08", { width: 320 });
+  const { page, user } = await replayedPage("e2e-final-p3@example.test", "10K-improved", "2027-01-25", { width: 320 });
   const card = page.getByTestId("peki-progression");
   await card.waitFor();
   // Without a current check-in the server does not offer more training: the card asks for one.
@@ -85,11 +85,11 @@ test("final validation: P3 asks for a check-in, then previews and confirms a vol
   await card.getByTestId("peki-progression-message").waitFor();
   const plan = stored(user).plan;
   assert.equal(plan.scientific.package3.step.decision, "develop_volume");
-  assert.equal(plan.scientific.package3.dose.weeklyMinutes, 140);
+  assert.equal(plan.scientific.package3.dose.weeklyMinutes, 139.8);
 });
 
 test("final validation: P3 rejection keeps the dose and is recorded (EN, 390 px)", { skip: skipReason }, async () => {
-  const { page, user } = await replayedPage("e2e-final-p3r@example.test", "10K-improved", "2027-02-08", { locale: "en", width: 390 });
+  const { page, user } = await replayedPage("e2e-final-p3r@example.test", "10K-improved", "2027-01-25", { locale: "en", width: 390 });
   const card = page.getByTestId("peki-progression");
   await card.waitFor();
   await freshCheckIn(card);
@@ -120,16 +120,16 @@ test("final validation: P4 race-specific step rejected (EN 320 px) – the reaso
   assert.ok(stored(user).plan.adjustments.some((a) => a.change?.includes?.("race_specific") || /reject|declin/i.test(a.reason)), "rejection documented");
   assert.equal(p4?.raceSpecific ?? false, false, "no race-specific sessions after the rejection");
   // The pace card names the user's decision (check-in kept on the card). The progression is not held back by it:
-  // its volume step (190 → 195 min) would change no regular week of the plan (stage 1), so the card offers none and says why.
+  // its own step (long run 80 → 84 min, load model stage 2) stays available.
   await freshCheckIn(card).catch(() => {});
   await card.getByTestId("peki-pacing-reasons").waitFor();
   assert.match(await card.getByTestId("peki-pacing-reasons").innerText(), /You declined (a suggestion this week|this step)/);
   const progression = page.getByTestId("peki-progression");
   await freshCheckIn(progression);
   const reasons = progression.getByTestId("peki-progression-reasons");
-  await reasons.filter({ hasText: "No further step fits your current limits." }).waitFor();
+  await progression.getByTestId("peki-progression-open").waitFor();
   assert.doesNotMatch(await reasons.innerText(), /You declined/);
-  assert.equal(await progression.getByTestId("peki-progression-open").count(), 0, "no step that does not reach the plan");
+  assert.match(await progression.getByTestId("peki-progression-recommendation").innerText(), /long/i);
   for (const width of [320, 360, 390]) { await page.setViewportSize({ width, height: 900 }); assert.ok(await noOverflow(page), `overflow at ${width} px`); }
 });
 
@@ -149,7 +149,7 @@ test("final validation: P4 card in DE at 360 px shows the data basis and pace ra
 });
 
 test("final validation: P3 and P4 – a changed check-in drops the preview, also when the answer arrives late", { skip: skipReason }, async () => {
-  for (const [name, key, monday] of [["progression", "10K-improved", "2027-02-08"], ["pacing", "HM-sub2", "2027-01-11"]]) {
+  for (const [name, key, monday] of [["progression", "10K-improved", "2027-01-25"], ["pacing", "HM-sub2", "2027-01-11"]]) {
     const { page, user } = await replayedPage(`e2e-final-stale-${name}@example.test`, key, monday);
     const card = page.getByTestId("peki-" + name), preview = card.getByTestId(`peki-${name}-preview`);
     await card.waitFor();
@@ -174,7 +174,7 @@ test("final validation: P3 and P4 – a changed check-in drops the preview, also
   }
 });
 
-for (const [name, key, monday] of [["progression", "10K-improved", "2027-02-08"], ["pacing", "HM-sub2", "2027-01-11"]]) {
+for (const [name, key, monday] of [["progression", "10K-improved", "2027-01-25"], ["pacing", "HM-sub2", "2027-01-11"]]) {
   test(`final validation: ${name} card – the check-in is locked while a confirmation is running, then usable again`, { skip: skipReason }, async () => {
     const { page, user } = await replayedPage(`e2e-final-lock-${name}@example.test`, key, monday);
     const card = page.getByTestId("peki-" + name), checkIn = card.getByTestId("peki-checkin");

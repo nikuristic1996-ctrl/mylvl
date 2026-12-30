@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePreviewTicket } from "./PekiCheckInFields";
 import { CpButton, CpCard } from "../../components/cp/ui";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
+import type { BreakReason } from "../../../shared/domain/peki/scientific/stage3.ts";
 import type { SessionScope } from "../../state/sessionScope.ts";
 import { formatShortDuration, t, tFormat, tSafe, type TranslationKey } from "../../i18n/i18n";
 import { isCurrentSessionScope } from "../../state/sessionScope.ts";
@@ -26,7 +27,7 @@ const statusText: Record<string, TranslationKey> = {
   blocked: "Reason safety first", no_change: "P2 status no_change", no_step: "P2 status no_step", not_allowed: "P2 status not_allowed", locked: "P2 status locked", not_scientific: "P2 status not_scientific",
 };
 
-type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; locked: boolean; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void };
+type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; locked: boolean; onConfirm: (requestId: string) => Promise<string | null>; onAccessLost: () => void; /** Answer of the plan check after a break; absent without a break. */ breakReason?: BreakReason };
 
 /**
  * Package 2B (draft, locked): Coach Peki shows the long-term training basis, the currently documented load, the next
@@ -35,7 +36,7 @@ type Props = { state: SavedPekiState; scope: SessionScope; saving: boolean; lock
  * locked (production: no approvals, Scientific mode off) and nothing for legacy plans (server: not_applicable).
  * MED-19 explanation texts stay hidden until approval: only neutral status texts are shown.
  */
-export function PekiPackage2Card({ state, scope, saving, locked, onConfirm, onAccessLost }: Props) {
+export function PekiPackage2Card({ state, scope, saving, locked, onConfirm, onAccessLost, breakReason }: Props) {
   const [view, setView] = useState<Package2View | null>(null);
   const [preview, setPreview] = useState<P2Preview | null>(null);
   const [message, setMessage] = useState("");
@@ -51,6 +52,7 @@ export function PekiPackage2Card({ state, scope, saving, locked, onConfirm, onAc
     } catch { if (isCurrentSessionScope(owner)) setView(null); }
   }, [scope, scientific]);
   useEffect(() => { if (locked) { ticket.invalidate(); setPreview(null); setLoading(false); } }, [locked]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { ticket.invalidate(); setPreview(null); setLoading(false); }, [scope.generation, state.plan.planId, breakReason]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, [load, state.plan.planId, state.plan.adjustments?.length]);
   if (!scientific || !package2Visible(view)) return null;
 
@@ -58,7 +60,7 @@ export function PekiPackage2Card({ state, scope, saving, locked, onConfirm, onAc
     const wanted = ticket.begin();
     setMessage(""); setPreview(null); setLoading(true);
     try {
-      const reply = await requestPackage2Preview(scope, kind);
+      const reply = await requestPackage2Preview(scope, kind, undefined, breakReason);
       const body = reply.body;
       if (!wanted()) { if (body.error === "not_enabled") onAccessLost(); return; }
       if (reply.status !== 200) {

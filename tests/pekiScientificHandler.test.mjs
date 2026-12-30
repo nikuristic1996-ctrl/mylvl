@@ -9,6 +9,7 @@ import { activityFromDatabaseRow } from "../shared/domain/activity/activityRow.t
 import { buildActivityTimeline } from "../shared/domain/activity/activityTimeline.ts";
 import { SCIENTIFIC_ENGINE_VERSION } from "../shared/domain/peki/scientific/config.ts";
 import { createScientificDb } from "./support/scientificDbFake.mjs";
+import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
 import { NOW, day, profile } from "./support/scientificFixtures.mjs";
 
 const USER = "aabbccdd-0000-4000-8000-0000000000a1";
@@ -81,7 +82,7 @@ function client(role, db, log, overrides) {
       }
       return Promise.resolve(deny);
     },
-    auth: { getUser: (token) => Promise.resolve(token === "valid-token" ? { data: { user: { id: USER } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } }) },
+    auth: { getUser: (token) => Promise.resolve(token === "valid-token" ? { data: { user: { id: USER, ...(db.appMetadata ? { app_metadata: db.appMetadata } : {}) } }, error: null } : { data: { user: null }, error: { message: "bad jwt" } }) },
   };
 }
 
@@ -209,4 +210,86 @@ test("peki-adaptive never evaluates a scientific 2.x plan, even with automatic a
   const json = await response.json();
   assert.deepEqual(json, { status: "not_applicable", reason: "scientific_plan" });
   assert.equal(log.filter((e) => e.role === "service_role").length, 0, "no apply RPC");
+});
+
+// ---- Preview-only access (app_metadata marker, no grant, global mode stays off) ----
+const PREVIEW_ONLY = { peki_scientific_preview_only: true };
+const legacyPlanState = () => {
+  const { observedTraining: _o, ...p } = hmProfile();
+  return { schemaVersion: 1, plan: generatePekiPlan({ ...p, performanceResults: [], today: day(-8) }), history: [] };
+};
+const lookAt = (extra = {}) => ({ action: "preview", kind: "create", requestId: "req-look-0001", clientEngine: V, profile: hmProfile(), ...extra });
+/** Everything the account owns on the simulated server. */
+const snapshot = (db) => JSON.stringify([db.state, db.activities, db.links, [...db.previews.values()], db.healthStatus()]);
+
+test("preview-only: the marked account sees a whole plan from its own runs, nothing is stored and no service-role client is used", async () => {
+  const db = world({ mode: "off", grant: false });
+  db.state = legacyPlanState();
+  db.appMetadata = PREVIEW_ONLY;
+  const before = snapshot(db);
+  const status = await call(db, { action: "status" });
+  assert.deepEqual([status.json.previewOnly, status.json.active, status.json.access], [true, false, { mode: "off", granted: false, optedIn: false }]);
+  const r = await call(db, lookAt());
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.deepEqual([r.json.status, r.json.readOnly, r.json.requestId], ["preview", true, undefined]);
+  assert.ok(r.json.plan.weeks.length >= 12 && r.json.plan.weeks.every((w) => w.workouts.length > 0));
+  assert.equal(r.json.plan.scientific.basis.source, "observed", "calculated from the account's own runs");
+  assert.equal(r.log.filter((e) => e.role === "service_role").length, 0);
+  assert.deepEqual(r.log.filter((e) => e.op === "rpc").map((e) => e.name).filter((n) => !/^peki_(scientific_status|read_activity_basis|health_status)$/.test(n)), [], "reads only");
+  assert.equal(snapshot(db), before, "plan, history, activities, links, previews and health are byte-identical");
+});
+
+test("preview-only: every direct confirmation is refused by the server, also with an earlier valid ticket and a full pilot grant", async () => {
+  const db = world(); // full pilot access: a real, unexpired ticket exists
+  const ticket = await call(db, { ...lookAt(), requestId: "req-old-ticket-1" });
+  assert.equal(ticket.json.status, "preview");
+  assert.equal(db.previews.size, 1);
+  db.state = null;
+  db.appMetadata = PREVIEW_ONLY;
+  const before = snapshot(db);
+  for (const body of [{ action: "confirm", requestId: "req-old-ticket-1", clientEngine: V }, { action: "confirm", requestId: "req-look-0001", clientEngine: V }, { action: "package2", clientEngine: V },
+    ...["upgrade", "revision", "undo", "basis_review", "beginner_step", "plan_mode", "progression", "progression_reject", "pace_update", "pace_reject"].map((kind) => ({ action: "preview", kind, requestId: "req-look-0002", clientEngine: V })),
+    lookAt({ readiness: { recovery: "fresh" } })]) {
+    const r = await call(db, body);
+    assert.deepEqual([r.status, r.json.error], [403, "preview_only"], JSON.stringify(body));
+    assert.equal(r.log.filter((e) => e.role === "service_role").length, 0, "no write path is reached");
+  }
+  // Looking works, but creates no ticket: the request id the client sent cannot be confirmed later either.
+  assert.equal((await call(db, lookAt())).json.readOnly, true);
+  assert.equal((await call(db, { action: "confirm", requestId: "req-look-0001", clientEngine: V })).status, 403);
+  assert.equal(snapshot(db), before);
+});
+
+test("preview-only: without a grant the database itself refuses storing, confirming and joining", async () => {
+  const db = world({ mode: "off", grant: false });
+  assert.throws(() => db.setOptIn(true));
+  assert.throws(() => db.storePreview({ requestId: "req-look-0003", kind: "create" }));
+  assert.equal(db.commit("req-look-0003", V).ok, false);
+  assert.deepEqual([db.previews.size, db.state], [0, null]);
+});
+
+test("preview-only: withdrawal and foreign values apply to the next request; nobody else gets access", async () => {
+  const db = world({ mode: "off", grant: false });
+  db.appMetadata = PREVIEW_ONLY;
+  assert.equal((await call(db, lookAt())).status, 200);
+  for (const meta of [undefined, {}, { peki_scientific_preview_only: false }, { peki_scientific_preview_only: "true" }, { peki_scientific_preview_only: 1 }]) {
+    db.appMetadata = meta;
+    const s = await call(db, { action: "status" });
+    assert.deepEqual([s.json.previewOnly, s.json.active], [undefined, false]);
+    for (const body of [lookAt(), { action: "confirm", requestId: "req-look-0001", clientEngine: V }]) {
+      const r = await call(db, body);
+      assert.deepEqual([r.status, r.json.error], [403, "not_enabled"], JSON.stringify(meta));
+    }
+  }
+  // The caller cannot claim the access.
+  for (const body of [lookAt({ previewOnly: true }), lookAt({ app_metadata: PREVIEW_ONLY })]) assert.ok((await call(db, body)).status >= 400);
+});
+
+test("preview-only: a saved stop still blocks, an invalid profile is refused", async () => {
+  const db = world({ mode: "off", grant: false });
+  db.appMetadata = PREVIEW_ONLY;
+  db.recordHealth(["medical_advice"]);
+  const blocked = await call(db, lookAt());
+  assert.deepEqual([blocked.status, blocked.json.status, blocked.json.plan], [200, "blocked", undefined]);
+  assert.equal((await call(db, lookAt({ profile: { ...hmProfile(), eventDate: null } }))).status, 400);
 });

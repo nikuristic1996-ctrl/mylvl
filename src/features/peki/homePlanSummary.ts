@@ -9,6 +9,8 @@ import { formatShortDuration } from "../../i18n/i18n";
 import { formatPlannedKm } from "./pekiDisplay";
 import { evaluateSafety, withReadiness } from "../../../shared/domain/peki/scientific/safety.ts";
 import { guardedReadiness, healthGuard, isDemandingUnit } from "../../../shared/domain/peki/scientific/health.ts";
+import { returnHintDue } from "../../../shared/domain/peki/scientific/protection.ts";
+import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { loadHealthStatus } from "./pekiHealth";
 import { deliverPendingStop, hasPendingStop } from "./pendingStop";
 import { scientificPilotBuild } from "./scientificServer";
@@ -20,6 +22,8 @@ export type HomePlanSummary = {
   /** Next planned workout, or null when the plan has none left. */
   /** E12: training is paused, or a demanding session waits until the return to running went well. No call to action then. */
   hold: "paused" | "easy_only" | null;
+  /** Return after a break: the plan check comes before the next session (same rule as the CP page; changes nothing). */
+  returnCheckDue: (activities: Activity[]) => boolean;
   next: { id: string; date: string; title: string; load: string; weekNumber: number; weekCount: number; phase: string } | null;
 };
 
@@ -59,6 +63,7 @@ export async function loadHomePlanSummary(scope: SessionScope, locale: "de" | "e
     eventName: saved.plan.profile.eventName,
     eventDate: saved.plan.profile.eventDate,
     hold,
+    returnCheckDue: (activities) => !hold && Boolean(next) && returnHintDue(saved, activities, new Date().toISOString()),
     next: next ? {
       id: next.id,
       date: next.date,

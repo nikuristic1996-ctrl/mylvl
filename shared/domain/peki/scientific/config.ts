@@ -11,9 +11,10 @@
  * Raised with every change of the planning rules: the database refuses to confirm a preview stored by another version
  * (peki_scientific_commit: `engine_version`). Stored plans of older 2.x versions stay valid and are not rewritten; their
  * next confirmed change carries the current version. 2.0.1: basis correction (repeated long run) of 28.12.2026. 2.0.2:
- * safety and progression defects (docs/scientific-training/CP_SCIENTIFIC_PROGRESSION_STAGE1.md) of 29.12.2026.
+ * safety and progression defects (docs/scientific-training/CP_SCIENTIFIC_PROGRESSION_STAGE1.md) of 29.12.2026. 2.1.0:
+ * shared load model, stage 2 (docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md).
  */
-export const SCIENTIFIC_ENGINE_VERSION = "2.0.2";
+export const SCIENTIFIC_ENGINE_VERSION = "2.1.0";
 export const SCIENTIFIC_CONFIG_VERSION = "s4-draft-1+s5-draft-1+s6-c01-c12";
 export const SCIENTIFIC_TEMPLATES_VERSION = "s4-draft-1";
 /**
@@ -129,7 +130,7 @@ export const H = Object.freeze({
   experiencedBase: h("experiencedBase", { consistencyWeeks: 12, longestMinutes: 90 }, ["S4 §3.4"], ["S6 C05"], "X needs confirmed specific endurance; self-declared experience alone is not enough."),
   /** Conservative conversion of self-reported kilometres to minutes when no pace basis exists (fewer minutes = lower load). */
   selfReportMinutesPerKm: h("selfReportMinutesPerKm", 6, ["TR-03", "S4 §5.3"], ["S6 C02"], "Only for a provisional time budget from self-reported km; never a pace prescription."),
-  easyMinutesRange: h("easyMinutesRange", { I: [15, 30], E: [20, 50], X: [25, 60] } as Record<"I" | "E" | "X", [number, number]>, ["S4 W04–W06"], ["S4 §4.1"], "Easy run durations derived from W04/W05 start examples and P↑ steps."),
+  easyMinutesRange: h("easyMinutesRange", { I: [15, 30], E: [20, 60], X: [25, 60] } as Record<"I" | "E" | "X", [number, number]>, ["S4 W04–W06"], ["S4 §4.1"], "Easy run durations derived from W04/W05 start examples and P↑ steps. E up to 60 min since load model stage 2 (E3, product direction; SW confirmation open)."),
   observedEasyPaceBand: h("observedEasyPaceBand", 0.04, ["TR-07", "S4 §3.3"], ["S4 §3.3"], "Descriptive ±4 % band around the median of comparable observed runs."),
   racePaceBand: h("racePaceBand", 0.025, ["TR-07", "C06"], ["S4 §3.3"], "±2.5 % around a same-distance reference pace."),
 });

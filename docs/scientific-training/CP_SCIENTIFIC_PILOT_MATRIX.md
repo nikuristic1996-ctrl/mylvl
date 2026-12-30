@@ -206,3 +206,60 @@ Zufallskennung der Meldung, keine Symptome, keine Diagnose, kein Freitext. Schre
 
 **Kein Sicherheitsfehler, sondern spätere Verbesserung:** das Wort «ausreichend» in Paket 1 (A12), Ausschlussgründe für
 MED-P4-1 (vor Paket 4 nötig), eigene Hinweise für den Wettkampftag (MED-17).
+
+## 7. Persönlicher Vorschauzugang, nur ansehen (29.12.2026)
+
+Ziel: Der Product Owner sieht einen Scientific-Grundplan aus den eigenen Laufdaten mit allen Wochen und Einheiten. Der Legacy-Plan bleibt unverändert.
+**Das ist kein Trainingspilot.** Dafür gelten §2 bis §4 weiterhin vollständig.
+
+**So ist die Sperre gebaut**
+
+- Berechtigt ist nur ein Konto mit der Markierung `peki_scientific_preview_only: true` in den `app_metadata` von Supabase Auth. Nutzende können
+  `app_metadata` nicht ändern ([Supabase-Doku](https://supabase.com/docs/guides/auth/managing-user-data)).
+- Die Edge Function liest die Markierung bei **jeder** Anfrage neu vom Auth-Server, nie aus dem Token.
+- Der globale Modus bleibt `off`; das Konto bekommt **keinen** Grant. Die Datenbank lehnt damit Vorschauablage, Bestätigung und Beitritt selbst ab.
+- Der Testplan wird berechnet, geprüft, angezeigt und vergessen: kein Vorschauticket, also nichts zu bestätigen. `confirm`, alle anderen
+  Vorschauarten und `package2` enden mit `403 preview_only`, auch mit einem früher gültigen Ticket und auch bei einem vollen Pilot-Grant.
+- Die App zeigt keinen Bestätigungsbutton. Eine gespeicherte Gesundheitssperre blockiert auch diesen Testplan.
+- Keine Migration nötig: Eine eigene Spalte wäre ein zusätzlicher Produktionsschritt ohne mehr Schutz.
+
+**Ablauf**
+
+| Schritt | Wer oder was | Freigabe |
+|---|---|---|
+| 1. `VITE_PEKI_SCIENTIFIC_PILOT=1` in Vercel (Production) setzen, **vor** dem Merge | damit genügt ein Build; der Schalter lässt die App nur beim Server nachfragen | Konfiguration |
+| 2. PR mergen; Vercel deployt das Frontend | Squash-Merge nach `main` | Merge und Deployment |
+| 3. `peki-scientific` vom gleichen Commit deployen | App und Server brauchen dieselbe Engine; live ist noch 2.0.2 | Edge-Function-Deployment |
+| 4. Lesend prüfen: Modus `off`, 0 Grants, 0 Markierungen | Ausgangslage | keine |
+| 5. Markierung für genau ein Konto setzen (SQL unten) | öffnet nur das Ansehen | **ausdrücklich** |
+| 6. App neu laden: CP → Plan → «Testplan (nur ansehen)» → «Testplan ansehen» | Product Owner | – |
+| 7. Markierung entfernen (SQL unten) | nächste Anfrage wird abgelehnt, die Karte verschwindet | zusammen mit 5 erteilen |
+
+Zwischen 2 und 3 meldet der alte Server eine andere Engine; die App bleibt dann beim Legacy-Plan.
+
+Zugang öffnen (muss genau eine Zeile melden):
+
+```sql
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"peki_scientific_preview_only": true}'::jsonb where id = '<Konto-UUID>' returning id;
+```
+
+Zugang entziehen, mit derselben Konto-UUID wie beim Öffnen. Entfernt wird nur dieser eine Schlüssel, andere Metadaten und Konten bleiben unberührt.
+Ist nicht genau eine Zeile betroffen, bricht der Befehl ab und ändert nichts:
+
+```sql
+do $$
+declare betroffen integer;
+begin
+  update auth.users set raw_app_meta_data = raw_app_meta_data - 'peki_scientific_preview_only'
+   where id = '<Konto-UUID>' and raw_app_meta_data ? 'peki_scientific_preview_only';
+  get diagnostics betroffen = row_count;
+  if betroffen <> 1 then raise exception 'Entzug abgebrochen: % statt 1 Konto betroffen', betroffen; end if;
+end $$;
+```
+
+**Grenzen**
+
+- Zu sehen ist der **Grundplan** der Engine 2.1.0 für das Ziel des gespeicherten Plans. Pakete 2 bis 4 und Stufe 3 bleiben gesperrt.
+- Nach dem Testplan zu trainieren braucht die Freigaben aus §2 (Basis-Engine).
+- Ein bereits angezeigter Testplan bleibt nach dem Entzug auf dem offenen Bildschirm, bis die Seite neu geladen wird. Speichern lässt er sich nicht.
+- Stand Produktion am 29.12.2026, nur gelesen: Modus `off`, 0 Grants, 0 Opt-ins, 0 Vorschauen, 0 Markierungen, `peki-scientific` v8, Schalter in Vercel nicht gesetzt.

@@ -40,7 +40,7 @@ test("policy: approval flags stay closed; production context never activates the
   assert.equal(previewScientificUpgrade({ state: legacy(), activities: [], now: NOW, context: PRODUCTION_CONTEXT, requestId: "r" }).ok, false);
   assert.equal(adaptScientificPlan({ state: legacy(), activities: [], now: NOW, context: PRODUCTION_CONTEXT, requestId: "r" }).status, "policyUnapproved");
   assert.equal(PEKI_ENGINE_VERSION, "1.3.0", "the production default engine is the legacy engine (Running Only 1.3.0, E-RO3)");
-  assert.equal(SCIENTIFIC_ENGINE_VERSION, "2.0.2");
+  assert.equal(SCIENTIFIC_ENGINE_VERSION, "2.1.0");
 });
 
 test("configuration: every H candidate is documented, numeric parameters are finite and every reason code is unique (S6 C01–C12)", () => {

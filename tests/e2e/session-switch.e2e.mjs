@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
+import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
 import { callsTo, localDay, openActivityFilters, skipReason, startApp, waitFor } from "./support/harness.mjs";
 import { fakeAccessToken, fakeRefreshToken } from "./support/supabaseDouble.mjs";
 
@@ -270,4 +272,56 @@ test("8 · late errors and finally-callbacks of A change neither B's loading sta
   assert.equal(await second.page.locator(".peki-alert").count(), 0, "A's rejected save shows no error on B's page");
   assert.equal(await second.page.locator("button", { hasText: "Mark missed" }).first().isEnabled(), true, "B's page is not left busy");
   assert.deepEqual(storedPlan(c.b), bPlan);
+});
+
+test("9 · the answer to the break question belongs to one sign-in: B with the same last running day and a new sign-in of A start careful", { skip: skipReason }, async () => {
+  const { a, b } = accounts();
+  app.double.db.activities = app.double.db.activities.filter((row) => row.user_id !== a.id);
+  const planDay = new Date(Date.now() - 19 * 864e5).toISOString();
+  for (const user of [a, b]) {
+    const runs = [];
+    for (let week = 0; week < 4; week += 1) for (const [offset, minutes, km] of [[1, 45, 7.5], [3, 45, 7.5], [5, 45, 7.5], [6, 80, 13]])
+      runs.push({ id: `break-${user.id}-${week}-${offset}`, day: localDay(-19 - offset - week * 7), minutes, km });
+    for (const r of runs) app.double.db.activities.push({ user_id: user.id, id: r.id, activity_type: "running", activity_date: r.day + "T07:00:00.000Z", duration: r.minutes, duration_minutes: r.minutes,
+      distance_km: r.km, source: "manual", source_key: r.id, validation_status: "user_confirmed", metadata: {} });
+    const result = generateScientificPlan({
+      profile: { eventName: "E2E Break " + user.username, eventDate: localDay(90), distanceKm: 21.0975, currentWeeklyKm: 0, recentLongestKm: 0, experience: "regular", trainingDays: [1, 3, 5, 6], performanceResults: [] },
+      activities: runs.map((r) => ({ id: r.id, type: "running", date: r.day + "T07:00:00.000Z", duration: r.minutes, distance: r.km, source: "manual", validationStatus: "user_confirmed" })),
+      now: planDay, context: TEST_ONLY_CONTEXT, planId: "95e00000-0000-4000-8000-00000000000" + (user === a ? 1 : 2) });
+    assert.equal(result.status, "planCandidate");
+    app.double.setCoachState(user, { schemaVersion: 1, plan: result.plan, history: [] });
+    app.double.scientific.setMode("pilot");
+    app.double.scientific.setGrant(user.id, true);
+    app.double.scientific.optIn(user.id);
+  }
+  const checks = (user) => callsTo(app.double, "/functions/v1/peki-scientific").filter((call) => call.userId === user.id && call.body?.kind === "revision").map((call) => call.body.breakReason);
+  const { context, page } = await firstTab(a, "/peki?view=plan");
+  const answer = page.getByTestId("peki-break-reason-select");
+  await answer.waitFor();
+  assert.equal(await answer.inputValue(), "unspecified");
+  await answer.selectOption("everyday");
+  // A's plan check is still under way when B signs in: its preview never appears for B.
+  app.double.config.responseDelays["/functions/v1/peki-scientific"] = LATE;
+  await page.getByTestId("peki-upgrade-open").click();
+  await waitFor(() => checks(a).length === 1, "A's plan check is on its way");
+  app.double.config.responseDelays = {};
+  await signInElsewhere(context, b);
+  await waitFor(() => callsTo(app.double, "/rest/v1/peki_coach_state").some((call) => call.userId === b.id), "B's plan is loaded");
+  await page.locator(".sidebar").getByText("Bravo Walker").waitFor();
+  await answer.waitFor();
+  assert.equal(await answer.inputValue(), "unspecified", "A's answer is not used for B");
+  await pause(LATE);
+  assert.equal(await page.getByTestId("peki-plan-upgrade-preview").count(), 0, "A's preview is gone");
+  await page.getByTestId("peki-upgrade-open").click();
+  await waitFor(() => checks(b).length === 1, "B's plan check is sent");
+  assert.deepEqual([checks(a), checks(b)], [["everyday"], ["unspecified"]]);
+  // A signs in again: a new sign-in starts without an answer.
+  await signOutElsewhere(context);
+  await signInElsewhere(context, a);
+  await page.locator(".sidebar").getByText("Alpha Runner").waitFor();
+  await answer.waitFor();
+  assert.equal(await answer.inputValue(), "unspecified", "a new sign-in of A starts careful");
+  await answer.selectOption("illness");
+  assert.equal(await answer.inputValue(), "illness");
+  app.double.scientific.setMode("off");
 });

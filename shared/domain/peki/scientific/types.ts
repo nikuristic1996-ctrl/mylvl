@@ -133,7 +133,7 @@ export type Package3Dose = {
 export type Package3PlanState = {
   dose: Package3Dose;
   /** Rule set the dose was confirmed under: week ceiling (B-5 or practical +5 min, MED-P3-1) and long-run cap. */
-  rules: { week: "b5" | "practical"; long: "distance_protected" | "no_km_cap" };
+  rules: { week: "b5" | "practical" | "stable"; long: "distance_protected" | "no_km_cap" | "own_pace" };
   /** Whole-minute W07 units (P2 library version) for steps below the distance limit. */
   fineLong: boolean;
   /** Last confirmed step (start dose, growth, frequency or reduction). `adopted` once the basis review covers it. */

@@ -214,7 +214,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -251,7 +250,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -288,7 +286,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -325,7 +322,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -524,7 +520,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -561,7 +556,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -598,7 +592,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -635,7 +628,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -870,12 +862,10 @@
     "documentedMedian": 80,
     "plannedMedian": 80,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "UPWARD_CAP"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
      "minutes": 80,
@@ -930,15 +920,15 @@
     "proposed": {
      "level": "I",
      "weeklyMinutes": 81,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 81,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
     "documentedMedian": 81,
@@ -947,7 +937,8 @@
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR"
+     "CHECKPOINT_REGULAR",
+     "LONG_REFERENCE_RAISED"
     ],
     "plan": {
      "minutes": 85,
@@ -1067,8 +1058,8 @@
   "end": {
    "level": "I",
    "weeklyMinutes": 81,
-   "d30Minutes": 30,
-   "l30Km": 4,
+   "d30Minutes": 31,
+   "l30Km": 4.1,
    "source": "observed"
   }
  },
@@ -1375,7 +1366,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1412,7 +1402,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1449,7 +1438,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1486,7 +1474,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1523,7 +1510,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1560,7 +1546,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1597,7 +1582,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1634,7 +1618,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1890,7 +1873,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1927,7 +1909,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -1964,7 +1945,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -2001,7 +1981,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -2038,7 +2017,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -2075,7 +2053,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -2112,7 +2089,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -2149,7 +2125,6 @@
     "documentedMedian": 60,
     "plannedMedian": 60,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -2441,12 +2416,10 @@
     "documentedMedian": 80,
     "plannedMedian": 80,
     "longRef": 30,
-    "freshLongRef": 30,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR",
-     "UPWARD_CAP"
+     "CHECKPOINT_REGULAR"
     ],
     "plan": {
      "minutes": 80,
@@ -2501,15 +2474,15 @@
     "proposed": {
      "level": "I",
      "weeklyMinutes": 81,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 81,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
     "documentedMedian": 81,
@@ -2518,7 +2491,8 @@
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR"
+     "CHECKPOINT_REGULAR",
+     "LONG_REFERENCE_RAISED"
     ],
     "plan": {
      "minutes": 85,
@@ -2536,20 +2510,20 @@
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 83,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "weeklyMinutes": 85,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 83,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "weeklyMinutes": 85,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
-    "documentedMedian": 83,
-    "plannedMedian": 83,
+    "documentedMedian": 85,
+    "plannedMedian": 85,
     "longRef": 30,
     "complete": true,
     "consistent": true,
@@ -2566,22 +2540,22 @@
    },
    {
     "date": "2027-07-12",
-    "decision": "raise",
-    "changed": true,
-    "confirmed": "confirmed",
+    "decision": "unchanged",
+    "changed": false,
+    "confirmed": null,
     "previewError": null,
     "proposed": {
      "level": "I",
      "weeklyMinutes": 85,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
     "basis": {
      "level": "I",
      "weeklyMinutes": 85,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "d30Minutes": 31,
+     "l30Km": 4.1,
      "source": "observed"
     },
     "documentedMedian": 85,
@@ -2593,8 +2567,8 @@
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 86,
-     "long": 31,
+     "minutes": 87,
+     "long": 32,
      "runs": 3
     },
     "capacity": "not_yet_sufficient",
@@ -2608,25 +2582,26 @@
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 86,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 32,
+     "l30Km": 4.3,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 86,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "weeklyMinutes": 87,
+     "d30Minutes": 32,
+     "l30Km": 4.3,
      "source": "observed"
     },
-    "documentedMedian": 86,
-    "plannedMedian": 86,
-    "longRef": 31,
+    "documentedMedian": 87,
+    "plannedMedian": 87,
+    "longRef": 32,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR"
+     "CHECKPOINT_REGULAR",
+     "LONG_REFERENCE_RAISED"
     ],
     "plan": {
      "minutes": 90,
@@ -2638,26 +2613,26 @@
    },
    {
     "date": "2027-09-06",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
+    "decision": "raise",
+    "changed": true,
+    "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
      "level": "I",
-     "weeklyMinutes": 86,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "weeklyMinutes": 90,
+     "d30Minutes": 32,
+     "l30Km": 4.3,
      "source": "observed"
     },
     "basis": {
      "level": "I",
-     "weeklyMinutes": 86,
-     "d30Minutes": 30,
-     "l30Km": 4,
+     "weeklyMinutes": 90,
+     "d30Minutes": 32,
+     "l30Km": 4.3,
      "source": "observed"
     },
-    "documentedMedian": 83,
-    "plannedMedian": 83,
+    "documentedMedian": 85,
+    "plannedMedian": 85,
     "longRef": 30,
     "complete": true,
     "consistent": true,
@@ -2783,10 +2758,10 @@
    {
     "date": "2027-07-05",
     "axis": "long",
-    "week": "85 → 86",
+    "week": "85 → 87",
     "envelope": {
-     "b5": 87.2,
-     "exceptionLimit": 95.4,
+     "b5": 89.3,
+     "exceptionLimit": 97.7,
      "used": "b5"
     },
     "draftUnit": true
@@ -2801,7 +2776,7 @@
    {
     "date": "2027-08-02",
     "axis": "easy",
-    "week": "86 → 91",
+    "week": "87 → 92",
     "envelope": {
      "b5": 89.3,
      "exceptionLimit": 97.7,
@@ -2821,8 +2796,8 @@
     "axis": "easy",
     "week": "80 → 85",
     "envelope": {
-     "b5": 90.3,
-     "exceptionLimit": 98.9,
+     "b5": 91.4,
+     "exceptionLimit": 100.1,
      "used": "b5"
     },
     "draftUnit": false
@@ -2846,9 +2821,9 @@
   "firstE": null,
   "end": {
    "level": "I",
-   "weeklyMinutes": 86,
-   "d30Minutes": 30,
-   "l30Km": 4,
+   "weeklyMinutes": 90,
+   "d30Minutes": 32,
+   "l30Km": 4.3,
    "source": "observed"
   }
  },
@@ -3031,9 +3006,9 @@
    },
    {
     "date": "2027-02-22",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
+    "decision": "raise",
+    "changed": true,
+    "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
      "level": "E",
@@ -3041,7 +3016,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3050,17 +3025,17 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 82,
-    "plannedMedian": 82,
+    "documentedMedian": 90,
+    "plannedMedian": 90,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR"
+     "CHECKPOINT_REGULAR",
+     "CURRENT_LOAD_RAISED"
     ],
     "plan": {
      "minutes": 73,
@@ -3082,7 +3057,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3091,22 +3066,21 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
+    "documentedMedian": 93,
+    "plannedMedian": 93,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 73,
+     "minutes": 93,
      "long": 40,
-     "runs": 2
+     "runs": 3
     },
     "capacity": "not_yet_sufficient",
     "buildUp": "build_up/capacity_missing (3/7 W)"
@@ -3123,7 +3097,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3132,13 +3106,12 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
+    "documentedMedian": 93,
+    "plannedMedian": 93,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3174,7 +3147,7 @@
    "d30Minutes": 76,
    "l30Km": 13.4,
    "source": "observed",
-   "currentWeeklyMinutes": 90,
+   "currentWeeklyMinutes": 95,
    "currentD30Minutes": 40
   }
  },
@@ -3240,9 +3213,9 @@
    },
    {
     "date": "2027-02-22",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
+    "decision": "raise",
+    "changed": true,
+    "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
      "level": "E",
@@ -3250,7 +3223,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3259,17 +3232,17 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 82,
-    "plannedMedian": 82,
+    "documentedMedian": 90,
+    "plannedMedian": 90,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR"
+     "CHECKPOINT_REGULAR",
+     "CURRENT_LOAD_RAISED"
     ],
     "plan": {
      "minutes": 73,
@@ -3291,7 +3264,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3300,22 +3273,21 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
+    "documentedMedian": 93,
+    "plannedMedian": 93,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 73,
+     "minutes": 93,
      "long": 40,
-     "runs": 2
+     "runs": 3
     },
     "capacity": "not_yet_sufficient",
     "buildUp": "build_up/capacity_missing (3/7 W)"
@@ -3332,7 +3304,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3341,13 +3313,12 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
+    "documentedMedian": 93,
+    "plannedMedian": 93,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3383,7 +3354,7 @@
    "d30Minutes": 76,
    "l30Km": 13.4,
    "source": "observed",
-   "currentWeeklyMinutes": 90,
+   "currentWeeklyMinutes": 95,
    "currentD30Minutes": 40
   }
  },
@@ -3449,9 +3420,9 @@
    },
    {
     "date": "2027-02-22",
-    "decision": "unchanged",
-    "changed": false,
-    "confirmed": null,
+    "decision": "raise",
+    "changed": true,
+    "confirmed": "confirmed",
     "previewError": null,
     "proposed": {
      "level": "E",
@@ -3459,7 +3430,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3468,17 +3439,17 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 82,
-    "plannedMedian": 82,
+    "documentedMedian": 90,
+    "plannedMedian": 90,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
-     "CHECKPOINT_REGULAR"
+     "CHECKPOINT_REGULAR",
+     "CURRENT_LOAD_RAISED"
     ],
     "plan": {
      "minutes": 73,
@@ -3500,7 +3471,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3509,22 +3480,21 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
+    "documentedMedian": 93,
+    "plannedMedian": 93,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 73,
+     "minutes": 93,
      "long": 40,
-     "runs": 2
+     "runs": 3
     },
     "capacity": "not_yet_sufficient",
     "buildUp": "build_up/capacity_missing (3/7 W)"
@@ -3541,7 +3511,7 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
     "basis": {
@@ -3550,13 +3520,12 @@
      "d30Minutes": 76,
      "l30Km": 13.4,
      "source": "observed",
-     "currentWeeklyMinutes": 90,
+     "currentWeeklyMinutes": 95,
      "currentD30Minutes": 40
     },
-    "documentedMedian": 73,
-    "plannedMedian": 73,
+    "documentedMedian": 93,
+    "plannedMedian": 93,
     "longRef": 40,
-    "freshLongRef": 40,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3592,7 +3561,7 @@
    "d30Minutes": 76,
    "l30Km": 13.4,
    "source": "observed",
-   "currentWeeklyMinutes": 90,
+   "currentWeeklyMinutes": 95,
    "currentD30Minutes": 40
   }
  },
@@ -3731,7 +3700,6 @@
     "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3768,7 +3736,6 @@
     "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3802,10 +3769,9 @@
      "l30Km": 9.6,
      "source": "observed"
     },
-    "documentedMedian": 132,
-    "plannedMedian": 132,
+    "documentedMedian": 133,
+    "plannedMedian": 133,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3871,7 +3837,6 @@
     "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3908,7 +3873,6 @@
     "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -3942,10 +3906,9 @@
      "l30Km": 9.6,
      "source": "observed"
     },
-    "documentedMedian": 132,
-    "plannedMedian": 132,
+    "documentedMedian": 133,
+    "plannedMedian": 133,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -4011,7 +3974,6 @@
     "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -4048,7 +4010,6 @@
     "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -4082,10 +4043,9 @@
      "l30Km": 9.6,
      "source": "observed"
     },
-    "documentedMedian": 132,
-    "plannedMedian": 132,
+    "documentedMedian": 133,
+    "plannedMedian": 133,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -4122,7 +4082,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -4140,11 +4100,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 185,
+     "weekly": 195,
      "d30": 80
     },
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -4162,11 +4122,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 185,
+     "weekly": 195,
      "d30": 80
     },
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4184,11 +4144,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 186,
+     "weekly": 196,
      "d30": 80
     },
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4206,11 +4166,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 186,
+     "weekly": 196,
      "d30": 80
     },
     "plan": {
-     "minutes": 145,
+     "minutes": 155,
      "long": 45,
      "runs": 4
     },
@@ -4239,7 +4199,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -4265,17 +4225,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -4302,17 +4261,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4339,17 +4297,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 186,
-    "plannedMedian": 186,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4376,17 +4333,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 186,
-    "plannedMedian": 186,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 145,
+     "minutes": 155,
      "long": 45,
      "runs": 4
     },
@@ -4416,7 +4372,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -4442,17 +4398,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -4479,17 +4434,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4516,17 +4470,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 186,
-    "plannedMedian": 186,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4553,17 +4506,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 186,
-    "plannedMedian": 186,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 145,
+     "minutes": 155,
      "long": 45,
      "runs": 4
     },
@@ -4593,7 +4545,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -4619,17 +4571,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -4656,17 +4607,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4693,17 +4643,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 186,
-    "plannedMedian": 186,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 188,
+     "minutes": 198,
      "long": 80,
      "runs": 4
     },
@@ -4730,17 +4679,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 186,
-    "plannedMedian": 186,
+    "documentedMedian": 198,
+    "plannedMedian": 198,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 145,
+     "minutes": 155,
      "long": 45,
      "runs": 4
     },
@@ -4770,7 +4718,7 @@
    "l30Km": 17.03,
    "source": "observed",
    "plan": {
-    "minutes": 240,
+    "minutes": 245,
     "long": 105,
     "runs": 4
    }
@@ -4788,11 +4736,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 237,
+     "weekly": 245,
      "d30": 110
     },
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -4810,11 +4758,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 235,
+     "weekly": 245,
      "d30": 105
     },
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -4832,11 +4780,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 239,
+     "weekly": 244,
      "d30": 105
     },
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -4854,11 +4802,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 239,
+     "weekly": 244,
      "d30": 105
     },
     "plan": {
-     "minutes": 238,
+     "minutes": 243,
      "long": 105,
      "runs": 4
     },
@@ -4887,7 +4835,7 @@
    "l30Km": 17.03,
    "source": "observed",
    "plan": {
-    "minutes": 240,
+    "minutes": 245,
     "long": 105,
     "runs": 4
    }
@@ -4913,17 +4861,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 235,
-    "plannedMedian": 237,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -4950,17 +4897,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 235,
-    "plannedMedian": 235,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -4987,17 +4933,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 239,
-    "plannedMedian": 239,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -5024,17 +4969,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 239,
-    "plannedMedian": 239,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 238,
+     "minutes": 243,
      "long": 105,
      "runs": 4
     },
@@ -5064,7 +5008,7 @@
    "l30Km": 17.03,
    "source": "observed",
    "plan": {
-    "minutes": 240,
+    "minutes": 245,
     "long": 105,
     "runs": 4
    }
@@ -5090,17 +5034,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 235,
-    "plannedMedian": 237,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -5127,17 +5070,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 235,
-    "plannedMedian": 235,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -5164,17 +5106,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 239,
-    "plannedMedian": 239,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -5201,17 +5142,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 239,
-    "plannedMedian": 239,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 238,
+     "minutes": 243,
      "long": 105,
      "runs": 4
     },
@@ -5241,7 +5181,7 @@
    "l30Km": 17.03,
    "source": "observed",
    "plan": {
-    "minutes": 240,
+    "minutes": 245,
     "long": 105,
     "runs": 4
    }
@@ -5267,17 +5207,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 235,
-    "plannedMedian": 237,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -5304,17 +5243,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 235,
-    "plannedMedian": 235,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -5341,17 +5279,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 239,
-    "plannedMedian": 239,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 240,
+     "minutes": 245,
      "long": 105,
      "runs": 4
     },
@@ -5378,17 +5315,16 @@
      "l30Km": 17.03,
      "source": "observed"
     },
-    "documentedMedian": 239,
-    "plannedMedian": 239,
+    "documentedMedian": 245,
+    "plannedMedian": 245,
     "longRef": 105,
-    "freshLongRef": 105,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 238,
+     "minutes": 243,
      "long": 105,
      "runs": 4
     },
@@ -5418,7 +5354,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -5436,11 +5372,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 185,
+     "weekly": 195,
      "d30": 80
     },
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -5461,7 +5397,7 @@
      "d30": 80
     },
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -5479,11 +5415,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 185,
+     "weekly": 195,
      "d30": 80
     },
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -5501,11 +5437,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 186,
+     "weekly": 196,
      "d30": 80
     },
     "plan": {
-     "minutes": 183,
+     "minutes": 193,
      "long": 80,
      "runs": 4
     },
@@ -5523,11 +5459,11 @@
     },
     "documented": {
      "level": "E",
-     "weekly": 186,
+     "weekly": 196,
      "d30": 80
     },
     "plan": {
-     "minutes": 183,
+     "minutes": 193,
      "long": 80,
      "runs": 4
     },
@@ -5556,7 +5492,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -5582,17 +5518,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -5617,14 +5552,14 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "plannedMedian": 185,
+    "plannedMedian": 200,
     "complete": false,
     "consistent": false,
     "reasons": [
      "INTERRUPTION_R_PATH"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -5654,7 +5589,6 @@
     "documentedMedian": 70,
     "plannedMedian": 70,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -5692,7 +5626,6 @@
     "documentedMedian": 70,
     "plannedMedian": 70,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -5729,7 +5662,6 @@
     "documentedMedian": 70,
     "plannedMedian": 70,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -5811,7 +5743,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -5837,17 +5769,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -5872,14 +5803,14 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "plannedMedian": 185,
+    "plannedMedian": 200,
     "complete": false,
     "consistent": false,
     "reasons": [
      "INTERRUPTION_R_PATH"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -5909,7 +5840,6 @@
     "documentedMedian": 70,
     "plannedMedian": 70,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -5947,7 +5877,6 @@
     "documentedMedian": 70,
     "plannedMedian": 70,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -5984,7 +5913,6 @@
     "documentedMedian": 70,
     "plannedMedian": 70,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -6066,7 +5994,7 @@
    "l30Km": 13.33,
    "source": "observed",
    "plan": {
-    "minutes": 190,
+    "minutes": 200,
     "long": 80,
     "runs": 4
    }
@@ -6092,17 +6020,16 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "documentedMedian": 185,
-    "plannedMedian": 185,
+    "documentedMedian": 200,
+    "plannedMedian": 200,
     "longRef": 80,
-    "freshLongRef": 80,
     "complete": true,
     "consistent": true,
     "reasons": [
      "CHECKPOINT_REGULAR"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -6127,14 +6054,14 @@
      "l30Km": 13.33,
      "source": "observed"
     },
-    "plannedMedian": 185,
+    "plannedMedian": 200,
     "complete": false,
     "consistent": false,
     "reasons": [
      "INTERRUPTION_R_PATH"
     ],
     "plan": {
-     "minutes": 190,
+     "minutes": 200,
      "long": 80,
      "runs": 4
     },
@@ -6164,7 +6091,6 @@
     "documentedMedian": 70,
     "plannedMedian": 70,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -6238,7 +6164,6 @@
     "documentedMedian": 75,
     "plannedMedian": 75,
     "longRef": 45,
-    "freshLongRef": 45,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -6421,9 +6346,9 @@
      "d30": 30
     },
     "plan": {
-     "minutes": 34,
+     "minutes": 94,
      "long": 0,
-     "runs": 1
+     "runs": 2
     },
     "capacity": "not_assessed"
    }
@@ -6478,10 +6403,9 @@
      "source": "observed",
      "currentWeeklyMinutes": 97
     },
-    "documentedMedian": 97,
+    "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -6523,7 +6447,7 @@
      "currentD30Minutes": 30
     },
     "documentedMedian": 30,
-    "plannedMedian": 90,
+    "plannedMedian": 95,
     "complete": true,
     "consistent": false,
     "reasons": [
@@ -6757,10 +6681,9 @@
      "source": "observed",
      "currentWeeklyMinutes": 97
     },
-    "documentedMedian": 97,
+    "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -6802,7 +6725,7 @@
      "currentD30Minutes": 30
     },
     "documentedMedian": 30,
-    "plannedMedian": 90,
+    "plannedMedian": 95,
     "complete": true,
     "consistent": false,
     "reasons": [
@@ -7036,10 +6959,9 @@
      "source": "observed",
      "currentWeeklyMinutes": 97
     },
-    "documentedMedian": 97,
+    "documentedMedian": 135,
     "plannedMedian": 135,
     "longRef": 60,
-    "freshLongRef": 60,
     "complete": true,
     "consistent": true,
     "reasons": [
@@ -7081,7 +7003,7 @@
      "currentD30Minutes": 30
     },
     "documentedMedian": 30,
-    "plannedMedian": 90,
+    "plannedMedian": 95,
     "complete": true,
     "consistent": false,
     "reasons": [

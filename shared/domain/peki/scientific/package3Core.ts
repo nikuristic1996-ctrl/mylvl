@@ -13,6 +13,9 @@ import type { Package3Dose, Package3PlanState } from "./types.ts";
  *   week "practical" (SW-P3-10 + MED-P3-1): max(× 1.05, + 5 min).
  * - long "distance_protected" (default): the existing personal caps – d30 × 1.1 AND l30 × 1.1 km at the fastest easy
  *   pace – and the absolute caps. A 5-min step that would cross them becomes a smaller step (whole-minute W07 units).
+ *   week "stable" (SW-S3-4 + MED-S3-1, stage3.ts): same ceiling, but every step above × 1.05 needs a longer series of tolerated
+ *   weeks (checked by the decision and the server validation); long "own_pace" (SW-S3-3): as "distance_protected", with
+ *   the runner's own pace of the longest runs instead of the fastest easy pace. Both closed in production.
  *   long "no_km_cap" (SW-P3-10 + MED-P3-2): max(d30 × 1.1, d30 + 5 min), time-based without the personal km cap; the
  *   absolute caps (minutes and km at the fastest easy pace) stay.
  * Nothing here loosens a rule for plans without a confirmed Package 3 dose.
@@ -22,6 +25,16 @@ export const P3_STEP_ENTRY = PACKAGE3_ENTRY + "step:";
 export const P3_REJECT_ENTRY = PACKAGE3_ENTRY + "reject:";
 /** SW-P3-10 draft: absolute step at low volumes (proposal, never a guaranteed minimum). */
 export const P3_ABSOLUTE_STEP_MINUTES = 5;
+/**
+ * Long-run step (load model stage 2, E3/E8): up to +5 min inside `limit`. A round 5-min value is preferred when the step to
+ * it is a real one (≥ 3 min); otherwise the exact allowed minutes. Never above `limit`; null without a whole minute left.
+ */
+export function longStepTarget(current: number, limit: number): number | null {
+  const max = Math.floor(Math.min(current + P3_ABSOLUTE_STEP_MINUTES, limit) + 1e-6);
+  if (max <= current) return null;
+  const round = Math.floor(max / 5) * 5;
+  return round >= current + 3 ? round : max;
+}
 /** SW-P3-02 draft: tolerated weeks per confirmed step; after a reduction twice as many [P]. */
 export const P3_TOLERATED_WEEKS = 2;
 export const p3WeeksRequired = (lastStep: Package3PlanState["step"]["decision"] | undefined) => lastStep === "reduce" ? 2 * P3_TOLERATED_WEEKS : P3_TOLERATED_WEEKS;
@@ -33,7 +46,7 @@ const capLevel = (l: BaseLevel): "I" | "E" | "X" => l === "X" ? "X" : l === "E" 
 export const p3ReferenceWeekly = (level: BaseLevel, weekly: number | undefined) => weekly ?? (capLevel(level) === "I" ? 75 : undefined);
 
 export const p3WeekCeiling = (weekly: number, rule: P3RuleSet["week"]) =>
-  Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, weekly + (rule === "practical" ? P3_ABSOLUTE_STEP_MINUTES : 0));
+  Math.max(weekly * H.weeklyEnvelopeReviewRatio.value, weekly + (rule === "practical" || rule === "stable" ? P3_ABSOLUTE_STEP_MINUTES : 0));
 
 export type P3LongCap = { cap: number; by: "absolute" | "personal_duration" | "personal_distance" };
 /** Long-run cap of a confirmed Package 3 dose (minutes). */
@@ -43,7 +56,7 @@ export function p3LongCap(goal: GoalKey, level: BaseLevel, ref: { d30: number | 
   const absolute = Math.min(caps.absoluteMinutes, absByKm);
   if (ref.d30 === undefined) return { cap: absolute, by: "absolute" };
   const duration = rule === "no_km_cap" ? Math.max(ref.d30 * H.personalDurationFactor.value, ref.d30 + P3_ABSOLUTE_STEP_MINUTES) : ref.d30 * H.personalDurationFactor.value;
-  const distance = rule === "no_km_cap" || ref.l30 === undefined || !easyPace ? Infinity : ref.l30 * H.personalDistanceFactor.value * easyPace.min / 60;
+  const distance = rule === "no_km_cap" || ref.l30 === undefined || !easyPace ? Infinity : ref.l30 * H.personalDistanceFactor.value * (rule === "own_pace" ? Math.min(easyPace.max / 60, Math.max(easyPace.min / 60, ref.d30 / ref.l30)) : easyPace.min / 60);
   const cap = Math.min(absolute, duration, distance);
   return { cap, by: cap === absolute ? "absolute" : cap === distance ? "personal_distance" : "personal_duration" };
 }
@@ -72,7 +85,7 @@ export function package3StateValid(s: unknown): s is Package3PlanState {
     && (d.long === null || fin(d.long, 10, 240)) && fin(d.weeklyMinutes, 10, 1200) && Number.isInteger(d.runs) && fin(d.runs, 1, 7)
     && Object.keys(d).every((k) => ["level", "easy", "long", "weeklyMinutes", "runs"].includes(k));
   if (!isObj(s) || !dose(s.dose) || !isObj(s.rules) || typeof s.fineLong !== "boolean" || !isObj(s.step)) return false;
-  if (!["b5", "practical"].includes(s.rules.week as string) || !["distance_protected", "no_km_cap"].includes(s.rules.long as string) || Object.keys(s.rules).length !== 2) return false;
+  if (!["b5", "practical", "stable"].includes(s.rules.week as string) || !["distance_protected", "no_km_cap", "own_pace"].includes(s.rules.long as string) || Object.keys(s.rules).length !== 2) return false;
   const st = s.step;
   if (!["start", "develop_long", "develop_volume", "change_frequency", "reduce"].includes(st.decision as string) || !day(st.confirmedOn) || !day(st.effectiveFrom)
     || (st.axis !== undefined && !["frequency", "long", "volume"].includes(st.axis as string)) || Object.keys(st).some((k) => !["decision", "axis", "confirmedOn", "effectiveFrom"].includes(k))) return false;

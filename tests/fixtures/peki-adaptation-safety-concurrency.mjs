@@ -223,11 +223,29 @@ select pg_sleep(0.3);
 const lastLine = (result) => { assert.equal(result.code, 0, result.stderr); return result.stdout.split("\n").filter(Boolean).at(-1); };
 
 // 7. A normal edit and an identity manipulation from the same expected state, in parallel. The
-//    first session saves and keeps its transaction open; the second one starts while it is open
-//    and waits for the row lock. Odd rounds: manipulation first (refused by the identity guard,
+//    first session saves and keeps its transaction open; the second one saves while it is open. The order is
+//    enforced with advisory locks (visible in pg_locks), not with sleeps: under load the sleeps of the two
+//    sessions could swap, and the other – equally correct – refusal code was reported (O7). Odd rounds: manipulation first (refused by the identity guard,
 //    so the edit is saved); even rounds: edit first (the manipulation is then stale). The
 //    identity never changes.
-const held = (statement) => `begin;\n${statement}\nselect pg_sleep(0.6);\ncommit;`;
+const orderHelpers = `
+create function pg_temp.wait_lock(p_key int, p_present boolean) returns void language plpgsql as $$
+begin
+ for i in 1..2000 loop
+  if exists(select 1 from pg_locks where locktype='advisory' and classid=7 and objid=p_key and granted) = p_present then return; end if;
+  perform pg_sleep(0.01);
+ end loop;
+ raise exception 'order of the sessions not reached (key %, %)', p_key, p_present;
+end $$;
+create function pg_temp.wait_blocked() returns void language plpgsql as $$
+begin
+ for i in 1..2000 loop
+  if exists(select 1 from pg_locks where locktype='transactionid' and not granted and transactionid=pg_current_xact_id()::xid) then return; end if;
+  perform pg_sleep(0.01);
+ end loop;
+ raise exception 'the second session never waited for the row lock';
+end $$;
+`;
 for (let round = 1; round <= 4; round += 1) {
   const uid = `aabbccdd-0000-4000-8000-0000000b${String(round).padStart(4, "0")}`;
   await ok(`insert into auth.users(id) values ('${uid}');` + helpers + `
@@ -235,8 +253,11 @@ insert into public.peki_coach_state(user_id,state) values ('${uid}', jsonb_set(p
   const editSave = `select pg_temp.save_try(jsonb_set(:'s'::jsonb, '{plan,profile,eventName}', '"Edited"'), :'s'::jsonb);`;
   const forgeSave = `select pg_temp.save_try(jsonb_set(jsonb_set(:'s'::jsonb, '{plan,planId}', '"99999999-9999-4999-8999-999999999999"'), '{plan,createdAt}', '"2030-01-01T00:00:00Z"'), :'s'::jsonb);`;
   const forgeFirst = round % 2 === 1;
-  const first = ownerHelpers(uid) + held(forgeFirst ? forgeSave : editSave);
-  const second = ownerHelpers(uid) + `select pg_sleep(0.2);\n` + (forgeFirst ? editSave : forgeSave);
+  const [saved, ready] = [round * 2, round * 2 + 1];
+  // Both sessions read the state first; a refused save holds no row lock, a saved edit does until its commit.
+  const first = orderHelpers + ownerHelpers(uid) + `select pg_temp.wait_lock(${ready}, true);\nbegin;\n${forgeFirst ? forgeSave : editSave}\nselect pg_advisory_xact_lock(7, ${saved});\n`
+    + (forgeFirst ? `select pg_temp.wait_lock(${ready}, false);` : "select pg_temp.wait_blocked();") + "\ncommit;";
+  const second = orderHelpers + ownerHelpers(uid) + `select pg_advisory_lock(7, ${ready});\nselect pg_temp.wait_lock(${saved}, true);\n${forgeFirst ? editSave : forgeSave}\nselect pg_advisory_unlock(7, ${ready});`;
   const [a, b] = (await Promise.all([run(first), run(second)])).map((result) => {
     assert.equal(result.code, 0, result.stderr);
     return result.stdout.split("\n").filter((line) => line === "ok" || /^[0-9A-Z]{5}$/.test(line)).at(-1);
