@@ -1,3 +1,4 @@
+import { negativeFeedback } from "./feedback.ts";
 import { developmentLimits, developmentReference, runAsPlanned, type DevelopmentReference } from "./development.ts";
 import { withPacing } from "./package4Core.ts";
 import { lastBreak, rebuildOf, relevantBreak, smallStepAsPlanned, smallWeekLimit, type Rebuild, type Stage3Rules } from "./stage3.ts";
@@ -31,8 +32,7 @@ const canonical = (value: unknown): string => JSON.stringify(value, (_key, item)
 const workoutsOf = (plan: PekiPlan) => (plan.weeks ?? []).flatMap((week) => week.workouts ?? []);
 
 export const isDemanding = (w: PlannedWorkout) => w.kind !== "race" && (w.scientific?.load === "demanding" || w.scientific?.load === "high");
-export const negativeFeedback = (w: PlannedWorkout) => Boolean(w.feedback && (w.feedback.pain !== "none" || w.feedback.recovery === "tired" || w.feedback.recovery === "very_tired" ||
-  (w.kind === "easy" && w.feedback.rpe >= 7) || w.feedback.rpe >= 9));
+export { negativeFeedback };
 export const workoutLabel = (w: PlannedWorkout) => (w.scientific ? w.scientific.templateId + " " + w.scientific.variant : w.kind) + " · " + Math.round((w.scientific?.durationSeconds ?? (w.durationMinutes ?? 0) * 60) / 60) + " min";
 
 /** Server-side context (§3.3). Computed from the trusted previous state, the server data basis, the clock and the sanitised check-in only. */

@@ -3,7 +3,7 @@ import type { PekiPlan, PekiReadiness, PlannedWorkout, TrainingWeek } from "../p
 import type { SavedPekiState } from "../pekiState.ts";
 import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { SCIENTIFIC_SCOPE_MARKER, type ScientificContext } from "./config.ts";
-import { DEVELOPMENT_DRAFT, developmentReference, familyOfUnit, HISTORY_DAYS, MIN_LONG, NOVICE_AFTER, openingLimits, rebuildAnchor, type Anchor, type DevelopmentState, type QualityFamily } from "./development.ts";
+import { DEVELOPMENT_DRAFT, developmentReference, familyOfUnit, feedbackOf, plannedCaps, provenLoad, toleranceOf, HISTORY_DAYS, MIN_LONG, NOVICE_AFTER, openingLimits, rebuildAnchor, type Anchor, type DevelopmentState, type ProvenLoad, type QualityFamily, type UnitFeedback } from "./development.ts";
 import { canonicalRuns, observedRuns, type CanonicalRun } from "./observation.ts";
 import { generateScientificPlan } from "./planner.ts";
 import { executedHardUnits, negativeFeedback } from "./protection.ts";
@@ -19,10 +19,14 @@ export const DEVELOPMENT_ENTRY = "peki-revision:dev-";
 const D = DEVELOPMENT_DRAFT;
 export type DevelopmentInput = { state: SavedPekiState; activities: Activity[]; history: Activity[]; now: string; readiness?: PekiReadiness; healthyBreak?: boolean; performance?: DevelopmentState["performances"][number] };
 type Reviewed = { monday: string; target: number; long: number; planned: number; done: number; plannedLong: number; doneLong: number };
-export type DevelopmentReview = { decision: DevelopmentState["decision"]; anchor: Anchor; ladder: DevelopmentState["ladder"]; bestWork: number; weeks: Reviewed[]; blocked?: string };
+export type DevelopmentReview = { decision: DevelopmentState["decision"]; anchor: Anchor; ladder: DevelopmentState["ladder"]; bestWork: number; weeks: Reviewed[]; blocked?: string;
+  /** The same review had only the plan been run (explanation only): what the extra running changed. */
+  asPlanned?: { proven: ProvenLoad; limit: { week: number; long: number } } };
 const minutesOf = (w: PlannedWorkout) => (w.scientific?.durationSeconds ?? 0) / 60;
 const isUnit = (w: PlannedWorkout) => w.kind !== "race" && Boolean(w.scientific);
 const runMinutes = (runs: CanonicalRun[], from: string, to: string) => runs.filter((r) => r.day >= from && r.day <= to);
+/** Answers of this plan and of the plans it replaced. */
+export const stateFeedback = (state: SavedPekiState): UnitFeedback[] => feedbackOf([state.plan, ...(state.history ?? [])]);
 /** What was really run (development.ts developmentReference): the limits of every growth. */
 export function realLimits(plan: PekiPlan, history: Activity[], today: string) {
   const { runs } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
@@ -32,7 +36,7 @@ export function realLimits(plan: PekiPlan, history: Activity[], today: string) {
 export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | null {
   const { state, now } = input, plan = state.plan, dev = plan.scientific?.development, today = pekiLocalDay(now);
   if (!dev || !today) return null;
-  const monday = pekiMondayOf(today), limits = realLimits(plan, input.history, today), { runs } = limits, start = plan.scientific!.today;
+  const monday = pekiMondayOf(today), limits = realLimits(plan, input.history, today), { runs } = limits, caps = plannedCaps(plan), start = plan.scientific!.today;
   const units = workoutsOf(plan).filter(isUnit), byMonday = new Map(dev.weeks.map((w) => [w.monday, w]));
   // Weeks of this plan that are over, with the part of them that belonged to the plan.
   const past: Reviewed[] = [...byMonday.values()].filter((w) => w.monday < monday && w.kind === "load").sort((a, b) => a.monday.localeCompare(b.monday)).map((w) => {
@@ -50,15 +54,19 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
       if (u.date >= restart) bestWork = Math.max(bestWork, u.scientific!.qualityWorkSeconds / 60);
     }
   }
-  const answer = (kind: DevelopmentState["decision"]["kind"], reasons: string[], anchor: Anchor, blocked?: string): DevelopmentReview => ({ decision: { kind, reasons, on: today }, anchor, ladder, bestWork: kind === "rebuild" ? D.quality.startWork : bestWork, weeks: past, ...(blocked ? { blocked } : {}) });
+  const answer = (kind: DevelopmentState["decision"]["kind"], reasons: string[], anchor: Anchor, blocked?: string): DevelopmentReview => ({ decision: { kind, reasons, on: today }, anchor, ladder, bestWork: kind === "rebuild" ? D.quality.startWork : bestWork, weeks: past, ...(blocked ? { blocked } : {}),
+    ...(kind === "continue" || kind === "more" ? { asPlanned: { proven: provenLoad(runs, stateFeedback(state), today, caps), limit: openingLimits(developmentReference(plan, runs, today, caps)!, dev) } } : {}) });
   const safety = evaluateSafety(withReadiness(plan.profile, input.readiness), input.activities, today, now);
   if (safety.state === "stopEmergency" || safety.state === "stopMedical") return answer("hold", ["SAFETY_FIRST"], dev.anchor, "SAFETY_FIRST");
+  // A way back never aims above the planned load where the running was rated badly.
+  const tolerance = toleranceOf(runs, stateFeedback(state));
+  const weekLoad = (m: string, list: CanonicalRun[]) => Math.min(list.reduce((s, r) => s + r.minutes, 0), tolerance.week(m) === "negative" ? caps.week(m) : Infinity), runLoad = (r: CanonicalRun) => Math.min(r.minutes, tolerance.run(r) === "negative" ? caps.long(r.day) : Infinity);
   // 1) A break: no run for two weeks or more. The way back starts from the load before it, never from the plan.
   const lastRun = runs.reduce((a, r) => r.day > a ? r.day : a, ""), gap = lastRun ? Math.round((Date.parse(today) - Date.parse(lastRun)) / 864e5) : Math.round((Date.parse(today) - Date.parse(start)) / 864e5);
   if (gap >= D.rebuild.gapDays) {
     if (!lastRun) return answer("hold", ["NO_RUNS_YET"], { ...dev.anchor, grow: false, growLong: false });
-    const end = pekiMondayOf(lastRun), before = [0, 1, 2, 3, 4].map((i) => runMinutes(runs, pekiAddDays(end, -7 * i), pekiAddDays(end, -7 * i + 6)).reduce((s, r) => s + r.minutes, 0));
-    const longs = runMinutes(runs, pekiAddDays(lastRun, -41), lastRun).map((r) => r.minutes).sort((a, b) => b - a);
+    const end = pekiMondayOf(lastRun), before = [0, 1, 2, 3, 4].map((i) => weekLoad(pekiAddDays(end, -7 * i), runMinutes(runs, pekiAddDays(end, -7 * i), pekiAddDays(end, -7 * i + 6))));
+    const longs = runMinutes(runs, pekiAddDays(lastRun, -41), lastRun).map(runLoad).sort((a, b) => b - a);
     const was = [...before].sort((a, b) => b - a).slice(0, 2), healthy = input.healthyBreak === true && safety.state !== "reduced";
     const anchor = rebuildAnchor((was[0] + was[1]) / 2, longs[1] ?? longs[0] ?? 30, gap, healthy, today);
     // The first break decision stays while the pause goes on; a second look on the same pause changes only its reason.
@@ -85,7 +93,7 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   if (!base.growLong) base.long = Math.min(base.long, limits.longLimit);
   if (safety.state === "hold" || safety.state === "reduced") return answer("hold", ["SAFETY_FIRST"], { ...base, grow: false, growLong: false, frozen: true });
   // Hardly any running for three weeks or more is a break as well: the way back starts from the load before it.
-  const real = Array.from({ length: 8 }, (_, i) => { const from = pekiAddDays(monday, -7 * (i + 1)), list = runMinutes(runs, from, pekiAddDays(from, 6)); return { minutes: list.reduce((s, r) => s + r.minutes, 0), longest: Math.max(0, ...list.map((r) => r.minutes)) }; });
+  const real = Array.from({ length: 8 }, (_, i) => { const from = pekiAddDays(monday, -7 * (i + 1)), list = runMinutes(runs, from, pekiAddDays(from, 6)); return { minutes: weekLoad(from, list), longest: Math.max(0, ...list.map(runLoad)) }; });
   const second = (v: number[]) => [...v].sort((a, b) => b - a)[1] ?? 0, usual = second(real.map((w) => w.minutes)), idle = real.findIndex((w) => w.minutes >= usual * D.review.partial);
   if (dev.anchor.mode === "normal" && usual >= 60 && idle >= D.review.partialWeeks) {
     const healthy = input.healthyBreak === true;
@@ -98,9 +106,9 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
     return answer("reduce", ["REPEATED_INCOMPLETE"], { ...base, week: Math.max(40, done, base.week * D.review.floor), long: Math.max(20, Math.min(base.long, limits.longLimit)), grow: false, growLong: false });
   }
   if (negative === 1) return answer("hold", ["ONE_NEGATIVE_FEEDBACK"], { ...base, grow: false, growLong: false });
-  // 3) Clearly more than planned twice in a row and well tolerated: the plan may follow, one step above the smaller week.
+  // 3) Clearly more than planned twice in a row and not rated badly: the plan may follow, one step above the smaller week.
   const two = loads.slice(-2);
-  if (two.length === 2 && two.every((w) => share(w) >= D.review.more && w.planned >= 60)) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map((w) => w.done)), grow: false });
+  if (two.length === 2 && two.every((w) => share(w) >= D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map((w) => w.done)), grow: false });
   if (!base.grow) return answer("hold", ["WEEK_INCOMPLETE"], base);
   return answer("continue", base.growLong ? [] : ["LONG_RUN_MISSED"], base);
 }
@@ -125,7 +133,7 @@ export function previewDevelopment(input: DevelopmentInput & { requestId: string
   const result = generateScientificPlan({
     profile: input.readiness ? withReadiness(plan.profile, input.readiness) : plan.profile, activities: input.activities, now, context: input.context, planId: plan.planId, createdAt: plan.createdAt, firstDay: from, idPrefix: "dev" + revision,
     priorHardDays: [...new Set([...open, ...executedHardUnits(plan, input.activities, today).map((e) => e.day)])], ...(quality.length ? { priorQualityDay: quality.at(-1)! } : {}),
-    development: { history: input.history, anchor: review.anchor, decision: input.performance ? { ...review.decision, kind: "pace", reasons: [...review.decision.reasons, "NEW_PERFORMANCE"] } : review.decision, planStart: dev.planStart, ladder: review.ladder, bestWork: review.bestWork, category: dev.ability.category, pacing: dev.pacing, performances,
+    development: { history: input.history, feedback: stateFeedback(state), ...(review.asPlanned ? { asPlanned: review.asPlanned } : {}), anchor: review.anchor, decision: input.performance ? { ...review.decision, kind: "pace", reasons: [...review.decision.reasons, "NEW_PERFORMANCE"] } : review.decision, planStart: dev.planStart, ladder: review.ladder, bestWork: review.bestWork, category: dev.ability.category, pacing: dev.pacing, performances,
       keep: { minutes: kept.reduce((s, w) => s + minutesOf(w), 0), runs: kept.length, long: kept.some((w) => w.kind === "long") } },
   });
   if (result.status !== "planCandidate") return { ok: false, reason: "planner_rejected", detail: [result.status, ...result.reasons] };

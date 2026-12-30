@@ -28,6 +28,7 @@
     "shared/domain/peki/scientific/developmentPlan.ts",
     "shared/domain/peki/scientific/developmentReview.ts",
     "shared/domain/peki/scientific/evidence.ts",
+    "shared/domain/peki/scientific/feedback.ts",
     "shared/domain/peki/scientific/health.ts",
     "shared/domain/peki/scientific/library.ts",
     "shared/domain/peki/scientific/loadState.ts",

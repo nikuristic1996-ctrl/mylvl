@@ -27,6 +27,16 @@ export type WeekVolumeCheck = {
   askWorkoutId: string | null;
 };
 
+/**
+ * What the note may say about the plan. Extra running never changes a plan by itself: the 1.x plan stays as it is, a 2.x plan
+ * is looked at in the plan check, a development plan (stage 4, locked) in its weekly review – each only with a confirmation.
+ */
+export type VolumeNoteMode = "unchanged" | "plan_check" | "weekly_review";
+export function volumeNoteMode(plan: Pick<PekiPlan, "scientific"> | null | undefined, scientificActive: boolean): VolumeNoteMode {
+  if (!scientificActive || !plan?.scientific) return "unchanged";
+  return plan.scientific.development ? "weekly_review" : "plan_check";
+}
+
 const round1 = (value: number) => Math.round(value * 10) / 10;
 const sumKm = (workouts: PlannedWorkout[]) => workouts.reduce((sum, workout) => sum + Math.max(0, workout.distanceKm || 0), 0);
 

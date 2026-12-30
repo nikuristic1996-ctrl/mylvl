@@ -69,6 +69,7 @@ export function PekiDevelopmentInfo({ ability, goal, pacing }: { ability: Abilit
     ["Development endurance", E.runs ? tFormat("Development endurance value", { runs: E.runs, minutes: formatShortDuration(E.longestMinutes), km: km(E.longestKm), over120: E.over120, over20: E.over20km }) : t("Development endurance none")],
     ...(ability.stated ? [["Development stated", tFormat("Development stated value", { week: km(ability.stated.weekKm), long: km(ability.stated.longestKm) })] as [TranslationKey, string]] : []),
     ["Development load", tFormat("Development load value", { week: formatShortDuration(ability.load.weekMinutes), long: formatShortDuration(ability.load.longMinutes) })],
+    ...(ability.proven?.week && ability.proven.long ? [["Development proven", tFormat("Development load value", { week: formatShortDuration(ability.proven.week), long: formatShortDuration(ability.proven.long) }) + " – " + t(ability.proven.confirmed ? "Development proven confirmed" : "Development proven repeated")] as [TranslationKey, string]] : []),
     ["Development pace", (ref ? km(ref.distanceKm) + " km, " + formatDurationSeconds(ref.timeMinutes * 60) + ", " + day(ref.date) + " – " : "") + t(confidenceKey[pacing.confidence])],
     ...(pacing.confidence === "rough" ? [] : [["Development race pace", paceBandText(pacing.race.band) + " – " + t(pacing.race.from === "goal" ? "Development race pace goal" : "Development race pace estimate")] as [TranslationKey, string]]),
     ["Development goal", goalViewText(goal)],
@@ -91,6 +92,7 @@ const decisionKey: Record<string, TranslationKey> = {
 const decisionReason: Record<string, TranslationKey> = {
   WEEK_INCOMPLETE: "Development reason WEEK_INCOMPLETE", LONG_RUN_MISSED: "Development reason LONG_RUN_MISSED", REPEATED_INCOMPLETE: "Development reason REPEATED_INCOMPLETE", NEGATIVE_FEEDBACK: "Development reason NEGATIVE_FEEDBACK",
   ONE_NEGATIVE_FEEDBACK: "Development reason ONE_NEGATIVE_FEEDBACK", HEALTHY_BREAK: "Development reason HEALTHY_BREAK", CAREFUL_RETURN: "Development reason CAREFUL_RETURN", MORE_THAN_PLANNED: "Development reason MORE_THAN_PLANNED",
+  REPEATED_EXTRA_WEEK: "Development reason REPEATED_EXTRA_WEEK", EXTRA_LONG_RUN: "Development reason EXTRA_LONG_RUN",
   NEW_PERFORMANCE: "Development reason NEW_PERFORMANCE", SAFETY_FIRST: "Development reason SAFETY_FIRST", NO_RUNS_YET: "Development reason NO_RUNS_YET",
 };
 /** Decision of a weekly review with its known reasons. */
