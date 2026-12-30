@@ -243,10 +243,18 @@ Zugang öffnen (muss genau eine Zeile melden):
 update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"peki_scientific_preview_only": true}'::jsonb where id = '<Konto-UUID>' returning id;
 ```
 
-Zugang entziehen:
+Zugang entziehen, mit derselben Konto-UUID wie beim Öffnen. Entfernt wird nur dieser eine Schlüssel, andere Metadaten und Konten bleiben unberührt.
+Ist nicht genau eine Zeile betroffen, bricht der Befehl ab und ändert nichts:
 
 ```sql
-update auth.users set raw_app_meta_data = raw_app_meta_data - 'peki_scientific_preview_only' where raw_app_meta_data ? 'peki_scientific_preview_only' returning id;
+do $$
+declare betroffen integer;
+begin
+  update auth.users set raw_app_meta_data = raw_app_meta_data - 'peki_scientific_preview_only'
+   where id = '<Konto-UUID>' and raw_app_meta_data ? 'peki_scientific_preview_only';
+  get diagnostics betroffen = row_count;
+  if betroffen <> 1 then raise exception 'Entzug abgebrochen: % statt 1 Konto betroffen', betroffen; end if;
+end $$;
 ```
 
 **Grenzen**
