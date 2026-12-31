@@ -143,14 +143,21 @@ jobs:
           retention-days: 90
 
   emulator:
-    name: Emulator tests (${{ matrix.part }})
+    name: Emulator tests (${{ matrix.part }}, ${{ matrix.gpu }})
     needs: [app, health-preview]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        part: [app, camera, health]
+        include:
+          - { part: app, gpu: swiftshader_indirect }
+          - { part: health, gpu: swiftshader_indirect }
+          - { part: pose, gpu: swiftshader_indirect }
+          - { part: pose, gpu: swangle_indirect }
+          - { part: camera, gpu: swangle_indirect }
+          - { part: camera, gpu: lavapipe }
+          - { part: camera, gpu: guest }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -185,12 +192,12 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
           script: bash native/smoke/android.sh ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-emulator-pictures-${{ matrix.part }}
+          name: android-emulator-pictures-${{ matrix.part }}-${{ matrix.gpu }}
           path: smoke-out/
           retention-days: 14

@@ -282,6 +282,9 @@ async function exerciseCamera() {
   await step("exercise camera: refused access is explained inside the app", async () => {
     shell("pm", "revoke", APP, "android.permission.CAMERA");
     shell("pm", "set-permission-flags", APP, "android.permission.CAMERA", "user-set", "user-fixed");
+    // Android ends the app when a permission is taken away; start only after that has happened.
+    shell("am", "force-stop", APP);
+    await sleep(2000);
     start();
     await connect();
     await waitFor("app content", async () => (await bodyText()).length > 80);
@@ -345,8 +348,16 @@ async function exerciseCamera() {
     console.log(`     app process, MB with camera / after closing: ${used.map((pair) => pair.join("/")).join(", ")}`);
     assert.ok(used[3][0] - used[1][0] < 120, "memory with the camera open keeps growing");
   });
+}
+
+/** The pose model alone, on a picture with a person. */
+async function poseModel() {
+  await step("app starts", async () => {
+    start();
+    await connect();
+    await waitFor("sign-in page", signedOut, 90_000);
+  });
   await step("pose model of the APK finds a person on a photo (MediaPipe's public test picture)", async () => {
-    network(true);
     let photo;
     await waitFor("test photo", async () => { photo = Buffer.from(await (await fetch("https://storage.googleapis.com/mediapipe-assets/pose.jpg")).arrayBuffer()); return true; });
     assert.equal(createHash("sha256").update(photo).digest("hex"), "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b");
@@ -437,7 +448,7 @@ async function healthPreview() {
 }
 
 const part = process.argv[2] ?? "app";
-await { app: demoApp, camera: exerciseCamera, health: healthPreview }[part]();
+await { app: demoApp, camera: exerciseCamera, pose: poseModel, health: healthPreview }[part]();
 
 writeFileSync(`smoke-out/result-${part}.txt`, steps.map((entry) => entry.join("\t")).join("\n"));
 const failures = steps.filter(([, result]) => result !== "ok").length;
