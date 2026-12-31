@@ -1,7 +1,8 @@
 import type { Activity } from "../../activity/activity.ts";
-import { normalizeExperience, type PekiPlan, type PekiProfile } from "../pekiEngine.ts";
+import { normalizeExperience, type PekiPlan, type PekiProfile, type PlannedWorkout } from "../pekiEngine.ts";
 import { pekiAddDays, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, scientificPolicyStatus, type GoalKey, type ScientificContext } from "./config.ts";
+import { negativeFeedback } from "./feedback.ts";
 import { canonicalRuns, type CanonicalRun } from "./observation.ts";
 import { riegelMinutes } from "./package4Core.ts";
 import { estimateRaceMinutes, PACE_RULES, trainingPacing, type TrainingPacing } from "./trainingPace.ts";
@@ -21,7 +22,8 @@ import type { BasisSummary, SciPhase } from "./types.ts";
  *
  *  SW-S4-1  week path: +10 % back to a volume that was run repeatedly, beyond it +5 % (small weeks: +8 % / +10 min), two
  *           growth weeks per block, deload weeks counted back from the taper.
- *  SW-S4-2  long run: at most +10 % and +15 min (beyond the longest documented run +10 min), at most half of the week.
+ *  SW-S4-2  long run: at most +10 % and +15 min (beyond the longest run done twice +10 min), at most half of the week. One
+ *           longer run alone counts up to +10 % above that, only within 30 days and with a positive answer.
  *  SW-S4-3  quality ladder per race and phase, at most 15 % of the week, one session in seven days.
  *  SW-S4-4  planning category from records, long-term history or a plausible own report; the evidence stays separate.
  *  SW-S4-5  graded validity of performances and pace estimates (trainingPace.ts).
@@ -39,7 +41,7 @@ export const DEVELOPMENT_DRAFT = Object.freeze({
   week: { returnRatio: 1.10, growRatio: 1.05, midRatio: 1.08, midBelow: 180, smallBelow: 80, smallStep: 10, growthPerBlock: 2, loadingPerBlock: 3, provenWeeks: 26 },
   /** Upper end of the usual weekly distance (km): growth stops there; more only if the runner already runs more. */
   weekKm: { "5k": 35, "10k": 45, hm: 50, m: 60 } as Record<GoalKey, number>,
-  long: { ratio: 1.10, returnMinutes: 15, growMinutes: 10, tolerance: 1, stepsPerBlock: 2 },
+  long: { ratio: 1.10, returnMinutes: 15, growMinutes: 10, tolerance: 1, stepsPerBlock: 2, /** One longer run alone (positive answer needed): days it counts and its largest credit. */ singleDays: 30, singleRatio: 1.10 },
   /** Upper end of the usual long run (km) and its largest share of the week. The absolute caps of config.ts apply as well. */
   longKm: { "5k": 14, "10k": 18, hm: 22, m: 32 } as Record<GoalKey, number>,
   longShare: { "5k": 0.4, "10k": 0.42, hm: 0.45, m: 0.5 } as Record<GoalKey, number>,
@@ -76,6 +78,8 @@ export type Ability = {
   experience: { self: "beginner" | "experienced" | "pro"; years?: number; races?: string; regularWeeks?: number };
   /** 2 Endurance shown by recorded runs of the last twelve months. */
   endurance: { runs: number; weeks: number; longestMinutes: number; longestKm: number; repeatedLongMinutes: number; over90: number; over120: number; over20km: number; repeatedWeekMinutes: number; bestWeekMinutes: number };
+  /** Load the plan may build on (provenLoad): not what was run once, but what was run repeatedly and not rated badly. */
+  proven?: ProvenLoad;
   /** 3 Speed: performances with their age. */
   speed: { performances: number; best?: { distanceKm: number; timeMinutes: number; date: string; recorded: boolean } };
   /** 5 Present load. */
@@ -93,6 +97,71 @@ export function completeWeeks(runs: readonly CanonicalRun[], today: string, coun
   for (const run of runs) { const m = pekiMondayOf(run.day); if (m < monday) map.set(m, [...(map.get(m) ?? []), run]); }
   return Array.from({ length: count }, (_, i) => { const m = pekiAddDays(monday, -7 * (i + 1)), list = map.get(m) ?? []; return { monday: m, minutes: list.reduce((s, r) => s + r.minutes, 0), runs: list.length, longest: Math.max(0, ...list.map((r) => r.minutes)) }; });
 }
+
+// --- What was run and what was tolerated are two answers -------------------------------------------------------
+/** A missing answer is "unknown": no reason to reduce and no confirmation either. */
+export type Tolerance = "positive" | "unknown" | "negative";
+/** One answered unit: its day, the linked run and its planned length. */
+export type UnitFeedback = { day: string; runId?: string; planned: number; ran: boolean; negative: boolean };
+const plannedMinutes = (w: PlannedWorkout) => w.scientific ? w.scientific.durationSeconds / 60 : w.durationMinutes ?? 0;
+/** All answers of the given plans (the current one and replaced ones). A race is judged by its result, not as training. */
+export const feedbackOf = (plans: readonly Pick<PekiPlan, "weeks">[]): UnitFeedback[] => plans.flatMap((p) => p.weeks ?? []).flatMap((w) => w.workouts ?? []).filter((w) => w.feedback && w.kind !== "race")
+  .map((w) => ({ day: w.date, ...(w.linkedActivityId ? { runId: w.linkedActivityId } : {}), planned: plannedMinutes(w), ran: w.status === "completed" || Boolean(w.linkedActivityId), negative: negativeFeedback(w) }));
+/** `canonicalRuns().byId`: a record recognised as the same run leads to the one that counts. */
+export type RunAliases = ReadonlyMap<string, CanonicalRun>;
+/**
+ * An answer belongs to exactly one run: the linked one (also through a known duplicate) or, without a link, the only run of
+ * its day. A link that leads nowhere never falls back to another run of that day. An answer without a clear run confirms
+ * nothing; a bad one still counts for its week, and `blocked` keeps the unanswered runs of its day from carrying a growth.
+ */
+export function toleranceOf(runs: readonly CanonicalRun[], feedback: readonly UnitFeedback[], aliases?: RunAliases) {
+  const ids = new Set(runs.map((r) => r.id)), byRun = new Map<string, UnitFeedback[]>(), byWeek = new Map<string, UnitFeedback[]>(), openBad = new Map<string, UnitFeedback[]>();
+  const add = (map: Map<string, UnitFeedback[]>, key: string, f: UnitFeedback) => map.set(key, [...(map.get(key) ?? []), f]);
+  const runOf = (f: UnitFeedback): string | undefined => {
+    if (f.runId) return [f.runId, aliases?.get(f.runId)?.id].find((id) => id !== undefined && ids.has(id));
+    const day = runs.filter((r) => r.day === f.day);
+    return day.length === 1 ? day[0].id : undefined;
+  };
+  for (const f of feedback) {
+    add(byWeek, pekiMondayOf(f.day), f);
+    if (!f.ran) continue;
+    const id = runOf(f);
+    if (id) add(byRun, id, f); else if (f.negative) add(openBad, f.day, f);
+  }
+  const verdict = (list: UnitFeedback[]): Tolerance => list.some((f) => f.negative) ? "negative" : list.length ? "positive" : "unknown";
+  const own = (r: CanonicalRun) => byRun.get(r.id) ?? [], answers = (r: CanonicalRun) => own(r).length ? own(r) : openBad.get(r.day) ?? [];
+  return { run: (r: CanonicalRun) => verdict(own(r)), week: (monday: string) => verdict(byWeek.get(monday) ?? []),
+    blocked: (r: CanonicalRun) => verdict(answers(r)) === "negative", planned: (r: CanonicalRun) => Math.max(0, ...answers(r).map((f) => f.planned)) };
+}
+/** `confirmed`: every week and long run behind these values has a positive answer (otherwise they are only repeated). */
+export type ProvenLoad = { week: number; long: number; confirmed: boolean };
+/** Upper bounds for the comparison "had only the plan been run" (explanation of a change, never a dose). */
+export type PlannedCaps = { week: (monday: string) => number; long: (day: string) => number };
+/**
+ * Load that may carry a growth: the second largest week of 26 and the second longest long run (two different days). Weeks
+ * and runs with a bad answer do not count here; they stay in every sum, limit and protection rule. One longer run alone
+ * counts only while it is less than 30 days old (29 days: inside, exactly 30 days: outside), with a positive answer and at most +10 % above the repeated one.
+ */
+export function provenLoad(runs: readonly CanonicalRun[], feedback: readonly UnitFeedback[], today: string, caps?: PlannedCaps, aliases?: RunAliases): ProvenLoad {
+  const tolerance = toleranceOf(runs, feedback, aliases), days = new Map<string, { minutes: number; day: string; tolerance: Tolerance }>();
+  const weeks = completeWeeks(runs, today, D.week.provenWeeks).map((w) => ({ minutes: Math.min(w.minutes, caps?.week(w.monday) ?? Infinity), tolerance: tolerance.week(w.monday) }))
+    .filter((w) => w.tolerance !== "negative").sort((a, b) => b.minutes - a.minutes);
+  for (const r of runs) {
+    const t = tolerance.run(r), minutes = Math.min(r.minutes, caps?.long(r.day) ?? Infinity);
+    if (!tolerance.blocked(r) && minutes > (days.get(r.day)?.minutes ?? 0)) days.set(r.day, { minutes, day: r.day, tolerance: t });
+  }
+  const [first, second] = [...days.values()].sort((a, b) => b.minutes - a.minutes);
+  const alone = Boolean(second && first.tolerance === "positive" && first.day > pekiAddDays(today, -D.long.singleDays));
+  return { week: r0(weeks[1]?.minutes ?? 0), long: r0(second ? alone ? Math.min(first.minutes, second.minutes * D.long.singleRatio) : second.minutes : 0),
+    confirmed: [...weeks.slice(0, 2), ...[first, second].filter(Boolean)].length === 4 && [...weeks.slice(0, 2), first, second].every((x) => x.tolerance === "positive") };
+}
+/** What the units of the plan asked for; days outside of the plan stay as they were run. */
+export function plannedCaps(plan: Pick<PekiPlan, "weeks" | "scientific">): PlannedCaps {
+  const start = plan.scientific!.today, by = new Map<string, number[]>();
+  for (const u of plan.weeks.flatMap((w) => w.workouts)) if (u.scientific && u.kind !== "race") { const m = pekiMondayOf(u.date); by.set(m, [...(by.get(m) ?? []), plannedMinutes(u)]); }
+  const list = (m: string) => m >= start ? by.get(m) : undefined;
+  return { week: (m) => list(m)?.reduce((s, x) => s + x, 0) ?? Infinity, long: (day) => Math.max(...(list(pekiMondayOf(day)) ?? [Infinity])) };
+}
 const experienceOf = (p: PekiProfile) => { try { return normalizeExperience(p.experience); } catch { return "beginner" as const; } };
 type Perf = { distanceKm: number; timeMinutes: number; date: string; kind?: string };
 export const statedPerformances = (p: PekiProfile, extra: readonly Perf[] = []): Perf[] => {
@@ -102,9 +171,9 @@ export const statedPerformances = (p: PekiProfile, extra: readonly Perf[] = []):
 
 export type AssessInput = { profile: PekiProfile; history: Activity[]; basis: BasisSummary & { repeatedLongMinutes?: number }; today: string; performances?: readonly Perf[];
   /** Category of the plan so far: a plan does not lose it because only few own weeks are recorded yet. */
-  category?: Category; previous?: Pick<TrainingPacing, "zones" | "index"> };
-export function assessAbility({ profile, history, basis, today, performances = [], category: planned, previous }: AssessInput): { ability: Ability; pacing: TrainingPacing; runs: CanonicalRun[] } {
-  const { runs } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
+  category?: Category; previous?: Pick<TrainingPacing, "zones" | "index">; feedback?: readonly UnitFeedback[] };
+export function assessAbility({ profile, history, basis, today, performances = [], category: planned, previous, feedback = [] }: AssessInput): { ability: Ability; pacing: TrainingPacing; runs: CanonicalRun[] } {
+  const { runs, byId } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
   const weeks = completeWeeks(runs, today, 52), recent = weeks.slice(0, D.week.provenWeeks).map((w) => w.minutes);
   const minutes = runs.map((r) => r.minutes), kms = runs.map((r) => r.km ?? 0);
   const endurance = { runs: runs.length, weeks: weeks.filter((w) => w.runs >= 2).length, longestMinutes: r0(Math.max(0, ...minutes)), longestKm: r1(Math.max(0, ...kms)), repeatedLongMinutes: r0(nth(minutes, 2)),
@@ -160,7 +229,7 @@ export function assessAbility({ profile, history, basis, today, performances = [
   return {
     pacing, runs,
     ability: {
-      category, evidence, experience: { self, ...(years === undefined ? {} : { years }), ...(races ? { races } : {}), ...(regularWeeks === undefined ? {} : { regularWeeks }) }, endurance,
+      category, evidence, experience: { self, ...(years === undefined ? {} : { years }), ...(races ? { races } : {}), ...(regularWeeks === undefined ? {} : { regularWeeks }) }, endurance, proven: provenLoad(runs, feedback, today, undefined, byId),
       speed: { performances: sound.length, ...(pacing.source === "performance" && pacing.reference ? { best: pacing.reference } : {}) },
       load: { weekMinutes: r0(weekMinutes), longMinutes: r0(longMinutes), longest30, ...(last ? { daysSinceLastRun: r0((Date.parse(today) - Date.parse(last)) / 864e5) } : {}) },
       ...(weekKm > 0 || longestKm > 0 ? { stated: { weekKm, longestKm, weekMinutes: statedWeek, longMinutes: statedLong } } : {}), notes,
@@ -302,7 +371,7 @@ export function firstAnchor(ability: Ability, today: string): Anchor {
   if (L.weekMinutes < 45 && L.longMinutes < 20 && ability.endurance.repeatedLongMinutes < 20) return { ...base, week: 0, long: 0, novice: 0, mode: "normal" };
   // The first long run takes the first step at once (at most +10 % on a duration that was run twice), the week does not.
   const long = Math.max(20, L.longMinutes || L.weekMinutes * 0.35);
-  return { ...base, week: Math.max(40, L.weekMinutes), long, grow: L.weekMinutes < ability.endurance.repeatedWeekMinutes * 0.98, mode: "normal" };
+  return { ...base, week: Math.max(40, L.weekMinutes), long, grow: L.weekMinutes < (ability.proven?.week ?? ability.endurance.repeatedWeekMinutes) * 0.98, mode: "normal" };
 }
 export function rebuildAnchor(week: number, long: number, gap: number, healthy: boolean, since: string): Anchor {
   const s = D.rebuild.start, share = (gap <= D.rebuild.shortDays ? s.short : gap <= D.rebuild.mediumDays ? s.medium : s.long) * (healthy ? 1 : D.rebuild.careful.start);
@@ -367,22 +436,25 @@ export const familyOfUnit = (templateId: string, variant: string): QualityFamily
  * What counts as run (SW-S4-6), used by the weekly decision, the plan check and the server validation alike, so none of
  * them blocks what another one planned. A week counts with its target when at least 70 % of the plan was run and a long
  * run when at least 90 % was run: small deviations are normal. Everything else counts with the minutes really run.
+ * Load that was rated badly counts at most as planned: the extra part of it opens no larger step.
  * `weekLimit` / `longLimit`: one step above it (after a break: one step of the way back).
  */
 export type DevelopmentReference = { week: number; long: number; weekLimit: number; longLimit: number };
-export function developmentReference(plan: Pick<PekiPlan, "weeks" | "scientific">, runs: readonly CanonicalRun[], today: string): DevelopmentReference | undefined {
+export function developmentReference(plan: Pick<PekiPlan, "weeks" | "scientific">, runs: readonly CanonicalRun[], today: string, caps?: PlannedCaps, aliases?: RunAliases): DevelopmentReference | undefined {
   const s = plan.scientific?.development;
   if (!s) return undefined;
   const monday = pekiMondayOf(today), since = s.anchor.rebuild ? s.anchor.rebuild.since : "", start = plan.scientific!.today;
   const units = plan.weeks.flatMap((w) => w.workouts).filter((w) => w.scientific && w.kind !== "race"), length = (w: { scientific?: { durationSeconds: number } }) => w.scientific!.durationSeconds / 60;
   // The next long run may be up to a week away and still has to look back on 30 days.
   const real = runs.filter((r) => r.day <= today && r.day >= since), in30 = real.filter((r) => r.day >= pekiAddDays(today, -23));
-  let week = 0, long = Math.max(0, ...in30.map((r) => r.minutes));
+  const tolerance = toleranceOf(real, feedbackOf([plan]), aliases), asked = plannedCaps(plan);
+  const credit = (r: CanonicalRun) => Math.min(r.minutes, tolerance.blocked(r) ? tolerance.planned(r) : Infinity, caps?.long(r.day) ?? Infinity);
+  let week = 0, long = Math.max(0, ...in30.map(credit));
   for (let i = 1; i <= 4; i += 1) {
     const from = pekiAddDays(monday, -7 * i), to = pekiAddDays(from, 6), own = s.weeks.find((w) => w.monday === from), done = real.filter((r) => r.day >= from && r.day <= to);
     const minutes = done.reduce((n, r) => n + r.minutes, 0), mine = units.filter((u) => u.date >= from && u.date <= to), planned = mine.reduce((n, u) => n + length(u), 0);
     const counts = own?.kind === "load" && from >= start && planned > 0 && minutes >= planned * D.review.counts;
-    week = Math.max(week, minutes, counts ? Math.min(own!.minutes, planned * 1.1 + 5) : 0);
+    week = Math.max(week, Math.min(minutes, tolerance.week(from) === "negative" ? asked.week(from) : Infinity, caps?.week(from) ?? Infinity), counts ? Math.min(own!.minutes, planned * 1.1 + 5) : 0);
     const longest = Math.max(0, ...mine.filter((u) => u.kind === "long").map(length));
     if (longest && Math.max(0, ...done.map((r) => r.minutes)) >= longest * D.review.longDone) long = Math.max(long, longest);
   }

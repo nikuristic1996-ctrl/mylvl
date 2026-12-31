@@ -9,7 +9,7 @@ import { followsHardDay, hardDayConflict, nextToExternalHardLoad, weekday } from
 import { longVariants, longVariantsFine, longVariantsP2, sessionRpe, template, totalSeconds, typedWorkSeconds, variant as variantOf, workSeconds, type Template } from "./library.ts";
 import { assessBasis, assessPace, calendarWeekRuns, dayDiff, paceAxis } from "./observation.ts";
 import { allowsDemanding, evaluateSafety } from "./safety.ts";
-import { DEVELOPMENT_DRAFT, DEVELOPMENT_VERSION, assessAbility, assessGoal, developmentPath, firstAnchor, type Anchor, type DevelopmentDecision, type DevelopmentState, type DevWeek, type QualityFamily } from "./development.ts";
+import { DEVELOPMENT_DRAFT, DEVELOPMENT_VERSION, assessAbility, assessGoal, developmentPath, firstAnchor, type Anchor, type DevelopmentDecision, type DevelopmentState, type DevWeek, type ProvenLoad, type QualityFamily, type UnitFeedback } from "./development.ts";
 import { developmentWeek } from "./developmentPlan.ts";
 import { estimateSegments, segmentPace, type PaceTable } from "./trainingPace.ts";
 import { bandFor, carryState, P4_RACE_TEMPLATES, P4_RULES, P4_SPECIFIC_ORDER, withPacing, type WorkoutPace } from "./package4Core.ts";
@@ -91,7 +91,9 @@ export type PlannerInput = {
    * passes the anchor of the weekly decision and what stays in the current week.
    */
   development?: Readonly<{ history: Activity[]; anchor?: Anchor; decision?: DevelopmentState["decision"]; planStart?: string; ladder?: DevelopmentState["ladder"]; bestWork?: number; category?: DevelopmentState["ability"]["category"]; pacing?: DevelopmentState["pacing"];
-    performances?: DevelopmentState["performances"]; keep?: Readonly<{ minutes: number; runs: number; long: boolean }> }>;
+    performances?: DevelopmentState["performances"]; keep?: Readonly<{ minutes: number; runs: number; long: boolean }>;
+    /** Answers to earlier units; and the same review had only the plan been run, to explain what extra running changed. */
+    feedback?: readonly UnitFeedback[]; asPlanned?: Readonly<{ proven: ProvenLoad; limit: { week: number; long: number } }> }>;
 };
 const RACE_SPECIFIC = new Set(["W18", "W19", "W20", "W21"]);
 
@@ -380,7 +382,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const p4 = input.package4 ? carryState(input.package4, basis.level, assessed.easyBand) : undefined;
   const pace = withPacing(assessed, p4, profile.distanceKm, today!);
   basis.axes.pace = paceAxis(pace, basis);
-  const dev = input.development ? { ...input.development, ...assessAbility({ profile, history: input.development.history, basis, today: today!, performances: input.development.performances, category: input.development.category, previous: input.development.pacing }) } : undefined;
+  const dev = input.development ? { ...input.development, ...assessAbility({ profile, history: input.development.history, basis, today: today!, performances: input.development.performances, category: input.development.category, previous: input.development.pacing, feedback: input.development.feedback }) } : undefined;
   let level = basis.level;
   const planReasons: ReasonCode[] = [...safety.reasons, ...basis.reasons, ...pace.reasons];
   if (dev && level === "U") level = "I";
@@ -396,8 +398,16 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const devTaperFrom = pekiAddDays(profile.eventDate, -H.taper.value[goal!].days), planStart = dev?.planStart ?? pekiMondayOf(firstDay);
   const frozen = safety.state === "reduced";
   const anchor = dev ? { ...(dev.anchor ?? firstAnchor(dev.ability, today!)), ...(frozen ? { frozen } : {}) } : undefined;
-  const path: DevWeek[] = dev ? developmentPath({ goal: goal!, category: dev.ability.category, days: new Set(profile.trainingDays).size, start: firstDay, planStart, raceDay: profile.eventDate, taperFrom: devTaperFrom, anchor: anchor!,
-    proven: { week: dev.ability.endurance.repeatedWeekMinutes, long: dev.ability.endurance.longestMinutes }, pacing: dev.pacing, taperFactor: (n) => taperDayFactor(goal!, n) }) : [];
+  const devPathOf = (from: Anchor, proven: { week: number; long: number }): DevWeek[] => dev ? developmentPath({ goal: goal!, category: dev.ability.category, days: new Set(profile.trainingDays).size, start: firstDay, planStart, raceDay: profile.eventDate, taperFrom: devTaperFrom, anchor: from,
+    proven, pacing: dev.pacing, taperFactor: (n) => taperDayFactor(goal!, n) }) : [];
+  const path = dev ? devPathOf(anchor!, dev.ability.proven!) : [];
+  // Explanation: does the plan rise because more was run than planned? Only a difference a runner can see in the plan counts.
+  const extra: string[] = [];
+  if (dev?.asPlanned && dev.decision) {
+    const plain = devPathOf({ ...anchor!, limit: dev.asPlanned.limit }, dev.asPlanned.proven), loads = path.map((w, i) => [w, plain[i]] as const).filter(([w]) => w.kind === "load");
+    if (!dev.decision.reasons.includes("MORE_THAN_PLANNED") && loads.some(([a, b]) => a.minutes >= b.minutes + 5)) extra.push("REPEATED_EXTRA_WEEK");
+    if (loads.some(([a, b]) => a.long > b.long)) extra.push("EXTRA_LONG_RUN");
+  }
   const devTable = dev ? { zones: dev.pacing.zones, race: dev.pacing.race.band, rough: dev.pacing.confidence === "rough" } : undefined;
   const { phases, gap } = phaseCalendar(goal!, dev ? path.some((w) => w.cap !== "I") ? "E" : "I" : level, dev ? planStart > firstDay ? firstDay : planStart : firstDay, profile.eventDate);
   if (gap) planReasons.push("RACE_PREPARATION_GAP");
@@ -878,7 +888,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     approval: { releaseApproval: SCIENTIFIC_APPROVAL.releaseApproval, clinicalSafetyCopy: SCIENTIFIC_APPROVAL.clinicalSafetyCopy, newPolicyAutoApply: false },
     revision: 0, ...(p4 ? { package4: p4 } : {}),
     ...(dev ? { development: { version: DEVELOPMENT_VERSION, planStart, ability: dev.ability, pacing: dev.pacing, anchor: anchor!, weeks: path, goal: assessGoal(dev.ability, dev.pacing, path, profile, goal!, today!, gap),
-      decision: dev.decision ?? { kind: "start" as DevelopmentDecision, reasons: [], on: today! }, ladder: dev.ladder ?? {}, ...(dev.bestWork === undefined ? {} : { bestWork: dev.bestWork }), performances: dev.performances ?? [] } } : {}),
+      decision: dev.decision ? { ...dev.decision, reasons: [...dev.decision.reasons, ...extra] } : { kind: "start" as DevelopmentDecision, reasons: [], on: today! }, ladder: dev.ladder ?? {}, ...(dev.bestWork === undefined ? {} : { bestWork: dev.bestWork }), performances: dev.performances ?? [] } } : {}),
   };
   const plan: PekiPlan = {
     planId: input.planId, engineVersion: SCIENTIFIC_ENGINE_VERSION, createdAt: input.createdAt ?? now, profile,

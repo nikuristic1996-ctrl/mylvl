@@ -9,7 +9,7 @@ import type { Activity } from "../../../shared/domain/activity/activity.ts";
 import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
-import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration } from "../../i18n/i18n";
+import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration, type TranslationKey } from "../../i18n/i18n";
 import { estimatedKm, paceBandText, scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
 import type { SimulationView } from "./PekiSimulationSummary";
 import { developmentInfoOf, PekiPlanTotals, weekEstimateOf } from "./PekiPlanFigures";
@@ -49,7 +49,7 @@ import { classifyPekiRun, pekiAddDays, selectPekiRuns } from "../../../shared/do
 import { formatDurationSeconds, formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { PekiPaceTiles, zoneLabels } from "./PekiTrainingPaces";
 import { canLinkRun, linkedActivityIds, scientificGarminLinkHeldBack, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
-import { checkWeeklyVolume } from "../../../shared/domain/peki/pekiVolumeCheck.ts";
+import { checkWeeklyVolume, volumeNoteMode, type VolumeNoteMode } from "../../../shared/domain/peki/pekiVolumeCheck.ts";
 import { canMarkMissed, canUndoMissed, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { isLegacyAdaptablePlan } from "../../../shared/domain/peki/pekiAdaptation.ts";
 import { undoableRevisions } from "../../../shared/domain/peki/scientific/server.ts";
@@ -107,6 +107,7 @@ function CoachText({ text }: { text: string }) {
   </>;
 }
 
+const volumeNote: Record<VolumeNoteMode, TranslationKey> = { unchanged: "Volume note unchanged", plan_check: "Volume note plan_check", weekly_review: "Volume note weekly_review" };
 export function PekiPage({ scope, activities }: Props) {
   const uid = scope.userId ?? undefined;
   const { locale: appLocale } = useLanguage();
@@ -713,7 +714,7 @@ export function PekiPage({ scope, activities }: Props) {
         <div className="eyebrow">{t("More running than planned")}</div>
         {volumeChecks.map((item) => <div className="peki-match-row" key={item.weekNumber + item.state}>
           <strong>{tFormat(item.state === "current" ? "This week so far: {actual} km run · {planned} km planned for the whole week" : "Last week: {actual} km run · {planned} km planned", { actual: formatMeasure(item.actualKm), planned: formatMeasure(item.plannedKm) })}</strong>
-          <small className="peki-muted">{t("PEKI does not change your plan because of this. If you feel unusually tired or notice pain, tell PEKI; otherwise keep the next runs easy as planned.")}</small>
+          <small className="peki-muted">{t(volumeNote[volumeNoteMode(saved?.plan, scientificActive)])} {t("Volume note advice")}</small>
           {!item.hasFeedback && item.askWorkoutId ? <div className="peki-actions"><CpButton variant="secondary" size="sm" onClick={() => openReflection(item.askWorkoutId!)}>{t("Report fatigue or pain")}</CpButton></div> : null}
         </div>)}
         <CpInfo label={t("How is this checked?")}><p>{t("Shown above 25 % over plan, the same product heuristic PEKI uses for single runs; not a scientific limit.")}</p></CpInfo>

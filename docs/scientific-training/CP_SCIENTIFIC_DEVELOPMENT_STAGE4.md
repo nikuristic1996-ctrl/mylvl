@@ -26,7 +26,7 @@ Geändert: `planner.ts`, `revision.ts` (Prüfung `dev_*`), `protection.ts`, `ada
 | Freigabe | Inhalt |
 |---|---|
 | SW-S4-1 | Wochenumfang: +10 % zurück zu einem wiederholt gelaufenen Umfang, darüber +5 % (unter 180 min +8 %, unter 80 min +10 min), höchstens zwei Wachstumswochen je Block, Entlastung −20 % |
-| SW-S4-2 | Langer Lauf: höchstens +10 % und +15 min (über den längsten belegten Lauf hinaus +10 min), höchstens zwei Schritte je Block, höchstens 40–50 % der Woche je nach Distanz |
+| SW-S4-2 | Langer Lauf: höchstens +10 % und +15 min (über den wiederholt gelaufenen längsten Lauf hinaus +10 min), höchstens zwei Schritte je Block, höchstens 40–50 % der Woche je nach Distanz |
 | SW-S4-3 | Qualität: Abfolge je Distanz und Phase, höchstens 14,5 % der Woche und 30 min, eine Einheit in sieben Tagen |
 | SW-S4-4 | Planungskategorie aus Aufzeichnungen, längerer Historie oder stimmigen Angaben |
 | SW-S4-5 | Abgestufte Gültigkeit von Leistungen; Schätzung von Tempo, Zeit und Distanz |
@@ -40,6 +40,7 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 - **Sechs getrennte Fragen:** Trainingserfahrung, belegte Ausdauer, belegte Geschwindigkeit, aktuelle Leistung, aktuelle Belastung, gesundheitliche Einschränkung. Die Kategorie (I Einstieg,
   E regelmässig, X erfahren) steht getrennt von der Datenqualität (`recorded`, `history`, `self_reported`, `none`).
 - **Historie:** Aufzeichnungen der letzten 365 Tage. Ein einzelner Ausreisser bestimmt den Plan nicht; gezählt wird der zweitgrösste Wert.
+  Für die Steigerung gilt zusätzlich Abschnitt 3.1.
   Die Datenbankfunktion `peki_read_activity_basis` gibt höchstens 120 Tage frei. Die Edge Function fragt deshalb zurzeit höchstens 118 Tage an; ältere Läufe fliessen erst nach einer eigenen, separat
   freizugebenden Migration ein.
 - **Ohne Aufzeichnungen:** Stimmige Angaben ergeben einen vollwertigen Plan, der bei 90 % des angegebenen Umfangs beginnt. Bei Widersprüchen sind es 70 %, eine vorsichtigere Kategorie und ein Hinweis.
@@ -50,6 +51,24 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 - **Tempo:** Zielzeit, realistische Schätzung und Trainingstempo sind getrennt. Das Renntempo im Training ist höchstens 2 % schneller als die Schätzung. Ältere Leistungen gelten weiter, mit breiteren Bereichen.
 - **Zählregel** (Entscheid, Plan-Check und Prüfung gemeinsam): Eine Woche zählt ab 70 % als geplant gelaufen, ein langer Lauf ab 90 %. Alles andere zählt mit den wirklich gelaufenen Minuten.
 - **Gesundheit:** Stopp blockiert. Krankheit oder Beschwerden frieren das Wachstum ein. Eine fehlende freiwillige Rückmeldung ist neutral.
+
+### 3.1 Mehr gelaufen als geplant
+
+**Erbrachte Leistung** (`endurance`, z. B. längster Lauf) und **belegte Belastbarkeit** (`proven`) sind zwei Werte. Nur `proven` trägt eine Steigerung.
+
+| Rückmeldung | Wiederholt | Einmalig |
+|---|---|---|
+| Positiv (beantwortet, nicht negativ) | zählt | langer Lauf, weniger als 30 Tage alt: höchstens 1,10 × wiederholter Wert |
+| Keine | zählt als objektive Aufzeichnung, gilt aber nicht als bestätigt | zählt nicht und reduziert nichts |
+| Negativ (`feedback.ts`) | zählt nicht als Grundlage | zählt nicht als Grundlage |
+
+- Das 30-Tage-Fenster ist **exklusiv**: Ein 29 Tage alter Lauf liegt innerhalb, ein genau 30 Tage alter ausserhalb.
+- Eine Rückmeldung gehört zu genau einem Lauf: zum verknüpften (auch über ein bekanntes Duplikat) oder ohne Verknüpfung zum einzigen Lauf des Tages. Eine Verknüpfung, die ins Leere führt, wird nie auf einen
+  anderen Lauf desselben Tages übertragen. Ohne klare Zuordnung bestätigt eine Rückmeldung nichts. Eine negative zählt weiter für die Woche, und unbewertete Läufe dieses Tages tragen keine Steigerung.
+- Schlecht vertragene Wochen und Läufe bleiben in allen Summen, in der 30-Tage-Grenze der Sprungprüfung und im Plan-Check. Für die Obergrenze des nächsten Schrittes zählen sie höchstens wie geplant.
+- «Wiederholt» ist unverändert der zweitgrösste Wert: Wochen aus 26 Wochen, lange Läufe von zwei verschiedenen Tagen aus 365 Tagen.
+- Die Auswertung nennt Mehrleistung als Grund (`REPEATED_EXTRA_WEEK`, `EXTRA_LONG_RUN`), wenn der Plan ohne sie sichtbar tiefer läge. Dafür wird derselbe Pfad mit den geplanten Minuten gerechnet. Die 115-%-Regel ist unverändert.
+- Keine Steigerungsgrenze wurde geändert. Nachweis: `tests/pekiOverload.test.mjs`. Garmin-Runden: [Machbarkeit](../GARMIN_INTERVAL_FEASIBILITY.md).
 
 Unverändert verbindlich sind: absolute Grenzen des langen Laufs (180 min / 32 km beim Marathon), höchstens +10 % über den längsten Lauf der letzten 30 Tage, eine Qualitätseinheit in sieben Tagen, Taper und Renntagsschutz.
 
@@ -70,4 +89,6 @@ Die 152 Verläufe der früheren Regeln sind mit geschlossener Stufe 4 byte-ident
 - **Eine Qualitätseinheit pro Woche** ist eine bestehende Schutzregel; darum liegt der intensive Anteil meist bei 8 bis 14 %.
 - Tempo und Kilometer sind Schätzungen, das Wachstum der Leistung ist eine Annahme.
 - **Reihenfolge einer späteren Veröffentlichung:** Edge Function `peki-scientific` vor der App, weil ältere Serverversionen die beiden neuen Profilfelder ablehnen. Sie werden nur gesendet, wenn sie ausgefüllt sind.
+- **Fachlich offen (Mehrleistung):** Trägt wiederholte Belastung ohne jede Rückmeldung eine Steigerung auf Dauer? Genügt «normal, RPE 4» als positive Rückmeldung für die Ausnahme eines einzelnen langen Laufs?
+  Soll eine schlecht vertragene Qualitätseinheit in der Abfolge wiederholt werden (heute zählt sie als erledigt)?
 - Vor einer Öffnung nötig: Fachprüfung der acht Freigaben und eine Entscheidung zur Zeitgrenze von 180 min.

@@ -40,7 +40,7 @@ Verlauf «gut»: umfangreichste Woche, längster Lauf, schnellere Minuten pro Wo
 | O-M-Widerspruch | I | 185 / 27.4 | 75 / 11.2 | 0 → 24 | 13 % | 5 | 3 |
 | S-HM-KurzeHistorie | X | 295 / 48 | 130 / 20.7 | 1 → 26 | 9 % | 4 | 8 |
 | S-HM-Wiedereinstieg | I | 205 / 30.8 | 70 / 10.5 | 0 → 24 | 14 % | 4 | 6 |
-| S-M-Ausreisser150 | X | 285 / 39 | 140 / 19 | 10 → 30 | 11 % | 4 | 8 |
+| S-M-Ausreisser150 | X | 285 / 39 | 130 / 17.6 | 10 → 30 | 11 % | 4 | 8 |
 | S-M-Langlaeufer150 | X | 365 / 58.6 | 175 / 28.3 | 10 → 30 | 8 % | 4 | 8 |
 | X-20km-Longruns | X | 315 / 51.5 | 130 / 21.2 | 1 → 30 | 10 % | 5 | 8 |
 | X-Klein-20 | I | 90 / 9.1 | 45 / 4.5 | 0 → 8 | 10 % | 2 | 2 |
