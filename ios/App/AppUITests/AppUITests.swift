@@ -16,8 +16,10 @@ final class AppUITests: XCTestCase {
         add(attachment)
     }
 
-    private func text(_ part: String) -> XCUIElement {
-        app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", part)).firstMatch
+    /// Synthetic demo content only, so the element tree may appear in the public log.
+    private func check(_ passed: Bool, _ what: String) {
+        if !passed { print(app.debugDescription) }
+        XCTAssertTrue(passed, what)
     }
 
     private func openSettings() {
@@ -29,29 +31,31 @@ final class AppUITests: XCTestCase {
 
     func testSignInRestartAndSignOut() {
         app.launch()
-        let start = app.webViews.buttons["Demo starten"]
-        XCTAssertTrue(start.waitForExistence(timeout: 90), "sign-in page of the demo build")
+        // Opening a link can start the app again without the launch arguments, that is in the simulator's own language.
+        let start = app.webViews.buttons.matching(NSPredicate(format: "label IN {'Demo starten', 'Start demo'}")).firstMatch
+        check(start.waitForExistence(timeout: 90), "sign-in page of the demo build")
         picture("1-sign-in")
 
         // A forged link with session tokens must not sign anyone in; a cancelled provider sign-in is explained.
         if #available(iOS 16.4, *) {
             app.open(URL(string: "ch.mylvl.app://auth/callback#access_token=forged&refresh_token=forged")!)
-            XCTAssertTrue(start.waitForExistence(timeout: 20))
+            check(start.waitForExistence(timeout: 20), "still signed out after a forged link")
             app.open(URL(string: "ch.mylvl.app://auth/callback?error=access_denied")!)
-            XCTAssertTrue(text("Anmeldung wurde abgebrochen").waitForExistence(timeout: 20), "cancelled sign-in is explained")
+            let notice = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Anmeldung wurde abgebrochen' OR label CONTAINS[c] 'Sign-in was cancelled'")).firstMatch
+            check(notice.waitForExistence(timeout: 30), "cancelled sign-in is explained")
             picture("2-cancelled-link")
         }
 
         if !start.isHittable { app.swipeUp() }
         start.tap()
-        XCTAssertTrue(start.waitForNonExistence(timeout: 30), "signed in")
+        check(start.waitForNonExistence(timeout: 30), "signed in")
         sleep(3)
         picture("3-dashboard")
 
         // Session restore from the Keychain after the app was ended.
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 60))
+        check(app.webViews.firstMatch.waitForExistence(timeout: 60), "app content after a restart")
         sleep(5)
         picture("4-after-restart")
         XCTAssertFalse(start.exists, "still signed in after a restart")
@@ -65,10 +69,10 @@ final class AppUITests: XCTestCase {
         openSettings()
         sleep(1)
         picture("5-menu")
-        let signOut = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Abmelden'")).firstMatch
-        XCTAssertTrue(signOut.waitForExistence(timeout: 20))
+        let signOut = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Abmelden' OR label CONTAINS[c] 'Sign out'")).firstMatch
+        check(signOut.waitForExistence(timeout: 20), "sign-out button in the menu")
         for _ in 0..<4 where !signOut.isHittable { app.swipeUp() }
         signOut.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 30), "signed out")
+        check(start.waitForExistence(timeout: 30), "signed out")
     }
 }

@@ -16,20 +16,21 @@ export const NETWORK_EVENT = "mylvl:native-network";
 export const AUTH_LINK_EVENT = "mylvl:native-auth-link";
 
 /** Offline notice and the outcome of a sign-in link; rendered next to the app. */
-export function NativeOverlay({ initialOnline }: { initialOnline: () => boolean }) {
+const problemOf = (result: AuthLinkResult | null): NativeCopyKey | null => (result === null || result === "signed-in" || result === "ignored" ? null : result);
+export function NativeOverlay({ initialOnline, initialLink }: { initialOnline: () => boolean; initialLink: () => AuthLinkResult | null }) {
   useLanguage();
   const [online, setOnline] = useState(initialOnline);
-  const [problem, setProblem] = useState<NativeCopyKey | null>(null);
+  const [problem, setProblem] = useState(() => problemOf(initialLink()));
   useEffect(() => {
+    // A link that started the app can be answered before this effect runs.
+    setOnline(initialOnline());
+    setProblem(problemOf(initialLink()));
     const network = (event: Event) => setOnline((event as CustomEvent<boolean>).detail);
-    const link = (event: Event) => {
-      const result = (event as CustomEvent<AuthLinkResult>).detail;
-      setProblem(result === "signed-in" || result === "ignored" ? null : result);
-    };
+    const link = (event: Event) => setProblem(problemOf((event as CustomEvent<AuthLinkResult>).detail));
     window.addEventListener(NETWORK_EVENT, network);
     window.addEventListener(AUTH_LINK_EVENT, link);
     return () => { window.removeEventListener(NETWORK_EVENT, network); window.removeEventListener(AUTH_LINK_EVENT, link); };
-  }, []);
+  }, [initialOnline, initialLink]);
   if (online && !problem) return null;
   return (
     <div className="native-notices">

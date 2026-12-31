@@ -83,8 +83,9 @@ jobs:
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$id" || true
           xcrun simctl bootstatus "$id"
-          set -o pipefail
-          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build -resultBundlePath result.xcresult | grep -E "error:|Test Case|TEST|Executed"
+          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build -resultBundlePath result.xcresult > test.log || failed=1
+          grep -E "error:|Test Case|TEST|Executed" test.log
+          test -z "${failed:-}" || { grep -E "(Button|StaticText|Link|Alert|WebView|Keyboard).*label:" test.log | cut -c1-200 | head -120; exit 1; }
       - name: Collect pictures
         if: always()
         working-directory: ios/App

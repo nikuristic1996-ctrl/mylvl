@@ -52,8 +52,8 @@ export async function listenForAuthLinks(plugins: ShellPlugins, handle: (url: st
   const receive = async (url: string) => {
     const result = await handle(url);
     if (result === "ignored") return;
-    await plugins.browser.close().catch(() => undefined); // Android has no close(); the sheet is already behind the app
     report(result);
+    await plugins.browser.close().catch(() => undefined); // Android has no close(); the sheet is already behind the app
   };
   await plugins.app.addListener("appUrlOpen", ({ url }) => { void receive(url); });
   // A reload of the WebView reports the same launch URL again.

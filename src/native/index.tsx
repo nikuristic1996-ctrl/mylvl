@@ -8,7 +8,7 @@ import { CpButton } from "../components/cp/ui";
 import type { PlatformModule } from "../platform/types.ts";
 import { AUTH_CALLBACK_URL, nativeConfig } from "./config.ts";
 import { nativeText } from "./copy.ts";
-import { createAuthLinkHandler } from "./deepLinks.ts";
+import { createAuthLinkHandler, type AuthLinkResult } from "./deepLinks.ts";
 import type { MylvlHealthPlugin } from "./health/plugin.ts";
 import { AUTH_LINK_EVENT, DemoSignIn, type HealthSetup, NativeOverlay, NativeSettings, NETWORK_EVENT } from "./NativeUi";
 import { createNativeFetch, createReadOnlyFetch } from "./networkFetch.ts";
@@ -61,7 +61,9 @@ export const openAuthPage: PlatformModule["openAuthPage"] = (url) => Browser.ope
 export const cameraDeniedMessage: PlatformModule["cameraDeniedMessage"] = () => nativeText("camera");
 
 let online = navigator.onLine;
-export const PlatformOverlay: PlatformModule["PlatformOverlay"] = () => <NativeOverlay initialOnline={() => online} />;
+let lastLink: AuthLinkResult | null = null;
+const isOnline = () => online, linkResult = () => lastLink;
+export const PlatformOverlay: PlatformModule["PlatformOverlay"] = () => <NativeOverlay initialOnline={isOnline} initialLink={linkResult} />;
 export const PlatformSignInHint: PlatformModule["PlatformSignInHint"] = config.profile === "live" && !config.appleSignIn ? null
   : ({ onUseDemo, onApple }) => (
     <>
@@ -109,5 +111,5 @@ export const startPlatform: PlatformModule["startPlatform"] = (client) => {
   // Timers stop in the background; on return an expired token is refreshed before the next request needs it.
   quiet(CapacitorApp.addListener("appStateChange", ({ isActive }) => quiet(isActive ? client.auth.startAutoRefresh() : client.auth.stopAutoRefresh())));
   quiet(listenForAuthLinks(plugins, createAuthLinkHandler((code) => client.auth.exchangeCodeForSession(code)),
-    (result) => window.dispatchEvent(new CustomEvent(AUTH_LINK_EVENT, { detail: result })), window.sessionStorage));
+    (result) => { lastLink = result; window.dispatchEvent(new CustomEvent(AUTH_LINK_EVENT, { detail: result })); }, window.sessionStorage));
 };
