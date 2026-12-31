@@ -44,7 +44,7 @@ test("native build: needs an explicit profile and refuses secret keys", () => {
   assert.throws(() => nativeConfig({}), /VITE_NATIVE_PROFILE/);
   assert.throws(() => nativeConfig({ VITE_NATIVE_PROFILE: "prod" }), /VITE_NATIVE_PROFILE/);
   assert.deepEqual(nativeConfig({ VITE_NATIVE_PROFILE: "demo", VITE_SUPABASE_URL: "https://real.test", VITE_SUPABASE_ANON_KEY: "x" }),
-    { profile: "demo", url: null, key: null, healthPreview: false, appleSignIn: false });
+    { profile: "demo", url: null, key: null, healthPreview: false, appleSignIn: false, accountDeletion: true });
   const live = (key, url = "https://real.test") => nativeConfig({ VITE_NATIVE_PROFILE: "live", VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key });
   assert.throws(() => live(["sb", "secret", "x"].join("_")), /never/);
   assert.throws(() => live(jwt({ role: "service" + "_role" })), /public anon/);
@@ -212,11 +212,17 @@ test("native projects: same identifiers, minimal permissions, no backup, health 
   assert.match(main, /android:allowBackup="false"/);
   assert.match(main, /android:usesCleartextTraffic="false"/);
   assert.match(main, /android:host="auth" android:path="\/callback"/);
-  assert.match(read("android/app/src/main/res/values/strings.xml"), new RegExp(`custom_url_scheme"[^>]*>${APP_ID}<`));
+  assert.match(main, /android:scheme="\$\{applicationId\}"/);
   assert.match(read("android/app/build.gradle"), new RegExp(`applicationId "${APP_ID}"`));
   assert.deepEqual(permissions(read("android/app/src/health/AndroidManifest.xml")), ["READ_EXERCISE", "READ_DISTANCE", "READ_ACTIVE_CALORIES_BURNED", "READ_HEART_RATE"].map((name) => `android.permission.health.${name}`));
   const info = read("ios/App/App/Info.plist"), health = read("ios/App/App/Info-Health.plist");
-  assert.match(info, new RegExp(`<string>${APP_ID}</string>`));
+  assert.match(info, /<key>CFBundleURLSchemes<\/key>\s*<array>\s*<string>\$\(PRODUCT_BUNDLE_IDENTIFIER\)<\/string>/);
+  const project = read("ios/App/App.xcodeproj/project.pbxproj");
+  assert.equal(project.split(`"${APP_ID}$(MYLVL_BUNDLE_SUFFIX)"`).length, 3);
+  assert.equal(project.split('MYLVL_BUNDLE_SUFFIX = "";').length, 3);
+  assert.doesNotMatch(read("ios/App/App/Health.entitlements"), /background/);
+  assert.match(read("ios/App/App/HealthBackground.swift"), /^#if MYLVL_HEALTH && MYLVL_HEALTH_BACKGROUND/);
+  assert.doesNotMatch(health, /UIBackgroundModes|BGTaskScheduler/);
   assert.match(info, /NSCameraUsageDescription/);
   assert.doesNotMatch(info, /NSHealth/);
   assert.equal(health.replace(/\t<key>NSHealthShareUsageDescription<\/key>\n\t<string>[^<]*<\/string>\n/, ""), info, "the two files differ only in the health text");
@@ -228,10 +234,11 @@ test("native projects: same identifiers, minimal permissions, no backup, health 
 test("mobile workflows: test builds use no secrets, the release stays manual", () => {
   for (const name of ["mobile-android", "mobile-ios"]) {
     const text = read(`.github/workflows/${name}.yml`);
-    assert.doesNotMatch(text, /secrets\.|SUPABASE|pull_request_target/);
+    assert.doesNotMatch(text, /secrets\.|vars\.|pull_request_target/);
+    assert.deepEqual([...text.matchAll(/SUPABASE_\w+: (.*)/g)].map((match) => match[1]).filter((value) => !["https://preview.invalid", "sb_publishable_compile_check_only"].includes(value)), []);
     assert.match(text, /VITE_NATIVE_PROFILE: demo/);
   }
   const release = read(".github/workflows/mobile-release.yml");
   assert.doesNotMatch(release, /pull_request|push:/);
-  assert.equal((release.match(/environment: mobile-release/g) ?? []).length, 2);
+  assert.equal((release.match(/environment: mobile-release/g) ?? []).length, 3);
 });

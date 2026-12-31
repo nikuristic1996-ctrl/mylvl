@@ -9,6 +9,13 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Native Apps iOS/Android – Phase 2 (Draft-PR #105, gestapelt auf #103, nicht gemergt, nicht deployt)
+
+- Texterkennung und Bewegungsmodell im App-Paket (offline), Anmeldung gegen lokales Supabase geprüft, Adapter für Garmin und gespeicherte
+  Aktivitäten, Teilberechtigungen, Hintergrundprüfung (aus). Personal Preview und Kontolöschung mit Server-Entwürfen vorbereitet: keine
+  Migration angewendet, keine Funktion deployt, keine EXP aus neuen Quellen. Web-App unverändert.
+- [Aufbau, Server-Entwürfe, Store-Anforderungen, Prüfungen](docs/MOBILE_NATIVE.md).
+
 ## Native Apps iOS/Android – Grundlage (Draft-PR #103, nicht gemergt, nicht deployt)
 
 - Basis `main` 7848b87. Capacitor-Apps mit derselben React-App, Demo-Profil mit erfundenen Daten, Cloud-Builds für Android und iOS, Universal Sync Engine,

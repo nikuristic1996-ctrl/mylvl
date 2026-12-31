@@ -12,12 +12,12 @@ export type DeepLink =
  * code is useless without the verifier this installation keeps in its secure storage. The provider's own error
  * text is never shown.
  */
-export function parseDeepLink(raw: string): DeepLink {
+export function parseDeepLink(raw: string, callback: string = AUTH_CALLBACK_URL): DeepLink {
   if (typeof raw !== "string" || raw.length > 4096) return { kind: "rejected" };
   let url: URL;
   try { url = new URL(raw); } catch { return { kind: "rejected" }; }
   // Compared as text: `host` and `origin` of custom schemes differ between WebView versions.
-  if (raw.split(/[?#]/)[0].replace(/\/$/, "") !== AUTH_CALLBACK_URL) return { kind: "rejected" };
+  if (raw.split(/[?#]/)[0].replace(/\/$/, "") !== callback) return { kind: "rejected" };
   const fragment = new URLSearchParams(url.hash.replace(/^#/, ""));
   const has = (name: string) => url.searchParams.has(name) || fragment.has(name);
   // Supabase reports errors in the query and/or the fragment.
@@ -36,10 +36,10 @@ export function parseDeepLink(raw: string): DeepLink {
 export type AuthLinkResult = "signed-in" | "cancelled" | "expired" | "failed" | "ignored";
 
 /** Exchanges each code at most once; a repeated delivery of the same link (warm start + launch URL) is ignored. */
-export function createAuthLinkHandler(exchange: (code: string) => Promise<{ error: unknown }>) {
+export function createAuthLinkHandler(exchange: (code: string) => Promise<{ error: unknown }>, callback: string = AUTH_CALLBACK_URL) {
   const used = new Set<string>();
   return async (raw: string): Promise<AuthLinkResult> => {
-    const link = parseDeepLink(raw);
+    const link = parseDeepLink(raw, callback);
     if (link.kind === "rejected") return "ignored";
     if (link.kind === "auth-error") return link.reason;
     if (used.has(link.code)) return "ignored";

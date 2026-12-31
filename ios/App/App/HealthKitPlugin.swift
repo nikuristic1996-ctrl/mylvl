@@ -265,10 +265,13 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// Notes only THAT workouts changed while the app is running. Waking a closed app would need the separate
-    /// background-delivery entitlement, which is not requested.
+    /// Notes only THAT workouts changed while the app is running. Waking a closed app needs the separate
+    /// background-delivery entitlement, which no delivered build requests (see HealthBackground.swift).
     @objc func setBackgroundCheck(_ call: CAPPluginCall) {
         if unavailable(call) { return }
+        #if MYLVL_HEALTH_BACKGROUND
+        DispatchQueue.main.async { HealthBackground.set(call.getBool("enabled") == true) { call.resolve(["active": $0]) } }
+        #else
         DispatchQueue.main.async {
             if let observer = self.observer { self.store.stop(observer) }
             self.observer = nil
@@ -282,13 +285,18 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
             self.store.execute(query)
             call.resolve(["active": true])
         }
+        #endif
     }
 
     @objc func takeBackgroundChange(_ call: CAPPluginCall) {
+        #if MYLVL_HEALTH_BACKGROUND
+        call.resolve(["changed": HealthBackground.takeChange()])
+        #else
         DispatchQueue.main.async {
             call.resolve(["changed": self.changed])
             self.changed = false
         }
+        #endif
     }
 }
 #endif

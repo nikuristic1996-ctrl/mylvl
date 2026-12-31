@@ -1,0 +1,53 @@
+{
+  "packages": [
+    {
+      "name": "tesseract.js 6.0.1", "license": "Apache-2.0",
+      "url": "https://registry.npmjs.org/tesseract.js/-/tesseract.js-6.0.1.tgz",
+      "integrity": "sha512-/sPvMvrCtgxnNRCjbTYbr7BRu0yfWDsMZQ2a/T5aN/L1t8wUQN6tTWv6p6FwzpoEBA0jrN2UD2SX4QQFRdoDbA==",
+      "files": {
+        "package/dist/tesseract.esm.min.js": "ocr/tesseract.esm.min.js",
+        "package/dist/worker.min.js": "ocr/worker.min.js",
+        "package/dist/worker.min.js.LICENSE.txt": "licenses/tesseract.js-worker.txt",
+        "package/LICENSE.md": "licenses/tesseract.js.txt"
+      }
+    },
+    {
+      "name": "tesseract.js-core 6.0.0", "license": "Apache-2.0",
+      "url": "https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-6.0.0.tgz",
+      "integrity": "sha512-1Qncm/9oKM7xgrQXZXNB+NRh19qiXGhxlrR8EwFbK5SaUbPZnS5OMtP/ghtqfd23hsr1ZvZbZjeuAGcMxd/ooA==",
+      "files": {
+        "package/tesseract-core-simd-lstm.wasm.js": "ocr/tesseract-core-simd-lstm.wasm.js",
+        "package/tesseract-core-lstm.wasm.js": "ocr/tesseract-core-lstm.wasm.js",
+        "package/LICENSE": "licenses/apache-2.0.txt"
+      }
+    },
+    {
+      "name": "@tesseract.js-data/eng 1.0.0 (tessdata_best, integer)", "license": "MIT (package), Apache-2.0 (tessdata)",
+      "url": "https://registry.npmjs.org/@tesseract.js-data/eng/-/eng-1.0.0.tgz",
+      "integrity": "sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg==",
+      "files": { "package/4.0.0_best_int/eng.traineddata.gz": "ocr/eng.traineddata" }
+    },
+    {
+      "name": "@tesseract.js-data/deu 1.0.0 (tessdata_best, integer)", "license": "MIT (package), Apache-2.0 (tessdata)",
+      "url": "https://registry.npmjs.org/@tesseract.js-data/deu/-/deu-1.0.0.tgz",
+      "integrity": "sha512-3ter1p2gFAiCd5CMC+PodZ9YY2UDomkKj+ytlKeeZqOUmhLx1SDnYPf5zog0g5MBbxYveW+8omI3PUflqHfZ4Q==",
+      "files": { "package/4.0.0_best_int/deu.traineddata.gz": "ocr/deu.traineddata" }
+    },
+    {
+      "name": "@mediapipe/tasks-vision 1.2.3", "license": "Apache-2.0",
+      "url": "https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-1.2.3.tgz",
+      "integrity": "sha512-sxJyfhbN+EamexhaaCmUlw7v8vWWMum7VDsORe6d4c8Dk/xlI4qiIgoSw9cE9hpvYhVRRVLIA8y605FbqWkNeQ==",
+      "files": {
+        "package/vision_bundle.mjs": "pose/vision_bundle.mjs",
+        "package/wasm/vision_wasm_internal.js": "pose/wasm/vision_wasm_internal.js",
+        "package/wasm/vision_wasm_internal.wasm": "pose/wasm/vision_wasm_internal.wasm"
+      }
+    },
+    {
+      "name": "MediaPipe Pose Landmarker Lite (float16, version 1)", "license": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+      "integrity": "sha512-V2sayYn9aGCgkY0G/VKPn/40i5pYEB91ewaJFoOa+hpfQCn+0zRkAwko2DdblU6jMD2+mHAheFdhoo7HsFWH1w==",
+      "files": { "": "pose/pose_landmarker_lite.task" }
+    }
+  ]
+}
