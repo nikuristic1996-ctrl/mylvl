@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { PainStatus, RecoveryStatus } from "../../../shared/domain/peki/pekiEngine.ts";
+import type { PlannedWorkout } from "../../../shared/domain/peki/pekiEngine.ts";
 import { checkStatusTransitions } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { decodePekiState, type SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { REVISION_PREFIX, UPGRADE_PREFIX } from "../../../shared/domain/peki/scientific/revision.ts";
@@ -111,7 +111,7 @@ export function usePekiCoachState({ scope, loginMessage, onLoaded, onSaved }: Op
     } finally { if (owns(owner)) setSaving(false); }
   }
   /** Links a saved MYLVL run to a workout through the locked server RPC (unique per activity and workout, never EXP). */
-  async function completeLinkedWorkout(activityId: string, workoutId: string, feedback: { rpe: number; recovery: RecoveryStatus; pain: PainStatus }) {
+  async function completeLinkedWorkout(activityId: string, workoutId: string, feedback: Omit<NonNullable<PlannedWorkout["feedback"]>, "savedAt" | "note">) {
     const owner = scope;
     if (!supabase) return false;
     setSaving(true);
