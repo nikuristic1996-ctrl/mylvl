@@ -9,6 +9,8 @@ import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Length
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.BackoffPolicy
+import androidx.work.NetworkType
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
@@ -34,6 +36,19 @@ class HealthReaderTest {
     )
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
+
+    /** Built, but without its own permission (no build declares it) nothing is ever scheduled. */
+    @Test
+    fun backgroundCheckStaysOffAndIsBounded() = runBlocking {
+        val spec = HealthChangeWorker.request().workSpec
+        assertEquals(NetworkType.CONNECTED, spec.constraints.requiredNetworkType)
+        assertEquals(BackoffPolicy.EXPONENTIAL, spec.backoffPolicy)
+        assertEquals(6 * 3_600_000L, spec.intervalDuration)
+        assumeTrue(HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE)
+        assertFalse(HealthChangeWorker.set(context, true))
+        assertEquals(0, HealthChangeWorker.scheduled(context))
+        assertFalse(HealthChangeWorker.takeChange(context))
+    }
 
     @Test
     fun readsWorkoutsUpdatesAndDeletionsIncrementally() = runBlocking {

@@ -19,10 +19,10 @@ const base64url = (value: unknown) => btoa(JSON.stringify(value)).replace(/\+/g,
 
 export function createDemoBackend(now: () => number = Date.now): typeof fetch {
   const user = { id: USER_ID, aud: "authenticated", role: "authenticated", email: DEMO_EMAIL, email_confirmed_at: "2026-01-01T00:00:00Z",
-    app_metadata: { provider: "email" }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+    app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
   const session = (sessionId: string) => {
     const expires = Math.floor(now() / 1000) + 3600;
-    return { access_token: [base64url({ alg: "none", typ: "JWT" }), base64url({ sub: USER_ID, email: DEMO_EMAIL, aud: "authenticated", role: "authenticated", exp: expires, session_id: sessionId }), "demo"].join("."),
+    return { access_token: [base64url({ alg: "none", typ: "JWT" }), base64url({ sub: USER_ID, email: DEMO_EMAIL, aud: "authenticated", role: "authenticated", exp: expires, session_id: sessionId, amr: [{ method: "password", timestamp: Math.floor(now() / 1000) }] }), "demo"].join("."),
       refresh_token: `demo-refresh~${sessionId}`, token_type: "bearer", expires_in: 3600, expires_at: expires, user };
   };
   const day = (daysAgo: number, hour: number) => { const date = new Date(now() - daysAgo * 86_400_000); date.setHours(hour, 15, 0, 0); return date.toISOString(); };
@@ -33,6 +33,7 @@ export function createDemoBackend(now: () => number = Date.now): typeof fetch {
     peki_coach_state: [], peki_adaptation_events: [], peki_race_forecast_snapshots: [],
   };
   const awards = new Map<string, Row>();
+  let deleted = false;
 
   function award(requestKey: string, input: Row): [number, unknown] {
     const known = awards.get(requestKey);
@@ -106,18 +107,25 @@ export function createDemoBackend(now: () => number = Date.now): typeof fetch {
       if (name === "token") {
         const grant = url.searchParams.get("grant_type");
         if (grant === "password") {
-          return body.email === DEMO_EMAIL && body.password === DEMO_PASSWORD ? [200, session(crypto.randomUUID())]
+          return !deleted && body.email === DEMO_EMAIL && body.password === DEMO_PASSWORD ? [200, session(crypto.randomUUID())]
             : [400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" }];
         }
         const sessionId = /^demo-refresh~([0-9a-f-]{36})$/.exec(String(body.refresh_token ?? ""))?.[1];
-        return grant === "refresh_token" && sessionId ? [200, session(sessionId)] : [400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }];
+        return grant === "refresh_token" && sessionId && !deleted ? [200, session(sessionId)] : [400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }];
       }
       if (name === "logout") return [204, null];
-      if (name === "user" && method === "GET") return signedIn ? [200, user] : [401, { msg: "invalid token" }];
+      if (name === "user" && method === "GET") return signedIn && !deleted ? [200, user] : [401, { msg: "invalid token" }];
       return [403, { msg: "Not available in the demo." }];
     }
     if (!signedIn) return [401, { message: "JWT required" }];
+    if (deleted) return [401, { message: "account deleted" }];
     if (area === "functions") {
+      if (name === "delete-account" && body.action === "delete" && body.confirmUserId === USER_ID) {
+        for (const table of Object.values(tables)) table.length = 0;
+        awards.clear();
+        deleted = true;
+        return [200, { deleted: true }];
+      }
       if (name === "award-activity" && typeof body.requestKey === "string" && body.activity) return award(body.requestKey, body.activity as Row);
       if (name === "garmin-personal" && body.action === "status") {
         return [200, { configured: false, lastSuccessfulSyncAt: null, importedActivityCount: 0, keyExpiresAt: null, expAwardsEnabled: false,

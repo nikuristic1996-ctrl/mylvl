@@ -6,18 +6,25 @@ import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.request.ChangesTokenRequest
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Prepared background check, not used by any build yet: it only notes THAT workouts changed, so the app can update
  * when it is opened. No health value is stored or sent. It needs READ_HEALTH_DATA_IN_BACKGROUND, which no manifest
  * declares (separate Play approval); without it `set` answers false and nothing is scheduled. Android decides when
- * the check really runs, at most about every six hours.
+ * the check really runs, at most about every six hours. One unique job, so two never run at the same time; at most
+ * three attempts per run with growing pauses, then it waits for the next regular run.
  */
 class HealthChangeWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
@@ -57,8 +64,18 @@ class HealthChangeWorker(context: Context, parameters: WorkerParameters) : Corou
                 preferences(context).edit().clear().apply()
                 return false
             }
-            work.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<HealthChangeWorker>(6, TimeUnit.HOURS).build())
+            work.enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, request())
             return true
+        }
+
+        /** A connection is required because a change is only useful once a server sync can follow. */
+        fun request(): PeriodicWorkRequest = PeriodicWorkRequestBuilder<HealthChangeWorker>(6, TimeUnit.HOURS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
+            .build()
+
+        suspend fun scheduled(context: Context): Int = withContext(Dispatchers.IO) {
+            WorkManager.getInstance(context).getWorkInfosForUniqueWork(NAME).get().count { !it.state.isFinished }
         }
 
         fun takeChange(context: Context): Boolean {

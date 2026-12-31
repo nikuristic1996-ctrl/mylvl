@@ -5,6 +5,8 @@ import { activityIdentity } from "../../shared/domain/sync/externalActivity.ts";
 import { CpButton } from "../components/cp/ui";
 import { formatLocaleDate, formatMeasure, formatShortDuration, t } from "../i18n/i18n";
 import { useLanguage } from "../i18n/i18nProvider";
+import type { AccountDeletion } from "./accountDeletion.ts";
+import { AccountDeletionCard } from "./AccountDeletionCard";
 import { nativeText, type NativeCopyKey } from "./copy.ts";
 import type { AuthLinkResult } from "./deepLinks.ts";
 import { createHealthSession, type HealthView } from "./health/healthSession.ts";
@@ -14,27 +16,37 @@ import "./native.css";
 
 export const NETWORK_EVENT = "mylvl:native-network";
 export const AUTH_LINK_EVENT = "mylvl:native-auth-link";
+export const ACCOUNT_DELETED_EVENT = "mylvl:native-account-deleted";
 
 /** Offline notice and the outcome of a sign-in link; rendered next to the app. */
 const problemOf = (result: AuthLinkResult | null): NativeCopyKey | null => (result === null || result === "signed-in" || result === "ignored" ? null : result);
-export function NativeOverlay({ initialOnline, initialLink }: { initialOnline: () => boolean; initialLink: () => AuthLinkResult | null }) {
+export function NativeOverlay({ initialOnline, initialLink, deletedText }: { initialOnline: () => boolean; initialLink: () => AuthLinkResult | null; deletedText: NativeCopyKey }) {
   useLanguage();
   const [online, setOnline] = useState(initialOnline);
   const [problem, setProblem] = useState(() => problemOf(initialLink()));
+  const [deleted, setDeleted] = useState(false);
   useEffect(() => {
     // A link that started the app can be answered before this effect runs.
     setOnline(initialOnline());
     setProblem(problemOf(initialLink()));
     const network = (event: Event) => setOnline((event as CustomEvent<boolean>).detail);
     const link = (event: Event) => setProblem(problemOf((event as CustomEvent<AuthLinkResult>).detail));
+    const removed = () => setDeleted(true);
     window.addEventListener(NETWORK_EVENT, network);
+    window.addEventListener(ACCOUNT_DELETED_EVENT, removed);
     window.addEventListener(AUTH_LINK_EVENT, link);
-    return () => { window.removeEventListener(NETWORK_EVENT, network); window.removeEventListener(AUTH_LINK_EVENT, link); };
+    return () => { window.removeEventListener(ACCOUNT_DELETED_EVENT, removed); window.removeEventListener(NETWORK_EVENT, network); window.removeEventListener(AUTH_LINK_EVENT, link); };
   }, [initialOnline, initialLink]);
-  if (online && !problem) return null;
+  if (online && !problem && !deleted) return null;
   return (
     <div className="native-notices">
       {!online && <div className="native-notice" role="status" data-testid="native-offline"><WifiOff size={16} aria-hidden="true" /><span>{nativeText("offline")}</span></div>}
+      {deleted && (
+        <div className="native-notice" role="status" data-testid="native-account-deleted">
+          <span>{nativeText(deletedText)}</span>
+          <button type="button" aria-label={nativeText("dismiss")} onClick={() => setDeleted(false)}><X size={16} /></button>
+        </div>
+      )}
       {problem && (
         <div className="native-notice is-error" role="alert" data-testid="native-auth-problem">
           <span>{nativeText(problem)}</span>
@@ -58,11 +70,12 @@ export function DemoSignIn({ demo, onUseDemo }: { demo: { email: string; passwor
 
 export type HealthSetup = { plugin: MylvlHealthPlugin; source: "apple_health" | "health_connect"; storage: AuthStorage };
 
-export function NativeSettings({ health, profile, userId }: { health: HealthSetup | null; profile: string; userId: string | null }) {
+export function NativeSettings({ health, deletion, profile, userId }: { health: HealthSetup | null; deletion: AccountDeletion | null; profile: string; userId: string | null }) {
   useLanguage();
   return (
     <>
       {health && userId && <HealthCard key={userId} setup={health} userId={userId} />}
+      {deletion && userId && <AccountDeletionCard key={`delete-${userId}`} deletion={deletion} onDeleted={() => window.dispatchEvent(new Event(ACCOUNT_DELETED_EVENT))} />}
       <section className="cp-card settings-group" aria-label={nativeText("appTitle")} data-testid="native-app-info">
         <p className="settings-note">{nativeText("version")}: {__MYLVL_BUILD_COMMIT__} · {profile}</p>
       </section>
@@ -116,6 +129,7 @@ function HealthCard({ setup, userId }: { setup: HealthSetup; userId: string }) {
       ) : (
         <>
           {view.result?.error && <p className="garmin-error" role="alert">{nativeText(`err_${view.result.error}`)}</p>}
+          {view.access === "partial" && <p className="settings-note" data-testid="native-health-partial">{nativeText("healthPartial")}</p>}
           {view.lastSuccessAt && <p className="settings-note">{nativeText("healthLast", { time: formatLocaleDate(view.lastSuccessAt, { dateStyle: "short", timeStyle: "short" }) })}</p>}
           {view.result?.status === "completed" && view.activities.length === 0 && <p className="settings-note">{nativeText("healthNone")}</p>}
           <ul className="native-health-list">

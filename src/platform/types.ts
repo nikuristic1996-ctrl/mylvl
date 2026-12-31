@@ -17,7 +17,12 @@ export type PlatformAuthClient = {
     exchangeCodeForSession(code: string): Promise<{ error: unknown }>;
     startAutoRefresh(): Promise<void>;
     stopAutoRefresh(): Promise<void>;
+    getSession(): Promise<{ data: { session: { access_token: string; user: { id: string; email?: string; app_metadata?: { provider?: string; providers?: string[] } } } | null } }>;
+    getUser(): Promise<{ error: unknown }>;
+    signInWithPassword(credentials: { email: string; password: string }): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
+    signOut(options: { scope: "local" }): Promise<{ error: unknown }>;
   };
+  functions: { invoke(name: string, options: { body: Record<string, unknown> }): Promise<{ error: unknown }> };
 };
 
 export type PlatformModule = {

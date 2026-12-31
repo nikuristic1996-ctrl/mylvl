@@ -1,6 +1,9 @@
 import { activityIdentity, type ExternalActivity } from "./externalActivity.ts";
 
-/** Same window as the productive Garmin matching (start within 15 minutes). */
+/**
+ * Suggestions only. The tolerances include everything the server rule for EXP (PR #100: 15 minutes, 5 minutes of
+ * duration, 2 % distance) treats as the same workout, so this module never calls such a pair separate.
+ */
 const START_WINDOW_MS = 15 * 60_000;
 const RELATIVE_TOLERANCE = 0.1;
 
@@ -18,7 +21,7 @@ export function mayBeSameWorkout(a: ExternalActivity, b: ExternalActivity): bool
   if (!sameType || Math.abs(Date.parse(a.startedAt) - Date.parse(b.startedAt)) > START_WINDOW_MS) return false;
   if (a.distanceMeters !== null && b.distanceMeters !== null) return close(a.distanceMeters, b.distanceMeters, 100);
   // Without two distances the active time decides; pauses are counted differently, so it is only a suggestion.
-  return close(a.durationSeconds, b.durationSeconds, 120);
+  return close(a.durationSeconds, b.durationSeconds, 300);
 }
 
 /**
