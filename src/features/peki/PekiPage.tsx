@@ -22,6 +22,8 @@ import { PekiKindMarker } from "./PekiKindMarker";
 import { evaluateSafety, withReadiness } from "../../../shared/domain/peki/scientific/safety.ts";
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
+import { PekiPersonalPlanCard } from "./PekiPersonalPlanCard";
+import { planReassessment } from "../../../shared/domain/peki/scientific/personalPlan.ts";
 import { PekiPlanUpgradeCard } from "./PekiPlanUpgradeCard";
 import { PekiHealthCard, PekiHealthGateNote, PekiHealthNotice, PekiPendingStopNotice, safetyText } from "./PekiHealthCard";
 import { reportCheckIn, usePekiHealth } from "./pekiHealth";
@@ -295,13 +297,14 @@ export function PekiPage({ scope, activities }: Props) {
     setFocusedWorkout(workout.id);
     setScrollTarget({ id: `peki-workout-${workout.id}`, view: "plan" });
   }, [requestedWorkout, saved]); // eslint-disable-line react-hooks/exhaustive-deps
-  const linked = linkedActivityIds(saved?.plan);
+  // Runs linked to a replaced plan stay with it: they are never offered for a second session.
+  const linked = new Set([saved?.plan, ...(saved?.history ?? [])].flatMap((plan) => [...linkedActivityIds(plan)]));
   // Linkable runs come from the shared eligibility selection: unresolved or possible
   // duplicates are never offered, and Garmin history imports without EXP are included.
   const linkableRuns = useMemo(() => selectPekiRuns(activities, { from: pekiAddDays(today, -42), to: today }).used
     .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id) && !scientificGarminLinkHeldBack(saved?.plan, activities, activity.id))
     .sort((a, b) => b.date.localeCompare(a.date)), [activities, today, saved?.plan]);
-  const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today), [saved?.plan, activities, today]);
+  const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today, saved?.history), [saved, activities, today]);
   const volumeChecks = useMemo(() => checkWeeklyVolume(saved?.plan, activities, today).filter((item) => item.clearlyOver), [saved?.plan, activities, today]);
   const workoutById = new Map(storedWeeks.flatMap((week) => week.workouts).map((workout) => [workout.id, workout]));
   function openReflection(workoutId: string, runId = "") {
@@ -311,7 +314,7 @@ export function PekiPage({ scope, activities }: Props) {
   async function finish(workout: PlannedWorkout) {
     if (!saved || rpe === null || recovery === null || pain === null) return;
     const run = activityId ? linkableRuns.find((activity) => activity.id === activityId) : undefined;
-    if (activityId && (!run || !canLinkRun(saved.plan, activities, activityId, workout.id, today))) {
+    if (activityId && (!run || !canLinkRun(saved.plan, activities, activityId, workout.id, today, saved.history))) {
       setError(t("Could not securely link the run.")); return;
     }
     const isGarminHistory = Boolean(run?.id.startsWith("garmin-import:"));
@@ -402,9 +405,11 @@ export function PekiPage({ scope, activities }: Props) {
   // E7/O4: after a break the careful return is named here as well, not only in an opened plan check. A stop, a hold or an
   // unknown health status comes first. A hint only: the stored plan changes through a confirmed plan check.
   const returnHint = Boolean(saved?.plan.scientific && !pendingStop.pending && !healthUnknown && !(scientificSafety && safetyBlocksTraining(scientificSafety.state)) && returnHintDue(saved, activities, nowIso));
+  // Stage A: a development plan is not continued week by week when the weeks before were not run as planned.
+  const reassessment = saved?.plan.scientific?.development ? planReassessment({ state: saved, activities, now: nowIso, ...(guard ? { readiness: guardedReadiness(undefined, guard, nowIso) ?? undefined } : {}) }) : null;
   const ctaNote = pendingStop.pending ? safetyText(pendingStop.pending.warningSigns ? "stopEmergency" : "stopMedical") : scientificSafety && safetyBlocksTraining(scientificSafety.state) ? safetyText(scientificSafety.state, scientificSafety.cause)
     : healthUnknown ? t("Health status unavailable") : returnBlocked ? safetyText("reduced")
-      : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : null;
+      : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : reassessment?.required ? t("Reassessment cta") : null;
   // Stage 3: the reason is asked only after a break of at least 14 days; it belongs to this break (its last run).
   const pauseGap = saved?.plan.scientific ? relevantBreak(saved.plan, activities, today) : null;
   const breakKey = saved && pauseGap ? breakAnswerKey(scope, saved.plan, pauseGap) : null;
@@ -633,7 +638,8 @@ export function PekiPage({ scope, activities }: Props) {
           </span>
           <span className="cp-next-figures"><b>{loadOf(next)}</b>{rowPace(next) ? <small>{rowPace(next)}</small> : null}</span>
         </div>
-        {ctaNote ? <p role="alert" data-testid="peki-cta-blocked">{ctaNote}</p>
+        {ctaNote ? <><p role="alert" data-testid="peki-cta-blocked">{ctaNote}</p>
+          {ctaNote === t("Reassessment cta") ? <CpButton block onClick={() => { setView("plan"); setScrollTarget({ id: "peki-personal-plan", view: "plan" }); }}>{t("Return hint check first")}</CpButton> : null}</>
           // Return after a break: the plan check first; the easy session stays reachable on the user's own decision.
           : returnHint && scientificActive ? <div className="peki-form-actions" data-testid="cp-return-gate">
             <p role="status">{t("Return hint before start")}</p>
@@ -720,7 +726,10 @@ export function PekiPage({ scope, activities }: Props) {
         {saved.plan.scientific ? <PekiPackage1Panel plan={saved.plan} scientificActive={scientificActive} /> : null}
       </CpCard>
       {saved && scientific.previewOnly && <PekiReadOnlyPlan plan={saved.plan} scope={scope} renderWeeks={planWeeks} onAccessLost={() => void scientific.refresh()} />}
-      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()}
+      {saved && !editing && <PekiPersonalPlanCard state={saved} activities={activities} scope={scope} status={scientific.status} reassessment={reassessment} saving={saving} locked={locked}
+        healthGate={healthGate} onHealthRetry={() => void healthState.refresh()} onHealthChange={() => void healthState.refresh()} renderWeeks={planWeeks}
+        onConfirm={confirmServerPreview} onReturn={persist} onAccessLost={() => void scientific.refresh()} />}
+      {saved && scientificActive && (saved.plan.scientific || scientific.status?.upgradeInPlace) && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()}
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} onHealthChange={() => void healthState.refresh()}
         breakReason={breakReason} onBreakReason={(reason) => setBreakAnswer(breakKey ? { key: breakKey, reason } : null)} />}
       {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card breakReason={breakReason} state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} /> : null}
@@ -761,6 +770,7 @@ export function PekiPage({ scope, activities }: Props) {
         <div className="peki-week-summary">
           <CpInfo label={t("Week focus")} className="peki-week-focus"><p>{localizeEngine(selected.objective, locale)}</p><p>{c.noCatchup}</p></CpInfo>
         </div>
+        {reassessment?.required && selected.endsOn >= today ? <p role="alert" data-testid="peki-week-reassessment">{t("Reassessment cta")}</p> : null}
         <PekiWeekOverview week={weekOverview(selected, { estimate: savedEstimate, activities, scientific: scientificPlan })} />
         {selected.workouts.length === 0 && scientificPlan ? <p className="cp-muted" data-testid="peki-empty-week">{t(selected.phase === "taper" || selected.phase === "race" ? "Empty week race" : "Empty week recovery")}</p> : null}
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.workouts.length === 0 ? " is-rest" : "") + (day.date === today ? " is-today" : "")} key={day.date}>

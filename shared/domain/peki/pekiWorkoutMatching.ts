@@ -56,6 +56,8 @@ export function linkedActivityIds(plan: PekiPlan | null | undefined): Set<string
   return new Set((plan?.weeks ?? []).flatMap((week) => week.workouts.map((workout) => workout.linkedActivityId)
     .filter((id): id is string => Boolean(id))));
 }
+/** Also the runs linked to a replaced plan: after a plan switch or the way back no run counts for a second session. */
+const usedActivityIds = (plan: PekiPlan, history: readonly PekiPlan[]) => new Set([plan, ...history].flatMap((p) => [...linkedActivityIds(p)]));
 
 const isScientific = (plan: PekiPlan) => Boolean((plan as { scientific?: unknown }).scientific) || /^2\./.test(String(plan.engineVersion ?? ""));
 
@@ -80,9 +82,9 @@ export function scientificGarminLinkHeldBack(plan: PekiPlan | null | undefined, 
     Math.abs(other.duration - minutes) <= Math.max(2, 0.05 * Math.max(other.duration, minutes)));
 }
 
-export function suggestWorkoutMatches(plan: PekiPlan | null | undefined, activities: Activity[], today: string): WorkoutMatchResult {
+export function suggestWorkoutMatches(plan: PekiPlan | null | undefined, activities: Activity[], today: string, history: readonly PekiPlan[] = []): WorkoutMatchResult {
   if (!plan) return { suggestions: [], heldBackDuplicates: 0 };
-  const linked = linkedActivityIds(plan);
+  const linked = usedActivityIds(plan, history);
   const selection = selectPekiRuns(activities, { from: pekiAddDays(today, -MATCH_WINDOW_DAYS), to: today });
   const heldBackDuplicates = selection.decisions.filter((item) =>
     item.reason === "possible_same_run" || item.reason === "unresolved_duplicate").length;
@@ -117,9 +119,9 @@ export function suggestWorkoutMatches(plan: PekiPlan | null | undefined, activit
 }
 
 /** A link may be saved only for an eligible, unlinked run and an open planned workout. */
-export function canLinkRun(plan: PekiPlan | null | undefined, activities: Activity[], activityId: string, workoutId: string, today: string): boolean {
+export function canLinkRun(plan: PekiPlan | null | undefined, activities: Activity[], activityId: string, workoutId: string, today: string, history: readonly PekiPlan[] = []): boolean {
   if (!plan || !activityId || !workoutId) return false;
-  if (linkedActivityIds(plan).has(activityId) || scientificGarminLinkHeldBack(plan, activities, activityId)) return false;
+  if (usedActivityIds(plan, history).has(activityId) || scientificGarminLinkHeldBack(plan, activities, activityId)) return false;
   const workout = plan.weeks.flatMap((week) => week.workouts).find((item) => item.id === workoutId);
   if (!workout || workout.status !== "planned" || workout.linkedActivityId) return false;
   const used = selectPekiRuns(activities, { from: pekiAddDays(today, -366), to: today }).used;

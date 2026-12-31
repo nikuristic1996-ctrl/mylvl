@@ -93,10 +93,13 @@ const decisionReason: Record<string, TranslationKey> = {
   WEEK_INCOMPLETE: "Development reason WEEK_INCOMPLETE", LONG_RUN_MISSED: "Development reason LONG_RUN_MISSED", REPEATED_INCOMPLETE: "Development reason REPEATED_INCOMPLETE", NEGATIVE_FEEDBACK: "Development reason NEGATIVE_FEEDBACK",
   ONE_NEGATIVE_FEEDBACK: "Development reason ONE_NEGATIVE_FEEDBACK", HEALTHY_BREAK: "Development reason HEALTHY_BREAK", CAREFUL_RETURN: "Development reason CAREFUL_RETURN", MORE_THAN_PLANNED: "Development reason MORE_THAN_PLANNED",
   REPEATED_EXTRA_WEEK: "Development reason REPEATED_EXTRA_WEEK", EXTRA_LONG_RUN: "Development reason EXTRA_LONG_RUN",
+  DELOAD_INCOMPLETE: "Development reason WEEK_INCOMPLETE", NO_RUNS_RECORDED: "Development reason NO_RUNS_RECORDED",
   NEW_PERFORMANCE: "Development reason NEW_PERFORMANCE", SAFETY_FIRST: "Development reason SAFETY_FIRST", NO_RUNS_YET: "Development reason NO_RUNS_YET",
 };
+/** Known reasons in words, each once. */
+export const developmentReasonTexts = (reasons: readonly string[]) => [...new Set(reasons.flatMap((r) => decisionReason[r] ? [t(decisionReason[r])] : []))];
 /** Decision of a weekly review with its known reasons. */
 export function developmentStepText(decision: string, reasons: readonly string[] = []): string {
-  const why = [...new Set(reasons.flatMap((r) => decisionReason[r] ? [t(decisionReason[r])] : []))];
+  const why = developmentReasonTexts(reasons);
   return t(decisionKey[decision] ?? "Development step check") + (why.length ? " – " + why.join(", ") : "");
 }

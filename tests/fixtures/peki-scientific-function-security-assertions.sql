@@ -34,6 +34,13 @@ INSERT INTO sci_fn_model VALUES
   ('peki_scientific_store_preview(uuid,text,text,jsonb,jsonb,timestamp with time zone,text,text,date,timestamp with time zone)', true, '{service_role}'),
   -- Existing production function the proposal changes (Phase 9.5d.6a): stays SECURITY INVOKER without client EXECUTE.
   ('peki_guard_plan_identity()', false, '{}');
+-- Stage A (migration 20261231160000_peki_personal_plan.sql): these three exist together or not at all.
+INSERT INTO sci_fn_model SELECT * FROM (VALUES
+  ('peki_guard_personal_plan()', true, '{}'::text[]),
+  ('peki_scientific_plan_errors(jsonb,date)', false, '{}'),
+  ('peki_scientific_set_personal_plan(uuid,boolean,text)', true, '{service_role}')) v
+ WHERE to_regprocedure('public.peki_guard_personal_plan()') IS NOT NULL OR to_regprocedure('public.peki_scientific_plan_errors(jsonb,date)') IS NOT NULL
+    OR to_regprocedure('public.peki_scientific_set_personal_plan(uuid,boolean,text)') IS NOT NULL;
 
 CREATE FUNCTION pg_temp.sci_function_violation() RETURNS text LANGUAGE plpgsql AS $$
 DECLARE r record; v_role text; v_expected boolean; v_oid oid;

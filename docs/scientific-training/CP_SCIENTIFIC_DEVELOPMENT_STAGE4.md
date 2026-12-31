@@ -35,6 +35,8 @@ Geändert: `planner.ts`, `revision.ts` (Prüfung `dev_*`), `protection.ts`, `ada
 
 Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert.
 
+Den Plan ohne Wochenentwicklung nutzen ist eine eigene, ebenfalls gesperrte Stufe: [Stufe A](CP_SCIENTIFIC_STAGE_A.md). `developmentOpen` verlangt dafür zusätzlich deren Basisbedingungen.
+
 ## 3. Regeln
 
 - **Sechs getrennte Fragen:** Trainingserfahrung, belegte Ausdauer, belegte Geschwindigkeit, aktuelle Leistung, aktuelle Belastung, gesundheitliche Einschränkung. Die Kategorie (I Einstieg,

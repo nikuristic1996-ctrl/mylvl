@@ -1,0 +1,108 @@
+# Stufe A: persönlicher Entwicklungsplan
+
+**Status (31.12.2026): technisch vorbereitet, vollständig gesperrt.** Keine Freigabe ist erteilt, die Migration ist nicht angewendet, kein Konto ist
+freigeschaltet. Die Trainingsberechnung ([Stufe 4](CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md)) ist unverändert. Dieses Dokument ist keine Fachfreigabe.
+
+## 1. Drei getrennte Stufen
+
+| Stufe | Inhalt | Sperre im Code |
+|---|---|---|
+| **A** | Plan berechnen, ansehen, bestätigen, nutzen, neu berechnen, zurückkehren | `personalPlanOpen` (Freigaben, §2) **und** persönliche Freischaltung des Kontos in der Datenbank |
+| **B** | Wochenentwicklung, Wiedereinstieg, Mehrleistung | `developmentOpen`: alle acht Stufe-4-Freigaben, zusätzlich alles, was A verlangt |
+| **C** | automatische Erkennung der Garmin-Abschnitte | nicht Teil dieser Änderung (Draft-PR 102); `stages.sections` meldet immer «zu» |
+
+A öffnet nichts von B. Der Status der Regeln ist `draft`: Ausserhalb der synthetischen Tests bleibt auch mit vollständiger Freigabeliste alles zu.
+Eine spätere Öffnung ist eine eigene, geprüfte Codeänderung.
+
+## 2. Nötige Freigaben für Stufe A
+
+| Freigaben | Anzahl | Stand | Unterlage |
+|---|---|---|---|
+| SW-S4-1 bis SW-S4-5 (Umfang, langer Lauf, Qualität, Kategorie, Leistungsschätzung) | 5 | offen | [Stufe 4 §2](CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md) |
+| Basis sportwissenschaftlich, SW-(P) | 23 | offen | [Prüfunterlage Sport](CP_SCIENTIFIC_SPORT_SCIENCE_REVIEW.md) |
+| Basis medizinisch, inkl. MED-10 und MED-19 | 18 | offen | [Prüfunterlage Medizin](CP_SCIENTIFIC_MEDICAL_REVIEW.md) |
+| `SAFETY-COPY`: Sicherheitstexte (MED-07) | 1 | offen | [Pilotmatrix §1](CP_SCIENTIFIC_PILOT_MATRIX.md) |
+| `PE-5/PE-8`: Einordnung von Stufe A in Pilotreihenfolge und Fristen | 1 | offen | §6 |
+
+Die genauen Kennungen stehen in `STAGE_A_APPROVALS` und `STAGE_A_BASE_CONDITIONS` (`development.ts`). **MED-S4-2** kommt dazu, sobald eine Pause von
+mindestens 14 Tagen vorliegt, die noch andauert oder vor weniger als 28 Tagen endete. Ohne sie wird dann kein Plan berechnet.
+
+## 3. Verhalten
+
+- **Wechsel:** Vorschau → Bestätigung. Neue Plan-ID, erste Einheit frühestens am Tag nach der Berechnung, der bisherige Plan liegt unverändert im Archiv.
+  Verknüpfte Läufe bleiben beim alten Plan und werden nie ein zweites Mal zugeordnet. Änderte sich inzwischen Plan oder Laufbasis, wird nichts gespeichert.
+- **Planaktualisierung gesperrt:** Der alte Weg mischt vergangene alte mit neuen Wochen in einem Plan. Er antwortet `PLAN_SWITCH_ONLY`.
+- **Planprüfung:** Der Plan steigt auf der Annahme, dass die Wochen davor gelaufen wurden. Ohne Stufe B passt ihn nichts an. Darum sperrt die App die
+  nächsten Einheiten, wenn der bestehende Wochenrückblick nicht «weiter» sagt, wenn der lange Lauf fehlte, die letzte Woche unter der bestehenden
+  Mindestquote (`D.review.counts`) blieb oder eine Pause vorliegt. Neue Grenzwerte gibt es nicht. Die Prüfung ändert nichts; nur eine bestätigte Neuberechnung
+  hebt die Sperre auf, oder ein nachgetragener Lauf.
+- **Rückkehr:** Nur noch offene Einheiten des bisherigen Plans kommen als eigener Plan zurück, unverändert. Der persönliche Plan geht mit allen Läufen
+  ins Archiv. Das geht auch bei abgeschaltetem Pilot, aber nicht bei einer offenen Gesundheitsmeldung.
+- **Datenlage:** Vor der Bestätigung stehen aufgezeichnete Werte neben den eigenen Angaben, dazu als «Andere» erfasste Aktivitäten mit Distanz. Nichts wird
+  umklassifiziert. Ohne einen einzigen Lauf wird kein Plan berechnet.
+
+## 4. Technische Nachweise
+
+| Behauptung | Nachweis |
+|---|---|
+| jede einzelne fehlende Freigabe sperrt; A ohne B; andere Konten; Wechsel, Prüfung, Pause, Rückkehr | `tests/pekiPersonalPlan.test.mjs` |
+| dieselben Abläufe über echtes PostgreSQL und die echte Datenzugriffsschicht; gleichzeitige Bestätigung; direkter Zugriff | `tests/fixtures/peki-personal-plan-db.mjs` |
+| bestehende Datenbankzusagen gelten auch mit der Migration | CI-Schritt «Test the prepared stage A migration» |
+| Oberfläche | `tests/e2e/peki-personal-plan.e2e.mjs` |
+
+Alle Daten sind synthetisch. Die Nachweise zeigen, dass die Software tut, was beschrieben ist, nicht dass das Training wirksam oder sicher ist.
+
+## 5. Fragen an die Fachpersonen
+
+**Sportwissenschaft**
+
+1. SW-S4-1/2: Ist die geplante Steigerung vertretbar, wenn zwischen den Wochen **keine** automatische Anpassung stattfindet, sondern nur die Sperre aus §3?
+2. Genügen die Kriterien des Wochenrückblicks als Auslöser dieser Sperre? Er wertet einzelne ausgefallene Einheiten als neutral.
+3. SW-S4-3: Sind höchstens 14,5 % der Woche und 30 min Qualität auch ohne Verträglichkeitsprüfung zwischen den Wochen angemessen?
+4. SW-S4-4/5: Dürfen Kategorie und Tempo aus Angaben und älteren Leistungen kommen, wenn die aktuellen Läufe wenig zeigen?
+5. Darf nach einer unvollständigen Woche sofort neu berechnet werden, oder braucht es vorher eine ruhige Woche?
+6. Zeitgrenze langer Lauf (180 min): Bleibt sie auch für einen Marathon in langsamem Tempo?
+
+**Medizin**
+
+1. Reicht für Stufe A die bestehende Gesundheitssperre mit freiwilligem Check-in, wenn kein Wochenrückblick stattfindet?
+2. MED-S4-2: Ab wann und wie darf nach 14 oder mehr Tagen Pause wieder ein Plan berechnet werden?
+3. Ist die Rückkehr zu einem alten Plan nach einer Pause vertretbar? Er kennt das Training seit dem Wechsel nicht; die App weist darauf hin.
+4. Genügen die Sicherheitstexte (MED-07) für einen Plan mit steigender Belastung?
+
+## 6. Pilotbedingungen und offene Entscheide
+
+Es gilt unverändert: Reihenfolge Basis → P1 → P2 → P3 → P4 (PE-5), Mindestdauer 14 + 7 + 28 + 14 + 21 = 84 Tage (PE-8), Abbruchkriterien der
+[Pilotmatrix §3](CP_SCIENTIFIC_PILOT_MATRIX.md). Stufe A kommt darin nicht vor.
+
+| Entscheid | Wer |
+|---|---|
+| Wo steht Stufe A in der Pilotreihenfolge, und welche Mindestdauer gilt? Bis dahin fehlt `PE-5/PE-8`. | Product Owner und CP - Lead, nach dem Urteil der Fachpersonen |
+| Persönliche Ausnahme von einzelnen Basisfreigaben (D8-R): **nicht** umgesetzt | Product Owner und CP - Lead |
+| Zeitgrenze von 180 min | Fachpersonen |
+
+## 7. Migration und PR 101
+
+`supabase/migrations/20261231160000_peki_personal_plan.sql` ist vorbereitet, nicht angewendet; die Version ist vorläufig.
+
+- Sie prüft den Fingerabdruck jeder Funktion, die sie ersetzt. Weicht eine ab, bricht sie ohne Änderung ab. Eine Wiederholung ändert nichts.
+- PR 101 ersetzt andere Funktionen (Dokumentprüfung und Vergleich); diese Migration ruft die Dokumentprüfung nur auf. **Beide Reihenfolgen sind geprüft und ergeben
+  denselben Endstand. Keine ist zwingend.** Ändert PR 101 später eine der hier ersetzten Funktionen, muss die Prüfung wiederholt werden.
+- Wer als zweites gemergt wird, löst erwartete Textkonflikte in `.github/workflows/peki-checks.yml`, `supabase/production-migrations.json` und
+  `tests/productionMigrationMapping.test.mjs`: Beide Einträge bleiben, geordnet nach Version. Im Workflow steht `create database peki_stage_a` **vor** der
+  Migration aus PR 101; der Test spielt diese dann selbst in beiden Reihenfolgen ein.
+- **Zwingend:** Migration vor der Edge Function, Edge Function vor der App. Ältere Stände bleiben dazwischen sicher gesperrt.
+
+## 8. Weg bis zur persönlichen Nutzung
+
+Jeder Schritt braucht eine eigene Freigabe. Keiner ist Teil dieser Änderung.
+
+1. Fachurteile zu §2 und §5 dokumentieren, Entscheid zu §6 treffen.
+2. Freigaben und Status im Code eintragen (eigener PR mit Review).
+3. PR mergen, Datensicherung, Migration anwenden und nachkontrollieren, Edge Function, dann App.
+4. Eigene Daten prüfen: Garmin synchronisieren, als «Andere» erfasste Läufe klären, Profil aktualisieren.
+5. Für genau ein Konto: Vorschaumarkierung entfernen, Modus `pilot`, Pilot-Grant, persönliche Freischaltung (`peki_scientific_set_personal_plan`).
+   Der Beitritt erfolgt durch die Person selbst in der App.
+6. Vorschau ansehen, bestätigen, wöchentlich prüfen.
+
+**Abschalten:** Modus `off` sperrt neue Pläne sofort, die Rückkehr bleibt möglich. Die persönliche Freischaltung lässt sich einzeln entziehen.
