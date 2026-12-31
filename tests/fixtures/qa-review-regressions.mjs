@@ -67,7 +67,7 @@ sql("insert into public.garmin_activity_award_ledger(user_id,provider,provider_a
  "("+[q(uid),"'garmin-personal'","'ledger-one'",q(pending.request_key??key(30)),q(pending.activity_id),"'pending'"].join(",")+"),"+
  "("+[q(uid),"'garmin-personal'","'ledger-two'",q(key(31)),q(pending.activity_id),"'duplicate_suppressed'"].join(",")+")");
 let p0003=0;
-try{finish(pending,500);}catch(e){if(String(e.stderr).includes("more than one row"))p0003++;else throw e;}
+try{finish({...pending,request_key:pending.request_key??key(30)},500);}catch(e){if(String(e.stderr).includes("more than one row"))p0003++;else throw e;}
 assert.equal(p0003,mode==="baseline"?1:0,"N3 ledger returning");
 // Maintenance must block a new upgrade, while old pending finalizations remain resumable in draining.
 const f=manual(40,"2024-04-01T10:00:00Z",30,5);
