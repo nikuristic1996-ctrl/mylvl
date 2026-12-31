@@ -54,6 +54,12 @@ test("import: steps, progress, recognised values with uncertain fields, correcti
   assert.equal(await page.locator(".form-grid .field-label.is-uncertain", { hasText: "Distance (km)" }).count(), 0, "a certain value is not highlighted");
   const save = page.locator("button.confirm-import");
   assert.equal(await save.isDisabled(), true);
+  const distance = page.locator("label", { hasText: "Distance (km)" }).locator("input");
+  assert.equal(await distance.isDisabled(), true);
+  assert.equal(await page.locator(".form-grid .field-label.is-uncertain", { hasText: "Date" }).locator("input").isDisabled(), true);
+  assert.equal(await page.locator("label", { hasText: "Resting calories (kcal)" }).locator("input").isEditable(), true);
+  await page.getByRole("button", { name: "Correct detected values" }).click();
+  assert.equal(await distance.isEditable(), true);
   // Simple correction: the edited value is used, the confirmation follows the edited values.
   await page.locator("label", { hasText: "Distance (km)" }).locator("input").fill("8.5");
   await page.locator('input[name="review-confirmation"]').check();
