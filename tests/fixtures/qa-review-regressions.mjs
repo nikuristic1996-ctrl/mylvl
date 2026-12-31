@@ -98,16 +98,16 @@ if(mode==="corrected"){
  for(const fn of [()=>screenshot(82,"2024-04-01T10:00:00Z",30,5),()=>reserve("frozen")]){
   assert.throws(fn,e=>String(e.stderr).includes("paused"));
  }
- finish(drainingPending,500);
+ finish({...drainingPending,request_key:drainingPending.request_key??key(80)},500);
 }
 sql("select public.set_exp_award_maintenance('frozen','QA')");
-if(mode==="corrected")assert.throws(()=>finish(frozenPending,500),e=>String(e.stderr).includes("paused"));
+if(mode==="corrected")assert.throws(()=>finish({...frozenPending,request_key:frozenPending.request_key??key(81)},500),e=>String(e.stderr).includes("paused"));
 let blocked=0, upgraded=0;
 for(const fn of [()=>screenshot(41,"2024-04-01T10:00:00Z",30,5),()=>reserve("frozen")]){
  try{const r=fn();if(r.status==="pending")upgraded++;}catch(e){if(String(e.stderr).includes("paused"))blocked++;else throw e;}
 }
 sql("select public.set_exp_award_maintenance('open','QA release')");
-if(mode==="corrected"){assert.equal(blocked,2);assert.equal(upgraded,0);finish(frozenPending,500);}
+if(mode==="corrected"){assert.equal(blocked,2);assert.equal(upgraded,0);finish({...frozenPending,request_key:frozenPending.request_key??key(81)},500);}
 else assert.ok(upgraded>=1,"N4 baseline upgrade bypass");
 if(mode==="corrected"){
  imported("pre","2019-01-01T10:00:00Z",30,5000);
