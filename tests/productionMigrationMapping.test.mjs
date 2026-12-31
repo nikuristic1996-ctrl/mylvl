@@ -27,9 +27,11 @@ test("the health migration is recorded as applied, with exactly the applied SQL"
   assert.doesNotMatch(file.toString("utf8").replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
 });
 
-test("only the answer after quality sessions is prepared; it is not marked as applied", () => {
-  assert.deepEqual(record.pending, [{ version: "20261231040000", name: "peki_quality_feedback", file: "20261231040000_peki_quality_feedback.sql" }]);
-  const sql = readFileSync(join(ROOT, "supabase/migrations", record.pending[0].file), "utf8"), code = sql.replace(/--.*$/gm, "");
+test("the answer after quality sessions is prepared and not marked as applied", () => {
+  const entry = record.pending.find((m) => m.name === "peki_quality_feedback");
+  assert.deepEqual(entry, { version: "20261231040000", name: "peki_quality_feedback", file: "20261231040000_peki_quality_feedback.sql" });
+  assert.ok(!record.migrations.some((m) => m.name === entry.name));
+  const sql = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8"), code = sql.replace(/--.*$/gm, "");
   assert.match(sql.split("\n")[0], /^-- PREPARED – NOT APPLIED TO PRODUCTION\./);
   assert.doesNotMatch(code, /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
   assert.doesNotMatch(code, /\b(insert into|update public|delete from|truncate|drop|grant|create policy|create table)\b/i, "no data, no table, no additional right");

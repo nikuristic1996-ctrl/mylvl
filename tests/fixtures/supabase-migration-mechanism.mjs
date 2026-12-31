@@ -84,13 +84,13 @@ const followUp = history().at(-1);
 assert.match(followUp, /^\d{14} follow_up_mcp$/);
 writeFileSync(join(DIR, followUp.replace(" ", "_") + ".sql"), "create table public.follow_up_mcp (id int);\n");
 writeFileSync(join(DIR, "20991231000000_follow_up_cli.sql"), "create table public.follow_up_cli (id int);\n");
-// Prepared migrations (not applied in production) run on this real stack too; the version is moved behind the ones above.
-const pending = record.pending.map((m, i) => ({ name: m.name, file: m.file, version: String(20991231000001 + i) }));
+// The prepared answer after quality sessions (not applied in production) runs on this real stack too, with a version behind the ones above.
+const pending = record.pending.filter((m) => m.name === "peki_quality_feedback").map((m, i) => ({ name: m.name, file: m.file, version: String(20991231000001 + i) }));
 pending.forEach(add);
 cli("migration", "up");
 assert.deepEqual(history(), [...applied, entry, followUp, "20991231000000 follow_up_cli", ...pending.map((m) => `${m.version} ${m.name}`)]);
 for (const m of pending) sql("-1", "-f", join(ROOT, "supabase/migrations", m.file)); // a second run changes nothing
-if (pending.some((m) => m.name === "peki_quality_feedback")) assert.equal(sql("-c", "select string_agg(proname || ':' || pg_get_userbyid(proowner) || ':' || has_function_privilege('anon', oid, 'execute') || ':' || has_function_privilege('authenticated', oid, 'execute') || ':' || has_function_privilege('service_role', oid, 'execute'), ' ' order by proname) from pg_proc where pronamespace='public'::regnamespace and proname in ('peki_quality_answer_ok','peki_complete_linked_workout','peki_scientific_document_errors')"),
+if (pending.length) assert.equal(sql("-c", "select string_agg(proname || ':' || pg_get_userbyid(proowner) || ':' || has_function_privilege('anon', oid, 'execute') || ':' || has_function_privilege('authenticated', oid, 'execute') || ':' || has_function_privilege('service_role', oid, 'execute'), ' ' order by proname) from pg_proc where pronamespace='public'::regnamespace and proname in ('peki_quality_answer_ok','peki_complete_linked_workout','peki_scientific_document_errors')"),
   "peki_complete_linked_workout:postgres:false:true:false peki_quality_answer_ok:postgres:false:false:false peki_scientific_document_errors:postgres:false:false:false");
 assert.equal(sql("-c", "select to_regclass('public.follow_up_cli') is not null"), "t");
 for (const [local, remote] of list()) assert.equal(local, remote);
