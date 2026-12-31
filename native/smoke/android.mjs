@@ -276,7 +276,11 @@ async function exerciseCamera() {
     await waitFor("camera tile", () => page(() => { const tile = document.querySelector(".camera-entry-button"); tile?.click(); return Boolean(tile); }), 20_000);
     await waitFor("camera page", () => has(".cp-camera-facing"), 20_000);
   };
-  const enableCamera = () => page(() => document.querySelector(".cp-camera-setup-row button").click());
+  const enableCamera = () => page(() => document.querySelector(".cp-camera-setup-row button, .cp-camera-error + button").click());
+  const closeCamera = async () => {
+    await page(() => document.querySelector(".cp-camera-top .cp-camera-round").click());
+    await waitFor("camera page closed", async () => !(await has("video.camera-preview")), 15_000);
+  };
   const cameraReady = () => waitFor("camera and pose model", () => has(".cp-camera-start"), 120_000);
   const video = () => page(() => { const stream = document.querySelector("video.camera-preview")?.srcObject; const track = stream?.getVideoTracks()[0]; return track ? { state: track.readyState, facing: track.getSettings().facingMode ?? null } : null; });
   await step("exercise camera: refused access is explained inside the app", async () => {
@@ -296,11 +300,12 @@ async function exerciseCamera() {
   await step("exercise camera: allowed again, the pose model starts from the APK without network", async () => {
     shell("pm", "clear-permission-flags", APP, "android.permission.CAMERA", "user-set", "user-fixed");
     shell("pm", "grant", APP, "android.permission.CAMERA");
+    // Like coming back from the Android settings: the app and its camera page are still open.
+    shell("input", "keyevent", "KEYCODE_HOME");
+    await sleep(1500);
     start();
-    await connect();
-    await waitFor("app content", async () => (await bodyText()).length > 80);
+    await waitFor("page answers", () => has(".cp-camera-error"), 20_000);
     assert.equal(await page(() => navigator.onLine), false);
-    await openCamera();
     await enableCamera();
     await cameraReady();
     console.log(`     ${await page(() => document.querySelector(".camera-runtime").textContent)}`);
@@ -334,14 +339,14 @@ async function exerciseCamera() {
   });
   await step("exercise camera: opening it repeatedly does not pile up memory", async () => {
     const used = [];
+    await closeCamera();
     for (let round = 0; round < 4; round += 1) {
       await openCamera();
       await enableCamera();
       await cameraReady();
       await sleep(3000);
       const open = memoryMb();
-      await goto("/");
-      await waitFor("camera page closed", async () => !(await has("video.camera-preview")), 15_000).catch(async () => { await page(() => document.querySelector(".cp-camera-round").click()); await waitFor("closed", async () => !(await has("video.camera-preview")), 15_000); });
+      await closeCamera();
       await sleep(3000);
       used.push([open, memoryMb()]);
     }
@@ -401,14 +406,17 @@ async function healthPreview() {
   });
   await step("health: refused access is explained", async () => {
     await clickText("Einverstanden|Agree and ask");
+    const inFront = () => shell("dumpsys activity activities | grep -E 'topResumedActivity'").includes(`${APP}/`);
+    await waitFor("permission dialog of Android", () => !inFront(), 30_000);
     await sleep(6000);
     picture("12-health-dialog");
-    for (let tries = 0; tries < 3 && !shell("dumpsys activity activities | grep -E 'topResumedActivity'").includes(`${APP}/`); tries += 1) { shell("input", "keyevent", "KEYCODE_BACK"); await sleep(2000); }
+    for (let tries = 0; tries < 8 && !inFront(); tries += 1) { shell("input", "keyevent", "KEYCODE_BACK"); await sleep(3000); }
     await waitFor("message", async () => /nicht erlaubt|not allowed/.test(await card()), 20_000);
     assert.equal(await workouts(), 0);
   });
   await step("health: allowed access shows the workouts", async () => {
     access("grant");
+    shell("am", "force-stop", APP);
     start();
     await connect();
     await waitFor("app content", async () => (await bodyText()).length > 80);
