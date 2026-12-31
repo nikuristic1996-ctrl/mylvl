@@ -22,7 +22,7 @@ test("production migration record is complete, ordered and points at existing fi
 test("the health migration is recorded as applied, with exactly the applied SQL; the QA and stage A migrations remain pending", () => {
   assert.deepEqual(record.pending, [
     { version: "20261231120000", name: "qa_exp_ocr_p1", file: "20261231120000_qa_exp_ocr_p1.sql" },
-    { version: "20261231160000", name: "peki_personal_plan", file: "20261231160000_peki_personal_plan.sql" },
+    { version: "20261231230000", name: "peki_personal_plan", file: "20261231230000_peki_personal_plan.sql" },
   ]);
   assert.deepEqual(record.migrations.at(-1), { version: "20261228161929", name: "peki_health_events", file: "20261228161929_peki_health_events.sql" });
   // Checksum of the file applied on 2026-12-28; the statement stored in the production history has the same bytes.

@@ -1,4 +1,4 @@
-// Stage A (supabase/migrations/20261231160000_peki_personal_plan.sql) on a DISPOSABLE PostgreSQL 17. DATABASE_URL: local database
+// Stage A (supabase/migrations/20261231230000_peki_personal_plan.sql) on a DISPOSABLE PostgreSQL 17. DATABASE_URL: local database
 // with the PEKI schema as in production, WITHOUT this migration; it is only the template, every part runs in a copy.
 //  1. Guard: only the complete original and the complete migrated state are accepted, everything else stops with nothing changed.
 //  2. Independence from pull request 101: functions that migration changes may be original or changed, before and after.
@@ -22,7 +22,7 @@ import { scientificDeps } from "../../supabase/functions/peki-scientific/handler
 const { DATABASE_URL } = process.env, quality = fileURLToPath(new URL("../../supabase/migrations/20261231040000_peki_quality_feedback.sql", import.meta.url));
 const QUALITY_MIGRATION = process.env.QUALITY_MIGRATION ?? (existsSync(quality) ? quality : undefined);
 if (!/^postgres(ql)?:\/\/[^@/]*@(127\.0\.0\.1|localhost):\d+\/\w+$/.test(DATABASE_URL ?? "")) throw new Error("only a local disposable database");
-const FILE = new URL("../../supabase/migrations/20261231160000_peki_personal_plan.sql", import.meta.url).pathname;
+const FILE = new URL("../../supabase/migrations/20261231230000_peki_personal_plan.sql", import.meta.url).pathname;
 const TEMPLATE = DATABASE_URL.split("/").at(-1), COPY = "peki_stage_a_copy", at = (db) => DATABASE_URL.replace(/\w+$/, db), ARGS = ["-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"];
 const psql = (db, args, input) => { const r = spawnSync("psql", [at(db), ...ARGS, ...args], { encoding: "utf8", input, maxBuffer: 1 << 28 }); return { code: r.status, out: r.stdout.trim(), err: r.stderr }; };
 const sql = (text, db = COPY) => { const r = psql(db, ["-f", "-"], text); assert.equal(r.code, 0, r.err.slice(0, 600)); return r.out; };
