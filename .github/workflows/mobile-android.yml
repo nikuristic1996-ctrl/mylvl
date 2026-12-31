@@ -89,8 +89,8 @@ jobs:
           "$tool" dump badging "$apk" | grep -q "name='ch.mylvl.app.preview'"
           "$tool" dump badging "$apk" | grep -q "application-label:'MYLVL Preview'"
           "$tool" dump xmltree --file AndroidManifest.xml "$apk" | grep -q 'scheme.*="ch.mylvl.app.preview"'
-          ! "$tool" dump badging "$apk" | grep -q "permission.health"
-          ! "$tool" dump xmltree --file AndroidManifest.xml "$apk" | grep -q "EmojiCompatInitializer"
+          if "$tool" dump badging "$apk" | grep "permission.health"; then exit 1; fi
+          if "$tool" dump xmltree --file AndroidManifest.xml "$apk" | grep "EmojiCompatInitializer"; then exit 1; fi
 
   media:
     name: OCR and pose recognition from the app package, offline (Chromium)
