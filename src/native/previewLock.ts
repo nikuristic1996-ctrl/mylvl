@@ -20,10 +20,10 @@ function sessionOf(authorization: string | null): string | null {
 export function createPreviewFetch(next: typeof fetch, url: string, key: string): typeof fetch {
   const readOnly = createReadOnlyFetch(next);
   const confirmed = new Map<string, Promise<boolean>>();
-  const lock = async (token: string) => {
-    const client = createClient(url, key, { global: { fetch: next }, accessToken: async () => token });
+  const lock = async (authorization: string) => {
+    const client = createClient(url, key, { global: { fetch: next }, auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "mylvl.preview-lock" } });
     for (let call = 0; call < 2; call += 1) {
-      const { data, error } = await client.rpc("native_preview_lock");
+      const { data, error } = await client.rpc("native_preview_lock").setHeader("Authorization", authorization);
       if (error) return false;
       if ((data as { readOnly?: unknown } | null)?.readOnly === true) return true; // the first call only creates the lock
     }
@@ -35,7 +35,7 @@ export function createPreviewFetch(next: typeof fetch, url: string, key: string)
     if (session && new URL(request.url).pathname.split("/")[1] !== "auth") {
       let answer = confirmed.get(session);
       if (!answer) {
-        answer = lock((request.headers.get("authorization") ?? "").replace(/^Bearer /, "")).catch(() => false);
+        answer = lock(request.headers.get("authorization") ?? "").catch(() => false);
         confirmed.set(session, answer);
       }
       if (!await answer) {

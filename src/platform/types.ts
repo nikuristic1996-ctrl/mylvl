@@ -1,4 +1,4 @@
-import type { SupabaseClientOptions } from "@supabase/supabase-js";
+import type { Session, SupabaseClientOptions } from "@supabase/supabase-js";
 import type { ComponentType } from "react";
 
 /**
@@ -17,13 +17,15 @@ export type PlatformAuthClient = {
     exchangeCodeForSession(code: string): Promise<{ error: unknown }>;
     startAutoRefresh(): Promise<void>;
     stopAutoRefresh(): Promise<void>;
-    getSession(): Promise<{ data: { session: { access_token: string; user: { id: string; email?: string; app_metadata?: { provider?: string; providers?: string[] } } } | null } }>;
-    getUser(): Promise<{ error: unknown }>;
-    signInWithPassword(credentials: { email: string; password: string }): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
+    getUser(token: string): Promise<{ error: unknown }>;
+    signInWithPassword(credentials: { email: string; password: string }): Promise<{ data: { user: { id: string } | null; session: Session | null }; error: unknown }>;
     signOut(options: { scope: "local" }): Promise<{ error: unknown }>;
   };
-  functions: { invoke(name: string, options: { body: Record<string, unknown> }): Promise<{ error: unknown }> };
+  functions: { invoke(name: string, options: { headers: { Authorization: string }; body: Record<string, unknown> }): Promise<{ error: unknown }> };
 };
+
+/** Authorization of the sign-in a page belongs to (src/state/sessionScope.ts); null once that sign-in ended. */
+export type AccountAccess = { authorization(): Promise<string | null>; bearer(session: Session): string };
 
 export type PlatformModule = {
   isNativeApp: boolean;
@@ -38,7 +40,7 @@ export type PlatformModule = {
   /** Rendered next to the app (offline notice, sign-in problems); null on the web. */
   PlatformOverlay: ComponentType | null;
   /** Extra section of the settings page; null on the web. */
-  PlatformSettings: ComponentType<{ userId: string | null }> | null;
+  PlatformSettings: ComponentType<{ userId: string | null; access: AccountAccess }> | null;
   /** Extra section of the sign-in page (test builds, prepared Sign in with Apple); null otherwise. */
   PlatformSignInHint: ComponentType<{ onUseDemo: (email: string, password: string) => void; onApple: () => void }> | null;
   /** Replaces the browser wording of a denied camera permission; null keeps the web text. */

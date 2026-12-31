@@ -29,6 +29,75 @@ final class AppUITests: XCTestCase {
         if menu.waitForExistence(timeout: 10) { menu.tap() } else { link.tap() }
     }
 
+    /// Runs in the page of the app (MainViewController.swift, simulator debug builds only) and returns the answer.
+    private func inPage(_ script: String, timeout: TimeInterval) -> String {
+        app.launchEnvironment["MYLVL_TEST_SCRIPT"] = script
+        app.launch()
+        let label = app.staticTexts["mylvl-test-result"]
+        XCTAssertTrue(label.waitForExistence(timeout: 60), "test label")
+        let finished = NSPredicate(format: "NOT (label BEGINSWITH 'running')")
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: finished, object: label)], timeout: timeout)
+        print("in page: \(label.label)")
+        return label.label
+    }
+
+    private static let helpers = """
+        const wait = async (what, check, seconds) => { const end = Date.now() + seconds * 1000; while (Date.now() < end) { const value = check(); if (value) return value; await new Promise((r) => setTimeout(r, 300)); } throw new Error("timeout: " + what + " " + document.body.innerText.slice(0, 200)); };
+        const go = (path) => { history.pushState({}, "", path); dispatchEvent(new PopStateEvent("popstate")); };
+        const outside = () => performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => !name.startsWith(location.origin) && !/^(data|blob):/.test(name));
+        """
+
+    /// The demo app reads a synthetic screenshot with the engine from the app package.
+    func testScreenshotImportFromTheAppPackage() {
+        let answer = inPage(Self.helpers + """
+            (await wait("start", () => document.querySelector('[data-testid="native-test-build"] button'), 60)).click();
+            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 30);
+            go("/import");
+            const input = await wait("file input", () => document.querySelector('input[type="file"]'), 30);
+            const canvas = document.createElement("canvas");
+            canvas.width = 1080; canvas.height = 1600;
+            const draw = canvas.getContext("2d");
+            draw.fillStyle = "#fff"; draw.fillRect(0, 0, 1080, 1600);
+            draw.fillStyle = "#000"; draw.font = "bold 64px sans-serif";
+            ["Running", "12.11.2026 07:15", "Distance 8.42 km", "Duration 42:10", "Calories 512 kcal"].forEach((line, index) => draw.fillText(line, 80, 200 + index * 180));
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+            const files = new DataTransfer();
+            files.items.add(new File([blob], "synthetic.png", { type: "image/png" }));
+            input.files = files.files;
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+            (await wait("analyse button", () => document.querySelector("button.analyze-button:not([disabled])"), 20)).click();
+            await wait("recognised values", () => document.querySelector(".cp-import-preview"), 150);
+            return JSON.stringify({ values: document.querySelector(".cp-import-figures").innerText.replace(/\\s+/g, " "), outside: outside() });
+            """, timeout: 240)
+        picture("6-import")
+        XCTAssertTrue(answer.hasPrefix("done"), answer)
+        XCTAssertTrue(answer.contains("8.4") || answer.contains("8,4"), answer)
+        XCTAssertTrue(answer.contains("\"outside\":[]"), answer)
+    }
+
+    /// The pose model from the app package finds the person on MediaPipe's public test picture (downloaded by the CI job).
+    func testPoseModelFromTheAppPackage() throws {
+        guard let photo = FileManager.default.contents(atPath: "/tmp/mylvl-pose.jpg") else { return XCTFail("test picture is missing") }
+        let answer = inPage(Self.helpers + """
+            const vision = await import(new URL("/media/pose/vision_bundle.mjs", location.href).href);
+            const files = await vision.FilesetResolver.forVisionTasks(new URL("/media/pose/wasm", location.href).href);
+            const bitmap = await createImageBitmap(await (await fetch("data:image/jpeg;base64,\(photo.base64EncodedString())")).blob());
+            const canvas = document.createElement("canvas");
+            canvas.width = bitmap.width; canvas.height = bitmap.height;
+            canvas.getContext("2d").drawImage(bitmap, 0, 0);
+            const model = await vision.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: new URL("/media/pose/pose_landmarker_lite.task", location.href).href, delegate: "CPU" }, runningMode: "VIDEO", numPoses: 1 });
+            const begun = performance.now();
+            let last;
+            for (let at = 1; at <= 5; at += 1) last = model.detectForVideo(canvas, at);
+            const ms = Math.round((performance.now() - begun) / 5);
+            model.close();
+            return JSON.stringify({ people: last.landmarks.length, enough: (last.landmarks[0] ?? []).filter((point) => point.visibility > 0.5).length >= 25, ms, outside: outside() });
+            """, timeout: 120)
+        XCTAssertTrue(answer.hasPrefix("done"), answer)
+        XCTAssertTrue(answer.contains("\"people\":1,\"enough\":true"), answer)
+        XCTAssertTrue(answer.contains("\"outside\":[]"), answer)
+    }
+
     func testSignInRestartAndSignOut() {
         app.launch()
         // Opening a link can start the app again without the launch arguments, that is in the simulator's own language.

@@ -1,0 +1,81 @@
+name: Native server checks
+
+# Phase 2 of the native apps (docs/MOBILE_NATIVE.md): sign-in, Personal Preview lock and account deletion against a
+# disposable Supabase on this runner. Synthetic accounts, no secrets, no connection to the real project.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, claude/mobile-native-foundation]
+    paths: ["src/native/**", "supabase/**", "tests/native/**", ".github/workflows/native-server.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-server-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Sign-in, preview lock and account deletion (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.58.5
+      - run: npm ci
+      - run: deno check supabase/functions/delete-account/index.ts supabase/functions/_shared/previewLock.ts
+      - name: Start the disposable Supabase and load the schema
+        run: |
+          stack="$RUNNER_TEMP/native-stack"
+          mkdir -p "$stack/supabase"
+          cp supabase/config.toml "$stack/supabase/"
+          cat >> "$stack/supabase/config.toml" <<'SETTINGS'
+          [db]
+          port = 55432
+          shadow_port = 55430
+          [auth]
+          site_url = "https://web.mylvl.invalid"
+          additional_redirect_urls = ["ch.mylvl.app://auth/callback", "ch.mylvl.app.preview://auth/callback"]
+          [auth.email]
+          enable_signup = true
+          enable_confirmations = true
+          max_frequency = "1s"
+          [auth.rate_limit]
+          email_sent = 1000
+          sign_in_sign_ups = 1000
+          token_verifications = 1000
+          [auth.external.google]
+          enabled = true
+          client_id = "synthetic-client"
+          secret = "synthetic"
+          SETTINGS
+          supabase start --workdir "$stack" -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,postgres-meta
+          bash tests/native/load-schema.sh postgresql://postgres:postgres@127.0.0.1:55432/postgres
+          supabase status --workdir "$stack" -o env > "$RUNNER_TEMP/stack.env"
+          cut -d= -f1 "$RUNNER_TEMP/stack.env" | tr '\n' ' '
+      - name: Account deletion on the complete schema
+        run: |
+          db=postgresql://postgres:postgres@127.0.0.1:55432/postgres
+          a=a0000000-0000-4000-8000-000000000001 b=a0000000-0000-4000-8000-000000000002
+          psql "$db" -q -v ON_ERROR_STOP=1 -c "insert into auth.users(id, email) values ('$a', 'a@example.test'), ('$b', 'b@example.test')"
+          for user in $a $b; do psql "$db" -q -v ON_ERROR_STOP=1 -v user=$user -f tests/native/account-seed.sql; done
+          psql "$db" -q -v ON_ERROR_STOP=1 -v user=$a -v other=$b -f tests/native/account-deletion-assertions.sql
+      - name: Sign-in, preview lock and deletion through the real interfaces
+        run: |
+          set -a; . "$RUNNER_TEMP/stack.env"; set +a
+          export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres MAIL_URL=http://127.0.0.1:54324 DELETE_FUNCTION_URL=http://127.0.0.1:8000/
+          ACCOUNT_DELETION_ENABLED=true deno run --allow-env --allow-net supabase/functions/delete-account/index.ts > "$RUNNER_TEMP/delete.log" 2>&1 &
+          trap 'kill %1' EXIT
+          curl --silent --retry 15 --retry-connrefused --retry-delay 1 -o /dev/null -X OPTIONS -H 'Origin: http://localhost:5173' "$DELETE_FUNCTION_URL"
+          node --experimental-strip-types --no-warnings --test tests/native/supabaseStack.check.mjs || { tail -20 "$RUNNER_TEMP/delete.log"; exit 1; }

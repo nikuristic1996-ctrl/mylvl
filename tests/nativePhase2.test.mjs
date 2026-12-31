@@ -18,6 +18,8 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf
 const token = (claims) => `e30.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.x`;
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
+const access = (client) => ({ authorization: async () => { const { session } = (await client.auth.getSession()).data; return session && `Bearer ${session.access_token}`; }, bearer: (session) => `Bearer ${session.access_token}` });
+
 test("local media: every address of the web version is replaced, a changed one stops the build", () => {
   for (const path of ["/src/features/import/screenshotOcr.ts", "/src/features/camera/poseRuntime.ts"]) {
     const web = read(path.slice(1)), native = useLocalMedia(web, path);
@@ -121,15 +123,15 @@ test("account deletion in the app (demo account): wrong password changes nothing
   const client = (persistSession) => createClient(DEMO_URL, "demo", { global: { fetch: backend }, auth: { persistSession, autoRefreshToken: false, detectSessionInUrl: false, storageKey: `t${persistSession}` } });
   const app = client(false), cleared = [];
   const deletion = createAccountDeletion({ app, fresh: () => client(false), clearDevice: async (userId) => { cleared.push(userId); } });
-  assert.equal(await deletion.account(), null);
+  assert.equal(await deletion.account(access(app)), null);
   await app.auth.signInWithPassword({ email: DEMO_EMAIL, password: DEMO_PASSWORD });
-  const account = await deletion.account();
+  const account = await deletion.account(access(app));
   assert.deepEqual([account.email, account.needsPassword, account.recent], [DEMO_EMAIL, true, true]);
-  assert.equal(await deletion.remove(account.userId, "wrong"), "wrong_password");
-  assert.equal(await deletion.remove("someone-else", DEMO_PASSWORD), "changed");
+  assert.equal(await deletion.remove(access(app), account.userId, "wrong"), "wrong_password");
+  assert.equal(await deletion.remove(access(app), "someone-else", DEMO_PASSWORD), "changed");
   assert.ok((await app.from("activities").select("*")).data.length > 0);
   assert.ok((await app.auth.getSession()).data.session, "the running session is untouched");
-  assert.equal(await deletion.remove(account.userId, DEMO_PASSWORD), "deleted");
+  assert.equal(await deletion.remove(access(app), account.userId, DEMO_PASSWORD), "deleted");
   assert.deepEqual(cleared, [account.userId]);
   assert.equal((await app.auth.getSession()).data.session, null);
   assert.ok((await app.auth.signInWithPassword({ email: DEMO_EMAIL, password: DEMO_PASSWORD })).error);
@@ -137,12 +139,14 @@ test("account deletion in the app (demo account): wrong password changes nothing
 
 test("account deletion: a lost answer is checked, never repeated or reported as success", async () => {
   let calls = 0;
+  const google = session({ app_metadata: { providers: ["google"] } }), own = { authorization: async () => `Bearer ${google}`, bearer: () => { throw new Error("not used"); } };
   const make = (check) => createAccountDeletion({ clearDevice: async () => {}, fresh: () => { throw new Error("not used"); }, app: {
-    auth: { getSession: async () => ({ data: { session: { access_token: session(), user: { id: "u1", app_metadata: { providers: ["google"] } } } } }), getUser: async () => ({ error: check }), signOut: async () => ({ error: null }) },
-    functions: { invoke: async () => { calls += 1; return { error: new Error("network") }; } } } });
-  assert.equal(await make(null).remove("u1", null), "network");
-  assert.equal(await make({ status: 0 }).remove("u1", null), "network");
-  assert.equal(await make({ status: 403 }).remove("u1", null), "deleted");
+    auth: { getUser: async (used) => { assert.equal(used, google); return { error: check }; }, signOut: async () => ({ error: null }) },
+    functions: { invoke: async (_name, { headers }) => { calls += 1; assert.equal(headers.Authorization, `Bearer ${google}`); return { error: new Error("network") }; } } }, now: () => NOW });
+  assert.deepEqual([(await make(null).account(own)).needsPassword, (await make(null).account(own)).recent], [false, true]);
+  assert.equal(await make(null).remove(own, "u1", null), "network");
+  assert.equal(await make({ status: 0 }).remove(own, "u1", null), "network");
+  assert.equal(await make({ status: 403 }).remove(own, "u1", null), "deleted");
   assert.equal(calls, 3);
 });
 

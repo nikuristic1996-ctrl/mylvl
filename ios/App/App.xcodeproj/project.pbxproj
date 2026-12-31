@@ -427,7 +427,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				MYLVL_BUNDLE_SUFFIX = "";
 				MYLVL_DISPLAY_NAME = MYLVL;
 				MYLVL_ENTITLEMENTS = "";
@@ -455,7 +455,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				MYLVL_BUNDLE_SUFFIX = "";
 				MYLVL_DISPLAY_NAME = MYLVL;
 				MYLVL_ENTITLEMENTS = "";

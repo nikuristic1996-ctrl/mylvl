@@ -10,7 +10,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes a rising number; store uploads need a higher one each time.
         versionCode((System.getenv("MYLVL_VERSION_CODE") ?: "1").toInteger())
-        versionName "0.1.0"
+        versionName "0.2.0"
         manifestPlaceholders = [mylvlLabel: "MYLVL"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

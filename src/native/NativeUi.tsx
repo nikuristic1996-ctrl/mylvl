@@ -7,6 +7,7 @@ import { formatLocaleDate, formatMeasure, formatShortDuration, t } from "../i18n
 import { useLanguage } from "../i18n/i18nProvider";
 import type { AccountDeletion } from "./accountDeletion.ts";
 import { AccountDeletionCard } from "./AccountDeletionCard";
+import type { AccountAccess } from "../platform/types.ts";
 import { nativeText, type NativeCopyKey } from "./copy.ts";
 import type { AuthLinkResult } from "./deepLinks.ts";
 import { createHealthSession, type HealthView } from "./health/healthSession.ts";
@@ -70,12 +71,12 @@ export function DemoSignIn({ demo, onUseDemo }: { demo: { email: string; passwor
 
 export type HealthSetup = { plugin: MylvlHealthPlugin; source: "apple_health" | "health_connect"; storage: AuthStorage };
 
-export function NativeSettings({ health, deletion, profile, userId }: { health: HealthSetup | null; deletion: AccountDeletion | null; profile: string; userId: string | null }) {
+export function NativeSettings({ access, health, deletion, profile, userId }: { access: AccountAccess; health: HealthSetup | null; deletion: AccountDeletion | null; profile: string; userId: string | null }) {
   useLanguage();
   return (
     <>
       {health && userId && <HealthCard key={userId} setup={health} userId={userId} />}
-      {deletion && userId && <AccountDeletionCard key={`delete-${userId}`} deletion={deletion} onDeleted={() => window.dispatchEvent(new Event(ACCOUNT_DELETED_EVENT))} />}
+      {deletion && userId && <AccountDeletionCard key={`delete-${userId}`} access={access} deletion={deletion} onDeleted={() => window.dispatchEvent(new Event(ACCOUNT_DELETED_EVENT))} />}
       <section className="cp-card settings-group" aria-label={nativeText("appTitle")} data-testid="native-app-info">
         <p className="settings-note">{nativeText("version")}: {__MYLVL_BUILD_COMMIT__} · {profile}</p>
       </section>

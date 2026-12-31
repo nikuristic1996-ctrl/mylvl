@@ -1,7 +1,8 @@
 // Drives the installed demo APK on an emulator through adb and the WebView's DevTools socket.
-// Demo build only: synthetic account, no Supabase project, no real camera or health data.
+// Demo build only: synthetic account, no Supabase project, an emulated camera, no real health data.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const APP = "ch.mylvl.app";
@@ -66,6 +67,21 @@ const clickText = (pattern) => page((source) => {
   found?.click();
   return Boolean(found);
 }, pattern);
+/** Types into a React field. */
+const fill = (selector, value) => page((s, text) => {
+  const field = document.querySelector(s);
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value").set.call(field, text);
+  field.dispatchEvent(new Event(field.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+}, selector, value);
+/** Runs longer than one DevTools answer may take. */
+async function longTask(name, run, timeout = 180_000) {
+  await page((key, source) => { window[key] = null; new Function(`return (${source})()`)().then((value) => { window[key] = { value }; }, (error) => { window[key] = { error: String(error?.message ?? error) }; }); }, name, String(run));
+  const result = await waitFor(name, () => page((key) => window[key], name), timeout);
+  if (result.error) throw new Error(result.error);
+  return result.value;
+}
+const network = (on) => { for (const kind of ["wifi", "data"]) shell("svc", kind, on ? "enable" : "disable"); };
+const memoryMb = () => Math.round(Number(/TOTAL PSS:\s+(\d+)/.exec(shell("dumpsys", "meminfo", APP))?.[1] ?? 0) / 1024);
 const start = () => shell("am", "start", "-W", "-n", `${APP}/.MainActivity`);
 const openLink = (url) => shell(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${url}'`);
 const signedOut = () => has('[data-testid="native-test-build"]');
@@ -149,11 +165,11 @@ async function demoApp() {
     await waitFor("previous page", async () => (await page(() => location.pathname)) === "/activities", 10_000);
   });
   await step("network loss is shown and ends again", async () => {
-    shell("svc", "wifi", "disable"); shell("svc", "data", "disable");
+    network(false);
     try {
       await waitFor("offline notice", () => has('[data-testid="native-offline"]'), 30_000);
       picture("4-offline");
-    } finally { shell("svc", "wifi", "enable"); shell("svc", "data", "enable"); }
+    } finally { network(true); }
     await waitFor("notice gone", async () => !(await has('[data-testid="native-offline"]')), 60_000);
   });
   const camera = () => page(async () => {
@@ -179,8 +195,10 @@ async function demoApp() {
     shell("input", "keyevent", "KEYCODE_BACK");
     await sleep(1500);
   });
-  await step("screenshot import with real OCR in the WebView", async () => {
-    // A synthetic picture drawn in the page; the recognition library comes from the CDN exactly like in the PWA.
+  await step("screenshot import with real OCR and without any network", async () => {
+    // A synthetic picture drawn in the page; library, engine and language data come from the APK.
+    network(false);
+    await waitFor("offline notice", () => has('[data-testid="native-offline"]'), 30_000);
     await page(() => {
       const canvas = document.createElement("canvas");
       canvas.width = 1080; canvas.height = 1600;
@@ -203,6 +221,106 @@ async function demoApp() {
     picture("6-ocr");
     assert.match(await page(() => document.querySelector(".cp-import-figures").innerText), /8[.,]42?/);
   });
+  const openCamera = async () => {
+    await goto("/");
+    await goto("/activities");
+    await waitFor("log button", () => page(() => { const button = document.querySelector("button.cp-cta"); button?.click(); return Boolean(button); }), 20_000);
+    await waitFor("camera tile", () => page(() => { const tile = document.querySelector(".camera-entry-button"); tile?.click(); return Boolean(tile); }), 20_000);
+    await waitFor("camera page", () => has(".cp-camera-facing"), 20_000);
+  };
+  const enableCamera = () => page(() => document.querySelector(".cp-camera-setup-row button").click());
+  const cameraReady = () => waitFor("camera and pose model", () => has(".cp-camera-start"), 120_000);
+  const video = () => page(() => { const stream = document.querySelector("video.camera-preview")?.srcObject; const track = stream?.getVideoTracks()[0]; return track ? { state: track.readyState, facing: track.getSettings().facingMode ?? null } : null; });
+  await step("exercise camera: refused access is explained inside the app", async () => {
+    shell("pm", "revoke", APP, "android.permission.CAMERA");
+    shell("pm", "set-permission-flags", APP, "android.permission.CAMERA", "user-set", "user-fixed");
+    start();
+    await connect();
+    await waitFor("app content", async () => (await bodyText()).length > 80);
+    await openCamera();
+    await enableCamera();
+    assert.match(await waitFor("message", () => page(() => document.querySelector(".cp-camera-error")?.innerText), 30_000), /gesperrt|blocked/);
+    picture("7-camera-refused");
+  });
+  await step("exercise camera: allowed again, the pose model starts from the APK without network", async () => {
+    shell("pm", "clear-permission-flags", APP, "android.permission.CAMERA", "user-set", "user-fixed");
+    shell("pm", "grant", APP, "android.permission.CAMERA");
+    start();
+    await connect();
+    await waitFor("app content", async () => (await bodyText()).length > 80);
+    assert.equal(await page(() => navigator.onLine), false);
+    await openCamera();
+    await enableCamera();
+    await cameraReady();
+    console.log(`     ${await page(() => document.querySelector(".camera-runtime").textContent)}`);
+    assert.deepEqual(await page(() => performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => !name.startsWith(location.origin) && !/^(data|blob):/.test(name))), []);
+    picture("8-camera-ready");
+  });
+  await step("exercise camera: front and back camera", async () => {
+    for (const facing of ["environment", "user"]) {
+      await fill(".cp-camera-facing select", facing);
+      await enableCamera();
+      await waitFor(`camera ${facing}`, async () => { const now = await video(); return now?.state === "live" && now.facing === facing; }, 60_000);
+      await cameraReady();
+    }
+  });
+  await step("exercise camera: leaving the app releases the camera and discards a recording", async () => {
+    shell("input", "keyevent", "KEYCODE_HOME");
+    await sleep(2500);
+    start();
+    await waitFor("camera released", async () => (await video()) === null, 15_000);
+    await enableCamera();
+    await cameraReady();
+    await page(() => document.querySelector(".cp-camera-start").click());
+    await waitFor("recording", () => has(".cp-camera-cancel"), 30_000);
+    await sleep(2000);
+    picture("9-camera-recording");
+    shell("input", "keyevent", "KEYCODE_HOME");
+    await sleep(2500);
+    start();
+    assert.match(await waitFor("message", () => page(() => document.querySelector(".cp-camera-error")?.innerText), 15_000), /Hintergrund|background/);
+    assert.equal(await video(), null);
+  });
+  await step("exercise camera: opening it repeatedly does not pile up memory", async () => {
+    const used = [];
+    for (let round = 0; round < 4; round += 1) {
+      await openCamera();
+      await enableCamera();
+      await cameraReady();
+      await sleep(3000);
+      const open = memoryMb();
+      await goto("/");
+      await waitFor("camera page closed", async () => !(await has("video.camera-preview")), 15_000).catch(async () => { await page(() => document.querySelector(".cp-camera-round").click()); await waitFor("closed", async () => !(await has("video.camera-preview")), 15_000); });
+      await sleep(3000);
+      used.push([open, memoryMb()]);
+    }
+    console.log(`     app process, MB with camera / after closing: ${used.map((pair) => pair.join("/")).join(", ")}`);
+    assert.ok(used[3][0] - used[1][0] < 120, "memory with the camera open keeps growing");
+  });
+  await step("pose model of the APK finds a person on a photo (MediaPipe's public test picture)", async () => {
+    network(true);
+    let photo;
+    await waitFor("test photo", async () => { photo = Buffer.from(await (await fetch("https://storage.googleapis.com/mediapipe-assets/pose.jpg")).arrayBuffer()); return true; });
+    assert.equal(createHash("sha256").update(photo).digest("hex"), "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b");
+    await page((text) => { window.smokePhoto = text; }, photo.toString("base64"));
+    const found = await longTask("smokePose", async () => {
+      const vision = await import(new URL("/media/pose/vision_bundle.mjs", location.href).href);
+      const files = await vision.FilesetResolver.forVisionTasks(new URL("/media/pose/wasm", location.href).href);
+      const model = await vision.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: new URL("/media/pose/pose_landmarker_lite.task", location.href).href, delegate: "CPU" }, runningMode: "VIDEO", numPoses: 1 });
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${window.smokePhoto}`)).blob());
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width; canvas.height = bitmap.height;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0);
+      const begun = performance.now();
+      let last;
+      for (let at = 1; at <= 5; at += 1) last = model.detectForVideo(canvas, at);
+      const ms = Math.round((performance.now() - begun) / 5);
+      model.close();
+      return { people: last.landmarks.length, visible: last.landmarks[0]?.filter((point) => point.visibility > 0.5).length ?? 0, ms };
+    });
+    console.log(`     ${JSON.stringify(found)}`);
+    assert.ok(found.people === 1 && found.visible >= 25);
+  });
   await step("sign-out removes the session for good", async () => {
     await goto("/menu");
     await waitFor("sign-out button", () => clickText("^(Abmelden|Sign out)"), 20_000);
@@ -211,6 +329,29 @@ async function demoApp() {
     start();
     await connect();
     await waitFor("sign-in page", signedOut, 60_000);
+  });
+  await step("account deletion (demo account): password and word required, then signed out for good", async () => {
+    await page(() => document.querySelector('[data-testid="native-test-build"] button').click());
+    await waitFor("signed in", async () => !(await signedOut()), 30_000);
+    await goto("/settings");
+    const card = '[data-testid="native-account-deletion"]';
+    await waitFor("card", () => has(card), 20_000);
+    await page((s) => { document.querySelector(s).scrollIntoView(); document.querySelector(`${s} button`).click(); }, card);
+    await waitFor("form", () => has(`${card} form`), 10_000);
+    const blocked = () => page((s) => document.querySelector(`${s} button[type=submit]`).disabled, card);
+    assert.equal(await blocked(), true);
+    await fill(`${card} input[type=password]`, "wrong-password");
+    await fill(`${card} input[type=text]`, "LÖSCHEN");
+    if (await blocked()) await fill(`${card} input[type=text]`, "DELETE");
+    assert.equal(await blocked(), false);
+    await page((s) => document.querySelector(`${s} button[type=submit]`).click(), card);
+    await waitFor("wrong password", () => page((s) => /Passwort stimmt nicht|password is wrong/.test(document.querySelector(s).innerText), card), 20_000);
+    picture("10-delete-account");
+    await fill(`${card} input[type=password]`, "demo-mylvl");
+    await page((s) => document.querySelector(`${s} button[type=submit]`).click(), card);
+    await waitFor("signed out", signedOut, 30_000);
+    assert.equal(await has('[data-testid="native-account-deleted"]'), true);
+    picture("11-account-deleted");
   });
 }
 
@@ -234,7 +375,7 @@ async function healthPreview() {
   await step("health: refused access is explained", async () => {
     await clickText("Einverstanden|Agree and ask");
     await sleep(6000);
-    picture("7-health-dialog");
+    picture("12-health-dialog");
     for (let tries = 0; tries < 3 && !shell("dumpsys activity activities | grep -E 'topResumedActivity'").includes(`${APP}/`); tries += 1) { shell("input", "keyevent", "KEYCODE_BACK"); await sleep(2000); }
     await waitFor("message", async () => /nicht erlaubt|not allowed/.test(await card()), 20_000);
     assert.equal(await workouts(), 0);
@@ -249,7 +390,17 @@ async function healthPreview() {
     await waitFor("workouts", async () => (await workouts()) > 0, 60_000);
     await page(() => document.querySelector('[data-testid="native-health"]').scrollIntoView());
     await sleep(1000);
-    picture("8-health-list");
+    picture("13-health-list");
+  });
+  await step("health: partly allowed access shows workouts without the missing values", async () => {
+    for (const name of names.slice(1)) shell("pm", "revoke", APP, name);
+    start();
+    await connect();
+    await waitFor("app content", async () => (await bodyText()).length > 80);
+    await openCard();
+    await waitFor("hint", () => has('[data-testid="native-health-partial"]'), 60_000);
+    assert.ok((await workouts()) > 0);
+    assert.doesNotMatch(await page(() => document.querySelector(".native-health-list").innerText), / km| bpm/);
   });
   await step("health: revoked access removes the workouts", async () => {
     access("revoke");

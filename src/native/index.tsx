@@ -81,7 +81,7 @@ let deletion: AccountDeletion | null = null;
 // Off unless the build was made for the health preview AND contains the native plugin.
 const health: HealthSetup | null = config.healthPreview && Capacitor.isPluginAvailable("MylvlHealth")
   ? { plugin: registerPlugin<MylvlHealthPlugin>("MylvlHealth"), source: operatingSystem === "ios" ? "apple_health" : "health_connect", storage: sessionStorageAdapter } : null;
-export const PlatformSettings: PlatformModule["PlatformSettings"] = ({ userId }) => <NativeSettings health={health} deletion={deletion} profile={config.profile} userId={userId} />;
+export const PlatformSettings: PlatformModule["PlatformSettings"] = ({ userId, access }) => <NativeSettings access={access} health={health} deletion={deletion} profile={config.profile} userId={userId} />;
 
 function closeTopDialog(): boolean {
   const dialogs = document.querySelectorAll<HTMLElement>('[aria-modal="true"]');

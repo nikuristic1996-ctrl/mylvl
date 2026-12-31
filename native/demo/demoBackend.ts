@@ -22,7 +22,7 @@ export function createDemoBackend(now: () => number = Date.now): typeof fetch {
     app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
   const session = (sessionId: string) => {
     const expires = Math.floor(now() / 1000) + 3600;
-    return { access_token: [base64url({ alg: "none", typ: "JWT" }), base64url({ sub: USER_ID, email: DEMO_EMAIL, aud: "authenticated", role: "authenticated", exp: expires, session_id: sessionId, amr: [{ method: "password", timestamp: Math.floor(now() / 1000) }] }), "demo"].join("."),
+    return { access_token: [base64url({ alg: "none", typ: "JWT" }), base64url({ sub: USER_ID, email: DEMO_EMAIL, aud: "authenticated", role: "authenticated", exp: expires, session_id: sessionId, app_metadata: user.app_metadata, amr: [{ method: "password", timestamp: Math.floor(now() / 1000) }] }), "demo"].join("."),
       refresh_token: `demo-refresh~${sessionId}`, token_type: "bearer", expires_in: 3600, expires_at: expires, user };
   };
   const day = (daysAgo: number, hour: number) => { const date = new Date(now() - daysAgo * 86_400_000); date.setHours(hour, 15, 0, 0); return date.toISOString(); };

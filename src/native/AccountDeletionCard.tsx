@@ -2,10 +2,11 @@ import { Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { CpButton } from "../components/cp/ui";
 import type { AccountDeletion, DeletionAccount, DeletionResult } from "./accountDeletion.ts";
+import type { AccountAccess } from "../platform/types.ts";
 import { nativeText } from "./copy.ts";
 
 /** Explains, asks for the password and a typed word, then deletes. Nothing is preselected and there is no shortcut. */
-export function AccountDeletionCard({ deletion, onDeleted }: { deletion: AccountDeletion; onDeleted: () => void }) {
+export function AccountDeletionCard({ access, deletion, onDeleted }: { access: AccountAccess; deletion: AccountDeletion; onDeleted: () => void }) {
   const [account, setAccount] = useState<DeletionAccount | null>(null);
   const [password, setPassword] = useState("");
   const [word, setWord] = useState("");
@@ -17,7 +18,7 @@ export function AccountDeletionCard({ deletion, onDeleted }: { deletion: Account
     if (!account || busy) return;
     setBusy(true);
     setProblem(null);
-    const result = await deletion.remove(account.userId, account.needsPassword ? password : null).catch(() => "failed" as const);
+    const result = await deletion.remove(access, account.userId, account.needsPassword ? password : null).catch(() => "failed" as const);
     setPassword("");
     setBusy(false);
     if (result === "deleted") onDeleted(); else setProblem(result);
@@ -32,7 +33,7 @@ export function AccountDeletionCard({ deletion, onDeleted }: { deletion: Account
       {!account ? (
         <>
           <p className="settings-note">{nativeText("deleteShort")}</p>
-          <CpButton variant="secondary" size="sm" onClick={() => void deletion.account().then(setAccount)}>{nativeText("deleteOpen")}</CpButton>
+          <CpButton variant="secondary" size="sm" onClick={() => void deletion.account(access).then(setAccount)}>{nativeText("deleteOpen")}</CpButton>
         </>
       ) : (
         <form className="native-delete-form" onSubmit={(event) => void submit(event)}>

@@ -234,10 +234,11 @@ test("native projects: same identifiers, minimal permissions, no backup, health 
 test("mobile workflows: test builds use no secrets, the release stays manual", () => {
   for (const name of ["mobile-android", "mobile-ios"]) {
     const text = read(`.github/workflows/${name}.yml`);
-    assert.doesNotMatch(text, /secrets\.|SUPABASE|pull_request_target/);
+    assert.doesNotMatch(text, /secrets\.|vars\.|pull_request_target/);
+    assert.deepEqual([...text.matchAll(/SUPABASE_\w+: (.*)/g)].map((match) => match[1]).filter((value) => !["https://preview.invalid", "sb_publishable_compile_check_only"].includes(value)), []);
     assert.match(text, /VITE_NATIVE_PROFILE: demo/);
   }
   const release = read(".github/workflows/mobile-release.yml");
   assert.doesNotMatch(release, /pull_request|push:/);
-  assert.equal((release.match(/environment: mobile-release/g) ?? []).length, 2);
+  assert.equal((release.match(/environment: mobile-release/g) ?? []).length, 3);
 });

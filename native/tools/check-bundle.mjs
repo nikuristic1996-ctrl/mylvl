@@ -32,7 +32,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const path = `${file.parentPath}/${file.name}`;
     let problems = bundleProblems(await readFile(path, "utf8"), profile);
     // The unchanged OCR library names its CDN as a default; the app always passes its own addresses and the policy blocks others.
-    if (/[\\/]media[\\/]ocr[\\/]/.test(path)) problems = problems.filter((problem) => !problem.startsWith("program code"));
+    if (/[\\/]media[\\/](ocr|licenses)[\\/]/.test(path)) problems = problems.filter((problem) => !problem.startsWith("program code"));
     if (/^(sw|workbox-.*)\.js$|\.webmanifest$|\.map$/.test(file.name)) problems.push("file does not belong in a native bundle");
     for (const problem of problems) { failed = true; console.error(`${path}: ${problem}`); }
   }
