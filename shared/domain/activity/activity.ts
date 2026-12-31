@@ -32,6 +32,8 @@ export type Activity = {
   distance?: number;
   steps?: number;
   calories?: number;
+  activeCalories?: number;
+  distanceMeters?: number;
   reps?: number;
   holdSeconds?: number;
   notes?: string;
