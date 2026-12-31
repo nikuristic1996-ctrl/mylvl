@@ -153,6 +153,8 @@ begin
   if not found then raise exception 'Imported Garmin activity was not found' using errcode='P0002'; end if;
   perform public.lock_activity_award_user_type(p_user_id,public.canonical_activity_type(g.activity_type));
   r := public.reserve_garmin_activity_award_before_qa(p_user_id,p_provider_activity_id,p_award_mode);
+  -- Refresh the snapshot after the provider function acquires the sync lock.
+  select * into g from public.garmin_activity_imports where user_id=p_user_id and provider_activity_id=p_provider_activity_id;
   -- The existing provider function validates the import before it links a match.
   if r->>'duplicate'='false' and r->>'status'='duplicate_suppressed' and r->>'activity_id' is not null
      and r->>'request_key' is not null then
