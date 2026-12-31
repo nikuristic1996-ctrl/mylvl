@@ -77,6 +77,22 @@ try {
     assert.ok(server.exitCode === null && i < 119, "award handler startup failed");
     await new Promise(resolve => setTimeout(resolve, 500));
   }
+  // Zurich 12:00 manual, 13:20 import, exact retry and edited 12:10 retry.
+  const day = "2026-12-31";
+  const atTime = time => day + "T" + time + ":00+01:00";
+  const entry = { type:"running", date:atTime("12:00"), distance:6.1, duration:45, source:"manual" };
+  const original = (await submit(entry)).activity_id;
+  sql("insert into public.peki_activity_links(user_id,activity_id,workout_id) values ("+[q(uid),q(original),"'live-proof'"].join(",")+")");
+  const shot = { ...entry, source:"screenshot", screenshotConfirmed:true, date:atTime("13:20"),
+    duration:46, calories:462, steps:6778, targetId:original };
+  const firstKey = randomUUID();
+  const first = await submit(shot, firstKey);
+  await submit(shot, firstKey);
+  await submit({...shot,date:atTime("12:10")});
+  const summary = sql("select count(distinct a.id),sum(a.distance_km),sum(a.duration_minutes),sum(a.steps),sum(t.exp_amount) from public.activities a left join public.experience_transactions t on t.activity_id=a.id where a.user_id="+q(uid)+" and a.activity_type='running' and a.distance_km=6.1 and a.activity_date::date="+q(day));
+  console.log("LIVE rows|km|minutes|steps|EXP", summary, "same ID", first.activity_id === original);
+  assert.deepEqual(summary.split("|").map(Number), [1,6.1,45.83,6778,610]);
+  assert.equal(first.activity_id,original);
   const results = {};
   const cases = [
     ["strength", {}, 189], ["yoga", {}, 90], ["pilates", {}, 90],
