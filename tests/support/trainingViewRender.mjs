@@ -19,6 +19,8 @@ export async function loadTrainingView() {
     installAllCatalogs();
     export * from "./src/features/peki/workoutStructure.ts";
     export * from "./src/features/peki/weekOverview.ts";
+    export { workoutGuide, workoutPaceSourceKey } from "./src/features/peki/pekiDisplay.ts";
+    export * from "./src/features/peki/currentTarget.ts";
     export { pekiTrainingCopy } from "./src/i18n/pekiTrainingCopy.ts";
     const html = (component, props, locale) => { setActiveLocale(locale); return renderToStaticMarkup(createElement(component, props)); };
     export const structureHtml = (props, locale = "de-CH") => html(PekiWorkoutStructure, props, locale);

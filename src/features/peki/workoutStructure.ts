@@ -1,6 +1,7 @@
 import type { PlannedWorkout } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { PaceBand, SciSegment } from "../../../shared/domain/peki/scientific/types.ts";
 import { shownPlannedKm } from "./pekiDisplay.ts";
+import { isEased, sessionBand } from "./currentTarget.ts";
 import { estimateSegments, segmentPace, type PaceTable } from "../../../shared/domain/peki/scientific/trainingPace.ts";
 
 /**
@@ -44,9 +45,6 @@ const TYPE_BY_TEMPLATE: Record<string, SessionType> = {
   W32: "longFast", W33: "easy", W34: "strides",
 };
 const LEGACY_QUALITY = /^(\d+)(?:–(\d+))? min easy warm-up · (\d+) × (\d+) min controlled effort with (\d+) min easy recovery · (\d+) min cool-down\b/;
-/** Effort of an unchanged quality session of the earlier engine; an adjustment replaces this text. */
-const LEGACY_QUALITY_EFFORT = /^Controlled, RPE 6–7\b/;
-const isAdaptedLegacy = (w: PlannedWorkout) => !w.scientific && w.kind === "quality" && LEGACY_QUALITY.test(w.structure) && !LEGACY_QUALITY_EFFORT.test(w.effort);
 
 export function sessionType(w: PlannedWorkout): SessionType {
   if (w.kind === "race") return "race";
@@ -58,7 +56,7 @@ export function sessionType(w: PlannedWorkout): SessionType {
   if (!(w.distanceKm > 0) && !((w.durationMinutes ?? 0) > 0)) return "rest";
   if (w.runWalkIntervals) return "walkRun";
   if (w.kind === "long") return "long";
-  return w.kind === "quality" && !isAdaptedLegacy(w) ? "controlled" : "easy";
+  return w.kind === "quality" && !isEased(w) ? "controlled" : "easy";
 }
 
 const roleOf = (s: SciSegment): BlockRole => s.part === "event" ? "race" : s.part === "rest" ? "recover" : s.part;
@@ -66,7 +64,7 @@ const sectionOf = (role: BlockRole): Section => role === "warmup" || role === "c
 
 /** The stored range of a session applies to its main part only: the faster sections, or the easy running. */
 function storedBand(w: PlannedWorkout, s: SciSegment, faster: boolean): PaceBand | undefined {
-  const band = w.scientific!.paceBand;
+  const band = sessionBand(w);
   if (!band || band.source === "development") return undefined;
   if (band.source === "race_reference") return s.part === "work" && s.zone === "racePace" ? band : undefined;
   return (faster ? s.part === "work" : s.part === "easy") ? band : undefined;
@@ -147,7 +145,7 @@ export function workoutStructure(w: PlannedWorkout, options: { paces?: PaceTable
     return { ...base, source: "text", blocks, groups: groupBlocks(blocks), distance, guide, duration: planned ?? { minutes: min, ...(warmMax ? { maxMinutes: min + warmMax - warm! } : {}), estimated: true } };
   }
   const block: StructureBlock = { role: type === "walkRun" ? "walkRun" : "easy", section: "main", ...(distance ? { km: distance.km } : { seconds: minutes! * 60 }) };
-  return { ...base, source: "total", basis: distance ? "distance" : "time", blocks: [block], groups: [{ block, count: 1 }], distance, duration: planned, guide, adapted: isAdaptedLegacy(w) };
+  return { ...base, source: "total", basis: distance ? "distance" : "time", blocks: [block], groups: [{ block, count: 1 }], distance, duration: planned, guide, adapted: isEased(w) };
 }
 
 /** Relative width of a block on the one basis of its session (seconds or kilometres). */

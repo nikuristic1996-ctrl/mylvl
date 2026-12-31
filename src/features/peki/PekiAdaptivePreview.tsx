@@ -21,6 +21,7 @@ import type { HealthGate } from "./healthGate";
 import { PekiPlanChange } from "./PekiPlanChange";
 import { PekiChangeDetails } from "./PekiChangeDetails";
 import { snapshotUnit } from "./planChangeDetails";
+import { snapshotPaces } from "./currentTarget";
 import { scrollBehavior } from "../../components/cp/motion";
 
 type HistoryRow = AdaptationEventRow;
@@ -247,6 +248,9 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, healthG
     serverEnabled ? preference ? t("Automatic adjustments are enabled for this plan.") : t("Automatic adjustments are disabled for this plan.") :
       t("PEKI automation is off on the server.");
   const claimIds = new Set(preview.proposals.flatMap((item) => item.evidenceClaimIds));
+  /** Pace of the suggested session by the same rule as in the plan: an eased session keeps no former tempo pace. */
+  const suggestedPace = (item: (typeof preview.proposals)[number]) => snapshotPaces({ ...item.before }, { ...item.after },
+    plan?.weeks.flatMap((week) => week.workouts).find((workout) => workout.id === item.targetWorkoutId), plan).after;
   const claims = PEKI_CLAIMS.filter((claim) => claimIds.has(claim.id));
   async function savePreference(value: boolean) {
     if (!state || !onPersist || busy) return;
@@ -348,7 +352,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, healthG
         <div className="peki-adaptive-comparison">
           <div><small>{t("Current plan")}</small><strong>{date(item.before.date)} · {snapshotText(item.before as unknown as Record<string, unknown>, item.after as unknown as Record<string, unknown>)}</strong><span>{t("Effort")}: {tSafe(localizePekiWorkoutText(item.before.effort, locale))}</span></div>
           <span className="peki-adaptive-arrow" aria-hidden="true">→</span>
-          <div><small>{t("Suggestion only")}</small><strong>{date(item.after.date)} · {snapshotText(item.after as unknown as Record<string, unknown>, item.before as unknown as Record<string, unknown>)}</strong><span>{t("Effort")}: {tSafe(item.after.effort)}</span>{item.after.paceSecondsPerKm ? <strong>{pace(item.after.paceSecondsPerKm.min)}–{pace(item.after.paceSecondsPerKm.max)}</strong> : null}</div>
+          <div><small>{t("Suggestion only")}</small><strong>{date(item.after.date)} · {snapshotText(item.after as unknown as Record<string, unknown>, item.before as unknown as Record<string, unknown>)}</strong><span>{t("Effort")}: {tSafe(item.after.effort)}</span>{suggestedPace(item) ? <strong>{pace(suggestedPace(item)!.min)}–{pace(suggestedPace(item)!.max)}</strong> : null}</div>
         </div>
         <p className="cp-muted">{tSafe(item.reasonKey)}</p>
         <details><summary>{t("Data, evidence and limits")}</summary><h4>{t("Data used")}</h4><ul>{item.dataBasisKeys.map((entry) => <li key={entry}>{tSafe(entry)}</li>)}</ul>

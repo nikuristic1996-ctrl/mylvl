@@ -135,3 +135,54 @@ test("latest adjustment names the session with its values before and after", { s
   await noOverflow(page, "plan change");
   await shoot(card, "plan-change-phone");
 });
+
+for (const [size, locale] of [["small", "de-CH"], ["desktop", "en"]]) {
+  test(`eased tempo session: week row, next session, day, detail, graphic and change show the same current target (${size}, ${locale})`, { skip: skipReason }, async () => {
+    const de = locale === "de-CH", state = legacyState(), pace = { min: 290, max: 305 }, OLD = /4:50|5:05/;
+    // The next session was a tempo session with a stored pace; an adjustment eased it and carried the pace along.
+    const week = state.plan.weeks.find((x) => x.startsOn <= localDay(0) && localDay(0) <= x.endsOn), all = state.plan.weeks.flatMap((x) => x.workouts);
+    const next = all.find((x) => x.date >= localDay(0)), quality = all.find((x) => x.kind === "quality"), later = all.find((x) => x.kind === "quality" && x.date > next.date);
+    Object.assign(next, { kind: "quality", title: quality.title, purpose: quality.purpose, structure: quality.structure, effort: "Easy conversational effort; defer quality work.", distanceKm: 6.8, paceSecondsPerKm: pace });
+    delete next.selfReportedEasyPaceSecondsPerKm;
+    later.paceSecondsPerKm = pace; // unchanged tempo session: its pace stays
+    const change = { before: { date: next.date, distanceKm: 8, effort: quality.effort, paceSecondsPerKm: pace }, after: { date: next.date, distanceKm: 6.8, effort: next.effort, paceSecondsPerKm: pace } };
+    state.plan.adjustments.push({ id: `peki-adapt:6.11.0:reduce_effort:${next.id}:x`, createdAt: new Date().toISOString(), reason: "Repeated high effort or very tired recovery was reported.", change: JSON.stringify(change) });
+    const stored = JSON.stringify(state.plan), { user, page, errors } = await open(`e2e-view-eased-${size}@example.test`, state, { size, locale, path: "/peki", setup: (u) => app.double.db.peki_adaptation_events.push({ id: `e2e-eased-${size}`, user_id: u.id, action: "reduce_effort",
+      reason_key: "Repeated high effort or very tired recovery was reported.", applied_at: new Date().toISOString(), before_snapshot: change.before, after_snapshot: change.after, data_basis_keys: [], heuristic_keys: [], evidence_claim_ids: [], reverted_at: null }) });
+    const effort = de ? /Lockeres Gesprächstempo/ : /Easy conversational effort/;
+    const card = page.getByTestId("cp-next-session");
+    await card.waitFor();
+    assert.match(await card.innerText(), effort); assert.doesNotMatch(await card.innerText(), OLD);
+    await shoot(card, `eased-next-${size}`);
+    // The old pace is named once: as the value before the change.
+    const last = page.getByTestId("cp-last-change");
+    await last.waitFor();
+    assert.match(await last.innerText(), de ? /Tempobereich\s+Bisher 4:50–5:05 min\/km\s*→\s*Neu —/ : /Pace range\s+Before 4:50–5:05 min\/km\s*→\s*Now —/);
+    if (week.workouts.includes(next)) {
+      await page.locator(".cp-week-dot-button").nth((new Date(next.date + "T00:00:00Z").getUTCDay() + 6) % 7).click();
+      const day = page.getByTestId("cp-day-detail").locator(".cp-day-session").first();
+      assert.match(await day.innerText(), effort); assert.doesNotMatch(await day.innerText(), OLD);
+    }
+    await card.getByRole("button").click();
+    const session = page.getByTestId("peki-focused-workout");
+    await session.waitFor();
+    assert.match(await session.getByTestId("peki-row-guide").innerText(), effort);
+    const text = await session.innerText();
+    assert.doesNotMatch(text, OLD); assert.doesNotMatch(text, /\d:\d\d–\d:\d\d/);
+    assert.match(text, de ? /Diese Einheit wurde angepasst[\s\S]*Eine verlässliche Pace gibt es noch nicht/ : /This session was adjusted[\s\S]*There is no reliable pace yet/);
+    assert.equal(await session.getByTestId("peki-structure").getAttribute("data-type"), "easy");
+    assert.equal(await session.locator('.peki-structure-block[data-role="work"]').count(), 0);
+    assert.equal(await session.getByTestId("peki-workout-pace").count(), 0);
+    await noOverflow(page, `eased ${size}`);
+    await shoot(session, `eased-session-${size}`);
+    // The unchanged tempo session keeps its pace in the row, the detail and the instruction.
+    const own = page.locator(`#peki-workout-${later.id}`);
+    for (let i = 0; i < 12 && !(await own.count()); i += 1) await page.getByRole("button", { name: de ? "Nächste Woche" : "Next week" }).click();
+    assert.match(await own.getByTestId("peki-row-guide").innerText(), /4:50–5:05/);
+    await own.locator(".peki-workout-row").click();
+    assert.match(await own.getByTestId("peki-workout-pace").innerText(), /4:50–5:05/);
+    assert.match(await own.getByTestId("peki-instruction").innerText(), de ? /Der Tempobereich gilt/ : /Each pace range applies/);
+    assert.equal(JSON.stringify(app.double.db.peki_coach_state.find((r) => r.user_id === user.id).state.plan), stored);
+    assert.deepEqual(errors, []);
+  });
+}

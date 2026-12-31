@@ -2,6 +2,7 @@ import type { PlannedWorkout } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
 import type { ReasonCode } from "../../../shared/domain/peki/scientific/config.ts";
 import { formatLocaleNumber, formatShortDuration, t, tFormat, type TranslationKey } from "../../i18n/i18n";
+import { sessionBand } from "./currentTarget.ts";
 
 /** Phase 9.5d.2: display helpers for workouts of the scientific engine (2.0.0). Pure; they never write data. */
 
@@ -55,6 +56,7 @@ export function scientificLoadText(workout: PlannedWorkout, estimate?: UnitEstim
   const band = sci.distanceBandKm;
   const text = band ? time + " · " + tFormat("≈ {min}–{max} km", { min: band.min.toFixed(1), max: band.max.toFixed(1) }) : time;
   // Package 4: the confirmed range of this session (the main part only for sessions with faster segments).
-  return sci.paceBand?.source === "performance_reference" ? text + " · " + paceBandText(sci.paceBand) : text;
+  const own = sessionBand(workout);
+  return own?.source === "performance_reference" ? text + " · " + paceBandText(own) : text;
 }
 export const paceBandText = (band: { min: number; max: number }) => clock(band.min) === clock(band.max) ? tFormat("{pace} min/km", { pace: clock(band.min) }) : tFormat("P4 band", { min: clock(band.min), max: clock(band.max) });

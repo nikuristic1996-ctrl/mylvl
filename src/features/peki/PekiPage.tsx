@@ -47,6 +47,7 @@ import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { observePekiPaces } from "../../../shared/domain/peki/pekiObservedPace.ts";
 import { classifyPekiRun, pekiAddDays, selectPekiRuns } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 import { formatDurationSeconds, formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
+import { adjustedEffort, paceChanges } from "./currentTarget";
 import { PekiPaceTiles, zoneLabels } from "./PekiTrainingPaces";
 import { canLinkRun, linkedActivityIds, scientificGarminLinkHeldBack, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
 import { checkWeeklyVolume, volumeNoteMode, type VolumeNoteMode } from "../../../shared/domain/peki/pekiVolumeCheck.ts";
@@ -352,11 +353,13 @@ export function PekiPage({ scope, activities }: Props) {
   const warnings = pendingPlan?.warnings ?? saved?.plan.warnings ?? [];
   const selectedSummary = selected ? weeklySummary(selected) : null;
   const planWarnings = splitPlanWarnings(warnings);
+  /** The one target of a saved session that every view of this page shows. */
+  const guideOf = (workout: PlannedWorkout) => workoutGuide(workout, paces, observed, paceChanges(saved?.plan, workout.id));
   const guideView = (workout: PlannedWorkout) => {
-    const guide = workoutGuide(workout, paces, observed);
+    const guide = guideOf(workout);
     const source = workoutPaceSourceKey(guide);
-    // A session of the development plan shows its own ranges in the structure.
-    const developed = workout.scientific?.paceBand?.source === "development";
+    // A scientific session shows its own ranges in the structure.
+    const developed = guide.paceSource === "session";
     if (!guide.rpe && !(guide.pace && guide.zone)) return null;
     return <>
       {guide.rpe ? <span className="peki-workout-guide">{guide.rpe}</span> : null}
@@ -372,7 +375,7 @@ export function PekiPage({ scope, activities }: Props) {
     const structure = workoutStructure(workout, { paces: dev && dev.pacing.confidence !== "rough" ? own ?? table : undefined, estimates: table ? { ...table, ...own } : undefined });
     const reasons = reasonLabels(workout.scientific?.reasonCodes);
     return <div className="peki-workout-steps">
-      <PekiWorkoutStructure structure={structure} original={workout.scientific ? undefined : localizeWorkoutText(workout.structure, locale)} paceShown={!preview && Boolean(workoutGuide(workout, paces, observed).pace)} />
+      <PekiWorkoutStructure structure={structure} original={workout.scientific ? undefined : localizeWorkoutText(workout.structure, locale)} paceShown={!preview && Boolean(guideOf(workout).pace)} />
       {preview ? null : <PekiActualRun workout={workout} activities={activities} />}
       {reasons.length > 0 && <p className="cp-muted" data-testid="peki-workout-reasons"><b>{tt("why")}:</b> {reasons.join(" · ")}</p>}</div>;
   };
@@ -460,8 +463,12 @@ export function PekiPage({ scope, activities }: Props) {
    * also in the collapsed plan row). Nothing is estimated; a session with neither shows no guide.
    */
   const rowPace = (workout: PlannedWorkout) => {
-    if (workout.scientific?.paceBand?.source === "development" && saved?.plan.scientific?.development?.pacing.confidence !== "rough") return paceBandText(workout.scientific.paceBand);
-    const guide = workoutGuide(workout, paces, observed);
+    const guide = guideOf(workout);
+    if (guide.paceSource === "session") {
+      // A confirmed range already stands next to the time (scientificLoadText).
+      return workout.scientific!.paceBand!.source === "performance_reference" ? guide.rpe : paceBandText(workout.scientific!.paceBand!);
+    }
+    if (!guide.pace && !guide.rpe) { const effort = adjustedEffort(workout); return effort && localizeWorkoutText(effort, locale).split(";")[0].replace(/\.$/, ""); }
     return guide.pace ? `${formatPaceSeconds(guide.pace.minSecondsPerKm)}–${formatPaceSeconds(guide.pace.maxSecondsPerKm)} ${t("min/km")}` : guide.rpe;
   };
   const errorText = error.includes("peki_coach_state") ? c.dbError : error;

@@ -4,6 +4,7 @@ import type { PekiPaceRecommendations, PaceBand, TrainingPaceId } from "../../..
 import { forecastPekiRace, type RaceForecast } from "../../../shared/domain/peki/pekiRaceForecast.ts";
 import { formatLocaleNumber } from "../../i18n/i18n.ts";
 import type { ObservedPaceResult } from "../../../shared/domain/peki/pekiObservedPace.ts";
+import { isEased, sessionBand, storedPace, type PaceChange } from "./currentTarget.ts";
 
 /** Display helpers for the compact PEKI page. They reuse the existing engines and never write data. */
 export const FORECAST_DISTANCES: RaceDistance[] = [5, 10, 21.0975, 42.195];
@@ -22,16 +23,26 @@ export function forecastStandardDistances(profile: PekiProfile | null | undefine
   });
 }
 
-export type WorkoutGuide = { rpe: string | null; zone: TrainingPaceId | null; pace: PaceBand | null; paceSource: "adaptive" | "model" | "observed" | null };
+export type WorkoutGuide = { rpe: string | null; zone: TrainingPaceId | null; pace: PaceBand | null; paceSource: "session" | "adaptive" | "model" | "observed" | null };
 const ZONE_BY_KIND: Partial<Record<PlannedWorkout["kind"], TrainingPaceId>> = { easy: "easy", long: "long", quality: "tempo" };
 
-/** RPE comes from the planned workout; a pace band is shown only when the pace model produced an estimate. */
-export function workoutGuide(workout: PlannedWorkout, paces: PekiPaceRecommendations | null, observed: ObservedPaceResult | null = null): WorkoutGuide {
+/**
+ * RPE comes from the planned workout; a pace band is shown only when the pace model produced an estimate. A session eased
+ * by an adjustment follows its effort: it keeps no pace of the former tempo session and gets no new one here
+ * (`changes`: its stored adjustments). A scientific session only has the range stored with it.
+ */
+export function workoutGuide(workout: PlannedWorkout, paces: PekiPaceRecommendations | null, observed: ObservedPaceResult | null = null, changes: readonly PaceChange[] = []): WorkoutGuide {
   const rpe = /RPE\s*\d+(?:\s*[–-]\s*\d+)?/.exec(workout.effort)?.[0].replace(/\s+/g, " ") ?? null;
-  const zone = ZONE_BY_KIND[workout.kind] ?? null;
+  const eased = isEased(workout), zone = eased ? "easy" : ZONE_BY_KIND[workout.kind] ?? null;
+  if (workout.scientific) {
+    const own = sessionBand(workout);
+    return { rpe, zone, pace: own ? { minSecondsPerKm: own.min, maxSecondsPerKm: own.max } : null, paceSource: own ? "session" : null };
+  }
   const timeBased = workout.distanceKm <= 0 || Boolean(workout.runWalkIntervals);
   if (!zone || timeBased) return { rpe, zone, pace: null, paceSource: null };
-  if (workout.paceSecondsPerKm) return { rpe, zone, pace: { minSecondsPerKm: workout.paceSecondsPerKm.min, maxSecondsPerKm: workout.paceSecondsPerKm.max }, paceSource: "adaptive" };
+  const stored = storedPace(workout, changes);
+  if (stored) return { rpe, zone, pace: { minSecondsPerKm: stored.min, maxSecondsPerKm: stored.max }, paceSource: "adaptive" };
+  if (eased) return { rpe, zone, pace: null, paceSource: null };
   const band = paces?.status === "estimated" ? paces.zones.find((item) => item.id === zone)?.pace ?? null : null;
   if (band) return { rpe, zone, pace: band, paceSource: "model" };
   // Tier 2: observed easy (plan-linked only) and long ranges are an orientation; the neutral

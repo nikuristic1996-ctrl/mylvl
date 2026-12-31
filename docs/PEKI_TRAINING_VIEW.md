@@ -26,7 +26,34 @@ Reine Darstellung. Plandaten, Trainingsberechnung, Progressionsregeln und Freiga
 - Bei Distanz-Wiederholungen ist die Distanz die Vorgabe, Zeiten tragen «≈».
 - Ohne verlässliche Pace steht nur die Anstrengung. Fehlt eine Grundlage, steht das dort statt eines Werts.
 - Wurde eine Tempoeinheit eines früheren Plans auf lockere Anstrengung angepasst, zeigt die Grafik keine Belastungsabschnitte mehr; der ursprüngliche Text bleibt als solcher bezeichnet.
+- Für Wochenzeile, nächste Einheit, Tagesansicht, Detail, Grafik, Anweisung und Planänderung gilt eine gemeinsame Vorgabe (`currentTarget.ts`, nächster Abschnitt).
 - Vorschauen und Simulationen zeigen nie «Erledigt» oder «Gelaufen».
+
+## Aktuell gültige Vorgabe nach einer Anpassung
+
+**Ursache des P1-Befunds:** Die frühere Engine lockert eine Tempoeinheit, indem sie nur Anstrengung, Distanz und Zeit ersetzt. Einheitsart, Titel und eine gespeicherte Tempo-Pace bleiben im Plan (`pekiAdaptation.ts`). `workoutGuide` las diese Pace als aktuelle Vorgabe. Ohne gespeicherte Pace nahm es nach der ursprünglichen Einheitsart den Tempobereich des Modells, was denselben Fehler ergab.
+
+**Warum nur die Darstellung geändert ist:** Die Datenbankfunktion lehnt jede Pace-Änderung ab, die nicht von `refresh_pace` stammt (`20261210120000_peki_adaptation_safety.sql`). Eine Engine-Änderung würde das Speichern von Anpassungen verhindern. Die Korrektur in der Darstellung wirkt auch für bereits gespeicherte Pläne.
+
+**Regeln**
+- Gelockert ist eine Tempoeinheit der früheren Engine, deren Anstrengung keine RPE ab 5 mehr nennt.
+- Eine gelockerte Einheit zeigt eine Pace nur, wenn genau die Lockerung sie neu gesetzt hat (gespeicherte Werte vorher und nachher). Sonst steht die aktuelle Anstrengung. Auch der Modellbereich für lockere Läufe wird nicht eingesetzt.
+- Die alte Pace steht nur in der Planänderung unter «Bisher»; unter «Neu» steht dann «—».
+- Fehlende, unvollständige oder unmögliche Pace-Werte (ausserhalb 2:00–30:00 min/km) gelten als unbekannt.
+- Eine Scientific-Einheit zeigt nur ihren eigenen gespeicherten Bereich, nie den des früheren Modells. Ein schneller Bereich ohne schnellen Abschnitt gilt nicht.
+- Titel und Zweck sind gespeicherte Texte und bleiben unverändert.
+
+## Reproduzierbare Planmatrix
+
+`docs/scientific-training/repro-training-view/plan-matrix.mjs` berechnet die 108 synthetischen Pläne (36 Eingaben × frühere Engine, Scientific, Entwicklungsplan) und vergleicht sie mit `plan-matrix.json` (Eingaben und Prüfsumme je Fall). Gesamtprüfsumme `6708c9c554eaa4bb2f6a2f12b9014ac3ac1ff6ec100eced0c81664f5d3b983fb`, aufgezeichnet mit der Base `7848b87`.
+
+```bash
+git worktree add --detach /tmp/base 7848b87804a4e73c1edb01e773d2997dbb63c478
+node --experimental-strip-types --no-warnings docs/scientific-training/repro-training-view/plan-matrix.mjs /tmp/base
+node --experimental-strip-types --no-warnings docs/scientific-training/repro-training-view/plan-matrix.mjs
+```
+
+Einzige Normalisierung: `createdAt` (Zeitpunkt des Aufrufs) und `planId` werden vor der Prüfsumme entfernt.
 
 ## Überschneidungen
 
