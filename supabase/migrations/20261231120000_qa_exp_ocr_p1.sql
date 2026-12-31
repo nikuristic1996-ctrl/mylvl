@@ -19,6 +19,20 @@ $$;
 revoke all on function public.lock_activity_award_user_type(uuid,text)
   from public, anon, authenticated, service_role;
 
+-- Use the existing Garmin matching window when considering an upgrade.
+-- A narrow screenshot match must never hide a wider awarded or pending match.
+create function public.qa_award_matches(p_user uuid,p_type text,p_date timestamptz,p_duration numeric,p_km numeric)
+returns uuid[] language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(a.id), '{}'::uuid[]) from public.activities a
+  where a.user_id=p_user and public.canonical_activity_type(a.activity_type)=p_type
+    and a.activity_date between p_date - interval '15 minutes' and p_date + interval '15 minutes'
+    and abs(a.duration_minutes-p_duration)<=5 and a.distance_km is not null and p_km is not null
+    and abs(a.distance_km-p_km)<=greatest(0.05,p_km*0.02)
+    and a.metadata->>'demo' is distinct from 'true';
+$$;
+revoke all on function public.qa_award_matches(uuid,text,timestamptz,numeric,numeric)
+  from public, anon, authenticated, service_role;
+
 -- The caller holds the user/type lock and has established a unique match.
 -- Preserve the activity and all foreign keys. The original manual attempt is
 -- reused only if it has never produced an EXP transaction.
@@ -37,7 +51,11 @@ declare
   tz text;
   day date;
   before_amount numeric;
+  candidates uuid[];
+  maintenance text;
 begin
+  candidates := public.qa_award_matches(p_user,typ,(p_evidence->>'activity_date')::timestamptz,d,km);
+  if cardinality(candidates) <> 1 or candidates[1] <> p_id then return null; end if;
   select * into a from public.activities where id=p_id and user_id=p_user for update;
   if not found or a.source <> 'manual' or a.validation_status <> 'unverified'
      or a.metadata->>'demo' = 'true' then return null; end if;
@@ -54,6 +72,12 @@ begin
     when 'durationMinutes' then d end;
   if metric is null or amount is null or amount <= 0 or d <= 0
      or p_evidence->>'source' not in ('screenshot','garmin') then return null; end if;
+  -- An upgrade creates a new pending reservation, just like an INSERT.
+  -- Hold a shared lock against maintenance transitions until commit.
+  select state into maintenance from public.exp_award_maintenance where id for share;
+  if maintenance is distinct from 'open' then
+    raise exception 'EXP bookings are paused for maintenance (%); try again later',coalesce(maintenance,'frozen') using errcode='MP503';
+  end if;
   select timezone into tz from public.profiles where id=p_user;
   if tz is null or not exists(select 1 from pg_catalog.pg_timezone_names where name=tz) then tz := 'UTC'; end if;
   day := ((p_evidence->>'activity_date')::timestamptz at time zone tz)::date;
@@ -147,14 +171,19 @@ declare
   r jsonb;
   upgraded jsonb;
   key uuid;
+  locked_type text;
 begin
   select * into g from public.garmin_activity_imports
     where user_id=p_user_id and provider_activity_id=p_provider_activity_id;
   if not found then raise exception 'Imported Garmin activity was not found' using errcode='P0002'; end if;
-  perform public.lock_activity_award_user_type(p_user_id,public.canonical_activity_type(g.activity_type));
+  locked_type := public.canonical_activity_type(g.activity_type);
+  perform public.lock_activity_award_user_type(p_user_id,locked_type);
   r := public.reserve_garmin_activity_award_before_qa(p_user_id,p_provider_activity_id,p_award_mode);
   -- Refresh the snapshot after the provider function acquires the sync lock.
   select * into g from public.garmin_activity_imports where user_id=p_user_id and provider_activity_id=p_provider_activity_id;
+  if public.canonical_activity_type(g.activity_type) is distinct from locked_type then
+    raise exception 'Garmin activity type changed; retry' using errcode='40001';
+  end if;
   -- The existing provider function validates the import before it links a match.
   if r->>'duplicate'='false' and r->>'status'='duplicate_suppressed' and r->>'activity_id' is not null
      and r->>'request_key' is not null then
@@ -183,4 +212,89 @@ end;
 $$;
 revoke all on function public.reserve_garmin_activity_award(uuid,text,text) from public, anon, authenticated;
 grant execute on function public.reserve_garmin_activity_award(uuid,text,text) to service_role;
+-- A ledger can contain several suppressed imports linked to one activity.
+-- Only the ledger belonging to the actual reservation may be updated.
+create or replace function public.sync_garmin_award_ledger()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_status text;
+  v_ledger public.garmin_activity_award_ledger%rowtype;
+begin
+  v_status := case new.status when 'awarded' then 'awarded'
+    when 'requires_review' then 'requires_review' when 'ineligible' then 'ineligible' else 'pending' end;
+  update public.garmin_activity_award_ledger l
+     set status=v_status, transaction_id=new.transaction_id,
+         reason=nullif(new.result_metadata->>'reason',''),updated_at=now()
+   where l.user_id=new.user_id and l.activity_id=new.activity_id and l.request_key=new.request_key
+   returning * into v_ledger;
+  if found then
+    update public.garmin_activity_imports g set exp_award_status=v_status,
+      exp_award_reason=nullif(new.result_metadata->>'reason',''),exp_award_mode=v_ledger.award_mode,updated_at=now()
+    where g.user_id=new.user_id and g.provider_activity_id=v_ledger.provider_activity_id;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.sync_garmin_award_ledger() from public, anon, authenticated, service_role;
+
+-- Preview uses the same eligibility checks as before. Only a unique,
+-- unawarded manual match is promoted to eligible for the normal booking plan.
+alter function public.preview_garmin_activity_awards(uuid) rename to preview_garmin_activity_awards_before_qa;
+revoke all on function public.preview_garmin_activity_awards_before_qa(uuid) from public, anon, authenticated, service_role;
+create function public.preview_garmin_activity_awards(p_user_id uuid)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  result jsonb;
+  item jsonb;
+  items jsonb := '[]'::jsonb;
+  matches uuid[];
+  a public.activities%rowtype;
+begin
+  result := public.preview_garmin_activity_awards_before_qa(p_user_id);
+  for item in select value from pg_catalog.jsonb_array_elements(result->'activities') loop
+    if item->>'reason'='duplicate_suppressed'
+       and not exists(select 1 from public.garmin_activity_award_ledger l where l.user_id=p_user_id
+         and l.provider='garmin-personal' and l.provider_activity_id=item->>'provider_activity_id') then
+      matches := public.qa_award_matches(p_user_id,item->>'activity_type',(item->>'started_at')::timestamptz,
+        (item->>'duration_seconds')::numeric/60,(item->>'distance_meters')::numeric/1000);
+      if cardinality(matches)=1 then
+        select * into a from public.activities where id=matches[1] and user_id=p_user_id;
+        if a.source='manual' and a.validation_status='unverified' and a.metadata->>'demo' is distinct from 'true'
+           and exists(select 1 from public.activity_award_attempts t where t.user_id=p_user_id and t.activity_id=a.id
+             and t.status='ineligible' and t.transaction_id is null and t.result_xp=0)
+           and not exists(select 1 from public.experience_transactions t where t.user_id=p_user_id
+             and t.activity_id=a.id and t.transaction_type='activity' and t.exp_amount>0)
+           and not exists(select 1 from public.garmin_activity_imports g where g.user_id=p_user_id and g.linked_activity_id=a.id)
+        then item := jsonb_set(item,'{reason}','"eligible"'::jsonb); end if;
+      end if;
+    end if;
+    items := items || jsonb_build_array(item);
+  end loop;
+  return jsonb_set(result,'{activities}',items);
+end;
+$$;
+revoke all on function public.preview_garmin_activity_awards(uuid) from public, anon, authenticated;
+grant execute on function public.preview_garmin_activity_awards(uuid) to service_role;
+
+-- Finalization and reservation take the same user/type lock before touching
+-- attempts and ledgers. This also covers retries of older pending attempts.
+alter function public.finalize_activity_award(uuid,uuid,text,integer,text,text,jsonb)
+  rename to finalize_activity_award_before_qa;
+revoke all on function public.finalize_activity_award_before_qa(uuid,uuid,text,integer,text,text,jsonb)
+  from public, anon, authenticated, service_role;
+create function public.finalize_activity_award(
+  p_user_id uuid,p_request_key uuid,p_result_status text,p_exp_amount integer,
+  p_validation_status text,p_rule_version text,p_result_metadata jsonb default '{}'::jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare typ text;
+begin
+  select activity_type into typ from public.activity_award_attempts
+    where user_id=p_user_id and request_key=p_request_key;
+  if typ is not null then perform public.lock_activity_award_user_type(p_user_id,typ); end if;
+  return public.finalize_activity_award_before_qa(p_user_id,p_request_key,p_result_status,p_exp_amount,
+    p_validation_status,p_rule_version,p_result_metadata);
+end;
+$$;
+revoke all on function public.finalize_activity_award(uuid,uuid,text,integer,text,text,jsonb) from public, anon, authenticated;
+grant execute on function public.finalize_activity_award(uuid,uuid,text,integer,text,text,jsonb) to service_role;
 commit;
