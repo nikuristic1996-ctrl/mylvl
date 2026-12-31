@@ -34,7 +34,7 @@ async function waitFor(what, check, timeout = 60_000) {
 let socket = null, target = null, reports = 0;
 /** Android's own record of why the app process ended, and native or Java crashes. */
 function exitReasons() {
-  for (const command of [`dumpsys activity exit-info ${APP} | grep -E 'timestamp=|reason=|description=' | head -8`, `logcat -b events -d | grep -E 'am_(proc_died|kill|crash|anr|proc_start|force_stop).*mylvl' | tail -8`, "logcat -b crash -d | tail -30"]) {
+  for (const command of [`dumpsys activity exit-info ${APP} | grep -E 'timestamp=|reason=|description=' | head -8`, `logcat -b events -d | grep -E 'am_(proc_died|kill|crash|anr|proc_start|force_stop).*mylvl' | tail -8`, `logcat -b crash -d | grep -A 30 "${APP}" | head -40`]) {
     try { console.log(shell(command).trimEnd().replace(/^ */gm, "     | ")); } catch { /* nothing recorded */ }
   }
 }
@@ -452,9 +452,17 @@ async function healthPreview() {
     await waitFor("permission dialog of Android", dialog, 30_000);
     await sleep(6000);
     picture("12-health-dialog");
-    // Exactly once: a second press that a slow emulator delivers late would leave the settings page.
-    shell("input", "keyevent", "KEYCODE_BACK");
-    await waitFor("app in front", () => front().startsWith(`${APP}/`), 45_000);
+    // Like a person: tap "Don't allow" once it is on the screen. A back press can be swallowed or arrive late.
+    await waitFor("app in front again", async () => {
+      if (front().startsWith(`${APP}/`)) return true;
+      shell("uiautomator", "dump", "/sdcard/window.xml");
+      const button = /text="(?:Don.{1,6}t allow|Cancel)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(shell("cat", "/sdcard/window.xml"));
+      if (!button) throw new Error("no refuse button on the screen");
+      const [left, top, right, bottom] = button.slice(1).map(Number);
+      shell("input", "tap", String((left + right) >> 1), String((top + bottom) >> 1));
+      await waitFor("dialog closed", () => !dialog(), 10_000);
+      return front().startsWith(`${APP}/`);
+    }, 60_000);
     await waitFor("message", async () => /nicht erlaubt|not allowed/.test(await card()), 20_000);
     assert.equal(await workouts(), 0);
   });
