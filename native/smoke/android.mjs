@@ -23,7 +23,7 @@ async function waitFor(what, check, timeout = 60_000) {
       // stuck does not answer a new connection either and still fails.
       if (/^Runtime\.evaluate got no answer/.test(error.message)) {
         console.log(`     no answer while waiting for "${what}", connecting again`);
-        await attach().catch(() => undefined);
+        await reconnect();
       }
     }
     await sleep(500);
@@ -31,14 +31,27 @@ async function waitFor(what, check, timeout = 60_000) {
   throw new Error(`Timeout: ${what}${last ? ` (${last.message})` : ""}`);
 }
 
-let socket = null;
+let socket = null, target = null, reports = 0;
+/** Connects again and prints what tells a replaced page from a stuck app (at most four times). */
+async function reconnect() {
+  const before = target?.id;
+  await attach().catch((error) => console.log(`     ${error.message}`));
+  if (++reports > 4) return;
+  const begun = Date.now();
+  const answer = await send("Runtime.evaluate", { expression: "document.readyState + ' ' + document.visibilityState + ' ' + Math.round(performance.now())", returnByValue: true }).then(({ result }) => result.value, (error) => error.message);
+  console.log(`     page ${before === target?.id ? "unchanged" : "REPLACED"}; new connection: ${answer} (${Date.now() - begun} ms)`);
+  try {
+    console.log(shell("dumpsys activity activities | grep -m1 topResumedActivity; top -b -n 1 -m 6 | tail -7").trim().replace(/^/gm, "     "));
+    console.log(shell("logcat -d -t 1500 | grep -E 'ch.mylvl|chromium|Capacitor|ActivityManager|lmkd|libc |DEBUG|ANR' | tail -45").trim().replace(/^/gm, "     | ").slice(0, 9000));
+  } catch (error) { console.log(`     ${error.message}`); }
+}
 /** Connects to the page of the running app process; a page that is still being replaced does not answer, so try again. */
 async function connect() {
   await waitFor("answering page", async () => { await attach(); return page(() => document.readyState !== "loading"); }, 90_000);
 }
 async function attach() {
   socket?.close();
-  const target = await waitFor("WebView of the app", async () => {
+  target = await waitFor("WebView of the app", async () => {
     const pid = shell("pidof", APP).trim();
     adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
     const pages = await (await fetch("http://127.0.0.1:9333/json", { signal: AbortSignal.timeout(8_000) })).json();
@@ -240,7 +253,24 @@ async function demoApp() {
     await connect();
     await waitFor("sign-in page", signedOut, 60_000);
   });
+  await step("eight restarts with sign-in and sign-out: the page always answers", async () => {
+    const seconds = [];
+    for (let round = 0; round < 8; round += 1) {
+      const begun = Date.now();
+      await restart();
+      await connect();
+      await waitFor("sign-in page", signedOut, 60_000);
+      await waitFor("demo button", () => page(() => { document.querySelector('[data-testid="native-test-build"] button')?.click(); return true; }), 60_000);
+      await waitFor("signed in", async () => !(await signedOut()), 60_000);
+      seconds.push(Math.round((Date.now() - begun) / 1000));
+      await goto("/menu");
+      await waitFor("sign-out button", () => clickText("^(Abmelden|Sign out)"), 20_000);
+      await waitFor("signed out", signedOut, 20_000);
+    }
+    console.log(`     seconds until signed in: ${seconds.join(", ")}`);
+  });
   await step("account deletion (demo account): password and word required, then signed out for good", async () => {
+    await waitFor("sign-in page", signedOut, 30_000);
     await page(() => document.querySelector('[data-testid="native-test-build"] button').click());
     await waitFor("signed in", async () => !(await signedOut()), 30_000);
     await goto("/settings");
