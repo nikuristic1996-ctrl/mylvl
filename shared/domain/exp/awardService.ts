@@ -4,6 +4,7 @@ import {
   type ActivityType,
   type ActivityXpResult,
 } from "./gameEngine.ts";
+import { activityPlausibility } from "./activityPlausibility.ts";
 import { parseCameraExerciseSubmission } from "../camera/cameraValidation.ts";
 
 export type ReservedActivity = {
@@ -52,6 +53,12 @@ export function prepareAward(
       requestKey, status: "ineligible", xp: 0, validationStatus: "rejected",
       ruleVersion: null, metadata: { reason: "unsupported_activity_or_source" },
     };
+  }
+
+  if (source === "screenshot" || source === "provider") {
+    const plausibility = activityPlausibility(type, row);
+    if (!plausibility.ok) return { requestKey, status: "requires-review", xp: 0,
+      validationStatus: "pending_review", ruleVersion: null, metadata: { reason: plausibility.reason } };
   }
 
   const cameraMeta = (row.metadata as Record<string, unknown> | undefined)?.exercise_validation;
