@@ -73,6 +73,9 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_garmin_personal_provider.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261203220429_garmin_duration_fields.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-migration-assertions.sql
+          # Proposal only (not a migration): applied inside this disposable database, checked and removed again.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_activity_sections.sql -f tests/fixtures/garmin-sections-assertions.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "drop function public.store_garmin_activity_sections(uuid, text, jsonb); drop table public.garmin_activity_sections;"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261202193000_garmin_activity_match_rpc.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-match-rpc-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261205021012_garmin_activity_exp_awards.sql

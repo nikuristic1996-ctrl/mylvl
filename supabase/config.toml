@@ -13,3 +13,6 @@ verify_jwt = true
 
 [functions.peki-scientific]
 verify_jwt = true
+
+[functions.garmin-sections]
+verify_jwt = true
