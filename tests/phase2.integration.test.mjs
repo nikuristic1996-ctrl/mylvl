@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import test, { after, before } from "node:test";
 import { createClient } from "@supabase/supabase-js";
@@ -83,6 +83,8 @@ async function award(user, { type = "Running", distance = 5, requestKey = random
       distance,
       source: "screenshot",
       sourceKey,
+      // Historical Phase 2 schema only. Full approval is tested on the upgraded stack.
+      proofDigest: createHash("sha256").update(sourceKey).digest("hex"),
       screenshotConfirmed: true,
       demo: false,
     },

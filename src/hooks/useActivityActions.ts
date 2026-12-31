@@ -26,7 +26,7 @@ export function useActivityActions(scope: SessionScope, cloud: CloudProfile, not
       return false;
     }
     if (
-      activity.sourceKey &&
+      activity.source !== "screenshot" && activity.sourceKey &&
       data.activities.some((item) => item.sourceKey === activity.sourceKey)
     ) {
       notify(t("This activity was already imported."));
@@ -39,6 +39,15 @@ export function useActivityActions(scope: SessionScope, cloud: CloudProfile, not
         if (!authorization) return false;
         const result = await recordCloudActivity(activity, authorization);
         if (!isCurrentSessionScope(owner)) return false;
+        if (result.status === "evidence_review") {
+          notify("Nachweis zur Prüfung vorgemerkt. Keine EXP. Nach Freigabe dieselbe Datei mit denselben Angaben erneut einreichen.");
+          return false;
+        }
+        if (result.duplicate && activity.source === "screenshot") {
+          await reloadCloud(owner);
+          if (isCurrentSessionScope(owner)) notify(t("This activity was already imported."));
+          return false;
+        }
         if (result.duplicate && !(activity.source === "camera" && result.status === "awarded")) {
           notify(t("This activity was already imported."));
           return false;
