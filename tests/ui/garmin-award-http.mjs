@@ -53,3 +53,67 @@ for(const [id,activityId] of [["http-manual",activity],["http-auto",activity2]])
  assert.equal(sql("select count(*) from public.peki_activity_links where user_id="+q(uid)+" and activity_id="+q(activityId)+" and workout_id="+q(id)),"1");
 }
 console.log("Garmin HTTP preview and confirmed award, automatic selection and booking, identity and retry passed");
+
+// R1: use the real award handler alongside the Garmin server on a separate loopback port.
+const { spawn } = await import("node:child_process");
+const origin = process.env.MYLVL_TEST_APP_URL;
+const awardUrl = "http://127.0.0.1:8011/";
+const server = spawn("deno", ["run", "--allow-env", "--allow-net", "-"], {
+  env: { ...process.env, SUPABASE_URL: base, SUPABASE_ANON_KEY: anon,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.MYLVL_TEST_ADMIN_KEY, ALLOWED_ORIGINS: origin },
+  stdio: ["pipe", "ignore", "inherit"],
+});
+server.stdin.end('const serve = Deno.serve; Deno.serve = handler => serve({hostname:"127.0.0.1",port:8011},handler); await import("./supabase/functions/award-activity/index.ts");');
+async function submit(activity, requestKey = randomUUID(), status = 200) {
+  const res = await fetch(awardUrl, { method: "POST", headers: {
+    origin, apikey: anon, authorization: "Bearer " + session.access_token, "content-type": "application/json",
+  }, body: JSON.stringify({ requestKey, activity }) });
+  assert.equal(res.status, status, activity.type + " " + activity.source);
+  return res.json();
+}
+try {
+  for (let i = 0; i < 120; i++) {
+    if ((await fetch(awardUrl, { method: "OPTIONS", headers: { origin } }).catch(() => null))?.ok) break;
+    assert.ok(server.exitCode === null && i < 119, "award handler startup failed");
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  const results = {};
+  const cases = [
+    ["strength", {}, 189], ["yoga", {}, 90], ["pilates", {}, 90],
+    ["running", { distance: 5 }, 500], ["cycling", { distance: 15 }, 300],
+    ["swimming", { distance: 1, distanceMeters: 1000 }, 500],
+  ];
+  const date = new Date(Date.now() - 8 * 3600000).toISOString();
+  for (const [type, metrics] of cases) {
+    const manual = { type, date, duration: 45, source: "manual", ...metrics,
+      ...(type === "strength" ? { activeCalories: 400, calories: 450 } : {}) };
+    const { activity_id: id } = await submit(manual);
+    assert.ok(id);
+    const where = "user_id=" + q(uid) + " and activity_id=" + q(id);
+    const ledger = () => sql("select count(*)||':'||coalesce(sum(exp_amount),0) from public.experience_transactions where " + where + " and exp_amount>0");
+    assert.equal(ledger(), "0:0");
+    const proof = { ...manual, source: "screenshot", screenshotConfirmed: true };
+    const matches = (user, duration, km) => sql("select cardinality(public.qa_award_matches(" +
+      [q(user), q(type), q(date), duration, km].join(",") + "))");
+    const km = metrics.distance ?? "null";
+    assert.equal(matches(randomUUID(), 45, km), "0");
+    assert.equal(matches(uid, 60, km), "0");
+    if (metrics.distance) {
+      assert.equal(matches(uid, 45, "null"), "0");
+      assert.equal(matches(uid, 45, metrics.distance + 1), "0");
+      await submit({ ...proof, distance: undefined, distanceMeters: undefined }, randomUUID(), 400);
+    }
+    await submit({ ...proof, activeCalories: 200, calories: 100 }, randomUUID(), 422);
+    assert.equal(ledger(), "0:0");
+    const key = randomUUID();
+    const replies = await Promise.all([submit(proof, key), submit(proof)]);
+    replies.push(await submit(proof, key), await submit(proof));
+    for (const reply of replies) assert.equal(reply.activity_id, id);
+    assert.equal(sql("select count(*) from public.activity_award_attempts where " + where + " and status='pending'"), "0");
+    results[type] = ledger();
+    console.log("R1", type, "transactions:EXP", results[type]);
+  }
+  assert.deepEqual(results, Object.fromEntries(cases.map(([type, , xp]) => [type, "1:" + xp])));
+} finally {
+  server.kill();
+}
