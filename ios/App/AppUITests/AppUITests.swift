@@ -47,6 +47,32 @@ final class AppUITests: XCTestCase {
         const outside = () => performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => !name.startsWith(location.origin) && !/^(data|blob):/.test(name));
         """
 
+    /// Demo account only: a wrong password changes nothing, the right one ends the account and the session.
+    func testDeleteDemoAccount() {
+        let answer = inPage(Self.helpers + """
+            const fill = (field, text) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, text); field.dispatchEvent(new Event("input", { bubbles: true })); };
+            const find = (selector) => document.querySelector('[data-testid="native-account-deletion"] ' + selector);
+            (await wait("start", () => document.querySelector('[data-testid="native-test-build"] button'), 60)).click();
+            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 30);
+            go("/settings");
+            (await wait("card", () => find("button"), 30)).click();
+            await wait("form", () => find("form"), 10);
+            const early = find("button[type=submit]").disabled;
+            fill(find("input[type=text]"), "LÖSCHEN");
+            fill(find("input[type=password]"), "wrong-password");
+            await new Promise((r) => setTimeout(r, 300));
+            if (find("button[type=submit]").disabled) fill(find("input[type=text]"), "DELETE");
+            (await wait("submit", () => find("button[type=submit]:not([disabled])"), 10)).click();
+            await wait("wrong password", () => /Passwort stimmt nicht|password is wrong/.test(find("form")?.innerText ?? ""), 20);
+            fill(find("input[type=password]"), "demo-mylvl");
+            (await wait("submit again", () => find("button[type=submit]:not([disabled])"), 10)).click();
+            await wait("notice", () => document.querySelector('[data-testid="native-account-deleted"]'), 30);
+            return JSON.stringify({ early, signedOut: Boolean(document.querySelector('[data-testid="native-test-build"]')) });
+            """, timeout: 200)
+        picture("7-account-deleted")
+        XCTAssertTrue(answer.contains("\"early\":true,\"signedOut\":true"), answer)
+    }
+
     /// The demo app reads a synthetic screenshot with the engine from the app package.
     func testScreenshotImportFromTheAppPackage() {
         let answer = inPage(Self.helpers + """
@@ -98,7 +124,8 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(answer.contains("\"outside\":[]"), answer)
     }
 
-    func testSignInRestartAndSignOut() {
+    /// Runs first (XCTest sorts by name): it expects an installation nobody has signed in to.
+    func testAppSignInRestartAndSignOut() {
         app.launch()
         // Opening a link can start the app again without the launch arguments, that is in the simulator's own language.
         let start = app.webViews.buttons.matching(NSPredicate(format: "label IN {'Demo starten', 'Start demo'}")).firstMatch

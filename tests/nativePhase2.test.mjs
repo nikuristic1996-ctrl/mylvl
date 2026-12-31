@@ -159,3 +159,9 @@ test("prepared server parts are not active: no migration, no deployment, no swit
   // Every function that writes must be covered by the documented wiring.
   assert.deepEqual(readdirSync(new URL("../supabase/functions/", import.meta.url)).filter((name) => !/^[_.]|\.json$|\.lock$/.test(name)).sort(), ["award-activity", "delete-account", "garmin-personal", "peki-adaptive", "peki-scientific"]);
 });
+
+test("Xcode project: every object id is defined once", () => {
+  const ids = [...readFileSync(new URL("../ios/App/App.xcodeproj/project.pbxproj", import.meta.url), "utf8").matchAll(/^\t\t([0-9A-F]{24}) .*= \{/gm)].map((match) => match[1]);
+  assert.ok(ids.length > 20);
+  assert.deepEqual(ids.filter((id, index) => ids.indexOf(id) !== index), []);
+});

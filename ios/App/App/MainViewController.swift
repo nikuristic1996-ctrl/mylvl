@@ -1,4 +1,5 @@
 import Capacitor
+import WebKit
 
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
@@ -20,7 +21,13 @@ class MainViewController: CAPBridgeViewController {
         label.text = "running"
         page.superview?.addSubview(label)
         if page.superview == nil { page.addSubview(label) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+        run(script, in: page, label)
+    }
+
+    /// Waits until the app's own page is loaded; a cold start in the simulator takes a while.
+    private func run(_ script: String, in page: WKWebView, _ label: UILabel) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            guard page.url?.scheme == "capacitor", !page.isLoading else { return self.run(script, in: page, label) }
             page.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
                 switch result {
                 case .success(let value): label.text = "done \(value)"

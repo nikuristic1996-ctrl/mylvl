@@ -16,8 +16,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 
 /**
  * Prepared background check, not used by any build yet: it only notes THAT workouts changed, so the app can update
@@ -74,9 +73,8 @@ class HealthChangeWorker(context: Context, parameters: WorkerParameters) : Corou
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
             .build()
 
-        suspend fun scheduled(context: Context): Int = withContext(Dispatchers.IO) {
-            WorkManager.getInstance(context).getWorkInfosForUniqueWork(NAME).get().count { !it.state.isFinished }
-        }
+        suspend fun scheduled(context: Context): Int =
+            WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(NAME).first().count { !it.state.isFinished }
 
         fun takeChange(context: Context): Boolean {
             val prefs = preferences(context)
