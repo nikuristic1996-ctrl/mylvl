@@ -208,7 +208,6 @@ test("native projects: same identifiers, minimal permissions, no backup, health 
   assert.equal(config.loggingBehavior, "none", "native logs would contain sign-in links");
   const permissions = (xml) => [...xml.matchAll(/<uses-permission android:name="([^"]+)"/g)].map((match) => match[1]);
   const main = read("android/app/src/main/AndroidManifest.xml");
-  assert.match(main, /EmojiCompatInitializer" tools:node="remove"/, "no dependency on the font service of Google Play services");
   assert.deepEqual(permissions(main), ["android.permission.INTERNET", "android.permission.CAMERA"]);
   assert.match(main, /android:allowBackup="false"/);
   assert.match(main, /android:usesCleartextTraffic="false"/);

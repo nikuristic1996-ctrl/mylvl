@@ -90,7 +90,6 @@ jobs:
           "$tool" dump badging "$apk" | grep -q "application-label:'MYLVL Preview'"
           "$tool" dump xmltree --file AndroidManifest.xml "$apk" | grep -q 'scheme.*="ch.mylvl.app.preview"'
           if "$tool" dump badging "$apk" | grep "permission.health"; then exit 1; fi
-          if "$tool" dump xmltree --file AndroidManifest.xml "$apk" | grep "EmojiCompatInitializer"; then exit 1; fi
 
   media:
     name: OCR and pose recognition from the app package, offline (Chromium)
@@ -155,7 +154,6 @@ jobs:
           - { part: app, gpu: swiftshader_indirect }
           - { part: health, gpu: swiftshader_indirect }
           - { part: pose, gpu: swiftshader_indirect }
-          - { part: fonts, gpu: swiftshader_indirect }
           # The default software graphics crash the emulator itself as soon as the pose model computes live pictures.
           - { part: camera, gpu: swangle_indirect }
     steps:

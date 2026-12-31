@@ -4,6 +4,10 @@ set -uo pipefail
 part=$1
 mkdir -p smoke-out
 failed=0
+# On this image every process, even the phone and the settings, is connected to the font service of Google Play services.
+# They restart at some point after the boot, and Android then ends all connected apps. MYLVL does not need them.
+adb shell pm disable-user --user 0 com.google.android.gms || exit 1
+sleep 10
 if [ "$part" = health ]; then
   adb install android/app/build/outputs/apk/health/debug/*.apk && adb install -t android/app/build/outputs/apk/androidTest/health/debug/*.apk || exit 1
   timeout 300 adb shell am instrument -w -r ch.mylvl.app.test/androidx.test.runner.AndroidJUnitRunner | tee smoke-out/health.txt

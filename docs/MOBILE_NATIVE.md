@@ -19,10 +19,6 @@ Vite-Build für Vercel enthält keinen nativen Code. Die Apps verpacken dieselbe
 | Server-Entwürfe, nicht angewendet | `supabase/proposals/` |
 | Prüf- und Testskripte | `native/tools/`, `native/smoke/`, `tests/native/` |
 
-**Android und Google-Play-Dienste:** AndroidX lädt sonst beim Start eine Emoji-Schrift über die Play-Dienste. Starten diese neu (zum
-Beispiel bei ihrem Update), beendet Android jede verbundene App. Der Start-Eintrag ist deshalb im Manifest entfernt. Die
-Phase-1-APK aus #103 enthält ihn noch.
-
 Capacitor 8 statt 9, weil Version 9 Node 24 verlangt und das Repository auf Node 22 festgelegt ist.
 
 **Neue Module:** `src/native/` darf `src/services/` und `src/state/` nicht importieren. Der Supabase-Client wird aus der
@@ -192,6 +188,9 @@ Technische Einschätzung, keine Rechtsberatung. Gesundheitsdaten sind besonders 
 | Abbruch, Wiederholung, Parallelität, Änderungen, Löschungen, Doppel, Position | `tests/universalSync.test.mjs` |
 | HealthKit und iOS-Hintergrundprüfung | **nur kompiliert** |
 | Google-Anmeldung bis zum Ende, Personal Preview gegen das echte Projekt, Wiederholungserkennung mit echter Person, Kamera auf iOS, echte Geräte | **nicht geprüft** |
+
+Die Emulatortests laufen ohne Google-Play-Dienste. Im Emulator ist jeder Prozess mit deren Schriften-Dienst verbunden; starten die
+Dienste nach dem Booten neu, beendet Android alle verbundenen Apps (`exit-info`: DEPENDENCY DIED). MYLVL braucht die Dienste nicht.
 
 ## Vor einer Store-Veröffentlichung
 
