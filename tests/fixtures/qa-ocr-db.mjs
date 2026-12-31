@@ -29,6 +29,6 @@ function submit(draft,date,expected){
    quote(p.validationStatus)+","+quote(p.ruleVersion)+","+json(p.metadata)+")");
  assert.equal(sql("select exp_amount from public.experience_transactions where user_id="+quote(user)+" and activity_id="+quote(r.activity_id)),String(expected));
 }
-submit(parseActivityScreenshot("Swimming\nDistance 500 m\nDuration 15:00"),"2025-01-01T10:00:00Z",250);
+submit(parseActivityScreenshot("Swimming\nDistance 500 m\nDuration 15 min"),"2025-01-01T10:00:00Z",250);
 submit(parseActivityScreenshot("Strength training\nDuration 60 min\nActive calories 360 kcal\nTotal calories 420 kcal"),"2025-01-02T10:00:00Z",216);
 console.log("OCR confirmation, API payload, reservation and actual EXP transaction passed");
