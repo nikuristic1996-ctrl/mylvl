@@ -436,6 +436,22 @@ async function poseModel() {
   });
 }
 
+/** Temporary: who asks Google Play services for fonts, and when. */
+async function fonts() {
+  const look = (when) => { for (const command of ["dumpsys activity providers com.google.android.gms/.fonts.provider.FontsProvider | grep -iE 'mylvl|FontsProvider|-> ' | head -12", "logcat -d | grep -iE 'font' | grep -viE 'nexuslauncher|AppsFilter' | tail -25"]) { try { console.log(`     [${when}]\n${shell(command).trimEnd().replace(/^ */gm, "     | ").slice(0, 5000)}`); } catch { console.log(`     [${when}] nothing`); } } };
+  await step("fonts", async () => {
+    shell("logcat", "-c");
+    start();
+    for (let second = 0; second < 6; second += 1) { await sleep(700); look(`${second}`); }
+    await connect();
+    await waitFor("sign-in page", signedOut, 90_000);
+    look("page");
+    console.log(JSON.stringify(await page(() => [navigator.userAgent, document.body.innerText.match(/\p{Extended_Pictographic}/gu), document.body.innerText])));
+    await sleep(6000);
+    look("later");
+  });
+}
+
 /** Health preview with the synthetic workouts HealthReaderTest.kt left in the emulator's Health Connect. */
 async function healthPreview() {
   const names = ["READ_EXERCISE", "READ_DISTANCE", "READ_ACTIVE_CALORIES_BURNED", "READ_HEART_RATE"].map((name) => `android.permission.health.${name}`);
@@ -509,7 +525,7 @@ async function healthPreview() {
 }
 
 const part = process.argv[2] ?? "app";
-await { app: demoApp, camera: exerciseCamera, pose: poseModel, health: healthPreview }[part]();
+await { app: demoApp, camera: exerciseCamera, pose: poseModel, fonts, health: healthPreview }[part]();
 
 writeFileSync(`smoke-out/result-${part}.txt`, steps.map((entry) => entry.join("\t")).join("\n"));
 const failures = steps.filter(([, result]) => result !== "ok").length;

@@ -155,6 +155,7 @@ jobs:
           - { part: app, gpu: swiftshader_indirect }
           - { part: health, gpu: swiftshader_indirect }
           - { part: pose, gpu: swiftshader_indirect }
+          - { part: fonts, gpu: swiftshader_indirect }
           # The default software graphics crash the emulator itself as soon as the pose model computes live pictures.
           - { part: camera, gpu: swangle_indirect }
     steps:
