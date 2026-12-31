@@ -124,6 +124,16 @@ Technische Einschätzung, keine Rechtsberatung. Gesundheitsdaten sind besonders 
 3. Coach Peki: Eine Nutzung von Gesundheitsdaten braucht die bestehenden SW-/MED-Freigaben. Diese Arbeit ändert keine Sperre.
 4. Health-Daten nicht für Werbung oder Datenhandel, nicht in iCloud, nicht in Logs.
 
+## Was geprüft ist (nur Demo-Profil, erfundene Daten)
+
+| Prüfung | Womit |
+|---|---|
+| Start, sicherer Bereich, gefälschte und abgebrochene Anmeldelinks, Demo-Anmeldung, Neustart, Hintergrund, sieben Seiten, Zurück-Taste, Offline-Hinweis, Kamera abgelehnt und erlaubt, Dateiauswahl, Screenshot-Import mit echter Texterkennung, Abmelden | Android-Emulator (API 34), `native/smoke/android.mjs` |
+| Health Connect: Seiten, Nachzügler, Änderungen, Löschung, fehlende Berechtigung; Vorschau ablehnen, erlauben, entziehen, keine EXP | Android-Emulator mit erfundenen Trainings |
+| Start, Anmeldelinks, Demo-Anmeldung, Neustart, Hintergrund, Abmelden | iOS-Simulator, `ios/App/AppUITests` |
+| HealthKit | **nur kompiliert**, keine Abfrage ausgeführt |
+| Google-Login, E-Mail-Links, `readonly` und `live`, Wiederholungserkennung mit echter Person, Kamera und Import auf iOS, Hintergrundprüfung, echte Geräte | **nicht geprüft** |
+
 ## Offen vor einer Store-Veröffentlichung
 
 | Punkt | Grund |
