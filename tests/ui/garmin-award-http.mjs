@@ -64,7 +64,7 @@ for (const role of ["anon","authenticated","service_role"]) {
 }
 assert.equal(sql("select relrowsecurity and not exists(select from pg_policies where tablename='screenshot_evidence') from pg_class where oid='public.screenshot_evidence'::regclass"),"t");
 assert.equal(sql("select count(*) from pg_class c cross join lateral aclexplode(c.relacl) x where c.oid='public.screenshot_evidence'::regclass and x.grantee=0"),"0");
-sql("begin; create role live_inherited; grant select on public.screenshot_evidence to live_inherited; grant live_inherited to authenticated; do $ begin if not has_table_privilege('authenticated','public.screenshot_evidence','SELECT') then raise exception 'missing inheritance'; end if; end $; rollback;");
+sql("begin; create role live_inherited; grant select on public.screenshot_evidence to live_inherited; grant live_inherited to authenticated; do $test$ begin if not has_table_privilege('authenticated','public.screenshot_evidence','SELECT') then raise exception 'missing inheritance'; end if; end $test$; rollback;");
 async function approve(proof) {
   const waiting = await submit(proof,randomUUID(),202);
   assert.equal(waiting.xp,0);
@@ -123,6 +123,17 @@ try {
   console.log("LIVE rows|km|minutes|steps|EXP", summary, "same ID", first.activity_id === original);
   assert.deepEqual(summary.split("|").map(Number), [1,6.1,45.83,6778,610]);
   assert.equal(first.activity_id,original);
+  // A client assertion, even one claiming a perfect OCR result, cannot self-approve.
+  const unsupported = { ...shot, proofDigest:digest(), reviewOrigin:{distance:"recognized"}, approved:true };
+  await submit(unsupported,randomUUID(),202);
+  assert.equal(sql("select count(*) from public.screenshot_evidence where digest="+q(unsupported.proofDigest)+" and approved is not null"),"0");
+  const alreadyConfirmed = {...shot,proofDigest:digest()};
+  await approve(alreadyConfirmed);
+  await submit(alreadyConfirmed,randomUUID(),409);
+  const foreignTarget = {...shot,proofDigest:digest(),targetId:randomUUID()};
+  await approve(foreignTarget);
+  await submit(foreignTarget,randomUUID(),409);
+  assert.equal(sql("select sum(exp_amount) from public.experience_transactions where activity_id="+q(original)),"610");
   const results = {};
   const cases = [
     ["strength", {}, 189], ["yoga", {}, 90], ["pilates", {}, 90],
@@ -132,7 +143,7 @@ try {
   const date = "2026-12-29T10:00:00Z";
   for (const [type, metrics] of cases) {
     const manual = { type, date, duration: 45, source: "manual", ...metrics,
-      ...(type === "strength" ? { activeCalories: 400, calories: 450 } : {}) };
+      ...(type === "strength" ? { activeCalories: 400, restingCalories: 50, calories: 450 } : {}) };
     const { activity_id: id } = await submit(manual);
     assert.ok(id);
     const where = "user_id=" + q(uid) + " and activity_id=" + q(id);
@@ -157,6 +168,7 @@ try {
     replies.push(await submit(proof, key), await submit(proof));
     for (const reply of replies) assert.equal(reply.activity_id, id);
     assert.equal(sql("select count(*) from public.activity_award_attempts where " + where + " and status='pending'"), "0");
+    if (type === "strength") assert.equal(sql("select active_calories::int,metadata->>'resting_calories',calories from public.activities where id="+q(id)),"400|50|450");
     results[type] = ledger();
     console.log("R1", type, "transactions:EXP", results[type]);
   }

@@ -67,6 +67,10 @@ begin
     return public.reserve_before_evidence(p_user_id,proof.booking_key,p_activity);
   end if;
   if target is null then
+    if p_activity#>>'{proof_details,selection}'='separate' and
+       cardinality(public.qa_award_matches(p_user_id,typ,dt,dur,km))>0 then
+      raise exception 'Ambiguous separate activity' using errcode='MP409';
+    end if;
     result := public.reserve_before_evidence(p_user_id,proof.booking_key,p_activity);
   else
     select * into a from public.activities where user_id=p_user_id and id=target for update;

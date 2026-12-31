@@ -9,6 +9,7 @@ export type ScreenshotDraft = {
   cadence?: string; cadenceUnit?: "steps/min" | "strides/min"; movingDurationMinutes?: string;
   durationSeconds?: number; durationKind?: "training" | "moving" | "elapsed" | "total" | "unknown";
   endTime?: string; trainingType?: string; caloriesBasis?: "active" | "total" | "unspecified";
+  speedKmh?: string; maxHeartRate?: string;
   restingCalories?: string; activeCalories?: string; totalCalories?: string; powerWatts?: string;
   exertionScore?: string; exertionLabel?: string;
 };
@@ -1291,6 +1292,17 @@ export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotPar
     draft, fieldConfidence, fieldSources, warnings: [...new Set(warnings)],
     languageEstimate: header.languageEstimate,
   });
+  // Only accept an explicit labelled value with unit. Ignore conflicts.
+  for (const [key, pattern] of [
+    ["speedKmh", /^(?:average speed|avg\.? speed|durchschnittsgeschwindigkeit|ø geschwindigkeit)\s*:?\s*(\d{1,3}(?:[.,]\d+)?)\s*km\/h$/i],
+    ["maxHeartRate", /^(?:max(?:imum)?\.? heart rate|maximalpuls|max\.? herzfrequenz)\s*:?\s*(\d{2,3})\s*(?:bpm|s\/min)$/i],
+  ] as const) {
+    const matches = new Set(rowsText.split(/\r?\n/).map(row => pattern.exec(row.trim())?.[1]).filter(Boolean));
+    if (matches.size === 1) {
+      report.draft[key] = [...matches][0];
+      report.draft.uncertain.push(key);
+    }
+  }
   return { report, rowsText };
 }
 

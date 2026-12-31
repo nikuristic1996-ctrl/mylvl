@@ -114,6 +114,7 @@ Deno.serve(async (request: Request) => {
         resting_calories: incoming.restingCalories,
         duration_seconds: incoming.durationSeconds,
         // Context for the independent reviewer only. Never used as authority.
+        proof_details: incoming.proofDetails,
         review_origin: incoming.reviewOrigin,
       } : {}),
       screenshot_confirmed: incoming.source === "screenshot" && incoming.screenshotConfirmed === true,
@@ -147,6 +148,7 @@ Deno.serve(async (request: Request) => {
         || (incoming.restingCalories != null && (!Number.isSafeInteger(incoming.restingCalories) || incoming.restingCalories < 0))
         || (incoming.durationSeconds != null && (!Number.isSafeInteger(incoming.durationSeconds)
           || Math.abs(incoming.durationSeconds / 60 - Number(activity.duration_minutes)) > 0.005))
+        || JSON.stringify(incoming.proofDetails ?? {}).length > 512
         || JSON.stringify(incoming.reviewOrigin ?? {}).length > 2048) {
         return json({ error: "Invalid screenshot evidence." }, 422, origin);
       }

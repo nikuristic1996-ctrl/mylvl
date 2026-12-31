@@ -240,6 +240,8 @@ export function ImportPage({
     const sourceKey = `screenshot:${key}`;
     const activity: Activity = {
       proofDigest: key,
+      proofDetails: { selection:target === "new" ? "separate" : undefined, pace:draft.pace, heartRate:draft.heartRate, maxHeartRate:draft.maxHeartRate,
+        speedKmh:draft.speedKmh, sourceApp:draft.sourceApp },
       targetId: candidates.find(a => a.id === target)?.id,
       reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
       restingCalories: metrics.restingCalories,
@@ -638,6 +640,13 @@ export function ImportPage({
                     <small>{labels[originOf("heartRate")]}</small>
                     <input type="number" min="30" max="240" {...lock("heartRate")} value={draft.heartRate} onChange={(e) => update("heartRate", e.target.value)} />
                   </label>
+                  {(["speedKmh", "maxHeartRate"] as const).map(key => (
+                    <label className={fieldClass(key)} key={key}>
+                      {key === "speedKmh" ? (de ? "Geschwindigkeit (km/h)" : "Speed (km/h)") : (de ? "Maximalpuls" : "Maximum heart rate")}
+                      <small>{labels[originOf(key)]}</small>
+                      <input inputMode="decimal" {...lock(key)} value={draft[key] ?? ""} onChange={e => update(key,e.target.value)} />
+                    </label>
+                  ))}
                   <label className={fieldClass("sourceApp")}>
                     {t("Screenshot app")}
                     <small>{labels[originOf("sourceApp")]}</small>
