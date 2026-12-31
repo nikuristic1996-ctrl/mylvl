@@ -44,3 +44,29 @@ the isolated upgrade tests before rollout.
 
 The existing matching tolerances can still require human review for very
 similar sessions. A narrower matching policy would require a product decision.
+
+## Review corrections N1–N5
+
+The pending migration also serializes finalization with reservation by user and
+activity type. Manual upgrades require a unique match under the existing wider
+Garmin window, with no other pending or awarded match. Ambiguity prevents an
+upgrade. Preview promotes only eligible unawarded manual matches; the existing
+server-side Garmin checks still run on reservation. Ledger synchronization uses
+the reservation request key as well as the activity and owner.
+
+### Deployment dependencies
+
+Both `award-activity` and `garmin-personal` must be redeployed with the shared
+code after the migration. Their RPC signatures remain unchanged. The migration
+installs the replacements atomically. The previous Edge versions can call the
+same signatures after the migration; the previous SQL remains vulnerable until
+the migration is applied. Do not deploy a new Edge version that depends on new
+SQL before the migration.
+
+For a controlled rollout, pause incoming award requests and automatic Garmin
+booking, drain pending reservations, verify the maintenance state and absence of
+open attempts, then freeze. Apply the approved migration, deploy both Edge
+Functions, check the preview and reservation paths with authorized isolated
+tests, and reopen bookings before restoring traffic. The existing maintenance
+state transitions and owner approval remain required. No production action is
+performed by this PR. No historical EXP is recalculated.
