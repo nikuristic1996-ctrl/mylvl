@@ -19,8 +19,8 @@ test("production migration record is complete, ordered and points at existing fi
   assert.deepEqual([...record.migrations, ...record.pending].map((m) => m.file), files, "same files, same order as the repository");
 });
 
-test("the health migration is recorded as applied, with exactly the applied SQL, and nothing is pending", () => {
-  assert.deepEqual(record.pending, []);
+test("the health migration is recorded as applied, with exactly the applied SQL, and QA migration remains pending", () => {
+  assert.deepEqual(record.pending, [{ version: "20261231120000", name: "qa_exp_ocr_p1", file: "20261231120000_qa_exp_ocr_p1.sql" }]);
   assert.deepEqual(record.migrations.at(-1), { version: "20261228161929", name: "peki_health_events", file: "20261228161929_peki_health_events.sql" });
   // Checksum of the file applied on 2026-12-28; the statement stored in the production history has the same bytes.
   const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));

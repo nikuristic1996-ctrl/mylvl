@@ -1,3 +1,4 @@
+import { activityAwardBody } from "./activityAwardBody.ts";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import type { AppData, Avatar } from "../state/appData.ts";
 import { seasonProgressForXp, type SeasonProgress } from "../../shared/domain/exp/gameEngine.ts";
@@ -223,28 +224,7 @@ export async function saveCloudAvatar(userId: string, avatar: Avatar, authorizat
 export async function recordCloudActivity(activity: Activity, authorization: string) {
   const { data, error } = await requireSupabase().functions.invoke("award-activity", {
     headers: { Authorization: authorization },
-    body: {
-      requestKey: activity.id,
-      activity: {
-        type: activity.type,
-        date: activity.date,
-        duration: activity.duration,
-        distance: activity.distance,
-        distanceMeters: (activity as Activity & { distanceMeters?: number }).distanceMeters,
-        steps: activity.steps,
-        calories: activity.calories,
-        activeCalories: (activity as Activity & { activeCalories?: number }).activeCalories,
-        reps: activity.reps,
-        holdSeconds: (activity as Activity & { holdSeconds?: number }).holdSeconds,
-        notes: activity.notes,
-        source: activity.source,
-        sourceKey: activity.sourceKey,
-        exerciseSession: activity.exerciseSession,
-        screenshotConfirmed: activity.validationStatus === "user_confirmed",
-        noseCounterConfirmed: activity.source === "nose_counter" && activity.validationStatus === "user_confirmed",
-        demo: activity.demo === true,
-      },
-    },
+    body: activityAwardBody(activity),
   });
   if (error) throw error;
   const result = data as {
