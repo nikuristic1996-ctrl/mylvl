@@ -28,7 +28,7 @@ android {
         }
     }
     if (project.hasProperty("healthTest")) {
-        sourceSets.healthDebug.manifest.srcFile "src/healthTest/AndroidManifest.xml"
+        sourceSets { healthDebug { manifest.srcFile "src/healthTest/AndroidManifest.xml" } }
     }
     // Upload key from the CI secret store only (docs/MOBILE_NATIVE.md); without it the release build stays unsigned.
     signingConfigs {

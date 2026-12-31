@@ -4,6 +4,7 @@ import { Browser } from "@capacitor/browser";
 import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
 import { Network } from "@capacitor/network";
 import { SplashScreen } from "@capacitor/splash-screen";
+import { CpButton } from "../components/cp/ui";
 import type { PlatformModule } from "../platform/types.ts";
 import { AUTH_CALLBACK_URL, nativeConfig } from "./config.ts";
 import { nativeText } from "./copy.ts";
@@ -61,8 +62,14 @@ export const cameraDeniedMessage: PlatformModule["cameraDeniedMessage"] = () => 
 
 let online = navigator.onLine;
 export const PlatformOverlay: PlatformModule["PlatformOverlay"] = () => <NativeOverlay initialOnline={() => online} />;
-export const PlatformSignInHint: PlatformModule["PlatformSignInHint"] = config.profile === "live" ? null
-  : ({ onUseDemo }) => <DemoSignIn demo={demo ? { email: DEMO_EMAIL, password: DEMO_PASSWORD } : null} onUseDemo={onUseDemo} />;
+export const PlatformSignInHint: PlatformModule["PlatformSignInHint"] = config.profile === "live" && !config.appleSignIn ? null
+  : ({ onUseDemo, onApple }) => (
+    <>
+      {config.profile !== "live" && <DemoSignIn demo={demo ? { email: DEMO_EMAIL, password: DEMO_PASSWORD } : null} onUseDemo={onUseDemo} />}
+      {/* Prepared: hidden until Sign in with Apple is set up in Apple's and Supabase's settings (docs/MOBILE_NATIVE.md). */}
+      {config.appleSignIn && <CpButton variant="secondary" block size="lg" onClick={onApple}>{nativeText("apple")}</CpButton>}
+    </>
+  );
 
 // Off unless the build was made for the health preview AND contains the native plugin.
 const health: HealthSetup | null = config.healthPreview && Capacitor.isPluginAvailable("MylvlHealth")

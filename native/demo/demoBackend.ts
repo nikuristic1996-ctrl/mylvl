@@ -68,6 +68,22 @@ export function createDemoBackend(now: () => number = Date.now): typeof fetch {
   award("demo-seed-2", { type: "Cycling", date: day(3, 17), duration: 65, distance: 24.5, calories: 560, source: "screenshot", screenshotConfirmed: true, notes: "Demo" });
   award("demo-seed-3", { type: "Running", date: day(5, 18), duration: 52, distance: 9.1, calories: 640, source: "screenshot", screenshotConfirmed: true, notes: "Demo" });
 
+  /** Same fields as the SQL function get_my_progression_stats. */
+  function stats(): Row {
+    const list = tables.activities, xpOf = (row: Row) => Number(tables.experience_transactions.find((entry) => entry.activity_id === row.id)?.exp_amount ?? 0);
+    const trend = (periods: string[]) => periods.map((period) => {
+      const inside = list.filter((row) => new Date(String(row.activity_date)).toISOString().startsWith(period));
+      return { period, activities: inside.length, xp: inside.reduce((sum, row) => sum + xpOf(row), 0) };
+    });
+    const today = new Date(now());
+    const week = Array.from({ length: 7 }, (_, index) => new Date(now() - (6 - index) * 86_400_000).toISOString().slice(0, 10));
+    const months = Array.from({ length: 6 }, (_, index) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 5 + index, 1)).toISOString().slice(0, 7));
+    const xpByActivityType: Record<string, number> = {};
+    for (const row of list) { const name = String(row.activity_type).replace(/^./, (first) => first.toUpperCase()); xpByActivityType[name] = (xpByActivityType[name] ?? 0) + xpOf(row); }
+    return { totalActivities: list.length, measuredRunningSteps: 0, estimatedRunningSteps: 0, xpByActivityType, weeklyTrend: trend(week), monthlyTrend: trend(months),
+      runningDistanceKm: list.filter((row) => row.activity_type === "running").reduce((sum, row) => sum + Number(row.distance_km ?? 0), 0) };
+  }
+
   function rows(table: string, params: URLSearchParams): Row[] {
     let found = [...tables[table]];
     params.forEach((raw, column) => {
@@ -112,7 +128,7 @@ export function createDemoBackend(now: () => number = Date.now): typeof fetch {
     }
     if (area === "rest" && name === "rpc") {
       if (detail === "archive_my_ended_seasons") return [200, null];
-      if (detail === "get_my_progression_stats") return [200, {}];
+      if (detail === "get_my_progression_stats") return [200, stats()];
       if (detail === "peki_health_status") return [200, { open: [], closed: {} }];
       if (detail === "peki_save_coach_state") {
         const stored = tables.peki_coach_state[0]?.state ?? null;

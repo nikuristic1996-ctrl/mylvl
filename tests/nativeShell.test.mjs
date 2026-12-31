@@ -148,6 +148,9 @@ test("demo backend: idempotent award through the shared rule, no other server", 
   assert.equal(one.error, null);
   assert.deepEqual([one.data.duplicate, two.data.duplicate, one.data.activity_id === two.data.activity_id], [false, true, true]);
   assert.equal((await client.from("activities").select("*").eq("id", one.data.activity_id)).data.length, 1);
+  const stats = (await client.rpc("get_my_progression_stats")).data;
+  assert.deepEqual([stats.totalActivities, stats.weeklyTrend.length, stats.monthlyTrend.length, stats.runningDistanceKm > 5], [4, 7, 6, true]);
+  assert.equal(stats.weeklyTrend.reduce((sum, day) => sum + day.xp, 0), (await client.from("user_progress").select("total_exp").maybeSingle()).data.total_exp);
   await assert.rejects(backend("https://example.test/rest/v1/profiles"), TypeError);
   assert.ok((await client.from("unknown_table").select("*")).error);
 });

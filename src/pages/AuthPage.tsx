@@ -98,14 +98,14 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
     }
   };
 
-  const googleSignIn = async () => {
+  const googleSignIn = async (provider: "google" | "apple" = "google") => {
     if (!supabase || busy) return;
     setBusy(true);
     setError("");
     setNotice("");
     try {
       const { data, error: authError } = await supabase.auth.signInWithOAuth({
-        provider: "google",
+        provider,
         // Keep the same site-origin callback already used by MYLVL. The Supabase provider callback remains
         // configured in Supabase; this URL is the app redirect allowlist entry, not a new OAuth client.
         // Native apps show the provider page in the system browser sheet and return through a deep link.
@@ -174,7 +174,7 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
 
         {!ready && <div className="auth-loading" role="status"><span className="auth-spinner" />{t("Checking your session…")}</div>}
         {!configured && <div className="auth-alert" role="alert">{t("Account sign-in is temporarily unavailable. Please try again later.")}</div>}
-        {ready && configured && PlatformSignInHint && <PlatformSignInHint onUseDemo={(demoEmail, demoPassword) => void signInWith(demoEmail, demoPassword)} />}
+        {ready && configured && PlatformSignInHint && <PlatformSignInHint onUseDemo={(demoEmail, demoPassword) => void signInWith(demoEmail, demoPassword)} onApple={() => void googleSignIn("apple")} />}
         {ready && configured && mode === "signin" && <>
           <CpButton variant="secondary" block size="lg" className="auth-google" disabled={busy} onClick={() => void googleSignIn()} icon={<span className="auth-google-mark" aria-hidden="true">G</span>}>
             {t("Sign in with Google")}
