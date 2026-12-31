@@ -8,6 +8,8 @@ failed=0
 # They restart at some point after the boot, and Android then ends all connected apps. MYLVL does not need them.
 adb shell pm disable-user --user 0 com.google.android.gms || exit 1
 sleep 10
+# "Pixel Launcher isn't responding" would cover the dialog of Health Connect. MYLVL itself would then be ended, which the checks notice.
+if [ "$part" = health ]; then adb shell settings put global hide_error_dialogs 1 || exit 1; fi
 if [ "$part" = health ]; then
   adb install android/app/build/outputs/apk/health/debug/*.apk && adb install -t android/app/build/outputs/apk/androidTest/health/debug/*.apk || exit 1
   timeout 300 adb shell am instrument -w -r ch.mylvl.app.test/androidx.test.runner.AndroidJUnitRunner | tee smoke-out/health.txt
