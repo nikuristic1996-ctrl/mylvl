@@ -1,0 +1,15 @@
+/* Native apps only (iOS/Android bundle). */
+html { -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+.native-notices { position: fixed; z-index: 90; left: 12px; right: 12px; bottom: calc(var(--cp-bottom-nav-height, 72px) + 16px + env(safe-area-inset-bottom)); display: grid; gap: 8px; pointer-events: none; }
+.native-notice { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--cp-outline-variant); border-radius: 14px; background: var(--cp-card-high); color: var(--cp-on-surface); font-size: var(--cp-text-mono-sm); pointer-events: auto; }
+.native-notice.is-error { border-color: var(--cp-error); background: var(--cp-error-container); color: var(--cp-on-error-container); }
+.native-notice span { flex: 1; }
+.native-notice button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; background: none; color: inherit; }
+.native-hint { display: grid; gap: 8px; margin-bottom: 16px; padding: 14px; border: 1px solid var(--cp-tertiary); border-radius: 14px; background: var(--cp-tertiary-container); color: var(--cp-on-tertiary-container); font-size: var(--cp-text-body-md); }
+.native-hint b { display: flex; align-items: center; gap: 8px; }
+.native-hint p { margin: 0; }
+.native-health-list { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
+.native-health-list li { display: grid; gap: 2px; }
+.native-health-list span { color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); }
+.native-health-actions { display: flex; flex-wrap: wrap; gap: 8px; }

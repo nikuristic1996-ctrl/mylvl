@@ -1,0 +1,125 @@
+name: Mobile release build (prepared, manual)
+
+# Prepared only, never run so far. Needs the secrets listed in docs/MOBILE_NATIVE.md in the GitHub environment
+# "mobile-release" (with a required reviewer). It creates signed files as artifacts; it uploads nothing to a store.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        type: choice
+        options: [android, ios]
+        required: true
+      version_code:
+        description: Build number, higher than every earlier upload
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  MYLVL_NATIVE_COMMIT: ${{ github.sha }}
+  VITE_NATIVE_PROFILE: live
+  VITE_SUPABASE_URL: ${{ vars.MYLVL_SUPABASE_URL }}
+  VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MYLVL_SUPABASE_PUBLISHABLE_KEY }}
+  VERSION_CODE: ${{ inputs.version_code }}
+
+jobs:
+  android:
+    if: inputs.platform == 'android' && github.ref == 'refs/heads/main'
+    environment: mobile-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build:native -- android
+      - run: node native/tools/check-bundle.mjs dist-native live
+      - name: Signed app bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          MYLVL_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          MYLVL_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          MYLVL_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "The upload key is not set up yet."; exit 1; }
+          export MYLVL_ANDROID_KEYSTORE="$RUNNER_TEMP/upload.jks" MYLVL_VERSION_CODE="$VERSION_CODE"
+          trap 'rm -f "$MYLVL_ANDROID_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$MYLVL_ANDROID_KEYSTORE"
+          cd android && ./gradlew --no-daemon :app:bundleCoreRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mylvl-android-release-aab
+          path: android/app/build/outputs/bundle/coreRelease/*.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  # Linux builds the web part (see mobile-ios.yml).
+  ios-web:
+    if: inputs.platform == 'ios' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native -- ios
+      - run: node native/tools/check-bundle.mjs dist-native live
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-web-live
+          path: dist-native
+          if-no-files-found: error
+          retention-days: 1
+
+  ios:
+    needs: ios-web
+    if: inputs.platform == 'ios' && github.ref == 'refs/heads/main'
+    environment: mobile-release
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-web-live
+          path: dist-native
+      - run: npx cap sync ios
+      - name: Signed archive for TestFlight
+        working-directory: ios/App
+        env:
+          API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          test -n "$API_KEY_BASE64" && test -n "$TEAM_ID" || { echo "The Apple access is not set up yet."; exit 1; }
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$API_KEY_BASE64" | base64 -d > "$key"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$API_KEY_ID" -authenticationKeyIssuerID "$API_ISSUER_ID")
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$VERSION_CODE" "${auth[@]}"
+          /usr/libexec/PlistBuddy -c "Add :method string app-store-connect" -c "Add :destination string export" -c "Add :teamID string $TEAM_ID" export.plist
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist export.plist -exportPath build/export "${auth[@]}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mylvl-ios-release-ipa
+          path: ios/App/build/export/*.ipa
+          if-no-files-found: error
+          retention-days: 7

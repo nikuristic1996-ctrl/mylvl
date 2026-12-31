@@ -2,11 +2,13 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
+import { isNativeApp, PlatformOverlay, startPlatform } from "#platform";
 import App, { preloadRouteChunk } from "./App";
 import "./style.css";
 import "./styles/cp.css";
 import { loadCatalog, readSavedLocale, setActiveLocale } from "./i18n/i18n";
 import { LanguageProvider } from "./i18n/i18nProvider";
+import { supabase } from "./services/supabase";
 
 function registerServiceWorker() {
   const updateServiceWorker = registerSW({
@@ -60,11 +62,13 @@ async function start() {
   ReactDOM.createRoot(document.getElementById("root")!, { onCaughtError: () => {} }).render(
     <React.StrictMode>
       <BrowserRouter>
-        <LanguageProvider><App /></LanguageProvider>
+        <LanguageProvider><App />{PlatformOverlay && <PlatformOverlay />}</LanguageProvider>
       </BrowserRouter>
     </React.StrictMode>,
   );
-  registerServiceWorkerWhenIdle();
+  // The native apps ship their files in the app package; a service worker would only add a second, stale copy.
+  if (!isNativeApp) registerServiceWorkerWhenIdle();
+  startPlatform(supabase);
 }
 
 void start();
