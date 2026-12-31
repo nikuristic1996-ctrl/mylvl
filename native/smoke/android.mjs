@@ -406,11 +406,16 @@ async function healthPreview() {
   });
   await step("health: refused access is explained", async () => {
     await clickText("Einverstanden|Agree and ask");
-    const inFront = () => shell("dumpsys activity activities | grep -E 'topResumedActivity'").includes(`${APP}/`);
-    await waitFor("permission dialog of Android", () => !inFront(), 30_000);
+    const front = () => /topResumedActivity=\S+ \S+ (\S+)/.exec(shell("dumpsys", "activity", "activities"))?.[1] ?? "";
+    const dialog = () => /permission|health/i.test(front());
+    await waitFor("permission dialog of Android", dialog, 30_000);
     await sleep(6000);
     picture("12-health-dialog");
-    for (let tries = 0; tries < 8 && !inFront(); tries += 1) { shell("input", "keyevent", "KEYCODE_BACK"); await sleep(3000); }
+    // Back only while the dialog is in front: one press too many would leave the app.
+    for (let tries = 0; tries < 4 && dialog(); tries += 1) {
+      shell("input", "keyevent", "KEYCODE_BACK");
+      await waitFor("app in front", () => front().startsWith(`${APP}/`), 10_000).catch(() => undefined);
+    }
     await waitFor("message", async () => /nicht erlaubt|not allowed/.test(await card()), 20_000);
     assert.equal(await workouts(), 0);
   });
