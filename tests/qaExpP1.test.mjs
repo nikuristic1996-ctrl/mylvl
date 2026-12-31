@@ -37,7 +37,7 @@ function reserved(body) {
     distance_meters: a.distanceMeters, calories: a.calories, active_calories: a.activeCalories };
 }
 test("OCR swimming, confirmation, API payload and award use meters once", () => {
-  const draft = parseActivityScreenshot("Swimming\nDistance 500 m\nDuration 15:00");
+  const draft = parseActivityScreenshot("Swimming\nDistance 500 m\nDuration 15 min");
   assert.equal(confirmedImportMetrics(draft).distanceMeters, 500);
   assert.equal(award(reserved(confirmedBody(draft))).xp, 250);
   for (const distance of ["0,5", "0.5"]) {
