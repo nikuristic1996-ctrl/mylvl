@@ -452,11 +452,9 @@ async function healthPreview() {
     await waitFor("permission dialog of Android", dialog, 30_000);
     await sleep(6000);
     picture("12-health-dialog");
-    // Back only while the dialog is in front: one press too many would leave the app.
-    for (let tries = 0; tries < 4 && dialog(); tries += 1) {
-      shell("input", "keyevent", "KEYCODE_BACK");
-      await waitFor("app in front", () => front().startsWith(`${APP}/`), 10_000).catch(() => undefined);
-    }
+    // Exactly once: a second press that a slow emulator delivers late would leave the settings page.
+    shell("input", "keyevent", "KEYCODE_BACK");
+    await waitFor("app in front", () => front().startsWith(`${APP}/`), 45_000);
     await waitFor("message", async () => /nicht erlaubt|not allowed/.test(await card()), 20_000);
     assert.equal(await workouts(), 0);
   });
