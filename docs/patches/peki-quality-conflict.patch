@@ -1,0 +1,37 @@
+diff --git a/shared/domain/peki/scientific/qualityEvidence.ts b/shared/domain/peki/scientific/qualityEvidence.ts
+index e5b3e4a..f5d8fdd 100644
+--- a/shared/domain/peki/scientific/qualityEvidence.ts
++++ b/shared/domain/peki/scientific/qualityEvidence.ts
+@@ -118,7 +118,9 @@ export function qualityResult({ unit, run, sections, protectedWeek = false }: Qu
+     // More means: nothing smaller and one thing larger. Ten short repetitions instead of five long ones are something else.
+     : plan.uniform && d.reps >= plan.reps && d.each >= (plan.meters ?? plan.seconds) && d.minutes > plan.minutes * 1.02 ? "more" : "as_planned";
+   let done = recorded ?? reported;
+-  if (recorded && reported && (outcomeOf(recorded) !== outcomeOf(reported) || (reported.pace !== "planned" && recorded.pace !== "unknown" && reported.pace !== recorded.pace))) {
++  // Any difference in number or length counts, also when both are above the plan: the larger value never proves an increase.
++  const differs = recorded && reported && plan.uniform && (recorded.reps !== reported.reps || Math.abs(recorded.each / reported.each - 1) > Q.matchLength);
++  if (recorded && reported && (differs || outcomeOf(recorded) !== outcomeOf(reported) || (reported.pace !== "planned" && recorded.pace !== "unknown" && reported.pace !== recorded.pace))) {
+     notes.push("CONFLICT");
+     done = { ...(reported.minutes < recorded.minutes ? reported : recorded), pace: recorded.pace === "unknown" ? reported.pace : recorded.pace };
+   }
+diff --git a/tests/pekiQuality.test.mjs b/tests/pekiQuality.test.mjs
+index a8e9e36..0fc8187 100644
+--- a/tests/pekiQuality.test.mjs
++++ b/tests/pekiQuality.test.mjs
+@@ -84,6 +84,17 @@ test("K: answer and recording disagree, or the answer does not fit the run: the
+   // Fewer repetitions are believed: nobody gains by reporting them.
+   assert.equal(judge(unit("W26", I3, { done: "different", reps: 2 }), null).outcome, "less");
+ });
++test("K2: an answer and a recording that are both above the plan but differ are a conflict; the larger value proves nothing", () => {
++  const sections = (n) => ({ sections: laps(n, 180, 120) }), extra = (n) => minutesOf(laps(n, 180, 120)) - minutesOf(laps(3, 180, 120));
++  // Planned 3 × 180 s, answered 5, recorded 8 – and the other way round.
++  for (const [said, seen] of [[5, 8], [8, 5]]) {
++    const r = judge(unit("W26", I3, { done: "different", reps: said, pace: "planned" }), extra(seen), sections(seen));
++    assert.deepEqual([r.done.reps, r.notes.includes("CONFLICT"), r.credit.minutes], [5, true, 9], `answered ${said}, recorded ${seen}`);
++    assert.equal(qualityBasis([r, { ...r, id: "again", day: "2027-02-16" }]).zones.F.proven, undefined);
++  }
++  const agreed = judge(unit("W26", I3, { done: "different", reps: 8 }), extra(8), sections(8));
++  assert.deepEqual([agreed.done.reps, agreed.notes, agreed.credit.minutes], [8, [], 24]);
++});
+ test("L: sections of a recording are read only when they are clear", () => {
+   const u = unit("W26", I3), plan = plannedWork(u), read = (sections, minutes = minutesOf(sections), band = BAND) => readSections(sections, plan, { minutes }, band);
+   assert.deepEqual([read(laps(5, 180, 120)).done.reps, read(laps(3, 182, 120)).done.each, read(laps(3, 240, 120)).done.each], [5, 180, 240]);

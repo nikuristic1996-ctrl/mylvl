@@ -6,7 +6,7 @@
 // ref does not exist. The capture server records the multipart upload and answers 400, so nothing can be
 // deployed. (Even if the profile were ignored, the dummy token and ref would be rejected by Supabase.)
 //
-// Checked for award-activity, garmin-personal and peki-adaptive:
+// Checked for award-activity, garmin-personal, garmin-sections (prepared, not deployed) and peki-adaptive:
 //   - the upload contains exactly the entry point and its local import graph (incl. shared/domain/**),
 //     with repository-relative paths and byte-identical content;
 //   - nothing from src/ or outside supabase/functions/ and shared/domain/ is uploaded;
@@ -23,7 +23,7 @@ import { dirname, join, normalize, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const FUNCTIONS = ["award-activity", "garmin-personal", "peki-adaptive"];
+const FUNCTIONS = ["award-activity", "garmin-personal", "garmin-sections", "peki-adaptive"];
 const FAKE_REF = "packagingcheckzzzzzz"; // 20 lowercase letters: valid format, not a real project
 const FAKE_TOKEN = "sbp_" + "0".repeat(40);
 
