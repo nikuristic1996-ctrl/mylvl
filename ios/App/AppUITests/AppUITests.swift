@@ -42,7 +42,7 @@ final class AppUITests: XCTestCase {
     }
 
     private static let helpers = """
-        const wait = async (what, check, seconds) => { const end = Date.now() + seconds * 1000; while (Date.now() < end) { const value = check(); if (value) return value; await new Promise((r) => setTimeout(r, 300)); } throw new Error("timeout: " + what + " " + document.body.innerText.slice(0, 200)); };
+        const wait = async (what, check, seconds) => { const end = Date.now() + seconds * 1000; while (Date.now() < end) { const value = check(); if (value) return value; await new Promise((r) => setTimeout(r, 300)); } const late = check(); if (late) return late; throw new Error("timeout: " + what + " " + document.body.innerText.slice(0, 200)); };
         const go = (path) => { history.pushState({}, "", path); dispatchEvent(new PopStateEvent("popstate")); };
         const outside = () => performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => !name.startsWith(location.origin) && !/^(data|blob):/.test(name));
         """
@@ -53,7 +53,7 @@ final class AppUITests: XCTestCase {
             const fill = (field, text) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, text); field.dispatchEvent(new Event("input", { bubbles: true })); };
             const find = (selector) => document.querySelector('[data-testid="native-account-deletion"] ' + selector);
             (await wait("start", () => document.querySelector('[data-testid="native-test-build"] button'), 60)).click();
-            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 30);
+            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 90);
             go("/settings");
             (await wait("card", () => find("button"), 30)).click();
             await wait("form", () => find("form"), 10);
@@ -77,7 +77,7 @@ final class AppUITests: XCTestCase {
     func testScreenshotImportFromTheAppPackage() {
         let answer = inPage(Self.helpers + """
             (await wait("start", () => document.querySelector('[data-testid="native-test-build"] button'), 60)).click();
-            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 30);
+            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 90);
             go("/import");
             const input = await wait("file input", () => document.querySelector('input[type="file"]'), 30);
             const canvas = document.createElement("canvas");

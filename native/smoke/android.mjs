@@ -32,9 +32,16 @@ async function waitFor(what, check, timeout = 60_000) {
 }
 
 let socket = null, target = null, reports = 0;
+/** Android's own record of why the app process ended, and native or Java crashes. */
+function exitReasons() {
+  for (const command of [`dumpsys activity exit-info ${APP} | grep -E 'timestamp=|reason=|description=' | head -8`, `logcat -b events -d | grep -E 'am_(proc_died|kill|crash|anr|proc_start|force_stop).*mylvl' | tail -8`, "logcat -b crash -d | tail -30"]) {
+    try { console.log(shell(command).trimEnd().replace(/^ */gm, "     | ")); } catch { /* nothing recorded */ }
+  }
+}
 /** Connects again and prints what tells a replaced page from a stuck app (at most four times). */
 async function reconnect() {
   const before = target?.id;
+  if (reports < 4) exitReasons();
   await attach().catch((error) => console.log(`     ${error.message}`));
   if (++reports > 4) return;
   const begun = Date.now();
@@ -42,7 +49,6 @@ async function reconnect() {
   console.log(`     page ${before === target?.id ? "unchanged" : "REPLACED"}; new connection: ${answer} (${Date.now() - begun} ms)`);
   try {
     console.log(shell("dumpsys activity activities | grep -m1 topResumedActivity; top -b -n 1 -m 6 | tail -7").trim().replace(/^/gm, "     "));
-    console.log(shell("logcat -d -t 1500 | grep -E 'ch.mylvl|chromium|Capacitor|ActivityManager|lmkd|libc |DEBUG|ANR' | tail -45").trim().replace(/^/gm, "     | ").slice(0, 9000));
   } catch (error) { console.log(`     ${error.message}`); }
 }
 /** Connects to the page of the running app process; a page that is still being replaced does not answer, so try again. */
@@ -114,7 +120,7 @@ const steps = [];
 async function step(name, run) {
   const begun = Date.now();
   try { await run(); steps.push([name, "ok"]); console.log(`ok   ${name} (${Math.round((Date.now() - begun) / 1000)} s)`); }
-  catch (error) { steps.push([name, "FAILED"]); console.log(`FAIL ${name}: ${error.message}`); try { picture(`failed-${steps.length}`); } catch { /* emulator gone */ } }
+  catch (error) { steps.push([name, "FAILED"]); console.log(`FAIL ${name}: ${error.message}`); exitReasons(); try { picture(`failed-${steps.length}`); } catch { /* emulator gone */ } }
 }
 
 async function demoApp() {
@@ -475,6 +481,17 @@ async function healthPreview() {
     await waitFor("hint", () => has('[data-testid="native-health-partial"]'), 60_000);
     assert.ok((await workouts()) > 0);
     assert.doesNotMatch(await page(() => document.querySelector(".native-health-list").innerText), / km| bpm/);
+  });
+  await step("health: taking single permissions away again and again, the app always comes back", async () => {
+    for (let round = 0; round < 8; round += 1) {
+      access("grant");
+      for (const name of names.slice(1)) shell("pm", "revoke", APP, name);
+      await restart();
+      await connect();
+      await waitFor("app content", async () => (await bodyText()).length > 80);
+      await sleep(4000);
+      assert.ok((await bodyText()).length > 80);
+    }
   });
   await step("health: revoked access removes the workouts", async () => {
     access("revoke");
