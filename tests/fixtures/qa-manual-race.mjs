@@ -16,7 +16,7 @@ sql("insert into public.garmin_sync_state(user_id) values ('"+u+"') on conflict 
 const expressions=[
   "public.reserve_screenshot_activity_award('"+u+"','a3000000-0000-4000-8000-000000000002',"+literal({...payload,source:"screenshot",screenshot_confirmed:true})+")",
   "public.reserve_screenshot_activity_award('"+u+"','a3000000-0000-4000-8000-000000000003',"+literal({...payload,source:"screenshot",screenshot_confirmed:true})+")",
-  "public.reserve_garmin_activity_award('"+u+"','qa-manual-proof')"
+  "public.reserve_garmin_activity_award('"+u+"','qa-manual-proof','confirmed')"
 ];
 await Promise.all(expressions.map(expr=>run("psql",[url,"-X","-q","-v","ON_ERROR_STOP=1","-c",
   "do $race$ declare r jsonb; begin perform set_config('request.jwt.claim.role','service_role',true); r := "+expr+";"+
