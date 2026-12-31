@@ -4,11 +4,11 @@ begin;
 
 alter function public.reserve_screenshot_activity_award(uuid,uuid,jsonb)
   rename to reserve_screenshot_activity_award_before_qa;
-alter function public.reserve_garmin_activity_award(uuid,text)
+alter function public.reserve_garmin_activity_award(uuid,text,text)
   rename to reserve_garmin_activity_award_before_qa;
 revoke all on function public.reserve_screenshot_activity_award_before_qa(uuid,uuid,jsonb)
   from public, anon, authenticated, service_role;
-revoke all on function public.reserve_garmin_activity_award_before_qa(uuid,text)
+revoke all on function public.reserve_garmin_activity_award_before_qa(uuid,text,text)
   from public, anon, authenticated, service_role;
 
 create function public.lock_activity_award_user_type(p_user uuid, p_type text)
@@ -140,7 +140,7 @@ $$;
 revoke all on function public.reserve_screenshot_activity_award(uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.reserve_screenshot_activity_award(uuid,uuid,jsonb) to service_role;
 
-create function public.reserve_garmin_activity_award(p_user_id uuid, p_provider_activity_id text)
+create function public.reserve_garmin_activity_award(p_user_id uuid, p_provider_activity_id text, p_award_mode text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   g public.garmin_activity_imports%rowtype;
@@ -152,7 +152,7 @@ begin
     where user_id=p_user_id and provider_activity_id=p_provider_activity_id;
   if not found then raise exception 'Imported Garmin activity was not found' using errcode='P0002'; end if;
   perform public.lock_activity_award_user_type(p_user_id,public.canonical_activity_type(g.activity_type));
-  r := public.reserve_garmin_activity_award_before_qa(p_user_id,p_provider_activity_id);
+  r := public.reserve_garmin_activity_award_before_qa(p_user_id,p_provider_activity_id,p_award_mode);
   -- The existing provider function validates the import before it links a match.
   if r->>'duplicate'='false' and r->>'status'='duplicate_suppressed' and r->>'activity_id' is not null
      and r->>'request_key' is not null then
@@ -164,9 +164,14 @@ begin
         'calories',g.calories_kcal,'active_calories',null,
         'source','garmin','source_key','garmin:'||p_provider_activity_id));
     if upgraded is not null then
-      update public.garmin_activity_award_ledger set status='pending',reason=null,updated_at=now()
+      update public.garmin_activity_award_ledger set status='pending',reason=null,award_mode=p_award_mode,
+        award_basis=jsonb_build_object('activity_type',g.activity_type,'started_at',g.started_at,
+          'duration_seconds',g.duration_seconds,'distance_meters',g.distance_meters,'data_quality',g.data_quality,
+          'local_date',(g.started_at at time zone 'Europe/Zurich')::date,'time_zone','Europe/Zurich',
+          'season_id',(select season_id from public.activity_award_attempts where user_id=p_user_id and activity_id=(upgraded->>'activity_id')::uuid),
+          'captured_at',now()),updated_at=now()
         where user_id=p_user_id and provider='garmin-personal' and provider_activity_id=p_provider_activity_id;
-      update public.garmin_activity_imports set exp_award_status='pending',exp_award_reason=null,updated_at=now()
+      update public.garmin_activity_imports set exp_award_status='pending',exp_award_reason=null,exp_award_mode=p_award_mode,updated_at=now()
         where user_id=p_user_id and provider_activity_id=p_provider_activity_id;
       return upgraded || jsonb_build_object('request_key',key);
     end if;
@@ -174,6 +179,6 @@ begin
   return r;
 end;
 $$;
-revoke all on function public.reserve_garmin_activity_award(uuid,text) from public, anon, authenticated;
-grant execute on function public.reserve_garmin_activity_award(uuid,text) to service_role;
+revoke all on function public.reserve_garmin_activity_award(uuid,text,text) from public, anon, authenticated;
+grant execute on function public.reserve_garmin_activity_award(uuid,text,text) to service_role;
 commit;
