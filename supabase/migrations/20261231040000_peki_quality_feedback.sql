@@ -9,16 +9,51 @@
 -- Feedback without `quality` behaves as before. No row, grant, policy, EXP or plan is changed. Nothing is activated: the
 -- document check still refuses the templates of stage 4 (W25 and above), so no development plan can be stored.
 --
--- The two functions are changed in place: only the named lines are replaced in the definition that is live. If a line is not
--- found exactly once, everything stops and nothing is changed. Running the file twice changes nothing.
+-- Guard: the file accepts exactly two states of the three functions, compared as a whole. `pg_get_functiondef` is the canonical
+-- text PostgreSQL itself gives for a function: name, arguments, result, language, volatility, security mode, search_path and
+-- the unchanged body with its comments. Its SHA-256 must be one of the values below. Nothing is searched for or normalised, so
+-- text in a comment, a changed line, a changed header or a part of the change is never taken for a finished migration.
+--   original: both functions as in production, peki_quality_answer_ok does not exist  -> migrate, then check the result
+--   migrated: all three exactly as this file leaves them                              -> nothing to do
+--   anything else, also a mixture of the two                                          -> stop, nothing is changed
+-- Everything is one statement and therefore atomic, even when a tool runs the file without a transaction.
+-- To see the value of a function: select encode(sha256(convert_to(pg_get_functiondef('<signature>'::regprocedure), 'UTF8')), 'hex');
 -- Rollback: run the original definitions of both functions again, then drop function public.peki_quality_answer_ok(jsonb).
 -- Answers saved in the meantime must be removed from the plans first, otherwise their next change is refused.
-create or replace function public.peki_quality_answer_ok(p jsonb)
+do $patch$
+declare
+  c_complete constant text := 'public.peki_complete_linked_workout(uuid,text,jsonb)';
+  c_document constant text := 'public.peki_scientific_document_errors(jsonb,date)';
+  c_answer constant text := 'public.peki_quality_answer_ok(jsonb)';
+  c_original constant text[] := array[
+    '5df690e71796fdf5f64bc0e2d1d338b4a58902154b21c01844e70a47bdb83ac2',
+    '5f1a429610ac851046d07f9f09ccf92e243abed93a6b119ef8cffb5288293142',
+    'missing'];
+  c_migrated constant text[] := array[
+    'aa48ab89755d7d0f46bbc5149bba620595195dac6eb3d05094a301949e3e6c7c',
+    '6af7d9c548cbd60a4ba560004e23ac1c0d3e8573fd3c3f940ee538368f4e3d1e',
+    'c657c4f54323d4719d6bc340a2d5eefc7809627666c601fb9e39fdde40132827'];
+  -- The state of the three functions, in this order.
+  c_state constant text := $q$select array_agg(coalesce(encode(sha256(convert_to(pg_get_functiondef(to_regprocedure(f)), 'UTF8')), 'hex'), 'missing') order by n)
+    from unnest($1) with ordinality as x(f, n)$q$;
+  v_state text[];
+  v_step record;
+begin
+  execute c_state into v_state using array[c_complete, c_document, c_answer];
+  if v_state = c_migrated then
+    return;
+  end if;
+  if v_state is distinct from c_original then
+    raise exception 'unexpected function definitions, nothing was changed (complete_linked_workout, document_errors, quality_answer_ok): %', v_state using errcode = '55000';
+  end if;
+
+  execute $create$
+create function public.peki_quality_answer_ok(p jsonb)
 returns boolean
 language plpgsql
 immutable
 set search_path = ''
-as $$
+as $fn$
 begin
   if p is null or jsonb_typeof(p) <> 'object' or exists (select 1 from jsonb_object_keys(p) k where k not in ('done','reps','each','pace'))
      or coalesce(jsonb_typeof(p->'done'), '') <> 'string' or p->>'done' not in ('planned','different','none') then
@@ -38,15 +73,11 @@ begin
   end if;
   return not (p ? 'pace') or (jsonb_typeof(p->'pace') = 'string' and p->>'pace' in ('slower','planned','faster'));
 end;
-$$;
-alter function public.peki_quality_answer_ok(jsonb) owner to postgres;
-revoke all on function public.peki_quality_answer_ok(jsonb) from public, anon, authenticated, service_role;
+$fn$
+$create$;
+  alter function public.peki_quality_answer_ok(jsonb) owner to postgres;
+  revoke all on function public.peki_quality_answer_ok(jsonb) from public, anon, authenticated, service_role;
 
-do $patch$
-declare
-  v_step record;
-  v_code text;
-begin
   for v_step in
     select * from (values
       (1, 'public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure,
@@ -79,12 +110,12 @@ begin
              or not public.peki_quality_answer_ok(v_w->'feedback'->'quality')))$b$)
     ) as s(n, fn, before_text, after_text) order by n
   loop
-    v_code := pg_get_functiondef(v_step.fn);
-    continue when position(v_step.after_text in v_code) > 0;
-    if (length(v_code) - length(replace(v_code, v_step.before_text, ''))) <> length(v_step.before_text) then
-      raise exception 'step %: % does not have the expected definition', v_step.n, v_step.fn using errcode = '55000';
-    end if;
-    execute replace(v_code, v_step.before_text, v_step.after_text);
+    execute replace(pg_get_functiondef(v_step.fn), v_step.before_text, v_step.after_text);
   end loop;
+
+  execute c_state into v_state using array[c_complete, c_document, c_answer];
+  if v_state is distinct from c_migrated then
+    raise exception 'unexpected result, nothing was changed (complete_linked_workout, document_errors, quality_answer_ok): %', v_state using errcode = '55000';
+  end if;
 end;
 $patch$;

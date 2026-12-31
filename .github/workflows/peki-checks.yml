@@ -88,10 +88,12 @@ jobs:
                    supabase/migrations/20261207120000_peki_automatic_adaptation.sql supabase/migrations/20261207153450_peki_race_forecast_snapshots.sql \
                    tests/fixtures/peki-adaptive-read-path-assertions.sql supabase/migrations/20261210120000_peki_adaptation_safety.sql \
                    supabase/migrations/20261213205420_peki_save_conflict_not_retryable.sql supabase/proposals/peki_scientific_server_9_5d5.sql \
-                   supabase/migrations/20261228161929_peki_health_events.sql supabase/migrations/20261228161929_peki_health_events.sql \
-                   supabase/migrations/20261231040000_peki_quality_feedback.sql supabase/migrations/20261231040000_peki_quality_feedback.sql; do
+                   supabase/migrations/20261228161929_peki_health_events.sql supabase/migrations/20261228161929_peki_health_events.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
           done
+          # Only the complete original and the complete migrated definitions are accepted (each case in its own copy of this database).
+          node tests/fixtures/peki-quality-migration-guard.mjs
+          for i in 1 2; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231040000_peki_quality_feedback.sql; done
           # The existing server assertions run unchanged with the new trigger in place, then the health assertions.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/peki-scientific-fixtures.sql" -f tests/fixtures/peki-scientific-server-assertions.sql \
             -f tests/fixtures/peki-scientific-legacy-path-assertions.sql -f tests/fixtures/peki-scientific-function-security-assertions.sql \
