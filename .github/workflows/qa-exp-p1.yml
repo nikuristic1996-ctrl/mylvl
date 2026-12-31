@@ -54,6 +54,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.set_exp_award_maintenance('draining','isolated CI'); select public.set_exp_award_maintenance('frozen','isolated CI');"
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261215205804_garmin_exp_awards_9_4c2.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.set_exp_award_maintenance('open','isolated CI');"
+      - name: Complete production-like transaction fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter table public.experience_transactions add column if not exists metadata jsonb not null default '{}'::jsonb;"
       - name: Reproduce midnight race on unchanged baseline
         run: node tests/fixtures/qa-exp-race.mjs baseline
       - name: Upgrade and verify permissions
