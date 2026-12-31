@@ -5,9 +5,9 @@ assert.ok(url, "disposable DATABASE_URL required");
 const mode = process.argv[2];
 assert.ok(["baseline","corrected"].includes(mode));
 const sql = (query) => execFileSync("psql", [url,"-X","-qAt","-v","ON_ERROR_STOP=1","-c",query], { encoding:"utf8" }).trim();
-const user = "a0000000-0000-4000-8000-000000000001";
-const other = "a0000000-0000-4000-8000-000000000002";
-sql(`insert into auth.users(id) values ('${user}'),('${other}') on conflict do nothing;
+const user = mode === "baseline" ? "a9000000-0000-4000-8000-000000000001" : "a0000000-0000-4000-8000-000000000001";
+const other = mode === "baseline" ? "a9000000-0000-4000-8000-000000000002" : "a0000000-0000-4000-8000-000000000002";
+sql(`insert into auth.users(id) values ('${user}'),('${other}'),('a0000000-0000-4000-8000-000000000001'),('a0000000-0000-4000-8000-000000000002') on conflict do nothing;
 update auth.users set created_at='2020-01-01T00:00:00Z' where id in ('${user}','${other}');
 insert into public.profiles(id,username,timezone) values ('${user}','QA one','Europe/Zurich'),('${other}','QA two','Europe/Zurich')
 on conflict(id) do update set timezone=excluded.timezone;`);
