@@ -1,0 +1,51 @@
+/* Training view: session structure, week overview and plan changes. Colours, type and spacing come from cp-tokens.css. */
+.peki-structure { display: grid; gap: var(--cp-space-md); margin: var(--cp-space-sm) 0; min-width: 0; color: var(--cp-on-surface); }
+.peki-page .peki-structure p, .peki-page .peki-structure dl { margin: 0; }
+.peki-structure-chart { margin: 0; display: grid; gap: var(--cp-space-xs); min-width: 0; }
+.peki-structure-bars { display: flex; align-items: flex-end; gap: 2px; height: 72px; padding-top: var(--cp-space-xs); border-bottom: 1px solid var(--cp-outline); }
+.peki-structure-bars.is-dense { gap: 1px; }
+.peki-structure-block { flex: 1 1 0; min-width: 2px; border-radius: 3px 3px 0 0; }
+.peki-structure-swatch { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.peki-structure-block, .peki-structure-swatch { background: var(--cp-on-surface-variant); }
+.is-warmup:is(.peki-structure-block, .peki-structure-swatch), .is-cooldown:is(.peki-structure-block, .peki-structure-swatch) { background: var(--cp-tertiary); }
+.is-easy:is(.peki-structure-block, .peki-structure-swatch), .is-walkRun:is(.peki-structure-block, .peki-structure-swatch) { background: var(--cp-primary); }
+.is-work:is(.peki-structure-block, .peki-structure-swatch) { background: var(--cp-secondary); }
+.is-race:is(.peki-structure-block, .peki-structure-swatch) { background: var(--cp-xp-gold); }
+.is-recover:is(.peki-structure-block, .peki-structure-swatch) { background: var(--cp-outline); }
+.is-walk:is(.peki-structure-block, .peki-structure-swatch) { background: repeating-linear-gradient(135deg, var(--cp-outline) 0 3px, var(--cp-on-surface-variant) 3px 6px); }
+.peki-structure-axis { display: flex; justify-content: space-between; color: var(--cp-on-surface-variant); font-size: var(--cp-text-label-sm); font-variant-numeric: tabular-nums; }
+.peki-structure-chart figcaption { display: grid; gap: 2px; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.peki-structure-legend { display: flex; flex-wrap: wrap; gap: 2px var(--cp-space-md); margin: 0; padding: 0; list-style: none; }
+.peki-structure-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.peki-page .peki-structure-steps { display: grid; margin: 0; padding: 0; list-style: none; }
+.peki-structure-steps > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--cp-space-sm); padding: var(--cp-space-sm) 0; border-top: 1px solid var(--cp-outline-variant); }
+.peki-structure-steps > li > .peki-structure-swatch { margin-top: 5px; }
+.peki-structure-steps > li > div { display: grid; gap: 2px; min-width: 0; }
+.peki-structure-steps p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--cp-space-sm); font-size: var(--cp-text-body-md); }
+.peki-structure-steps p span { font-variant-numeric: tabular-nums; }
+.peki-structure-steps small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-mono-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.peki-structure-pause { display: flex; align-items: baseline; gap: 6px; }
+.peki-page .peki-structure-totals, .peki-page .peki-week-overview dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cp-space-sm) var(--cp-space-md); margin: 0; }
+.peki-structure-totals .is-wide, .peki-week-overview .is-wide { grid-column: 1 / -1; }
+.peki-structure-totals dt, .peki-week-overview dt { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.peki-structure-totals dd, .peki-week-overview dd { margin: 0; color: var(--cp-on-surface); font-size: var(--cp-text-body-md); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.peki-value-kind { display: inline-block; padding: 0 6px; border: 1px solid var(--cp-outline); border-radius: var(--cp-radius-full); color: var(--cp-on-surface-variant); font-size: var(--cp-text-label-sm); white-space: nowrap; }
+.peki-value-kind.is-target { border-color: var(--cp-primary); color: var(--cp-primary); }
+.peki-value-kind.is-estimate { border-style: dashed; }
+.peki-instruction { display: grid; gap: 2px; padding: var(--cp-space-sm) var(--cp-space-md); border-radius: var(--cp-radius-sm); background: var(--cp-card-low); font-size: var(--cp-text-body-md); line-height: var(--cp-leading-normal); }
+.peki-week-overview { display: grid; gap: var(--cp-space-sm); margin: var(--cp-space-sm) 0 var(--cp-space-md); }
+.peki-week-overview dd > span, .peki-week-overview dd > small { display: block; }
+.peki-week-overview [data-kind="run"] dd { color: var(--cp-primary); }
+.peki-page .peki-week-tags { display: flex; flex-wrap: wrap; gap: var(--cp-space-xs) var(--cp-space-sm); margin: 0; padding: 0; list-style: none; }
+.peki-week-tags li { padding: 2px 10px; border: 1px solid var(--cp-tertiary); border-radius: var(--cp-radius); color: var(--cp-on-surface); font-size: var(--cp-text-body-sm); }
+.peki-week-tags li.is-race { border-color: var(--cp-xp-gold); }
+.peki-change-details { display: grid; gap: var(--cp-space-xs); margin-top: var(--cp-space-xs); }
+.peki-change-details small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.peki-page .peki-change-details ul { display: grid; gap: var(--cp-space-sm); margin: 0; padding: 0; list-style: none; }
+.peki-page .peki-change-details li { font-size: var(--cp-text-body-md); }
+.peki-page .peki-change-details dl { display: grid; gap: 2px; margin: 2px 0 0; }
+.peki-change-details dl > div { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: var(--cp-space-sm); }
+.peki-change-details dt { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.peki-change-details dd { display: flex; flex-wrap: wrap; gap: 0 var(--cp-space-sm); margin: 0; overflow-wrap: anywhere; }
+/* An adjusted session shows its effort in words here: it wraps instead of squeezing the name. */
+.cp-next-figures>small{max-width:8.5rem;text-wrap:balance}

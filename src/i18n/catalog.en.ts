@@ -46,6 +46,8 @@ const enBase = {
   "Average HR": "Average HR",
   "Maximum HR": "Maximum HR",
   "Calories": "Calories",
+  "Active calories (kcal)": "Active calories (kcal)",
+  "Total calories (kcal)": "Total calories (kcal)",
   "Elevation": "Elevation",
   "Cadence": "Cadence",
   "Data": "Data",

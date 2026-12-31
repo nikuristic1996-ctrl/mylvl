@@ -183,6 +183,8 @@ export function localizePekiWorkoutText(text: string, locale: PekiLocale) {
     ["Rehearse the effort of your event in manageable portions.", "Die Belastung deines Wettkampfs in gut machbaren Abschnitten üben."],
     ["Practise event effort late in a long run; skip the block if the long run already feels hard.", "Wettkampfbelastung spät im langen Lauf üben; den Block auslassen, wenn sich der lange Lauf schon schwer anfühlt."],
     ["Short, very relaxed running. Walk breaks are fine; skip it if you feel unusually tired.", "Kurz und sehr locker laufen. Gehpausen sind in Ordnung; bei ungewöhnlicher Müdigkeit auslassen."],
+    ["Event day. The race distance is included in this week's total.", "Renntag. Die Wettkampfdistanz zählt zur Wochensumme."],
+    ["10–15 min easy warm-up · 3 × 5 min controlled effort with 3 min easy recovery · 10 min cool-down. Keep the whole session comfortable.", "10–15 min locker einlaufen · 3 × 5 min kontrollierte Belastung mit 3 min lockerer Erholung · 10 min auslaufen. Die ganze Einheit soll sich gut anfühlen."],
     ["Easy conversational effort; defer quality work.", "Lockeres Gesprächstempo; Qualitätstraining verschieben."],
     ["Easy conversational effort; stop if pain worsens.", "Lockeres Gesprächstempo; abbrechen, wenn Schmerzen zunehmen."],
     ["Easy conversational effort; consider the recorded football session.", "Lockeres Gesprächstempo; die erfasste Fussballeinheit berücksichtigen."],

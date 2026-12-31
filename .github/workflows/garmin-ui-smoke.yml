@@ -62,6 +62,7 @@ jobs:
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/exp-maintenance-freeze-for-migration.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/exp-maintenance-release.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231120000_qa_exp_ocr_p1.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
           eval "$(supabase status --workdir "$stack" -o env)"
           {
@@ -106,6 +107,7 @@ jobs:
             sleep 1
           done
           node tests/ui/garmin-owner-smoke.mjs
+          node --experimental-strip-types tests/ui/garmin-award-http.mjs
       - name: Report sanitized award-preview database diagnostic
         if: failure()
         shell: bash
