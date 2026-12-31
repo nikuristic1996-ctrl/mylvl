@@ -51,10 +51,10 @@ declare role_name text; fn text;
 begin
   foreach role_name in array array['anon','authenticated'] loop
     foreach fn in array array['public.reserve_screenshot_activity_award(uuid,uuid,jsonb)',
-      'public.reserve_garmin_activity_award(uuid,text)','public.upgrade_manual_activity_award(uuid,uuid,uuid,jsonb)',
+      'public.reserve_garmin_activity_award(uuid,text,text)','public.upgrade_manual_activity_award(uuid,uuid,uuid,jsonb)',
       'public.lock_activity_award_user_type(uuid,text)',
       'public.reserve_screenshot_activity_award_before_qa(uuid,uuid,jsonb)',
-      'public.reserve_garmin_activity_award_before_qa(uuid,text)'] loop
+      'public.reserve_garmin_activity_award_before_qa(uuid,text,text)'] loop
       if has_function_privilege(role_name,fn,'EXECUTE') then raise exception 'unexpected execute: % %',role_name,fn; end if;
     end loop;
   end loop;
