@@ -143,10 +143,14 @@ jobs:
           retention-days: 90
 
   emulator:
-    name: Emulator tests
+    name: Emulator tests (${{ matrix.part }})
     needs: [app, health-preview]
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [app, camera, health]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -164,6 +168,7 @@ jobs:
           path: apk/demo
       - run: npm ci
       - name: Build the health test packages
+        if: matrix.part == 'health'
         env:
           VITE_NATIVE_HEALTH: "1"
         run: |
@@ -182,10 +187,10 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
-          script: bash native/smoke/android.sh
+          script: bash native/smoke/android.sh ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: android-emulator-pictures
+          name: android-emulator-pictures-${{ matrix.part }}
           path: smoke-out/
           retention-days: 14

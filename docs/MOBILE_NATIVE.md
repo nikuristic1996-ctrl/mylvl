@@ -178,7 +178,16 @@ Technische Einschätzung, keine Rechtsberatung. Gesundheitsdaten sind besonders 
 
 ## Was geprüft ist (nur erfundene Daten)
 
-@@TESTS@@
+| Prüfung | Womit |
+|---|---|
+| Texterkennung ohne Netz: 8 erfundene Screenshots gleich gelesen wie in der PWA; Bewegungsmodell auf öffentlichem Testfoto; keine fremden Adressen | Chromium, `native/smoke/media.mjs` |
+| Start, Anmeldelinks, Demo-Anmeldung, Neustart, Seiten, Import ohne Netz, Kamera verweigert/erlaubt/gewechselt, App-Wechsel während der Aufnahme, Speicher, Bewegungsmodell, Kontolöschung, Abmelden | Android-Emulator (API 34), `native/smoke/android.mjs` |
+| Health Connect: Änderungen, Löschung, fehlende, teilweise und entzogene Berechtigung, Hintergrundprüfung bleibt aus | Android-Emulator |
+| Start, Anmeldelinks, Neustart, Abmelden, Kontolöschung, Import und Bewegungsmodell aus dem App-Paket | iOS-Simulator, `ios/App/AppUITests` |
+| Registrierung, Bestätigung, Passwort vergessen, Erneuern, abgebrochene und gefälschte Rückkehr von Google, Schreibsperre, Kontolöschung über alle Tabellen | lokales Supabase im CI-Rechner, `tests/native/` |
+| Abbruch, Wiederholung, Parallelität, Änderungen, Löschungen, Doppel, Position | `tests/universalSync.test.mjs` |
+| HealthKit und iOS-Hintergrundprüfung | **nur kompiliert** |
+| Google-Anmeldung bis zum Ende, Personal Preview gegen das echte Projekt, Wiederholungserkennung mit echter Person, Kamera auf iOS, echte Geräte | **nicht geprüft** |
 
 ## Vor einer Store-Veröffentlichung
 
@@ -187,7 +196,7 @@ Technische Einschätzung, keine Rechtsberatung. Gesundheitsdaten sind besonders 
 | Punkt | Stand |
 |---|---|
 | Android Ziel-API 36 (Pflicht seit 31.08.2026) | erfüllt |
-| iOS mit Xcode 26 / iOS-26-SDK (Pflicht seit 28.04.2026) | @@XCODE@@ |
+| iOS mit Xcode 26 / iOS-26-SDK (Pflicht seit 28.04.2026) | erfüllt (CI baut mit Xcode 26.6) |
 | Keine nachgeladene Programmlogik (Apple 2.5.2) | OCR und Bewegungsmodell liegen in der App |
 | Konto in der App löschen (Apple 5.1.1(v), Google) | gebaut und getestet, produktiv aus |
 | Webseite für Löschanträge (Google) | fehlt |

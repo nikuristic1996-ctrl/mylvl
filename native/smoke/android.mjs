@@ -6,11 +6,12 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const APP = "ch.mylvl.app";
-const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 1 << 26 });
+// Every call has a limit: a busy emulator must fail a step, not hold the whole job.
+const adb = (...args) => execFileSync("adb", args, { encoding: "utf8", maxBuffer: 1 << 26, timeout: 60_000 });
 const shell = (...args) => adb("shell", ...args);
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 mkdirSync("smoke-out", { recursive: true });
-const picture = (name) => writeFileSync(`smoke-out/${name}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1 << 26 }));
+const picture = (name) => writeFileSync(`smoke-out/${name}.png`, execFileSync("adb", ["exec-out", "screencap", "-p"], { maxBuffer: 1 << 26, timeout: 60_000 }));
 
 async function waitFor(what, check, timeout = 60_000) {
   const end = Date.now() + timeout;
@@ -32,11 +33,11 @@ async function attach() {
   const target = await waitFor("WebView of the app", async () => {
     const pid = shell("pidof", APP).trim();
     adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
-    const pages = await (await fetch("http://127.0.0.1:9333/json")).json();
+    const pages = await (await fetch("http://127.0.0.1:9333/json", { signal: AbortSignal.timeout(8_000) })).json();
     return pages.find((page) => page.type === "page" && page.url.startsWith("https://localhost"));
   });
   socket = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("no DevTools connection")); });
+  await new Promise((resolve, reject) => { setTimeout(() => reject(new Error("DevTools connection got no answer")), 8_000); socket.onopen = resolve; socket.onerror = () => reject(new Error("no DevTools connection")); });
 }
 let sequence = 0;
 function send(method, params = {}, timeout = 8_000) {
@@ -88,7 +89,8 @@ const signedOut = () => has('[data-testid="native-test-build"]');
 
 const steps = [];
 async function step(name, run) {
-  try { await run(); steps.push([name, "ok"]); console.log(`ok   ${name}`); }
+  const begun = Date.now();
+  try { await run(); steps.push([name, "ok"]); console.log(`ok   ${name} (${Math.round((Date.now() - begun) / 1000)} s)`); }
   catch (error) { steps.push([name, "FAILED"]); console.log(`FAIL ${name}: ${error.message}`); try { picture(`failed-${steps.length}`); } catch { /* emulator gone */ } }
 }
 
@@ -221,6 +223,52 @@ async function demoApp() {
     picture("6-ocr");
     assert.match(await page(() => document.querySelector(".cp-import-figures").innerText), /8[.,]42?/);
   });
+  await step("sign-out removes the session for good", async () => {
+    await goto("/menu");
+    await waitFor("sign-out button", () => clickText("^(Abmelden|Sign out)"), 20_000);
+    await waitFor("signed out", signedOut, 20_000);
+    shell("am", "force-stop", APP);
+    start();
+    await connect();
+    await waitFor("sign-in page", signedOut, 60_000);
+  });
+  await step("account deletion (demo account): password and word required, then signed out for good", async () => {
+    await page(() => document.querySelector('[data-testid="native-test-build"] button').click());
+    await waitFor("signed in", async () => !(await signedOut()), 30_000);
+    await goto("/settings");
+    const card = '[data-testid="native-account-deletion"]';
+    await waitFor("card", () => has(card), 20_000);
+    await page((s) => { document.querySelector(s).scrollIntoView(); document.querySelector(`${s} button`).click(); }, card);
+    await waitFor("form", () => has(`${card} form`), 10_000);
+    const blocked = () => page((s) => document.querySelector(`${s} button[type=submit]`).disabled, card);
+    assert.equal(await blocked(), true);
+    await fill(`${card} input[type=password]`, "wrong-password");
+    await fill(`${card} input[type=text]`, "LÖSCHEN");
+    if (await blocked()) await fill(`${card} input[type=text]`, "DELETE");
+    assert.equal(await blocked(), false);
+    await page((s) => document.querySelector(`${s} button[type=submit]`).click(), card);
+    await waitFor("wrong password", () => page((s) => /Passwort stimmt nicht|password is wrong/.test(document.querySelector(s).innerText), card), 20_000);
+    picture("10-delete-account");
+    await fill(`${card} input[type=password]`, "demo-mylvl");
+    await page((s) => document.querySelector(`${s} button[type=submit]`).click(), card);
+    await waitFor("signed out", signedOut, 30_000);
+    assert.equal(await has('[data-testid="native-account-deleted"]'), true);
+    picture("11-account-deleted");
+  });
+}
+
+/** The exercise camera without network, with the emulator's camera pictures (no person in them). */
+async function exerciseCamera() {
+  await step("demo sign-in, then no network", async () => {
+    start();
+    await connect();
+    await waitFor("sign-in page", signedOut, 90_000);
+    await page(() => document.querySelector('[data-testid="native-test-build"] button').click());
+    await waitFor("signed in", async () => !(await signedOut()), 30_000);
+    await sleep(2000);
+    network(false);
+    await waitFor("offline notice", () => has('[data-testid="native-offline"]'), 30_000);
+  });
   const openCamera = async () => {
     await goto("/");
     await goto("/activities");
@@ -321,38 +369,6 @@ async function demoApp() {
     console.log(`     ${JSON.stringify(found)}`);
     assert.ok(found.people === 1 && found.visible >= 25);
   });
-  await step("sign-out removes the session for good", async () => {
-    await goto("/menu");
-    await waitFor("sign-out button", () => clickText("^(Abmelden|Sign out)"), 20_000);
-    await waitFor("signed out", signedOut, 20_000);
-    shell("am", "force-stop", APP);
-    start();
-    await connect();
-    await waitFor("sign-in page", signedOut, 60_000);
-  });
-  await step("account deletion (demo account): password and word required, then signed out for good", async () => {
-    await page(() => document.querySelector('[data-testid="native-test-build"] button').click());
-    await waitFor("signed in", async () => !(await signedOut()), 30_000);
-    await goto("/settings");
-    const card = '[data-testid="native-account-deletion"]';
-    await waitFor("card", () => has(card), 20_000);
-    await page((s) => { document.querySelector(s).scrollIntoView(); document.querySelector(`${s} button`).click(); }, card);
-    await waitFor("form", () => has(`${card} form`), 10_000);
-    const blocked = () => page((s) => document.querySelector(`${s} button[type=submit]`).disabled, card);
-    assert.equal(await blocked(), true);
-    await fill(`${card} input[type=password]`, "wrong-password");
-    await fill(`${card} input[type=text]`, "LÖSCHEN");
-    if (await blocked()) await fill(`${card} input[type=text]`, "DELETE");
-    assert.equal(await blocked(), false);
-    await page((s) => document.querySelector(`${s} button[type=submit]`).click(), card);
-    await waitFor("wrong password", () => page((s) => /Passwort stimmt nicht|password is wrong/.test(document.querySelector(s).innerText), card), 20_000);
-    picture("10-delete-account");
-    await fill(`${card} input[type=password]`, "demo-mylvl");
-    await page((s) => document.querySelector(`${s} button[type=submit]`).click(), card);
-    await waitFor("signed out", signedOut, 30_000);
-    assert.equal(await has('[data-testid="native-account-deleted"]'), true);
-    picture("11-account-deleted");
-  });
 }
 
 /** Health preview with the synthetic workouts HealthReaderTest.kt left in the emulator's Health Connect. */
@@ -420,10 +436,10 @@ async function healthPreview() {
   });
 }
 
-const health = process.argv[2] === "health";
-await (health ? healthPreview() : demoApp());
+const part = process.argv[2] ?? "app";
+await { app: demoApp, camera: exerciseCamera, health: healthPreview }[part]();
 
-writeFileSync(`smoke-out/result-${health ? "health" : "demo"}.txt`, steps.map((entry) => entry.join("\t")).join("\n"));
+writeFileSync(`smoke-out/result-${part}.txt`, steps.map((entry) => entry.join("\t")).join("\n"));
 const failures = steps.filter(([, result]) => result !== "ok").length;
 console.log(`${steps.length - failures} of ${steps.length} checks passed`);
 process.exit(failures ? 1 : 0);
