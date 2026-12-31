@@ -12,23 +12,27 @@ const record = JSON.parse(readFileSync(join(ROOT, "supabase/production-migration
 const files = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql")).sort();
 
 test("production migration record is complete, ordered and points at existing files", () => {
-  assert.equal(record.migrations.length, 26);
+  assert.equal(record.migrations.length, 27);
   const versions = record.migrations.map((m) => m.version);
   assert.deepEqual(versions, [...versions].sort(), "production versions ascending");
   assert.equal(new Set(versions).size, versions.length);
   assert.deepEqual([...record.migrations, ...record.pending].map((m) => m.file), files, "same files, same order as the repository");
 });
 
-test("the health migration is recorded as applied, with exactly the applied SQL; the QA and stage A migrations remain pending", () => {
-  assert.deepEqual(record.pending, [
-    { version: "20261231120000", name: "qa_exp_ocr_p1", file: "20261231120000_qa_exp_ocr_p1.sql" },
-    { version: "20261231230000", name: "peki_personal_plan", file: "20261231230000_peki_personal_plan.sql" },
-  ]);
-  assert.deepEqual(record.migrations.at(-1), { version: "20261228161929", name: "peki_health_events", file: "20261228161929_peki_health_events.sql" });
+test("the health migration is recorded as applied, with exactly the applied SQL", () => {
+  assert.deepEqual(record.migrations.at(-2), { version: "20261228161929", name: "peki_health_events", file: "20261228161929_peki_health_events.sql" });
   // Checksum of the file applied on 2026-12-28; the statement stored in the production history has the same bytes.
-  const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));
+  const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-2).file));
   assert.equal(createHash("sha256").update(file).digest("hex"), "08d1f8a99cf281bf3d90fcd19f44b75f9187e9ce65671910628e1bf7be4aba1a");
   assert.doesNotMatch(file.toString("utf8").replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
+});
+
+test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL; only stage A is pending", () => {
+  assert.deepEqual(record.pending, [{ version: "20261231230000", name: "peki_personal_plan", file: "20261231230000_peki_personal_plan.sql" }]);
+  assert.deepEqual(record.migrations.at(-1), { version: "20261231160715", name: "qa_exp_ocr_p1", file: "20261231160715_qa_exp_ocr_p1.sql" });
+  // Checksum of the statement stored in the production history on 2026-12-31 (18684 bytes); the file has the same bytes.
+  const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));
+  assert.equal(createHash("sha256").update(file).digest("hex"), "d79fb76cd72c620016677bc804b05f5baa21ed4317c6d011f73a9f6ca99bc649");
 });
 
 test("nothing in the repository applies migrations to production", () => {
@@ -59,7 +63,7 @@ test("the Phase 9.5d.7a scientific server migration is an exact copy of the appr
   const name = "peki_scientific_server_9_5d5";
   const entry = record.migrations.find((m) => m.version === version);
   assert.deepEqual(entry, { version, name, file: `${version}_${name}.sql` });
-  assert.equal(record.migrations.at(-2), entry, "directly before the health migration");
+  assert.equal(record.migrations.at(-3), entry, "directly before the health migration");
   const [header, ...rest] = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8").split("\n");
   assert.match(header, new RegExp(`^-- APPLIED TO PRODUCTION on 2026-12-20 as migration version ${version} `));
   assert.equal(rest.join("\n"), readFileSync(join(ROOT, "supabase/proposals", `${name}.sql`), "utf8"));

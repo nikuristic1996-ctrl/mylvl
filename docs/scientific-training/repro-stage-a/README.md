@@ -10,7 +10,7 @@ node --experimental-strip-types --no-warnings docs/scientific-training/repro-sta
 
 | Stand | Ergebnis |
 |---|---|
-| Node 22, Basis `main` 945d41b | 240 Fälle, 240 Pläne, 240 identisch, 0 abweichend, Prüfsumme `1738bda8938694b7` |
+| Node 22, Basis `main` 745c15c | 240 Fälle, 240 Pläne, 240 identisch, 0 abweichend, Prüfsumme `1738bda8938694b7` |
 
 **Eigene, private Daten:** Ein drittes Argument nimmt eine lokale Datei `{ profile, activities, now }`. Sie wird nur gelesen; ausgegeben wird nur, ob die Ergebnisse
 gleich sind. Eine solche Datei gehört nicht ins Repository.
