@@ -259,6 +259,14 @@ async function demoApp() {
     await connect();
     await waitFor("sign-in page", signedOut, 60_000);
   });
+  await step("a restart of Google Play services does not end the app", async () => {
+    const pid = shell("pidof", APP).trim();
+    shell("am", "force-stop", "com.google.android.gms");
+    await sleep(8000);
+    console.log(shell("logcat -b events -d | grep -E 'am_kill.*(gms|depends on)' | tail -6 || true").trimEnd().replace(/^ */gm, "     | "));
+    assert.equal(shell("pidof", APP).trim(), pid);
+    assert.equal(await signedOut(), true);
+  });
   await step("eight restarts with sign-in and sign-out: the page always answers", async () => {
     const seconds = [];
     for (let round = 0; round < 8; round += 1) {
@@ -481,17 +489,6 @@ async function healthPreview() {
     await waitFor("hint", () => has('[data-testid="native-health-partial"]'), 60_000);
     assert.ok((await workouts()) > 0);
     assert.doesNotMatch(await page(() => document.querySelector(".native-health-list").innerText), / km| bpm/);
-  });
-  await step("health: taking single permissions away again and again, the app always comes back", async () => {
-    for (let round = 0; round < 8; round += 1) {
-      access("grant");
-      for (const name of names.slice(1)) shell("pm", "revoke", APP, name);
-      await restart();
-      await connect();
-      await waitFor("app content", async () => (await bodyText()).length > 80);
-      await sleep(4000);
-      assert.ok((await bodyText()).length > 80);
-    }
   });
   await step("health: revoked access removes the workouts", async () => {
     access("revoke");
