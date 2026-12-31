@@ -19,6 +19,10 @@ Vite-Build für Vercel enthält keinen nativen Code. Die Apps verpacken dieselbe
 | Server-Entwürfe, nicht angewendet | `supabase/proposals/` |
 | Prüf- und Testskripte | `native/tools/`, `native/smoke/`, `tests/native/` |
 
+**Android und Google-Play-Dienste:** AndroidX lädt sonst beim Start eine Emoji-Schrift über die Play-Dienste. Starten diese neu (zum
+Beispiel bei ihrem Update), beendet Android jede verbundene App. Der Start-Eintrag ist deshalb im Manifest entfernt. Die
+Phase-1-APK aus #103 enthält ihn noch.
+
 Capacitor 8 statt 9, weil Version 9 Node 24 verlangt und das Repository auf Node 22 festgelegt ist.
 
 **Neue Module:** `src/native/` darf `src/services/` und `src/state/` nicht importieren. Der Supabase-Client wird aus der
