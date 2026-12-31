@@ -26,8 +26,12 @@ returns uuid[] language sql stable security definer set search_path = '' as $$
   select coalesce(array_agg(a.id), '{}'::uuid[]) from public.activities a
   where a.user_id=p_user and public.canonical_activity_type(a.activity_type)=p_type
     and a.activity_date between p_date - interval '15 minutes' and p_date + interval '15 minutes'
-    and abs(a.duration_minutes-p_duration)<=5 and a.distance_km is not null and p_km is not null
-    and abs(a.distance_km-p_km)<=greatest(0.05,p_km*0.02)
+    and abs(a.duration_minutes-p_duration)<=5
+    and (
+      (p_km is null and p_type in ('strength','yoga','pilates'))
+      or (p_km is not null and a.distance_km is not null
+          and abs(a.distance_km-p_km)<=greatest(0.05,p_km*0.02))
+    )
     and a.metadata->>'demo' is distinct from 'true';
 $$;
 revoke all on function public.qa_award_matches(uuid,text,timestamptz,numeric,numeric)
