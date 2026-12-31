@@ -67,7 +67,9 @@ final class AppUITests: XCTestCase {
             fill(find("input[type=password]"), "demo-mylvl");
             (await wait("submit again", () => find("button[type=submit]:not([disabled])"), 10)).click();
             await wait("notice", () => document.querySelector('[data-testid="native-account-deleted"]'), 30);
-            return JSON.stringify({ early, signedOut: Boolean(document.querySelector('[data-testid="native-test-build"]')) });
+            // The sign-in page follows the notice; it never appears while the session still exists.
+            const signedOut = Boolean(await wait("sign-in page after the deletion", () => document.querySelector('[data-testid="native-test-build"]'), 30));
+            return JSON.stringify({ early, signedOut });
             """, timeout: 200)
         picture("7-account-deleted")
         XCTAssertTrue(answer.contains("\"early\":true,\"signedOut\":true"), answer)
