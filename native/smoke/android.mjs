@@ -22,8 +22,11 @@ async function waitFor(what, check, timeout = 60_000) {
 }
 
 let socket = null;
-/** Connects to the page of the running app process. */
+/** Connects to the page of the running app process; a page that is still being replaced does not answer, so try again. */
 async function connect() {
+  await waitFor("answering page", async () => { await attach(); return page(() => document.readyState !== "loading"); }, 90_000);
+}
+async function attach() {
   socket?.close();
   const target = await waitFor("WebView of the app", async () => {
     const pid = shell("pidof", APP).trim();
@@ -35,10 +38,10 @@ async function connect() {
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("no DevTools connection")); });
 }
 let sequence = 0;
-function send(method, params = {}) {
+function send(method, params = {}, timeout = 8_000) {
   const id = ++sequence;
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { socket.removeEventListener("message", listen); reject(new Error(`${method} got no answer`)); }, 60_000);
+    const timer = setTimeout(() => { socket.removeEventListener("message", listen); reject(new Error(`${method} got no answer`)); }, timeout);
     const listen = ({ data }) => {
       const message = JSON.parse(data);
       if (message.id !== id) return;
@@ -95,7 +98,14 @@ async function demoApp() {
     assert.equal(await has('[data-testid="native-auth-problem"]'), false);
   });
   await step("cancelled sign-in link is explained", async () => {
-    openLink(`${APP}://auth/callback?error=access_denied`);
+    await page(() => {
+      window.smokeLinks = [];
+      window.Capacitor.Plugins.App.addListener("appUrlOpen", ({ url }) => window.smokeLinks.push(`native ${url}`));
+      window.addEventListener("mylvl:native-auth-link", (event) => window.smokeLinks.push(`app ${event.detail}`));
+    });
+    console.log(openLink(`${APP}://auth/callback?error=access_denied`).trim());
+    await sleep(3000);
+    console.log(JSON.stringify(await page(() => [window.smokeLinks, document.querySelector(".native-notices")?.outerHTML ?? "no notice"])));
     await waitFor("notice", () => has('[data-testid="native-auth-problem"]'), 15_000);
     await page(() => document.querySelector('[data-testid="native-auth-problem"] button').click());
   });
@@ -140,9 +150,10 @@ async function demoApp() {
   });
   await step("network loss is shown and ends again", async () => {
     shell("svc", "wifi", "disable"); shell("svc", "data", "disable");
-    await waitFor("offline notice", () => has('[data-testid="native-offline"]'), 30_000);
-    picture("4-offline");
-    shell("svc", "wifi", "enable"); shell("svc", "data", "enable");
+    try {
+      await waitFor("offline notice", () => has('[data-testid="native-offline"]'), 30_000);
+      picture("4-offline");
+    } finally { shell("svc", "wifi", "enable"); shell("svc", "data", "enable"); }
     await waitFor("notice gone", async () => !(await has('[data-testid="native-offline"]')), 60_000);
   });
   const camera = () => page(async () => {
@@ -254,7 +265,7 @@ async function healthPreview() {
     await sleep(1500);
     assert.equal(await page(() => /Synthetic/.test(document.body.innerText)), false);
     await goto("/progress");
-    assert.match(await waitFor("EXP total", () => page(() => /2.020/.exec(document.body.innerText)?.[0] ?? "x"), 20_000), /2.020/);
+    assert.match(await waitFor("EXP total", () => page(() => /2.020/.exec(document.body.innerText)?.[0]), 20_000), /2.020/);
   });
 }
 
