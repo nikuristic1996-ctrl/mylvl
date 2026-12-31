@@ -69,16 +69,45 @@ sql("insert into public.garmin_activity_award_ledger(user_id,provider,provider_a
 let p0003=0;
 try{finish({...pending,request_key:pending.request_key??key(30)},500);}catch(e){if(String(e.stderr).includes("more than one row"))p0003++;else throw e;}
 assert.equal(p0003,mode==="baseline"?1:0,"N3 ledger returning");
+// Reproduce ledger ambiguity in concurrent, independent database transactions.
+const parallel=[];
+for(let i=0;i<3;i++){
+ const r=screenshot(60+i,"2024-06-0"+(i+1)+"T10:00:00Z",30,5);
+ const rk=r.request_key??key(60+i);
+ sql("insert into public.garmin_activity_award_ledger(user_id,provider,provider_activity_id,request_key,activity_id,status) values "+
+ "("+[q(uid),"'garmin-personal'",q("parallel-a-"+i),q(rk),q(r.activity_id),"'pending'"].join(",")+"),"+
+ "("+[q(uid),"'garmin-personal'",q("parallel-b-"+i),q(key(70+i)),q(r.activity_id),"'duplicate_suppressed'"].join(",")+")");
+ parallel.push(prefix+"select public.finalize_activity_award("+q(uid)+","+q(rk)+",'eligible',500,'provider_verified','1.0.0','{}')");
+}
+const outcomes=await Promise.all(parallel.map(async query=>{
+ try{await run("psql",[url,"-X","-q","-v","ON_ERROR_STOP=1","-c",query]);return "ok";}
+ catch(e){if(String(e.stderr).includes("more than one row"))return "P0003";throw e;}
+}));
+assert.deepEqual(outcomes,Array(3).fill(mode==="baseline"?"P0003":"ok"));
+console.log(mode,"parallel ledger outcomes",outcomes);
 // Maintenance must block a new upgrade, while old pending finalizations remain resumable in draining.
 const f=manual(40,"2024-04-01T10:00:00Z",30,5);
 imported("frozen","2024-04-01T10:00:00Z",30,5000);
-sql("select public.set_exp_award_maintenance('draining','QA'); select public.set_exp_award_maintenance('frozen','QA')");
+let drainingPending,frozenPending;
+if(mode==="corrected"){
+ drainingPending=screenshot(80,"2024-07-01T10:00:00Z",30,5);
+ frozenPending=screenshot(81,"2024-07-02T10:00:00Z",30,5);
+}
+sql("select public.set_exp_award_maintenance('draining','QA')");
+if(mode==="corrected"){
+ for(const fn of [()=>screenshot(82,"2024-04-01T10:00:00Z",30,5),()=>reserve("frozen")]){
+  assert.throws(fn,e=>String(e.stderr).includes("paused"));
+ }
+ finish(drainingPending,500);
+}
+sql("select public.set_exp_award_maintenance('frozen','QA')");
+if(mode==="corrected")assert.throws(()=>finish(frozenPending,500),e=>String(e.stderr).includes("paused"));
 let blocked=0, upgraded=0;
 for(const fn of [()=>screenshot(41,"2024-04-01T10:00:00Z",30,5),()=>reserve("frozen")]){
  try{const r=fn();if(r.status==="pending")upgraded++;}catch(e){if(String(e.stderr).includes("paused"))blocked++;else throw e;}
 }
 sql("select public.set_exp_award_maintenance('open','QA release')");
-if(mode==="corrected"){assert.equal(blocked,2);assert.equal(upgraded,0);}
+if(mode==="corrected"){assert.equal(blocked,2);assert.equal(upgraded,0);finish(frozenPending,500);}
 else assert.ok(upgraded>=1,"N4 baseline upgrade bypass");
 if(mode==="corrected"){
  imported("pre","2019-01-01T10:00:00Z",30,5000);
