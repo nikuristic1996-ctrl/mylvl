@@ -54,23 +54,6 @@ for(const [id,activityId] of [["http-manual",activity],["http-auto",activity2]])
 }
 console.log("Garmin HTTP preview and confirmed award, automatic selection and booking, identity and retry passed");
 
-execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-f","supabase/proposals/exp_live_screenshot.sql"]);
-for (const role of ["anon","authenticated","service_role"]) {
-  for (const privilege of ["SELECT","INSERT","UPDATE","DELETE","TRUNCATE","REFERENCES","TRIGGER","MAINTAIN"])
-    assert.equal(sql("select has_table_privilege("+q(role)+",'public.screenshot_evidence',"+q(privilege)+")"),"f");
-  for (const fn of ["reserve_before_evidence","reserve_screenshot_activity_award"])
-    assert.equal(sql("select has_function_privilege("+q(role)+","+q("public."+fn+"(uuid,uuid,jsonb)")+",'EXECUTE')"),
-      role==="service_role" && fn==="reserve_screenshot_activity_award" ? "t":"f");
-}
-assert.equal(sql("select relrowsecurity and not exists(select from pg_policies where tablename='screenshot_evidence') from pg_class where oid='public.screenshot_evidence'::regclass"),"t");
-assert.equal(sql("select count(*) from pg_class c cross join lateral aclexplode(c.relacl) x where c.oid='public.screenshot_evidence'::regclass and x.grantee=0"),"0");
-sql("begin; create role live_inherited; grant select on public.screenshot_evidence to live_inherited; grant live_inherited to authenticated; do $test$ begin if not has_table_privilege('authenticated','public.screenshot_evidence','SELECT') then raise exception 'missing inheritance'; end if; end $test$; rollback;");
-async function approve(proof) {
-  const waiting = await submit(proof,randomUUID(),202);
-  assert.equal(waiting.xp,0);
-  // Simulates a separate trusted reviewer in the disposable DB only.
-  assert.equal(sql("update public.screenshot_evidence set approved=submitted where user_id="+q(uid)+" and digest="+q(proof.proofDigest)+" and approved is null returning 1"),"1");
-}
 const digest = () => randomUUID().replaceAll("-","") + randomUUID().replaceAll("-","");
 // R1: use the real award handler alongside the Garmin server on a separate loopback port.
 const { spawn } = await import("node:child_process");
@@ -95,6 +78,31 @@ try {
     assert.ok(server.exitCode === null && i < 119, "award handler startup failed");
     await new Promise(resolve => setTimeout(resolve, 500));
   }
+  const oldApp = {type:"running",date:"2026-12-28T09:00:00Z",distance:5,duration:40,source:"screenshot",screenshotConfirmed:true};
+  await submit(oldApp,randomUUID(),426);
+  await submit({...oldApp,proofDigest:digest()},randomUUID(),503);
+  await submit({...oldApp,proofDigest:digest(),notes:"x".repeat(17000)},randomUUID(),413);
+  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-f","supabase/proposals/exp_live_screenshot.sql"]);
+for (const role of ["anon","authenticated","service_role"]) {
+  for (const privilege of ["SELECT","INSERT","UPDATE","DELETE","TRUNCATE","REFERENCES","TRIGGER","MAINTAIN"])
+    assert.equal(sql("select has_table_privilege("+q(role)+",'public.screenshot_evidence',"+q(privilege)+")"),"f");
+  for (const fn of ["reserve_before_evidence","reserve_screenshot_activity_award"])
+    assert.equal(sql("select has_function_privilege("+q(role)+","+q("public."+fn+"(uuid,uuid,jsonb)")+",'EXECUTE')"),
+      role==="service_role" && fn==="reserve_screenshot_activity_award" ? "t":"f");
+}
+assert.equal(sql("select relrowsecurity and not exists(select from pg_policies where tablename='screenshot_evidence') from pg_class where oid='public.screenshot_evidence'::regclass"),"t");
+assert.equal(sql("select count(*) from pg_class c cross join lateral aclexplode(c.relacl) x where c.oid='public.screenshot_evidence'::regclass and x.grantee=0"),"0");
+sql("begin; create role live_inherited; grant select on public.screenshot_evidence to live_inherited; grant live_inherited to authenticated; do $test$ begin if not has_table_privilege('authenticated','public.screenshot_evidence','SELECT') then raise exception 'missing inheritance'; end if; end $test$; rollback;");
+
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  assert.equal(sql("select has_function_privilege('authenticated','public.book_screenshot_v2(uuid,jsonb,jsonb)','execute')"),"f");
+  assert.equal(sql("select has_function_privilege('anon','public.book_screenshot_v2(uuid,jsonb,jsonb)','execute')"),"f");
+  assert.equal(sql("select has_function_privilege('service_role','public.book_screenshot_v2(uuid,jsonb,jsonb)','execute')"),"t");
+  sql("do $test$ begin perform public.reserve_screenshot_activity_award("+q(uid)+",gen_random_uuid(),'{\"source\":\"screenshot\"}'); raise exception 'legacy accepted'; exception when sqlstate 'MP503' then null; end $test$");
+  sql("update public.exp_award_maintenance set state='frozen' where id");
+  await submit({...oldApp,proofDigest:digest()},randomUUID(),503);
+  assert.equal(sql("select count(*) from public.screenshot_evidence"),"0");
+  sql("update public.exp_award_maintenance set state='open' where id");
   // Zurich 12:00 manual, 13:20 import, exact retry and edited 12:10 retry.
   const day = "2026-12-31";
   const atTime = time => day + "T" + time + ":00+01:00";
@@ -103,8 +111,12 @@ try {
   sql("insert into public.peki_activity_links(user_id,activity_id,workout_id) values ("+[q(uid),q(original),"'live-proof'"].join(",")+")");
   const shot = { ...entry, source:"screenshot", screenshotConfirmed:true, date:atTime("13:20"),
     duration:45.83, durationSeconds:2750, calories:462, steps:6778, targetId:original, proofDigest:digest() };
-  await submit({...shot,proofDigest:undefined},randomUUID(),422);
-  await approve(shot);
+  await submit({...shot,proofDigest:undefined},randomUUID(),426);
+  assert.equal((await submit({...shot,targetId:undefined})).status,"choose_manual");
+  const quote = {activity_type:"running",activity_date:shot.date,distance_km:6.1,duration_minutes:45.83,calories:462,
+    source:"screenshot",screenshot_confirmed:true,target_id:original,proof_digest:shot.proofDigest};
+  assert.equal(JSON.parse(sql("select public.book_screenshot_v2("+q(uid)+","+q(JSON.stringify(quote))+",null)")).quote,true);
+  assert.equal(sql("select count(*) from public.activity_award_attempts where activity_id="+q(original)+" and status='pending'"),"0");
   assert.equal(sql("select count(*) from public.experience_transactions where activity_id="+q(original)),"0");
   const before = Number(sql("select total_exp from public.user_progress where user_id="+q(uid)));
   const firstKey = randomUUID();
@@ -112,7 +124,7 @@ try {
   await submit(shot, firstKey);
   for (const patch of [{date:atTime("12:10")},{date:"2026-12-30T13:20:00Z"},{distance:6.2},
     {duration:47,durationSeconds:2820},{calories:500},{steps:7000},{targetId:randomUUID()}])
-    await submit({...shot,...patch},randomUUID(),409);
+    assert.equal((await submit({...shot,...patch})).activity_id,original);
   await submit({...shot,sourceKey:"renamed.png"});
   const { permanentProgressForXp } = await import("../../shared/domain/exp/gameEngine.ts");
   assert.equal(sql("select total_exp||':'||current_level from public.user_progress where user_id="+q(uid)),
@@ -123,17 +135,27 @@ try {
   console.log("LIVE rows|km|minutes|steps|EXP", summary, "same ID", first.activity_id === original);
   assert.deepEqual(summary.split("|").map(Number), [1,6.1,45.83,6778,610]);
   assert.equal(first.activity_id,original);
-  // A client assertion, even one claiming a perfect OCR result, cannot self-approve.
-  const unsupported = { ...shot, proofDigest:digest(), reviewOrigin:{distance:"recognized"}, approved:true };
-  await submit(unsupported,randomUUID(),202);
-  assert.equal(sql("select count(*) from public.screenshot_evidence where digest="+q(unsupported.proofDigest)+" and approved is not null"),"0");
-  const alreadyConfirmed = {...shot,proofDigest:digest()};
-  await approve(alreadyConfirmed);
-  await submit(alreadyConfirmed,randomUUID(),409);
-  const foreignTarget = {...shot,proofDigest:digest(),targetId:randomUUID()};
-  await approve(foreignTarget);
-  await submit(foreignTarget,randomUUID(),409);
-  assert.equal(sql("select sum(exp_amount) from public.experience_transactions where activity_id="+q(original)),"610");
+  const differentBytes = {...shot,targetId:undefined,date:atTime("12:10"),proofDigest:digest()};
+  const warning = await submit(differentBytes);
+  assert.equal(warning.status,"possible_duplicate");
+  assert.equal(warning.match,original);
+  const linked = await submit({...differentBytes,proofDetails:{selection:"same",match:warning.match}});
+  assert.equal(linked.activity_id,original); assert.equal(linked.xp,0);
+  const held = await submit({...differentBytes,proofDigest:digest(),proofDetails:{selection:"hold",match:warning.match}});
+  assert.equal(held.xp,0); assert.equal(held.status,"requires_review"); assert.notEqual(held.activity_id,original);
+  await submit({...shot,proofDigest:digest()},randomUUID(),409);
+  await submit({...shot,proofDigest:digest(),targetId:randomUUID()},randomUUID(),409);
+  const normal={...oldApp,calories:381};
+  for(const date of ["2026-12-25T10:00:00Z","2026-12-26T10:00:00Z","2026-12-26T17:00:00Z"]) {
+    const r=await submit({...normal,date,proofDigest:digest(),calories:date.includes("17:")?410:381});
+    assert.equal(r.xp,500);
+  }
+  const sameDay = {...normal,date:"2026-12-26T18:00:00Z",distance:8,proofDigest:digest()};
+  assert.equal((await submit(sameDay)).xp,800);
+  assert.equal((await submit({...sameDay,proofDigest:digest()})).status,"possible_duplicate");
+  const garminOnly = {...oldApp,date:"2026-12-24T14:00:00Z",proofDigest:digest()};
+  sql("insert into public.garmin_activity_imports(user_id,provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,data_quality) values ("+q(uid)+",'existing-import','running',"+q(garminOnly.date)+",2400,5000,'complete')");
+  assert.equal((await submit(garminOnly)).status,"possible_duplicate");
   const results = {};
   const cases = [
     ["strength", {}, 189], ["yoga", {}, 90], ["pilates", {}, 90],
@@ -149,7 +171,7 @@ try {
     const where = "user_id=" + q(uid) + " and activity_id=" + q(id);
     const ledger = () => sql("select count(*)||':'||coalesce(sum(exp_amount),0) from public.experience_transactions where " + where + " and exp_amount>0");
     assert.equal(ledger(), "0:0");
-    const proof = { ...manual, proofDigest:digest(), source: "screenshot", screenshotConfirmed: true };
+    const proof = { ...manual, targetId:id, proofDigest:digest(), source: "screenshot", screenshotConfirmed: true };
     const matches = (user, duration, km) => sql("select cardinality(public.qa_award_matches(" +
       [q(user), q(type), q(date), duration, km].join(",") + "))");
     const km = metrics.distance ?? "null";
@@ -162,7 +184,7 @@ try {
     }
     await submit({ ...proof, activeCalories: 200, calories: 100 }, randomUUID(), 422);
     assert.equal(ledger(), "0:0");
-    await approve(proof);
+    assert.equal((await submit({...proof,targetId:undefined})).status,"choose_manual");
     const key = randomUUID();
     const replies = await Promise.all([submit(proof, key), submit(proof)]);
     replies.push(await submit(proof, key), await submit(proof));

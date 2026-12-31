@@ -80,6 +80,8 @@ export async function pinnedAuthorization(scope: SessionScope): Promise<string |
   if (token.userId !== scope.userId || token.sessionId !== scope.sessionId) return null;
   return `Bearer ${session.access_token}`;
 }
+/** Header of a separate sign-in that only confirms an action (native account deletion); never of the app's own session. */
+export const bearer = (session: Session): string => `Bearer ${session.access_token}`;
 
 /** Thrown when an action is abandoned because the user signed out or another account signed in meanwhile. */
 export class SessionChangedError extends Error {

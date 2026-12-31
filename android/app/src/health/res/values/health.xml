@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="health_privacy">MYLVL reads your workouts of the last 30 days (type, time, duration, distance, active calories, heart rate) only after you agreed, and only to show them to you in the app settings.\n\nThis preview keeps the data in the memory of your device. It is not saved, not sent to a server, not shared, not used for advertising and gives no EXP.\n\nYou can end access at any time in the app settings or in Health Connect.</string>
+</resources>

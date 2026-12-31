@@ -1,0 +1,147 @@
+name: Mobile iOS build
+
+# Native foundation (docs/MOBILE_NATIVE.md): simulator builds and tests with synthetic data. No signing, no secrets,
+# no TestFlight. macOS runners are free for this public repository.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, claude/mobile-native-foundation]
+    paths: ["ios/**", "native/**", "src/native/**", "src/platform/**", "shared/domain/sync/**", "package.json", "package-lock.json", "capacitor.config.json", "vite.config.ts", ".github/workflows/mobile-ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MYLVL_NATIVE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+  VITE_NATIVE_PROFILE: demo
+
+jobs:
+  # Linux builds the web part: macOS ignores upper/lower case in file names, and src/features/camera contains both
+  # NoseCounter.tsx and noseCounter.ts, so the app does not compile there.
+  web:
+    name: Web part of the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        health: ["0", "1"]
+    env:
+      VITE_NATIVE_HEALTH: ${{ matrix.health }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native -- ios
+      - run: node native/tools/check-bundle.mjs dist-native demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-web-${{ matrix.health }}
+          path: dist-native
+          if-no-files-found: error
+          retention-days: 3
+
+  simulator:
+    name: Simulator build and tests (demo)
+    needs: web
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-web-0
+          path: dist-native
+      - run: npx cap sync ios
+      - name: Build for the simulator
+        working-directory: ios/App
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build | grep -E "error:|warning: .*(App/App|HealthKit)|BUILD|TEST BUILD"
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/App.app ../../mylvl-ios-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mylvl-ios-simulator-app
+          path: mylvl-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Test in the simulator
+        working-directory: ios/App
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$id" || true
+          xcrun simctl bootstatus "$id"
+          curl -sSf -o /tmp/mylvl-pose.jpg https://storage.googleapis.com/mediapipe-assets/pose.jpg
+          echo "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b  /tmp/mylvl-pose.jpg" | shasum -a 256 -c
+          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build -resultBundlePath result.xcresult > test.log || failed=1
+          grep -E "error:|Test Case|TEST|Executed" test.log
+          test -z "${failed:-}" || { grep -E "(Button|StaticText|Link|Alert|WebView|Keyboard).*label:" test.log | cut -c1-200 | head -120; exit 1; }
+      - name: Collect pictures
+        if: always()
+        working-directory: ios/App
+        run: xcrun xcresulttool export attachments --path result.xcresult --output-path pictures || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator-pictures
+          path: ios/App/pictures
+          retention-days: 14
+
+  health-preview:
+    name: Simulator build (health preview)
+    needs: web
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-web-1
+          path: dist-native
+      - run: npx cap sync ios
+      - name: Build with HealthKit
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MYLVL_SWIFT_FLAGS=MYLVL_HEALTH MYLVL_INFOPLIST=App/Info-Health.plist MYLVL_ENTITLEMENTS=App/Health.entitlements | grep -E "error:|warning: .*HealthKit|BUILD"
+      - name: Compile the prepared background check and the Personal Preview variant (not delivered)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          cp App/Info-Health.plist App/Info-Background.plist && cp App/Health.entitlements App/Background.entitlements
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" -c "Add :UIBackgroundModes:0 string fetch" \
+            -c "Add :BGTaskSchedulerPermittedIdentifiers array" -c "Add :BGTaskSchedulerPermittedIdentifiers:0 string ch.mylvl.app.health-check" App/Info-Background.plist
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.healthkit.background-delivery bool true" App/Background.entitlements
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MYLVL_SWIFT_FLAGS="MYLVL_HEALTH MYLVL_HEALTH_BACKGROUND" MYLVL_INFOPLIST=App/Info-Background.plist MYLVL_ENTITLEMENTS=App/Background.entitlements | grep -E "error:|warning: .*Health|BUILD"
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MYLVL_BUNDLE_SUFFIX=.preview MYLVL_DISPLAY_NAME="MYLVL Preview" | grep -E "error:|BUILD"
+          plist=build/Build/Products/Debug-iphonesimulator/App.app/Info.plist
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $plist)" = ch.mylvl.app.preview
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" $plist)" = ch.mylvl.app.preview
+      - name: Unsigned device archive (the step before TestFlight)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO | grep -E "error:|ARCHIVE"
+          app=build/App.xcarchive/Products/Applications/App.app
+          test -f $app/PrivacyInfo.xcprivacy && du -sm $app

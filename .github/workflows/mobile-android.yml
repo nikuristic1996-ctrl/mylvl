@@ -1,0 +1,201 @@
+name: Mobile Android build
+
+# Native foundation (docs/MOBILE_NATIVE.md): builds installable test APKs with synthetic data only. No secrets, no
+# Supabase project, no signing key of the app, no store upload. Signed releases: mobile-release.yml (manual).
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, claude/mobile-native-foundation]
+    paths: ["android/**", "native/**", "src/**", "shared/**", "index.html", "package.json", "package-lock.json", "capacitor.config.json", "vite.config.ts", ".github/workflows/mobile-android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MYLVL_NATIVE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+  VITE_NATIVE_PROFILE: demo
+
+jobs:
+  app:
+    name: Debug APK (demo) + lint + release bundle check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:native -- android
+      - run: node native/tools/check-bundle.mjs dist-native demo
+      - name: Build, lint and check the unsigned release bundle
+        working-directory: android
+        run: ./gradlew --no-daemon :app:assembleCoreDebug :app:lintCoreDebug :app:bundleCoreRelease
+      - name: Show what the APK contains
+        run: |
+          apk=$(ls android/app/build/outputs/apk/core/debug/*.apk)
+          "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$apk" | grep -E "^(package|minSdkVersion|targetSdkVersion|uses-permission|application-label:)"
+          if "$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$apk" | grep -q "permission.health"; then echo "The normal app must not declare health access."; exit 1; fi
+          "$ANDROID_HOME"/build-tools/36.0.0/apksigner verify --verbose "$apk" | head -5
+          mkdir -p out && cp "$apk" "out/mylvl-demo-${MYLVL_NATIVE_COMMIT::8}.apk" && sha256sum out/*.apk
+          { echo "APK: $(stat -c %s "$apk") bytes"; echo "of which OCR and pose files (compressed):"; unzip -v "$apk" "assets/public/media/*" | tail -1; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mylvl-android-demo-debug-apk
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+  # Compile checks only: the address does not exist, no real key is used and nothing is uploaded.
+  personal-preview:
+    name: Personal Preview (compile check, not delivered)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_NATIVE_PROFILE: readonly
+      VITE_SUPABASE_URL: https://preview.invalid
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_compile_check_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:native -- android
+      - run: node native/tools/check-bundle.mjs dist-native readonly
+      - working-directory: android
+        run: ./gradlew --no-daemon -PmylvlPreview :app:assembleCoreDebug
+      - name: A separate app with its own link, without health access
+        run: |
+          apk=$(ls android/app/build/outputs/apk/core/debug/*.apk)
+          tool="$ANDROID_HOME"/build-tools/36.0.0/aapt2
+          "$tool" dump badging "$apk" | grep -E "^(package|application-label:)"
+          "$tool" dump badging "$apk" | grep -q "name='ch.mylvl.app.preview'"
+          "$tool" dump badging "$apk" | grep -q "application-label:'MYLVL Preview'"
+          "$tool" dump xmltree --file AndroidManifest.xml "$apk" | grep -q 'scheme.*="ch.mylvl.app.preview"'
+          if "$tool" dump badging "$apk" | grep "permission.health"; then exit 1; fi
+
+  media:
+    name: OCR and pose recognition from the app package, offline (Chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native -- android
+      - run: npx playwright install --with-deps chromium
+      - run: node --experimental-strip-types --no-warnings native/smoke/media.mjs
+
+  health-preview:
+    name: Debug APK (health preview)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_NATIVE_HEALTH: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:native -- android
+      - run: node native/tools/check-bundle.mjs dist-native demo
+      - working-directory: android
+        run: ./gradlew --no-daemon :app:assembleHealthDebug :app:lintHealthDebug
+      - name: Health access is read-only and minimal
+        run: |
+          apk=$(ls android/app/build/outputs/apk/health/debug/*.apk)
+          found=$("$ANDROID_HOME"/build-tools/36.0.0/aapt2 dump badging "$apk" | grep -o "permission.health.[A-Z_]*" | sort | tr '\n' ' ')
+          echo "$found"
+          test "$found" = "permission.health.READ_ACTIVE_CALORIES_BURNED permission.health.READ_DISTANCE permission.health.READ_EXERCISE permission.health.READ_HEART_RATE "
+          mkdir -p out && cp "$apk" "out/mylvl-health-preview-${MYLVL_NATIVE_COMMIT::8}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mylvl-android-health-preview-debug-apk
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 90
+
+  emulator:
+    name: Emulator tests (${{ matrix.part }}, ${{ matrix.gpu }})
+    needs: [app, health-preview]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: app, gpu: swiftshader_indirect }
+          - { part: health, gpu: swiftshader_indirect }
+          - { part: pose, gpu: swiftshader_indirect }
+          # The default software graphics crash the emulator itself as soon as the pose model computes live pictures.
+          - { part: camera, gpu: swangle_indirect }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/download-artifact@v4
+        with:
+          name: mylvl-android-demo-debug-apk
+          path: apk/demo
+      - run: npm ci
+      - name: Build the health test packages
+        if: matrix.part == 'health'
+        env:
+          VITE_NATIVE_HEALTH: "1"
+        run: |
+          npm run build:native -- android
+          cd android && ./gradlew --no-daemon -PhealthTest :app:assembleHealthDebug :app:assembleHealthDebugAndroidTest
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          script: bash native/smoke/android.sh ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-emulator-pictures-${{ matrix.part }}-${{ matrix.gpu }}
+          path: smoke-out/
+          retention-days: 14
