@@ -22,11 +22,9 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(passed, what)
     }
 
-    private func openSettings() {
-        // The demo account's page is reached the way a user reaches it: menu, then settings.
-        let menu = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Menü' OR label CONTAINS[c] 'Menu'")).firstMatch
-        let link = app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] 'Menü' OR label CONTAINS[c] 'Menu'")).firstMatch
-        if menu.waitForExistence(timeout: 10) { menu.tap() } else { link.tap() }
+    /// The menu link in the header, which only the signed-in app shows.
+    private var menu: XCUIElement {
+        app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] 'Menü' OR label CONTAINS[c] 'Menu'")).firstMatch
     }
 
     /// Runs in the page of the app (MainViewController.swift, simulator debug builds only) and returns the answer.
@@ -37,12 +35,21 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(label.waitForExistence(timeout: 60), "test label")
         let finished = NSPredicate(format: "NOT (label BEGINSWITH 'running')")
         _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: finished, object: label)], timeout: timeout)
-        print("in page: \(label.label)")
-        return label.label
+        // On one line: the job's log is filtered line by line.
+        let answer = label.label.replacingOccurrences(of: "\n", with: " / ")
+        print("in page: \(answer)")
+        return answer
     }
 
     private static let helpers = """
         const wait = async (what, check, seconds) => { const end = Date.now() + seconds * 1000; while (Date.now() < end) { const value = check(); if (value) return value; await new Promise((r) => setTimeout(r, 300)); } const late = check(); if (late) return late; throw new Error("timeout: " + what + " " + document.body.innerText.slice(0, 200)); };
+        // Signs in; a session that a failed test before left behind is fine too.
+        const signIn = async () => {
+            const button = () => document.querySelector('[data-testid="native-test-build"] button');
+            await wait("start", () => button() || document.querySelector(".cp-shell"), 90);
+            button()?.click();
+            await wait("signed in", () => document.querySelector(".cp-shell") && !button(), 90);
+        };
         const go = (path) => { history.pushState({}, "", path); dispatchEvent(new PopStateEvent("popstate")); };
         const outside = () => performance.getEntriesByType("resource").map(({ name }) => name).filter((name) => !name.startsWith(location.origin) && !/^(data|blob):/.test(name));
         """
@@ -52,8 +59,7 @@ final class AppUITests: XCTestCase {
         let answer = inPage(Self.helpers + """
             const fill = (field, text) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, text); field.dispatchEvent(new Event("input", { bubbles: true })); };
             const find = (selector) => document.querySelector('[data-testid="native-account-deletion"] ' + selector);
-            (await wait("start", () => document.querySelector('[data-testid="native-test-build"] button'), 60)).click();
-            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 90);
+            await signIn();
             go("/settings");
             (await wait("card", () => find("button"), 30)).click();
             await wait("form", () => find("form"), 10);
@@ -78,8 +84,7 @@ final class AppUITests: XCTestCase {
     /// The demo app reads a synthetic screenshot with the engine from the app package.
     func testScreenshotImportFromTheAppPackage() {
         let answer = inPage(Self.helpers + """
-            (await wait("start", () => document.querySelector('[data-testid="native-test-build"] button'), 60)).click();
-            await wait("signed in", () => !document.querySelector('[data-testid="native-test-build"]'), 90);
+            await signIn();
             go("/import");
             const input = await wait("file input", () => document.querySelector('input[type="file"]'), 30);
             const canvas = document.createElement("canvas");
@@ -148,25 +153,25 @@ final class AppUITests: XCTestCase {
 
         if !start.isHittable { app.swipeUp() }
         start.tap()
-        check(start.waitForNonExistence(timeout: 30), "signed in")
+        check(menu.waitForExistence(timeout: 60), "signed in")
         sleep(3)
         picture("3-dashboard")
 
         // Session restore from the Keychain after the app was ended.
         app.terminate()
         app.launch()
-        check(app.webViews.firstMatch.waitForExistence(timeout: 60), "app content after a restart")
-        sleep(5)
+        check(menu.waitForExistence(timeout: 90), "still signed in after a restart")
         picture("4-after-restart")
-        XCTAssertFalse(start.exists, "still signed in after a restart")
+        XCTAssertFalse(start.exists, "no sign-in page after a restart")
 
         // Background and back.
         XCUIDevice.shared.press(.home)
         sleep(2)
         app.activate()
-        XCTAssertFalse(start.waitForExistence(timeout: 3), "still signed in after the background")
+        check(menu.waitForExistence(timeout: 60), "still signed in after the background")
+        XCTAssertFalse(start.exists, "no sign-in page after the background")
 
-        openSettings()
+        menu.tap()
         sleep(1)
         picture("5-menu")
         let signOut = app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Abmelden' OR label CONTAINS[c] 'Sign out'")).firstMatch
