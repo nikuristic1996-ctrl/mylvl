@@ -182,7 +182,7 @@ begin
   -- Refresh the snapshot after the provider function acquires the sync lock.
   select * into g from public.garmin_activity_imports where user_id=p_user_id and provider_activity_id=p_provider_activity_id;
   if public.canonical_activity_type(g.activity_type) is distinct from locked_type then
-    raise exception 'Garmin activity type changed; retry' using errcode='40001';
+    raise exception 'Garmin activity type changed; retry' using errcode='55P03';
   end if;
   -- The existing provider function validates the import before it links a match.
   if r->>'duplicate'='false' and r->>'status'='duplicate_suppressed' and r->>'activity_id' is not null
