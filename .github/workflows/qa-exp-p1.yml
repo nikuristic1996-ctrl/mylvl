@@ -58,6 +58,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter table public.experience_transactions add column if not exists metadata jsonb not null default '{}'::jsonb;"
       - name: Reproduce midnight race on unchanged baseline
         run: node tests/fixtures/qa-exp-race.mjs baseline
+      - name: Reproduce manual validation on baseline
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/qa-manual-baseline.sql
       - name: Upgrade and verify permissions
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231120000_qa_exp_ocr_p1.sql
@@ -66,3 +68,5 @@ jobs:
         run: node tests/fixtures/qa-exp-race.mjs corrected
       - name: Race manual validation across sources
         run: node tests/fixtures/qa-manual-race.mjs
+      - name: Verify OCR through actual EXP transactions
+        run: node --experimental-strip-types tests/fixtures/qa-ocr-db.mjs
