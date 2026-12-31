@@ -14,6 +14,8 @@ if [ "$part" = health ]; then
   grep -q "^OK (2 tests)" smoke-out/health.txt && ! grep -q "INSTRUMENTATION_STATUS_CODE: -[1-4]" smoke-out/health.txt || failed=1
 else
   adb install -r apk/demo/*.apk || exit 1
+  # Software graphics that survive the pose model are slow: a quarter of the pixels, the same page layout.
+  if [ "$part" = camera ]; then adb shell wm size 540x1200; adb shell wm density 210; sleep 5; fi
 fi
 timeout 900 node native/smoke/android.mjs "$part" || failed=1
 adb logcat -d -t 400 AndroidRuntime:E chromium:E '*:S' > smoke-out/logcat.txt
