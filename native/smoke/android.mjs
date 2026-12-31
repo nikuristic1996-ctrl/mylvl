@@ -17,7 +17,15 @@ async function waitFor(what, check, timeout = 60_000) {
   const end = Date.now() + timeout;
   let last;
   while (Date.now() < end) {
-    try { const value = await check(); if (value) return value; } catch (error) { last = error; }
+    try { const value = await check(); if (value) return value; } catch (error) {
+      last = error;
+      // Right after a start the page can be replaced once more, which leaves a dead connection. A page that is really
+      // stuck does not answer a new connection either and still fails.
+      if (/^Runtime\.evaluate got no answer/.test(error.message)) {
+        console.log(`     no answer while waiting for "${what}", connecting again`);
+        await attach().catch(() => undefined);
+      }
+    }
     await sleep(500);
   }
   throw new Error(`Timeout: ${what}${last ? ` (${last.message})` : ""}`);
@@ -84,6 +92,8 @@ async function longTask(name, run, timeout = 180_000) {
 const network = (on) => { for (const kind of ["wifi", "data"]) shell("svc", kind, on ? "enable" : "disable"); };
 const memoryMb = () => Math.round(Number(/TOTAL PSS:\s+(\d+)/.exec(shell("dumpsys", "meminfo", APP))?.[1] ?? 0) / 1024);
 const start = () => shell("am", "start", "-W", "-n", `${APP}/.MainActivity`);
+/** Android ends the app a moment after a permission was taken away; starting it too early would lose the start. */
+const restart = async () => { shell("am", "force-stop", APP); await sleep(2000); start(); };
 const openLink = (url) => shell(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${url}'`);
 const signedOut = () => has('[data-testid="native-test-build"]');
 
@@ -137,8 +147,7 @@ async function demoApp() {
     assert.equal(await page(() => Object.entries(localStorage).some(([key, value]) => /auth/i.test(key) || /demo-refresh/.test(value))), false);
   });
   await step("session survives a restart of the app", async () => {
-    shell("am", "force-stop", APP);
-    start();
+    await restart();
     await connect();
     await waitFor("app content", async () => (await bodyText()).length > 80);
     await sleep(4000);
@@ -227,8 +236,7 @@ async function demoApp() {
     await goto("/menu");
     await waitFor("sign-out button", () => clickText("^(Abmelden|Sign out)"), 20_000);
     await waitFor("signed out", signedOut, 20_000);
-    shell("am", "force-stop", APP);
-    start();
+    await restart();
     await connect();
     await waitFor("sign-in page", signedOut, 60_000);
   });
@@ -286,10 +294,7 @@ async function exerciseCamera() {
   await step("exercise camera: refused access is explained inside the app", async () => {
     shell("pm", "revoke", APP, "android.permission.CAMERA");
     shell("pm", "set-permission-flags", APP, "android.permission.CAMERA", "user-set", "user-fixed");
-    // Android ends the app when a permission is taken away; start only after that has happened.
-    shell("am", "force-stop", APP);
-    await sleep(2000);
-    start();
+    await restart();
     await connect();
     await waitFor("app content", async () => (await bodyText()).length > 80);
     await openCamera();
@@ -396,7 +401,7 @@ async function healthPreview() {
   const openCard = async () => { await goto("/settings"); await waitFor("health card", card, 20_000); };
   await step("health: off until the user agrees", async () => {
     access("revoke");
-    start();
+    await restart();
     await connect();
     await waitFor("sign-in page", signedOut, 90_000);
     await page(() => document.querySelector('[data-testid="native-test-build"] button').click());
@@ -421,8 +426,7 @@ async function healthPreview() {
   });
   await step("health: allowed access shows the workouts", async () => {
     access("grant");
-    shell("am", "force-stop", APP);
-    start();
+    await restart();
     await connect();
     await waitFor("app content", async () => (await bodyText()).length > 80);
     await openCard();
@@ -434,7 +438,7 @@ async function healthPreview() {
   });
   await step("health: partly allowed access shows workouts without the missing values", async () => {
     for (const name of names.slice(1)) shell("pm", "revoke", APP, name);
-    start();
+    await restart();
     await connect();
     await waitFor("app content", async () => (await bodyText()).length > 80);
     await openCard();
@@ -444,7 +448,7 @@ async function healthPreview() {
   });
   await step("health: revoked access removes the workouts", async () => {
     access("revoke");
-    start();
+    await restart();
     await connect();
     await waitFor("app content", async () => (await bodyText()).length > 80);
     await openCard();
