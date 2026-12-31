@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { cameraDeniedMessage } from "#platform";
 import { CameraStartup, keepCameraResource } from "./cameraStartup";
 import { Accessibility, Camera, Check, CircleHelp, Download, EyeOff, Play, RotateCcw, Ruler, Smartphone, Sparkles, Sun, SwitchCamera, TriangleAlert, Upload, X } from "lucide-react";
 import { activityIcon } from "../activities/activityFormat";
@@ -26,7 +27,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export function cameraErrorMessage(error: unknown) {
   const name = error instanceof DOMException ? error.name : "";
   if (!window.isSecureContext) return t("Camera access requires a secure HTTPS connection.");
-  if (name === "NotAllowedError" || name === "SecurityError") return t("Camera permission was denied. Allow camera access in your browser settings, then retry.");
+  if (name === "NotAllowedError" || name === "SecurityError") return cameraDeniedMessage() ?? t("Camera permission was denied. Allow camera access in your browser settings, then retry.");
   if (name === "NotFoundError" || name === "OverconstrainedError") return t("No compatible camera was found on this device.");
   if (name === "NotReadableError") return t("The camera is busy in another app. Close that app and retry.");
   if (!navigator.mediaDevices?.getUserMedia) return t("This browser does not support camera access. Update Chrome and open MYLVL over HTTPS.");

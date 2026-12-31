@@ -9,6 +9,12 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Native Apps iOS/Android – Grundlage (Draft-PR #103, nicht gemergt, nicht deployt)
+
+- Basis `main` 7848b87. Capacitor-Apps mit derselben React-App, Demo-Profil mit erfundenen Daten, Cloud-Builds für Android und iOS, Universal Sync Engine,
+  Health Connect und HealthKit als ausgeschaltete Vorschau ohne EXP und ohne Planänderung. Web-App unverändert, keine Migration.
+- [Aufbau, Grenzen, offene Punkte vor einem Store-Release, Testanleitung](docs/MOBILE_NATIVE.md).
+
 ## Coach Peki – Entwicklungsplan Stufe 4 (Draft-PR, nicht gemergt, nicht deployt)
 
 - Basis `main` 7d39d3c. Wochenpfad bis zum Wettkampf statt gleichbleibender Wochen: wachsender Umfang und langer Lauf, abwechslungsreiche und aufbauende Qualität je Distanz,

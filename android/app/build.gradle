@@ -1,0 +1,86 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    namespace = "ch.mylvl.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ch.mylvl.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // CI passes a rising number; store uploads need a higher one each time.
+        versionCode((System.getenv("MYLVL_VERSION_CODE") ?: "1").toInteger())
+        versionName "0.1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // "core" is the app. "health" adds the Health Connect preview (code, permissions, dependency) and nothing else.
+    flavorDimensions = ["health"]
+    productFlavors {
+        core { dimension "health" }
+        health {
+            dimension "health"
+            minSdkVersion 26 // Health Connect SDK
+        }
+    }
+    if (project.hasProperty("healthTest")) {
+        sourceSets { healthDebug { manifest.srcFile "src/healthTest/AndroidManifest.xml" } }
+    }
+    // Upload key from the CI secret store only (docs/MOBILE_NATIVE.md); without it the release build stays unsigned.
+    signingConfigs {
+        release {
+            def store = System.getenv("MYLVL_ANDROID_KEYSTORE")
+            if (store) {
+                storeFile file(store)
+                storePassword System.getenv("MYLVL_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MYLVL_ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("MYLVL_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    buildTypes {
+        release {
+            if (System.getenv("MYLVL_ANDROID_KEYSTORE")) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+    healthImplementation "androidx.health.connect:connect-client:$healthConnectVersion"
+    healthImplementation "androidx.work:work-runtime:$workVersion"
+    healthImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:$coroutinesVersion"
+    androidTestImplementation "androidx.test:runner:$androidxTestRunnerVersion"
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
+    }
+}
+
+apply from: 'capacitor.build.gradle'
