@@ -61,7 +61,29 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Linux builds the web part (see mobile-ios.yml).
+  ios-web:
+    if: inputs.platform == 'ios' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native -- ios
+      - run: node native/tools/check-bundle.mjs dist-native live
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-web-live
+          path: dist-native
+          if-no-files-found: error
+          retention-days: 1
+
   ios:
+    needs: ios-web
     if: inputs.platform == 'ios' && github.ref == 'refs/heads/main'
     environment: mobile-release
     runs-on: macos-26
@@ -73,8 +95,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build:native -- ios
-      - run: node native/tools/check-bundle.mjs dist-native live
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-web-live
+          path: dist-native
+      - run: npx cap sync ios
       - name: Signed archive for TestFlight
         working-directory: ios/App
         env:

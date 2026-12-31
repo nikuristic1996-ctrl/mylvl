@@ -1,0 +1,235 @@
+// Universal Sync and the health preview: synthetic records and a fake native plugin, no health data and no device.
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { test } from "node:test";
+import { prepareAward } from "../shared/domain/exp/awardService.ts";
+import { possibleDuplicates } from "../shared/domain/sync/crossSource.ts";
+import { syncExpDecision } from "../shared/domain/sync/expRelease.ts";
+import { activityLocalDay, normalizeExternalActivity, SYNC_SOURCES } from "../shared/domain/sync/externalActivity.ts";
+import { normalizeHealthSample } from "../shared/domain/sync/healthMetrics.ts";
+import { createMemorySink, CursorExpiredError, runSync, SYNC_LIMITS, SyncError } from "../shared/domain/sync/syncEngine.ts";
+import { createHealthAdapter, workoutToRecord } from "../src/native/health/healthAdapter.ts";
+import { createHealthSession } from "../src/native/health/healthSession.ts";
+
+const NOW = Date.parse("2026-12-30T12:00:00Z");
+const record = (change = {}) => ({ source: "health_connect", externalId: "w1", originApp: "app.watch", type: "Running", sourceType: "running", startedAt: "2026-12-29T07:00:00Z", endedAt: "2026-12-29T07:40:00Z",
+  utcOffsetMinutes: 60, durationSeconds: 2400, distanceMeters: 8000, activeCaloriesKcal: 500, averageHeartRateBpm: 150, maximumHeartRateBpm: 170, entry: "recorded", updatedAt: "2026-12-29T08:00:00Z", ...change });
+const normal = (change) => { const result = normalizeExternalActivity(record(change), NOW); assert.ok(result.ok, JSON.stringify(result)); return result.activity; };
+const reason = (change) => normalizeExternalActivity(record(change), NOW).reason;
+const stateStore = (state = null) => ({ state, saves: 0, async load() { return this.state; }, async save(next) { this.state = next; this.saves += 1; } });
+const page = (upserts, cursor, hasMore = false, deletedExternalIds = []) => ({ upserts, deletedExternalIds, cursor, hasMore });
+/** Idempotent by identity, like a real table with a unique key. */
+const durableSink = () => { const rows = new Map(); return { rows, writes: 0, async apply({ upserts, deletedExternalIds }) { this.writes += 1; for (const item of upserts) rows.set(item.externalId, item); for (const id of deletedExternalIds) rows.delete(id); return { durable: true }; } }; };
+const options = (change) => ({ trigger: "manual", now: () => NOW, sleep: async () => {}, ...change });
+
+test("mapping: validated values, missing stays null, nothing is guessed", () => {
+  assert.equal(normal({ distanceMeters: null, activeCaloriesKcal: undefined }).distanceMeters, null);
+  assert.equal(normal({ durationSeconds: null }).durationSeconds, 2400);
+  assert.equal(normal({ entry: "?" }).entry, "unknown");
+  assert.equal(reason({ type: "Quidditch" }), "unknown_type");
+  assert.equal(reason({ externalId: "" }), "invalid_identity");
+  assert.equal(reason({ source: "elsewhere" }), "invalid_identity");
+  assert.equal(reason({ startedAt: "2026-12-29T07:00:00" }), "invalid_time", "a time without zone is refused");
+  assert.equal(reason({ endedAt: "2026-12-29T06:00:00Z" }), "invalid_time");
+  assert.equal(reason({ endedAt: "2026-12-30T12:30:00Z", startedAt: "2026-12-30T11:00:00Z" }), "future");
+  assert.equal(reason({ distanceMeters: 80_000 }), "implausible");
+  assert.equal(reason({ averageHeartRateBpm: 180 }), "implausible");
+  assert.equal(normalizeExternalActivity(null, NOW).reason, "invalid_shape");
+});
+
+test("mapping: native names become MYLVL types; unknown ones become Other", () => {
+  const type = (kind) => workoutToRecord("apple_health", { id: "x", kind }).type;
+  assert.deepEqual(["treadmill_running", "hiking", "indoor_cycling", "swimming_open_water", "calisthenics", "constructor", "rowing"].map(type), ["Running", "Walking", "Cycling", "Swimming", "Bodyweight", "Other", "Other"]);
+  const names = (file, pattern) => new Set([...readFileSync(new URL(`../${file}`, import.meta.url), "utf8").matchAll(pattern)].map((match) => match[1]));
+  const known = names("src/native/health/healthAdapter.ts", /(\w+): "[A-Z]\w+"/g);
+  for (const name of names("android/app/src/health/java/ch/mylvl/app/HealthReader.kt", /-> "([a-z_]+)"$/gm)) if (!["manual", "recorded", "other", "unknown"].includes(name)) assert.ok(known.has(name), `Android ${name}`);
+  const swift = readFileSync(new URL("../ios/App/App/HealthKitPlugin.swift", import.meta.url), "utf8").split("private static func kind")[1].split("default:")[0];
+  for (const [, name] of swift.matchAll(/"([a-z_]+)"/g)) assert.ok(known.has(name), `iOS ${name}`);
+});
+
+test("health metrics: SDNN and RMSSD stay separate, implausible values are dropped", () => {
+  const sample = (metric, value) => normalizeHealthSample({ metric, value, startedAt: "2026-12-29T07:00:00Z", endedAt: "2026-12-29T07:00:00Z", originApp: null });
+  assert.equal(sample("hrv_sdnn", 40).metric, "hrv_sdnn");
+  assert.equal(sample("hrv", 40), null);
+  assert.equal(sample("body_weight", 0), null);
+  assert.equal(sample("toString", 1), null);
+});
+
+test("time zones and day change", () => {
+  assert.equal(activityLocalDay({ startedAt: "2026-12-29T23:30:00.000Z", utcOffsetMinutes: 60 }), "2026-12-30");
+  assert.equal(activityLocalDay({ startedAt: "2026-12-29T23:30:00.000Z", utcOffsetMinutes: -300 }), "2026-12-29");
+  assert.equal(activityLocalDay({ startedAt: "2026-07-01T22:30:00.000Z", utcOffsetMinutes: null }), "2026-07-02", "summer time in Zurich");
+  assert.equal(normal({ startedAt: "2026-12-29T08:00:00+01:00", endedAt: "2026-12-29T08:40:00+01:00" }).startedAt, "2026-12-29T07:00:00.000Z");
+});
+
+test("cross-source duplicates are found as suggestions, separate workouts are not", () => {
+  const garmin = normal({ source: "garmin", externalId: "g1", startedAt: "2026-12-29T07:03:00Z", endedAt: "2026-12-29T07:43:00Z", distanceMeters: 8100 });
+  const store = normal({});
+  const copy = normal({ externalId: "w2", originApp: "app.training", startedAt: "2026-12-29T07:00:30Z", endedAt: "2026-12-29T07:40:30Z" });
+  const later = normal({ externalId: "w3", startedAt: "2026-12-29T18:00:00Z", endedAt: "2026-12-29T18:40:00Z" });
+  const ride = normal({ externalId: "w4", type: "Cycling" });
+  const found = possibleDuplicates([later, store, ride, garmin, copy]);
+  assert.deepEqual([...found.keys()].sort(), ["garmin:g1", "health_connect:w1", "health_connect:w2"]);
+  assert.deepEqual(found.get("garmin:g1").sort(), ["health_connect:w1", "health_connect:w2"]);
+  // Around midnight in another zone: still the same instant.
+  const night = normal({ externalId: "n1", startedAt: "2026-12-28T23:58:00Z", endedAt: "2026-12-29T00:38:00Z" });
+  assert.equal(possibleDuplicates([night, normal({ source: "garmin", externalId: "n2", startedAt: "2026-12-29T01:02:00+01:00", endedAt: "2026-12-29T01:42:00+01:00" })]).size, 2);
+  // Two intervals written by the same app are two workouts.
+  assert.equal(possibleDuplicates([store, normal({ externalId: "w5", startedAt: "2026-12-29T07:10:00Z", endedAt: "2026-12-29T07:50:00Z" })]).size, 0);
+});
+
+test("EXP: no health source is released, and the server rule refuses them", () => {
+  for (const source of SYNC_SOURCES) assert.deepEqual(syncExpDecision(source, 0), { eligible: false, reason: "source_not_released" });
+  assert.equal(syncExpDecision("apple_health", 1, new Set(["apple_health"])).reason, "possible_duplicate");
+  const allowlist = readFileSync(new URL("../supabase/functions/award-activity/index.ts", import.meta.url), "utf8");
+  assert.match(allowlist, /incoming\.source !== "manual" && incoming\.source !== "screenshot" && incoming\.source !== "camera" && !isNoseCounter/);
+  const row = { id: "a", source: "manual", activity_type: "Running", duration_seconds: 1800, distance_meters: 5000, calories: 300, started_at: "2026-12-29T07:00:00Z" };
+  for (const source of ["apple_health", "health_connect"]) {
+    const result = prepareAward({ status: "pending", activity: { ...row, source } }, "key");
+    assert.deepEqual([result.status, result.xp], ["ineligible", 0], source);
+  }
+});
+
+test("health and sync code cannot reach activities, EXP or the coach plan", () => {
+  for (const file of ["src/native/health/healthAdapter.ts", "src/native/health/healthSession.ts", ...readdirSync(new URL("../shared/domain/sync/", import.meta.url)).map((name) => `shared/domain/sync/${name}`)]) {
+    const imports = [...readFileSync(new URL(`../${file}`, import.meta.url), "utf8").matchAll(/from "([^"]+)"/g)].map((match) => match[1]);
+    for (const path of imports) assert.match(path, /^\.{1,2}\/(?:.*\/)?(syncEngine|externalActivity|healthMetrics|secureStorage|healthAdapter|plugin|activity)\.ts$/, `${file} imports ${path}`);
+  }
+});
+
+test("repeated sync: continues from the saved position and stores nothing twice", async () => {
+  const store = stateStore(), sink = durableSink(), seen = [];
+  const adapter = { source: "health_connect", async readChanges(cursor) { seen.push(cursor); return cursor === null ? page([record(), record({ externalId: "w2" })], "c1") : page(cursor === "c1" ? [record({ distanceMeters: 8200 })] : [], "c2", false, cursor === "c1" ? ["w2"] : []); } };
+  for (let run = 0; run < 3; run += 1) assert.equal((await runSync(options({ adapter, sink, store }))).status, "completed");
+  assert.deepEqual(seen, [null, "c1", "c2"]);
+  assert.deepEqual([...sink.rows.keys()], ["w1"], "the deletion arrived");
+  assert.equal(sink.rows.get("w1").distanceMeters, 8200, "the update arrived");
+});
+
+test("concurrent sync: parallel starts share one run", async () => {
+  const store = stateStore(), sink = durableSink();
+  let reads = 0;
+  const adapter = { source: "health_connect", async readChanges() { reads += 1; await new Promise((resolve) => { setTimeout(resolve, 5); }); return page([record()], "c1"); } };
+  const results = await Promise.all([1, 2, 3].map(() => runSync(options({ adapter, sink, store }))));
+  assert.deepEqual([reads, sink.writes, new Set(results).size], [1, 1, 1]);
+});
+
+test("interrupted sync: the unsaved page comes again, a finished one does not", async () => {
+  const store = stateStore(), sink = durableSink(), seen = [];
+  let broken = true;
+  const adapter = { source: "health_connect", async readChanges(cursor) {
+    seen.push(cursor);
+    if (cursor === null) return page([record()], "c1", true);
+    if (broken) throw new SyncError("network");
+    return page([record({ externalId: "w2" })], "c2");
+  } };
+  const first = await runSync(options({ adapter, sink, store }));
+  assert.deepEqual([first.status, first.error, store.state.cursor, store.state.failures], ["failed", "network", "c1", 1]);
+  assert.equal(seen.length, 1 + SYNC_LIMITS.attemptsPerPage, "bounded retries");
+  // Automatic runs wait, the user's own run does not.
+  assert.equal((await runSync(options({ adapter, sink, store, trigger: "app_start" }))).status, "waiting");
+  broken = false;
+  assert.equal((await runSync(options({ adapter, sink, store }))).status, "completed");
+  assert.deepEqual([[...sink.rows.keys()], store.state.failures, store.state.retryAfter], [["w1", "w2"], 0, null]);
+  // Failing storage: the position must not move ahead of the data.
+  const lost = stateStore();
+  await runSync(options({ adapter: { source: "health_connect", readChanges: async () => page([record()], "c9") }, sink: { apply: async () => { throw new Error("disk"); } }, store: lost }));
+  assert.deepEqual([lost.state.cursor, lost.state.lastError], [null, "storage_failed"]);
+});
+
+test("expired position restarts once; a stuck source cannot loop", async () => {
+  const seen = [];
+  const adapter = { source: "health_connect", async readChanges(cursor) { seen.push(cursor); if (cursor === "old") throw new CursorExpiredError(); return page([record()], "new"); } };
+  const store = stateStore({ version: 1, cursor: "old", lastAttemptAt: null, lastSuccessAt: null, failures: 0, lastError: null, retryAfter: null });
+  assert.equal((await runSync(options({ adapter, sink: durableSink(), store }))).status, "completed");
+  assert.deepEqual([seen, store.state.cursor], [["old", null], "new"]);
+  const always = { source: "health_connect", async readChanges() { throw new CursorExpiredError(); } };
+  assert.equal((await runSync(options({ adapter: always, sink: durableSink(), store: stateStore() }))).error, "source_failed");
+  let reads = 0;
+  const stuck = { source: "health_connect", async readChanges() { reads += 1; return page([], "same", true); } };
+  await runSync(options({ adapter: stuck, sink: durableSink(), store: stateStore() }));
+  assert.equal(reads, 2);
+});
+
+test("user switch: a running sync applies nothing for the old account", async () => {
+  const store = stateStore(), sink = durableSink();
+  let current = true;
+  const adapter = { source: "health_connect", async readChanges() { current = false; return page([record()], "c1"); } };
+  assert.equal((await runSync(options({ adapter, sink, store, isCurrent: () => current }))).error, "aborted");
+  assert.deepEqual([sink.rows.size, store.saves], [0, 0]);
+});
+
+test("records of a foreign source or shape are counted, not stored", async () => {
+  const sink = createMemorySink();
+  const result = await runSync(options({ adapter: { source: "health_connect", readChanges: async () => page([record(), record({ source: "garmin" }), null], "c") }, sink, store: stateStore() }));
+  assert.deepEqual([result.applied, result.rejected, sink.activities().length], [1, { invalid_identity: 1, invalid_shape: 1 }, 1]);
+  await sink.apply({ source: "health_connect", upserts: [normal({ updatedAt: "2026-12-01T00:00:00Z", distanceMeters: 1 })], deletedExternalIds: [] });
+  assert.equal(sink.activities()[0].distanceMeters, 8000, "an older version does not replace a newer one");
+});
+
+function fakePlugin(change = {}) {
+  const recent = new Date(Date.now() - 7_200_000).toISOString(), end = new Date(Date.now() - 5_400_000).toISOString();
+  const { source: _source, externalId: _id, type: _type, sourceType: _sourceType, ...values } = record({ startedAt: recent, endedAt: end, durationSeconds: 1800, distanceMeters: 5000, updatedAt: null });
+  const plugin = { reads: 0, asked: 0, requestPermission: async () => { plugin.asked += 1; return { status: "granted" }; }, setBackgroundCheck: async () => ({ active: false }),
+    readWorkouts: async () => { plugin.reads += 1; return { records: [{ ...values, id: "w1", kind: "running" }], deletedIds: [], cursor: "c", hasMore: false }; }, ...change };
+  return plugin;
+}
+function healthSession(plugin, values = new Map(), userId = "user-a") {
+  const storage = { getItem: async (key) => values.get(key) ?? null, setItem: async (key, value) => { values.set(key, value); }, removeItem: async (key) => { values.delete(key); } };
+  let view = null;
+  const session = createHealthSession({ plugin, source: "health_connect", storage, userId, onChange: (next) => { view = next; } });
+  return { session, values, view: () => view };
+}
+
+test("health permission denied: nothing is read or remembered", async () => {
+  const plugin = fakePlugin({ requestPermission: async () => ({ status: "denied" }) });
+  const { session, values, view } = healthSession(plugin);
+  await session.start();
+  assert.equal(await session.consent(), "denied");
+  await session.sync("manual");
+  assert.deepEqual([plugin.reads, values.size, view().consented], [0, 0, false]);
+});
+
+test("health preview: only after consent, per account, and without health values in storage", async () => {
+  const plugin = fakePlugin();
+  const { session, values, view } = healthSession(plugin);
+  await session.start();
+  assert.equal(plugin.reads, 0, "no reading before consent");
+  await session.consent();
+  assert.deepEqual([view().activities.length, plugin.asked], [1, 1]);
+  assert.doesNotMatch(JSON.stringify([...values]), /w1|5000|running|150/);
+  const other = healthSession(plugin, values, "user-b");
+  await other.session.start();
+  assert.equal(other.view().consented, false, "consent belongs to one account");
+  await session.withdraw();
+  assert.deepEqual([view().activities.length, view().consented, values.size], [0, false, 0]);
+});
+
+test("health permission revoked in the system settings: shown values disappear", async () => {
+  const plugin = fakePlugin();
+  const { session, view } = healthSession(plugin);
+  await session.start();
+  await session.consent();
+  plugin.readWorkouts = async () => { throw Object.assign(new Error("native text"), { code: "PERMISSION_MISSING" }); };
+  await session.sync("manual");
+  assert.deepEqual([view().result.error, view().activities.length], ["permission_missing", 0]);
+});
+
+test("health: withdrawal during a running sync wins", async () => {
+  let release;
+  const plugin = fakePlugin({ readWorkouts: () => new Promise((resolve) => { release = () => resolve({ records: [], deletedIds: [], cursor: "c", hasMore: false }); }) });
+  const { session, values, view } = healthSession(plugin, new Map([["mylvl.health.consent.user-a", "1"]]));
+  const started = session.start();
+  while (!release) await new Promise((resolve) => { setTimeout(resolve, 1); });
+  await session.withdraw();
+  release();
+  await started;
+  assert.deepEqual([view().consented, view().activities.length, values.size], [false, 0, 0]);
+});
+
+test("health adapter: native errors become codes, their text is not passed on", async () => {
+  const failing = (code) => createHealthAdapter("health_connect", { readWorkouts: async () => { throw Object.assign(new Error("private detail"), { code }); } }).readChanges(null);
+  await assert.rejects(failing("CURSOR_EXPIRED"), CursorExpiredError);
+  await assert.rejects(failing("UNAVAILABLE"), { code: "unavailable" });
+  await assert.rejects(failing("X"), (error) => error.code === "source_failed" && !/private/.test(error.message));
+});

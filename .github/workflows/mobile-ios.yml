@@ -20,10 +20,17 @@ env:
   VITE_NATIVE_PROFILE: demo
 
 jobs:
-  simulator:
-    name: Simulator build and tests (demo)
-    runs-on: macos-26
-    timeout-minutes: 45
+  # Linux builds the web part: macOS ignores upper/lower case in file names, and src/features/camera contains both
+  # NoseCounter.tsx and noseCounter.ts, so the app does not compile there.
+  web:
+    name: Web part of the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        health: ["0", "1"]
+    env:
+      VITE_NATIVE_HEALTH: ${{ matrix.health }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +40,30 @@ jobs:
       - run: npm ci
       - run: npm run build:native -- ios
       - run: node native/tools/check-bundle.mjs dist-native demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-web-${{ matrix.health }}
+          path: dist-native
+          if-no-files-found: error
+          retention-days: 3
+
+  simulator:
+    name: Simulator build and tests (demo)
+    needs: web
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-web-0
+          path: dist-native
+      - run: npx cap sync ios
       - name: Build for the simulator
         working-directory: ios/App
         run: |
@@ -67,10 +98,9 @@ jobs:
 
   health-preview:
     name: Simulator build (health preview)
+    needs: web
     runs-on: macos-26
     timeout-minutes: 30
-    env:
-      VITE_NATIVE_HEALTH: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,7 +108,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build:native -- ios
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-web-1
+          path: dist-native
+      - run: npx cap sync ios
       - name: Build with HealthKit
         working-directory: ios/App
         run: |
