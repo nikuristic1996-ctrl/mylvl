@@ -1,0 +1,87 @@
+name: Mobile iOS build
+
+# Native foundation (docs/MOBILE_NATIVE.md): simulator builds and tests with synthetic data. No signing, no secrets,
+# no TestFlight. macOS runners are free for this public repository.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ["ios/**", "native/**", "src/native/**", "src/platform/**", "shared/domain/sync/**", "package.json", "package-lock.json", "capacitor.config.json", "vite.config.ts", ".github/workflows/mobile-ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MYLVL_NATIVE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+  VITE_NATIVE_PROFILE: demo
+
+jobs:
+  simulator:
+    name: Simulator build and tests (demo)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native -- ios
+      - run: node native/tools/check-bundle.mjs dist-native demo
+      - name: Build for the simulator
+        working-directory: ios/App
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild build-for-testing -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build | grep -E "error:|warning: .*(App/App|HealthKit)|BUILD|TEST BUILD"
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/App.app ../../mylvl-ios-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mylvl-ios-simulator-app
+          path: mylvl-ios-simulator.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Test in the simulator
+        working-directory: ios/App
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$id" || true
+          xcrun simctl bootstatus "$id"
+          set -o pipefail
+          xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build -resultBundlePath result.xcresult | grep -E "error:|Test Case|TEST|Executed"
+      - name: Collect pictures
+        if: always()
+        working-directory: ios/App
+        run: xcrun xcresulttool export attachments --path result.xcresult --output-path pictures || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator-pictures
+          path: ios/App/pictures
+          retention-days: 14
+
+  health-preview:
+    name: Simulator build (health preview)
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      VITE_NATIVE_HEALTH: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:native -- ios
+      - name: Build with HealthKit
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MYLVL_SWIFT_FLAGS=MYLVL_HEALTH MYLVL_INFOPLIST=App/Info-Health.plist MYLVL_ENTITLEMENTS=App/Health.entitlements | grep -E "error:|warning: .*HealthKit|BUILD"

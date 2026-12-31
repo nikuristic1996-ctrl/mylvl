@@ -2,6 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 import { Check, ChevronRight, Database, Download, Globe, LogOut, UserRound, X, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { isNativeApp, PlatformSettings } from "#platform";
 import type { AppInstallPromptEvent } from "../hooks/usePwa";
 import { Link } from "react-router-dom";
 import { CpButton, CpSubHeader } from "../components/cp/ui";
@@ -96,13 +97,13 @@ export function SettingsPage({
           </select>
         </div>
         {switchFailed && <p className="garmin-error" role="alert">{t("The language could not be loaded. Check your connection and try again.")}</p>}
-        <div className="settings-row">
+        {!isNativeApp && <div className="settings-row">
           <span className="settings-icon is-coral" aria-hidden="true"><Download size={18} /></span>
           <span className="settings-row-main"><h3>{t("Install app")}</h3><small>{appInstalled ? t("App installed") : t("Add mylvl to your home screen")}</small></span>
           <CpButton id="install" variant="secondary" size="sm" className="install-app-button" onClick={() => void installApp()} disabled={appInstalled} icon={appInstalled ? <Check size={15} /> : <Download size={15} />}>
             {appInstalled ? t("App installed") : t("Install app")}
           </CpButton>
-        </div>
+        </div>}
         <Link id="experience" to="/progress" className="settings-row is-link">
           <span className="settings-icon is-mint" aria-hidden="true"><Zap size={18} /></span>
           <span className="settings-row-main"><h3>{t("Experience system")}</h3><small>{t("XP rules are active")} · {t("View your progression")}</small></span>
@@ -111,6 +112,7 @@ export function SettingsPage({
       </section>
       <div id="garmin" />
       <GarminSettingsCard scope={scope} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
+      {PlatformSettings && <PlatformSettings />}
       <section className="cp-card settings-group settings-list-card" aria-labelledby="data-title">
         <div className="settings-row">
           <span className="settings-icon is-blue" aria-hidden="true"><Database size={18} /></span>

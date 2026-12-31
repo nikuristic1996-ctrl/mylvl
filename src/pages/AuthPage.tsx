@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Eye, EyeOff, KeyRound, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { authRedirectUrl, isNativeApp, openAuthPage, PlatformSignInHint } from "#platform";
 import { CpLogo } from "../components/cp/CpLogo";
 import { CpButton } from "../components/cp/ui";
 import { t } from "../i18n/i18n";
@@ -72,7 +73,7 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: authRedirectUrl() },
         });
         if (authError) throw authError;
         if (data.session) navigate(returnPath, { replace: true });
@@ -80,7 +81,7 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
       } else if (mode === "forgot") {
         // Reuse the existing site-origin redirect allowlist. App routes to the recovery form from the
         // PASSWORD_RECOVERY auth event after Supabase returns to this already-configured origin.
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirectUrl() });
         if (authError) throw authError;
         // Same confirmation for known and unknown addresses to avoid account enumeration.
         setNotice(t("If an account matches that address, a password reset link is on its way."));
@@ -103,17 +104,32 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
     setError("");
     setNotice("");
     try {
-      const { error: authError } = await supabase.auth.signInWithOAuth({
+      const { data, error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         // Keep the same site-origin callback already used by MYLVL. The Supabase provider callback remains
         // configured in Supabase; this URL is the app redirect allowlist entry, not a new OAuth client.
-        options: { redirectTo: window.location.origin },
+        // Native apps show the provider page in the system browser sheet and return through a deep link.
+        options: { redirectTo: authRedirectUrl(), ...(isNativeApp ? { skipBrowserRedirect: true } : {}) },
       });
       if (authError) throw authError;
+      if (isNativeApp && data.url) {
+        await openAuthPage(data.url);
+        setBusy(false);
+      }
     } catch (authError) {
       setError(friendlyAuthError(authError, mode));
       setBusy(false);
     }
+  };
+
+  /** Demo button of the native test build (PlatformSignInHint); the normal password sign-in with given values. */
+  const signInWith = async (demoEmail: string, demoPassword: string) => {
+    if (!supabase || busy) return;
+    setBusy(true);
+    setError("");
+    const { error: authError } = await supabase.auth.signInWithPassword({ email: demoEmail, password: demoPassword });
+    if (authError) setError(friendlyAuthError(authError, "signin"));
+    setBusy(false);
   };
 
   const sendEmailLink = async () => {
@@ -124,7 +140,7 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
     try {
       const { error: authError } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { emailRedirectTo: window.location.origin, shouldCreateUser: true },
+        options: { emailRedirectTo: authRedirectUrl(), shouldCreateUser: true },
       });
       if (authError) throw authError;
       setNotice(t("If the address matches an account, a secure sign-in link is on its way."));
@@ -158,6 +174,7 @@ export function AuthPage({ ready, recoveryEvent = false, initialNotice = "" }: {
 
         {!ready && <div className="auth-loading" role="status"><span className="auth-spinner" />{t("Checking your session…")}</div>}
         {!configured && <div className="auth-alert" role="alert">{t("Account sign-in is temporarily unavailable. Please try again later.")}</div>}
+        {ready && configured && PlatformSignInHint && <PlatformSignInHint onUseDemo={(demoEmail, demoPassword) => void signInWith(demoEmail, demoPassword)} />}
         {ready && configured && mode === "signin" && <>
           <CpButton variant="secondary" block size="lg" className="auth-google" disabled={busy} onClick={() => void googleSignIn()} icon={<span className="auth-google-mark" aria-hidden="true">G</span>}>
             {t("Sign in with Google")}
