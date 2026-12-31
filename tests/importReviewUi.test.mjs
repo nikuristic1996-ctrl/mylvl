@@ -79,6 +79,9 @@ test("import review confirmation follows the reviewed values in the real form", 
     assert.equal(await save.isDisabled(), false, "save is allowed after confirming");
 
     // 2. confirm → change distance → blocked again
+    assert.equal(await distance.isDisabled(), true);
+    await page.getByRole("button", { name: "Correct detected values" }).click();
+    assert.equal(await distance.isEditable(), true);
     await distance.fill("8.5");
     assert.equal(await review.isChecked(), false);
     assert.equal(await save.isDisabled(), true, "editing the distance voids the confirmation");
