@@ -452,12 +452,14 @@ async function healthPreview() {
     await waitFor("permission dialog of Android", dialog, 30_000);
     await sleep(6000);
     picture("12-health-dialog");
-    // Like a person: tap "Don't allow" once it is on the screen. A back press can be swallowed or arrive late.
+    // Like a person: tap the button that refuses once it is on the screen. A back press can be swallowed or arrive late.
     await waitFor("app in front again", async () => {
       if (front().startsWith(`${APP}/`)) return true;
       shell("uiautomator", "dump", "/sdcard/window.xml");
-      const button = /text="(?:Don.{1,6}t allow|Cancel)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(shell("cat", "/sdcard/window.xml"));
-      if (!button) throw new Error("no refuse button on the screen");
+      const screen = shell("cat", "/sdcard/window.xml");
+      // The first time, Health Connect shows its introduction ("Go back") instead of the permissions.
+      const button = /text="(?:Don.{1,6}t allow|Cancel|Go back)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i.exec(screen);
+      if (!button) throw new Error(`no refuse button, on the screen: ${[...screen.matchAll(/ text="([^"]+)"/g)].map((match) => match[1]).join(" | ").slice(0, 600)} (${front()})`);
       const [left, top, right, bottom] = button.slice(1).map(Number);
       shell("input", "tap", String((left + right) >> 1), String((top + bottom) >> 1));
       await waitFor("dialog closed", () => !dialog(), 10_000);
