@@ -67,7 +67,9 @@ async function attach() {
   await new Promise((resolve, reject) => { setTimeout(() => reject(new Error("DevTools connection got no answer")), 8_000); socket.onopen = resolve; socket.onerror = () => reject(new Error("no DevTools connection")); });
 }
 let sequence = 0;
-function send(method, params = {}, timeout = 8_000) {
+// The camera part computes the pose model with software graphics: one picture can block the page for seconds.
+const ANSWER_MS = process.argv[2] === "camera" ? 30_000 : 8_000;
+function send(method, params = {}, timeout = ANSWER_MS) {
   const id = ++sequence;
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => { socket.removeEventListener("message", listen); reject(new Error(`${method} got no answer`)); }, timeout);
@@ -325,7 +327,7 @@ async function exerciseCamera() {
     await page(() => document.querySelector(".cp-camera-top .cp-camera-round").click());
     await waitFor("camera page closed", async () => !(await has("video.camera-preview")), 15_000);
   };
-  const cameraReady = () => waitFor("camera and pose model", () => has(".cp-camera-start"), 120_000);
+  const cameraReady = () => waitFor("camera and pose model", () => has(".cp-camera-start"), 240_000);
   const video = () => page(() => { const stream = document.querySelector("video.camera-preview")?.srcObject; const track = stream?.getVideoTracks()[0]; return track ? { state: track.readyState, facing: track.getSettings().facingMode ?? null } : null; });
   await step("exercise camera: refused access is explained inside the app", async () => {
     shell("pm", "revoke", APP, "android.permission.CAMERA");
@@ -458,13 +460,16 @@ async function healthPreview() {
       shell("uiautomator", "dump", "/sdcard/window.xml");
       const screen = shell("cat", "/sdcard/window.xml");
       // The first time, Health Connect shows its introduction ("Go back") instead of the permissions.
-      const button = /text="(?:Don.{1,6}t allow|Cancel|Go back)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i.exec(screen);
+      // "Pixel Launcher isn't responding" belongs to the emulator and lies above every app: let it wait.
+      const foreign = /text="(?!MYLVL)[^"]*(?:isn.{1,6}t responding|keeps stopping)"/.test(screen);
+      const button = (foreign ? /text="(?:Wait|Close app)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/ : /text="(?:Don.{1,6}t allow|Cancel|Go back)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/i).exec(screen);
       if (!button) throw new Error(`no refuse button, on the screen: ${[...screen.matchAll(/ text="([^"]+)"/g)].map((match) => match[1]).join(" | ").slice(0, 600)} (${front()})`);
       const [left, top, right, bottom] = button.slice(1).map(Number);
       shell("input", "tap", String((left + right) >> 1), String((top + bottom) >> 1));
+      if (foreign) return false;
       await waitFor("dialog closed", () => !dialog(), 10_000);
       return front().startsWith(`${APP}/`);
-    }, 60_000);
+    }, 90_000);
     await waitFor("message", async () => /nicht erlaubt|not allowed/.test(await card()), 20_000);
     assert.equal(await workouts(), 0);
   });
