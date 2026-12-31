@@ -64,7 +64,7 @@ if(mode==="corrected"){
 // Reproduce the trigger's multi-row RETURNING failure with two linked ledger rows.
 const pending=screenshot(30,"2024-03-01T10:00:00Z",30,5);
 sql("insert into public.garmin_activity_award_ledger(user_id,provider,provider_activity_id,request_key,activity_id,status) values "+
- "("+[q(uid),"'garmin-personal'","'ledger-one'",q(pending.request_key),q(pending.activity_id),"'pending'"].join(",")+"),"+
+ "("+[q(uid),"'garmin-personal'","'ledger-one'",q(pending.request_key??key(30)),q(pending.activity_id),"'pending'"].join(",")+"),"+
  "("+[q(uid),"'garmin-personal'","'ledger-two'",q(key(31)),q(pending.activity_id),"'duplicate_suppressed'"].join(",")+")");
 let p0003=0;
 try{finish(pending,500);}catch(e){if(String(e.stderr).includes("more than one row"))p0003++;else throw e;}
