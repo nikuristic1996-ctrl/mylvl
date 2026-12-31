@@ -135,7 +135,9 @@ final class AppUITests: XCTestCase {
         // A forged link with session tokens must not sign anyone in; a cancelled provider sign-in is explained.
         if #available(iOS 16.4, *) {
             app.open(URL(string: "ch.mylvl.app://auth/callback#access_token=forged&refresh_token=forged")!)
-            check(start.waitForExistence(timeout: 20), "still signed out after a forged link")
+            // The link can start the app anew, so it gets the time of a first start. A signed-in page never shows this button.
+            let signedOut = start.waitForExistence(timeout: 90)
+            check(signedOut, "still signed out after a forged link (app state \(app.state.rawValue), buttons on the page: \(app.webViews.buttons.count))")
             app.open(URL(string: "ch.mylvl.app://auth/callback?error=access_denied")!)
             let notice = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Anmeldung wurde abgebrochen' OR label CONTAINS[c] 'Sign-in was cancelled'")).firstMatch
             check(notice.waitForExistence(timeout: 30), "cancelled sign-in is explained")
