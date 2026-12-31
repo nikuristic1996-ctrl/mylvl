@@ -22,6 +22,11 @@ revoke all on function public.reserve_before_evidence(uuid,uuid,jsonb) from publ
 create function public.reserve_screenshot_activity_award(p_user_id uuid,p_request_key uuid,p_activity jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
+ if to_regclass('public.native_preview_sessions') is not null then
+   if nullif(p_activity->>'edge_session','') is null or public.native_preview_is_locked(p_activity->>'edge_session') then
+     raise exception 'Read-only session' using errcode='MP403';
+   end if;
+ end if;
  if p_activity->>'source' is distinct from 'manual' then
    raise exception 'Update required' using errcode='MP503';
  end if;
@@ -62,6 +67,11 @@ begin
    or coalesce((p_activity->>'demo')::boolean,false) or typ is null or dt is null or d is null or d<=0
    or (typ in ('running','swimming','cycling') and coalesce(km,0)<=0)
    or pg_column_size(p_activity)>16384 then raise exception 'Invalid proof' using errcode='MP409'; end if;
+ if to_regclass('public.native_preview_sessions') is not null then
+   if nullif(p_activity->>'edge_session','') is null or public.native_preview_is_locked(p_activity->>'edge_session') then
+     raise exception 'Read-only session' using errcode='MP403';
+   end if;
+ end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('proof:'||p_user_id,0));
  select * into proof from public.screenshot_evidence where user_id=p_user_id and digest=h;
  if found then
@@ -128,6 +138,9 @@ begin
    -- quote. The second reserves and finalizes under the same locks or retries.
    begin
      if target is not null then
+       if exists(select from public.activities a where a.id=target and exists(
+          select from unnest(public.qa_award_matches(p_user_id,typ,a.activity_date,a.duration_minutes,a.distance_km)) m where m<>target))
+       then raise exception 'Ambiguous original' using errcode='MP409'; end if;
        update public.activities set metadata=coalesce(metadata,'{}')||jsonb_build_object('manual_activity_date',activity_date),
         activity_date=dt where id=target and user_id=p_user_id and source='manual' and validation_status='unverified';
        if not found then raise exception 'Changed target' using errcode='MP409'; end if;

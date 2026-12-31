@@ -1,3 +1,4 @@
+import { tokenClaims } from "../_shared/previewLock.ts";
 // deno-lint-ignore no-import-prefix -- Supabase Edge Runtime resolves npm: imports natively.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { finishAward, prepareAward, type ReservedActivity } from "../../../shared/domain/exp/awardService.ts";
@@ -112,6 +113,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Provider activities must enter through their authenticated server integration." }, 400, origin);
     }
     const activity = {
+      edge_session: tokenClaims(authorization).session_id,
       activity_type: activityType,
       activity_date: incoming.date,
       duration_minutes: incoming.duration,
@@ -178,6 +180,7 @@ Deno.serve(async (request: Request) => {
           p_user_id:authData.user.id, p_activity:activity, p_result:result,
         });
         if (error) {
+          if (error.code==="MP403") return json({error:"Personal Preview ist schreibgeschützt."},403,origin);
           if (error.code==="MP409") return json({error:"Aktivität prüfen und Zuordnung erneut wählen."},409,origin);
           if (error.code==="MP429") return json({error:"Nachweislimit erreicht."},429,origin);
           return json({error:"Screenshot-Buchung pausiert. Bitte später erneut versuchen."},503,origin);
@@ -195,6 +198,7 @@ Deno.serve(async (request: Request) => {
       p_activity: activity,
     });
     if (reserveError) {
+      if (reserveError.code === "MP403") return json({error:"Personal Preview ist schreibgeschützt."},403,origin);
       if (reserveError.code === "MP409") return json({ error: "Evidence or activity conflict." }, 409, origin);
       if (["MP503", "55P03", "40001"].includes(reserveError.code)) {
         return json({ error: "Activity booking is temporarily unavailable. Please retry." }, 503, origin);

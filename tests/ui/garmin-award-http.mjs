@@ -224,6 +224,42 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.throws(()=>repair(params));
   sql("update public.exp_award_maintenance set state='open' where id");
   console.log("Isolated repair passed: drift rejected, 17119 EXP, level 19, one activity, history intact, repeat rejected");
+  const { classifyPekiRun } = await import("../../shared/domain/peki/pekiRunEligibility.ts");
+  const isolatedManual = {...entry,date:"2026-12-22T08:00:00Z"};
+  const untouched = await submit(isolatedManual);
+  const separate = await submit({...isolatedManual,source:"screenshot",screenshotConfirmed:true,proofDigest:digest(),proofDetails:{selection:"separate"}});
+  assert.notEqual(separate.activity_id,untouched.activity_id);
+  assert.equal(separate.status,"requires_review");
+  assert.equal(separate.xp,0);
+  assert.equal(sql("select source from public.activities where id="+q(untouched.activity_id)),"manual");
+  const keyFromDb=sql("select source_key from public.activities where id="+q(original));
+  assert.equal(classifyPekiRun({type:"Running",source:"screenshot",validationStatus:"user_confirmed",date:shot.date,
+    distance:6.1,duration:45.83,sourceKey:keyFromDb}).quality,"context_only");
+  const oldShot = {...shot,proofDigest:digest(),targetId:undefined,date:atTime("12:10")};
+  // A pre-v2 positive transaction with no image digest still participates.
+  const historic = legacy("17:15","screenshot");
+  const oldRow = {...quote,proof_digest:oldShot.proofDigest,target_id:undefined,activity_date:atTime("18:45")};
+  assert.equal(JSON.parse(sql("select public.book_screenshot_v2("+q(owner)+","+q(JSON.stringify(oldRow))+",null)")).status,"possible_duplicate");
+  const crossOwner = {...oldRow,activity_date:"2026-12-21T15:00Z",proof_digest:shot.proofDigest};
+  assert.equal(JSON.parse(sql("select public.book_screenshot_v2("+q(owner)+","+q(JSON.stringify(crossOwner))+",null)")).quote,true);
+  assert.equal(sql("select count(*) from public.screenshot_evidence where user_id="+q(owner)),"0");
+  assert.ok(historic);
+  assert.equal(sql("select count(*) from public.activity_award_attempts where user_id="+q(uid)+" and status='pending'"),"0");
+  assert.equal(sql("select count(*) from pg_proc where oid='public.book_screenshot_v2(uuid,jsonb,jsonb)'::regprocedure and prosecdef and proconfig::text like '%search_path%'"),"1");
+  const other=await submit({...normal,date:"2026-12-23T10:00:00Z",proofDigest:digest(),calories:462});
+  assert.equal(sql("select calories,active_calories is null,not(metadata ? 'resting_calories') from public.activities where id="+q(other.activity_id)),"462|t|t");
+  sql("insert into public.screenshot_evidence(user_id,digest,booking_key,activity_id,outcome,xp) select "+q(uid)+",lpad(i::text,64,'0'),gen_random_uuid(),"+q(original)+",'linked',0 from generate_series(1,60) i");
+  await submit({...normal,proofDigest:digest()},randomUUID(),429);
+  assert.equal((await submit(shot)).activity_id,original);
+  sql("update public.screenshot_evidence set created_at=now()-interval '25 hours' where user_id="+q(uid));
+  assert.equal((await submit({...normal,date:'2026-12-20T15:00Z',proofDigest:digest()})).xp,500);
+  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-f","supabase/proposals/native_preview_readonly.sql"],{stdio:"pipe"});
+  const sid=JSON.parse(Buffer.from(session.access_token.split(".")[1],"base64url")).session_id;
+  assert.ok(sid);
+  sql("insert into public.native_preview_sessions(session_id,user_id) values ("+q(sid)+","+q(uid)+")");
+  await submit({...normal,proofDigest:digest()},randomUUID(),403);
+  await submit(entry,randomUUID(),403);
+  console.log("F1-F7: replay, interrupted quote, legacy, limits, source isolation and locked session passed");
 } finally {
   server.kill();
 }
