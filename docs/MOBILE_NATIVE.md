@@ -103,7 +103,7 @@ vergibt keine EXP und ändert keinen Plan.
 | Daten | Health Connect | HealthKit |
 |---|---|---|
 | Trainings (Laufen, Rad, Schwimmen, Kraft, weitere) mit Dauer, Distanz, aktiven Kalorien, Herzfrequenz | umgesetzt, Berechtigung in der Vorschau | umgesetzt, Berechtigung in der Vorschau |
-| Schritte, Schlaf, Ruhepuls, HRV, Gewicht | Lesecode vorhanden, Berechtigung **nicht** beantragt | nicht umgesetzt |
+| Schritte, Schlaf, Ruhepuls, HRV, Gewicht | Lesecode vorhanden, Berechtigung **nicht** beantragt | Lesecode vorhanden, Berechtigung **nicht** beantragt |
 | Änderungen und Löschungen | Changes-Token, läuft nach 30 Tagen ohne Nutzung ab | Query Anchor |
 | Hintergrund | WorkManager-Prüfung vorbereitet, Berechtigung nicht beantragt | Beobachtung nur bei laufender App |
 

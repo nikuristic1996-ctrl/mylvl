@@ -188,9 +188,71 @@ public class HealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// Prepared, but no build may ask for these groups yet (see readTypes), so the answer stays empty.
+    /// Same groups as on Android. No build asks for this access yet (see readTypes), so iOS answers "not determined".
     @objc func readSamples(_ call: CAPPluginCall) {
-        call.resolve(["samples": [JSObject]()])
+        if unavailable(call) { return }
+        switch call.getString("group") {
+        case "steps": readSteps(call)
+        case "recovery":
+            collect(call, [
+                (HKCategoryType.categoryType(forIdentifier: .sleepAnalysis)!, { sample in
+                    guard let sleep = sample as? HKCategorySample, Self.asleep.contains(sleep.value) else { return nil }
+                    return ("sleep_duration", sleep.endDate.timeIntervalSince(sleep.startDate) / 60)
+                }),
+                (quantity(.restingHeartRate), { Self.value($0, "resting_heart_rate", Self.bpm) }),
+                (quantity(.heartRateVariabilitySDNN), { Self.value($0, "hrv_sdnn", .secondUnit(with: .milli)) })
+            ])
+        case "body": collect(call, [(quantity(.bodyMass), { Self.value($0, "body_weight", .gramUnit(with: .kilo)) })])
+        default: call.resolve(["samples": [JSObject]()])
+        }
+    }
+
+    private typealias Reading = (metric: String, value: Double)
+
+    /// Time asleep only, not time in bed. Raw values: unspecified/asleep 1, core 3, deep 4, REM 5 (the last three from iOS 16).
+    private static let asleep: Set<Int> = [1, 3, 4, 5]
+
+    private static func value(_ sample: HKSample, _ metric: String, _ unit: HKUnit) -> Reading? {
+        (sample as? HKQuantitySample).map { (metric, $0.quantity.doubleValue(for: unit)) }
+    }
+
+    private func sampleObject(_ metric: String, _ value: Double, _ start: Date, _ end: Date, _ origin: String?) -> JSObject {
+        let format = ISO8601DateFormatter()
+        var originValue: JSValue = NSNull()
+        if let origin = origin { originValue = origin }
+        return ["metric": metric, "value": value, "startedAt": format.string(from: start), "endedAt": format.string(from: end), "originApp": originValue]
+    }
+
+    /// Statistics per day: HealthKit then removes the overlap between phone and watch steps.
+    private func readSteps(_ call: CAPPluginCall) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let days = min(max(call.getInt("sinceDays") ?? 30, 1), 30)
+        guard let first = calendar.date(byAdding: .day, value: -days, to: today) else { return reject(call, nil) }
+        let query = HKStatisticsCollectionQuery(quantityType: quantity(.stepCount), quantitySamplePredicate: HKQuery.predicateForSamples(withStart: first, end: nil),
+                                                options: .cumulativeSum, anchorDate: today, intervalComponents: DateComponents(day: 1))
+        query.initialResultsHandler = { [weak self] _, result, error in
+            guard let self = self else { return }
+            guard error == nil, let result = result else { return self.reject(call, error) }
+            let samples: [JSObject] = result.statistics().compactMap { day in
+                day.sumQuantity().map { self.sampleObject("steps", $0.doubleValue(for: .count()), day.startDate, day.endDate, nil) }
+            }
+            call.resolve(["samples": samples])
+        }
+        store.execute(query)
+    }
+
+    private func collect(_ call: CAPPluginCall, _ sources: [(HKSampleType, (HKSample) -> Reading?)], found: [JSObject] = []) {
+        guard let (type, read) = sources.first else { return call.resolve(["samples": found]) }
+        let query = HKSampleQuery(sampleType: type, predicate: since(call), limit: 5_000, sortDescriptors: nil) { [weak self] _, samples, error in
+            guard let self = self else { return }
+            guard error == nil else { return self.reject(call, error) }
+            let objects: [JSObject] = (samples ?? []).compactMap { sample in
+                read(sample).map { self.sampleObject($0.metric, $0.value, sample.startDate, sample.endDate, sample.sourceRevision.source.bundleIdentifier) }
+            }
+            self.collect(call, Array(sources.dropFirst()), found: found + objects)
+        }
+        store.execute(query)
     }
 
     @objc func openSettings(_ call: CAPPluginCall) {
