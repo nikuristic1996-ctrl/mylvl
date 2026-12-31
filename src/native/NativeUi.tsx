@@ -5,7 +5,6 @@ import { activityIdentity } from "../../shared/domain/sync/externalActivity.ts";
 import { CpButton } from "../components/cp/ui";
 import { formatLocaleDate, formatMeasure, formatShortDuration, t } from "../i18n/i18n";
 import { useLanguage } from "../i18n/i18nProvider";
-import { currentSessionScope } from "../state/sessionScope.ts";
 import { nativeText, type NativeCopyKey } from "./copy.ts";
 import type { AuthLinkResult } from "./deepLinks.ts";
 import { createHealthSession, type HealthView } from "./health/healthSession.ts";
@@ -58,11 +57,11 @@ export function DemoSignIn({ demo, onUseDemo }: { demo: { email: string; passwor
 
 export type HealthSetup = { plugin: MylvlHealthPlugin; source: "apple_health" | "health_connect"; storage: AuthStorage };
 
-export function NativeSettings({ health, profile }: { health: HealthSetup | null; profile: string }) {
+export function NativeSettings({ health, profile, userId }: { health: HealthSetup | null; profile: string; userId: string | null }) {
   useLanguage();
   return (
     <>
-      {health && <HealthCard setup={health} />}
+      {health && userId && <HealthCard key={userId} setup={health} userId={userId} />}
       <section className="cp-card settings-group" aria-label={nativeText("appTitle")} data-testid="native-app-info">
         <p className="settings-note">{nativeText("version")}: {__MYLVL_BUILD_COMMIT__} · {profile}</p>
       </section>
@@ -70,15 +69,12 @@ export function NativeSettings({ health, profile }: { health: HealthSetup | null
   );
 }
 
-function HealthCard({ setup }: { setup: HealthSetup }) {
+function HealthCard({ setup, userId }: { setup: HealthSetup; userId: string }) {
   const [availability, setAvailability] = useState<HealthAvailability | null>(null);
   const [view, setView] = useState<HealthView | null>(null);
   const [denied, setDenied] = useState(false);
   const session = useRef<ReturnType<typeof createHealthSession> | null>(null);
-  // The settings page is remounted for every sign-in, so the session always belongs to the account shown.
-  const [userId] = useState(() => currentSessionScope().userId);
   useEffect(() => {
-    if (!userId) return;
     let live = true;
     const created = createHealthSession({ ...setup, userId, onChange: (next) => { if (live) setView(next); } });
     session.current = created;
@@ -92,7 +88,7 @@ function HealthCard({ setup }: { setup: HealthSetup }) {
     document.addEventListener("visibilitychange", visible);
     return () => { live = false; created.close(); document.removeEventListener("visibilitychange", visible); };
   }, [setup, userId]);
-  if (!userId || !availability) return null;
+  if (!availability) return null;
   const store = setup.source === "apple_health" ? "Apple Health" : "Health Connect";
   const duplicates = possibleDuplicates(view?.activities ?? []);
   const settings = () => void setup.plugin.openSettings().catch(() => undefined);

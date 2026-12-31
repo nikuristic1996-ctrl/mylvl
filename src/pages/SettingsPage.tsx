@@ -112,7 +112,7 @@ export function SettingsPage({
       </section>
       <div id="garmin" />
       <GarminSettingsCard scope={scope} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
-      {PlatformSettings && <PlatformSettings />}
+      {PlatformSettings && <PlatformSettings userId={session?.user.id ?? null} />}
       <section className="cp-card settings-group settings-list-card" aria-labelledby="data-title">
         <div className="settings-row">
           <span className="settings-icon is-blue" aria-hidden="true"><Database size={18} /></span>

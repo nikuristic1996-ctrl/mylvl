@@ -67,7 +67,7 @@ export const PlatformSignInHint: PlatformModule["PlatformSignInHint"] = config.p
 // Off unless the build was made for the health preview AND contains the native plugin.
 const health: HealthSetup | null = config.healthPreview && Capacitor.isPluginAvailable("MylvlHealth")
   ? { plugin: registerPlugin<MylvlHealthPlugin>("MylvlHealth"), source: operatingSystem === "ios" ? "apple_health" : "health_connect", storage: sessionStorageAdapter } : null;
-export const PlatformSettings: PlatformModule["PlatformSettings"] = () => <NativeSettings health={health} profile={config.profile} />;
+export const PlatformSettings: PlatformModule["PlatformSettings"] = ({ userId }) => <NativeSettings health={health} profile={config.profile} userId={userId} />;
 
 function closeTopDialog(): boolean {
   const dialogs = document.querySelectorAll<HTMLElement>('[aria-modal="true"]');

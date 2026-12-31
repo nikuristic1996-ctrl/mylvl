@@ -1,7 +1,7 @@
 // Native foundation (docs/MOBILE_NATIVE.md): configuration, sign-in links, session storage, network rules, demo backend
 // and the contracts of the native projects. Mocks only; what runs on a device or emulator is tested in native/smoke.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { createDemoBackend, DEMO_EMAIL, DEMO_PASSWORD, DEMO_URL } from "../native/demo/demoBackend.ts";
@@ -25,6 +25,19 @@ test("platform detection: the web keeps its behaviour and loads no native module
   assert.deepEqual([web.PlatformOverlay, web.PlatformSettings, web.PlatformSignInHint, web.cameraDeniedMessage()], [null, null, null, null]);
   assert.equal(JSON.parse(read("package.json")).imports["#platform"], "./src/platform/web.ts");
   assert.doesNotMatch(read("src/platform/web.ts"), /capacitor|native\//i);
+});
+
+test("the platform layer does not import the Supabase client that is created from it (the app would not start)", () => {
+  const seen = new Set();
+  const visit = (url) => {
+    const file = ["", ".ts", ".tsx"].map((extension) => `${url.pathname}${extension}`).find((path) => existsSync(path) && !path.endsWith("/") && /\.tsx?$/.test(path));
+    if (!file || seen.has(file)) return;
+    seen.add(file);
+    for (const [, path] of readFileSync(file, "utf8").matchAll(/^import (?!type )[^;]*?"(\.[^"]+)"/gm)) visit(new URL(path, `file://${file}`));
+  };
+  visit(new URL("../src/native/index.tsx", import.meta.url));
+  assert.ok(seen.size > 8);
+  assert.deepEqual([...seen].filter((file) => /services\/|state\/|pages\//.test(file)), []);
 });
 
 test("native build: needs an explicit profile and refuses secret keys", () => {
@@ -196,7 +209,7 @@ test("native projects: same identifiers, minimal permissions, no backup, health 
   assert.match(main, /android:allowBackup="false"/);
   assert.match(main, /android:usesCleartextTraffic="false"/);
   assert.match(main, /android:host="auth" android:path="\/callback"/);
-  assert.match(read("android/app/src/main/res/values/strings.xml"), new RegExp(`custom_url_scheme">${APP_ID}<`));
+  assert.match(read("android/app/src/main/res/values/strings.xml"), new RegExp(`custom_url_scheme"[^>]*>${APP_ID}<`));
   assert.match(read("android/app/build.gradle"), new RegExp(`applicationId "${APP_ID}"`));
   assert.deepEqual(permissions(read("android/app/src/health/AndroidManifest.xml")), ["READ_EXERCISE", "READ_DISTANCE", "READ_ACTIVE_CALORIES_BURNED", "READ_HEART_RATE"].map((name) => `android.permission.health.${name}`));
   const info = read("ios/App/App/Info.plist"), health = read("ios/App/App/Info-Health.plist");

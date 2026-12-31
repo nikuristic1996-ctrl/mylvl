@@ -33,7 +33,7 @@ export type PlatformModule = {
   /** Rendered next to the app (offline notice, sign-in problems); null on the web. */
   PlatformOverlay: ComponentType | null;
   /** Extra section of the settings page; null on the web. */
-  PlatformSettings: ComponentType | null;
+  PlatformSettings: ComponentType<{ userId: string | null }> | null;
   /** Extra section of the sign-in page (demo build); null otherwise. */
   PlatformSignInHint: ComponentType<{ onUseDemo: (email: string, password: string) => void }> | null;
   /** Replaces the browser wording of a denied camera permission; null keeps the web text. */
