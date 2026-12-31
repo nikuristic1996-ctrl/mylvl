@@ -11,7 +11,8 @@ import { confirmedImportMetrics } from "../features/import/confirmedImportMetric
 import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, type ReviewedValues, reviewFieldsNeedingConfirmation } from "../features/import/importReview";
 import { monotonicPercent, ocrProgressDisplay } from "../features/import/ocrProgress";
 import { fingerprintScreenshot, OcrCancelledError, parseLocalizedNumber, recognizeScreenshot, type ScreenshotDraft, screenshotFileError, type ScreenshotOcrDiagnostics, type ScreenshotParseReport } from "../features/import/screenshotOcr";
-import { formatLocaleDate, formatLocaleNumber, formatMeasure, localizeOcrMessage, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
+import { locked, provenance } from "../features/import/evidenceReview";
+import { getActiveLocale, formatLocaleDate, formatLocaleNumber, formatMeasure, localizeOcrMessage, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
 
 type ImportDraft = ScreenshotDraft;
 type OcrWorkflowStatus = "idle" | "loading" | "recognizing" | "success" | "partial" | "failed" | "manual";
@@ -83,6 +84,9 @@ export function ImportPage({
   const [ocrReport, setOcrReport] = useState<ScreenshotParseReport | null>(null);
   const [ocrImageDiagnostics, setOcrImageDiagnostics] = useState<ScreenshotOcrDiagnostics | null>(null);
   const [ocrCopyStatus, setOcrCopyStatus] = useState("");
+  const de = getActiveLocale().startsWith("de");
+  const [target, setTarget] = useState("");
+  const [correcting, setCorrecting] = useState(false);
   const [possibleDuplicate, setPossibleDuplicate] = useState<Activity | null>(null);
   const [stepSource, setStepSource] = useState<"measured" | "estimated" | "manual" | null>(null);
   const stepEstimate = draft ? estimateRunningSteps({
@@ -98,6 +102,7 @@ export function ImportPage({
     cancelOcr();
     dispatchReview({ type: "new-session" });
     setFile(picked);
+    setTarget(""); setCorrecting(false);
     setDraft(null);
     setStepSource(null);
     setOcrState("idle");
@@ -117,6 +122,7 @@ export function ImportPage({
   const analyze = async () => {
     if (!file) return;
     setAnalyzing(true);
+    setTarget(""); setCorrecting(false);
     setDraft(null);
     setStepSource(null);
     setOcrReport(null);
@@ -179,8 +185,26 @@ export function ImportPage({
   // Manual entry is typed by the user; only OCR-filled uncertain values need the extra confirmation.
   const expReviewFields = draft ? reviewFieldsNeedingConfirmation(draft.uncertain, ocrState === "manual") : [];
   const needsExpReview = expReviewFields.length > 0;
+  const candidates = draft ? activities.filter(a => {
+    const when = new Date(a.date);
+    const local = new Date(when.getTime() - when.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    const km = parseLocalizedNumber(draft.distance);
+    return a.source === "manual" && a.validationStatus === "unverified" && !a.demo && !a.xp
+      && a.type === draft.type && local === draft.date
+      && Math.abs(a.duration - (confirmedImportMetrics(draft).duration ?? Infinity)) <= 2
+      && (km === undefined || (a.distance !== undefined && Math.abs(km - a.distance) <= 0.05));
+  }) : [];
+  const originOf = (key: keyof ImportDraft) => draft
+    ? provenance(ocrReport?.draft, draft, key, key === "steps" && effectiveStepSource === "estimated")
+    : "missing";
+  const labels = de ? { recognized:"Automatisch erkannt", uncertain:"Unsicher erkannt", calculated:"Automatisch berechnet",
+    manual:"Manuell ergänzt", corrected:"Manuell korrigiert", missing:"Nicht vorhanden" }
+    : { recognized:"Detected", uncertain:"Uncertain", calculated:"Calculated", manual:"Added manually", corrected:"Corrected", missing:"Missing" };
+  const lock = (key: keyof ImportDraft) => locked(originOf(key), correcting)
+    ? { disabled:true, style:{ opacity:0.65, filter:"grayscale(1)" }, title:labels[originOf(key)] } : {};
   const reviewedValues: ReviewedValues | null = draft ? {
     type: draft.type, date: draft.date, time: draft.time, duration: draft.duration, distance: draft.distance,
+    restingCalories: draft.restingCalories, target, durationSeconds: draft.durationSeconds,
     calories: draft.calories, activeCalories: draft.activeCalories ?? "", totalCalories: draft.totalCalories ?? "", steps: displayedSteps, stepSource: effectiveStepSource ?? "",
   } : null;
   const reviewConfirmed = reviewedValues !== null && isReviewConfirmed(review, reviewedValues);
@@ -211,10 +235,15 @@ export function ImportPage({
       setStatus(t("Enter a valid duration and, for distance activities, a valid distance."));
       return;
     }
-    const canonical = [draft.type.toLowerCase(), dateTime.toISOString(), durationValue, distanceValue?.toFixed(3) ?? ""].join("|");
-    const key = await fingerprintScreenshot(file, userId, canonical);
+    if (candidates.length && target !== "new" && !candidates.some(a => a.id === target)) return;
+    const key = await fingerprintScreenshot(file);
     const sourceKey = `screenshot:${key}`;
     const activity: Activity = {
+      proofDigest: key,
+      targetId: candidates.find(a => a.id === target)?.id,
+      reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
+      restingCalories: metrics.restingCalories,
+      durationSeconds: draft.durationSeconds,
       id: uuidFromHex(key.slice(0, 32)),
       type: draft.type,
       date: dateTime.toISOString(),
@@ -236,14 +265,15 @@ export function ImportPage({
       setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
       setOcrState("idle");
       setFile(null);
-      setDraft(null);
+      setTarget(""); setCorrecting(false);
+    setDraft(null);
       setStepSource(null);
       URL.revokeObjectURL(preview);
       setPreview("");
     }
   };
   const update = (key: keyof Omit<ImportDraft, "uncertain">, value: string) =>
-    setDraft((current) => (current ? { ...current, [key]: value } : current));
+    setDraft((current) => (current ? { ...current, ...(key === "duration" ? { durationSeconds:undefined } : {}), [key]: value } : current));
   const copyOcrDiagnostics = async () => {
     const userAgent = navigator.userAgent || "Unknown";
     const extendedNavigator = navigator as Navigator & { userAgentData?: { platform?: string; mobile?: boolean } };
@@ -292,6 +322,7 @@ export function ImportPage({
   const removeImage = () => {
     cancelOcr();
     setFile(null);
+    setTarget(""); setCorrecting(false);
     setDraft(null);
     setOcrState("idle");
     setOcrError("");
@@ -472,6 +503,18 @@ export function ImportPage({
             )}
             {draft && (
               <form className="import-form cp-import-form" onSubmit={saveImport}>
+                <p role="note">{de ? "Das Bild bleibt auf deinem Gerät. Trainingswerte und Dateiprüfsumme werden zur Prüfung vorgemerkt. EXP erst nach unabhängiger Prüfung und erneuter Einreichung." : "The image stays on this device. Metrics and a file checksum are submitted for review. Resubmit after independent approval to receive EXP."}</p>
+                {ocrReport && <button type="button" className="secondary-button" onClick={() => setCorrecting(!correcting)}>
+                  {correcting ? (de ? "Korrektur beenden" : "Finish correction") : (de ? "Erkennung korrigieren" : "Correct detected values")}
+                </button>}
+                {candidates.length > 0 && <label className="field-label">
+                  {de ? "Welches Training belegt der Screenshot?" : "Which session does this screenshot verify?"}
+                  <select required value={target} onChange={e => setTarget(e.target.value)}>
+                    <option value="">{de ? "Bitte auswählen" : "Choose a session"}</option>
+                    {candidates.map(a => <option key={a.id} value={a.id}>{tSafe(a.type)} · {new Date(a.date).toLocaleString()} · {a.duration} min {a.distance ? "· "+a.distance+" km" : ""}</option>)}
+                    <option value="new">{de ? "Separates Training" : "Separate session"}</option>
+                  </select>
+                </label>}
                 {ocrState !== "manual" && (
                   <div className="cp-import-preview" aria-label={t("Recognized values")}>
                     <div className="cp-import-preview-head">
@@ -504,8 +547,9 @@ export function ImportPage({
                 <div className="form-grid">
                   <label className={fieldClass("type")}>
                     {t("Activity")}
+                    <small>{labels[originOf("type")]}</small>
                     <select
-                      value={draft.type}
+                      {...lock("type")} value={draft.type}
                       onChange={(e) => update("type", e.target.value as ActivityType)}
                     >
                       {activityTypes.map((type) => (
@@ -515,55 +559,67 @@ export function ImportPage({
                   </label>
                   <label className={fieldClass("date")}>
                     {t("Date")}
+                    <small>{labels[originOf("date")]}</small>
                     <input
                       type="date"
                       required
-                      value={draft.date}
+                      {...lock("date")} value={draft.date}
                       onChange={(e) => update("date", e.target.value)}
                     />
                   </label>
                   <label className={fieldClass("time")}>
                     {t("Start time")}
-                    <input type="time" required value={draft.time} onChange={(e) => update("time", e.target.value)} />
+                    <small>{labels[originOf("time")]}</small>
+                    <input type="time" required {...lock("time")} value={draft.time} onChange={(e) => update("time", e.target.value)} />
                   </label>
                   <label className={fieldClass("duration")}>
                     {t("Duration (min)")}
+                    <small>{labels[originOf("duration")]}{draft.durationSeconds ? " · "+Math.floor(draft.durationSeconds/60)+":"+String(draft.durationSeconds%60).padStart(2,"0") : ""}</small>
                     <input
                       type="number"
-                      min="1"
+                      min="1" step="any"
                       required
-                      value={draft.duration}
+                      {...lock("duration")} value={draft.duration}
                       onChange={(e) => update("duration", e.target.value)}
                     />
                   </label>
                   <label className={fieldClass("distance")}>
                     {t("Distance (km)")}
+                    <small>{labels[originOf("distance")]}</small>
                     <input
                       type="text"
                       inputMode="decimal"
                       required={draft.type === "Running" || draft.type === "Cycling" || draft.type === "Swimming"}
-                      value={draft.distance}
+                      {...lock("distance")} value={draft.distance}
                       onChange={(e) => update("distance", e.target.value)}
                     />
                   </label>
                   <label className="field-label">
                     {t("Active calories (kcal)")}
+                    <small>{labels[originOf("activeCalories")]}</small>
                     <input type="text" inputMode="decimal"
-                      value={draft.activeCalories ?? (draft.caloriesBasis === "active" ? draft.calories : "")}
+                      {...lock("activeCalories")} value={draft.activeCalories ?? (draft.caloriesBasis === "active" ? draft.calories : "")}
                       onChange={(e) => update("activeCalories", e.target.value)} />
                   </label>
                   <label className="field-label">
+                    {de ? "Ruhekalorien (kcal)" : "Resting calories (kcal)"}
+                    <small>{labels[originOf("restingCalories")]}</small>
+                    <input type="number" min="0" {...lock("restingCalories")} value={draft.restingCalories ?? ""} onChange={e => update("restingCalories",e.target.value)} />
+                  </label>
+                  <label className="field-label">
                     {t("Total calories (kcal)")}
+                    <small>{labels[originOf("totalCalories")]}</small>
                     <input type="text" inputMode="decimal"
-                      value={draft.totalCalories ?? (draft.caloriesBasis === "total" ? draft.calories : "")}
+                      {...lock("totalCalories")} value={draft.totalCalories ?? (draft.caloriesBasis === "total" ? draft.calories : "")}
                       onChange={(e) => update("totalCalories", e.target.value)} />
                   </label>
                   <label className="field-label">
                     {effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : t("Steps")}
+                    <small>{labels[originOf("steps")]}</small>
                     <input
                       type="number"
                       min="0"
-                      value={displayedSteps}
+                      {...lock("steps")} value={displayedSteps}
                       onChange={(e) => {
                         update("steps", e.target.value);
                         if (effectiveStepSource === "estimated") setStepSource("manual");
@@ -574,15 +630,18 @@ export function ImportPage({
                   </label>
                   <label className={fieldClass("pace")}>
                     {t("Average pace")}
-                    <input value={draft.pace} onChange={(e) => update("pace", e.target.value)} placeholder={t("6:30 min/km")} />
+                    <small>{labels[originOf("pace")]}</small>
+                    <input {...lock("pace")} value={draft.pace} onChange={(e) => update("pace", e.target.value)} placeholder={t("6:30 min/km")} />
                   </label>
                   <label className={fieldClass("heartRate")}>
                     {t("Average heart rate (bpm)")}
-                    <input type="number" min="30" max="240" value={draft.heartRate} onChange={(e) => update("heartRate", e.target.value)} />
+                    <small>{labels[originOf("heartRate")]}</small>
+                    <input type="number" min="30" max="240" {...lock("heartRate")} value={draft.heartRate} onChange={(e) => update("heartRate", e.target.value)} />
                   </label>
                   <label className={fieldClass("sourceApp")}>
                     {t("Screenshot app")}
-                    <select value={draft.sourceApp} onChange={(e) => update("sourceApp", e.target.value)}>
+                    <small>{labels[originOf("sourceApp")]}</small>
+                    <select {...lock("sourceApp")} value={draft.sourceApp} onChange={(e) => update("sourceApp", e.target.value)}>
                       {["Unknown", "Garmin", "Strava", "Runna", t("Apple Fitness / Health"), "Other"].map((source) => <option key={source}>{source}</option>)}
                     </select>
                   </label>
@@ -603,7 +662,7 @@ export function ImportPage({
                   </label>
                 )}
                 <div className="cp-import-actions">
-                  <button className="primary-button confirm-import" type="submit" disabled={!userId || !reviewSatisfied}>
+                  <button className="primary-button confirm-import" type="submit" disabled={!userId || !reviewSatisfied || (candidates.length > 0 && target !== "new" && !candidates.some(a => a.id === target))}>
                     <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
                   </button>
                   <button className="secondary-button" type="button" onClick={removeImage}>

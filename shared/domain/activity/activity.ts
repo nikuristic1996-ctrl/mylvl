@@ -33,6 +33,11 @@ export type Activity = {
   steps?: number;
   calories?: number;
   activeCalories?: number;
+  restingCalories?: number;
+  durationSeconds?: number;
+  proofDigest?: string;
+  targetId?: string;
+  reviewOrigin?: Record<string,string>;
   distanceMeters?: number;
   reps?: number;
   holdSeconds?: number;

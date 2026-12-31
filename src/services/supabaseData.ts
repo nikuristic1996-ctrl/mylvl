@@ -233,6 +233,7 @@ export async function recordCloudActivity(activity: Activity, authorization: str
     xp?: number;
     status?: string;
   } | null;
+  if (result?.status === "evidence_review") throw new Error("Nachweis zur Prüfung vorgemerkt. Keine EXP. Nach Freigabe dieselbe Datei mit denselben Angaben erneut einreichen.");
   if (!result?.activity_id) throw new Error("Supabase did not return the saved activity.");
   return {
     id: result.activity_id,

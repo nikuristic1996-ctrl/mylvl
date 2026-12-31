@@ -9,7 +9,7 @@ export type ScreenshotDraft = {
   cadence?: string; cadenceUnit?: "steps/min" | "strides/min"; movingDurationMinutes?: string;
   durationSeconds?: number; durationKind?: "training" | "moving" | "elapsed" | "total" | "unknown";
   endTime?: string; trainingType?: string; caloriesBasis?: "active" | "total" | "unspecified";
-  activeCalories?: string; totalCalories?: string; powerWatts?: string;
+  restingCalories?: string; activeCalories?: string; totalCalories?: string; powerWatts?: string;
   exertionScore?: string; exertionLabel?: string;
 };
 
@@ -49,7 +49,7 @@ const labels = {
   duration: /\b(?:trainingszeit|exercise\s+time|workout\s+time|verstrichene\s+zeit|elapsed\s+time|elapsed|total\s+time|moving\s+time|bewegungszeit|active\s+time|duration|dauer|gesamtzeit|zeit)\b/i,
   pace: /\b(?:average\s+pace|avg\.?\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\.?\s*tempo|pace|tempo)\b/i,
   heartRate: /\b(?:average\s+heart\s*rate|avg\.?\s*(?:heart\s*rate|hr)|durchschnittliche?\s*(?:herzfrequenz|puls)|durchschn\.?\s*(?:hf|hr|herzfrequenz|puls)|herzfrequenz|heart\s*rate|puls)\b/i,
-  calories: /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i,
+  calories: /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien|total\s+calories|gesamtkilokalorien|calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i,
   elevation: /\b(?:elevation\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm)\b/i,
   steps: /\b(?:steps|schritte)\b/i,
   cadence: /\b(?:average\s+cadence|avg\.?\s*cadence|cadence|kadenz|step\s+rate|steps?\s*\/\s*min|spm|schrittfrequenz|trittfrequenz)\b/i,
@@ -60,7 +60,7 @@ const labels = {
 };
 
 function normalizeScreenshotOcrLines(text: string) {
-  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|hr|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|total\\s+calories|active\\u0001calories|activity\\u0001calories|total\\u0001calories|gesamtkilokalorien|calories|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
+  const metricLabels = "(?:activity\\s+date|workout\\s+date|trainingstag|aktivitätsdatum|date|datum|start(?:ed)?(?:\\s*time)?|startzeit|began|begin(?:n)?|time\\s+of\\s+day|uhrzeit|total\\s+distance|distance|distanz|strecke|gesamtstrecke|trainingszeit|exercise\\s+time|workout\\s+time|verstrichene\\s+zeit|elapsed\\s+time|elapsed|total\\s+time|moving\\s+time|bewegungszeit|active\\s+time|duration|dauer|gesamtzeit|average\\s+pace|avg\\.?\\s*pace|durchschnitts?pace|durchschnitts?tempo|durchschn\\.?\\s*tempo|best\\s+pace|fastest\\s+pace|bestes\\s+tempo|pace|tempo|average\\s+heart\\s*rate|avg\\.?\\s*(?:heart\\s*rate|hr)|durchschnittliche?\\s*(?:herzfrequenz|puls)|durchschn\\.?\\s*(?:hf|hr|herzfrequenz|puls)|max(?:imum)?\\.?\\s*(?:heart\\s*rate|hr|herzfrequenz|puls)|höchst(?:e|er)?\\s*(?:herzfrequenz|puls)|herzfrequenz|heart\\s*rate|puls|active\\s+calories|activity\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien|total\\s+calories|active\\u0001calories|activity\\u0001calories|total\\u0001calories|gesamtkilokalorien|calories|kalorien|energie|gesamtkalorien|gesamtenergie|elevation\\s+gain|elevation|ascent|höhengewinn|höhenzunahme|höhenmeter|anstieg|hm|steps|schritte|average\\s+cadence|avg\\.?\\s*cadence|step\\s+rate|cadence|kadenz|schrittfrequenz|trittfrequenz|average\\s+power|avg\\.?\\s*power|power|durchschnittsleistung|leistung|anstrengung|exertion|effort)";
   const protectedPhrases = /(?:active|activity|total)\s+calories|aktivitäts?(?:kilo)?kalorien|gesamt(?:kilo)?kalorien|(?:average|avg\.?|best|fastest)\s+(?:pace|heart\s*rate|hr)|max(?:imum)?\.?\s+(?:heart\s*rate|hr)|best(?:es|e)?\s+tempo|höchst(?:e|er)?\s+(?:herzfrequenz|puls)|durchschnittliche?\s+(?:pace|herzfrequenz|puls)|verstrichene\s+zeit|elapsed\s+time|moving\s+time|total\s+time|activity\s+date|workout\s+date|elevation\s+gain|start\s+time|time\s+of\s+day|bisher\s+schnellste\s+zeit|personal\s+(?:best|record)\s+time|best\s+time/gi;
   return text.replace(/\r/g, "\n").replace(protectedPhrases, (phrase) => phrase.replace(/\s+/g, "\u0001"))
     .replace(new RegExp("\\s+(?=" + metricLabels + "\\b)", "gi"), "\n").replace(/\u0001/g, " ").split(/\n|[·•|;]/)
@@ -342,7 +342,7 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
 
   const caloriePattern = /\b(\d{2,5})\s*kcal\b/gi;
   const calories = matchesNearLabel(labels.calories, caloriePattern);
-  const activeCaloriesLabel = /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien)\b/i;
+  const activeCaloriesLabel = /\b(?:active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien)\b/i;
   const totalCaloriesLabel = /\b(?:total\s+calories|gesamtkilokalorien|gesamtkalorien)\b/i;
   const activeCaloriesMatch = oneNearLabel(activeCaloriesLabel, caloriePattern);
   const totalCaloriesMatch = oneNearLabel(totalCaloriesLabel, caloriePattern);
@@ -354,9 +354,9 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
   }
   const primaryCaloriesMatch = activeCaloriesMatch || totalCaloriesMatch;
     const compactCalorieLabelText = sourceText.replace(/[\s-]+/g, "").toLowerCase();
-    const bothCalorieBasisLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien)/i.test(compactCalorieLabelText)
+    const bothCalorieBasisLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien)/i.test(compactCalorieLabelText)
       && /(?:totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
-    const hasAnyCalorieBasisLabelVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
+    const hasAnyCalorieBasisLabelVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien|totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
   if (primaryCaloriesMatch && (!draft.calories || /\b(?:bpm|heart|herzfrequenz|puls)\b/i.test(sources.calories || "")
       || sources.calories?.includes("explicit-unit candidate"))) {
     setField("calories", String(Number(primaryCaloriesMatch[1])));
@@ -603,7 +603,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
 
   const caloriesPick = chooseCandidate(afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
     (match, source) => { const at = source.indexOf(match[0]); const after = at < 0 ? "" : source.slice(at + match[0].length, at + match[0].length + 18); if (/^\s*(?:bpm|beats?\s*\/\s*min)\b/i.test(after)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
-    (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
+    (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien/i.test(line) ? 0
       : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1));
   for (let index = 0; index < lines.length; index += 1) {
     if (!/\b(?:calories|kcal|kalorien|energie|gesamtkalorien|gesamtenergie)\b/i.test(lines[index])) continue;
@@ -642,24 +642,27 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   fieldConfidence.calories = caloriesPick.confidence; fieldSources.calories = caloriesPick.source;
   const calorieNumberCandidates = afterLabelCandidates(lines, labels.calories, new RegExp("^\\s*" + numberToken, "i"),
     (match, source) => { const at = source.indexOf(match[0]); const before = at < 0 ? "" : source.slice(Math.max(0, at - 36), at); const after = at < 0 ? "" : source.slice(at + match[0].length, at + match[0].length + 18); if (/^\s*(?:bpm|beats?\s*\/\s*min)\b/i.test(after) || /\b(?:heart\s*rate|herzfrequenz|puls|hr)\b[^0-9]{0,18}$/i.test(before)) return undefined; const value = parseLocalizedNumber(match[1]); return value !== undefined && value >= 0 && value <= 20000 ? String(Math.round(value)) : undefined; },
-    (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(line) ? 0
+    (line) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien/i.test(line) ? 0
       : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(line) ? 2 : 1);
   if (caloriesPick.value && caloriesPick.source) {
     // OCR can place the Garmin metric value and label on adjacent rows.
     calorieNumberCandidates.push({
       value: caloriesPick.value,
       source: caloriesPick.source,
-      rank: /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(caloriesPick.source) ? 0
+      rank: /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien/i.test(caloriesPick.source) ? 0
         : /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(caloriesPick.source) ? 2 : 1,
     });
   }
-  const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).value || "";
+  const restingValues = new Set(text.split(/\r?\n/).map(line =>
+    /^(?:ruhekalorien|ruheenergie|resting calories|resting energy)\s*[:–-]?\s*(\d{1,5})(?:\s*kcal)?$/i.exec(line.trim())?.[1]).filter(Boolean));
+  const restingCalories = restingValues.size === 1 ? [...restingValues][0] : undefined;
+  const activeCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien/i.test(item.source))).value || "";
   const totalCalories = chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).value || "";
   const hasActiveCalories = Boolean(activeCalories), hasTotalCalories = Boolean(totalCalories);
   const compactCalorieLabelText = text.replace(/[\s-]+/g, "").toLowerCase();
-  const bothCalorieLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien)/i.test(compactCalorieLabelText)
+  const bothCalorieLabelsVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien)/i.test(compactCalorieLabelText)
     && /(?:totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
-  const hasAnyCalorieBasisLabelVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
+  const hasAnyCalorieBasisLabelVisible = /(?:activecalories|activitycalories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien|totalcalories|gesamtkilokalorien|gesamtkalorien)/i.test(compactCalorieLabelText);
   const caloriesBasis = !bothCalorieLabelsVisible && hasActiveCalories !== hasTotalCalories
     ? hasActiveCalories ? "active" as const : "total" as const
     : !hasAnyCalorieBasisLabelVisible && !hasActiveCalories && !hasTotalCalories && calories ? "unspecified" as const : undefined;
@@ -752,10 +755,10 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   fieldSources.powerWatts = powerPick.source;
   fieldConfidence.exertion = exertionScore ? chooseCandidate(exertionCandidates).confidence : null;
   fieldSources.exertion = exertionCandidates.length ? chooseCandidate(exertionCandidates).source : "";
-  fieldConfidence.activeCalories = activeCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /active\\\\s+calories|activity\\\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).confidence : null;
-  fieldSources.activeCalories = activeCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /active\\\\s+calories|activity\\\\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien/i.test(item.source))).source : "";
-  fieldConfidence.totalCalories = totalCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /total\\\\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).confidence : null;
-  fieldSources.totalCalories = totalCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /total\\\\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).source : "";
+  fieldConfidence.activeCalories = activeCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien/i.test(item.source))).confidence : null;
+  fieldSources.activeCalories = activeCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /active\s+calories|activity\s+calories|aktivitäts?kilokalorien|aktivitäts?kalorien|aktivkalorien|aktive\s+kalorien/i.test(item.source))).source : "";
+  fieldConfidence.totalCalories = totalCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).confidence : null;
+  fieldSources.totalCalories = totalCalories ? chooseCandidate(calorieNumberCandidates.filter((item) => /total\s+calories|gesamt(?:kilo)?kalorien|gesamtenergie/i.test(item.source))).source : "";
   fieldConfidence.trainingType = trainingType ? 78 : null;
   fieldSources.trainingType = trainingTypeLine || "";
   const movingCandidate = durationCandidates.filter((candidate) => /\b(?:moving\s+time|bewegungszeit|active\s+time)\b/i.test(candidate.source))
@@ -814,7 +817,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   ].filter(Boolean).join(" · ");
   const parsed = validateMetricConsistency({
     draft: { type, date, time, duration, distance, pace, heartRate, calories, elevation, steps, sourceApp, notes: contextNotes, uncertain, cadence, cadenceUnit, movingDurationMinutes,
-      durationSeconds, durationKind, endTime, trainingType, caloriesBasis, activeCalories, totalCalories, powerWatts, exertionScore, exertionLabel },
+      durationSeconds, durationKind, endTime, trainingType, caloriesBasis, restingCalories, activeCalories, totalCalories, powerWatts, exertionScore, exertionLabel },
     fieldConfidence, fieldSources, warnings, languageEstimate: languageEstimate(clean),
   });
   return recoverUniqueLabeledMetrics(parsed, lines.join("\n"));
@@ -1140,7 +1143,7 @@ export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotPar
     duration: "", distance: "", pace: "", heartRate: "", calories: "", elevation: "", steps: "",
     notes: "", uncertain: [], cadence: "", cadenceUnit: undefined, movingDurationMinutes: "",
     durationSeconds: undefined, durationKind: undefined, caloriesBasis: undefined,
-    activeCalories: "", totalCalories: "", powerWatts: "", exertionScore: "", exertionLabel: "",
+    restingCalories: "", activeCalories: "", totalCalories: "", powerWatts: "", exertionScore: "", exertionLabel: "",
   };
   const confidenceFor = (fused: Fused, resolved: boolean) => resolved ? 94 : fused.conflict ? 50 : fused.agreed ? Math.min(97, 85 + Math.round(fused.value.confidence / 10)) : Math.min(80, 50 + Math.round(fused.value.confidence * 0.3));
   const accept = (field: string, fused: Fused | undefined, resolved = false): boolean => {
@@ -1185,6 +1188,8 @@ export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotPar
   }
   const heartRate = fuse("heartRate");
   if (accept("heartRate", heartRate) && heartRate) draft.heartRate = String(heartRate.value.value);
+  const resting = fuse("calories:resting");
+  if (accept("restingCalories", resting) && resting) draft.restingCalories = String(resting.value.value);
   const active = fuse("calories:active"), total = fuse("calories:total"), generic = fuse("calories:unspecified");
   if (accept("activeCalories", active) && active) draft.activeCalories = String(active.value.value);
   if (accept("totalCalories", total) && total) draft.totalCalories = String(total.value.value);
@@ -1572,9 +1577,9 @@ export async function recognizeScreenshot(image: File, onProgress: (status: stri
   }
 }
 
-export async function fingerprintScreenshot(file: File, userId: string, canonical: string): Promise<string> {
-  void file;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(userId + "|" + canonical));
+export async function fingerprintScreenshot(file: File, _userId?: string, _canonical?: string): Promise<string> {
+  // File identity only. The independent verifier must recompute this digest.
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
