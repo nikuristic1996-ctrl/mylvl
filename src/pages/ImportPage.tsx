@@ -547,13 +547,13 @@ export function ImportPage({
                     />
                   </label>
                   <label className="field-label">
-                    {tSafe("Active calories")} (kcal)
+                    {t("Active calories (kcal)")}
                     <input type="text" inputMode="decimal"
                       value={draft.activeCalories ?? (draft.caloriesBasis === "active" ? draft.calories : "")}
                       onChange={(e) => update("activeCalories", e.target.value)} />
                   </label>
                   <label className="field-label">
-                    {tSafe("Total calories")} (kcal)
+                    {t("Total calories (kcal)")}
                     <input type="text" inputMode="decimal"
                       value={draft.totalCalories ?? (draft.caloriesBasis === "total" ? draft.calories : "")}
                       onChange={(e) => update("totalCalories", e.target.value)} />
