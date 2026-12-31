@@ -37,7 +37,7 @@ remediation remain with QA and project leadership.
 
 The new migration changes reservation functions only. It does not rewrite
 existing activities, transactions or progression. Deploy the migration before
-the updated award-activity Edge Function and web application. Production
+the updated award-activity and garmin-personal Edge Functions and web application. Production
 application requires separate approval. No deployment is performed by this PR.
 Existing pending requests and cross-source identity links should be checked in
 the isolated upgrade tests before rollout.
@@ -70,3 +70,13 @@ Functions, check the preview and reservation paths with authorized isolated
 tests, and reopen bookings before restoring traffic. The existing maintenance
 state transitions and owner approval remain required. No production action is
 performed by this PR. No historical EXP is recalculated.
+
+### Mixed-version HTTP behavior
+
+Old Edge versions retain the existing RPC signatures but do not necessarily map
+maintenance refusals (MP503) to HTTP 503. During the mixed-version interval,
+a paused booking may therefore surface as HTTP 500. Keep award traffic and
+automatic Garmin booking paused through both Edge deployments. Verify both
+functions before reopening traffic. Retry interrupted requests with their
+original request keys after maintenance. The migration must precede both
+function deployments. Roll back traffic to maintenance if verification fails.
