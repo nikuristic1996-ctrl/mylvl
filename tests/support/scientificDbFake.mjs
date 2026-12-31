@@ -6,6 +6,7 @@
 import { digestOf, workoutsOf } from "../../shared/domain/peki/scientific/revision.ts";
 import { savePathAdjustmentViolation, validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
 import { ScientificReadError } from "../../shared/domain/peki/scientific/server.ts";
+import { returnToPreviousPlan } from "../../shared/domain/peki/scientific/personalPlan.ts";
 import { pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
 /** Mirror of supabase/migrations/20261228161929_peki_health_events.sql (kinds, stop kinds). */
@@ -54,6 +55,20 @@ export function identityChangeAllowed(oldState, newState, { commitKind = null } 
   return canonical(newState.history ?? []) === canonical([...(oldState.history ?? []), a]) && identity(a) !== identity(b) &&
     (b.planId === undefined || (typeof b.planId === "string" && uuid.test(b.planId))) && Array.isArray(b.adjustments) && b.adjustments.length === 0 &&
     workoutsOf(b).every((w) => w.status === "planned" && w.feedback === undefined && w.linkedActivityId === undefined);
+}
+
+/**
+ * Mirror of peki_guard_plan_return (20261231230000_peki_personal_plan.sql): from a scientific plan only the open sessions of the
+ * newest archived plan of the previous engine follow, as long as there are any. The database has its own implementation of the
+ * rule; tests/fixtures/peki-personal-plan-db.mjs compares the two on PostgreSQL.
+ */
+export function guardPlanReturn(oldState, newState, activities, now) {
+  if (!isScientificPlan(oldState?.plan) || isScientificPlan(newState?.plan)) return;
+  const back = returnToPreviousPlan(oldState, activities, now, newState.plan.planId);
+  if (!back.ok) return;
+  const { createdAt, ...plan } = newState.plan, { createdAt: _c, ...expected } = back.next.plan, day = pekiLocalDay(createdAt ?? "");
+  if (canonical({ ...newState, plan }) !== canonical({ ...back.next, plan: expected }) || typeof plan.planId !== "string" || day !== pekiLocalDay(now)
+      || newState.history.some((p) => p.planId === plan.planId)) throw new GuardError("return_mismatch");
 }
 
 /** Mirror of peki_guard_scientific_state: every write of peki_coach_state outside the commit path. */
@@ -131,6 +146,7 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
     /** Direct table write by the user (save path / PostgREST UPDATE): always through the guard. */
     userWrite(next) {
       guardStateWrite(db.state, next, db.links, pekiLocalDay(db.now()));
+      guardPlanReturn(db.state, next, db.activities, db.now());
       db.state = clone(next); db.writes += 1;
     },
     /** peki_complete_linked_workout (SECURITY DEFINER): link row first, then the state update through the guard. */

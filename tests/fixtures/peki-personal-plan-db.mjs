@@ -17,6 +17,8 @@ import { generateScientificPlan } from "../../shared/domain/peki/scientific/plan
 import { workoutsOf } from "../../shared/domain/peki/scientific/revision.ts";
 import { handleScientificAction, SERVER_PILOT_CONTEXT } from "../../shared/domain/peki/scientific/server.ts";
 import { pekiAddDays, pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
+import { activityFromDatabaseRow } from "../../shared/domain/activity/activityRow.ts";
+import { buildActivityTimeline } from "../../shared/domain/activity/activityTimeline.ts";
 import { scientificDeps } from "../../supabase/functions/peki-scientific/handler.ts";
 
 const { DATABASE_URL } = process.env, quality = fileURLToPath(new URL("../../supabase/migrations/20261231040000_peki_quality_feedback.sql", import.meta.url));
@@ -190,15 +192,106 @@ await test("calculating again keeps the replaced plan with its link and never re
   const now = state(), names = new Set(workoutsOf(personal.plan).map((w) => w.id)); assert.deepEqual(now.history.at(-1), personal.plan); assert.ok(workoutsOf(now.plan).every((w) => !names.has(w.id)));
   assert.equal(sql(`select count(*) from public.peki_activity_links where user_id='${A}';`), "1"); personal = now;
 });
-await test("way back: refused under an open health entry, saved once, both plans complete, also with the pilot switched off", async () => {
-  sql(`${service}select public.peki_scientific_set_mode('off', 'synthetic');`);
-  const back = returnToPreviousPlan(personal, activities, new Date().toISOString(), crypto.randomUUID()); assert.ok(back.ok); assert.ok(back.from > TODAY, "today was run already");
-  sql(`${service}select public.peki_health_record('${A}', array['warning_signs']);`); assert.equal(failing(save(back.next, personal), ""), "MP409 medical_stop");
-  sql(`${service}select public.peki_health_confirm('${A}', 'warning_signs', (select reported_at from public.peki_health_events where user_id='${A}' and closed_at is null));`.replace("set role service_role;\n", ""));
-  const results = await Promise.all([parallel(save(back.next, personal)), parallel(save({ ...back.next, plan: { ...back.next.plan, planId: crypto.randomUUID() } }, personal))]);
-  assert.equal(results.filter((r) => r.code === 0).length, 1, results.map((r) => r.err).join());
+await test("P2-01: an account without a run gets no plan, with and without MED-S4-2", async () => {
+  access("peki_scientific_set_personal_plan", B, true);
+  for (const more of [[], ["MED-S4-2"]]) {
+    const r = await handleScientificAction({ clientEngine: SCIENTIFIC_ENGINE_VERSION, action: "preview", kind: "create", personal: true, profile, requestId: "req-no-runs-" + more.length }, { ...deps(B), developmentContext: () => ({ ...open(), approvals: new Set([...STAGE_A_APPROVALS, ...more]) }) });
+    assert.deepEqual([r.body.status, r.body.reasons], ["not_allowed", ["NO_RUNS_RECORDED"]], "MED-S4-2: " + more.length);
+  }
+  assert.equal(sql(`select count(*) from public.peki_scientific_previews where user_id='${B}';`), "0");
+});
+
+// ------------------------------------------------------------------------------------------------- 4. the way back (P2-02)
+const wayBack = (s = personal, runsNow = activities) => { const r = returnToPreviousPlan(s, runsNow, new Date().toISOString(), crypto.randomUUID()); assert.ok(r.ok, r.reason); return r; };
+/** One attempt that never stays, whatever the answer: "" when it was accepted, otherwise code and message. */
+const attempt = (role, text) => { const r = psql(COPY, ["-f", "-"], `${role}begin;\n${text}\nrollback;`); return r.code === 0 ? "" : (/ERROR: {2}(\w{5}: .*)/.exec(r.err)?.[1] ?? r.err).replace(": ", " "); };
+const MISMATCH = "MP409 return_mismatch";
+const PATHS = {
+  "save path": [user(A), (next) => `select public.peki_save_coach_state(p_state => ${lit(next)}::jsonb, p_expected_state => (select state from public.peki_coach_state where user_id='${A}'));`],
+  "table update": [user(A), (next) => `update public.peki_coach_state set state = ${lit(next)}::jsonb where user_id='${A}';`],
+  "table upsert": [user(A), (next) => `insert into public.peki_coach_state(user_id, state) values ('${A}', ${lit(next)}::jsonb) on conflict (user_id) do update set state = excluded.state;`],
+};
+const refusedReturn = (cases) => { for (const [name, change] of cases) { const next = structuredClone(wayBack().next), units = workoutsOf(next.plan).filter((w) => w.kind !== "race"); change(next, units); for (const [path, [role, text]] of Object.entries(PATHS)) assert.match(attempt(role, text(next)), /^(MP409 return_mismatch|22023 PEKI plan identity)/, `${name}, ${path}: accepted`); } };
+sql(`${service}select public.peki_scientific_set_mode('off', 'synthetic');`);
+await test("P2-02: a manipulated way back is refused on every write path; the honest one is accepted", () => {
+  for (const [path, [role, text]] of Object.entries(PATHS)) assert.equal(attempt(role, text(wayBack().next)), "", path);
+  refusedReturn([
+    ["999 minutes", (s, u) => { u[0].durationMinutes = 999; }], ["distance", (s, u) => { u[1].distanceKm += 0.1; }], ["pace", (s, u) => { u[0].paceSecondsPerKm = 200; }],
+    ["intensity", (s, u) => { u[0].kind = "quality"; }], ["title", (s, u) => { u[0].title = "x"; }], ["date", (s, u) => { u[0].date = day(1 + 3 * 7); }], ["extra field", (s, u) => { u[0].note = "x"; }],
+    ["added session", (s, u) => { s.plan.weeks[0].workouts.push({ ...u[0], id: "added" }); }], ["session twice", (s, u) => { s.plan.weeks[0].workouts.push({ ...u[0] }); }], ["removed session", (s) => { s.plan.weeks[1].workouts.pop(); }], ["removed week", (s) => { s.plan.weeks.pop(); }], ["empty plan", (s) => { s.plan.weeks = []; }],
+    ["a past session again", (s) => { s.plan.weeks[0].workouts.unshift({ ...workoutsOf(legacy.plan)[0], status: "planned", feedback: undefined, linkedActivityId: undefined }); }],
+    ["week summary", (s) => { s.plan.weeks[0].plannedKm = 200; }], ["profile", (s) => { s.plan.profile.eventDate = day(200); }], ["engine", (s) => { s.plan.engineVersion = "1.0.0"; }], ["session renamed", (s, u) => { u[0].id = "renamed"; u[0].durationMinutes = 999; }],
+    ["another plan of the same account", (s) => { s.plan = { ...generatePekiPlan({ ...profile, currentWeeklyKm: 80, performanceResults: [], today: TODAY }) }; }],
+    ["history changed", (s) => { s.history[0].weeks[0].workouts[0].durationMinutes = 999; }], ["history dropped", (s) => { s.history = s.history.slice(1); }], ["state field added", (s) => { s.extra = 1; }],
+    ["identity of the archived plan", (s) => { s.plan.planId = legacy.plan.planId ?? s.history[0].planId; }], ["identity of the current plan", (s) => { s.plan.planId = personal.plan.planId; }], ["no identity", (s) => { delete s.plan.planId; }], ["created on another day", (s) => { s.plan.createdAt = "2020-01-01T08:00:00.000Z"; }],
+  ].filter(([name]) => name !== "identity of the archived plan" || legacy.plan.planId));
+  assert.deepEqual(state(), personal, "nothing was saved");
+});
+await test("P2-02: only the newest archived plan counts; other accounts cannot use or write it", () => {
+  // A second, older plan of the previous engine in the archive: the way back leads to the newest one.
+  const older = structuredClone({ ...generatePekiPlan({ ...profile, currentWeeklyKm: 45, performanceResults: [], today: day(-60) }), planId: crypto.randomUUID() }), stored = JSON.parse(JSON.stringify({ ...personal, history: [older, ...personal.history] }));
+  const prepare = `set local session_replication_role = replica; update public.peki_coach_state set state = ${lit(stored)}::jsonb where user_id='${A}'; set local session_replication_role = origin;\n`;
+  const write = (next) => attempt("", `${prepare}select set_config('request.jwt.claim.role','authenticated',true), set_config('request.jwt.claim.sub','${A}',true); set local role authenticated;\n${PATHS["save path"][1](next)}`);
+  const right = wayBack(stored).next, wrong = wayBack({ ...stored, history: [older] }).next;
+  assert.equal(write(right), ""); assert.equal(write({ ...wrong, history: right.history }), MISMATCH);
+  // Another account: not the row of A, and nothing of A as its own first plan replacement.
+  assert.equal(sql(`${user(B)}with x as (update public.peki_coach_state set state = ${lit(wayBack().next)}::jsonb where user_id='${A}' returning 1) select count(*) from x;`).split("\n").at(-1), "0"); assert.deepEqual(state(), personal);
+  assert.match(attempt(user(B), `insert into public.peki_coach_state(user_id, state) values ('${A}', ${lit(wayBack().next)}::jsonb) on conflict (user_id) do update set state = excluded.state;`), /^42501/);
+  assert.match(attempt("set role anon;\n", PATHS["save path"][1](wayBack().next)), /^42501/);
+});
+await test("P2-02: today's session follows the recorded runs exactly as in the app", () => {
+  // Every kind of record of today: the database and selectPekiRuns must agree on whether today was run.
+  const id = "e1e1e1e1-0000-4000-8000-000000000777", linked = activities[0].id, noon = TODAY + "T10:00:00.000Z";
+  const clear = `delete from public.activities where user_id='${A}' and activity_date >= '${TODAY}T00:00:00Z'::timestamptz - interval '3 hours';`;
+  const act = (o = {}) => { const r = { type: "running", status: "user_confirmed", minutes: 40, km: 6, source: "manual", meta: {}, date: noon, ...o }; return `insert into public.activities(id, user_id, activity_type, validation_status, activity_date, duration_minutes, distance_km, source, metadata) values ('${id}','${A}','${r.type}','${r.status}','${r.date}',${r.minutes},${r.km},'${r.source}',${lit(r.meta)}::jsonb);`; };
+  const imp = (o = {}) => { const r = { type: "running", quality: "complete", link: null, dup: 0, award: "history_only", seconds: 2400, meters: 6000, ...o }; return `insert into public.garmin_activity_imports(user_id, provider_activity_id, activity_type, started_at, duration_seconds, distance_meters, data_quality, linked_activity_id, possible_duplicate_count, exp_award_status) values ('${A}','g-today','${r.type}','${noon}',${r.seconds},${r.meters},'${r.quality}',${r.link ? `'${r.link}'` : "null"},${r.dup},'${r.award}');`; };
+  const cases = { nothing: "", run: act(), screenshot: act({ source: "screenshot" }), walk: act({ type: "walking" }), rejected: act({ status: "rejected" }), unverified: act({ status: "unverified" }), demo: act({ meta: { demo: true } }), "too fast": act({ km: 30 }), "too long": act({ minutes: 700 }), "no distance": act({ km: "null" }), camera: act({ source: "camera" }), "garmin activity alone": act({ source: "garmin", status: "provider_verified" }),
+    "yesterday late": act({ date: new Date(Date.parse(noon) - 864e5).toISOString() }), garmin: imp(), "garmin walk": imp({ type: "walking" }), "garmin partial": imp({ quality: "partial" }), "garmin duplicate": imp({ dup: 1 }), "garmin review": imp({ award: "duplicate_review" }), "garmin too short": imp({ meters: 100 }),
+    "linked, complete": act() + imp({ link: id, dup: 1 }), "linked, partial": act() + imp({ link: id, quality: "partial" }), "garmin source, linked": act({ source: "garmin", status: "provider_verified" }) + imp({ link: id }), "same run twice": act() + imp() };
+  // The plan without the session completed today, so only the records decide.
+  const plain = structuredClone(personal); for (const w of workoutsOf(plain.plan)) if (w.date === TODAY) { w.status = "planned"; delete w.linkedActivityId; delete w.feedback; }
+  const session = workoutsOf(plain.history[0]).find((w) => w.date > TODAY && w.kind !== "race"), today = { ...session, id: "today-open", date: TODAY }; plain.history[0].weeks.find((w) => w.workouts.some((x) => x.id === session.id)).workouts.push(today);
+  const prepare = `set local session_replication_role = replica; ${clear} delete from public.peki_activity_links where user_id='${A}'; update public.peki_coach_state set state = ${lit(plain)}::jsonb where user_id='${A}'; set local session_replication_role = origin;\n`;
+  const seen = new Set();
+  for (const [name, rows] of Object.entries(cases)) {
+    const basis = value(sql(`begin;\n${prepare}${rows}\nselect jsonb_build_object('a', (select coalesce(jsonb_agg(to_jsonb(a)), '[]') from public.activities a where user_id='${A}'), 'i', (select coalesce(jsonb_agg(to_jsonb(g)), '[]') from public.garmin_activity_imports g where user_id='${A}'));`).split("\n").at(-1));
+    const list = buildActivityTimeline(basis.a.map((r) => activityFromDatabaseRow(r)), basis.i), app = wayBack(plain, list), ran = app.from > TODAY, other = wayBack(plain, ran ? list.filter((a) => pekiLocalDay(a.date) !== TODAY) : [...list, { ...runs[0], id: "x", type: "Running", date: noon }]); seen.add(ran); assert.notEqual(other.from, app.from, name);
+    const write = (next) => attempt("", `${prepare}${rows}\nselect set_config('request.jwt.claim.role','authenticated',true), set_config('request.jwt.claim.sub','${A}',true); set local role authenticated;\n${PATHS["save path"][1](next)}`);
+    assert.equal(write(app.next), "", `${name}: what the app offers`); assert.equal(write(other.next), MISMATCH, `${name}: the other day`);
+  }
+  assert.equal(seen.size, 2); void linked;
+});
+await test("P2-02: way back with the pilot off and the grant withdrawn: health entries refuse it, one of several requests is saved, nothing is lost", async () => {
+  access("peki_scientific_set_grant", A, false); assert.deepEqual(ask(user(A), "public.peki_scientific_status()"), { mode: "off", granted: false, opted_in: false, personal_plan: false });
+  const back = wayBack(); assert.ok(back.from > TODAY, "today was run already");
+  for (const kind of ["warning_signs", "medical_advice", "illness", "pain"]) {
+    sql(`${service}select public.peki_health_record('${A}', array['${kind}']);`); assert.equal(failing(save(back.next, personal), ""), "MP409 medical_stop", kind);
+    sql(`${service}select public.peki_health_confirm('${A}', '${kind}', (select reported_at from public.peki_health_events where user_id='${A}' and closed_at is null));`.replace("set role service_role;\n", ""));
+  }
+  // Preview opened before a feedback was saved on another device: stale, whichever expected state is sent.
+  const stale = structuredClone(personal); workoutsOf(stale.plan).at(-2).status = "missed"; assert.match(failing(save(back.next, stale), ""), /^MP409/);
+  const others = Array.from({ length: 3 }, () => ({ ...back.next, plan: { ...back.next.plan, planId: crypto.randomUUID() } })), forged = structuredClone(back.next); workoutsOf(forged.plan)[0].durationMinutes = 999;
+  const links = sql(`select jsonb_agg(to_jsonb(l) order by l.workout_id) from public.peki_activity_links l where user_id='${A}';`);
+  const results = await Promise.all([forged, back.next, ...others].map((next) => parallel(save(next, personal))));
+  assert.notEqual(results[0].code, 0, "the manipulated one"); assert.equal(results.filter((r) => r.code === 0).length, 1, results.map((r) => r.err).join());
   const now = state(); assert.deepEqual(now.history, [...personal.history, personal.plan]); assert.deepEqual(now.history[0], legacy.plan);
-  assert.ok(workoutsOf(now.plan).every((w) => w.status === "planned" && w.date > TODAY)); assert.equal(sql(`select count(*) from public.peki_activity_links where user_id='${A}';`), "1");
+  assert.ok(workoutsOf(now.plan).every((w) => w.status === "planned" && w.date > TODAY)); assert.equal(sql(`select jsonb_agg(to_jsonb(l) order by l.workout_id) from public.peki_activity_links l where user_id='${A}';`), links);
+  const ids = [now.plan, ...now.history].map((p) => p.planId); assert.equal(new Set(ids).size, ids.length, "an identity of its own");
+  assert.match(failing(save(back.next, personal), ""), /^MP409 PEKI state changed/, "the same request again"); assert.deepEqual(state(), now);
+  // A run stays with the plan it was recorded in.
+  const linkedRun = JSON.parse(links)[0].activity_id; assert.notEqual(attempt(user(A), `select public.peki_complete_linked_workout('${linkedRun}', '${workoutsOf(now.plan)[0].id}', '{"rpe":3,"recovery":"normal","pain":"none"}'::jsonb);`), "", "a second assignment");
+});
+await test("P2-02: plans of the previous engine are created, replaced and followed as before", () => {
+  const fresh = (weekly) => JSON.parse(JSON.stringify(generatePekiPlan({ ...profile, currentWeeklyKm: weekly, performanceResults: [], today: TODAY })));
+  // After the way back, and for an account that never had a scientific plan.
+  const now = state(), next = { ...now, plan: fresh(35), history: [...now.history, now.plan] }; sql(save(next, now)); assert.deepEqual(state(), next);
+  const missed = structuredClone(next); workoutsOf(missed.plan)[0].status = "missed"; sql(save(missed, next)); assert.deepEqual(state(), missed);
+  const first = { schemaVersion: 1, history: [], plan: fresh(20) }; sql(save(first, null, B)); const second = { ...first, plan: fresh(25), history: [first.plan] }; sql(save(second, first, B)); assert.deepEqual(state(B), second);
+  // A scientific plan with no way back (event of the previous plan over, or no previous plan): a new plan of the previous engine may follow.
+  for (const history of [[], [{ ...legacy.plan, profile: { ...legacy.plan.profile, eventDate: day(-1) } }]]) {
+    const stored = { ...personal, history }, prepare = `set local session_replication_role = replica; update public.peki_coach_state set state = ${lit(stored)}::jsonb where user_id='${A}'; set local session_replication_role = origin;\nselect set_config('request.jwt.claim.role','authenticated',true), set_config('request.jwt.claim.sub','${A}',true); set local role authenticated;\n`;
+    assert.equal(attempt("", prepare + PATHS["save path"][1]({ ...stored, plan: fresh(30), history: [...history, personal.plan] })), "");
+  }
 });
 sql(`drop database if exists ${COPY};`, "postgres");
 if (failures) { console.error(`${failures} case(s) failed`); process.exit(1); }

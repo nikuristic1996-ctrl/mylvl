@@ -44,6 +44,8 @@ test("approvals: nothing is documented; every single missing condition keeps sta
   // The rules are a draft: outside synthetic tests even a complete list opens nothing, neither A nor B.
   const complete = { scientific: SERVER_PILOT_CONTEXT, approvals: new Set(S4_ALL_APPROVALS), base: all() };
   assert.equal(personalPlanOpen(complete), false); assert.equal(developmentOpen(complete), false);
+  // Outside synthetic tests no development plan is possible without the personal grant, so the check for recorded runs always applies.
+  assert.equal(serverPersonalPlanOpen({ developmentContext: () => complete }, { mode: "pilot", granted: true, optedIn: true }), false);
   assert.equal(serverPersonalPlanOpen({}, { mode: "pilot", granted: true, optedIn: true, personalPlan: true }), false); assert.equal(serverDevelopmentOpen({}), false);
 });
 
@@ -111,6 +113,24 @@ test("a break of two weeks: no plan without MED-S4-2, also after the first runs 
   assert.equal(recentBreak([run(START, 40)], pekiAddDays(START, 13)), null); assert.equal(recentBreak([run(START, 40)], pekiAddDays(START, 14)).days, 14);
 });
 
+test("P2-01: without a recorded run there is no plan, whatever MED-S4-2 says; the approval only decides about a real break", async () => {
+  const day = (n) => pekiAddDays(START, n), none = { empty: [], walks: history().map((r) => ({ ...r, type: "Walking" })), unconfirmed: history().map((r) => ({ ...r, validationStatus: "unverified" })), demo: history().map((r) => ({ ...r, demo: true })) };
+  for (const [state, context] of [["closed", only()], ["open", only("MED-S4-2")], ["open, with every other approval", () => ({ ...only()(), approvals: new Set(S4_ALL_APPROVALS) })]]) {
+    for (const [name, activities] of Object.entries(none)) for (const claims of [{}, { currentWeeklyKm: 80, recentLongestKm: 30, recentConsistencyWeeks: 40, trainingYears: 12, performanceResults: [{ distanceKm: 10, timeMinutes: 42, date: day(-20), kind: "race_best", source: "self_reported" }] }]) {
+      const w = world({ activities, context }), before = structuredClone(w.db.state), p = await w.preview("create", { profile: { ...profile, ...claims }, personal: true });
+      assert.deepEqual([p.body.status, p.body.reasons], ["not_allowed", ["NO_RUNS_RECORDED"]], `MED-S4-2 ${state}, ${name}: own statements never replace runs`);
+      assert.equal((await w.preview("create", { profile: { ...profile, ...claims } })).body.reasons?.[0], "NO_RUNS_RECORDED", "also without the marker of the app");
+      assert.equal(p.body.plan, undefined); assert.equal(w.db.previews.size, 0); assert.deepEqual(w.db.state, before);
+    }
+    assert.equal((await world({ context }).preview()).body.status, "preview", `MED-S4-2 ${state}: a valid history`);
+    // The unchanged limit of the break: 13 days are none, 14 are one and need the approval; so does one that ended two days ago.
+    for (const [name, activities, isBreak] of [["13 days", history(6, day(-13)).concat(run(day(-13), 45)), false], ["14 days", history(6, day(-14)).concat(run(day(-14), 45)), true], ["ended", [...history(6, day(-21)), run(day(-2), 20)], true]]) {
+      const p = await world({ activities, context }).preview();
+      if (isBreak && state === "closed") assert.deepEqual([p.body.status, p.body.reasons], ["not_allowed", ["RETURN_NOT_APPROVED"]], name); else assert.equal(p.body.status, "preview", `MED-S4-2 ${state}, ${name}: ${JSON.stringify(p.body.reasons)}`);
+    }
+  }
+});
+
 test("reassessment: a plan followed as planned goes on; a missed or incomplete week locks the next ones", async () => {
   const good = world(); await good.create();
   for (let i = 0; i < 5; i++) { good.runWeek(pekiAddDays(START, 7 * i)); good.db.at = at(pekiAddDays(START, 7 * (i + 1)), "06:00"); assert.deepEqual([i, check(good).required, check(good).reasons], [i, false, []]); }
@@ -164,6 +184,7 @@ test("way back: open sessions only, both plans complete, no run assigned twice",
   assert.deepEqual(plan.weeks.map((x) => x.number), plan.weeks.map((_, i) => i + 1)); assert.equal(back.units, units.filter((u) => u.kind !== "race").length);
   // Client and database rules of the normal save path accept exactly this and nothing under an open health entry.
   assert.equal(checkStatusTransitions(state, back.next, w.db.at), null); w.db.guardLegacyHealth(state, back.next); w.db.recordHealth(["pain"]); assert.throws(() => w.db.guardLegacyHealth(state, back.next), /medical_stop/);
+  const forged = structuredClone(back.next); workoutsOf(forged.plan)[0].durationMinutes = 999; w.db.health = []; assert.throws(() => w.db.userWrite(forged), /return_mismatch/);
   w.db.userWrite(back.next); assert.deepEqual(w.db.state.history, archive);
   // Today's session does not come back once something was run today.
   const day = units[0].date, ran = returnToPreviousPlan(state, [...w.db.activities, run(day, 30)], at(day), id); assert.ok(ran.ok && ran.from === pekiAddDays(day, 1) && !workoutsOf(ran.next.plan).some((u) => u.date === day));

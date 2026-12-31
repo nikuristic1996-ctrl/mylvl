@@ -14,7 +14,7 @@ import { pekiLocalDay } from "../../../shared/domain/peki/pekiRunEligibility.ts"
 import { handleScientificAction } from "../../../shared/domain/peki/scientific/server.ts";
 import { activityFromDatabaseRow } from "../../../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline } from "../../../shared/domain/activity/activityTimeline.ts";
-import { createScientificDb, guardStateWrite, GuardError } from "../../support/scientificDbFake.mjs";
+import { createScientificDb, guardPlanReturn, guardStateWrite, GuardError } from "../../support/scientificDbFake.mjs";
 
 /** Clock of the double's auth layer; tests replaying a dated plan state shift it together with the page clock. */
 export const e2eClock = { offsetMs: 0 };
@@ -401,7 +401,7 @@ export function createSupabaseDouble() {
     health: (userId) => scientificDb({ id: userId }).healthStatus(),
     previews: (userId) => [...scientificDb({ id: userId }).previews.values()],
   };
-  const guardError = (error) => error.code === "medical_stop" ? [400, { code: "MP409", message: "medical_stop", details: null, hint: null }] : [400, { code: "22023", message: "invalid scientific write: " + error.code, details: null, hint: null }];
+  const guardError = (error) => ["medical_stop", "return_mismatch"].includes(error.code) ? [400, { code: "MP409", message: error.code, details: null, hint: null }] : [400, { code: "22023", message: "invalid scientific write: " + error.code, details: null, hint: null }];
   const zurichToday = () => pekiLocalDay(new Date().toISOString());
 
   const coachState = (user) => db.peki_coach_state.find((row) => row.user_id === user.id)?.state ?? null;
@@ -425,6 +425,7 @@ export function createSupabaseDouble() {
         scientificDb(user).guardLegacyHealth(coachState(user), body.p_state);
         guardStateWrite(coachState(user), body.p_state, scientificDb(user).links, zurichToday(), {
           imports: db.garmin_activity_imports.filter((row) => row.user_id === user.id), activities: db.activities.filter((row) => row.user_id === user.id) });
+        guardPlanReturn(coachState(user), body.p_state, scientificDb(user).activities, config.scientificNow ?? new Date().toISOString());
       }
       catch (error) { if (error instanceof GuardError) return guardError(error); throw error; }
       setCoachState(user, body.p_state);

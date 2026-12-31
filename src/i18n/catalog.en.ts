@@ -2451,6 +2451,7 @@ const extraPackage2En: Record<keyof DeCHSections["extraPackage2DeCH"], string> =
   "Return plan week": "{count} sessions, {km} km",
   "Return plan confirm": "Switch to the previous plan",
   "Return plan done": "Your previous plan is active again. The personal plan is in the archive.",
+  "Return plan only": "Not saved: from your current plan, the only next step is the way back to your previous plan. Reload the page and open the preview again.",
   "Return plan changed": "Your runs changed since the preview. Open it again.",
   "Return plan event passed": "The race of the previous plan is over. It cannot be continued.",
   "Return plan nothing open": "The previous plan has no open sessions left.",

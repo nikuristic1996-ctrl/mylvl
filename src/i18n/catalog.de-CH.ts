@@ -2461,6 +2461,7 @@ const extraPackage2DeCH = {
   "Return plan week": "{count} Einheiten, {km} km",
   "Return plan confirm": "Zum bisherigen Plan wechseln",
   "Return plan done": "Dein bisheriger Plan ist wieder aktiv. Der persönliche Plan liegt im Archiv.",
+  "Return plan only": "Nicht gespeichert: Von deinem jetzigen Plan führt zuerst nur «Zum bisherigen Plan zurück» weiter. Lade die Seite neu und öffne die Vorschau erneut.",
   "Return plan changed": "Deine Läufe haben sich seit der Vorschau geändert. Öffne sie erneut.",
   "Return plan event passed": "Der Wettkampf des bisherigen Plans ist vorbei. Er kann nicht fortgesetzt werden.",
   "Return plan nothing open": "Der bisherige Plan hat keine offenen Einheiten mehr.",

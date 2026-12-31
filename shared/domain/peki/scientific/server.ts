@@ -522,10 +522,12 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   if (kind === "create") {
     const profile = sanitizeProfile(body.profile, today);
     if (!profile) return fail(400, "invalid_profile");
-    // The way back after a break is a rule of its own (MED-S4-2): without that approval stage A plans nothing on top of a break,
-    // and nothing for somebody whose runs are not known.
-    const gap = devCreate && !returnApproved(serverStage4Context(deps)) ? recentBreak(history, today) : null;
-    if (gap) return reply(200, { status: "not_allowed", kind: "create", reasons: [gap.kind === "break" ? "RETURN_NOT_APPROVED" : "NO_RUNS_RECORDED"], ...(gap.kind === "break" ? { break: { days: gap.days, lastRun: gap.lastRun, ...(gap.back ? { back: gap.back } : {}) } } : {}), data: dataCheck(profile, history, today) });
+    // Nothing is planned for somebody whose runs are not known: own statements never replace them, whatever is approved.
+    // The way back after a real break is a rule of its own: MED-S4-2 decides about that and about nothing else.
+    // Outside `test_only` every development plan needs the personal grant (serverPersonalPlanOpen), so nothing passes by here;
+    // only the synthetic simulations of the stage 4 rules, without grant and without `personal`, still calculate from statements.
+    const gap = devCreate ? recentBreak(history, today) : null, stageA = access.personalPlan === true || body.personal === true;
+    if (gap && (gap.kind === "no_runs" && stageA || !returnApproved(serverStage4Context(deps)))) return reply(200, { status: "not_allowed", kind: "create", reasons: [gap.kind === "break" ? "RETURN_NOT_APPROVED" : "NO_RUNS_RECORDED"], ...(gap.kind === "break" ? { break: { days: gap.days, lastRun: gap.lastRun, ...(gap.back ? { back: gap.back } : {}) } } : {}), data: dataCheck(profile, history, today) });
     const observedTraining = deriveObservedTraining(basis.activities, today);
     const result = generateScientificPlan({
       profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },

@@ -38,8 +38,12 @@ mindestens 14 Tagen vorliegt, die noch andauert oder vor weniger als 28 Tagen en
   hebt die Sperre auf, oder ein nachgetragener Lauf.
 - **Rückkehr:** Nur noch offene Einheiten des bisherigen Plans kommen als eigener Plan zurück, unverändert. Der persönliche Plan geht mit allen Läufen
   ins Archiv. Das geht auch bei abgeschaltetem Pilot, aber nicht bei einer offenen Gesundheitsmeldung.
+  **Die Datenbank berechnet die erlaubte Rückkehr selbst** aus dem gespeicherten Archiv (`peki_guard_plan_return`) und lehnt jede Abweichung mit
+  `return_mismatch` ab, auf jedem Schreibweg. Solange eine Rückkehr möglich ist, folgt auf einen Scientific-Plan kein anderer Plan der bisherigen
+  Trainingslogik. Ein neuer Plan ist danach wie gewohnt möglich, ebenso direkt, wenn es nichts zurückzuholen gibt (Wettkampf vorbei, nichts offen).
+  Nach der Rückkehr gelten wieder die Regeln jedes Plans der bisherigen Trainingslogik: Die App der Person selbst berechnet und speichert ihn.
 - **Datenlage:** Vor der Bestätigung stehen aufgezeichnete Werte neben den eigenen Angaben, dazu als «Andere» erfasste Aktivitäten mit Distanz. Nichts wird
-  umklassifiziert. Ohne einen einzigen Lauf wird kein Plan berechnet.
+  umklassifiziert. Ohne einen einzigen vertrauenswürdigen Lauf wird kein Plan berechnet, unabhängig von MED-S4-2 und von den Angaben im Profil.
 
 ## 4. Technische Nachweise
 
@@ -48,6 +52,7 @@ mindestens 14 Tagen vorliegt, die noch andauert oder vor weniger als 28 Tagen en
 | jede einzelne fehlende Freigabe sperrt; A ohne B; andere Konten; Wechsel, Prüfung, Pause, Rückkehr | `tests/pekiPersonalPlan.test.mjs` |
 | dieselben Abläufe über echtes PostgreSQL und die echte Datenzugriffsschicht; gleichzeitige Bestätigung; direkter Zugriff | `tests/fixtures/peki-personal-plan-db.mjs` |
 | bestehende Datenbankzusagen gelten auch mit der Migration | CI-Schritt «Test the prepared stage A migration» |
+| Trainingsberechnung identisch mit `main` | [Vergleich mit synthetischen Eingaben](repro-stage-a/README.md) |
 | Oberfläche | `tests/e2e/peki-personal-plan.e2e.mjs` |
 
 Alle Daten sind synthetisch. Die Nachweise zeigen, dass die Software tut, was beschrieben ist, nicht dass das Training wirksam oder sicher ist.
