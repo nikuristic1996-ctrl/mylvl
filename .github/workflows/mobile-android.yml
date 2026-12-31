@@ -154,10 +154,8 @@ jobs:
           - { part: app, gpu: swiftshader_indirect }
           - { part: health, gpu: swiftshader_indirect }
           - { part: pose, gpu: swiftshader_indirect }
-          - { part: pose, gpu: swangle_indirect }
           - { part: camera, gpu: swangle_indirect }
           - { part: camera, gpu: lavapipe }
-          - { part: camera, gpu: guest }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

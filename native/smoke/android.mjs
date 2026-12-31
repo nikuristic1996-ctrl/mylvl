@@ -321,19 +321,19 @@ async function exerciseCamera() {
     }
   });
   await step("exercise camera: leaving the app releases the camera and discards a recording", async () => {
-    shell("input", "keyevent", "KEYCODE_HOME");
-    await sleep(2500);
-    start();
-    await waitFor("camera released", async () => (await video()) === null, 15_000);
+    // Ten seconds: computing a picture blocks the page for seconds here, and it must notice that it is hidden. The page
+    // notes when it noticed, so a camera that stays on cannot be mistaken for a slow emulator.
+    await page(() => { window.smokeHidden = []; document.addEventListener("visibilitychange", () => window.smokeHidden.push([document.hidden, document.querySelector("video.camera-preview")?.srcObject != null])); });
+    const leave = async () => { shell("input", "keyevent", "KEYCODE_HOME"); await sleep(10_000); start(); };
+    await leave();
+    await waitFor("camera released", async () => (await video()) === null, 15_000).finally(async () => console.log(`     hidden / camera still on: ${JSON.stringify(await page(() => window.smokeHidden))}`));
     await enableCamera();
     await cameraReady();
     await page(() => document.querySelector(".cp-camera-start").click());
     await waitFor("recording", () => has(".cp-camera-cancel"), 30_000);
     await sleep(2000);
     picture("9-camera-recording");
-    shell("input", "keyevent", "KEYCODE_HOME");
-    await sleep(2500);
-    start();
+    await leave();
     assert.match(await waitFor("message", () => page(() => document.querySelector(".cp-camera-error")?.innerText), 15_000), /Hintergrund|background/);
     assert.equal(await video(), null);
   });
