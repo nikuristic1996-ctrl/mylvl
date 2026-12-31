@@ -54,6 +54,24 @@ for(const [id,activityId] of [["http-manual",activity],["http-auto",activity2]])
 }
 console.log("Garmin HTTP preview and confirmed award, automatic selection and booking, identity and retry passed");
 
+execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-f","supabase/proposals/exp_live_screenshot.sql"]);
+for (const role of ["anon","authenticated","service_role"]) {
+  for (const privilege of ["SELECT","INSERT","UPDATE","DELETE","TRUNCATE","REFERENCES","TRIGGER","MAINTAIN"])
+    assert.equal(sql("select has_table_privilege("+q(role)+",'public.screenshot_evidence',"+q(privilege)+")"),"f");
+  for (const fn of ["reserve_before_evidence","reserve_screenshot_activity_award"])
+    assert.equal(sql("select has_function_privilege("+q(role)+","+q("public."+fn+"(uuid,uuid,jsonb)")+",'EXECUTE')"),
+      role==="service_role" && fn==="reserve_screenshot_activity_award" ? "t":"f");
+}
+assert.equal(sql("select relrowsecurity and not exists(select from pg_policies where tablename='screenshot_evidence') from pg_class where oid='public.screenshot_evidence'::regclass"),"t");
+assert.equal(sql("select count(*) from pg_class c cross join lateral aclexplode(c.relacl) x where c.oid='public.screenshot_evidence'::regclass and x.grantee=0"),"0");
+sql("begin; create role live_inherited; grant select on public.screenshot_evidence to live_inherited; grant live_inherited to authenticated; do $ begin if not has_table_privilege('authenticated','public.screenshot_evidence','SELECT') then raise exception 'missing inheritance'; end if; end $; rollback;");
+async function approve(proof) {
+  const waiting = await submit(proof,randomUUID(),202);
+  assert.equal(waiting.xp,0);
+  // Simulates a separate trusted reviewer in the disposable DB only.
+  assert.equal(sql("update public.screenshot_evidence set approved=submitted where user_id="+q(uid)+" and digest="+q(proof.proofDigest)+" and approved is null returning 1"),"1");
+}
+const digest = () => randomUUID().replaceAll("-","") + randomUUID().replaceAll("-","");
 // R1: use the real award handler alongside the Garmin server on a separate loopback port.
 const { spawn } = await import("node:child_process");
 const origin = process.env.MYLVL_TEST_APP_URL;
@@ -84,11 +102,23 @@ try {
   const original = (await submit(entry)).activity_id;
   sql("insert into public.peki_activity_links(user_id,activity_id,workout_id) values ("+[q(uid),q(original),"'live-proof'"].join(",")+")");
   const shot = { ...entry, source:"screenshot", screenshotConfirmed:true, date:atTime("13:20"),
-    duration:46, calories:462, steps:6778, targetId:original };
+    duration:45.83, durationSeconds:2750, calories:462, steps:6778, targetId:original, proofDigest:digest() };
+  await submit({...shot,proofDigest:undefined},randomUUID(),422);
+  await approve(shot);
+  assert.equal(sql("select count(*) from public.experience_transactions where activity_id="+q(original)),"0");
+  const before = Number(sql("select total_exp from public.user_progress where user_id="+q(uid)));
   const firstKey = randomUUID();
   const first = await submit(shot, firstKey);
   await submit(shot, firstKey);
-  await submit({...shot,date:atTime("12:10")});
+  for (const patch of [{date:atTime("12:10")},{date:"2026-12-30T13:20:00Z"},{distance:6.2},
+    {duration:47,durationSeconds:2820},{calories:500},{steps:7000},{targetId:randomUUID()}])
+    await submit({...shot,...patch},randomUUID(),409);
+  await submit({...shot,sourceKey:"renamed.png"});
+  const { permanentProgressForXp } = await import("../../shared/domain/exp/gameEngine.ts");
+  assert.equal(sql("select total_exp||':'||current_level from public.user_progress where user_id="+q(uid)),
+    (before+610)+":"+permanentProgressForXp(before+610).level);
+  assert.equal(sql("select count(*) from public.peki_activity_links where workout_id='live-proof' and activity_id="+q(original)),"1");
+  assert.equal(sql("select count(*) from public.activities where id="+q(original)+" and metadata->>'duration_seconds'='2750'"),"1");
   const summary = sql("select count(distinct a.id),sum(a.distance_km),sum(a.duration_minutes),sum(a.steps),sum(t.exp_amount) from public.activities a left join public.experience_transactions t on t.activity_id=a.id where a.user_id="+q(uid)+" and a.activity_type='running' and a.distance_km=6.1 and a.activity_date::date="+q(day));
   console.log("LIVE rows|km|minutes|steps|EXP", summary, "same ID", first.activity_id === original);
   assert.deepEqual(summary.split("|").map(Number), [1,6.1,45.83,6778,610]);
@@ -99,7 +129,7 @@ try {
     ["running", { distance: 5 }, 500], ["cycling", { distance: 15 }, 300],
     ["swimming", { distance: 1, distanceMeters: 1000 }, 500],
   ];
-  const date = new Date(Date.now() - 8 * 3600000).toISOString();
+  const date = "2026-12-29T10:00:00Z";
   for (const [type, metrics] of cases) {
     const manual = { type, date, duration: 45, source: "manual", ...metrics,
       ...(type === "strength" ? { activeCalories: 400, calories: 450 } : {}) };
@@ -108,7 +138,7 @@ try {
     const where = "user_id=" + q(uid) + " and activity_id=" + q(id);
     const ledger = () => sql("select count(*)||':'||coalesce(sum(exp_amount),0) from public.experience_transactions where " + where + " and exp_amount>0");
     assert.equal(ledger(), "0:0");
-    const proof = { ...manual, source: "screenshot", screenshotConfirmed: true };
+    const proof = { ...manual, proofDigest:digest(), source: "screenshot", screenshotConfirmed: true };
     const matches = (user, duration, km) => sql("select cardinality(public.qa_award_matches(" +
       [q(user), q(type), q(date), duration, km].join(",") + "))");
     const km = metrics.distance ?? "null";
@@ -121,6 +151,7 @@ try {
     }
     await submit({ ...proof, activeCalories: 200, calories: 100 }, randomUUID(), 422);
     assert.equal(ledger(), "0:0");
+    await approve(proof);
     const key = randomUUID();
     const replies = await Promise.all([submit(proof, key), submit(proof)]);
     replies.push(await submit(proof, key), await submit(proof));

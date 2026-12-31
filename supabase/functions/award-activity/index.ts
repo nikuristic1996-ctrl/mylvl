@@ -108,6 +108,14 @@ Deno.serve(async (request: Request) => {
       notes: incoming.notes,
       source: incoming.source,
       source_key: incoming.sourceKey,
+      ...(incoming.source === "screenshot" ? {
+        proof_digest: incoming.proofDigest,
+        target_id: incoming.targetId,
+        resting_calories: incoming.restingCalories,
+        duration_seconds: incoming.durationSeconds,
+        // Context for the independent reviewer only. Never used as authority.
+        review_origin: incoming.reviewOrigin,
+      } : {}),
       screenshot_confirmed: incoming.source === "screenshot" && incoming.screenshotConfirmed === true,
       demo: incoming.demo === true,
       exercise_validation: cameraData ?? undefined,
@@ -132,6 +140,17 @@ Deno.serve(async (request: Request) => {
       const check = activityPlausibility(activityType, activity);
       if (!check.ok) return json({ error: "Activity measurements require review.", reason: check.reason }, 422, origin);
     }
+    if (activity.source === "screenshot") {
+      if (typeof incoming.proofDigest !== "string" || !/^[0-9a-f]{64}$/.test(incoming.proofDigest)
+        || !activity.screenshot_confirmed || activity.demo
+        || (incoming.targetId != null && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(incoming.targetId))
+        || (incoming.restingCalories != null && (!Number.isSafeInteger(incoming.restingCalories) || incoming.restingCalories < 0))
+        || (incoming.durationSeconds != null && (!Number.isSafeInteger(incoming.durationSeconds)
+          || Math.abs(incoming.durationSeconds / 60 - Number(activity.duration_minutes)) > 0.005))
+        || JSON.stringify(incoming.reviewOrigin ?? {}).length > 2048) {
+        return json({ error: "Invalid screenshot evidence." }, 422, origin);
+      }
+    }
     const reserveFunction = activity.source === "camera" ? "reserve_camera_exercise_award"
       : activity.source === "nose_counter" ? "reserve_nose_counter_award" : "reserve_screenshot_activity_award";
     const { data: rawReservation, error: reserveError } = await adminClient.rpc(reserveFunction, {
@@ -140,6 +159,7 @@ Deno.serve(async (request: Request) => {
       p_activity: activity,
     });
     if (reserveError) {
+      if (reserveError.code === "MP409") return json({ error: "Evidence or activity conflict." }, 409, origin);
       if (["MP503", "55P03", "40001"].includes(reserveError.code)) {
         return json({ error: "Activity booking is temporarily unavailable. Please retry." }, 503, origin);
       }
@@ -147,6 +167,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Could not reserve this activity safely." }, 500, origin);
     }
     const reservation = (Array.isArray(rawReservation) ? rawReservation[0] : rawReservation) as ReservedActivity;
+    if (reservation?.status === "evidence_review") return json({ status: "evidence_review", xp: 0 }, 202, origin);
     if (!reservation?.activity_id) return json({ error: "Activity matching requires review." }, 409, origin);
     if (reservation.status !== "pending") {
       return json(reservation, 200, origin);
