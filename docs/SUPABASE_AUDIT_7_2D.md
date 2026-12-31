@@ -98,7 +98,7 @@ aktiven PostgREST-Verbindungen (Messreihe im Vorfallbericht).
 
 ## Produktive Migrationshistorie und Zuordnung zu den Repo-Dateien
 
-- **Quelle:** `supabase_migrations.schema_migrations`, lesend abgefragt am 13.12.2026; Nr. 23–26 ergänzt und am 28.12.2026 abgeglichen.
+- **Quelle:** `supabase_migrations.schema_migrations`, lesend abgefragt am 13.12.2026; Nr. 23–26 ergänzt und am 28.12.2026 abgeglichen, Nr. 27 am 31.12.2026 (Version und SHA-256).
 - **Maschinenlesbar:** [`supabase/production-migrations.json`](../supabase/production-migrations.json), geprüft von
   `tests/productionMigrationMapping.test.mjs`.
 - **Basisschema:** `supabase/schema.sql`.
@@ -134,6 +134,7 @@ aktiven PostgREST-Verbindungen (Messreihe im Vorfallbericht).
 | 24 | 20261215205804 | garmin_exp_awards_9_4c2 | `20261215205804_garmin_exp_awards_9_4c2.sql` | ja |
 | 25 | 20261220184835 | peki_scientific_server_9_5d5 | `20261220184835_peki_scientific_server_9_5d5.sql` | ja |
 | 26 | 20261228161929 | peki_health_events | `20261228161929_peki_health_events.sql` | ja |
+| 27 | 20261231160715 | qa_exp_ocr_p1 | `20261231160715_qa_exp_ocr_p1.sql` | ja |
 
 **Regeln für künftige Migrationen:**
 

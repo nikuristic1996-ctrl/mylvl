@@ -72,7 +72,7 @@ jobs:
           DATABASE_URL="$baseline" node --experimental-strip-types tests/fixtures/qa-review-regressions.mjs baseline
       - name: Upgrade and verify permissions
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231120000_qa_exp_ocr_p1.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231160715_qa_exp_ocr_p1.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/qa-exp-assertions.sql
       - name: Race reservations across midnight and verify isolation
         run: node tests/fixtures/qa-exp-race.mjs corrected
