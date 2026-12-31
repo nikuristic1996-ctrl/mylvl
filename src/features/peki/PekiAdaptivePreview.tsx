@@ -19,6 +19,8 @@ import { PekiServerSimulation } from "./PekiServerSimulation";
 import { actionLabels, latestPlanChange, snapshotText, type AdaptationEventRow } from "./planChanges";
 import type { HealthGate } from "./healthGate";
 import { PekiPlanChange } from "./PekiPlanChange";
+import { PekiChangeDetails } from "./PekiChangeDetails";
+import { snapshotUnit } from "./planChangeDetails";
 import { scrollBehavior } from "../../components/cp/motion";
 
 type HistoryRow = AdaptationEventRow;
@@ -361,6 +363,7 @@ export function PekiAdaptivePreview({ activities, analysis, plan, scope, healthG
         <div className="peki-adaptive-history-head"><strong>{tSafe(actionLabels[entry.action])}</strong><small>{formatLocaleDate(entry.applied_at, { dateStyle: "medium", timeStyle: "short" })}</small></div>
         <p>{snapshotText(entry.before_snapshot, entry.after_snapshot)} → {snapshotText(entry.after_snapshot, entry.before_snapshot)} · {entry.reverted_at ? t("Reverted") : t("Applied")}</p>
         <p className="cp-muted">{tSafe(entry.reason_key)}</p>
+        <PekiChangeDetails units={[snapshotUnit(entry.before_snapshot, entry.after_snapshot, plan)]} />
         <details><summary>{t("Data, evidence and limits")}</summary>
           <h4>{t("Data used")}</h4><ul>{entry.data_basis_keys.map((item) => <li key={item}>{tSafe(item)}</li>)}</ul>
           <h4>{t("Product heuristics")}</h4><ul>{entry.heuristic_keys.map((item) => <li key={item}>{tSafe(item)}</li>)}</ul>

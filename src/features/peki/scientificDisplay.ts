@@ -1,61 +1,14 @@
 import type { PlannedWorkout } from "../../../shared/domain/peki/pekiEngine.ts";
-import type { SciSegment } from "../../../shared/domain/peki/scientific/types.ts";
-import { segmentPace, type PaceTable, type UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
+import type { UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
 import type { ReasonCode } from "../../../shared/domain/peki/scientific/config.ts";
 import { formatLocaleNumber, formatShortDuration, t, tFormat, type TranslationKey } from "../../i18n/i18n";
 
 /** Phase 9.5d.2: display helpers for workouts of the scientific engine (2.0.0). Pure; they never write data. */
 
-const zoneKey: Record<SciSegment["zone"], TranslationKey> = {
-  walk: "Segment walk", easy: "Segment easy", moderate: "Segment moderate", threshold: "Segment threshold",
-  fastAerobic: "Segment fast aerobic", racePace: "Segment race pace", strides: "Segment strides", none: "Segment rest", race: "Segment race",
-};
-const partKey: Partial<Record<SciSegment["part"], TranslationKey>> = { warmup: "Segment warm-up", cooldown: "Segment cool-down" };
-
-const duration = (seconds: number) => seconds % 60 === 0 ? formatShortDuration(seconds / 60) : seconds < 60 ? tFormat("{seconds} s", { seconds }) : clock(seconds) + " min";
-const rpeText = (rpe: [number, number]) => rpe[1] > 0 ? tFormat("RPE {min}–{max}", { min: rpe[0], max: rpe[1] }) : "";
 const clock = (seconds: number) => Math.floor(Math.round(seconds) / 60) + ":" + String(Math.round(seconds) % 60).padStart(2, "0");
-const segmentText = (s: SciSegment) => {
-  const label = partKey[s.part] ? t(partKey[s.part]!) : s.part === "walk" ? t("Segment walk") : s.part === "event" ? t("Segment race") : t(zoneKey[s.zone]);
-  // A repetition with a fixed distance is followed by its distance; the time is what it takes at the planned pace.
-  return (s.meters ? tFormat("{meters} m", { meters: s.meters }) : duration(s.seconds)) + " " + label + (s.meters && s.part === "work" ? " (≈ " + (s.seconds < 60 ? tFormat("{seconds} s", { seconds: s.seconds }) : clock(s.seconds) + " min") + ")" : "");
-};
-
-export type StepLine = { text: string; rpe: string; pace?: string };
-
-/** Groups repeated work/recovery blocks ("4 × 5 min threshold, 2 min easy between") and keeps every other step.
- *  `paces`: the training paces of a development plan; every part then shows its own range. */
-export function scientificSteps(workout: PlannedWorkout, paces?: PaceTable): StepLine[] | null {
-  const segments = workout.scientific?.segments;
-  if (!segments?.length) return null;
-  const lines: StepLine[] = [];
-  const paceOf = (s: SciSegment) => { const band = paces && s.part !== "walk" ? segmentPace(paces, workout.scientific!.templateId, s) : undefined; return band ? { pace: paceBandText(band) } : {}; };
-  let i = 0;
-  while (i < segments.length) {
-    const s = segments[i];
-    if (s.part === "work") {
-      let n = 1, j = i + 1, rec: SciSegment | undefined;
-      while (j < segments.length) {
-        const gap = segments[j];
-        const after = segments[j + 1];
-        const isGap = gap.part === "recover" || gap.part === "walk";
-        if (isGap && after && after.part === "work" && after.seconds === s.seconds && after.zone === s.zone && (!rec || rec.seconds === gap.seconds && rec.part === gap.part)) { rec = gap; n += 1; j += 2; continue; }
-        if (gap.part === "work" && gap.seconds === s.seconds && gap.zone === s.zone && !rec) { n += 1; j += 1; continue; }
-        break;
-      }
-      // A walk-run session ends each block with a walk of the same length: it belongs to the repetition.
-      if (rec && segments[j]?.part === rec.part && segments[j]?.seconds === rec.seconds) j += 1;
-      const block = segmentText(s);
-      const text = n > 1 ? tFormat("{count} × {block}", { count: n, block }) + (rec ? ", " + tFormat("{gap} between", { gap: segmentText(rec) }) : "") : block;
-      lines.push({ text, rpe: rpeText(s.rpe), ...paceOf(s) });
-      i = j;
-      continue;
-    }
-    lines.push({ text: segmentText(s), rpe: rpeText(s.rpe), ...paceOf(s) });
-    i += 1;
-  }
-  return lines;
-}
+/** Length of a section: "12 min", "30 s", "3:20 min". */
+export const sectionDuration = (seconds: number) => seconds % 60 === 0 ? formatShortDuration(seconds / 60) : seconds < 60 ? tFormat("{seconds} s", { seconds }) : clock(seconds) + " min";
+export const rpeText = (rpe: [number, number]) => rpe[1] > 0 ? tFormat("RPE {min}–{max}", { min: rpe[0], max: rpe[1] }) : "";
 
 const reasonKey: Partial<Record<ReasonCode, TranslationKey>> = {
   PROVISIONAL: "Reason provisional",

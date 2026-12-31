@@ -10,7 +10,7 @@ import { supabase } from "../../services/supabase";
 import { coachAfterWorkout, formatPace, generatePekiPlan, normalizeExperience, raceReadiness, weekCalendar, weeklySummary, normalizePlanCalendar, selectCalendarWeek, adjacentCalendarWeek, type PekiPlan, type PekiProfile, type PekiPerformanceResult, type PlannedWorkout, type RecoveryStatus, type PainStatus } from "../../../shared/domain/peki/pekiEngine.ts";
 import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration, type TranslationKey } from "../../i18n/i18n";
-import { estimatedKm, paceBandText, scientificLoadText, scientificSteps, reasonLabels } from "./scientificDisplay";
+import { estimatedKm, paceBandText, scientificLoadText, reasonLabels } from "./scientificDisplay";
 import type { SimulationView } from "./PekiSimulationSummary";
 import { developmentInfoOf, PekiPlanTotals, weekEstimateOf } from "./PekiPlanFigures";
 import { pacesAt, planEstimate, planPaceTable, type DatedPaces, type UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
@@ -58,6 +58,11 @@ import { PekiPlanChange } from "./PekiPlanChange";
 import { scrollBehavior } from "../../components/cp/motion";
 import { PekiPlanDataQuality, PekiPlanInfluences, PekiRunningOnlyNote, PekiWeekExplanation } from "./PekiPlanExplanation";
 import { PekiPackage1Panel } from "./PekiPackage1Panel";
+import { PekiActualRun, PekiWorkoutStructure, runFigures } from "./PekiWorkoutStructure";
+import { PekiWeekOverview, PekiWeekTags } from "./PekiWeekOverview";
+import { workoutStructure } from "./workoutStructure";
+import { weekOverview } from "./weekOverview";
+import { tt } from "../../i18n/pekiTrainingCopy";
 
 type Saved = SavedPekiState;
 type Props = { scope: SessionScope; activities: Activity[] };
@@ -361,20 +366,23 @@ export function PekiPage({ scope, activities }: Props) {
   };
   // Phase 9.5d.2: scientific workouts show their segments (time first, CP-RPE per step) and their reason codes.
   // Stage 4: a development plan with a known pace basis shows a range for every part.
-  const structureView = (workout: PlannedWorkout, plan: PekiPlan | undefined = saved?.plan, dated?: DatedPaces) => {
-    const dev = plan?.scientific?.development, steps = scientificSteps(workout, dev && dev.pacing.confidence !== "rough" ? pacesAt(dated, workout.date) ?? planPaceTable(plan!) : undefined);
-    if (!steps) return <p><b>{c.structure}:</b> {localizeWorkoutText(workout.structure, locale)}</p>;
+  // The kilometres of a saved plan are estimated only where the page already does so (development plans).
+  const structureView = (workout: PlannedWorkout, preview?: PekiPlan, dated?: DatedPaces) => {
+    const plan = preview ?? saved?.plan, dev = plan?.scientific?.development, table = plan?.scientific && (preview || dev) ? planPaceTable(plan) : undefined, own = pacesAt(dated, workout.date);
+    const structure = workoutStructure(workout, { paces: dev && dev.pacing.confidence !== "rough" ? own ?? table : undefined, estimates: table ? { ...table, ...own } : undefined });
     const reasons = reasonLabels(workout.scientific?.reasonCodes);
-    return <div className="peki-workout-steps"><b>{c.structure}:</b><ol data-testid="peki-workout-steps">{steps.map((line, index) =>
-      <li key={index}>{line.text}{line.pace ? <b> · {line.pace}</b> : null}{line.rpe ? <small> ({line.rpe})</small> : null}</li>)}</ol>
-      {reasons.length > 0 && <p className="cp-muted" data-testid="peki-workout-reasons">{reasons.join(" · ")}</p>}</div>;
+    return <div className="peki-workout-steps">
+      <PekiWorkoutStructure structure={structure} original={workout.scientific ? undefined : localizeWorkoutText(workout.structure, locale)} paceShown={!preview && Boolean(workoutGuide(workout, paces, observed).pace)} />
+      {preview ? null : <PekiActualRun workout={workout} activities={activities} />}
+      {reasons.length > 0 && <p className="cp-muted" data-testid="peki-workout-reasons"><b>{tt("why")}:</b> {reasons.join(" · ")}</p>}</div>;
   };
   /** Every week and session of a plan that is only shown (preview): no links, no feedback, no actions. */
   const planWeeks = (plan: PekiPlan, course?: Pick<SimulationView, "pause" | "weeks">) => { const pause = course?.pause, estimate = planEstimate(plan, course?.weeks); return <>{estimate && <PekiPlanTotals plan={plan} estimate={estimate} pause={pause} dated={course?.weeks} />}{plan.weeks.map((week) => <section key={week.number}>
     <h3>{tFormat("Plan week {number}", { number: week.number })} · {phaseName(week.phase, locale)} · {Math.round(week.workouts.reduce((sum, item) => sum + (item.durationMinutes ?? 0), 0))} {t("min")}{pause && week.startsOn >= pause.from && week.startsOn <= pause.to ? " · " + t("Simulation mark pause") : ""}</h3>
     {estimate && <p className="cp-muted" data-testid="peki-week-figures">{weekEstimateOf(estimate, week)}</p>}
+    <PekiWeekTags week={weekOverview(week)} />
     <ul>{week.workouts.map((item) => <li key={item.id}><details><summary>{dayLabel(new Date(item.date + "T00:00:00Z").getUTCDay(), locale)} {shortDate(item.date)}: {localizeWorkoutText(item.title, locale)}{item.scientific && item.kind !== "race" ? " · " + workoutLoadText(item, estimate?.unit(item)) : item.durationMinutes ? " · " + item.durationMinutes + " " + t("min") : ""}</summary>
-      <p><b>{c.purpose}:</b> {localizeWorkoutText(item.purpose, locale)}</p>{estimate?.unit(item) ? <p className="cp-muted">{t(estimate.unit(item)!.primary === "distance" ? "Plan figures primary distance" : "Plan figures primary time")}</p> : null}{structureView(item, plan, course?.weeks)}</details></li>)}</ul></section>)}</>; };
+      <p><b>{c.purpose}:</b> {localizeWorkoutText(item.purpose, locale)}</p>{structureView(item, plan, course?.weeks)}</details></li>)}</ul></section>)}</>; };
   // S5 §3 / A-T14: with a stop or hold check-in, today's and future sessions are not offered as a call to action.
   // A plan check-in (warning signs, medical stop, complaints) applies to today's calls to action too: the stricter of
   // the saved profile and today's check-in for this plan wins.
@@ -420,6 +428,7 @@ export function PekiPage({ scope, activities }: Props) {
     if (lastChange.eventId) setFocusEvent({ id: lastChange.eventId, nonce: Date.now() });
   };
   const currentSummary = current ? weeklySummary(current) : null;
+  const currentRun = current ? weekOverview(current, { activities }).actual : null;
   const daysToRace = saved ? Math.round((Date.parse(saved.plan.profile.eventDate + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86_400_000) : null;
   const latestAdjustment = saved ? [...saved.plan.adjustments].filter((entry) => !isPlanChangeRecord(entry)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] : undefined;
   // Phase 9.5e: each day shows what happened (done, missed, open, free); today is marked separately.
@@ -632,6 +641,7 @@ export function PekiPage({ scope, activities }: Props) {
           <span><b>{currentSummary.completedSessions}/{currentSummary.plannedSessions}</b> {t("Sessions")}</span>
           <span className="is-mint">{savedEstimate ? <><b>{Math.round(currentSummary.completedMinutes)}</b> / {Math.round(currentSummary.plannedMinutes)} {t("min")} · {estimatedKm(savedEstimate.week(current).km)}</> : currentSummary.plannedKm > 0 ? <><b>{km(shownWeekKm(current.workouts, current, true))}</b> / {km(shownWeekKm(current.workouts, current))}</> : <><b>{currentSummary.completedMinutes}</b> / {currentSummary.plannedMinutes} {t("min")}</>}</span>
         </div>
+        {currentRun ? <p className="cp-muted" data-testid="cp-week-actual">{tt("actual")}: {runFigures(currentRun.minutes, currentRun.km)}</p> : null}
         <CpProgress value={currentSummary.completedSessions} max={Math.max(1, currentSummary.plannedSessions)} label={t("Weekly goal")} />
         {shownDay ? <div className="cp-day-detail" id="cp-day-detail" data-testid="cp-day-detail" aria-live="polite">
           <p className="cp-day-detail-head"><b>{formatLocaleDate(shownDay.date + "T00:00:00Z", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</b></p>
@@ -742,11 +752,9 @@ export function PekiPage({ scope, activities }: Props) {
           </div>
         </div>
         <div className="peki-week-summary">
-          <span><b>{selectedSummary.completedSessions}/{selectedSummary.plannedSessions}</b> {c.complete}</span>
-          <span className="is-mint">{savedEstimate ? <><b>{Math.round(selectedSummary.completedMinutes)}</b> / {Math.round(selectedSummary.plannedMinutes)} {t("min")} · {estimatedKm(savedEstimate.week(selected).km)}</> : selectedSummary.plannedKm > 0 ? <><b>{km(shownWeekKm(selected.workouts, selected, true))}</b> / {km(shownWeekKm(selected.workouts, selected))}</> : <><b>{selectedSummary.completedMinutes}</b> / {selectedSummary.plannedMinutes} {t("min")}</>}</span>
           <CpInfo label={t("Week focus")} className="peki-week-focus"><p>{localizeEngine(selected.objective, locale)}</p><p>{c.noCatchup}</p></CpInfo>
         </div>
-        {savedEstimate ? <p className="cp-muted" data-testid="peki-week-figures">{weekEstimateOf(savedEstimate, selected)}</p> : null}
+        <PekiWeekOverview week={weekOverview(selected, { estimate: savedEstimate, activities, scientific: scientificPlan })} />
         {selected.workouts.length === 0 && scientificPlan ? <p className="cp-muted" data-testid="peki-empty-week">{t(selected.phase === "taper" || selected.phase === "race" ? "Empty week race" : "Empty week recovery")}</p> : null}
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.workouts.length === 0 ? " is-rest" : "") + (day.date === today ? " is-today" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dayNumber(day.date)}</span></div>
