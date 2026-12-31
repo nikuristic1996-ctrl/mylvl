@@ -5,8 +5,8 @@ name: Native server checks
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, claude/mobile-native-foundation]
-    paths: ["src/native/**", "supabase/**", "tests/native/**", ".github/workflows/native-server.yml"]
+    branches: [main, claude/mobile-native-phase2]
+    paths: ["src/native/**", "supabase/**", "shared/domain/**", "tests/native/**", ".github/workflows/native-server.yml"]
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   stack:
-    name: Sign-in, preview lock and account deletion (local Supabase)
+    name: Sign-in, write lock with all Edge Functions, account deletion (local Supabase)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,7 +33,7 @@ jobs:
         with:
           version: 2.58.5
       - run: npm ci
-      - run: deno check supabase/functions/delete-account/index.ts supabase/functions/_shared/previewLock.ts
+      - run: deno check supabase/functions/*/index.ts
       - name: Start the disposable Supabase and load the schema
         run: |
           stack="$RUNNER_TEMP/native-stack"
@@ -71,11 +71,4 @@ jobs:
           for user in $a $b; do psql "$db" -q -v ON_ERROR_STOP=1 -v user=$user -f tests/native/account-seed.sql; done
           psql "$db" -q -v ON_ERROR_STOP=1 -v user=$a -v other=$b -f tests/native/account-deletion-assertions.sql
       - name: Sign-in, preview lock and deletion through the real interfaces
-        run: |
-          set -a; . "$RUNNER_TEMP/stack.env"; set +a
-          export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres MAIL_URL=http://127.0.0.1:54324 DELETE_FUNCTION_URL=http://127.0.0.1:8000/
-          ACCOUNT_DELETION_ENABLED=true deno run --allow-env --allow-net supabase/functions/delete-account/index.ts > "$RUNNER_TEMP/delete.log" 2>&1 &
-          trap 'kill %1' EXIT
-          curl --silent --retry 15 --retry-connrefused --retry-delay 1 -o /dev/null -X OPTIONS -H 'Origin: http://localhost:5173' "$DELETE_FUNCTION_URL"
-          node --experimental-strip-types --no-warnings --test tests/native/supabaseStack.check.mjs || { tail -20 "$RUNNER_TEMP/delete.log"; exit 1; }
+        run: bash tests/native/run-stack-checks.sh "$RUNNER_TEMP/stack.env"

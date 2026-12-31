@@ -6,6 +6,7 @@ import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts"
 import { parseCameraExerciseSubmission, type CameraExerciseType } from "../../../shared/domain/camera/cameraValidation.ts";
 
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
+import { previewGuarded } from "../_shared/previewGuard.ts";
 const corsSettings = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
   allowLocalhost: Deno.env.get("ALLOW_LOCALHOST_ORIGINS") !== "false",
@@ -18,7 +19,7 @@ const json = (body: unknown, status: number, origin: string | null) =>
     headers: { ...corsHeaders(origin, corsSettings), "Content-Type": "application/json" },
   });
 
-Deno.serve(async (request: Request) => {
+Deno.serve(previewGuarded("award-activity", async (request: Request) => {
   const origin = request.headers.get("Origin");
   if (request.method === "OPTIONS") {
     if (!isOriginAllowed(origin, corsSettings)) return new Response(null, { status: 403, headers: { "Vary": "Origin" } });
@@ -172,5 +173,4 @@ Deno.serve(async (request: Request) => {
     console.error("Award processing failed", error instanceof Error ? error.message : "unknown error");
     return json({ error: "Could not finish processing this activity. You can safely retry." }, 500, origin);
   }
-});
-
+}));

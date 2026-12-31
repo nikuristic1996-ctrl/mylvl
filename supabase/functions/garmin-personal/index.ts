@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
+import { previewGuarded } from "../_shared/previewGuard.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 import { calculateActivityXp, normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
@@ -140,7 +141,7 @@ async function requestJson(url: string, init: RequestInit, stage: GarminSyncStag
   } finally { clearTimeout(timer); }
 }
 
-Deno.serve(async (request: Request) => {
+Deno.serve(previewGuarded("garmin-personal", async (request: Request) => {
   const origin = request.headers.get("Origin");
   if (request.method === "OPTIONS") {
     if (!isOriginAllowed(origin, cors)) return new Response(null, { status: 403, headers: { "Vary": "Origin" } });
@@ -453,4 +454,4 @@ Deno.serve(async (request: Request) => {
     }
     }
   }
-});
+}));

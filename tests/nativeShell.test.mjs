@@ -240,5 +240,5 @@ test("mobile workflows: test builds use no secrets, the release stays manual", (
   }
   const release = read(".github/workflows/mobile-release.yml");
   assert.doesNotMatch(release, /pull_request|push:/);
-  assert.equal((release.match(/environment: mobile-release/g) ?? []).length, 3);
+  assert.equal((release.match(/environment: mobile-release/g) ?? []).length, 4);
 });

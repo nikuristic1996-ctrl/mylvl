@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { previewGuarded } from "../_shared/previewGuard.ts";
 import { handlePekiAdaptiveRequest, type PekiAdaptiveDeps } from "./handler.ts";
 
 // The request logic lives in handler.ts so it can be tested without Deno or a
@@ -8,4 +9,4 @@ const deps: PekiAdaptiveDeps = {
   createClient: (url, key, options) => createClient(url, key, options) as unknown as ReturnType<PekiAdaptiveDeps["createClient"]>,
 };
 
-Deno.serve((request: Request) => handlePekiAdaptiveRequest(request, deps));
+Deno.serve(previewGuarded("peki-adaptive", (request) => handlePekiAdaptiveRequest(request, deps)));

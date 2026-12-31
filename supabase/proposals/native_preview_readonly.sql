@@ -1,9 +1,14 @@
 -- PROPOSAL, NOT APPLIED (docs/MOBILE_NATIVE.md, "Personal Preview"). Server-side write lock for single sign-in sessions.
 --
--- The Personal Preview app locks its own session right after the sign-in, before any other request. From then on every
--- request of that session through the Data API runs in a READ ONLY transaction: PostgreSQL itself refuses every insert,
--- update and delete, also inside SECURITY DEFINER functions. There is no unlock. Other sessions of the same account
--- (the web app) are not affected; for them the check is one lookup by primary key.
+-- The Personal Preview app locks its own session right after the sign-in, before any other request. From then on the
+-- database answers this session as follows:
+--   1. A writing request (POST, PATCH, PUT, DELETE, or a function that may write) gets HTTP 403, code preview_read_only.
+--      Functions declared STABLE or IMMUTABLE only read (the Data API runs them read-only itself) and stay available.
+--   2. Whatever else runs in a READ ONLY transaction: PostgreSQL itself refuses every insert, update and delete, also
+--      inside SECURITY DEFINER functions. 1 is the clear answer, 2 the guarantee; neither relies on a list of names.
+-- The lock belongs to the session named in the signed token. Refreshing the token or restarting the app keeps the
+-- session; there is no unlock. Other sessions of the same account (the web app) are not affected; for them the check is
+-- one lookup by primary key. If the lookup fails, the request fails.
 -- Edge Functions write with the service role and never pass this check: see supabase/functions/_shared/previewLock.ts.
 begin;
 
@@ -19,11 +24,19 @@ revoke all on public.native_preview_sessions from public, anon, authenticated, s
 -- Runs before every Data API request, with the role of the request. Must stay minimal: an error here stops the web app.
 create function public.native_preview_guard() returns void
 language plpgsql volatile security definer set search_path = '' as $$
-declare v_session text := coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb ->> 'session_id';
+declare
+  v_session text := coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb ->> 'session_id';
+  v_path text := coalesce(current_setting('request.path', true), '');
 begin
-  if v_session is not null and exists (select 1 from public.native_preview_sessions where session_id = v_session) then
-    perform set_config('transaction_read_only', 'on', true);
-  end if;
+  if v_session is null or not exists (select 1 from public.native_preview_sessions where session_id = v_session) then return; end if;
+  perform set_config('transaction_read_only', 'on', true);
+  if coalesce(current_setting('request.method', true), '') in ('GET', 'HEAD') or v_path = '/rpc/native_preview_lock' then return; end if;
+  -- A function counts as reading only if every function of this name does.
+  if v_path like '/rpc/%' and (select coalesce(bool_and(p.provolatile <> 'v'), false) from pg_catalog.pg_proc p
+      where p.pronamespace = 'public'::regnamespace and p.proname = substr(v_path, 6)) then return; end if;
+  raise sqlstate 'PGRST' using
+    message = '{"code":"preview_read_only","message":"This session may only read. Nothing was saved.","details":null,"hint":null}',
+    detail = '{"status":403,"headers":{}}';
 end;
 $$;
 revoke all on function public.native_preview_guard() from public;

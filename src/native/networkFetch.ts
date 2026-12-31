@@ -51,7 +51,7 @@ export function createNativeFetch(http: NativeHttp, webFetch: typeof fetch): typ
 }
 
 const READ_RPCS = new Set(["get_my_progression_stats", "peki_health_status"]);
-const READ_ACTIONS = new Set(["garmin-personal:status", "garmin-personal:preview_awards", "peki-adaptive:status", "peki-scientific:status"]);
+const READ_ACTIONS = new Set(["garmin-personal:status", "garmin-personal:preview_awards", "peki-adaptive:status", "peki-adaptive:preview", "peki-scientific:status", "peki-scientific:package2"]);
 
 /** "allow", "refuse", or "skip" (a housekeeping write the page load must not fail on: answered without sending it). */
 export function readOnlyDecision(method: string, url: string, body: string): "allow" | "refuse" | "skip" {
