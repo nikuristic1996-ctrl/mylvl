@@ -108,6 +108,11 @@ export function classifyPekiRun(activity: Activity): { quality: PekiRunQuality; 
       ? { quality: "trusted", reason: null }
       : { quality: "context_only", reason: "unconfirmed" };
   }
+  // Local OCR and any edits are user assertions. Keep the session in history,
+  // but do not use this evidence for objective performance increases.
+  if (activity.source === "screenshot" && activity.sourceKey?.startsWith("screenshot:v2:")) {
+    return { quality: "context_only", reason: "unconfirmed" };
+  }
   if ((activity.source === "screenshot" || activity.source === "manual") && activity.validationStatus === "user_confirmed") {
     return { quality: "trusted", reason: null };
   }

@@ -47,7 +47,7 @@ declare
  tz text;
  day date;
  manuals uuid[];
- similar uuid[];
+ matched_ids uuid[];
  provider text;
  ref text;
  risk boolean;
@@ -88,7 +88,7 @@ begin
  end if;
  -- Keep the original N1 window across midnight. Wider comparisons stay on the
  -- same local date and require near-identical metrics plus corroboration.
- select array_agg(a.id order by abs(extract(epoch from a.activity_date-dt)),a.id) into similar
+ select array_agg(a.id order by abs(extract(epoch from a.activity_date-dt)),a.id) into matched_ids
  from public.activities a where a.user_id=p_user_id and public.canonical_activity_type(a.activity_type)=typ
   and a.metadata->>'demo' is distinct from 'true' and not (a.source='manual' and a.validation_status='unverified')
   and ((a.activity_date between dt-interval '15 minutes' and dt+interval '15 minutes'
@@ -107,17 +107,17 @@ begin
      and (abs(g.calories_kcal-cal)<=2 or (abs(g.distance_meters-1000*km)<=10
       and abs(g.duration_seconds-60*d)<=1 and abs(extract(epoch from g.started_at-dt))<=7200))))
  order by abs(extract(epoch from g.started_at-dt)),g.provider_activity_id limit 1;
- risk := similar is not null or provider is not null;
- ref := coalesce(similar[1]::text,'garmin:'||provider);
+ risk := matched_ids is not null or provider is not null;
+ ref := coalesce(matched_ids[1]::text,'garmin:'||provider);
  if risk and (choice not in ('same','hold') or p_activity#>>'{proof_details,match}' is distinct from ref) then
    return jsonb_build_object('status','possible_duplicate','match',ref,'date',
-     coalesce((select activity_date from public.activities where id=similar[1] and user_id=p_user_id),
+     coalesce((select activity_date from public.activities where id=matched_ids[1] and user_id=p_user_id),
        (select started_at from public.garmin_activity_imports where user_id=p_user_id and provider_activity_id=provider)));
  end if;
  if not risk and choice in ('same','hold') then raise exception 'Stale match' using errcode='MP409'; end if;
- p_activity := p_activity || jsonb_build_object('source_key','screenshot:'||h);
+ p_activity := p_activity || jsonb_build_object('source_key','screenshot:v2:'||h);
  if risk and choice='same' then
-   aid:=similar[1]; mode:='linked';
+   aid:=matched_ids[1]; mode:='linked';
  elsif risk or (manuals is not null and target is null) then
    -- Separate but disputed training: store once, never reserve EXP.
    r:=public.reserve_activity_award(p_user_id,b,p_activity||'{"screenshot_confirmed":false}'::jsonb);

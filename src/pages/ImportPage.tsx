@@ -237,7 +237,7 @@ export function ImportPage({
     }
     if (candidates.length && target !== "new" && !candidates.some(a => a.id === target)) return;
     const key = await fingerprintScreenshot(file);
-    const sourceKey = `screenshot:${key}`;
+    const sourceKey = `screenshot:v2:${key}`;
     const activity: Activity = {
       proofDigest: key,
       proofDetails: { selection:target === "new" ? "separate" : undefined, pace:draft.pace, heartRate:draft.heartRate, maxHeartRate:draft.maxHeartRate,
@@ -505,7 +505,7 @@ export function ImportPage({
             )}
             {draft && (
               <form className="import-form cp-import-form" onSubmit={saveImport}>
-                <p role="note">{de ? "Das Bild bleibt auf deinem Gerät. Trainingswerte und Dateiprüfsumme werden zur Prüfung vorgemerkt. EXP erst nach unabhängiger Prüfung und erneuter Einreichung." : "The image stays on this device. Metrics and a file checksum are submitted for review. Resubmit after independent approval to receive EXP."}</p>
+                <p role="note">{de ? "Das Bild bleibt auf deinem Gerät. Nach Bestätigung werden plausible Trainings automatisch gebucht. Ähnliche Einträge erfordern eine Auswahl." : "The image stays on this device. Eligible sessions earn EXP on confirmation. Similar entries require a choice."}</p>
                 {ocrReport && <button type="button" className="secondary-button" onClick={() => setCorrecting(!correcting)}>
                   {correcting ? (de ? "Korrektur beenden" : "Finish correction") : (de ? "Erkennung korrigieren" : "Correct detected values")}
                 </button>}
@@ -514,7 +514,7 @@ export function ImportPage({
                   <select required value={target} onChange={e => setTarget(e.target.value)}>
                     <option value="">{de ? "Bitte auswählen" : "Choose a session"}</option>
                     {candidates.map(a => <option key={a.id} value={a.id}>{tSafe(a.type)} · {new Date(a.date).toLocaleString()} · {a.duration} min {a.distance ? "· "+a.distance+" km" : ""}</option>)}
-                    <option value="new">{de ? "Separates Training" : "Separate session"}</option>
+                    <option value="new">{de ? "Separates Training · vorerst ohne EXP" : "Separate session · no EXP for now"}</option>
                   </select>
                 </label>}
                 {ocrState !== "manual" && (

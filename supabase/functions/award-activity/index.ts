@@ -174,7 +174,7 @@ Deno.serve(async (request: Request) => {
       // Only this versioned RPC can book screenshots. No legacy fallback.
       let result: Record<string, unknown> | null = null;
       for (let i=0; i<6; i++) {
-        const {data, error} = await adminClient.rpc("book_screenshot_v2", {
+        const {data, error}: {data: (ReservedActivity & {quote?:boolean;request_key:string}) | null;error:{code:string}|null} = await adminClient.rpc("book_screenshot_v2", {
           p_user_id:authData.user.id, p_activity:activity, p_result:result,
         });
         if (error) {

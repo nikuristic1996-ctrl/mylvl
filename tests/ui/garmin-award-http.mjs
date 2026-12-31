@@ -195,6 +195,35 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
     console.log("R1", type, "transactions:EXP", results[type]);
   }
   assert.deepEqual(results, Object.fromEntries(cases.map(([type, , xp]) => [type, "1:" + xp])));
+  // Recreate a legacy incident in a separate disposable owner. No production IDs.
+  assert.equal(new URL(db).hostname,"127.0.0.1");
+  const owner=randomUUID();
+  sql("insert into auth.users(id,created_at) values ("+q(owner)+",'2020-01-01'); insert into public.profiles(id,username,timezone) values ("+q(owner)+",'Repair','Europe/Zurich') on conflict(id) do update set timezone='Europe/Zurich'; insert into public.experience_transactions(user_id,exp_amount,transaction_type) values ("+q(owner)+",16509,'adjustment')");
+  const legacy=(time,source)=>{
+    const key=randomUUID();
+    const row={activity_type:"running",activity_date:atTime(time),duration_minutes:source==="manual"?45:46,
+      distance_km:6.1,source,...(source==="manual"?{}:{source_key:"screenshot:"+digest(),screenshot_confirmed:true,steps:6778,calories:462})};
+    const id=JSON.parse(sql("select public.reserve_activity_award("+[q(owner),q(key),q(JSON.stringify(row))].join(",")+")")).activity_id;
+    if(source==="screenshot") sql("select public.finalize_activity_award("+q(owner)+","+q(key)+",'eligible',610,'user_confirmed','1.0.0','{}')");
+    return id;
+  };
+  const manualId=legacy("12:00","manual"),good=legacy("13:20","screenshot"),bad=legacy("12:10","screenshot");
+  const tx=id=>sql("select id from public.experience_transactions where activity_id="+q(id));
+  const params={owner,manual:manualId,legitimate:good,duplicate:bad,keep_tx:tx(good),remove_tx:tx(bad)};
+  const repair=p=>execFileSync("psql",[db,"-X",...Object.entries(p).flatMap(([k,v])=>["-v",k+"="+v]),"-f","supabase/operations/repair_exp_live_20261231.sql"],{stdio:"pipe"});
+  const history=()=>sql("select string_agg(id::text,',' order by level) from public.permanent_level_history where user_id="+q(owner));
+  const oldHistory=history();
+  sql("update public.exp_award_maintenance set state='frozen' where id");
+  assert.throws(()=>repair({...params,remove_tx:randomUUID()}));
+  assert.equal(tx(bad),params.remove_tx);
+  repair(params);
+  assert.equal(tx(manualId),params.keep_tx);
+  assert.equal(history(),oldHistory);
+  assert.equal(sql("select total_exp,current_level from public.user_progress where user_id="+q(owner)),"17119|19");
+  assert.equal(sql("select count(*) from public.activities where user_id="+q(owner)),"1");
+  assert.throws(()=>repair(params));
+  sql("update public.exp_award_maintenance set state='open' where id");
+  console.log("Isolated repair passed: drift rejected, 17119 EXP, level 19, one activity, history intact, repeat rejected");
 } finally {
   server.kill();
 }

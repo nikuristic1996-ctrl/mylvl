@@ -226,16 +226,26 @@ export async function recordCloudActivity(activity: Activity, authorization: str
     headers: { Authorization: authorization },
     body: activityAwardBody(activity),
   });
-  if (error) throw error;
+  if (error) {
+    if (activity.source === "screenshot" && error.context instanceof Response) {
+      const detail = await error.context.json().catch(() => null);
+      if (typeof detail?.error === "string") throw new Error(detail.error);
+    }
+    throw error;
+  }
   const result = data as {
+    match?: string;
+    date?: string;
     activity_id?: string;
     duplicate?: boolean;
     xp?: number;
     status?: string;
   } | null;
-  if (result?.status === "evidence_review") return { id: activity.id, status: result.status, duplicate: false, xp: 0 };
+  if (result?.status === "possible_duplicate" || result?.status === "choose_manual" || result?.status === "linked")
+    return {id:result.activity_id ?? activity.id,status:result.status,duplicate:Boolean(result.duplicate),xp:0,match:result.match,date:result.date};
   if (!result?.activity_id) throw new Error("Supabase did not return the saved activity.");
   return {
+    match: result.match, date: result.date,
     id: result.activity_id,
     xp: Number(result.xp ?? 0),
     duplicate: Boolean(result.duplicate),
