@@ -140,6 +140,9 @@ Deno.serve(async (request: Request) => {
       p_activity: activity,
     });
     if (reserveError) {
+      if (["MP503", "55P03", "40001"].includes(reserveError.code)) {
+        return json({ error: "Activity booking is temporarily unavailable. Please retry." }, 503, origin);
+      }
       console.error("Activity reservation failed", reserveError.code);
       return json({ error: "Could not reserve this activity safely." }, 500, origin);
     }
