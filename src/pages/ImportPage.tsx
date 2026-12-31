@@ -7,9 +7,10 @@ import { CpInfo, CpSubHeader } from "../components/cp/ui";
 import { activityIcon } from "../features/activities/activityFormat";
 import { activityTypes } from "../features/activities/activityXp";
 import "../features/import/import.css";
+import { confirmedImportMetrics } from "../features/import/confirmedImportMetrics";
 import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, type ReviewedValues, reviewFieldsNeedingConfirmation } from "../features/import/importReview";
 import { monotonicPercent, ocrProgressDisplay } from "../features/import/ocrProgress";
-import { findPossibleScreenshotDuplicate, fingerprintScreenshot, OcrCancelledError, parseLocalizedNumber, recognizeScreenshot, type ScreenshotDraft, screenshotFileError, type ScreenshotOcrDiagnostics, type ScreenshotParseReport } from "../features/import/screenshotOcr";
+import { fingerprintScreenshot, OcrCancelledError, parseLocalizedNumber, recognizeScreenshot, type ScreenshotDraft, screenshotFileError, type ScreenshotOcrDiagnostics, type ScreenshotParseReport } from "../features/import/screenshotOcr";
 import { formatLocaleDate, formatLocaleNumber, formatMeasure, localizeOcrMessage, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
 
 type ImportDraft = ScreenshotDraft;
@@ -180,7 +181,7 @@ export function ImportPage({
   const needsExpReview = expReviewFields.length > 0;
   const reviewedValues: ReviewedValues | null = draft ? {
     type: draft.type, date: draft.date, time: draft.time, duration: draft.duration, distance: draft.distance,
-    calories: draft.calories, steps: displayedSteps, stepSource: effectiveStepSource ?? "",
+    calories: draft.calories, activeCalories: draft.activeCalories ?? "", totalCalories: draft.totalCalories ?? "", steps: displayedSteps, stepSource: effectiveStepSource ?? "",
   } : null;
   const reviewConfirmed = reviewedValues !== null && isReviewConfirmed(review, reviewedValues);
   const reviewSatisfied = reviewedValues !== null && canSaveReviewedImport(review, reviewedValues, expReviewFields);
@@ -201,19 +202,13 @@ export function ImportPage({
       setStatus(t("Please enter a valid activity date and time in the past."));
       return;
     }
-    const durationValue = parseLocalizedNumber(draft.duration);
-    const distanceValue = parseLocalizedNumber(draft.distance);
-    const calorieValue = parseLocalizedNumber(draft.calories);
+    const metrics = confirmedImportMetrics(draft);
+    const durationValue = metrics.duration;
+    const distanceValue = metrics.distance;
     const stepsValue = effectiveStepSource === "measured" || effectiveStepSource === "manual"
       ? parseLocalizedNumber(draft.steps) : stepEstimate?.steps ?? parseLocalizedNumber(draft.steps);
     if (durationValue === undefined || durationValue <= 0 || ((draft.type === "Running" || draft.type === "Cycling" || draft.type === "Swimming") && (distanceValue === undefined || distanceValue <= 0))) {
       setStatus(t("Enter a valid duration and, for distance activities, a valid distance."));
-      return;
-    }
-    const duplicate = possibleDuplicate ?? findPossibleScreenshotDuplicate(activities, draft, dateTime);
-    if (duplicate) {
-      setPossibleDuplicate(duplicate);
-      setStatus(t("This looks very similar to an activity already saved. Check your Activities page before importing it again."));
       return;
     }
     const canonical = [draft.type.toLowerCase(), dateTime.toISOString(), durationValue, distanceValue?.toFixed(3) ?? ""].join("|");
@@ -225,7 +220,9 @@ export function ImportPage({
       date: dateTime.toISOString(),
       duration: durationValue,
       distance: distanceValue,
-      calories: calorieValue,
+      distanceMeters: metrics.distanceMeters,
+      calories: metrics.calories,
+      activeCalories: metrics.activeCalories,
       steps: stepsValue,
       xp: 0,
       source: "screenshot",
@@ -550,14 +547,16 @@ export function ImportPage({
                     />
                   </label>
                   <label className="field-label">
-                    {t("Calories")}
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      min="0"
-                      value={draft.calories}
-                      onChange={(e) => update("calories", e.target.value)}
-                    />
+                    {tSafe("Active calories")} (kcal)
+                    <input type="text" inputMode="decimal"
+                      value={draft.activeCalories ?? (draft.caloriesBasis === "active" ? draft.calories : "")}
+                      onChange={(e) => update("activeCalories", e.target.value)} />
+                  </label>
+                  <label className="field-label">
+                    {tSafe("Total calories")} (kcal)
+                    <input type="text" inputMode="decimal"
+                      value={draft.totalCalories ?? (draft.caloriesBasis === "total" ? draft.calories : "")}
+                      onChange={(e) => update("totalCalories", e.target.value)} />
                   </label>
                   <label className="field-label">
                     {effectiveStepSource === "measured" ? t("Measured steps") : effectiveStepSource === "estimated" ? t("Estimated steps") : t("Steps")}
