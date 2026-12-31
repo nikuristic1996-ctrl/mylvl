@@ -30,8 +30,8 @@ function Stepper({ label, value, text, min, max, step, onChange, testId }: { lab
 export function PekiQualityQuestion({ workout, development, value, onChange }: { workout: PlannedWorkout; development: boolean; value: QualityAnswer | null; onChange: (value: QualityAnswer | null) => void }) {
   const plan = work(workout, development);
   if (!plan) return null;
-  const size = plan.meters ?? plan.seconds, reps = value?.reps ?? plan.reps, each = value?.each ?? size, pace = value?.pace ?? "planned", step = plan.meters ? 100 : plan.seconds < 300 ? 30 : 60;
-  const set = (next: Partial<QualityAnswer>) => onChange({ done: "different", reps, pace, ...(plan.uniform ? { each } : {}), ...next });
+  const size = plan.meters ?? plan.seconds, reps = value?.reps ?? plan.reps, each = value?.each ?? size, pace = value?.pace, step = plan.meters ? 100 : plan.seconds < 300 ? 30 : 60;
+  const set = (next: Partial<QualityAnswer>) => onChange({ done: "different", reps, ...(pace ? { pace } : {}), ...(plan.uniform ? { each } : {}), ...next });
   return <><fieldset className="peki-chips" data-testid="peki-feedback-quality"><legend>{tFormat("Quality question", { plan: partsText(plan, plan.reps, size) })}</legend>
     {([["planned", "Quality as planned"], ["different", "Quality different"], ["none", "Quality none"]] as Array<[QualityAnswer["done"], TranslationKey]>).map(([done, key]) => <button type="button" key={done} aria-pressed={value?.done === done} className={value?.done === done ? "is-on" : ""}
       onClick={() => value?.done === done ? onChange(null) : done === "different" ? set({}) : onChange({ done })}>{t(key)}</button>)}
@@ -39,7 +39,7 @@ export function PekiQualityQuestion({ workout, development, value, onChange }: {
     {value?.done === "different" ? <div className="peki-quality" data-testid="peki-quality-details">
       {plan.reps > 1 || plan.uniform ? <Stepper label={t(plan.uniform ? "Quality reps" : "Quality sections")} value={reps} text={String(reps)} min={1} max={plan.uniform ? 40 : plan.reps} step={1} onChange={(n) => set({ reps: n })} testId="peki-quality-reps" /> : null}
       {plan.uniform ? <Stepper label={t("Quality length")} value={each} text={sizeText(plan, each)} min={step} max={plan.meters ? 10_000 : 5400} step={step} onChange={(n) => set({ each: n })} testId="peki-quality-each" /> : null}
-      <fieldset className="peki-chips" data-testid="peki-quality-pace"><legend>{t("Quality pace")}</legend>{(["slower", "planned", "faster"] as const).map((p) => <button type="button" key={p} aria-pressed={pace === p} className={pace === p ? "is-on" : ""} onClick={() => set({ pace: p })}>{t(paceKey[p])}</button>)}</fieldset>
+      <fieldset className="peki-chips" data-testid="peki-quality-pace"><legend>{t("Quality pace")}</legend>{(["slower", "planned", "faster"] as const).map((p) => <button type="button" key={p} aria-pressed={pace === p} className={pace === p ? "is-on" : ""} onClick={() => set({ pace: pace === p ? undefined : p })}>{t(paceKey[p])}</button>)}</fieldset>
     </div> : null}</>;
 }
 

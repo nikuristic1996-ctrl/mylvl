@@ -30,5 +30,7 @@
     { "version": "20261228161929", "name": "peki_health_events", "file": "20261228161929_peki_health_events.sql" }
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
-  "pending": []
+  "pending": [
+    { "version": "20261231040000", "name": "peki_quality_feedback", "file": "20261231040000_peki_quality_feedback.sql" }
+  ]
 }

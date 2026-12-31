@@ -84,6 +84,50 @@ test("K: answer and recording disagree, or the answer does not fit the run: the 
   // Fewer repetitions are believed: nobody gains by reporting them.
   assert.equal(judge(unit("W26", I3, { done: "different", reps: 2 }), null).outcome, "less");
 });
+/** Answer against recording, planned 3 × 180 s. */
+const versus = (quality, reps, { seconds = 180, rest = 120, ...opts } = {}) => { const s = laps(reps, seconds, rest, opts); return judge(unit("W26", I3, quality), minutesOf(s) - minutesOf(laps(3, 180, 120)), { sections: s }); };
+const told = (reps, pace, each) => ({ done: "different", reps, ...(pace ? { pace } : {}), ...(each ? { each } : {}) });
+test("K2: an answer and a recording that are both above the plan but differ are a conflict; the larger value proves nothing", () => {
+  // Planned 3 × 180 s, answered 5, recorded 8 – and the other way round.
+  for (const [mine, seen] of [[5, 8], [8, 5]]) {
+    const r = versus(told(mine, "planned"), seen);
+    assert.deepEqual([r.done.reps, r.notes, r.outcome, r.credit.minutes], [5, ["CONFLICT"], "as_planned", 9], `answered ${mine}, recorded ${seen}`);
+    const twice = [r, { ...r, id: "again", day: "2027-02-16" }]; assert.deepEqual([qualityBasis(twice).zones.F.proven, qualityBasis(twice).lift], [undefined, {}]);
+  }
+  for (const pace of [undefined, "planned"]) { const agreed = versus(told(8, pace), 8); assert.deepEqual([agreed.done.reps, agreed.notes, agreed.credit.minutes], [8, [], 24]); }
+});
+test("K3: a pace that was given and contradicts the recording is a conflict; a missing one contradicts nothing", () => {
+  const see = (r) => [r.outcome, r.notes.join(), r.credit.minutes, r.done.pace], FAST = { pace: 270 }, SLOW = { pace: 350 };
+  assert.deepEqual(see(versus(told(6, "planned"), 6, FAST)), ["as_planned", "CONFLICT", 9, "planned"], "the case of the review of PR 102");
+  assert.deepEqual(see(versus(told(6, "faster"), 6)), ["as_planned", "CONFLICT", 9, "planned"]);
+  assert.deepEqual(see(versus(told(6, "planned"), 6, SLOW)), ["as_planned", "CONFLICT", 0, "slower"]);
+  assert.deepEqual(see(versus(told(6, "slower"), 6)), ["as_planned", "CONFLICT", 0, "slower"], "nobody gains by reporting less: it is believed");
+  assert.deepEqual([see(versus(told(6), 6)), see(versus(told(6), 6, FAST))], [["more", "", 18, "planned"], ["more", "", 18, "faster"]], "no pace given");
+  assert.deepEqual([see(versus(told(6, "faster"), 6, FAST)), see(versus(told(6), 6, SLOW))], [["more", "", 18, "faster"], ["more", "", 0, "slower"]], "both agree, or only the watch knows");
+  // Without a pace range or without clear sections nothing objective speaks about the pace.
+  const s = laps(6, 180, 120, FAST), blind = judge(unit("W26", I3, told(6, "planned"), { paceBand: null }), 15, { sections: s }); assert.deepEqual([blind.notes, blind.credit.minutes], [[], 18]);
+  const auto = judge(unit("W26", I3, told(6, "planned")), 15, { sections: Array.from({ length: 10 }, () => ({ seconds: 300, trigger: "distance" })) }); assert.deepEqual([auto.notes, auto.source, auto.credit.minutes], [["AUTO_LAPS"], "reported", 18]);
+});
+test("K4: normal differences of a measurement are no conflict", () => {
+  const ok = (r, minutes, note) => assert.deepEqual([r.notes, r.credit.minutes], [[], minutes], note);
+  for (const pace of [297, 300, 310, 320, 330]) ok(versus(told(6, "planned"), 6, { pace }), 18, `${pace} s/km counts as planned`);
+  ok(versus(told(6, "faster"), 6, { pace: 297 }), 18, "slightly faster than the range, and said so"); assert.ok(versus(told(6, "faster"), 6, { pace: 325 }).notes.includes("CONFLICT"), "the other side of the range");
+  ok(versus(told(6, "planned", 180), 6, { seconds: 185 }), 18); ok(versus(told(6, "planned", 240), 6, { seconds: 250 }), 24, "the smaller of two close lengths");
+  ok(versus(told(3, "planned", 200), 3, { seconds: 200 }), 9, "close to the plan is the plan");
+  assert.equal(versus(told(6, "slower"), 6, { pace: 325 }).counts, false, "said slower, seen slightly slower");
+});
+test("K5: several differences at once, and recoveries that were longer", () => {
+  for (const r of [versus(told(6, "planned"), 4, { seconds: 270 }), versus(told(4, "planned", 270), 6), versus(told(5, "planned"), 8, { pace: 270 }), versus(told(8, "faster", 240), 6, { rest: 200 })]) assert.deepEqual([r.notes.includes("CONFLICT"), r.outcome, r.credit.minutes, r.credit.each], [true, "as_planned", 9, 180]);
+  assert.equal(versus(told(2, "planned"), 6, { pace: 270 }).outcome, "less", "fewer repetitions are believed");
+  // The recording knows the recoveries, also where the length of the answer is the one that counts.
+  const rest = versus(told(6, "planned", 240), 6, { seconds: 250, rest: 200 }); assert.deepEqual([rest.notes, rest.credit.minutes], [["LONGER_REST"], 9]);
+  const mixed = versus(told(6, "planned"), 6, { rest: 200, pace: 270 }); assert.deepEqual([mixed.notes, mixed.credit.minutes], [["CONFLICT", "LONGER_REST"], 9]);
+});
+test("K6: ladders and fartleks with different parts never prove more than planned", () => {
+  const key = "w12_L60-120-180-120-60G.90_c10", at = (q, sections) => judge(unit("W27", key, q), 10, sections ? { sections } : {}), plan = plannedWork(unit("W27", key));
+  assert.equal(plan.uniform, false);
+  for (const r of [at({ done: "different", reps: 9 }), at({ done: "different", reps: 5, each: 300 }), at({ done: "different", reps: 5, pace: "faster" })]) assert.deepEqual([r.outcome, r.credit.minutes], ["as_planned", plan.minutes]);
+});
 test("L: sections of a recording are read only when they are clear", () => {
   const u = unit("W26", I3), plan = plannedWork(u), read = (sections, minutes = minutesOf(sections), band = BAND) => readSections(sections, plan, { minutes }, band);
   assert.deepEqual([read(laps(5, 180, 120)).done.reps, read(laps(3, 182, 120)).done.each, read(laps(3, 240, 120)).done.each], [5, 180, 240]);
@@ -123,7 +167,7 @@ test("threshold, tempo, race pace, fartlek, build-up and long runs with faster p
 });
 test("the answer is optional, checked strictly and belongs to quality sessions of a development plan only", async () => {
   for (const ok of [{ done: "planned" }, { done: "none" }, { done: "different", reps: 6, each: 180, pace: "faster" }]) assert.equal(qualityAnswerOk(ok), true);
-  for (const bad of [null, [], {}, { done: "yes" }, { done: "planned", reps: 3 }, { done: "different", reps: 0 }, { done: "different", reps: 2.5 }, { done: "different", each: 5 }, { done: "different", pace: "fast" }, { done: "different", note: "x" }]) assert.equal(qualityAnswerOk(bad), false, JSON.stringify(bad));
+  for (const bad of [null, [], {}, { done: "yes" }, { done: ["planned"] }, { done: "different", pace: ["faster"] }, { done: "planned", reps: 3 }, { done: "different", reps: 0 }, { done: "different", reps: 2.5 }, { done: "different", each: 5 }, { done: "different", pace: "fast" }, { done: "different", note: "x" }]) assert.equal(qualityAnswerOk(bad), false, JSON.stringify(bad));
   const { state } = await course("m", { ...scenarios({ GOOD, BAD, PAIN })["J more, well tolerated"](), weeks: 3 }), today = "2027-01-18", copy = (f) => { const s = structuredClone(state); f(s); return validateScientificDocument(s, today); };
   assert.equal(copy(() => {}), null); const easy = (s) => workoutsOf(s.plan).find((u) => u.feedback && !u.scientific.qualityWorkSeconds);
   assert.notEqual(copy((s) => { easy(s).feedback.quality = { done: "planned" }; }), null, "not in an easy run");
@@ -177,6 +221,19 @@ test("recorded sections reach the review through the same door, when an authoris
   const r = (sections) => reviewDevelopment({ state, activities, history: activities, now: last + "T07:00:00.000Z", ...(sections ? { sections } : {}) }).results.find((x) => x.id === u.id);
   assert.deepEqual([r().source, r().outcome], ["assumed", "unknown"]);
   const got = r(new Map([[u.linkedActivityId, s]])); assert.deepEqual([got.source, got.outcome, got.done.reps], ["recorded", "more", p.reps + 1]);
+});
+for (const runner of ["5k", "10k", "hm", "m"]) test(`contradicting recordings carry nothing in a whole course, matching ones do (${runner})`, async () => {
+  const { state } = await of(runner, "J more, well tolerated"), last = pekiAddDays("2026-12-28", 7 * 18), units = workoutsOf(state.plan).filter((u) => u.linkedActivityId && u.feedback?.quality?.reps && plannedWork(u)?.uniform);
+  assert.ok(units.length >= 3);
+  const review = (reps, pace) => {
+    const sections = new Map(units.map((u) => { const p = plannedWork(u), band = u.scientific.paceBand; return [u.linkedActivityId, laps(reps(u.feedback.quality.reps), p.seconds, p.rest, { pace: band ? band[pace] * (pace === "min" ? 0.9 : 1) : 300 })]; }));
+    const activities = units.map((u) => ({ id: u.linkedActivityId, type: "running", date: u.date + "T05:00:00.000Z", duration: minutesOf(sections.get(u.linkedActivityId)), distance: 10, source: "screenshot", validationStatus: "user_confirmed" }));
+    const s = structuredClone(state); for (const u of workoutsOf(s.plan)) if (u.feedback?.quality?.reps) u.feedback.quality.pace = "planned";
+    const r = reviewDevelopment({ state: s, activities, history: activities, now: last + "T07:00:00.000Z", sections }); const of = r.results.filter((x) => x.source === "recorded"); return { basis: qualityBasis(of), of };
+  };
+  const same = review((n) => n, "max"), more = review((n) => n + 3, "max"), faster = review((n) => n, "min");
+  assert.ok(same.of.length >= 3 && Object.values(same.basis.zones).some((z) => z.proven) && same.of.every((x) => !x.notes.includes("CONFLICT")));
+  for (const c of [more, faster]) { assert.ok(c.of.length >= 3 && c.of.every((x) => x.notes.includes("CONFLICT") && x.credit.minutes <= x.plan.minutes && x.outcome !== "more")); assert.ok(Object.values(c.basis.zones).every((z) => !z.proven)); assert.deepEqual(c.basis.lift, {}); }
 });
 test("stage 4 stays locked", () => {
   assert.equal(DEVELOPMENT_DRAFT.status, "draft"); assert.equal(STAGE4_DOCUMENTED_APPROVALS.size, 0); assert.equal(serverDevelopmentOpen({}), false);

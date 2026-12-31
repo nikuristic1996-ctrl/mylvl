@@ -88,8 +88,18 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 - **Negative Rückmeldung oder Schmerz:** Die Einheit trägt nichts, die Stufe kommt noch einmal. Bei Reduktion, Wiederaufbau, Schmerz oder überlasteten Wochen wirkt keine Mehrleistung.
 - **Schneller als geplant:** Wird genannt, ändert aber weder Tempo noch Stufe. Tempobereiche ändern sich nur durch Wettkampf oder Testlauf.
 - **Entlastung, Taper, Wiederaufbau:** Zusätzliche Arbeit trägt nichts. Steigerungen (Strides) sind Technik und tragen keine Steigerung.
-- **Widerspruch** zwischen Uhr und Angabe: Der kleinere Wert zählt. Ein Lauf belegt höchstens eine Einheit; Duplikate zählen einmal.
+- **Widerspruch** zwischen Uhr und Angabe bei Anzahl, Länge oder Tempo: Der kleinere Wert zählt, und nichts über dem Plan. Das gilt auch, wenn beide über dem Plan liegen. Eine nicht genannte
+  Pace widerspricht nichts; eine genannte wird nie übergangen. Kein Widerspruch sind Längen innerhalb von 15 % und eine Pace am Rand des Bereichs (bis 2,5 % schneller, 5 % langsamer). Pausen
+  erfragt MYLVL nicht; deutlich längere aufgezeichnete Pausen tragen wie bisher keine Mehrleistung.
+- **Leitern, Fahrtspiele und Einheiten mit ungleichen Abschnitten** gelten höchstens als wie geplant. Nicht als zusätzlicher Nachweis zählen: mehr oder längere Abschnitte einer Leiter, andere Kombinationen
+  (z. B. zehn kurze statt fünf lange), Steigerungen und Aufzeichnungen mit abgeschnittenen oder automatischen Runden. Weniger als 90 % oder langsamer hält die Stufe auch hier.
+- Ein Lauf belegt höchstens eine Einheit; Duplikate zählen einmal.
 - Der Wochenumfang steigt durch mehr Qualität nicht; dafür gilt weiter §3.1. Läuft jemand durch Zusatzarbeit deutlich weiter als sonst, ersetzt die bestehende Sprungprüfung die nächste harte Einheit.
+
+**Speicherung:** Die vorbereitete, nicht angewendete Migration `20261231040000_peki_quality_feedback.sql` lässt `feedback.quality` in `peki_complete_linked_workout` und in der Dokumentprüfung zu, nur für
+Qualitätseinheiten eines Entwicklungsplans. Reihenfolge: 1. Migration, 2. Edge Function `peki-scientific`, 3. Frontend. Ohne die Migration wird eine solche Rückmeldung abgelehnt; bestehende Rückmeldungen
+sind nie betroffen. Rückweg umgekehrt; gespeicherte Angaben müssen vor dem Entfernen der Migration aus den Plänen. **Weiter gesperrt:** Die Dokumentprüfung nimmt die Vorlagen W25–W34 nicht an, ein
+Entwicklungsplan kann also nicht gespeichert werden. Das zu ändern gehört zur Freigabe von Stufe 4. Eine Garmin-Datei ist für nichts davon nötig.
 
 Nachweis: `tests/pekiQuality.test.mjs` (Szenarien A–P), `repro-development/quality-scenarios.mjs`. Von den 205 Referenzverläufen sind 192 unverändert, darunter alle ohne schlechte Rückmeldung; in den anderen 13 wird eine schlecht
 vertragene Stufe wiederholt.

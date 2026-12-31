@@ -1264,7 +1264,11 @@ test("development plan (stage 4, only stored here for the display): the optional
   const more = page.getByTestId("peki-quality-reps").getByRole("button", { name: "Wiederholungen: mehr" });
   await more.click(); await more.click();
   assert.equal(await page.getByTestId("peki-quality-reps").locator("output").innerText(), String(reps + 2));
-  await page.getByTestId("peki-quality-pace").getByRole("button", { name: "schneller als geplant" }).click();
+  // A pace is only saved when it was chosen, and the choice can be taken back.
+  const pace = page.getByTestId("peki-quality-pace"), faster = pace.getByRole("button", { name: "schneller als geplant" });
+  assert.equal(await pace.locator('[aria-pressed="true"]').count(), 0);
+  await faster.click(); await faster.click(); assert.equal(await pace.locator('[aria-pressed="true"]').count(), 0);
+  await faster.click();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
   if (process.env.E2E_SHOTS) await page.locator(".activity-modal").screenshot({ path: `${process.env.E2E_SHOTS}/dev-quality.png` });
   // Effort, pain and recovery stay the only required answers.

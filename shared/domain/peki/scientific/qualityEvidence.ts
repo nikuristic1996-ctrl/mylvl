@@ -25,9 +25,9 @@ const isInt = (v: unknown, min: number, max: number) => typeof v === "number" &&
 export function qualityAnswerOk(v: unknown): v is QualityAnswer {
   if (!v || typeof v !== "object" || Array.isArray(v)) return false;
   const a = v as Record<string, unknown>;
-  if (Object.keys(a).some((k) => !["done", "reps", "each", "pace"].includes(k)) || !["planned", "different", "none"].includes(String(a.done))) return false;
+  if (Object.keys(a).some((k) => !["done", "reps", "each", "pace"].includes(k)) || !["planned", "different", "none"].includes(a.done as string)) return false;
   if (a.done !== "different") return a.reps === undefined && a.each === undefined && a.pace === undefined;
-  return (a.reps === undefined || isInt(a.reps, 1, 40)) && (a.each === undefined || isInt(a.each, 10, 10_000)) && (a.pace === undefined || ["slower", "planned", "faster"].includes(String(a.pace)));
+  return (a.reps === undefined || isInt(a.reps, 1, 40)) && (a.each === undefined || isInt(a.each, 10, 10_000)) && (a.pace === undefined || ["slower", "planned", "faster"].includes(a.pace as string));
 }
 
 /**
@@ -54,14 +54,16 @@ export function plannedWork(w: Pick<PlannedWorkout, "scientific">): PlannedWork 
 }
 
 export type QualityNote =
-  /** The answer and the watch disagree: the smaller value counts. */
+  /** The answer and the watch disagree in number, length or pace: the smaller value counts, and nothing above the plan. */
   | "CONFLICT"
   /** The answer does not fit into the linked run, or there is no usable run: nothing above the plan counts. */
   | "IMPLAUSIBLE" | "NO_RUN"
   /** Sections exist but say nothing reliable about the repetitions. */
   | "AUTO_LAPS" | "SECTIONS_UNCLEAR" | "SECTIONS_DO_NOT_FIT"
   | "LONGER_REST";
-type Done = { reps: number; each: number; minutes: number; pace: "slower" | "planned" | "faster" | "unknown"; longerRest?: boolean };
+type Done = { reps: number; each: number; minutes: number; pace: "slower" | "planned" | "faster" | "unknown"; longerRest?: boolean;
+  /** Recorded only: measured length, and the side of the pace range on which a pace lies that still counts as planned. */
+  measured?: number; edge?: "slower" | "faster" };
 /** Reads the repetitions out of the sections. Every doubt ends in a note, never in an estimate. */
 export function readSections(sections: readonly RecordedSection[], plan: PlannedWork, run: Pick<CanonicalRun, "minutes">, band?: { min: number; max: number }): { done: Done } | { note: QualityNote } {
   const sum = sections.reduce((n, s) => n + s.seconds, 0) / 60;
@@ -83,7 +85,8 @@ export function readSections(sections: readonly RecordedSection[], plan: Planned
   const rests = fast.slice(1).map((x, i) => sections.slice(fast[i] + 1, x).reduce((n, s) => n + s.seconds, 0));
   // A length close to the plan is the plan (GPS, reaction time at the lap key).
   const planned = plan.meters ?? plan.seconds, used = !plan.uniform || Math.abs(each / planned - 1) <= Q.matchLength ? planned : Math.round(each);
-  return { done: { reps: work.length, each: used, minutes: plan.uniform ? work.length * used * (plan.meters ? plan.seconds / plan.meters : 1) / 60 : work.reduce((n, s) => n + s.seconds, 0) / 60,
+  const edge = !band || pace === undefined ? undefined : pace < band.min ? "faster" as const : pace > band.max ? "slower" as const : undefined;
+  return { done: { reps: work.length, each: used, measured: each, ...(edge ? { edge } : {}), minutes: plan.uniform ? work.length * used * (plan.meters ? plan.seconds / plan.meters : 1) / 60 : work.reduce((n, s) => n + s.seconds, 0) / 60,
     pace: !band || pace === undefined ? "unknown" : pace < band.min * (1 - Q.matchSum / 2) ? "faster" : pace > band.max * (1 + Q.matchSum) ? "slower" : "planned",
     ...(plan.rest && rests.length && mean(rests) > plan.rest * (1 + Q.matchRest) ? { longerRest: true } : {}) } };
 }
@@ -112,15 +115,21 @@ export function qualityResult({ unit, run, sections, protectedWeek = false }: Qu
   if (run && sections) { const r = readSections(sections, plan, run, band); if ("done" in r) recorded = r.done; else notes.push(r.note); }
   if (answer) {
     const reps = answer.done === "none" ? 0 : answer.reps ?? plan.reps, each = plan.uniform && answer.each !== undefined ? answer.each : plan.meters ?? plan.seconds;
-    reported = { reps, each, minutes: plan.uniform ? reps * each * perUnit / 60 : plan.minutes * Math.min(1, reps / plan.reps), pace: answer.pace ?? (answer.done === "none" ? "unknown" : "planned") };
+    reported = { reps, each, minutes: plan.uniform ? reps * each * perUnit / 60 : plan.minutes * Math.min(1, reps / plan.reps), pace: answer.pace ?? "unknown" };
   }
   const outcomeOf = (d: Done): QualityResult["outcome"] => d.minutes < plan.minutes * Q.complete ? "less"
     // More means: nothing smaller and one thing larger. Ten short repetitions instead of five long ones are something else.
     : plan.uniform && d.reps >= plan.reps && d.each >= (plan.meters ?? plan.seconds) && d.minutes > plan.minutes * 1.02 ? "more" : "as_planned";
   let done = recorded ?? reported;
-  if (recorded && reported && (outcomeOf(recorded) !== outcomeOf(reported) || (reported.pace !== "planned" && recorded.pace !== "unknown" && reported.pace !== recorded.pace))) {
-    notes.push("CONFLICT");
-    done = { ...(reported.minutes < recorded.minutes ? reported : recorded), pace: recorded.pace === "unknown" ? reported.pace : recorded.pace };
+  if (recorded && reported) {
+    // Normal differences of a measurement are none: a length inside the matching tolerance, a pace at the edge of its range.
+    // A pace that was not given contradicts nothing; one that was given is never ignored.
+    const near = (each: number) => Math.abs(each / reported!.each - 1) <= Q.matchLength;
+    const size = recorded.reps === reported.reps && (!plan.uniform || near(recorded.each) || near(recorded.measured!));
+    const pace = reported.pace === "unknown" || recorded.pace === "unknown" || reported.pace === recorded.pace || (recorded.pace === "planned" && reported.pace === recorded.edge);
+    if (!size || !pace) notes.push("CONFLICT");
+    const slowest = (["slower", "planned", "faster"] as const).find((p) => p === reported!.pace || p === recorded!.pace) ?? "unknown";
+    done = { ...(reported.minutes < recorded.minutes ? reported : recorded), pace: pace && reported.pace !== "unknown" ? reported.pace : pace ? recorded.pace : slowest, ...(recorded.longerRest ? { longerRest: true } : {}) };
   }
   let outcome: QualityResult["outcome"] = done ? outcomeOf(done) : "unknown";
   if (!recorded && outcome === "more") {
@@ -130,11 +139,13 @@ export function qualityResult({ unit, run, sections, protectedWeek = false }: Qu
     else if (need > run.minutes + Math.max(Q.matchSumMinutes, run.minutes * Q.matchSum) || (plan.meters && run.km !== undefined && done!.reps * done!.each / 1000 > run.km * (1 + Q.matchSum))) notes.push("IMPLAUSIBLE");
     if (notes.includes("NO_RUN") || notes.includes("IMPLAUSIBLE")) outcome = "unknown";
   }
+  // Evidence that contradicts itself shows nothing above the plan.
+  if (outcome === "more" && notes.includes("CONFLICT")) outcome = "as_planned";
   if (done?.longerRest) notes.push("LONGER_REST");
   const tolerance = !unit.feedback ? "unknown" : negativeFeedback(unit) ? "negative" : "positive", slower = done?.pace === "slower";
   const counts = tolerance !== "negative" && outcome !== "less" && !slower;
   // Above the plan only when really shown: not slower, not with longer recoveries, not in a week that was meant to be easy.
-  const full = outcome === "more" && !done!.longerRest && !notes.includes("CONFLICT") && !protectedWeek && Boolean(kindOfZone(plan.zone)), each = plan.uniform ? plan.seconds : 0;
+  const full = outcome === "more" && !done!.longerRest && !protectedWeek && Boolean(kindOfZone(plan.zone)), each = plan.uniform ? plan.seconds : 0;
   return { id: unit.id, day: unit.date, plan, source: recorded ? "recorded" : reported && outcome !== "unknown" ? "reported" : "assumed", ...(done && outcome !== "unknown" ? { done } : {}), outcome, tolerance, protectedWeek, counts,
     credit: !counts ? { minutes: 0, each: 0 } : full ? { minutes: done!.minutes, each: done!.each * perUnit } : { minutes: Math.min(plan.minutes, done?.minutes ?? plan.minutes), each: Math.min(each, (done?.each ?? each / perUnit) * perUnit) }, notes };
 }
