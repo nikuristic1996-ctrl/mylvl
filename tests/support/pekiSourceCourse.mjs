@@ -28,6 +28,8 @@ export const SOURCES = {
   mixed: (_w, i) => i % 2 ? "screenshot" : "garmin",
   switched: (w) => w <= 0 ? "garmin" : "screenshot",
   switchedLater: (w) => w <= 4 ? "garmin" : "screenshot",
+  /** One week from the watch, the next from screenshots. */
+  alternating: (w) => w % 2 ? "garmin" : "screenshot",
 };
 export const BEHAVIOURS = {
   full: {},
@@ -37,6 +39,15 @@ export const BEHAVIOURS = {
   pain: { feedback: (w) => w === 4 ? PAIN : GOOD, readiness: (w) => w === 4 ? { recovery: "tired", complaints: "affects_running" } : undefined },
   duplicates: { copies: true },
   more: { factor: () => 1.3 },
+  /** Three weeks without a run, then every planned session. */
+  pauseThree: { off: (w) => w >= 4 && w <= 6 },
+  /** The plan is calculated anew after every second week, with 30 % more than planned or as planned. */
+  moreRecalculated: { factor: () => 1.3, recreate: (w) => w % 2 === 0 },
+  recalculated: { recreate: (w) => w % 2 === 0 },
+  /** Only created and run, no weekly review (stage A of pull request 106). */
+  unreviewed: { review: false },
+  /** A break, and bad answers in two weeks of the way back. */
+  tiredReturn: { off: (w) => w >= 4 && w <= 5, feedback: (w) => w === 8 || w === 9 ? TIRED : GOOD },
   /** The training ended four weeks before the plan. */
   pauseBefore: { historyGap: 4 },
   /** Before the plan only every second week was run completely, the others with one run. */
@@ -58,7 +69,7 @@ export async function sourceCourse(source, behaviour = "full", { weeks = 12, pro
     const confirmed = await call({ action: "confirm" }); if (confirmed.status !== 200) errors.push(`${now.slice(0, 10)} ${kind} confirm ${JSON.stringify(confirmed.body)}`); else state = db.state;
     return preview.body;
   };
-  const created = await step(at(START, "18:00"), "create", { profile: { eventName: "Synthetic", eventDate: race, distanceKm, experience: "experienced", trainingDays: [2, 3, 5, 0], longRunDay: 0, currentWeeklyKm: 0, recentLongestKm: 0, performanceResults: [], ...profile } });
+  const own0 = { profile: { eventName: "Synthetic", eventDate: race, distanceKm, experience: "experienced", trainingDays: [2, 3, 5, 0], longRunDay: 0, currentWeeklyKm: 0, recentLongestKm: 0, performanceResults: [], ...profile } }, created = await step(at(START, "18:00"), "create", own0);
   if (!state) return { created, rows, errors, state };
   const units = (monday) => workoutsOf(state.plan).filter((u) => u.scientific && u.kind !== "race" && pekiMondayOf(u.date) === monday), minutes = (u) => u.scientific.durationSeconds / 60;
   const first = structuredClone(state.plan);
@@ -67,11 +78,12 @@ export async function sourceCourse(source, behaviour = "full", { weeks = 12, pro
     const row = { week: w, kind: path?.kind, planned: Math.round(own.reduce((s, u) => s + minutes(u), 0)), long: Math.max(0, ...own.filter((u) => u.kind === "long").map(minutes)), quality: Math.round(own.reduce((s, u) => s + u.scientific.qualityWorkSeconds, 0) / 60), done: 0 };
     own.filter((u) => u.status === "planned" && u.date > START).forEach((u, i) => {
       if (b.off?.(w, i)) return;
-      const id = "a-" + u.id, r = run(who(w, i), id, u.date, minutes(u) * (b.factor?.(w, i) ?? 1)); activities.push(r); copy(r); row.done += r.duration;
+      const id = `a${w}-` + u.id, r = run(who(w, i), id, u.date, minutes(u) * (b.factor?.(w, i) ?? 1)); activities.push(r); copy(r); row.done += r.duration;
       links.push({ activity_id: id, workout_id: u.id }); Object.assign(u, { status: "completed", linkedActivityId: id, feedback: { ...(b.feedback?.(w) ?? GOOD), savedAt: at(u.date, "08:00") } });
     });
-    const day = pekiAddDays(monday, 7), readiness = b.readiness?.(w), extra = readiness ? { readiness } : {}, review = await step(at(day), "development", extra), check = await step(at(day), "revision", extra);
-    Object.assign(row, { done: Math.round(row.done), decision: review.development ? review.development.decision.kind : "–", reasons: review.development?.decision.reasons ?? review.reasons ?? [], check: (check.proposals ?? []).filter((p) => p.requiresConfirmation).map((p) => p.reason) });
+    const day = pekiAddDays(monday, 7), readiness = b.readiness?.(w), extra = readiness ? { readiness } : {};
+    const again = b.recreate?.(w) ? await step(at(day, "06:00"), "create", own0) : undefined, review = b.review === false || again ? {} : await step(at(day), "development", extra), check = b.review === false || again ? {} : await step(at(day), "revision", extra);
+    const a = state.plan.scientific.development.anchor; Object.assign(row, { from: Math.round(a.week), restore: a.restore?.week ?? a.rebuild?.week, upTo: a.upTo?.week, upToLong: a.upTo?.long, done: Math.round(row.done), decision: review.development ? review.development.decision.kind : "–", reasons: review.development?.decision.reasons ?? review.reasons ?? (again ? ["RECALCULATED"] : []), check: (check.proposals ?? []).filter((p) => p.requiresConfirmation).map((p) => p.reason) });
     const invalid = validateScientificDocument(state, day); if (invalid) errors.push(day + " " + invalid);
     rows.push(row);
   }
