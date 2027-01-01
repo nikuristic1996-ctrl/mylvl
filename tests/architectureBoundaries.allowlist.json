@@ -8,6 +8,7 @@
     "shared/domain/activity/activityRow.ts",
     "shared/domain/activity/activityTimeline.ts",
     "shared/domain/camera/cameraValidation.ts",
+    "shared/domain/exp/activityPlausibility.ts",
     "shared/domain/exp/awardService.ts",
     "shared/domain/exp/gameEngine.ts",
     "shared/domain/peki/pekiAdaptation.ts",

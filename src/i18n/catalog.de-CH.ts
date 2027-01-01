@@ -43,6 +43,8 @@ const coreDeCH = {
   "Average HR": "Ø Herzfrequenz",
   "Maximum HR": "Maximale Herzfrequenz",
   "Calories": "Kalorien",
+  "Active calories (kcal)": "Aktivkalorien (kcal)",
+  "Total calories (kcal)": "Gesamtkalorien (kcal)",
   "Elevation": "Höhenmeter",
   "Cadence": "Kadenz",
   "Data": "Daten",

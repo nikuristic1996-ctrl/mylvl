@@ -1,4 +1,4 @@
--- Checks supabase/migrations/20261231040000_peki_quality_feedback.sql on a disposable database (PostgreSQL 17) with the PEKI
+-- Checks supabase/migrations/20261231220000_peki_quality_feedback.sql on a disposable database (PostgreSQL 17) with the PEKI
 -- schema as in production. Runs in the same session as the output of peki-scientific-sql-fixtures.mjs. Everything is rolled back.
 \set ON_ERROR_STOP on
 reset role;

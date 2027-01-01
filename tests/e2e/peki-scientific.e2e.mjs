@@ -1233,7 +1233,7 @@ test("development plan (stage 4, only stored here for the display): time, distan
   assert.match(await summary.getByTestId("peki-development-info").innerText(), /Zielzeit[\s\S]*Schätzung heute[\s\S]*Umfang und langer Lauf/);
   const interval = result.plan.weeks.find((w) => w.workouts.some((x) => x.scientific?.templateId === "W25" || x.scientific?.templateId === "W28"));
   for (let i = result.plan.weeks[0].number; i < interval.number; i += 1) await page.getByRole("button", { name: "Nächste Woche" }).click();
-  assert.match(await page.locator("#peki-week-view").getByTestId("peki-week-figures").innerText(), /Einheiten · .*≈ [\d.]+ km · langer Lauf .*intensiv \d+ %/);
+  assert.match(await page.locator("#peki-week-view").getByTestId("peki-week-overview").innerText(), /Geplant\s+\d+ Einheiten · .* min[\s\S]*Geschätzt\s+≈ [\d.]+ km[\s\S]*Langer Lauf\s+\S[\s\S]*min zügig \(\d+ % der Woche\)/);
   for (const row of await page.locator("#peki-week-view .peki-workout-row").all()) await row.click();
   assert.match(await page.getByTestId("peki-workout-steps").allInnerTexts().then((x) => x.join("\n")), /\d × [\s\S]*min\/km/);
   assert.doesNotMatch(await page.locator("#peki-week-view").innerText(), /\d\.\d{3}|easy run|Long run|Easy,/, "rounded and in German");

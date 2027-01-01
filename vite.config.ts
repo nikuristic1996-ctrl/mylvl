@@ -2,6 +2,8 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { nativeConfig } from "./src/native/config.ts";
+import { nativeMedia } from "./native/media/vitePlugin.ts";
 
 const processEnvironment = (globalThis as typeof globalThis & {
   process?: { env?: Record<string, string | undefined> };
@@ -48,20 +50,35 @@ function vendorChunk(id: string): string | undefined {
   return undefined;
 }
 
-export default defineConfig({
+/**
+ * `--mode native` builds the web part of the iOS/Android app into dist-native (docs/MOBILE_NATIVE.md): the platform
+ * seam resolves to src/native, there is no service worker, and only an explicit demo build contains the demo backend.
+ * Every other mode is the PWA exactly as before.
+ */
+function nativeAliases(environment: Record<string, string | undefined>) {
+  const demo = nativeConfig(environment).profile === "demo"; // also rejects missing profiles and secret keys
+  const file = (path: string) => decodeURIComponent(new URL(path, import.meta.url).pathname);
+  return { "#platform": file("./src/native/index.tsx"), "#demo-backend": file(demo ? "./native/demo/demoBackend.ts" : "./src/native/noDemo.ts") };
+}
+
+export default defineConfig(({ mode }) => ({
+  ...(mode === "native" ? { resolve: { alias: nativeAliases(processEnvironment) } } : {}),
   build: {
+    ...(mode === "native" ? { outDir: "dist-native" } : {}),
     rollupOptions: {
       output: { manualChunks: vendorChunk },
     },
   },
   define: {
-    __MYLVL_BUILD_COMMIT__: JSON.stringify(processEnvironment.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ?? "local"),
+    __MYLVL_BUILD_COMMIT__: JSON.stringify((processEnvironment.VERCEL_GIT_COMMIT_SHA ?? processEnvironment.MYLVL_NATIVE_COMMIT)?.slice(0, 12) ?? "local"),
   },
   plugins: [
+    ...(mode === "native" ? [nativeMedia(nativeConfig(processEnvironment).url)] : []),
     react(),
     tailwindcss(),
     preloadSavedLanguageCatalog(),
     VitePWA({
+      disable: mode === "native",
       registerType: "prompt",
       includeAssets: ["icon.svg", "apple-touch-icon.png"],
       manifest: {
@@ -121,5 +138,4 @@ export default defineConfig({
       },
     }),
   ],
-});
-
+}));

@@ -96,7 +96,7 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 - Ein Lauf belegt höchstens eine Einheit; Duplikate zählen einmal.
 - Der Wochenumfang steigt durch mehr Qualität nicht; dafür gilt weiter §3.1. Läuft jemand durch Zusatzarbeit deutlich weiter als sonst, ersetzt die bestehende Sprungprüfung die nächste harte Einheit.
 
-**Speicherung:** Die vorbereitete, nicht angewendete Migration `20261231040000_peki_quality_feedback.sql` lässt `feedback.quality` in `peki_complete_linked_workout` und in der Dokumentprüfung zu, nur für
+**Speicherung:** Die vorbereitete, nicht angewendete Migration `20261231220000_peki_quality_feedback.sql` lässt `feedback.quality` in `peki_complete_linked_workout` und in der Dokumentprüfung zu, nur für
 Qualitätseinheiten eines Entwicklungsplans. Reihenfolge: 1. Migration, 2. Edge Function `peki-scientific`, 3. Frontend. Ohne die Migration wird eine solche Rückmeldung abgelehnt; bestehende Rückmeldungen
 sind nie betroffen. Rückweg umgekehrt; gespeicherte Angaben müssen vor dem Entfernen der Migration aus den Plänen. **Schutz der Migration:** Sie vergleicht die vollständigen Definitionen der drei Funktionen (SHA-256 von `pg_get_functiondef`) und kennt nur zwei Zustände: vollständig ursprünglich (migrieren, Ergebnis prüfen) und vollständig migriert (nichts tun). Alles andere, auch ein Teilstand oder Zieltext in einem Kommentar, bricht mit `55000` ab, ohne etwas zu ändern (`tests/fixtures/peki-quality-migration-guard.mjs`). **Weiter gesperrt:** Die Dokumentprüfung nimmt die Vorlagen W25–W34 nicht an, ein
 Entwicklungsplan kann also nicht gespeichert werden. Das zu ändern gehört zur Freigabe von Stufe 4. Eine Garmin-Datei ist für nichts davon nötig.

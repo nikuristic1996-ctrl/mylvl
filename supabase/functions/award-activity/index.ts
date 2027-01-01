@@ -1,6 +1,7 @@
 // deno-lint-ignore no-import-prefix -- Supabase Edge Runtime resolves npm: imports natively.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { finishAward, prepareAward, type ReservedActivity } from "../../../shared/domain/exp/awardService.ts";
+import { activityPlausibility } from "../../../shared/domain/exp/activityPlausibility.ts";
 import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
 import { parseCameraExerciseSubmission, type CameraExerciseType } from "../../../shared/domain/camera/cameraValidation.ts";
 
@@ -127,6 +128,10 @@ Deno.serve(async (request: Request) => {
         return json({ error: "Activity distance must be greater than 0 and no more than 1,000 km." }, 400, origin);
       }
     }
+    if (activity.source === "screenshot") {
+      const check = activityPlausibility(activityType, activity);
+      if (!check.ok) return json({ error: "Activity measurements require review.", reason: check.reason }, 422, origin);
+    }
     const reserveFunction = activity.source === "camera" ? "reserve_camera_exercise_award"
       : activity.source === "nose_counter" ? "reserve_nose_counter_award" : "reserve_screenshot_activity_award";
     const { data: rawReservation, error: reserveError } = await adminClient.rpc(reserveFunction, {
@@ -135,16 +140,20 @@ Deno.serve(async (request: Request) => {
       p_activity: activity,
     });
     if (reserveError) {
+      if (["MP503", "55P03", "40001"].includes(reserveError.code)) {
+        return json({ error: "Activity booking is temporarily unavailable. Please retry." }, 503, origin);
+      }
       console.error("Activity reservation failed", reserveError.code);
       return json({ error: "Could not reserve this activity safely." }, 500, origin);
     }
     const reservation = (Array.isArray(rawReservation) ? rawReservation[0] : rawReservation) as ReservedActivity;
-    if (!reservation) return json({ error: "The database did not return an activity reservation." }, 500, origin);
+    if (!reservation?.activity_id) return json({ error: "Activity matching requires review." }, 409, origin);
     if (reservation.status !== "pending") {
       return json(reservation, 200, origin);
     }
 
-    const prepared = prepareAward(reservation, requestKey);
+    const reservedKey = (reservation as ReservedActivity & { request_key?: string }).request_key ?? requestKey;
+    const prepared = prepareAward(reservation, reservedKey);
     const finalized = await finishAward(reservation, prepared, async (result) => {
       const { data, error } = await adminClient.rpc("finalize_activity_award", {
         p_user_id: authData.user.id,
