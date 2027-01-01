@@ -27,12 +27,21 @@ test("the health migration is recorded as applied, with exactly the applied SQL"
   assert.doesNotMatch(file.toString("utf8").replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
 });
 
-test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL, and nothing is pending", () => {
-  assert.deepEqual(record.pending, []);
+test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL", () => {
   assert.deepEqual(record.migrations.at(-1), { version: "20261231160715", name: "qa_exp_ocr_p1", file: "20261231160715_qa_exp_ocr_p1.sql" });
   // Checksum of the statement stored in the production history on 2026-12-31 (18684 bytes); the file has the same bytes.
   const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));
   assert.equal(createHash("sha256").update(file).digest("hex"), "d79fb76cd72c620016677bc804b05f5baa21ed4317c6d011f73a9f6ca99bc649");
+});
+
+test("K4 replaces only the award season resolver, after the recorded migrations", () => {
+  const entry = record.pending.find(m => m.name === "reuse_award_season");
+  assert.deepEqual(entry, { "version": "20270101050000", "name": "reuse_award_season", "file": "20270101050000_reuse_award_season.sql" });
+  const versions = [...record.migrations, ...record.pending].map(m => m.version);
+  assert.deepEqual(versions, [...new Set(versions)].sort());
+  const sql = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8");
+  assert.doesNotMatch(sql, /^\s*(begin|commit|rollback)\s*;/im);
+  assert.match(sql, /create or replace function public\.resolve_activity_award_season\(\)/i);
 });
 
 test("nothing in the repository applies migrations to production", () => {
