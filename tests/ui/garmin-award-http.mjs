@@ -122,6 +122,8 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   const firstKey = randomUUID();
   const proofDigests = [shot.proofDigest,digest(),digest(),digest(),digest()].sort();
   const group = {...shot,proofDigest:undefined,proofDigests};
+  assert.equal(JSON.parse(sql("select public.book_screenshot_bundle("+q(uid)+","+q(JSON.stringify({...quote,proof_digests:proofDigests}))+",null)")).quote,true);
+  assert.equal(sql("select count(*) from public.screenshot_evidence where user_id="+q(uid)),"0");
   await submit({...group,proofDigests:[...proofDigests,digest()]},randomUUID(),422);
   const [first, retry] = await Promise.all([submit(group,firstKey),submit({...group,proofDigests:[...proofDigests].reverse()})]);
   assert.equal(retry.activity_id,original);

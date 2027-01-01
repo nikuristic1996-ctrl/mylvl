@@ -23,7 +23,7 @@ begin
   end if;
   result:=public.book_screenshot_v2(p_user_id,
     (p_activity-'proof_digests') || jsonb_build_object('proof_digest',hashes[1]),p_result);
-  if seen=0 and result->>'duplicate'='false' then
+  if seen=0 and result->>'duplicate'='false' and result->>'quote' is distinct from 'true' then
     if (select count(*) from public.screenshot_evidence where user_id=p_user_id and created_at>now()-interval '24 hours')+cardinality(hashes)-1>60
       or (select count(*) from public.screenshot_evidence where user_id=p_user_id)+cardinality(hashes)-1>20000
       then raise exception 'Proof limit' using errcode='MP429'; end if;
