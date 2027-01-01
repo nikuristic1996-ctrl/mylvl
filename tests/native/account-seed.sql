@@ -28,6 +28,7 @@ begin
     select u, id, season_key, name, starts_at, ends_at, 100, 1, 'Bronze' from public.seasons where id = season;
   insert into public.activity_award_attempts(user_id, activity_id, request_key, activity_type, metric_type, local_date, metric_amount, status, result_xp, transaction_id, season_id)
     values (u, run, gen_random_uuid(), 'running', 'distanceKm', current_date - 2, 5, 'awarded', 5000, tx, season);
+  insert into public.screenshot_evidence(user_id, digest, booking_key, activity_id, outcome, xp) values (u, repeat('a', 64), gen_random_uuid(), run, 'awarded', 5000);
   insert into public.daily_step_settlements(user_id, local_date, timezone, idempotency_key, transaction_id) values (u, current_date - 1, 'Europe/Zurich', 'native', tx);
   insert into public.activity_duplicate_checks(user_id, activity_id, candidate_activity_id, classification) values (u, garmin, run, 'possible_duplicate');
   insert into public.garmin_sync_state(user_id) values (u);

@@ -92,7 +92,7 @@ console.log("follow-up migrations applied by apply_migration and by the Supabase
 // The health MCP rehearsal above assigned a current timestamp. Backfill the two
 // earlier repository versions on this disposable stack only, in their real order.
 const qa = record.migrations.find(m => m.name === "qa_exp_ocr_p1");
-const live = record.pending.find(m => m.name === "exp_live_screenshot");
+const live = record.migrations.find(m => m.name === "exp_live_screenshot");
 assert.ok(qa && live && qa.version < live.version, "required EXP migrations missing or out of order");
 add(qa);
 cli("migration", "up", "--include-all");
