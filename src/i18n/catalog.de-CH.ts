@@ -2086,7 +2086,7 @@ const extraPekiScientificDeCH = {
   "Development evidence history": "aus deinen früheren erfassten Läufen",
   "Development evidence self_reported": "nach deinen eigenen Angaben, nicht durch Aufzeichnungen belegt",
   "Development evidence none": "ohne Aufzeichnungen und ohne Angaben zum Umfang",
-  "Development endurance": "Aufgezeichnete Ausdauer (12 Monate)",
+  "Development endurance": "Erfasste Ausdauer (12 Monate)",
   "Development endurance value": "{runs} Läufe, längster {minutes} / {km} km; über 2 h: {over120}, über 20 km: {over20}",
   "Development endurance none": "keine erfassten Läufe",
   "Development stated": "Deine Angaben",
