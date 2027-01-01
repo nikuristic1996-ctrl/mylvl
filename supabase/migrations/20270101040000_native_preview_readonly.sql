@@ -1,4 +1,9 @@
--- PROPOSAL, NOT APPLIED (docs/MOBILE_NATIVE.md, "Personal Preview"). Server-side write lock for single sign-in sessions.
+-- PREPARED – NOT APPLIED TO PRODUCTION. The version in the file name is provisional (supabase/production-migrations.json, "pending").
+-- Apply only after explicit approval with the Supabase MCP tool `apply_migration` (name native_preview_readonly, this unchanged
+-- file), never with `supabase db push`, and BEFORE the Edge Functions with the preview guard. Order: docs/MOBILE_NATIVE.md.
+-- Changes no existing row, table, policy or function; the preview itself stays closed.
+--
+-- Server-side write lock for single sign-in sessions ("Personal Preview").
 --
 -- The Personal Preview app locks its own session right after the sign-in, before any other request. From then on the
 -- database answers this session as follows:
@@ -16,7 +21,6 @@
 -- The preview starts CLOSED. Operator only (SQL editor, no API role may call them):
 --   select public.native_preview_open();    after native/tools/preview-protection.mjs has confirmed all functions
 --   select public.native_preview_close();   first step of every rollback: no new locks, all preview sessions signed out
-begin;
 
 create table public.native_preview_control (
   only_row boolean primary key default true check (only_row),
@@ -99,10 +103,22 @@ grant execute on function public.native_preview_is_locked(text) to service_role;
 
 -- What is really active, for deployment and release checks (public, no account data). "guarded" is true only if the
 -- check above ran in this very request, not merely because it is installed.
+-- "booking" is the way award-activity has to book, read from what is installed at this moment: 1 = reserve_screenshot_
+-- activity_award alone, 2 = book_screenshot_v2 with the session of the caller (pull request 107), null = anything else,
+-- also a half-installed version 2. The same number is read from the code of the function: functions/_shared/awardBooking.js.
 create function public.native_preview_status() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('version', 1, 'guarded', current_setting('mylvl.preview_guard', true) is not distinct from '1',
-    'open', coalesce((select open from public.native_preview_control), false));
+    'open', coalesce((select open from public.native_preview_control), false),
+    'booking', case
+      when to_regclass('public.screenshot_evidence') is null and not exists (select 1 from pg_catalog.pg_proc
+          where pronamespace = 'public'::regnamespace and (proname like 'book\_screenshot%' or proname = 'reserve_before_evidence'))
+        then case when has_function_privilege('service_role', to_regprocedure('public.reserve_screenshot_activity_award(uuid,uuid,jsonb)'), 'execute') then 1 end
+      when to_regclass('public.screenshot_evidence') is not null and to_regprocedure('public.reserve_before_evidence(uuid,uuid,jsonb)') is not null
+          and has_function_privilege('service_role', to_regprocedure('public.reserve_screenshot_activity_award(uuid,uuid,jsonb)'), 'execute')
+          and has_function_privilege('service_role', to_regprocedure('public.book_screenshot_v2(uuid,jsonb,jsonb)'), 'execute')
+          and (select count(*) from pg_catalog.pg_proc where pronamespace = 'public'::regnamespace and proname like 'book\_screenshot%') = 1
+        then 2 end);
 $$;
 revoke all on function public.native_preview_status() from public;
 grant execute on function public.native_preview_status() to anon, authenticated, service_role;
@@ -142,6 +158,5 @@ begin
 end $$;
 alter role authenticator set pgrst.db_pre_request = 'public.native_preview_guard';
 notify pgrst, 'reload config';
-commit;
 
--- Rollback: native_preview_readonly_rollback.sql (refuses while a preview session could still write).
+-- Rollback: supabase/proposals/native_preview_readonly_rollback.sql (refuses while a preview session could still write).

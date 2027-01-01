@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ["src/native/**", "supabase/**", "shared/domain/**", "tests/native/**", ".github/workflows/native-server.yml"]
+    paths: ["src/native/**", "supabase/**", "shared/domain/**", "tests/native/**", "native/tools/**", ".github/workflows/native-server.yml"]
 
 permissions:
   contents: read
@@ -88,6 +88,9 @@ jobs:
         include:
           - with: "#107"
             commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8"
+          - with: "#107, its database first"
+            first: "1"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8"
           - with: "#107 and #106"
             commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8 106:4c1a15ad9c4cfae9e0fc4aa61d2c783e0e6a9059"
           - with: "#107 and #101"
@@ -139,6 +142,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           COMMITS: ${{ matrix.commits }}
+          MORE_FIRST: ${{ matrix.first }}
         run: |
           refs=()
           for entry in $COMMITS; do

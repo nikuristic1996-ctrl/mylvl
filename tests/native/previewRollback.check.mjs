@@ -12,6 +12,8 @@ import { account, anon, bearer, claims, data, everything, lock, psql, screenshot
 
 const guarded = JSON.parse(process.env.FUNCTION_PORTS), unguarded = JSON.parse(process.env.UNGUARDED_PORTS), FUNCTIONS = Object.keys(guarded);
 const call = (ports, name, body, token) => send(`http://127.0.0.1:${ports[name]}/`, "POST", body, bearer(token));
+const older = Number(process.env.OLDER_BOOKING_PORT); // current guard, booking code from before pull request 107
+const SECOND = psql("-c", "select public.native_preview_status() ->> 'booking'") === "2"; // what the database of this run needs
 const WRITES = {
   "award-activity": () => screenshot({ source: "manual" }),
   "garmin-personal": () => ({ action: "clear" }),
@@ -27,8 +29,10 @@ const refresh = (session) => createClient(url, anon, { auth: { persistSession: f
 // The project as the release check sees it: one address, each function guarded, unguarded or missing.
 let gateway, address, deployed;
 const everywhere = (ports) => Object.fromEntries(FUNCTIONS.map((name) => [name, ports[name]]));
-async function protection(mode, ...names) {
-  const child = spawn(process.execPath, ["native/tools/preview-protection.mjs", mode, ...names], { env: { PATH: process.env.PATH, MYLVL_SUPABASE_URL: address, MYLVL_SUPABASE_PUBLISHABLE_KEY: anon, WAIT_SECONDS: "0" } });
+const TOOL = new URL("../../native/tools/preview-protection.mjs", import.meta.url).pathname;
+const protection = (mode, ...names) => protectionFrom(process.cwd(), mode, ...names);
+async function protectionFrom(cwd, mode, ...names) {
+  const child = spawn(process.execPath, [TOOL, mode, ...names], { cwd, env: { PATH: process.env.PATH, MYLVL_SUPABASE_URL: address, MYLVL_SUPABASE_PUBLISHABLE_KEY: anon, WAIT_SECONDS: "0" } });
   let output = "";
   child.stdout.on("data", (chunk) => { output += chunk; });
   const code = await new Promise((resolve) => { child.on("close", resolve); });
@@ -43,8 +47,8 @@ before(async () => {
     const name = request.url.match(/^\/functions\/v1\/([\w-]+)$/)?.[1];
     if (name && !deployed[name]) { response.writeHead(404).end(); return; }
     const answer = await fetch(name ? `http://127.0.0.1:${deployed[name]}/` : `${url}${request.url}`, { method: request.method, headers: name ? {} : { apikey: request.headers.apikey ?? "" } });
-    const marker = answer.headers.get("x-mylvl-preview-guard");
-    response.writeHead(answer.status, marker ? { "x-mylvl-preview-guard": marker } : {}).end(Buffer.from(await answer.arrayBuffer()));
+    const markers = ["x-mylvl-preview-guard", "x-mylvl-award-booking"].filter((header) => answer.headers.has(header)).map((header) => [header, answer.headers.get(header)]);
+    response.writeHead(answer.status, Object.fromEntries(markers)).end(Buffer.from(await answer.arrayBuffer()));
   });
   await new Promise((resolve) => { gateway.listen(0, "127.0.0.1", resolve); });
   address = `http://127.0.0.1:${gateway.address().port}`;
@@ -81,6 +85,43 @@ test("release check: only the complete, compatible and open protection is accept
     finally { psql("-c", `${undo}; notify pgrst, 'reload config'; notify pgrst, 'reload schema'`); await sleep(1500); }
   }
   assert.ok((await protection("deploy", ...FUNCTIONS)).allowed);
+});
+
+const ride = () => screenshot({ source: "manual", type: "Cycling", distance: 20 + Math.round(Math.random() * 5000) / 100 });
+/** Does this function really book for a normal session? An answer alone does not count, the stored activity does. */
+async function books(port) {
+  const count = stored(owner.id), result = await call({ "award-activity": port }, "award-activity", ride(), web.access_token);
+  assert.equal(result.status === 200, stored(owner.id) === count + 1, JSON.stringify(result));
+  return result.status === 200;
+}
+
+test("booking: the reported version is the one that really books, for every mix of function and database", async () => {
+  for (const [port, source] of [[guarded["award-activity"], process.cwd()], [older, process.env.OLDER_BOOKING_SOURCE]]) {
+    deployed = { ...everywhere(guarded), "award-activity": port };
+    const works = await books(port), fits = [await protection("release"), await protection("functions", "award-activity"), await protectionFrom(source, "deploy", "award-activity")];
+    assert.deepEqual(fits.map((answer) => answer.allowed), [works, works, works], fits.map((answer) => answer.output).join());
+    assert.equal(works, port !== older || !SECOND, "only the older booking code on the newer database fails");
+    if (!works) for (const answer of fits) assert.match(answer.output, /books in way 1, the database needs 2/);
+    assert.ok((await protectionFrom(source, "deploy", "garmin-personal")).allowed, "the other functions do not depend on it");
+  }
+  deployed = everywhere(guarded);
+});
+
+test("booking: a database that is installed half or needs something else is refused, whatever the function reports", async () => {
+  const closed = async (change, undo, text) => {
+    psql("-c", change);
+    try { for (const args of [["release"], ["functions", "award-activity"], ["deploy", "award-activity"]]) { const answer = await protection(...args); assert.ok(!answer.allowed, `${change}: ${args[0]}`); assert.match(answer.output, text); } }
+    finally { psql("-c", undo); }
+  };
+  await closed("revoke execute on function public.reserve_screenshot_activity_award(uuid,uuid,jsonb) from service_role", "grant execute on function public.reserve_screenshot_activity_award(uuid,uuid,jsonb) to service_role", /the database needs unknown/);
+  await closed("create function public.book_screenshot_v3() returns void language sql as 'select'", "drop function public.book_screenshot_v3()", /the database needs unknown/);
+  if (SECOND) await closed("revoke execute on function public.book_screenshot_v2(uuid,jsonb,jsonb) from service_role", "grant execute on function public.book_screenshot_v2(uuid,jsonb,jsonb) to service_role", /the database needs unknown/);
+  else {
+    await closed("create table public.screenshot_evidence()", "drop table public.screenshot_evidence", /the database needs unknown/);
+    await closed("create table public.screenshot_evidence(); create function public.reserve_before_evidence(uuid,uuid,jsonb) returns jsonb language sql as 'select null::jsonb'; create function public.book_screenshot_v2(uuid,jsonb,jsonb) returns jsonb language sql as 'select null::jsonb'; grant execute on function public.book_screenshot_v2(uuid,jsonb,jsonb) to service_role",
+      "drop function public.book_screenshot_v2(uuid,jsonb,jsonb), public.reserve_before_evidence(uuid,uuid,jsonb); drop table public.screenshot_evidence", /books in way 1, the database needs 2/);
+  }
+  assert.ok((await protection("release")).allowed, "and accepted again");
 });
 
 test("half-finished deployment: while a preview is active, unguarded functions write for nobody", async () => {
@@ -140,20 +181,15 @@ test("rollback, step 1: closing signs out every preview session, also one that l
 });
 
 test("rollback, step 2: now older functions may return; the web session works, old preview tokens still do not", async () => {
-  const start = stored(owner.id), result = await call(unguarded, "award-activity", screenshot({ source: "manual", type: "Cycling", distance: 20 }), web.access_token);
-  // With the database of PR #107 an award-activity from before that pull request books nothing once the lock is installed
-  // (it does not name its session): refused, not unsafe. The rollback target is then a version that contains #107.
-  const needsSession = psql("-c", "select to_regprocedure('public.book_screenshot_v2(uuid,jsonb,jsonb)') is not null") === "t";
-  if (needsSession) {
-    assert.equal(result.status, 500, JSON.stringify(result.body));
-    assert.equal(stored(owner.id), start);
-    const joint = await call(guarded, "award-activity", screenshot({ source: "manual", type: "Cycling", distance: 20 }), web.access_token); // the same ride
-    assert.equal(joint.status, 200, JSON.stringify(joint.body));
-    assert.equal(stored(owner.id), start + 1);
-  } else {
-    assert.equal(result.status, 200, JSON.stringify(result.body));
-    assert.equal(stored(owner.id), start + 1);
+  // With the database of pull request 107 an award-activity from before it books nothing any more, guarded or not. Closing
+  // the preview does not change that, and the deployment check refuses this way back.
+  for (const [port, source] of [[unguarded["award-activity"], process.env.UNGUARDED_SOURCE], [older, process.env.OLDER_BOOKING_SOURCE]]) {
+    assert.equal(await books(port), !SECOND);
+    const back = await protectionFrom(source, "deploy", "award-activity");
+    assert.equal(back.allowed, !SECOND, back.output);
+    if (SECOND) assert.match(back.output, /books in way 1, the database needs 2/);
   }
+  assert.ok(await books(guarded["award-activity"]), "the compatible version books");
   assert.equal((await call(unguarded, "garmin-personal", { action: "clear" }, web.access_token)).status, 200);
   assert.equal((await call(unguarded, "peki-adaptive", { action: "status" }, web.access_token)).status, 200);
   assert.equal((await call(unguarded, "peki-scientific", { action: "status" }, web.access_token)).status, 200);

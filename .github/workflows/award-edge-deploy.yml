@@ -8,6 +8,7 @@ on:
       - ".github/workflows/award-edge-deploy.yml"
       - "supabase/functions/award-activity/**"
       - "supabase/functions/_shared/**"
+      - "native/tools/preview-protection.mjs"
       - "shared/domain/**"
       - "supabase/config.toml"
       - "tests/awardDeployWorkflow.test.mjs"

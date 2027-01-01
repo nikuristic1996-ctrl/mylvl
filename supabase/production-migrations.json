@@ -31,5 +31,7 @@
     { "version": "20261231160715", "name": "qa_exp_ocr_p1", "file": "20261231160715_qa_exp_ocr_p1.sql" }
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
-  "pending": []
+  "pending": [
+    { "version": "20270101040000", "name": "native_preview_readonly", "file": "20270101040000_native_preview_readonly.sql" }
+  ]
 }

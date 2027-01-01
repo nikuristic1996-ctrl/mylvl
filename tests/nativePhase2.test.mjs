@@ -135,9 +135,9 @@ test("account deletion: a lost answer is checked, never repeated or reported as 
   assert.equal(calls, 3);
 });
 
-test("prepared server parts are not active: no migration, no deployment, no switched-on function", () => {
+test("prepared account deletion is not active: no migration, no deployment, no switched-on function", () => {
   const migrations = readdirSync(new URL("../supabase/migrations/", import.meta.url)).map((name) => read(`supabase/migrations/${name}`)).join("\n");
-  assert.doesNotMatch(migrations + read("supabase/schema.sql"), /native_preview|peki_scientific_access_log_user_id_fkey/);
+  assert.doesNotMatch(migrations + read("supabase/schema.sql"), /peki_scientific_access_log_user_id_fkey/);
   const workflows = readdirSync(new URL("../.github/workflows/", import.meta.url));
   for (const name of workflows) assert.doesNotMatch(read(`.github/workflows/${name}`), /functions deploy delete-account/, name);
   // A new function must be added to the write lock (tests/nativePhase3.test.mjs).

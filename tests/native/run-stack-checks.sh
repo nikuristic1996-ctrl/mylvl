@@ -13,12 +13,23 @@ export GARMIN_OWNER_USER_ID=c0000000-0000-4000-8000-000000000001
 unset GARMIN_PERSONAL_API_KEY
 # main before the lock: the same four functions without a guard, for the rollback and half-finished deployments.
 unguarded=9abcefcdb9d8e506eb7fd3936414a027e2a92cb2
-logs="$(mktemp -d)"; before="$(mktemp -d)"; pids=()
-trap 'kill "${pids[@]}" 2>/dev/null || true; rm -rf "$logs" "$before"' EXIT
+logs="$(mktemp -d)"; before="$(mktemp -d)"; older="$(mktemp -d)"; pids=()
+trap 'kill "${pids[@]}" 2>/dev/null || true; rm -rf "$logs" "$before" "$older"' EXIT
 git cat-file -e "$unguarded^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$unguarded"
 git archive "$unguarded" supabase/functions shared/domain package.json | tar -x -C "$before"
 ln -s "$(realpath node_modules)" "$before/node_modules"
 if grep -rq previewGuarded "$before"/supabase/functions/*/index.ts; then echo "Expected functions without a guard."; exit 1; fi
+# The same award-activity with the guard of this checkout: protected, but with the booking code from before pull request 107.
+cp -r supabase "$older/"; cp -r "$before/shared" "$before/package.json" "$older/"; ln -s "$(realpath node_modules)" "$older/node_modules"
+node - "$before/supabase/functions/award-activity/index.ts" "$older/supabase/functions/award-activity/index.ts" <<'GUARD'
+const fs = require("node:fs"), [from, to] = process.argv.slice(2);
+let text = fs.readFileSync(from, "utf8");
+const change = (old, next) => { if (text.split(old).length !== 2) throw new Error(old); text = text.replace(old, () => next); };
+change("Deno.serve(async", 'Deno.serve(previewGuarded("award-activity", async');
+change("serviceRoleKey, {\n    auth: { persistSession: false, autoRefreshToken: false },\n  });", "serviceRoleKey, withGuardHeader({\n    auth: { persistSession: false, autoRefreshToken: false },\n  }));");
+text = 'import { previewGuarded } from "../_shared/previewGuard.ts";\nimport { withGuardHeader } from "../_shared/previewLock.ts";\n' + text.replace(/\}\);\s*$/, "}));\n");
+fs.writeFileSync(to, text);
+GUARD
 serve() { # <function> <port> [VARIABLE=value …]
   (cd "${SOURCE:-.}" && exec env "${@:3}" DENO_SERVE_ADDRESS="tcp:127.0.0.1:$2" deno run --allow-env --allow-net "supabase/functions/$1/index.ts") > "$logs/$1-$2.log" 2>&1 &
   pids+=($!)
@@ -35,6 +46,8 @@ SOURCE="$before" serve award-activity 8011
 SOURCE="$before" serve garmin-personal 8012 GARMIN_EXP_AWARDS_ENABLED=true GARMIN_OWNER_USER_ID=c0000000-0000-4000-8000-000000000002
 SOURCE="$before" serve peki-adaptive 8013 PEKI_AUTO_APPLY_ENABLED=true
 SOURCE="$before" serve peki-scientific 8014
+SOURCE="$older" serve award-activity 8021
+export OLDER_BOOKING_PORT=8021 OLDER_BOOKING_SOURCE="$older" UNGUARDED_SOURCE="$before"
 export UNGUARDED_PORTS='{"award-activity":8011,"garmin-personal":8012,"peki-adaptive":8013,"peki-scientific":8014}'
 [ "$(psql "$DATABASE_URL" -XqAt -c 'select open from public.native_preview_control')" = f ] || { echo "The preview must start closed."; exit 1; }
 psql "$DATABASE_URL" -Xq -o /dev/null -v ON_ERROR_STOP=1 -c 'select public.native_preview_open()'

@@ -1,7 +1,8 @@
+import { BOOKING_HEADER, bookingVersion } from "./awardBooking.js";
 import { corsHeaders, type CorsSettings } from "./cors.ts";
 
 /**
- * Edge Function side of the Personal Preview write lock (supabase/proposals/native_preview_readonly.sql). Edge Functions
+ * Edge Function side of the Personal Preview write lock (migration native_preview_readonly). Edge Functions
  * write with the service role, so the database guard of the Data API cannot see which session asked. Every function is
  * therefore wrapped at its entry (previewGuard.ts): a locked session reaches only the reading actions listed here.
  */
@@ -46,11 +47,14 @@ export function tokenClaims(authorization: string | null): Record<string, unknow
 }
 
 export function withPreviewLock(name: string, handler: (request: Request) => Promise<Response>, deps: PreviewLockDeps) {
+  const booking = name === "award-activity" ? bookingVersion(handler.toString()) : null;
   return async (request: Request): Promise<Response> => {
     const authorization = request.headers.get("Authorization");
     if (request.method === "OPTIONS") {
       const response = await handler(request), headers = new Headers(response.headers);
       headers.set(PREVIEW_GUARD_HEADER, `${name}/${PREVIEW_GUARD_VERSION}`);
+      headers.delete(BOOKING_HEADER); // only the number read from the code counts
+      if (booking) headers.set(BOOKING_HEADER, String(booking));
       return new Response(response.body, { status: response.status, headers });
     }
     // Other methods and requests without a token cannot write; the handler answers them (405, 401).

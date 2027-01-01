@@ -13,7 +13,7 @@ function sessionOf(authorization: string | null): string | null {
 
 /**
  * Network of the Personal Preview (profile "readonly"). The protection is on the server
- * (supabase/proposals/native_preview_readonly.sql): before the first request with an account, the app locks its own
+ * (migration native_preview_readonly): before the first request with an account, the app locks its own
  * session there and waits until the database itself reports "read only". Without that answer nothing is loaded, so the
  * app does not work at all with a project that lacks the lock. The refusals of createReadOnlyFetch come on top.
  */

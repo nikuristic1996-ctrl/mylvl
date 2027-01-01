@@ -63,7 +63,7 @@ jobs:
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/proposals/garmin_exp_awards_9_4c2.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/exp-maintenance-release.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231160715_qa_exp_ocr_p1.sql
-          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/proposals/native_preview_readonly.sql
+          psql "$db_url" -v ON_ERROR_STOP=1 -f supabase/migrations/20270101040000_native_preview_readonly.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/fixtures/garmin-award-security-assertions.sql
           eval "$(supabase status --workdir "$stack" -o env)"
           {

@@ -13,7 +13,8 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 
 - Schreibsperre auf dem Server für einzelne Anmeldungen, vorbereitet: Datenbank (alle Data-API-Zugriffe) und Eingang aller Edge Functions,
   Ablehnung mit 403 `preview_read_only`, bei Ausfall der Abfrage geschlossen. Release-Workflow mit Freigabetor. Nichts angewendet, nichts ausgelöst.
-- Deployment und Release prüfen den Schutz am laufenden Projekt. Alte Functions können bei offener Preview nichts schreiben.
+- Die Sperre liegt als vorgemerkte Migration `20270101040000_native_preview_readonly.sql` bereit (`pending`, nicht angewendet).
+- Deployment und Release prüfen den Schutz und den Buchungsweg von `award-activity` am laufenden Projekt. Alte Functions können bei offener Preview nichts schreiben.
 - **Reihenfolge zwingend:** Datenbanksperre vor jedem Deployment der vier Functions aus diesem Stand, auch für #101, #106 und #107.
   Rollback beginnt immer mit `native_preview_close()`.
 - [Regeln, Reihenfolge, GitHub-Einstellungen](docs/MOBILE_NATIVE.md).

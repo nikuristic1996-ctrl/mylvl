@@ -145,6 +145,12 @@ Ein Eintrag in der Migrationsliste beweist nichts über das laufende Projekt. De
 
 - **Datenbank:** `native_preview_status()` meldet `guarded: true` nur, wenn die Sperrprüfung in genau dieser Anfrage gelaufen ist.
 - **Functions:** Jede nennt ihre Guard-Version im Header `x-mylvl-preview-guard`, in der Antwort auf OPTIONS aus dem laufenden Code.
+- **Buchungsweg:** Ein Guard sagt nichts darüber, ob `award-activity` zum Buchungsweg der Datenbank passt. `native_preview_status()`
+  meldet deshalb unter `booking`, was installiert ist: `1` bisheriger Weg, `2` Weg aus #107 (`book_screenshot_v2`, Buchung nur mit
+  Sitzung), `null` unbekannt oder halb installiert. Die Function meldet `x-mylvl-award-booking`. Diese Zahl setzt niemand von Hand:
+  `_shared/awardBooking.js` liest sie aus dem Code des laufenden Handlers, die Deploy-Prüfung aus dem Code des Commits. Beide müssen
+  gleich sein, sonst kein Deployment von `award-activity` und keine Preview-App, auch bei geschlossener Preview. Ein Test bucht mit
+  jeder Kombination wirklich und vergleicht das Ergebnis mit der Meldung.
 - **Durchsetzung:** Solange eine Preview-Sitzung nutzbar ist, lehnt die Datenbank jedes Service-Role-Schreiben ohne passende
   Guard-Version ab (503 `preview_guard_missing`). Eine alte Function kann dann für **niemanden** schreiben, auch nicht für die Web-App.
   Das ist Absicht: Die Datenbank kann bei alten Functions nicht erkennen, wer fragt. `native_preview_close()` hebt das sofort auf.
@@ -153,13 +159,14 @@ Ein Eintrag in der Migrationsliste beweist nichts über das laufende Projekt. De
   nach dem Deployment. Deployments am Workflow vorbei (Dashboard, CLI, Wiederholung eines alten Laufs) fängt die Durchsetzung ab.
 - **Startzustand:** Die Preview ist geschlossen. Erst `native_preview_open()` erlaubt Preview-Sitzungen.
 
-Wird die Sperre unverträglich geändert, steigt die Version gemeinsam in `previewLock.ts`, `native_preview_readonly.sql` und
+Wird die Sperre unverträglich geändert, steigt die Version gemeinsam in `previewLock.ts`, der Migration `native_preview_readonly` und
 `preview-protection.mjs`; ein Test vergleicht sie.
 
 ### Kontrollierte Reihenfolge (nichts davon ist ausgeführt, jeder Schritt braucht eine Freigabe)
 
-1. **Datenbanksperre bereitstellen:** `supabase/proposals/native_preview_readonly.sql` als Migration `native_preview_readonly` anwenden
-   und in `supabase/production-migrations.json` eintragen. Die Preview bleibt geschlossen; für die Web-App ändert sich nichts.
+1. **Datenbanksperre bereitstellen:** `supabase/migrations/20270101040000_native_preview_readonly.sql` mit `apply_migration` (Name
+   `native_preview_readonly`, Datei unverändert) anwenden. Danach die Datei auf die vergebene Version umbenennen und in
+   `supabase/production-migrations.json` von `pending` nach `migrations` verschieben. Die Preview bleibt geschlossen; für die Web-App ändert sich nichts.
 2. **Normale PWA-Sitzungen prüfen:** anmelden, Aktivitäten, Fortschritt, Plan öffnen; Fehlerquote und Antwortzeiten der Data API
    vergleichen. Bei Fehlern sofort `native_preview_readonly_rollback.sql`; vor der ersten Preview wirkt es ohne Wartezeit.
 3. **Alle vier Functions aus demselben freigegebenen Commit deployen**, nur über die drei Workflows. Bringt der Stand SQL aus
@@ -186,6 +193,7 @@ Wird die Sperre unverträglich geändert, steigt die Version gemeinsam in `previ
 |---|---|
 | Deployment nur teilweise gelungen, Preview offen | neue Functions arbeiten normal, alte schreiben für niemanden; Lesen geht |
 | Alte Function-Version kehrt zurück, Preview offen | dasselbe; Abhilfe: schliessen oder Version mit Guard deployen |
+| `award-activity` hat den Guard, aber den falschen Buchungsweg | Deployment und Preview-App abgelehnt |
 | Datenbanksperre fehlt oder hat eine andere Version | kein Deployment, kein Release; Functions mit Guard schreiben nicht, falls die Abfrage fehlt |
 | Data API prüft nicht mehr (Einstellung entfernt) | kein Release, kein Öffnen. Nur über Schritt 3 entfernen, nie von Hand |
 
@@ -193,16 +201,29 @@ Grenze: `authenticator` von Hand umzustellen oder die Tabellen zu löschen umgeh
 
 ### Andere offene Pull Requests
 
-**Befund zu #107:** Dessen Datenbankteil bucht nur noch für eine `award-activity`, die ihre Sitzung mitschickt (`edge_session`), sobald
-die Sperrtabelle existiert. Ältere Versionen erhalten dann Fehler, auch für die Web-App. Daraus folgt:
+| PR | vorläufige Version | Verhältnis zur Sperre |
+|---|---|---|
+| #101 | `20261231220000` | unabhängig |
+| #106 | `20261231230000` | unabhängig |
+| #107 | noch keine (Entwurf `supabase/proposals/exp_live_screenshot.sql`); frei ist alles ausser den anderen drei | Reihenfolge egal, aber siehe unten |
+| #109 | `20270101040000` | – |
+
+`apply_migration` vergibt die endgültige Version. In `production-migrations.json` bleiben beim Merge die Einträge beider Seiten unter
+`pending`, nach Version sortiert.
+
+**#107:** Dessen Datenbankteil bucht nur noch für eine `award-activity`, die ihre Sitzung mitschickt (`edge_session`), sobald die Sperre
+installiert ist. Ältere Versionen erhalten dann Fehler, auch für die Web-App. Daraus folgt:
 
 - Die Sperre nicht zwischen dem Datenbankteil und der Function von #107 anwenden. Entweder ist #107 vorher vollständig produktiv,
   oder die Sperre kommt zuerst und #107 danach innerhalb seiner Buchungspause.
-- Ist beides produktiv, darf `award-activity` nur auf eine Version **mit** #107 zurückgehen, auch nach `native_preview_close()`.
+- `award-activity` geht nach dem Datenbankteil von #107 nicht mehr auf eine Version davor zurück, auch nicht nach
+  `native_preview_close()`. Der Deploy-Workflow lehnt das ab.
+- Enthält `main` den Code von #107, die Datenbank aber noch nicht, lässt sich `award-activity` nicht deployen: zuerst die Datenbank.
 
-`native-server.yml` prüft Sperre, Teildeployment und Rollback zusätzlich in einer Wegwerfkopie zusammen mit #107, #107 + #106 und
-#107 + #101, mit festen Commits. Ist ein PR weiter, warnt der Lauf; dann den Commit dort nachführen. Lokal:
-`tests/native/joint-integration.sh`. #101 und #106 haben untereinander Konflikte in der Migrationsliste; das lösen diese PRs.
+`native-server.yml` prüft Sperre, Buchungsweg, Teildeployment und Rollback zusätzlich in einer Wegwerfkopie zusammen mit #107 (beide
+Reihenfolgen der Datenbankteile), #107 + #106 und #107 + #101, mit festen Commits. Ist ein PR weiter, warnt der Lauf. **Wird #107 zu
+einer Migration, den Commit dort nachführen und den Lauf wiederholen; das ist die abschliessende Integrationsprüfung.** Lokal:
+`tests/native/joint-integration.sh`. #101 und #106 haben untereinander Konflikte; das lösen diese PRs.
 
 ## Konto löschen
 
@@ -282,7 +303,7 @@ Technische Einschätzung, keine Rechtsberatung. Gesundheitsdaten sind besonders 
 | Start, Anmeldelinks, Neustart, Abmelden, Kontolöschung, Import und Bewegungsmodell aus dem App-Paket | iOS-Simulator, `ios/App/AppUITests` |
 | Registrierung, Bestätigung, Passwort vergessen, Erneuern, abgebrochene und gefälschte Rückkehr von Google, Schreibsperre, Kontolöschung über alle Tabellen | lokales Supabase im CI-Rechner, `tests/native/` |
 | Schreibsperre: jede Tabelle, jede schreibende Datenbankfunktion, alle Edge Functions; Erneuern, Abmelden, abgelaufene und gefälschte Token, fremde Konten, parallele Anfragen, Ausfall der Abfrage, CORS, normale Sitzung mit EXP und Coach Peki | lokales Supabase, `tests/native/previewLock.check.mjs` |
-| Live-Prüfung, Teildeployment mit den echten alten Functions, Rollback, parallel gesperrte Sitzungen | lokales Supabase, `tests/native/previewRollback.check.mjs` |
+| Live-Prüfung, Buchungsweg, Teildeployment mit den echten alten Functions, Rollback, parallel gesperrte Sitzungen | lokales Supabase, `tests/native/previewRollback.check.mjs` |
 | Abbruch, Wiederholung, Parallelität, Änderungen, Löschungen, Doppel, Position | `tests/universalSync.test.mjs` |
 | HealthKit und iOS-Hintergrundprüfung | **nur kompiliert** |
 | Google-Anmeldung bis zum Ende, Personal Preview gegen das echte Projekt, Wiederholungserkennung mit echter Person, Kamera auf iOS, echte Geräte | **nicht geprüft** |

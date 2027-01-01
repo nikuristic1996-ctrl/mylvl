@@ -5,11 +5,12 @@ import { spawn } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { test } from "node:test";
-import { deployProblems, GUARD_VERSION, PREVIEW_FUNCTIONS, releaseProblems } from "../native/tools/preview-protection.mjs";
+import { deployProblems, functionProblems, GUARD_VERSION, PREVIEW_FUNCTIONS, releaseProblems } from "../native/tools/preview-protection.mjs";
 import { approvalProblems, PREVIEW_LOCK_MIGRATION, valueProblems } from "../native/tools/release-gate.mjs";
 import { SCIENTIFIC_ENGINE_VERSION } from "../shared/domain/peki/scientific/config.ts";
 import { handleScientificAction } from "../shared/domain/peki/scientific/server.ts";
 import { readOnlyDecision } from "../src/native/networkFetch.ts";
+import { BOOKING_HEADER, bookingVersion } from "../supabase/functions/_shared/awardBooking.js";
 import { PREVIEW_GUARD_HEADER, PREVIEW_GUARD_VERSION, PREVIEW_READ_ACTIONS, withPreviewLock } from "../supabase/functions/_shared/previewLock.ts";
 import { createScientificDb } from "./support/scientificDbFake.mjs";
 import { NOW, observedBase, profile } from "./support/scientificFixtures.mjs";
@@ -208,34 +209,59 @@ test("the preview app is built and handed out only while the running project con
 });
 
 test("the guard version is the same in the functions, the database and the check", () => {
-  const sql = read("supabase/proposals/native_preview_readonly.sql");
+  const sql = read("supabase/migrations/20270101040000_native_preview_readonly.sql");
   assert.equal(PREVIEW_GUARD_VERSION, String(GUARD_VERSION));
   assert.ok(sql.includes(`->> '${PREVIEW_GUARD_HEADER}' = '${GUARD_VERSION}'`) && sql.includes(`'version', ${GUARD_VERSION},`));
   for (const name of FUNCTIONS) assert.equal(read(`supabase/functions/${name}/index.ts`).match(/withGuardHeader\(/g).length, 1, `${name}: its service-role client names the guard`);
 });
 
 test("live check: anything but the complete protection refuses, an unguarded version only returns to a closed preview", async () => {
-  const marker = (name) => `${name}/${GUARD_VERSION}`, state = {};
+  const marker = (name) => `${name}/${GUARD_VERSION}`, state = {}, BOOKING = bookingVersion(read("supabase/functions/award-activity/index.ts"));
   const server = createServer((request, response) => {
     const name = request.url.split("/functions/v1/")[1];
     if (!name) { response.writeHead(state.code ?? 200).end(JSON.stringify(state.status)); return; }
     const header = state.markers[name]?.(state.asked[name] = (state.asked[name] ?? 0) + 1);
-    response.writeHead(header === undefined ? 404 : 204, header ? { [PREVIEW_GUARD_HEADER]: header } : {}).end();
+    response.writeHead(header === undefined ? 404 : 204, header ? { [PREVIEW_GUARD_HEADER]: header, ...(state.reported ? { [BOOKING_HEADER]: state.reported } : {}) } : {}).end();
   });
   await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
   const target = { url: `http://127.0.0.1:${server.address().port}`, key: "sb_publishable_x" };
-  const set = (change = {}, markers = {}) => Object.assign(state, { code: 200, asked: {}, status: { version: GUARD_VERSION, guarded: true, open: true }, ...change, markers: { ...Object.fromEntries(PREVIEW_FUNCTIONS.map((name) => [name, () => marker(name)])), ...markers } });
+  const set = (change = {}, markers = {}) => Object.assign(state, { code: 200, asked: {}, reported: String(BOOKING), status: { version: GUARD_VERSION, guarded: true, open: true, booking: BOOKING }, ...change, markers: { ...Object.fromEntries(PREVIEW_FUNCTIONS.map((name) => [name, () => marker(name)])), ...markers } });
   set(); assert.deepEqual(await releaseProblems(target), []);
-  for (const change of [{ status: null }, { status: {} }, { status: { version: 2, guarded: true, open: true } }, { status: { version: "1", guarded: true, open: true } }, { status: { version: 1, guarded: false, open: true } }, { status: { version: 1, guarded: "true", open: true } }, { status: { version: 1, guarded: true, open: false } }, { code: 404 }, { code: 500 }]) { set(change); assert.notDeepEqual(await releaseProblems(target), [], JSON.stringify(change)); }
+  for (const change of [{ status: null }, { status: {} }, { status: { version: 2, guarded: true, open: true, booking: BOOKING } }, { status: { version: "1", guarded: true, open: true, booking: BOOKING } }, { status: { version: 1, guarded: false, open: true, booking: BOOKING } }, { status: { version: 1, guarded: "true", open: true, booking: BOOKING } }, { status: { version: 1, guarded: true, open: false, booking: BOOKING } }, { code: 404 }, { code: 500 }]) { set(change); assert.notDeepEqual(await releaseProblems(target), [], JSON.stringify(change)); }
   for (const answer of [() => undefined, () => "", () => "1", () => "award-activity/2", () => "garmin-personal/1", (count) => (count === 4 ? "" : marker("award-activity"))]) { set({}, { "award-activity": answer }); assert.equal((await releaseProblems(target)).length, 1, String(answer)); }
   assert.ok((await releaseProblems({ ...target, url: "http://127.0.0.1:9" })).length >= 6, "unreachable");
-  const older = (path) => (path.includes("award-activity") ? "Deno.serve(async" : read(path)), incompatible = (path) => read(path).replace('PREVIEW_GUARD_VERSION = "1"', 'PREVIEW_GUARD_VERSION = "0"');
+  // Guard in place, booking wrong: in the function, in the database, or unknown on either side.
+  for (const change of [{ reported: String(3 - BOOKING) }, { reported: "" }, { reported: `${BOOKING}, ${BOOKING}` }, ...[3 - BOOKING, null, undefined, String(BOOKING), 3].map((booking) => ({ status: { version: 1, guarded: true, open: true, booking } }))]) {
+    set(change); assert.notDeepEqual(await releaseProblems(target), [], JSON.stringify(change));
+    set(change); assert.notDeepEqual(await functionProblems(target, ["award-activity"]), [], JSON.stringify(change));
+    set(change); assert.deepEqual(await functionProblems(target, ["garmin-personal"]), []);
+    if (change.status) for (const open of [true, false]) { set({ status: { ...change.status, open } }); assert.notDeepEqual(await deployProblems(target, ["award-activity"]), []); assert.deepEqual(await deployProblems(target, ["garmin-personal"]), []); }
+  }
+  const older = (path) => (path.includes("award-activity") ? read(path).replace("previewGuarded(\"award-activity\", ", "(") : read(path)), incompatible = (path) => read(path).replace('PREVIEW_GUARD_VERSION = "1"', 'PREVIEW_GUARD_VERSION = "0"');
   for (const open of [true, false]) {
-    set({ status: { version: 1, guarded: true, open } });
+    set({ status: { version: 1, guarded: true, open, booking: BOOKING } });
     assert.deepEqual(await deployProblems(target, PREVIEW_FUNCTIONS), []);
     assert.equal((await deployProblems(target, PREVIEW_FUNCTIONS, older)).length, open ? 1 : 0);
     assert.equal((await deployProblems(target, PREVIEW_FUNCTIONS, incompatible)).length, open ? 4 : 0);
   }
   set({ code: 404 }); assert.notDeepEqual(await deployProblems(target, PREVIEW_FUNCTIONS), [], "no database lock, no deployment");
   server.close();
+});
+
+test("booking version: read from the code, not from a claim; the running function reports its own", async () => {
+  const first = 'await admin.rpc(source ? "x" : "reserve_screenshot_activity_award", { p_activity: activity })', session = "const activity = { edge_session: claims.session_id };", second = 'await admin.rpc("book_screenshot_v2", { p_activity: activity });';
+  for (const [code, version] of [[first, 1], [first + session + second, 2],
+    [`${first}\n// .rpc("book_screenshot_v2") edge_session: x-mylvl-award-booking: 2`, 1], [`${first}/* ${session}${second} */`, 1],
+    [first + second, null], [first + session, null], [`${first}${session}const name = "book_screenshot_v2";`, null], [first + session + second.replace("v2", "v3"), null], [first + session + second + second.replace("v2", "v3"), null],
+    [second + session, null], ['headers.set("x-mylvl-award-booking", "2")', null], ["", null]]) assert.equal(bookingVersion(code), version, code);
+  const entry = read("supabase/functions/award-activity/index.ts");
+  assert.ok([1, 2].includes(bookingVersion(entry)));
+  assert.doesNotMatch(entry, /x-mylvl-award-booking|BOOKING_HEADER|bookingVersion/, "nothing in the function sets the number by hand");
+  const preflight = (name, handler) => withPreviewLock(name, handler, { isLocked: async () => false })(new Request("https://p.test/", { method: "OPTIONS" }));
+  const report = async (name, handler) => (await preflight(name, handler)).headers.get(BOOKING_HEADER);
+  const old = async () => { const call = { rpc: (name) => name }; call.rpc("reserve_screenshot_activity_award"); return new Response(null, { status: 204, headers: { [PREVIEW_GUARD_HEADER]: "x" } }); };
+  assert.equal(await report("award-activity", old), "1");
+  assert.equal(await report("garmin-personal", old), null);
+  const claiming = async () => new Response(null, { status: 204, headers: { [BOOKING_HEADER]: "2" } });
+  assert.equal(await report("award-activity", claiming), null, "a claim without the code is removed");
 });

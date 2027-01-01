@@ -27,12 +27,34 @@ test("the health migration is recorded as applied, with exactly the applied SQL"
   assert.doesNotMatch(file.toString("utf8").replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
 });
 
-test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL, and nothing is pending", () => {
-  assert.deepEqual(record.pending, []);
+test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL", () => {
   assert.deepEqual(record.migrations.at(-1), { version: "20261231160715", name: "qa_exp_ocr_p1", file: "20261231160715_qa_exp_ocr_p1.sql" });
   // Checksum of the statement stored in the production history on 2026-12-31 (18684 bytes); the file has the same bytes.
   const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));
   assert.equal(createHash("sha256").update(file).digest("hex"), "d79fb76cd72c620016677bc804b05f5baa21ed4317c6d011f73a9f6ca99bc649");
+});
+
+test("prepared migrations: later than everything applied, unique versions, one transaction each, clearly marked", () => {
+  const versions = record.pending.map((m) => m.version);
+  assert.deepEqual(versions, [...new Set(versions)].sort());
+  for (const { version, name, file } of record.pending) {
+    assert.equal(file, `${version}_${name}.sql`);
+    assert.ok(version > record.migrations.at(-1).version && !record.migrations.some((m) => m.name === name), file);
+    const sql = readFileSync(join(ROOT, "supabase/migrations", file), "utf8");
+    assert.match(sql.split("\n")[0], /^-- PREPARED – NOT APPLIED TO PRODUCTION\./, file);
+    assert.doesNotMatch(sql.replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, `${file}: apply_migration runs the file as one transaction`);
+  }
+});
+
+test("the write lock of the Personal Preview is prepared, in one place only, and leaves existing objects alone", () => {
+  const entry = [...record.pending, ...record.migrations].find((m) => m.name === "native_preview_readonly");
+  assert.ok(entry);
+  assert.ok(!readdirSync(join(ROOT, "supabase/proposals")).includes("native_preview_readonly.sql"));
+  const code = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8").replace(/--.*$/gm, "");
+  const created = [...code.matchAll(/^create (?:table|function) public\.(\w+)/gm)].map((match) => match[1]);
+  assert.ok(created.length === 8 && created.every((name) => name.startsWith("native_preview_")), created.join());
+  assert.doesNotMatch(code, /create or replace|^\s*drop |truncate|create trigger|create policy/im);
+  for (const [, table] of code.matchAll(/^(?:alter table|update|insert into|delete from) (\S+)/gm)) assert.match(table, /^public\.native_preview_/);
 });
 
 test("nothing in the repository applies migrations to production", () => {
