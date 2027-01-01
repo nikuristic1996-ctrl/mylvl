@@ -58,7 +58,7 @@ export function identityChangeAllowed(oldState, newState, { commitKind = null } 
 }
 
 /**
- * Mirror of peki_guard_plan_return (20270102100000_peki_personal_plan.sql): from a scientific plan only the open sessions of the
+ * Mirror of peki_guard_plan_return (20270101205005_peki_personal_plan.sql): from a scientific plan only the open sessions of the
  * newest archived plan of the previous engine follow, as long as there are any. The database has its own implementation of the
  * rule; tests/fixtures/peki-personal-plan-db.mjs compares the two on PostgreSQL.
  */
