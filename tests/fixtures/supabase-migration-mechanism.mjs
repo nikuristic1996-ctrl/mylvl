@@ -121,9 +121,9 @@ for (const [local, remote] of list()) assert.equal(local, remote);
 // the rehearsal back so the CLI-owned history stays consistent with the schema.
 const restored = sql("-c", `begin;
   lock table public.screenshot_evidence in access exclusive mode;
-  do $ begin
+  do $guard$ begin
     if exists (select from public.screenshot_evidence) then raise exception 'evidence exists'; end if;
-  end $;
+  end $guard$;
   drop function public.book_screenshot_v2(uuid,jsonb,jsonb);
   drop function public.reserve_screenshot_activity_award(uuid,uuid,jsonb);
   alter function public.reserve_before_evidence(uuid,uuid,jsonb) rename to reserve_screenshot_activity_award;
