@@ -193,6 +193,13 @@ Grenze: `authenticator` von Hand umzustellen oder die Tabellen zu löschen umgeh
 
 ### Andere offene Pull Requests
 
+**Befund zu #107:** Dessen Datenbankteil bucht nur noch für eine `award-activity`, die ihre Sitzung mitschickt (`edge_session`), sobald
+die Sperrtabelle existiert. Ältere Versionen erhalten dann Fehler, auch für die Web-App. Daraus folgt:
+
+- Die Sperre nicht zwischen dem Datenbankteil und der Function von #107 anwenden. Entweder ist #107 vorher vollständig produktiv,
+  oder die Sperre kommt zuerst und #107 danach innerhalb seiner Buchungspause.
+- Ist beides produktiv, darf `award-activity` nur auf eine Version **mit** #107 zurückgehen, auch nach `native_preview_close()`.
+
 `native-server.yml` prüft Sperre, Teildeployment und Rollback zusätzlich in einer Wegwerfkopie zusammen mit #107, #107 + #106 und
 #107 + #101, mit festen Commits. Ist ein PR weiter, warnt der Lauf; dann den Commit dort nachführen. Lokal:
 `tests/native/joint-integration.sh`. #101 und #106 haben untereinander Konflikte in der Migrationsliste; das lösen diese PRs.

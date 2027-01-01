@@ -110,7 +110,7 @@ test("half-finished deployment: while a preview is active, unguarded functions w
 test("half-finished deployment: guarded functions and the Data API keep working for the web session", async () => {
   const start = stored(owner.id), result = await call(guarded, "award-activity", WRITES["award-activity"](), web.access_token);
   assert.equal(result.status, 200, JSON.stringify(result.body));
-  assert.ok(stored(owner.id) === start + 1);
+  assert.equal(stored(owner.id), start + 1);
   assert.equal((await data("PATCH", `profiles?id=eq.${owner.id}`, { username: "Web" }, web.access_token)).status, 204);
   assert.equal((await call(guarded, "award-activity", WRITES["award-activity"](), renewed.access_token)).body.code, "preview_read_only");
 });
@@ -141,8 +141,19 @@ test("rollback, step 1: closing signs out every preview session, also one that l
 
 test("rollback, step 2: now older functions may return; the web session works, old preview tokens still do not", async () => {
   const start = stored(owner.id), result = await call(unguarded, "award-activity", screenshot({ source: "manual", type: "Cycling", distance: 20 }), web.access_token);
-  assert.equal(result.status, 200, JSON.stringify(result.body));
-  assert.ok(stored(owner.id) === start + 1);
+  // With the database of PR #107 an award-activity from before that pull request books nothing once the lock is installed
+  // (it does not name its session): refused, not unsafe. The rollback target is then a version that contains #107.
+  const needsSession = psql("-c", "select to_regprocedure('public.book_screenshot_v2(uuid,jsonb,jsonb)') is not null") === "t";
+  if (needsSession) {
+    assert.equal(result.status, 500, JSON.stringify(result.body));
+    assert.equal(stored(owner.id), start);
+    const joint = await call(guarded, "award-activity", screenshot({ source: "manual", type: "Cycling", distance: 20 }), web.access_token); // the same ride
+    assert.equal(joint.status, 200, JSON.stringify(joint.body));
+    assert.equal(stored(owner.id), start + 1);
+  } else {
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(stored(owner.id), start + 1);
+  }
   assert.equal((await call(unguarded, "garmin-personal", { action: "clear" }, web.access_token)).status, 200);
   assert.equal((await call(unguarded, "peki-adaptive", { action: "status" }, web.access_token)).status, 200);
   assert.equal((await call(unguarded, "peki-scientific", { action: "status" }, web.access_token)).status, 200);
