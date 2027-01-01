@@ -2138,6 +2138,7 @@ const extraPekiScientificDeCH = {
   "Development step check": "Einzelne Einheiten angepasst",
   "Development reason WEEK_INCOMPLETE": "letzte Woche unvollständig",
   "Development reason LONG_RUN_MISSED": "langer Lauf fehlte oder war kürzer",
+  "Development reason GROWTH_NOT_RECORDED": "Training erledigt; für eine Steigerung fehlen Läufe, die direkt von der Uhr kommen",
   "Development reason REPEATED_INCOMPLETE": "mehrere Wochen unvollständig",
   "Development reason NEGATIVE_FEEDBACK": "mehrere anstrengende Rückmeldungen",
   "Development reason ONE_NEGATIVE_FEEDBACK": "eine anstrengende Rückmeldung",

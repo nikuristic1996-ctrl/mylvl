@@ -115,7 +115,7 @@ const familyOf = (id: string) => ({ W11: "strides", W12: "threshold", W13: "thre
  * Sustained long run: the duration reached on at least H.longRunReferenceRepeats days of the given runs (longest run per
  * day). A single historical maximum proves capacity (d30/l30: caps, spike reference) but is no regular training load.
  */
-export function repeatedLongMinutes(runs: ObservedRun[]): number | undefined {
+export function repeatedLongMinutes(runs: readonly Pick<ObservedRun, "day" | "minutes">[]): number | undefined {
   const perDay = new Map<string, number>();
   for (const run of runs) perDay.set(run.day, Math.max(perDay.get(run.day) ?? 0, run.minutes));
   return nthLargest([...perDay.values()], H.longRunReferenceRepeats.value);

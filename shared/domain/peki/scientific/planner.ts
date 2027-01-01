@@ -374,7 +374,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     return { status: "blocked", reasons: safety.reasons, safety: safety.state };
   }
   const tolerated = input.tolerated ?? [];
-  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated, initialPlan: input.createdAt === undefined && input.firstDay === undefined });
+  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated, initialPlan: Boolean(input.development) || input.createdAt === undefined && input.firstDay === undefined });
   if (input.basisOverride) Object.assign(basis, input.basisOverride);
   if (input.package2?.regularLongMinutes !== undefined)
     basis.repeatedLongMinutes = Math.max(basis.repeatedLongMinutes ?? 0, input.package2.regularLongMinutes);
@@ -397,9 +397,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   // Stage 4: the week path decides the caps and with them whether build and specific phases fit the runner.
   const devTaperFrom = pekiAddDays(profile.eventDate, -H.taper.value[goal!].days), planStart = dev?.planStart ?? pekiMondayOf(firstDay);
   const frozen = safety.state === "reduced";
-  const anchor = dev ? { ...(dev.anchor ?? firstAnchor(dev.ability, today!)), ...(frozen ? { frozen } : {}) } : undefined;
+  const anchor = dev ? { ...(dev.anchor ?? firstAnchor(dev.ability, today!, dev.growth.firstLong)), ...(frozen ? { frozen } : {}) } : undefined;
   const devPathOf = (from: Anchor, proven: { week: number; long: number }): DevWeek[] => dev ? developmentPath({ goal: goal!, category: dev.ability.category, days: new Set(profile.trainingDays).size, start: firstDay, planStart, raceDay: profile.eventDate, taperFrom: devTaperFrom, anchor: from,
-    proven, pacing: dev.pacing, taperFactor: (n) => taperDayFactor(goal!, n) }) : [];
+    proven, ...(dev.growth.heldLong === undefined ? {} : { heldLong: dev.growth.heldLong }), pacing: dev.pacing, taperFactor: (n) => taperDayFactor(goal!, n) }) : [];
   const path = dev ? devPathOf(anchor!, dev.ability.proven!) : [];
   // Explanation: does the plan rise because more was run than planned? Only a difference a runner can see in the plan counts.
   const extra: string[] = [];
@@ -511,7 +511,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       const result = developmentWeek({
         week: own, goal: goal!, category: dev.ability.category, pacing: dev.pacing, phase: devPhase(monday), days: runDays, longRunDay: profile.longRunDay,
         back: same.length - 1 - same.indexOf(own), loads: anchor!.loads + Math.max(0, at), ladder, bestWork,
-        established: dev.ability.category === "X" || (dev.ability.category === "E" && (dev.ability.endurance.weeks >= 8 || (dev.ability.speed.performances > 0 && dev.ability.experience.self !== "beginner"))),
+        established: dev.ability.category === "X" || (dev.ability.category === "E" && (dev.growth.weeks >= 8 || (dev.ability.speed.performances > 0 && dev.ability.experience.self !== "beginner"))),
         noQuality: Boolean(back && monday < pekiAddDays(pekiMondayOf(back.since), 7 * (back.healthy ? DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.healthy : DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.careful))),
         ...(frozen ? { reducedUntil: horizonEnd } : {}), ...(lastQuality ? { lastQuality } : {}), hardOk: hardOk, raceDay: profile.eventDate,
         done: { minutes: done.reduce((s, r) => s + r.minutes, 0) + (keep?.minutes ?? 0), runs: runsDone, long: Boolean(keep?.long) || done.some((r) => own.long > 0 && r.minutes >= own.long * 0.9) }, passed: Math.max(0, over - runsDone),

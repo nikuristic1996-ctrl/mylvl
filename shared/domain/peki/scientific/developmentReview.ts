@@ -119,8 +119,9 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   // 3) Clearly more than planned twice in a row and not rated badly: the plan may follow, one step above the smaller week.
   const two = loads.slice(-2);
   if (two.length === 2 && two.every((w) => provenMinutes(w) >= w.planned * D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map(provenMinutes)), grow: false });
-  if (!base.grow) return answer("hold", ["WEEK_INCOMPLETE"], base);
-  return answer("continue", base.growLong ? [] : ["LONG_RUN_MISSED"], base);
+  // A completed week without independent records is held: that is no missed training, and the reason says so.
+  if (!base.grow) return answer("hold", [share(last) >= D.review.counts ? "GROWTH_NOT_RECORDED" : "WEEK_INCOMPLETE"], base);
+  return answer("continue", base.growLong ? [] : [last.plannedLong > 0 && last.doneLong >= last.plannedLong * D.review.longDone ? "GROWTH_NOT_RECORDED" : "LONG_RUN_MISSED"], base);
 }
 
 export type DevelopmentPreview =

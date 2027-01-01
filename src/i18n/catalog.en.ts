@@ -2129,6 +2129,7 @@ const extraPekiScientificEn: Record<keyof DeCHSections["extraPekiScientificDeCH"
   "Development step check": "Individual sessions adjusted",
   "Development reason WEEK_INCOMPLETE": "last week incomplete",
   "Development reason LONG_RUN_MISSED": "long run missed or shorter",
+  "Development reason GROWTH_NOT_RECORDED": "training done; a step up needs runs that come straight from your watch",
   "Development reason REPEATED_INCOMPLETE": "several weeks incomplete",
   "Development reason NEGATIVE_FEEDBACK": "several strained reports",
   "Development reason ONE_NEGATIVE_FEEDBACK": "one strained report",
