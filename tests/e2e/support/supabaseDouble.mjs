@@ -14,7 +14,7 @@ import { pekiLocalDay } from "../../../shared/domain/peki/pekiRunEligibility.ts"
 import { handleScientificAction } from "../../../shared/domain/peki/scientific/server.ts";
 import { activityFromDatabaseRow } from "../../../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline } from "../../../shared/domain/activity/activityTimeline.ts";
-import { createScientificDb, guardStateWrite, GuardError } from "../../support/scientificDbFake.mjs";
+import { createScientificDb, guardPlanReturn, guardStateWrite, GuardError } from "../../support/scientificDbFake.mjs";
 
 /** Clock of the double's auth layer; tests replaying a dated plan state shift it together with the page clock. */
 export const e2eClock = { offsetMs: 0 };
@@ -80,6 +80,8 @@ export function createSupabaseDouble() {
     package2Context: null,
     /** Fixed server time of the scientific double (ISO), for replayed plan states; null = real time. */
     scientificNow: null,
+    /** Stage A/B: synthetic approvals (tests only); null = as in production, everything closed. Then the update in place is locked too. */
+    developmentContext: null,
     /** Package 3: same rule (null = locked, as in production). */
     package3Context: null,
     /** Package 4: same rule (null = locked, as in production). */
@@ -391,13 +393,15 @@ export function createSupabaseDouble() {
     optIn: (userId) => scientificDb({ id: userId }).setOptIn(true),
     /** Preview-only marker in app_metadata (service role; the Edge Function reads it through auth.getUser). */
     setPreviewOnly: (user, on) => { user.appMetadata = on ? { peki_scientific_preview_only: true } : {}; },
+    /** Stage A for one account (service role), on top of the pilot grant. */
+    setPersonalPlan: (userId, granted) => { const sdb = scientificDb({ id: userId }); sdb.personalGuard = true; return sdb.setPersonalPlan(userId, granted); },
     accessOf: (userId) => scientificDb({ id: userId }).accessOf(userId),
     /** A stop saved from another device (what the Edge Function records). */
     reportHealth: (userId, kinds) => scientificDb({ id: userId }).recordHealth(kinds),
     health: (userId) => scientificDb({ id: userId }).healthStatus(),
     previews: (userId) => [...scientificDb({ id: userId }).previews.values()],
   };
-  const guardError = (error) => error.code === "medical_stop" ? [400, { code: "MP409", message: "medical_stop", details: null, hint: null }] : [400, { code: "22023", message: "invalid scientific write: " + error.code, details: null, hint: null }];
+  const guardError = (error) => ["medical_stop", "return_mismatch"].includes(error.code) ? [400, { code: "MP409", message: error.code, details: null, hint: null }] : [400, { code: "22023", message: "invalid scientific write: " + error.code, details: null, hint: null }];
   const zurichToday = () => pekiLocalDay(new Date().toISOString());
 
   const coachState = (user) => db.peki_coach_state.find((row) => row.user_id === user.id)?.state ?? null;
@@ -421,6 +425,7 @@ export function createSupabaseDouble() {
         scientificDb(user).guardLegacyHealth(coachState(user), body.p_state);
         guardStateWrite(coachState(user), body.p_state, scientificDb(user).links, zurichToday(), {
           imports: db.garmin_activity_imports.filter((row) => row.user_id === user.id), activities: db.activities.filter((row) => row.user_id === user.id) });
+        guardPlanReturn(coachState(user), body.p_state, scientificDb(user).activities, config.scientificNow ?? new Date().toISOString());
       }
       catch (error) { if (error instanceof GuardError) return guardError(error); throw error; }
       setCoachState(user, body.p_state);
@@ -433,7 +438,7 @@ export function createSupabaseDouble() {
     }
     if (name === "peki_scientific_status") {
       const access = scientificDb(user).accessOf(user.id);
-      return [200, { mode: access.mode, granted: access.granted, opted_in: access.optedIn }];
+      return [200, { mode: access.mode, granted: access.granted, opted_in: access.optedIn, personal_plan: access.personalPlan === true }];
     }
     if (name === "peki_health_status" && config.healthStatusError) return [500, { code: "XX000", message: "simulated outage", details: null, hint: null }];
     if (name === "peki_health_status") return [200, scientificDb(user).healthStatus()];
@@ -565,7 +570,7 @@ export function createSupabaseDouble() {
       const failing = config.functionErrors[`${name}:${body?.action ?? ""}`];
       if (failing === true || failing === user.id) return send(500, { error: "simulated_failure" }), true;
       if (name === "peki-scientific") {
-        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(user.appMetadata?.peki_scientific_preview_only === true ? { readAccess: async () => ({ ...scientificDb(user).accessOf(user.id), previewOnly: true }) } : {}), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package3Context ? { package3Context: () => config.package3Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
+        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(user.appMetadata?.peki_scientific_preview_only === true ? { readAccess: async () => ({ ...scientificDb(user).accessOf(user.id), previewOnly: true }) } : {}), ...(config.developmentContext ? { developmentContext: () => config.developmentContext, upgradeInPlace: false } : {}), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package3Context ? { package3Context: () => config.package3Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
         return send(result.status, result.body), true;
       }
       const [status, payload] = name === "award-activity" ? award(user, body)

@@ -1170,7 +1170,7 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
     assert.equal(await shown.getByTestId("peki-simulation-weeks").locator("> li").count(), sections, "one line per week");
     await figures();
     await shown.getByText("Grundlage und Zieleinschätzung").click();
-    assert.match(await shown.getByTestId("peki-development-info").innerText(), /aus deinen aufgezeichneten Läufen[\s\S]*Tempogrundlage[\s\S]*Schätzungen sind keine Garantie/);
+    assert.match(await shown.getByTestId("peki-development-info").innerText(), /aus deinen erfassten Läufen[\s\S]*Tempogrundlage[\s\S]*Schätzungen sind keine Garantie/);
     await shown.getByText("Wochenverlauf und Anpassungen").click();
     await shown.locator("section li > details > summary").first().click();
     await shown.getByTestId("peki-workout-steps").first().waitFor();

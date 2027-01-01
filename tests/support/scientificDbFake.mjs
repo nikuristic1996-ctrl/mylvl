@@ -6,6 +6,7 @@
 import { digestOf, workoutsOf } from "../../shared/domain/peki/scientific/revision.ts";
 import { savePathAdjustmentViolation, validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
 import { ScientificReadError } from "../../shared/domain/peki/scientific/server.ts";
+import { returnToPreviousPlan } from "../../shared/domain/peki/scientific/personalPlan.ts";
 import { pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
 /** Mirror of supabase/migrations/20261228161929_peki_health_events.sql (kinds, stop kinds). */
@@ -56,6 +57,20 @@ export function identityChangeAllowed(oldState, newState, { commitKind = null } 
     workoutsOf(b).every((w) => w.status === "planned" && w.feedback === undefined && w.linkedActivityId === undefined);
 }
 
+/**
+ * Mirror of peki_guard_plan_return (20270102100000_peki_personal_plan.sql): from a scientific plan only the open sessions of the
+ * newest archived plan of the previous engine follow, as long as there are any. The database has its own implementation of the
+ * rule; tests/fixtures/peki-personal-plan-db.mjs compares the two on PostgreSQL.
+ */
+export function guardPlanReturn(oldState, newState, activities, now) {
+  if (!isScientificPlan(oldState?.plan) || isScientificPlan(newState?.plan)) return;
+  const back = returnToPreviousPlan(oldState, activities, now, newState.plan.planId);
+  if (!back.ok) return;
+  const { createdAt, ...plan } = newState.plan, { createdAt: _c, ...expected } = back.next.plan, day = pekiLocalDay(createdAt ?? "");
+  if (canonical({ ...newState, plan }) !== canonical({ ...back.next, plan: expected }) || typeof plan.planId !== "string" || day !== pekiLocalDay(now)
+      || newState.history.some((p) => p.planId === plan.planId)) throw new GuardError("return_mismatch");
+}
+
 /** Mirror of peki_guard_scientific_state: every write of peki_coach_state outside the commit path. */
 export function guardStateWrite(oldState, newState, links, today, garmin = {}) {
   const oldPlan = oldState?.plan, newPlan = newState?.plan;
@@ -100,7 +115,7 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
   const fingerprint = () => "v2:" + digestOf(db.activities.map((a) => [a.id, a.date, a.duration, a.distance ?? null, a.type]));
   const accessOf = (uid = db.userId) => {
     const row = db.access.get(uid);
-    return { mode: db.settings.mode, granted: Boolean(row?.granted && !row?.revokedAt), optedIn: Boolean(row?.granted && !row?.revokedAt && row?.optedInAt) };
+    return { mode: db.settings.mode, granted: Boolean(row?.granted && !row?.revokedAt), optedIn: Boolean(row?.granted && !row?.revokedAt && row?.optedInAt), ...(row?.granted && !row?.revokedAt && row?.personalPlanAt && row.personalPlanAt >= row.grantedAt ? { personalPlan: true } : {}) };
   };
   const active = (uid) => { const a = accessOf(uid); return a.mode === "pilot" && a.granted && a.optedIn; };
   const log = (event, actor) => db.accessLog.push({ event, actor, at: db.now() });
@@ -111,8 +126,15 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
     setMode(mode, actor = "service") { if (!["off", "pilot"].includes(mode)) throw new Error("invalid mode"); db.settings.mode = mode; log("mode:" + mode, actor); },
     setGrant(uid, granted, actor = "service") {
       const row = db.access.get(uid) ?? {};
-      db.access.set(uid, granted ? { granted: true, grantedAt: db.now(), optedInAt: row.optedInAt ?? null, revokedAt: null } : { ...row, granted: false, optedInAt: null, revokedAt: db.now() });
+      db.access.set(uid, granted ? { granted: true, grantedAt: db.now(), optedInAt: row.optedInAt ?? null, personalPlanAt: row.personalPlanAt ?? null, revokedAt: null } : { ...row, granted: false, optedInAt: null, revokedAt: db.now() });
       log(granted ? "grant" : "revoke", actor);
+    },
+    /** peki_scientific_set_personal_plan (service_role): stage A for one account, on top of the pilot grant. */
+    setPersonalPlan(uid, granted, actor = "service") {
+      const row = db.access.get(uid);
+      if (!row || granted && (!row.granted || row.revokedAt)) throw new GuardError("not_granted");
+      row.personalPlanAt = granted ? db.now() : null; log(granted ? "personal_plan_grant" : "personal_plan_revoke", actor);
+      return accessOf(uid);
     },
     // authenticated (own row only; only after a grant)
     setOptIn(optIn) {
@@ -124,6 +146,7 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
     /** Direct table write by the user (save path / PostgREST UPDATE): always through the guard. */
     userWrite(next) {
       guardStateWrite(db.state, next, db.links, pekiLocalDay(db.now()));
+      guardPlanReturn(db.state, next, db.activities, db.now());
       db.state = clone(next); db.writes += 1;
     },
     /** peki_complete_linked_workout (SECURITY DEFINER): link row first, then the state update through the guard. */
@@ -167,11 +190,15 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
       const training = (s) => JSON.stringify([s?.plan?.planId, s?.plan?.createdAt, (s?.plan?.weeks ?? []).map((w) => ({ ...w, workouts: w.workouts.map(({ status: _s, linkedActivityId: _l, feedback: _f, ...rest }) => rest) }))]);
       if (!before || training(before) !== training(next)) throw new GuardError("medical_stop");
     },
+    /** Synthetic tests of stage B (all eight approvals injected) run without the grant of stage A: `personalGuard` is off there. */
+    personalGuard: false,
+    personalPlanOk: (next) => !db.personalGuard || !next?.plan?.scientific?.development || accessOf().personalPlan === true,
     stopOpen: () => db.health.some((e) => !e.closedAt && STOP_KINDS.includes(e.kind)),
     storePreview(row) {
       if (db.stopOpen()) throw new GuardError("medical_stop");
       if (row.nextState.plan.engineVersion !== row.engineVersion) throw new Error("invalid preview"); // SQL: 22023
       if (db.previews.has(row.requestId)) return "duplicate";
+      if (!db.personalPlanOk(row.nextState)) throw new GuardError("not_enabled");
       db.previews.set(row.requestId, { ...clone(row), consumedAt: null, userId: db.userId, seq: ++db.seq });
       return "stored";
     },
@@ -194,6 +221,8 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
       if (!identityChangeAllowed(db.state, p.nextState, { commitKind: p.kind, expectedMatches: true })) return { ok: false, code: "rejected" };
       for (const l of db.links) if (samePlan && expectedById.has(l.workout_id) && canonical(expectedById.get(l.workout_id)) !== canonical(nextById.get(l.workout_id))) return { ok: false, code: "stale_links" };
       if (validateScientificDocument(p.nextState, pekiLocalDay(nowIso))) return { ok: false, code: "rejected" };
+      // Trigger peki_guard_personal_plan: checked again when the preview is confirmed.
+      if (!db.personalPlanOk(p.nextState)) return { ok: false, code: "not_enabled" };
       // Trigger peki_health_guard_preview: an open stop, or any report or confirmation after the preview was stored.
       if (db.stopOpen() || db.health.some((e) => e.seq > p.seq)) return { ok: false, code: "medical_stop" };
       db.state = clone(p.nextState); db.writes += 1; p.consumedAt = nowIso;
@@ -202,7 +231,7 @@ export function createScientificDb({ userId = "00000000-0000-4000-8000-000000000
     /** Dependencies for handleScientificAction, scoped to this user like the Edge Function. */
     deps({ newPlanId = () => globalThis.crypto.randomUUID(), clock = db.now } = {}) {
       return {
-        now: clock, newPlanId,
+        now: clock, newPlanId, upgradeInPlace: true,
         readAccess: async () => accessOf(),
         readState: async () => clone(db.state),
         readBasis: async () => ({ fingerprint: fingerprint(), activities: clone(db.activities) }),

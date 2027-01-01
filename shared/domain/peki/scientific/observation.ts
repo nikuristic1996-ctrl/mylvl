@@ -1,7 +1,7 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiProfile, PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { normalizeExperience } from "../pekiEngine.ts";
-import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPlanningRuns } from "../pekiRunEligibility.ts";
 import { H, type BaseLevel, type ReasonCode } from "./config.ts";
 import type { Axis, BasisSummary, PaceBasis, PaceReference, ToleratedQuality, WeekBlock } from "./types.ts";
 
@@ -29,7 +29,7 @@ export type ObservedRun = { id: string; day: string; at: string; minutes: number
 /** Trusted, deduplicated runs completed on or before `now` (AD-01: future activities never count). */
 export function observedRuns(activities: Activity[], from: string, to: string, now: string): { runs: ObservedRun[]; duplicates: number; unusable: number } {
   const nowMs = Date.parse(now);
-  const { decisions, used } = selectPekiRuns(activities, { from, to });
+  const { decisions, used } = selectPlanningRuns(activities, { from, to });
   const runs = used.filter(({ activity }) => Date.parse(activity.date) <= nowMs)
     .map(({ activity, day }) => ({ id: activity.id, day, at: activity.date, minutes: activity.duration, km: Number.isFinite(activity.distance) ? activity.distance : undefined }));
   return {
@@ -42,11 +42,11 @@ export function observedRuns(activities: Activity[], from: string, to: string, n
 export type CanonicalRun = { id: string; day: string; minutes: number; km?: number };
 /**
  * The one run basis of every load calculation (loadState.ts, stage3.ts, package2.ts, package3.ts): exactly the runs
- * `selectPekiRuns` trusts, no further rule. `byId` finds the run of a linked activity; a record recognised as the same run
+ * `selectPlanningRuns` trusts, no further rule. `byId` finds the run of a linked activity; a record recognised as the same run
  * leads to the one that counts. Rejected, demo, unresolved duplicate and unconfirmed records are neither load nor evidence.
  */
 export function canonicalRuns(activities: Activity[], from: string, to: string): { runs: CanonicalRun[]; byId: Map<string, CanonicalRun> } {
-  const { decisions, used } = selectPekiRuns(activities, { from, to });
+  const { decisions, used } = selectPlanningRuns(activities, { from, to });
   const runs = used.map(({ activity, day }) => ({ id: activity.id, day, minutes: activity.duration, ...(Number.isFinite(activity.distance) ? { km: activity.distance } : {}) }));
   const byId = new Map(runs.map((run) => [run.id, run]));
   for (const d of decisions) if (d.matchedWithId && byId.has(d.matchedWithId)) byId.set(d.activity.id, byId.get(d.matchedWithId)!);

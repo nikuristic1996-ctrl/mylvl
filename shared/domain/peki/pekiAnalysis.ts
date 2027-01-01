@@ -1,7 +1,7 @@
 import type { Activity } from "../activity/activity.ts";
 import type { PekiPlan } from "./pekiEngine.ts";
 import { assessPekiDatum, retrievePekiKnowledge } from "./pekiKnowledge.ts";
-import { countExclusions, pekiAnalysisWindow, pekiLocalDay, selectPekiRuns, type PekiRunDecision, type PekiRunExclusion } from "./pekiRunEligibility.ts";
+import { countExclusions, pekiAnalysisWindow, pekiLocalDay, selectRunsOf, type PekiRunDecision, type PekiRunExclusion } from "./pekiRunEligibility.ts";
 
 export type TrendDirection = "up" | "down" | "stable" | "insufficient";
 export type AnalysisQuality = "trusted" | "context_only" | "unusable";
@@ -125,8 +125,8 @@ export function analyzePekiTraining(
   const { today: generatedDay, currentMonday, windowStart, windowEnd } = pekiAnalysisWindow(asOf);
   const weekStarts = Array.from({ length: 8 }, (_, index) => addDays(windowStart, index * 7));
   const weekMap = new Map(weekStarts.map((start) => [start, { startsOn: start, endsOn: addDays(start, 6), runs: [] as PekiAnalysisRun[] }]));
-  const selection = selectPekiRuns(activities, { from: windowStart, to: windowEnd });
-  const currentSelection = selectPekiRuns(activities, { from: currentMonday, to: generatedDay });
+  const selection = selectRunsOf(plan)(activities, { from: windowStart, to: windowEnd });
+  const currentSelection = selectRunsOf(plan)(activities, { from: currentMonday, to: generatedDay });
   const duplicateInputCount = selection.decisions.filter((item) => item.reason === "repeated_entry").length;
   const unusableRunCount = selection.decisions.filter((item) => item.quality === "unusable" && item.reason !== "repeated_entry").length;
   const contextOnlyRunCount = selection.decisions.filter((item) => item.quality === "context_only").length;
@@ -157,8 +157,9 @@ export function analyzePekiTraining(
     recentWeeks.flatMap((week) => week.longestRunKm === null ? [] : [week.longestRunKm]),
     5, 3,
   );
+  const objectiveIds = new Set(selection.objective.map(({ activity }) => activity.id));
   const paceData = (items: PekiAnalysisWeek[]) => runs.filter((run) =>
-    run.date >= items[0].startsOn && run.date <= items.at(-1)!.endsOn && run.distanceKm >= 3 && run.distanceKm <= 20);
+    objectiveIds.has(run.id) && run.date >= items[0].startsOn && run.date <= items.at(-1)!.endsOn && run.distanceKm >= 3 && run.distanceKm <= 20);
   const previousPaceRuns = paceData(previousWeeks), recentPaceRuns = paceData(recentWeeks);
   const previousMedianDistance = median(previousPaceRuns.map((run) => run.distanceKm));
   const recentMedianDistance = median(recentPaceRuns.map((run) => run.distanceKm));

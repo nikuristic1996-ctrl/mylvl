@@ -41,6 +41,7 @@
     "shared/domain/peki/scientific/package3Core.ts",
     "shared/domain/peki/scientific/package4.ts",
     "shared/domain/peki/scientific/package4Core.ts",
+    "shared/domain/peki/scientific/personalPlan.ts",
     "shared/domain/peki/scientific/planDocument.ts",
     "shared/domain/peki/scientific/planner.ts",
     "shared/domain/peki/scientific/qualityEvidence.ts",

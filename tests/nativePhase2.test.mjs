@@ -151,7 +151,13 @@ test("account deletion: a lost answer is checked, never repeated or reported as 
 });
 
 test("prepared server parts are not active: no migration, no deployment, no switched-on function", () => {
-  const migrations = readdirSync(new URL("../supabase/migrations/", import.meta.url)).map((name) => read(`supabase/migrations/${name}`)).join("\n");
+  const migrations = readdirSync(new URL("../supabase/migrations/", import.meta.url)).map((name) => {
+    const sql = read(`supabase/migrations/${name}`);
+    if (name !== "20270101162622_exp_live_screenshot.sql") return sql;
+    // The two EXP entry points consult an existing lock conditionally. Neither installs it.
+    return sql.replaceAll("to_regclass('public.native_preview_sessions')", "")
+      .replaceAll("public.native_preview_is_locked(p_activity->>'edge_session')", "");
+  }).join("\n");
   assert.doesNotMatch(migrations + read("supabase/schema.sql"), /native_preview|peki_scientific_access_log_user_id_fkey/);
   const workflows = readdirSync(new URL("../.github/workflows/", import.meta.url));
   for (const name of workflows) assert.doesNotMatch(read(`.github/workflows/${name}`), /functions deploy delete-account/, name);

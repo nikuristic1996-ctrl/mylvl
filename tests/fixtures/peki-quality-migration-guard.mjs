@@ -1,4 +1,4 @@
-// Guard of supabase/migrations/20261231220000_peki_quality_feedback.sql on a DISPOSABLE PostgreSQL 17: only the complete original
+// Guard of supabase/migrations/20270102110000_peki_quality_feedback.sql on a DISPOSABLE PostgreSQL 17: only the complete original
 // and the complete migrated definitions are accepted; every other state stops with nothing changed.
 // DATABASE_URL: local database with the PEKI schema as in production, WITHOUT this migration. It is only the template: every
 // case runs in its own copy, once as single statements (psql -f) and once in one transaction (psql -1 -f).
@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 
 const { DATABASE_URL } = process.env;
 if (!/^postgres(ql)?:\/\/[^@/]*@(127\.0\.0\.1|localhost):\d+\/\w+$/.test(DATABASE_URL ?? "")) throw new Error("only a local disposable database");
-const FILE = process.env.MIGRATION ?? new URL("../../supabase/migrations/20261231220000_peki_quality_feedback.sql", import.meta.url).pathname;
+const FILE = process.env.MIGRATION ?? new URL("../../supabase/migrations/20270102110000_peki_quality_feedback.sql", import.meta.url).pathname;
 const TEMPLATE = DATABASE_URL.split("/").at(-1), at = (db) => DATABASE_URL.replace(/\w+$/, db), COPY = "peki_quality_guard_copy";
 const psql = (db, args, input) => { const r = spawnSync("psql", [at(db), "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose", ...args], { encoding: "utf8", input }); return { code: r.status, out: r.stdout.trim(), err: r.stderr }; };
 const sql = (db, text) => { const r = psql(db, ["-f", "-"], text); assert.equal(r.code, 0, r.err); return r.out; };

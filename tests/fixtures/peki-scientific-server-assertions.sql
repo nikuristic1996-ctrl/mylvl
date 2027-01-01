@@ -164,7 +164,7 @@ END $$;
 -- 2. Default off; a normal user cannot enable themselves; administration needs the service role.
 SELECT pg_temp.as_user('aabbccdd-0000-4000-8000-0000000000e1');
 DO $$ BEGIN
-  IF public.peki_scientific_status() <> '{"mode": "off", "granted": false, "opted_in": false}'::jsonb THEN RAISE EXCEPTION 'default status'; END IF;
+  IF public.peki_scientific_status() - 'personal_plan' <> '{"mode": "off", "granted": false, "opted_in": false}'::jsonb THEN RAISE EXCEPTION 'default status'; END IF;
 END $$;
 SELECT pg_temp.expect($$SELECT public.peki_scientific_set_opt_in(true)$$, 'MP403', 'opt-in without grant', 'not_granted');
 SELECT pg_temp.expect($$SELECT public.peki_scientific_set_grant('aabbccdd-0000-4000-8000-0000000000e1', true, 'self')$$, '42501', 'self grant');
@@ -188,12 +188,12 @@ SELECT public.peki_scientific_set_grant('aabbccdd-0000-4000-8000-0000000000e1', 
 SELECT pg_temp.expect($$SELECT public.peki_scientific_set_mode('on', 'ci')$$, '22023', 'invalid mode');
 SELECT pg_temp.as_user('aabbccdd-0000-4000-8000-0000000000e1');
 DO $$ BEGIN
-  IF public.peki_scientific_status() <> '{"mode": "pilot", "granted": true, "opted_in": false}'::jsonb THEN RAISE EXCEPTION 'granted, not opted in'; END IF;
-  IF public.peki_scientific_set_opt_in(true) <> '{"mode": "pilot", "granted": true, "opted_in": true}'::jsonb THEN RAISE EXCEPTION 'opt-in'; END IF;
+  IF public.peki_scientific_status() - 'personal_plan' <> '{"mode": "pilot", "granted": true, "opted_in": false}'::jsonb THEN RAISE EXCEPTION 'granted, not opted in'; END IF;
+  IF public.peki_scientific_set_opt_in(true) - 'personal_plan' <> '{"mode": "pilot", "granted": true, "opted_in": true}'::jsonb THEN RAISE EXCEPTION 'opt-in'; END IF;
 END $$;
 SELECT pg_temp.as_user('aabbccdd-0000-4000-8000-0000000000e2');
 DO $$ BEGIN
-  IF public.peki_scientific_status() <> '{"mode": "pilot", "granted": false, "opted_in": false}'::jsonb THEN RAISE EXCEPTION 'other user isolated'; END IF;
+  IF public.peki_scientific_status() - 'personal_plan' <> '{"mode": "pilot", "granted": false, "opted_in": false}'::jsonb THEN RAISE EXCEPTION 'other user isolated'; END IF;
 END $$;
 SELECT pg_temp.expect($$SELECT public.peki_scientific_set_opt_in(true)$$, 'MP403', 'other user opt-in', 'not_granted');
 

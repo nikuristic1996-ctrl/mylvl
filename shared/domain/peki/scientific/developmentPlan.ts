@@ -109,7 +109,10 @@ export function developmentWeek(input: DevWeekInput): { units: DevUnit[]; qualit
   // Complete beginners: the same walk-run unit on up to three days.
   if (week.novice !== undefined && week.novice < NOVICE.length) {
     const [id, key] = NOVICE[week.novice];
-    return { units: spread(days, Math.max(0, week.runs - input.done.runs)).map((date) => ({ date, id, key, reasons: [] })) };
+    // A runner still on walk-run steps when the taper begins: fewer of the same units, never more than the lighter week allows
+    // (the limit of validateDevelopmentRevision, which would otherwise reject the whole review).
+    const each = totalSeconds(variant(id, key).segments) / 60, fits = week.kind === "taper" ? Math.floor((Math.max(week.minutes, week.runs * 20) + 5) / each) : Infinity;
+    return { units: spread(days, Math.max(0, Math.min(week.runs, fits) - input.done.runs)).map((date) => ({ date, id, key, reasons: [] })) };
   }
   const reduced = (d: string) => input.reducedUntil !== undefined && d <= input.reducedUntil;
   const share = (week.minutes - week.long) / Math.max(1, week.runs - (week.long >= MIN_LONG ? 1 : 0));

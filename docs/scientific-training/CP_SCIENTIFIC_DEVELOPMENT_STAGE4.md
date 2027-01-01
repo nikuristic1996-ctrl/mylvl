@@ -35,6 +35,8 @@ Geändert: `planner.ts`, `revision.ts` (Prüfung `dev_*`), `protection.ts`, `ada
 
 Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert.
 
+Den Plan ohne Wochenentwicklung nutzen ist eine eigene, ebenfalls gesperrte Stufe: [Stufe A](CP_SCIENTIFIC_STAGE_A.md). `developmentOpen` verlangt dafür zusätzlich deren Basisbedingungen.
+
 ## 3. Regeln
 
 - **Sechs getrennte Fragen:** Trainingserfahrung, belegte Ausdauer, belegte Geschwindigkeit, aktuelle Leistung, aktuelle Belastung, gesundheitliche Einschränkung. Die Kategorie (I Einstieg,
@@ -50,7 +52,7 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
   mehr als 6 min zusätzliche Arbeit auf einmal gibt es nicht. Eine Stufe zählt nur, wenn an dem Tag gelaufen wurde.
 - **Tempo:** Zielzeit, realistische Schätzung und Trainingstempo sind getrennt. Das Renntempo im Training ist höchstens 2 % schneller als die Schätzung. Ältere Leistungen gelten weiter, mit breiteren Bereichen.
 - **Zählregel** (Entscheid, Plan-Check und Prüfung gemeinsam): Eine Woche zählt ab 70 % als geplant gelaufen, ein langer Lauf ab 90 %. Alles andere zählt mit den wirklich gelaufenen Minuten.
-- **Gesundheit:** Stopp blockiert. Krankheit oder Beschwerden frieren das Wachstum ein. Eine fehlende freiwillige Rückmeldung ist neutral.
+- **Gesundheit:** Stopp blockiert. Krankheit oder Beschwerden frieren das Wachstum ein. Ist die Meldung bestätigt beendet und seit der Woche davor keine Woche wie geplant gelaufen, gilt der vorsichtige Wiedereinstieg ([Befund und offene Fragen](CP_SCIENTIFIC_RELEASE_REQUIREMENTS.md)). Eine fehlende freiwillige Rückmeldung ist neutral.
 
 ### 3.1 Mehr gelaufen als geplant
 
@@ -96,7 +98,7 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 - Ein Lauf belegt höchstens eine Einheit; Duplikate zählen einmal.
 - Der Wochenumfang steigt durch mehr Qualität nicht; dafür gilt weiter §3.1. Läuft jemand durch Zusatzarbeit deutlich weiter als sonst, ersetzt die bestehende Sprungprüfung die nächste harte Einheit.
 
-**Speicherung:** Die vorbereitete, nicht angewendete Migration `20261231220000_peki_quality_feedback.sql` lässt `feedback.quality` in `peki_complete_linked_workout` und in der Dokumentprüfung zu, nur für
+**Speicherung:** Die vorbereitete, nicht angewendete Migration `20270102110000_peki_quality_feedback.sql` lässt `feedback.quality` in `peki_complete_linked_workout` und in der Dokumentprüfung zu, nur für
 Qualitätseinheiten eines Entwicklungsplans. Reihenfolge: 1. Migration, 2. Edge Function `peki-scientific`, 3. Frontend. Ohne die Migration wird eine solche Rückmeldung abgelehnt; bestehende Rückmeldungen
 sind nie betroffen. Rückweg umgekehrt; gespeicherte Angaben müssen vor dem Entfernen der Migration aus den Plänen. **Schutz der Migration:** Sie vergleicht die vollständigen Definitionen der drei Funktionen (SHA-256 von `pg_get_functiondef`) und kennt nur zwei Zustände: vollständig ursprünglich (migrieren, Ergebnis prüfen) und vollständig migriert (nichts tun). Alles andere, auch ein Teilstand oder Zieltext in einem Kommentar, bricht mit `55000` ab, ohne etwas zu ändern (`tests/fixtures/peki-quality-migration-guard.mjs`). **Weiter gesperrt:** Die Dokumentprüfung nimmt die Vorlagen W25–W34 nicht an, ein
 Entwicklungsplan kann also nicht gespeichert werden. Das zu ändern gehört zur Freigabe von Stufe 4. Eine Garmin-Datei ist für nichts davon nötig.

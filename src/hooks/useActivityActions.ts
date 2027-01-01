@@ -1,5 +1,5 @@
 import type { Activity } from "../../shared/domain/activity/activity.ts";
-import { formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
+import { getActiveLocale, formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
 import { supabase } from "../services/supabase";
 import { recordCloudActivity, saveCloudAvatar } from "../services/supabaseData";
 import type { Avatar } from "../state/appData.ts";
@@ -26,7 +26,7 @@ export function useActivityActions(scope: SessionScope, cloud: CloudProfile, not
       return false;
     }
     if (
-      activity.sourceKey &&
+      activity.source !== "screenshot" && activity.sourceKey &&
       data.activities.some((item) => item.sourceKey === activity.sourceKey)
     ) {
       notify(t("This activity was already imported."));
@@ -37,8 +37,37 @@ export function useActivityActions(scope: SessionScope, cloud: CloudProfile, not
       try {
         const authorization = await pinnedAuthorization(owner);
         if (!authorization) return false;
-        const result = await recordCloudActivity(activity, authorization);
+        let result = await recordCloudActivity(activity, authorization);
         if (!isCurrentSessionScope(owner)) return false;
+        const de = getActiveLocale().startsWith("de");
+        if (result.status === "possible_duplicate" && result.match) {
+          const when = result.date ? new Date(result.date).toLocaleString() : "";
+          const same = window.confirm(de
+            ? "Ähnliche Trainingsdaten am " + when + ". Dasselbe Training? OK ordnet den Nachweis ohne weitere EXP zu. Abbrechen zeigt die Alternative."
+            : "Similar workout on " + when + ". Same session? OK links the proof without extra EXP. Cancel shows the alternative.");
+          if (!same && !window.confirm(de ? "Separates Training vorerst ohne EXP speichern?" : "Save a separate session without EXP for now?")) return false;
+          if (!isCurrentSessionScope(owner)) return false;
+          result = await recordCloudActivity({...activity,proofDetails:{...activity.proofDetails,
+            selection:same ? "same" : "hold", match:result.match}}, authorization);
+          if (!isCurrentSessionScope(owner)) return false;
+        }
+        if (result.status === "choose_manual" || result.status === "possible_duplicate") {
+          await reloadCloud(owner);
+          if (isCurrentSessionScope(owner)) notify(de ? "Training auswählen und erneut bestätigen." : "Choose the session and confirm again.");
+          return false;
+        }
+        if (result.status === "linked" || (activity.source === "screenshot" && result.status === "requires_review")) {
+          await reloadCloud(owner);
+          if (isCurrentSessionScope(owner)) notify(result.status === "linked"
+            ? (de ? "Nachweis zugeordnet. Keine weiteren EXP." : "Evidence linked. No additional EXP.")
+            : (de ? "Separates Training gespeichert. Wegen ähnlicher Daten vorerst keine EXP." : "Separate workout saved without EXP due to similar data."));
+          return true;
+        }
+        if (result.duplicate && activity.source === "screenshot") {
+          await reloadCloud(owner);
+          if (isCurrentSessionScope(owner)) notify(t("This activity was already imported."));
+          return false;
+        }
         if (result.duplicate && !(activity.source === "camera" && result.status === "awarded")) {
           notify(t("This activity was already imported."));
           return false;

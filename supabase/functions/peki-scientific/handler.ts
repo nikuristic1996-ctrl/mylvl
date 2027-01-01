@@ -75,9 +75,9 @@ export function scientificDeps(user: ScientificDbClient, admin: () => Scientific
     newPlanId,
     async readAccess(): Promise<ScientificAccess> {
       const { data, error } = await user.rpc("peki_scientific_status", {});
-      const row = data as { mode?: unknown; granted?: unknown; opted_in?: unknown } | null;
+      const row = data as { mode?: unknown; granted?: unknown; opted_in?: unknown; personal_plan?: unknown } | null;
       if (error || !row || (row.mode !== "off" && row.mode !== "pilot")) throw new ScientificReadError("access_read_failed");
-      return { mode: row.mode, granted: row.granted === true, optedIn: row.opted_in === true, ...(previewOnly ? { previewOnly: true } : {}) };
+      return { mode: row.mode, granted: row.granted === true, optedIn: row.opted_in === true, ...(row.personal_plan === true ? { personalPlan: true } : {}), ...(previewOnly ? { previewOnly: true } : {}) };
     },
     async readState() {
       const { data, error } = await user.from("peki_coach_state").select("state").eq("user_id", userId).maybeSingle();
@@ -126,6 +126,7 @@ export function scientificDeps(user: ScientificDbClient, admin: () => Scientific
         p_preview_day: row.previewDay, p_expires_at: row.expiresAt,
       });
       if (error?.code === "MP409" && String(error.message ?? "").trim() === "medical_stop") throw new ScientificReadError("medical_stop");
+      if (error?.code === "MP403" && String(error.message ?? "").trim() === "not_enabled") throw new ScientificReadError("not_enabled");
       if (error || (data !== "stored" && data !== "duplicate")) throw new ScientificReadError("preview_store_failed");
       return data;
     },

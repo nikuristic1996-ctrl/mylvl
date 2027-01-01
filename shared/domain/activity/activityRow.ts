@@ -49,6 +49,7 @@ export function activityFromDatabaseRow(item: DatabaseActivityRow, xp = 0): Acti
     source: item.source === "camera" ? "camera" : item.source === "nose_counter" ? "nose_counter" : item.source === "screenshot" ? "screenshot" : item.source === "manual" ? "manual" : "provider",
     sourceKey: item.source_key ?? undefined,
     validationStatus: item.validation_status as ActivityValidationStatus,
+    ...(typeof item.metadata?.peki_objective === "boolean" ? { pekiObjective: item.metadata.peki_objective } : {}),
     demo: Boolean(item.metadata?.demo),
   };
 }
