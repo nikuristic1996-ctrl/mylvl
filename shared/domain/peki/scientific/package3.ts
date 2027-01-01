@@ -653,7 +653,7 @@ function stepSignal(state: SavedPekiState, activities: Activity[], now: string, 
   let planned = 0, done = 0;
   for (const a of recent) {
     const w = linked.get(a.id);
-    if (a.trainingOnly || !w || w.status !== "completed" || !w.scientific || easyMin === undefined) return { signal };
+    if (!w || w.status !== "completed" || !w.scientific || easyMin === undefined) return { signal };
     planned += w.scientific.durationSeconds / 60; done += a.minutes;
     if (!toleratedDeviation({ runKm: a.km ?? 0, runMinutes: a.minutes, plannedMinutes: w.scientific.durationSeconds / 60, l30Km: ref.l30, easyPaceMin: easyMin })) return { signal };
   }
@@ -755,10 +755,6 @@ function reviewStep(input: P3Input, ctx: Package3Context, unrealisable: P3Axis[]
   const evidenceWeeks = new Set(decision.evidenceWeeks);
   const evidenceUnits = workoutsOf(plan).filter((w) => evidenceWeeks.has(pekiMondayOf(w.date)) && w.kind !== "race" && w.status === "completed" && w.feedback && !consumed.has(w.id)).map((w) => w.id).sort();
   const growth = decision.decision === "develop_long" || decision.decision === "develop_volume" || (decision.decision === "change_frequency" && doseRuns(decision.dose) > doseRuns(cur));
-  if (growth && workoutsOf(plan).some((w) => evidenceWeeks.has(pekiMondayOf(w.date)) &&
-      w.status === "completed" && byId.get(w.linkedActivityId ?? "")?.trainingOnly)) {
-    return hold(["NEEDS_TOLERATED_WEEKS"]);
-  }
   const tolWeeks = decision.reasons.includes("NEEDS_TOLERATED_WEEKS") ? Number((decision.blockers.find((b) => b.startsWith("P3:TOLERATED_WEEKS")) ?? "0/").split(" ")[1]?.split("/")[0] ?? 0) : decision.evidenceWeeks.length;
   // Package 4: intensity and volume never rise together (a pending or recent increase of intensity comes first).
   const paceStep = sci.package4?.step;

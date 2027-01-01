@@ -85,8 +85,6 @@ export type PlannerInput = {
    * quality session the week has anyway. No additional unit and no dose of its own.
    */
   package4?: Readonly<Package4PlanState>;
-  /** Stage 4: the plan so far and the replaced ones; what they asked for limits runs that prove no performance (creditedRuns). */
-  plans?: readonly PekiPlan[];
   /**
    * Stage 4 (development.ts, approval-locked; only set by the server while the rules are open). The weeks follow the
    * development path instead of repeating today's load. `history`: the runner's runs of the last twelve months. A re-plan
@@ -376,7 +374,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     return { status: "blocked", reasons: safety.reasons, safety: safety.state };
   }
   const tolerated = input.tolerated ?? [];
-  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated, initialPlan: Boolean(input.development) || input.createdAt === undefined && input.firstDay === undefined });
+  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated });
   if (input.basisOverride) Object.assign(basis, input.basisOverride);
   if (input.package2?.regularLongMinutes !== undefined)
     basis.repeatedLongMinutes = Math.max(basis.repeatedLongMinutes ?? 0, input.package2.regularLongMinutes);
@@ -384,7 +382,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   const p4 = input.package4 ? carryState(input.package4, basis.level, assessed.easyBand) : undefined;
   const pace = withPacing(assessed, p4, profile.distanceKm, today!);
   basis.axes.pace = paceAxis(pace, basis);
-  const dev = input.development ? { ...input.development, ...assessAbility({ profile, history: input.development.history, basis, today: today!, performances: input.development.performances, category: input.development.category, previous: input.development.pacing, feedback: input.development.feedback, plans: input.plans }) } : undefined;
+  const dev = input.development ? { ...input.development, ...assessAbility({ profile, history: input.development.history, basis, today: today!, performances: input.development.performances, category: input.development.category, previous: input.development.pacing, feedback: input.development.feedback }) } : undefined;
   let level = basis.level;
   const planReasons: ReasonCode[] = [...safety.reasons, ...basis.reasons, ...pace.reasons];
   if (dev && level === "U") level = "I";
@@ -399,9 +397,9 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   // Stage 4: the week path decides the caps and with them whether build and specific phases fit the runner.
   const devTaperFrom = pekiAddDays(profile.eventDate, -H.taper.value[goal!].days), planStart = dev?.planStart ?? pekiMondayOf(firstDay);
   const frozen = safety.state === "reduced";
-  const anchor = dev ? { ...(dev.anchor ?? firstAnchor(dev.ability, today!, dev.growth.firstLong, dev.growth.basis)), ...(frozen ? { frozen } : {}) } : undefined;
+  const anchor = dev ? { ...(dev.anchor ?? firstAnchor(dev.ability, today!)), ...(frozen ? { frozen } : {}) } : undefined;
   const devPathOf = (from: Anchor, proven: { week: number; long: number }): DevWeek[] => dev ? developmentPath({ goal: goal!, category: dev.ability.category, days: new Set(profile.trainingDays).size, start: firstDay, planStart, raceDay: profile.eventDate, taperFrom: devTaperFrom, anchor: from,
-    proven, ...(dev.growth.heldLong === undefined ? {} : { heldLong: dev.growth.heldLong }), pacing: dev.pacing, taperFactor: (n) => taperDayFactor(goal!, n) }) : [];
+    proven, pacing: dev.pacing, taperFactor: (n) => taperDayFactor(goal!, n) }) : [];
   const path = dev ? devPathOf(anchor!, dev.ability.proven!) : [];
   // Explanation: does the plan rise because more was run than planned? Only a difference a runner can see in the plan counts.
   const extra: string[] = [];
@@ -526,8 +524,6 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       if (result.quality) lastQuality = result.quality;
       bestWork = Math.max(bestWork, result.work ?? 0);
       pushWeek(own.kind === "deload");
-      // Without proof of the recent load a planned session is no step on the quality ladder either.
-      if (anchor!.upTo) { bestWork = dev.bestWork ?? DEVELOPMENT_DRAFT.quality.startWork; for (const f of Object.keys(ladder) as QualityFamily[]) delete ladder[f]; Object.assign(ladder, dev.ladder); }
       continue;
     }
     const maxRuns = MAX_RUNS[cap];

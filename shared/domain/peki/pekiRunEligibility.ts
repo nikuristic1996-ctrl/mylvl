@@ -1,4 +1,5 @@
 import type { Activity } from "../activity/activity.ts";
+import type { PekiPlan } from "./pekiEngine.ts";
 
 /**
  * Shared PEKI run eligibility (Phase 6.14).
@@ -149,14 +150,28 @@ function probableSameRun(a: { activity: Activity; day: string }, b: { activity: 
 }
 const isLinked = (activity: Activity) => activity.providerDetails?.linkConfirmed === true;
 const sourceFamily = (activity: Activity) => activity.source === "provider" ? "garmin" : "mylvl";
-const priority = (activity: Activity) => (trainingOnly(activity) ? 2 : activity.id.startsWith("garmin-import:") ? 1 : 0);
+/** Typed in and saved by the runner ("Log an activity"). It stays "unverified", earns no EXP and proves nothing. */
+const isOwnEntry = (activity: Activity) => activity.source === "manual" && activity.validationStatus === "unverified";
+const priority = (activity: Activity) => (isOwnEntry(activity) ? 3 : trainingOnly(activity) ? 2 : activity.id.startsWith("garmin-import:") ? 1 : 0);
+
+/**
+ * The runs a scientific plan is built on (order 83606): the source alone never decides. Watch, confirmed screenshot and own
+ * entry count alike as long as distance and duration are complete and plausible. What a record PROVES is a different question
+ * and stays with the record (`trainingOnly`, `validationStatus`): nothing here turns it into a verified one. An own entry that
+ * looks like any other run of its day counts once. Everything else (EXP, pace analysis, the former plan) keeps `selectPekiRuns`.
+ */
+export const selectPlanningRuns = (activities: Activity[], range: { from: string; to: string }) => selectPekiRuns(activities, range, { ownEntries: true });
+/** Plans of the scientific engine 2.x; the plan type of the former engine has no such field. */
+export const isScientificPlan = (plan: PekiPlan) => Boolean((plan as { scientific?: unknown }).scientific) || /^2\./.test(String(plan.engineVersion ?? ""));
+/** The runs that count for this plan: a scientific plan also counts own entries, so they can be linked to it. */
+export const selectRunsOf = (plan: PekiPlan | null | undefined) => plan && isScientificPlan(plan) ? selectPlanningRuns : selectPekiRuns;
 
 /**
  * Classifies all running activities whose Europe/Zurich day lies in [from, to].
  * Returns every decision so the UI can show used and excluded runs; `used` holds
  * the unique trusted runs in date order.
  */
-export function selectPekiRuns(activities: Activity[], range: { from: string; to: string }) {
+export function selectPekiRuns(activities: Activity[], range: { from: string; to: string }, options: { ownEntries?: boolean } = {}) {
   const decisions: PekiRunDecision[] = [];
   const seenIds = new Set<string>(), seenSourceKeys = new Set<string>();
   const ordered = activities.filter(isRunning).map((activity) => ({ activity, day: pekiLocalDay(activity.date) }))
@@ -172,11 +187,12 @@ export function selectPekiRuns(activities: Activity[], range: { from: string; to
     seenIds.add(activity.id);
     if (sourceKey) seenSourceKeys.add(sourceKey);
     if (!day) { decisions.push({ activity, day, quality: "unusable", reason: "invalid_data" }); continue; }
-    const { quality, reason } = classifyPekiRun(activity);
+    const own = options.ownEntries === true && isOwnEntry(activity), classified = classifyPekiRun(activity);
+    const { quality, reason } = own && classified.reason === "unconfirmed" ? { quality: "trusted" as const, reason: null } : classified;
     const decision: PekiRunDecision = { activity, day, quality, reason };
     if (quality === "trusted") {
       const twin = isLinked(activity) ? undefined : trusted.find((item) => !isLinked(item.activity) &&
-        sourceFamily(item.activity) !== sourceFamily(activity) && probableSameRun(item, { activity, day }));
+        (own || sourceFamily(item.activity) !== sourceFamily(activity)) && probableSameRun(item, { activity, day }));
       if (twin) { decision.quality = "unusable"; decision.reason = "possible_same_run"; decision.matchedWithId = twin.activity.id; }
       else trusted.push({ activity, day, decision });
     }

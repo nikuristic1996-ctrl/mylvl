@@ -1,6 +1,6 @@
 /**
  * Synthetic runner over the real server path: create, then every Monday the weekly review and the plan check, all confirmed.
- * The same training is recorded by a watch (`garmin`), by confirmed screenshots (`screenshot`) or by both. Stage 4 is open
+ * The same training is recorded by a watch (`garmin`), by confirmed screenshots (`screenshot`), by own entries (`manual`) or by several. Stage 4 is open
  * only in the synthetic test context. No production data.
  */
 import { SCIENTIFIC_ENGINE_VERSION, TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
@@ -19,13 +19,17 @@ export const GOOD = { rpe: 4, recovery: "normal", pain: "none" }, TIRED = { rpe:
 export function run(source, id, day, minutes) {
   const km = Math.round(minutes / MIN_PER_KM * 100) / 100, base = { id, type: "running", date: at(day, "05:00"), duration: Math.round(minutes * 10) / 10, distance: km };
   if (source === "garmin") return { ...base, source: "provider", sourceKey: "garmin:" + id, validationStatus: "provider_verified", providerDetails: { dataQuality: "complete" } };
+  // `manual`: typed in with "Log an activity", exactly as the app saves it.
+  if (source === "manual") return { ...base, source: "manual", validationStatus: "unverified" };
   // `repaired`: a historical key with the stored exclusion, as after the repair script.
   return { ...base, source: "screenshot", sourceKey: source === "repaired" ? "screenshot:old-" + id : "screenshot:v2:" + id, validationStatus: "user_confirmed", ...(source === "repaired" ? { pekiObjective: false } : {}) };
 }
 /** Who recorded run `i` of week `w` (history: w <= 0, plan: w >= 1). */
 export const SOURCES = {
-  garmin: () => "garmin", screenshot: () => "screenshot", repaired: () => "repaired",
+  garmin: () => "garmin", screenshot: () => "screenshot", repaired: () => "repaired", manual: () => "manual",
   mixed: (_w, i) => i % 2 ? "screenshot" : "garmin",
+  /** Watch, screenshot and own entry in the same week. */
+  all: (w, i) => ["garmin", "screenshot", "manual"][(i + Math.abs(w)) % 3],
   switched: (w) => w <= 0 ? "garmin" : "screenshot",
   switchedLater: (w) => w <= 4 ? "garmin" : "screenshot",
   /** One week from the watch, the next from screenshots. */
@@ -44,6 +48,8 @@ export const BEHAVIOURS = {
   /** The plan is calculated anew after every second week, with 30 % more than planned or as planned. */
   moreRecalculated: { factor: () => 1.3, recreate: (w) => w % 2 === 0 },
   recalculated: { recreate: (w) => w % 2 === 0 },
+  /** Two weeks with bad answers; the plan is calculated anew in between. */
+  tiredRecalculated: { feedback: (w) => w === 4 || w === 5 ? TIRED : GOOD, readiness: (w) => w === 5 ? { recovery: "very_tired", complaints: "none" } : undefined, recreate: (w) => w === 4 || w === 6 },
   /** Only created and run, no weekly review (stage A of pull request 106). */
   unreviewed: { review: false },
   /** A break, and bad answers in two weeks of the way back. */
@@ -83,7 +89,7 @@ export async function sourceCourse(source, behaviour = "full", { weeks = 12, pro
     });
     const day = pekiAddDays(monday, 7), readiness = b.readiness?.(w), extra = readiness ? { readiness } : {};
     const again = b.recreate?.(w) ? await step(at(day, "06:00"), "create", own0) : undefined, review = b.review === false || again ? {} : await step(at(day), "development", extra), check = b.review === false || again ? {} : await step(at(day), "revision", extra);
-    const a = state.plan.scientific.development.anchor; Object.assign(row, { from: Math.round(a.week), restore: a.restore?.week ?? a.rebuild?.week, upTo: a.upTo?.week, upToLong: a.upTo?.long, done: Math.round(row.done), decision: review.development ? review.development.decision.kind : "–", reasons: review.development?.decision.reasons ?? review.reasons ?? (again ? ["RECALCULATED"] : []), check: (check.proposals ?? []).filter((p) => p.requiresConfirmation).map((p) => p.reason) });
+    const a = state.plan.scientific.development.anchor; Object.assign(row, { from: Math.round(a.week), done: Math.round(row.done), decision: review.development ? review.development.decision.kind : "–", reasons: review.development?.decision.reasons ?? review.reasons ?? (again ? ["RECALCULATED"] : []), check: (check.proposals ?? []).filter((p) => p.requiresConfirmation).map((p) => p.reason) });
     const invalid = validateScientificDocument(state, day); if (invalid) errors.push(day + " " + invalid);
     rows.push(row);
   }
