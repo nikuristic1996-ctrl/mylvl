@@ -82,7 +82,7 @@ try {
   await submit(oldApp,randomUUID(),426);
   await submit({...oldApp,proofDigest:digest()},randomUUID(),503);
   await submit({...oldApp,proofDigest:digest(),notes:"x".repeat(17000)},randomUUID(),413);
-  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-1","-f","supabase/migrations/20261231210000_exp_live_screenshot.sql","-f","tests/fixtures/exp-live-migration-assertions.sql"]);
+  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-1","-f","supabase/migrations/20261231210000_exp_live_screenshot.sql","-f","tests/fixtures/exp-live-migration-assertions.sql","-f","supabase/migrations/20270101060000_screenshot_bundle.sql","-f","tests/fixtures/screenshot-bundle.sql"]);
 for (const role of ["anon","authenticated","service_role"]) {
   for (const privilege of ["SELECT","INSERT","UPDATE","DELETE","TRUNCATE","REFERENCES","TRIGGER","MAINTAIN"])
     assert.equal(sql("select has_table_privilege("+q(role)+",'public.screenshot_evidence',"+q(privilege)+")"),"f");
@@ -120,7 +120,13 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(sql("select count(*) from public.experience_transactions where activity_id="+q(original)),"0");
   const before = Number(sql("select total_exp from public.user_progress where user_id="+q(uid)));
   const firstKey = randomUUID();
-  const first = await submit(shot, firstKey);
+  const proofDigests = [shot.proofDigest,digest(),digest(),digest(),digest()].sort();
+  const group = {...shot,proofDigest:undefined,proofDigests};
+  await submit({...group,proofDigests:[...proofDigests,digest()]},randomUUID(),422);
+  const [first, retry] = await Promise.all([submit(group,firstKey),submit({...group,proofDigests:[...proofDigests].reverse()})]);
+  assert.equal(retry.activity_id,original);
+  for (const proofDigest of proofDigests) assert.equal((await submit({...shot,proofDigest})).activity_id,original);
+  await submit({...group,proofDigests:[digest(),shot.proofDigest]},randomUUID(),409);
   await submit(shot, firstKey);
   for (const patch of [{date:atTime("12:10")},{date:"2026-12-30T13:20:00Z"},{distance:6.2},
     {duration:47,durationSeconds:2820},{calories:500},{steps:7000},{targetId:randomUUID()}])

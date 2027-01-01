@@ -36,6 +36,7 @@ export type Activity = {
   restingCalories?: number;
   durationSeconds?: number;
   proofDigest?: string;
+  proofDigests?: string[];
   proofDetails?: Record<string,string | undefined>;
   targetId?: string;
   reviewOrigin?: Record<string,string>;

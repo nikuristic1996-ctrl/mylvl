@@ -95,3 +95,9 @@ test("the RLS initplan proposal is not a migration and only rewrites the 7 advis
     "garmin_activity_imports_select_own", "garmin_sync_state_select_own", "peki_activity_links_select_own",
     "peki_adaptation_events_select_own", "peki_coach_state_insert_own", "peki_coach_state_select_own", "peki_coach_state_update_own"]);
 });
+
+test("screenshot bundle follows v2", () => {
+  const item = record.pending.find(m => m.name === "screenshot_bundle");
+  assert.equal(item.file, item.version + "_screenshot_bundle.sql");
+  assert.ok(item.version > record.pending.find(m => m.name === "exp_live_screenshot").version);
+});

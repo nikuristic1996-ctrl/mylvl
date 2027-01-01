@@ -5,7 +5,7 @@ name: Native server checks
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, claude/mobile-native-foundation]
+    branches: [main, fix/exp-live-screenshot-proof, claude/mobile-native-foundation]
     paths: ["src/native/**", "supabase/**", "tests/native/**", ".github/workflows/native-server.yml"]
 
 permissions:

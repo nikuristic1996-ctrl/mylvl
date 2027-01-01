@@ -32,6 +32,7 @@
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
   "pending": [
-    { "version": "20261231210000", "name": "exp_live_screenshot", "file": "20261231210000_exp_live_screenshot.sql" }
+    { "version": "20261231210000", "name": "exp_live_screenshot", "file": "20261231210000_exp_live_screenshot.sql" },
+    { "version": "20270101060000", "name": "screenshot_bundle", "file": "20270101060000_screenshot_bundle.sql" }
   ]
 }

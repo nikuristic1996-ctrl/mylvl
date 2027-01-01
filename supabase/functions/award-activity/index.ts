@@ -112,6 +112,15 @@ Deno.serve(async (request: Request) => {
     if (incoming.source !== "manual" && incoming.source !== "screenshot" && incoming.source !== "camera" && !isNoseCounter) {
       return json({ error: "Provider activities must enter through their authenticated server integration." }, 400, origin);
     }
+    const bundle = incoming.proofDigests;
+    if (bundle !== undefined) {
+      if (incoming.source !== "screenshot" || incoming.proofDigest !== undefined || !Array.isArray(bundle)
+        || bundle.length < 2 || bundle.length > 5 || new Set(bundle).size !== bundle.length
+        || bundle.some((h: unknown) => typeof h !== "string" || !/^[0-9a-f]{64}$/.test(h))) {
+        return json({error:"Invalid screenshot bundle."},422,origin);
+      }
+      incoming.proofDigest = [...bundle].sort()[0];
+    }
     const activity = {
       edge_session: tokenClaims(authorization).session_id,
       activity_type: activityType,
@@ -129,6 +138,7 @@ Deno.serve(async (request: Request) => {
       source_key: incoming.sourceKey,
       ...(incoming.source === "screenshot" ? {
         proof_digest: incoming.proofDigest,
+        proof_digests: bundle,
         target_id: incoming.targetId,
         resting_calories: incoming.restingCalories,
         duration_seconds: incoming.durationSeconds,
@@ -176,11 +186,12 @@ Deno.serve(async (request: Request) => {
       // Only this versioned RPC can book screenshots. No legacy fallback.
       let result: Record<string, unknown> | null = null;
       for (let i=0; i<6; i++) {
-        const {data, error}: {data: (ReservedActivity & {quote?:boolean;request_key:string}) | null;error:{code:string}|null} = await adminClient.rpc("book_screenshot_v2", {
+        const {data, error}: {data: (ReservedActivity & {quote?:boolean;request_key:string}) | null;error:{code:string}|null} = await adminClient.rpc(bundle ? "book_screenshot_bundle" : "book_screenshot_v2", {
           p_user_id:authData.user.id, p_activity:activity, p_result:result,
         });
         if (error) {
           if (error.code==="MP403") return json({error:"Personal Preview ist schreibgeschützt."},403,origin);
+          if (error.code==="MP410") return json({error:"Mindestens ein Bild wurde bereits verwendet. Bitte Auswahl prüfen."},409,origin);
           if (error.code==="MP409") return json({error:"Aktivität prüfen und Zuordnung erneut wählen."},409,origin);
           if (error.code==="MP429") return json({error:"Nachweislimit erreicht."},429,origin);
           return json({error:"Screenshot-Buchung pausiert. Bitte später erneut versuchen."},503,origin);

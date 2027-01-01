@@ -5,7 +5,7 @@ on:
   push:
     branches: [codex/phase-6-camera]
   pull_request:
-    branches: [main, claude/mobile-native-foundation, codex/phase-6-6-camera-stability]
+    branches: [main, fix/exp-live-screenshot-proof, claude/mobile-native-foundation, codex/phase-6-6-camera-stability]
 
 permissions:
   contents: read
