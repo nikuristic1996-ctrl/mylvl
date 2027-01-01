@@ -276,7 +276,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   const decline = !singleMisses && fulfilmentMedian !== undefined && fulfilmentMedian < P.declineTrigger.value && ratios.filter((r) => r < P.declineTrigger.value).length >= 2;
   // "combined" holds a measured weekly load (observation.ts); only a purely self-reported one is replaced by measurements.
   const selfReported = current.source === "self_reported";
-  const upwardOk = complete && consistent && !loadSignal && !negative;
+  const upwardOk = complete && fresh.consistencyHint && consistent && !loadSignal && !negative;
   let decision: BasisDecision = "unchanged";
   let weekly = cur;
   let currentWeekly = curNow;
@@ -293,7 +293,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
     if (cur !== undefined && weekly > evidenced) reasons.push("DOWNWARD_FLOOR");
     currentWeekly = weekly !== undefined && evidenced < weekly ? evidenced : undefined;
     if (currentWeekly !== undefined) reasons.push("CURRENT_LOAD_LIMIT");
-  } else if (selfReported && complete && consistent) {
+  } else if (selfReported && complete && fresh.consistencyHint && consistent) {
     decision = "replace_self_report";
     reasons.push("SELF_REPORT_REPLACED");
     // R2: without a decline the plan was carried; single missed or shortened units do not lower the replaced value.
@@ -335,7 +335,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   if (decision === "unchanged" && (weekly !== cur || d30 !== current.d30Minutes || l30 !== current.l30Km || currentWeekly !== curNow || currentD30 !== current.currentD30Minutes)) decision = "raise";
   // Level only from the EFFECTIVE values that the plan will use (never from the long-term basis alone).
   const effWeekly = minDefined(weekly, currentWeekly), effD30 = minDefined(d30, currentD30);
-  const meetsE = (effWeekly ?? 0) >= H.establishedBase.value.weeklyMinutes && (effD30 ?? 0) >= H.establishedBase.value.longestMinutes && consistent && complete;
+  const meetsE = (effWeekly ?? 0) >= H.establishedBase.value.weeklyMinutes && (effD30 ?? 0) >= H.establishedBase.value.longestMinutes && fresh.consistencyHint && consistent && complete;
   let level: BaseLevel;
   const dropAllowed = decision === "lower";
   if (current.level === "X") level = dropAllowed ? (meetsE ? "E" : "I") : "X";

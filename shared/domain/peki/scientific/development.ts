@@ -193,7 +193,7 @@ export function assessAbility({ profile, history, basis, today, performances = [
   if (years !== undefined && years < 1 && races === "marathon" && self !== "beginner") notes.push("YEARS_VS_RACES");
   if (sound.length < known.length) notes.push("RESULT_IMPLAUSIBLE");
   // --- Planning category ---
-  const covered = basis.blocks.filter((b) => b.coverage === "observed").length, recorded = covered >= 2;
+  const covered = basis.blocks.filter((b) => b.coverage === "observed" && (training.length === runs.length || runs.some((r) => r.day >= b.from && r.day <= b.to))).length, recorded = covered >= 2;
   const longRaces = races === "hm" || races === "marathon" || sound.some((p) => p.distanceKm > 21);
   const history8 = endurance.weeks >= 8 && endurance.repeatedWeekMinutes >= 100;
   let category: Category, evidence: EvidenceKind;

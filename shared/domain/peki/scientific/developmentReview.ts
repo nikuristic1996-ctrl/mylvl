@@ -37,19 +37,26 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   const { state, now } = input, plan = state.plan, dev = plan.scientific?.development, today = pekiLocalDay(now);
   if (!dev || !today) return null;
   const monday = pekiMondayOf(today), limits = realLimits(plan, input.history, today), { runs, byId } = limits, caps = plannedCaps(plan), start = plan.scientific!.today;
-  const units = workoutsOf(plan).filter(isUnit), byMonday = new Map(dev.weeks.map((w) => [w.monday, w]));
+  const allUnits = workoutsOf(plan).filter(isUnit), byMonday = new Map(dev.weeks.map((w) => [w.monday, w]));
+  // Only the quality ladder needs performance evidence. Keep the full plan for
+  // completion, missed sessions and negative feedback, even without a link.
+  const units = allUnits.filter((u) => {
+    if (u.linkedActivityId) return !byId.get(u.linkedActivityId)?.trainingOnly;
+    const day = runs.filter((r) => r.day === u.date);
+    return !day.length || day.some((r) => !r.trainingOnly);
+  });
   // Weeks of this plan that are over, with the part of them that belonged to the plan.
   const past: Reviewed[] = [...byMonday.values()].filter((w) => w.monday < monday && w.kind === "load").sort((a, b) => a.monday.localeCompare(b.monday)).map((w) => {
-    const from = w.monday < start ? start : w.monday, mine = units.filter((u) => u.date >= w.monday && u.date <= pekiAddDays(w.monday, 6)), real = runMinutes(runs, from, pekiAddDays(w.monday, 6));
+    const from = w.monday < start ? start : w.monday, mine = allUnits.filter((u) => u.date >= w.monday && u.date <= pekiAddDays(w.monday, 6)), real = runMinutes(runs, from, pekiAddDays(w.monday, 6));
     return { monday: w.monday, target: w.minutes, long: w.long, planned: mine.reduce((s, u) => s + minutesOf(u), 0), done: real.reduce((s, r) => s + r.minutes, 0),
       plannedLong: Math.max(0, ...mine.filter((u) => u.kind === "long").map(minutesOf)), doneLong: Math.max(0, ...real.map((r) => r.minutes)) };
   });
   // Quality: a unit counts for the ladder when a run took place on its day.
   let bestWork = D.quality.startWork;
-  const ladder: DevelopmentState["ladder"] = {}, restart = dev.anchor.rebuild?.since ?? "", runDays = new Set(runs.filter((r) => !r.trainingOnly).map((r) => r.day));
+  const ladder: DevelopmentState["ladder"] = {}, restart = dev.anchor.rebuild?.since ?? "", runDays = new Set(runs.map((r) => r.day));
   for (const u of units) {
     const family: QualityFamily | undefined = familyOfUnit(u.scientific!.templateId, u.scientific!.variant);
-    if (family && !byId.get(u.linkedActivityId ?? "")?.trainingOnly && u.date < today && byMonday.get(pekiMondayOf(u.date))?.kind === "load" && u.status !== "missed" && (u.status === "completed" || runDays.has(u.date))) {
+    if (family && u.date < today && byMonday.get(pekiMondayOf(u.date))?.kind === "load" && u.status !== "missed" && (u.status === "completed" || runDays.has(u.date))) {
       ladder[family] = (ladder[family] ?? 0) + 1;
       if (u.date >= restart) bestWork = Math.max(bestWork, u.scientific!.qualityWorkSeconds / 60);
     }
@@ -74,7 +81,7 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   }
   const loads = past.filter((w) => !dev.anchor.rebuild || w.monday >= pekiMondayOf(dev.anchor.rebuild.since) || dev.anchor.mode === "normal"), last = loads.at(-1);
   if (!last) { const { frozen: _f, ...start } = dev.anchor; return answer("continue", [], start); }
-  const share = (w: Reviewed) => w.planned > 0 ? w.done / w.planned : 1, ran = units.filter((u) => u.date >= pekiAddDays(today, -14) && u.date < today && u.feedback);
+  const share = (w: Reviewed) => w.planned > 0 ? w.done / w.planned : 1, ran = allUnits.filter((u) => u.date >= pekiAddDays(today, -14) && u.date < today && u.feedback);
   const negative = ran.filter(negativeFeedback).length, weak = loads.slice(-3).filter((w) => share(w) < D.review.counts).length;
   const since = [...byMonday.values()].filter((w) => w.monday < monday).sort((a, b) => a.monday.localeCompare(b.monday)), lastDeload = since.filter((w) => w.kind === "deload").at(-1)?.monday ?? "";
   const block = since.filter((w) => w.kind === "load" && w.monday > lastDeload), stored = byMonday.get(last.monday)!;

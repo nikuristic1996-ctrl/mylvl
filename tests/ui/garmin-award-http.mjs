@@ -232,12 +232,11 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(separate.status,"requires_review");
   assert.equal(separate.xp,0);
   assert.equal(sql("select source from public.activities where id="+q(untouched.activity_id)),"manual");
-  const keyFromDb=sql("select source_key from public.activities where id="+q(original));
-  const imported = [original,held.activity_id].map(id => ({
-    id,type:"Running",source:"screenshot",date:shot.date,distance:6.1,duration:45.83,
-    validationStatus:sql("select validation_status from public.activities where id="+q(id)),
-    sourceKey:id===original ? keyFromDb : sql("select source_key from public.activities where id="+q(id))
-  }));
+  const { activityFromDatabaseRow } = await import("../../shared/domain/activity/activityRow.ts");
+  const imported = [original,held.activity_id].map(id => activityFromDatabaseRow(
+    JSON.parse(sql("select row_to_json(a) from public.activities a where id="+q(id)))
+  ));
+  assert.match(imported[0].sourceKey,/^screenshot:v2:/);
   const selection = selectPekiRuns(imported,{from:"2000-01-01",to:"2099-12-31"});
   assert.deepEqual(selection.used.map(r=>r.activity.id),[original]);
   assert.deepEqual(selection.objective,[]);

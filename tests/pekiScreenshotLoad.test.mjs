@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { checkWeeklyVolume } from "../shared/domain/peki/pekiVolumeCheck.ts";
 import { analyzePekiTraining } from "../shared/domain/peki/pekiAnalysis.ts";
 import { canLinkRun } from "../shared/domain/peki/pekiWorkoutMatching.ts";
+import { recommendPekiPaces } from "../shared/domain/peki/pekiPace.ts";
 import { observePekiPaces } from "../shared/domain/peki/pekiObservedPace.ts";
 import { previewPekiAdaptations } from "../shared/domain/peki/pekiAdaptation.ts";
-import { calendarWeekRuns, canonicalRuns } from "../shared/domain/peki/scientific/observation.ts";
+import { assessBasis, calendarWeekRuns, canonicalRuns } from "../shared/domain/peki/scientific/observation.ts";
 import { classifyPerformances } from "../shared/domain/peki/scientific/package4.ts";
 import { freshEvidence } from "../shared/domain/peki/scientific/evidence.ts";
 import { provenLoad } from "../shared/domain/peki/scientific/development.ts";
@@ -48,6 +49,18 @@ test("zero EXP at cap, historic screenshot and unresolved copy", () => {
   assert.equal(canLinkRun(plan, rows, "copy", "planned", today), false);
 });
 
+test("corrected local distance still counts only as load, a matching complete Garmin takes precedence", () => {
+  const corrected = { ...week(0)[0], distance: 10, duration: 60 };
+  const garmin = { ...week(3)[0], id: "garmin-import:1", distance: 10, duration: 60 };
+  const performance = { kind: "training_test", distanceKm: 10, timeMinutes: 60, date: "2026-12-21" };
+  for (const rows of [[corrected], [corrected, garmin]]) {
+    const runs = calendarWeekRuns(rows, today, now);
+    assert.equal(runs.length, 1);
+    assert.equal(runs[0].km, 10);
+    assert.equal(classifyPerformances(plan, [performance], runs, today)[0].status, rows.length === 1 ? "test_not_recorded" : "usable");
+  }
+});
+
 test("linked local runs allow recovery proposals but cannot supply progression evidence", () => {
   for (const providers of [0, 3]) {
     const rows = week(providers);
@@ -67,5 +80,37 @@ test("linked local runs allow recovery proposals but cannot supply progression e
     assert.equal(preview().proposals[0].action, "reduce_effort");
     workouts[2].feedback.pain = "affects_workout";
     assert.equal(preview().proposals[0].action, "rest_for_pain");
+  }
+});
+
+test("four complete weeks count for recovery and history, only Garmin supports a longer run", () => {
+  for (const providers of [0, 3]) {
+    const history = [], weeks = [];
+    for (let i = 1; i <= 4; i++) {
+      const startsOn = new Date(Date.parse("2026-12-21") - i * 7 * 86400000).toISOString().slice(0, 10);
+      const workouts = week(providers).map((row, j) => {
+        const date = new Date(Date.parse(startsOn) + 2 * j * 86400000).toISOString();
+        const id = i + "-" + j;
+        history.push({ ...row, id, date, sourceKey: row.sourceKey + "-" + i });
+        return { id, date: date.slice(0, 10), kind: j ? "easy" : "long", distanceKm: row.distance,
+          linkedActivityId: id, status: "completed", feedback: { savedAt: date, pain: "none", recovery: "normal", rpe: 5 } };
+      });
+      weeks.push({ startsOn, workouts, phase: "base" });
+    }
+    weeks.push({ phase: "base", startsOn: "2026-12-28", workouts: [
+      { id: "next", date: "2026-12-30", status: "planned", kind: "long", distanceKm: 12 },
+    ] });
+    const linked = { ...plan, weeks };
+    const analysis = analyzePekiTraining(history, linked, now);
+    assert.equal(analysis.trustedRunCount, 12);
+    assert.equal(analysis.contextOnlyRunCount, 0);
+    const basis = assessBasis({ profile: plan.profile, activities: history, today, now });
+    assert.equal(basis.blocks[0].minutes, 234);
+    assert.equal(basis.lastRunDay, "2026-12-18");
+    assert.equal(basis.easyPaceSecondsPerKm, providers ? 360 : undefined);
+    const pace = recommendPekiPaces(plan.profile, history, linked, now);
+    assert.equal(pace.recentRunCount, providers ? 12 : 0);
+    const preview = previewPekiAdaptations(history, analysis, pace, linked, now);
+    assert.equal(preview.proposals.some(p => p.action === "progress_long_run"), !!providers);
   }
 });

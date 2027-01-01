@@ -134,11 +134,15 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   const reasons: ReasonCode[] = [];
   const breakSince = profile.readiness?.confirmedBreakSince;
   const { runs, duplicates, unusable } = observedRuns(activities, pekiAddDays(today, -60), today, now);
-  const w28 = runs.filter((run) => !run.trainingOnly && run.day >= pekiAddDays(today, -28) && run.day <= pekiAddDays(today, -1));
-  const l30Runs = runs.filter((run) => run.day >= pekiAddDays(today, -29));
+  // Blocks and recency describe actual load. Derive performance and progression
+  // references from independently eligible runs within that same selection.
+  const objective = runs.filter((run) => !run.trainingOnly);
+  const w28 = objective.filter((run) => run.day >= pekiAddDays(today, -28) && run.day <= pekiAddDays(today, -1));
+  const l30Runs = objective.filter((run) => run.day >= pekiAddDays(today, -29));
   const blocks = weekBlocks(runs, today, breakSince);
-  const covered = blocks.filter((block) => block.coverage === "observed");
-  const consistencyHint = blocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length >= H.consistencyHint.value.blocks;
+  const evidenceBlocks = objective.length === runs.length ? blocks : weekBlocks(objective, today, breakSince);
+  const covered = evidenceBlocks.filter((block) => block.coverage === "observed");
+  const consistencyHint = evidenceBlocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length >= H.consistencyHint.value.blocks;
   if (duplicates > 0) reasons.push("DUPLICATE_UNRESOLVED");
   if (blocks.some((block) => block.coverage === "unknown")) reasons.push("HISTORY_PARTIAL");
 
@@ -175,7 +179,7 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
     const xBySelf = experience !== "beginner" && (selfConsistency ?? (consistencyHint ? 4 : 0)) >= exp.consistencyWeeks && (repeatedLong ?? 0) >= exp.longestMinutes;
     // RC-08 (9.5d.8b.2a): a missing self-report is not 12 consistent weeks. Without it, only the weeks actually observed
     // in the four W28 blocks count (at most 4), so the existing 12-week requirement is applied to real data.
-    const observedConsistentWeeks = blocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length;
+    const observedConsistentWeeks = evidenceBlocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length;
     const xByObserved = experience !== "beginner" && consistencyHint && (repeatedLong ?? 0) >= exp.longestMinutes && (selfConsistency ?? observedConsistentWeeks) >= exp.consistencyWeeks;
     level = (toleratedHistory && (repeatedLong ?? 0) >= exp.longestMinutes) || xBySelf || xByObserved ? "X" : "E";
   } else if (runs.length || selfWeekly !== undefined || (selfLongestKm ?? 0) > 0) {
