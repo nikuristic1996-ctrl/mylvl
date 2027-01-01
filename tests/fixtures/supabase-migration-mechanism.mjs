@@ -89,4 +89,51 @@ assert.deepEqual(history(), [...applied, entry, followUp, "20991231000000 follow
 assert.equal(sql("-c", "select to_regclass('public.follow_up_cli') is not null"), "t");
 for (const [local, remote] of list()) assert.equal(local, remote);
 console.log("follow-up migrations applied by apply_migration and by the Supabase CLI");
+// The health MCP rehearsal above assigned a current timestamp. Backfill the two
+// earlier repository versions on this disposable stack only, in their real order.
+const qa = record.migrations.find(m => m.name === "qa_exp_ocr_p1");
+const live = record.pending.find(m => m.name === "exp_live_screenshot");
+assert.ok(qa && live && qa.version < live.version, "required EXP migrations missing or out of order");
+add(qa);
+cli("migration", "up", "--include-all");
+assert.ok(history().includes(qa.version + " " + qa.name));
+const migration = join(ROOT, "supabase/migrations", live.file);
+const checks = join(ROOT, "tests/fixtures/exp-live-migration-assertions.sql");
+const snapshot = () => sql("-c", `select pg_get_functiondef(oid),proowner,proacl from pg_proc
+  where oid='public.reserve_screenshot_activity_award(uuid,uuid,jsonb)'::regprocedure`);
+const original = snapshot(), prior = history();
+// Force a late error inside the runner's transaction. No schema or ledger residue.
+const failed = run("psql", [DATABASE_URL, "-X", "-1", "-v", "ON_ERROR_STOP=1", "-f", migration, "-f", checks, "-c", "select 1/0"]);
+assert.notEqual(failed.code, 0);
+assert.match(failed.out, /division by zero/);
+assert.equal(snapshot(), original);
+assert.deepEqual(history(), prior);
+assert.equal(sql("-c", "select to_regclass('public.screenshot_evidence') is null and to_regprocedure('public.book_screenshot_v2(uuid,jsonb,jsonb)') is null and to_regprocedure('public.reserve_before_evidence(uuid,uuid,jsonb)') is null"), "t");
+add(live);
+cli("migration", "up", "--include-all");
+sql("-f", checks);
+const expected = [...prior, live.version + " " + live.name].sort();
+assert.deepEqual(history(), expected);
+cli("migration", "up");
+assert.deepEqual(history(), expected);
+for (const [local, remote] of list()) assert.equal(local, remote);
+// Rehearse the pre-booking reversal of a successfully installed schema. Roll
+// the rehearsal back so the CLI-owned history stays consistent with the schema.
+const restored = sql("-c", `begin;
+  lock table public.screenshot_evidence in access exclusive mode;
+  do $ begin
+    if exists (select from public.screenshot_evidence) then raise exception 'evidence exists'; end if;
+  end $;
+  drop function public.book_screenshot_v2(uuid,jsonb,jsonb);
+  drop function public.reserve_screenshot_activity_award(uuid,uuid,jsonb);
+  alter function public.reserve_before_evidence(uuid,uuid,jsonb) rename to reserve_screenshot_activity_award;
+  grant execute on function public.reserve_screenshot_activity_award(uuid,uuid,jsonb) to service_role;
+  drop table public.screenshot_evidence;
+  select pg_get_functiondef(oid),proowner,proacl from pg_proc
+    where oid='public.reserve_screenshot_activity_award(uuid,uuid,jsonb)'::regprocedure;
+  rollback;`);
+assert.equal(restored, original);
+sql("-f", checks);
+console.log("EXP migration: pre-booking reversal restored the original function, owner and grants");
+console.log("EXP migration: atomic rollback, CLI order, effective grants and repeat passed");
 console.log("supabase migration mechanism passed");
