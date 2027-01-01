@@ -87,11 +87,11 @@ jobs:
       matrix:
         include:
           - with: "#107"
-            commits: "107:8879cdddcd24213a0346b48b211267b919dd008c"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8"
           - with: "#107 and #106"
-            commits: "107:8879cdddcd24213a0346b48b211267b919dd008c 106:4c1a15ad9c4cfae9e0fc4aa61d2c783e0e6a9059"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8 106:4c1a15ad9c4cfae9e0fc4aa61d2c783e0e6a9059"
           - with: "#107 and #101"
-            commits: "107:8879cdddcd24213a0346b48b211267b919dd008c 101:1f404619bb863c0b74c75b7c6903d4f284ccde30"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8 101:32334cc97a6b0706978ec69542ad92fb2e0f6edc"
     steps:
       - uses: actions/checkout@v4
         with:
