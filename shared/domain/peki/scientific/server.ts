@@ -425,7 +425,7 @@ async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificSe
   const { activities } = await deps.readBasis(scientificBasisSince(today));
   const readiness = guardedReadiness(undefined, healthGuard(health, state), now);
   const observedTraining = deriveObservedTraining(activities, today);
-  const result = generateScientificPlan({ ...(state ? { plans: statePlans(state) } : {}),
+  const result = generateScientificPlan({
     profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
     activities, now, context: SERVER_PILOT_CONTEXT, planId: deps.newPlanId(),
   });
@@ -493,7 +493,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     const profile = sanitizeProfile(body.profile, today);
     if (!profile) return fail(400, "invalid_profile");
     const observedTraining = deriveObservedTraining(basis.activities, today);
-    const result = generateScientificPlan({
+    const result = generateScientificPlan({ ...(state ? { plans: statePlans(state) } : {}),
       profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
       activities: basis.activities, now, context, planId: deps.newPlanId(), ...(devOpen ? { development: { history, ...(state ? { feedback: stateFeedback(state) } : {}) } } : {}),
     });
