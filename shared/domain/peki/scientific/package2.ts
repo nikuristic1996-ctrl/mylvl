@@ -217,7 +217,7 @@ export function reviewBasis(input: { state: SavedPekiState; activities: Activity
   // Tolerated, documented long runs (completed, linked, non-negative feedback) in the window.
   const canonical = canonicalRuns(input.activities, from, to);
   const tolerated = workoutsOf(plan).filter((w) => w.kind === "long" && w.status === "completed" && w.linkedActivityId && w.feedback && !negativeFeedback(w))
-    .map((w) => ({ w, a: canonical.byId.get(w.linkedActivityId!) })).filter((x) => x.a)
+    .map((w) => ({ w, a: canonical.byId.get(w.linkedActivityId!) })).filter((x) => x.a && !x.a.trainingOnly)
     .map((x) => ({ id: x.w.id, minutes: x.a!.minutes, km: x.a!.km }));
   const n = P.longRefRepeats.value;
   const longRefMinutes = nth(tolerated.map((t) => t.minutes), n);
@@ -442,10 +442,10 @@ export function replan(input: {
       protectedWeekCaps, ...(onWay ? { regularLongMinutes: onWay.long } : way && input.basis.d30Minutes !== undefined ? { regularLongMinutes: input.basis.d30Minutes } : regularLongs.length ? { regularLongMinutes: Math.min(...regularLongs) } : {}),
     },
     ...(p3?.planner ? { package3: p3.planner } : {}),
-    sustainedQuality: toleratedQuality(plan, today),
+    sustainedQuality: toleratedQuality(plan, today, input.activities),
     ...(ctx.stage3 ? { stage3: { noQuality: Boolean(onWay && !onWay.quality), runsFirst: Boolean(ctx.stage3.stable && p3?.planner && p3.planner.runs < Math.min(STAGE3_DRAFT.stable.minRuns, plan.profile.trainingDays.length)), fillSmallWeeks: ctx.stage3.small } } : {}),
     // Package 4: carried paces; race-specific quality needs the quality sessions tolerated in this plan (existing gate).
-    ...(p4 ? { package4: p4 } : {}), ...(p4?.raceSpecific ? { tolerated: toleratedQuality(plan, today) } : {}),
+    ...(p4 ? { package4: p4 } : {}), ...(p4?.raceSpecific ? { tolerated: toleratedQuality(plan, today, input.activities) } : {}),
   });
   if (result.status !== "planCandidate") return { ok: false, reason: "planner_rejected", detail: [result.status, ...result.reasons] };
   const fresh = result.plan;

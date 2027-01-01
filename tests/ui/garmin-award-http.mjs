@@ -224,7 +224,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.throws(()=>repair(params));
   sql("update public.exp_award_maintenance set state='open' where id");
   console.log("Isolated repair passed: drift rejected, 17119 EXP, level 19, one activity, history intact, repeat rejected");
-  const { classifyPekiRun } = await import("../../shared/domain/peki/pekiRunEligibility.ts");
+  const { selectPekiRuns } = await import("../../shared/domain/peki/pekiRunEligibility.ts");
   const isolatedManual = {...entry,date:"2026-12-22T08:00:00Z"};
   const untouched = await submit(isolatedManual);
   const separate = await submit({...isolatedManual,source:"screenshot",screenshotConfirmed:true,proofDigest:digest(),proofDetails:{selection:"separate"}});
@@ -233,8 +233,14 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(separate.xp,0);
   assert.equal(sql("select source from public.activities where id="+q(untouched.activity_id)),"manual");
   const keyFromDb=sql("select source_key from public.activities where id="+q(original));
-  assert.equal(classifyPekiRun({type:"Running",source:"screenshot",validationStatus:"user_confirmed",date:shot.date,
-    distance:6.1,duration:45.83,sourceKey:keyFromDb}).quality,"context_only");
+  const imported = [original,held.activity_id].map(id => ({
+    id,type:"Running",source:"screenshot",date:shot.date,distance:6.1,duration:45.83,
+    validationStatus:sql("select validation_status from public.activities where id="+q(id)),
+    sourceKey:id===original ? keyFromDb : sql("select source_key from public.activities where id="+q(id))
+  }));
+  const selection = selectPekiRuns(imported,{from:"2000-01-01",to:"2099-12-31"});
+  assert.deepEqual(selection.used.map(r=>r.activity.id),[original]);
+  assert.deepEqual(selection.objective,[]);
   const oldShot = {...shot,proofDigest:digest(),targetId:undefined,date:atTime("12:10")};
   // A pre-v2 positive transaction with no image digest still participates.
   const historic = legacy("17:15","screenshot");

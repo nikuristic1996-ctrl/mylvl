@@ -87,6 +87,15 @@ function hasUnresolvedDuplicate(activity: Activity): boolean {
     (details.possibleDuplicateCount ?? 0) > 0;
 }
 
+/** Local OCR (including corrections) records training, never objective performance.
+ * Historical records keep their existing eligibility. EXP is independent of both. */
+export const trainingOnly = (activity: Activity) =>
+  activity.source === "screenshot" && activity.sourceKey?.startsWith("screenshot:v2:") === true;
+
+export function trainingOnlyLink(id: string | undefined, activities: Activity[]): boolean {
+  return !!id && activities.some((a) => a.id === id && trainingOnly(a));
+}
+
 /** Per-record classification without date range or cross-record deduplication. */
 export function classifyPekiRun(activity: Activity): { quality: PekiRunQuality; reason: PekiRunExclusion | null } {
   if (activity.demo || activity.validationStatus === "rejected" || activity.validationStatus === "demo") {
@@ -107,11 +116,6 @@ export function classifyPekiRun(activity: Activity): { quality: PekiRunQuality; 
     return activity.providerDetails?.dataQuality === "complete"
       ? { quality: "trusted", reason: null }
       : { quality: "context_only", reason: "unconfirmed" };
-  }
-  // Local OCR and any edits are user assertions. Keep the session in history,
-  // but do not use this evidence for objective performance increases.
-  if (activity.source === "screenshot" && activity.sourceKey?.startsWith("screenshot:v2:")) {
-    return { quality: "context_only", reason: "unconfirmed" };
   }
   if ((activity.source === "screenshot" || activity.source === "manual") && activity.validationStatus === "user_confirmed") {
     return { quality: "trusted", reason: null };
@@ -144,7 +148,7 @@ function probableSameRun(a: { activity: Activity; day: string }, b: { activity: 
 }
 const isLinked = (activity: Activity) => activity.providerDetails?.linkConfirmed === true;
 const sourceFamily = (activity: Activity) => activity.source === "provider" ? "garmin" : "mylvl";
-const priority = (activity: Activity) => (activity.id.startsWith("garmin-import:") ? 1 : 0);
+const priority = (activity: Activity) => (trainingOnly(activity) ? 2 : activity.id.startsWith("garmin-import:") ? 1 : 0);
 
 /**
  * Classifies all running activities whose Europe/Zurich day lies in [from, to].
@@ -179,7 +183,7 @@ export function selectPekiRuns(activities: Activity[], range: { from: string; to
   }
   const used = trusted.map(({ activity, day }) => ({ activity, day }))
     .sort((a, b) => a.day.localeCompare(b.day) || a.activity.id.localeCompare(b.activity.id));
-  return { decisions, used };
+  return { decisions, used, objective: used.filter(({ activity }) => !trainingOnly(activity)) };
 }
 
 export function countExclusions(decisions: PekiRunDecision[]): Partial<Record<PekiRunExclusion, number>> {

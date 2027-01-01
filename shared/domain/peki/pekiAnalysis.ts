@@ -157,8 +157,9 @@ export function analyzePekiTraining(
     recentWeeks.flatMap((week) => week.longestRunKm === null ? [] : [week.longestRunKm]),
     5, 3,
   );
+  const objectiveIds = new Set(selection.objective.map(({ activity }) => activity.id));
   const paceData = (items: PekiAnalysisWeek[]) => runs.filter((run) =>
-    run.date >= items[0].startsOn && run.date <= items.at(-1)!.endsOn && run.distanceKm >= 3 && run.distanceKm <= 20);
+    objectiveIds.has(run.id) && run.date >= items[0].startsOn && run.date <= items.at(-1)!.endsOn && run.distanceKm >= 3 && run.distanceKm <= 20);
   const previousPaceRuns = paceData(previousWeeks), recentPaceRuns = paceData(recentWeeks);
   const previousMedianDistance = median(previousPaceRuns.map((run) => run.distanceKm));
   const recentMedianDistance = median(recentPaceRuns.map((run) => run.distanceKm));

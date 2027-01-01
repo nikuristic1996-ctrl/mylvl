@@ -144,9 +144,10 @@ export type PlannedCaps = { week: (monday: string) => number; long: (day: string
  */
 export function provenLoad(runs: readonly CanonicalRun[], feedback: readonly UnitFeedback[], today: string, caps?: PlannedCaps, aliases?: RunAliases): ProvenLoad {
   const tolerance = toleranceOf(runs, feedback, aliases), days = new Map<string, { minutes: number; day: string; tolerance: Tolerance }>();
-  const weeks = completeWeeks(runs, today, D.week.provenWeeks).map((w) => ({ minutes: Math.min(w.minutes, caps?.week(w.monday) ?? Infinity), tolerance: tolerance.week(w.monday) }))
+  const objective = runs.filter((r) => !r.trainingOnly);
+  const weeks = completeWeeks(objective, today, D.week.provenWeeks).map((w) => ({ minutes: Math.min(w.minutes, caps?.week(w.monday) ?? Infinity), tolerance: tolerance.week(w.monday) }))
     .filter((w) => w.tolerance !== "negative").sort((a, b) => b.minutes - a.minutes);
-  for (const r of runs) {
+  for (const r of objective) {
     const t = tolerance.run(r), minutes = Math.min(r.minutes, caps?.long(r.day) ?? Infinity);
     if (!tolerance.blocked(r) && minutes > (days.get(r.day)?.minutes ?? 0)) days.set(r.day, { minutes, day: r.day, tolerance: t });
   }
@@ -173,7 +174,8 @@ export type AssessInput = { profile: PekiProfile; history: Activity[]; basis: Ba
   /** Category of the plan so far: a plan does not lose it because only few own weeks are recorded yet. */
   category?: Category; previous?: Pick<TrainingPacing, "zones" | "index">; feedback?: readonly UnitFeedback[] };
 export function assessAbility({ profile, history, basis, today, performances = [], category: planned, previous, feedback = [] }: AssessInput): { ability: Ability; pacing: TrainingPacing; runs: CanonicalRun[] } {
-  const { runs, byId } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
+  const { runs: training, byId } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
+  const runs = training.filter((r) => !r.trainingOnly);
   const weeks = completeWeeks(runs, today, 52), recent = weeks.slice(0, D.week.provenWeeks).map((w) => w.minutes);
   const minutes = runs.map((r) => r.minutes), kms = runs.map((r) => r.km ?? 0);
   const endurance = { runs: runs.length, weeks: weeks.filter((w) => w.runs >= 2).length, longestMinutes: r0(Math.max(0, ...minutes)), longestKm: r1(Math.max(0, ...kms)), repeatedLongMinutes: r0(nth(minutes, 2)),
@@ -216,7 +218,7 @@ export function assessAbility({ profile, history, basis, today, performances = [
   const easy = (pacing.zones.easy.min + pacing.zones.easy.max) / 2 / 60, statedWeek = r0(weekKm * easy), statedLong = r0(longestKm * easy);
   // --- Present load ---
   const day30 = runs.filter((r) => r.day >= pekiAddDays(today, -29)).map((r) => r.minutes), day42 = runs.filter((r) => r.day >= pekiAddDays(today, -41)).map((r) => r.minutes);
-  const last = runs.length ? runs.reduce((a, r) => r.day > a ? r.day : a, "") : undefined;
+  const last = training.length ? training.reduce((a, r) => r.day > a ? r.day : a, "") : undefined;
   let weekMinutes = 0, longMinutes = 0, longest30 = r0(Math.max(0, ...day30));
   if (recorded) {
     weekMinutes = basis.weeklyMinutes ?? 0; longMinutes = nth(day42, 2) || longest30;
@@ -227,7 +229,7 @@ export function assessAbility({ profile, history, basis, today, performances = [
     weekMinutes = statedWeek * share; longMinutes = Math.min(statedLong * share, weekMinutes * 0.6); longest30 = Math.max(longest30, r0(statedLong));
   }
   return {
-    pacing, runs,
+    pacing, runs: training,
     ability: {
       category, evidence, experience: { self, ...(years === undefined ? {} : { years }), ...(races ? { races } : {}), ...(regularWeeks === undefined ? {} : { regularWeeks }) }, endurance, proven: provenLoad(runs, feedback, today, undefined, byId),
       speed: { performances: sound.length, ...(pacing.source === "performance" && pacing.reference ? { best: pacing.reference } : {}) },
@@ -446,7 +448,7 @@ export function developmentReference(plan: Pick<PekiPlan, "weeks" | "scientific"
   const monday = pekiMondayOf(today), since = s.anchor.rebuild ? s.anchor.rebuild.since : "", start = plan.scientific!.today;
   const units = plan.weeks.flatMap((w) => w.workouts).filter((w) => w.scientific && w.kind !== "race"), length = (w: { scientific?: { durationSeconds: number } }) => w.scientific!.durationSeconds / 60;
   // The next long run may be up to a week away and still has to look back on 30 days.
-  const real = runs.filter((r) => r.day <= today && r.day >= since), in30 = real.filter((r) => r.day >= pekiAddDays(today, -23));
+  const real = runs.filter((r) => !r.trainingOnly && r.day <= today && r.day >= since), in30 = real.filter((r) => r.day >= pekiAddDays(today, -23));
   const tolerance = toleranceOf(real, feedbackOf([plan]), aliases), asked = plannedCaps(plan);
   const credit = (r: CanonicalRun) => Math.min(r.minutes, tolerance.blocked(r) ? tolerance.planned(r) : Infinity, caps?.long(r.day) ?? Infinity);
   let week = 0, long = Math.max(0, ...in30.map(credit));

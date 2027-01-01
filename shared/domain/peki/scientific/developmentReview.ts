@@ -46,10 +46,10 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   });
   // Quality: a unit counts for the ladder when a run took place on its day.
   let bestWork = D.quality.startWork;
-  const ladder: DevelopmentState["ladder"] = {}, restart = dev.anchor.rebuild?.since ?? "", runDays = new Set(runs.map((r) => r.day));
+  const ladder: DevelopmentState["ladder"] = {}, restart = dev.anchor.rebuild?.since ?? "", runDays = new Set(runs.filter((r) => !r.trainingOnly).map((r) => r.day));
   for (const u of units) {
     const family: QualityFamily | undefined = familyOfUnit(u.scientific!.templateId, u.scientific!.variant);
-    if (family && u.date < today && byMonday.get(pekiMondayOf(u.date))?.kind === "load" && u.status !== "missed" && (u.status === "completed" || runDays.has(u.date))) {
+    if (family && !byId.get(u.linkedActivityId ?? "")?.trainingOnly && u.date < today && byMonday.get(pekiMondayOf(u.date))?.kind === "load" && u.status !== "missed" && (u.status === "completed" || runDays.has(u.date))) {
       ladder[family] = (ladder[family] ?? 0) + 1;
       if (u.date >= restart) bestWork = Math.max(bestWork, u.scientific!.qualityWorkSeconds / 60);
     }
@@ -78,8 +78,11 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   const negative = ran.filter(negativeFeedback).length, weak = loads.slice(-3).filter((w) => share(w) < D.review.counts).length;
   const since = [...byMonday.values()].filter((w) => w.monday < monday).sort((a, b) => a.monday.localeCompare(b.monday)), lastDeload = since.filter((w) => w.kind === "deload").at(-1)?.monday ?? "";
   const block = since.filter((w) => w.kind === "load" && w.monday > lastDeload), stored = byMonday.get(last.monday)!;
+  // Completion and reduction use the whole week. Growth needs independent evidence.
+  const evidence = (w: Reviewed) => runMinutes(runs, w.monday < start ? start : w.monday, pekiAddDays(w.monday, 6)).filter((r) => !r.trainingOnly);
+  const provenMinutes = (w: Reviewed) => evidence(w).reduce((sum, r) => sum + r.minutes, 0);
   const base: Anchor = {
-    ...dev.anchor, week: stored.novice === undefined ? last.target : NOVICE_AFTER * stored.runs, long: stored.novice === undefined ? last.plannedLong || stored.long || dev.anchor.long : NOVICE_AFTER, grow: share(last) >= D.review.counts, growLong: last.plannedLong === 0 ? stored.long < MIN_LONG : last.doneLong >= last.plannedLong * D.review.longDone,
+    ...dev.anchor, week: stored.novice === undefined ? last.target : NOVICE_AFTER * stored.runs, long: stored.novice === undefined ? last.plannedLong || stored.long || dev.anchor.long : NOVICE_AFTER, grow: provenMinutes(last) >= last.planned * D.review.counts, growLong: last.plannedLong === 0 ? stored.long < MIN_LONG : Math.max(0, ...evidence(last).map((r) => r.minutes)) >= last.plannedLong * D.review.longDone,
     grown: block.filter((w) => w.step === "growth").length, longGrown: block.filter((w) => w.longStep && w.step !== "return" && w.step !== "rebuild").length,
     // How many loading weeks the runner has really completed so far.
     loads: past.filter((w) => share(w) >= D.review.counts).length,
@@ -108,7 +111,7 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   if (negative === 1) return answer("hold", ["ONE_NEGATIVE_FEEDBACK"], { ...base, grow: false, growLong: false });
   // 3) Clearly more than planned twice in a row and not rated badly: the plan may follow, one step above the smaller week.
   const two = loads.slice(-2);
-  if (two.length === 2 && two.every((w) => share(w) >= D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map((w) => w.done)), grow: false });
+  if (two.length === 2 && two.every((w) => provenMinutes(w) >= w.planned * D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map(provenMinutes)), grow: false });
   if (!base.grow) return answer("hold", ["WEEK_INCOMPLETE"], base);
   return answer("continue", base.growLong ? [] : ["LONG_RUN_MISSED"], base);
 }

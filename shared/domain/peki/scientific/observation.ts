@@ -1,7 +1,7 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiProfile, PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { normalizeExperience } from "../pekiEngine.ts";
-import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns, trainingOnly, trainingOnlyLink } from "../pekiRunEligibility.ts";
 import { H, type BaseLevel, type ReasonCode } from "./config.ts";
 import type { Axis, BasisSummary, PaceBasis, PaceReference, ToleratedQuality, WeekBlock } from "./types.ts";
 
@@ -24,14 +24,14 @@ const median = (values: number[]) => {
 export const nthLargest = (values: number[], n: number): number | undefined => values.length >= n ? [...values].sort((a, b) => b - a)[n - 1] : undefined;
 export const dayDiff = (from: string, to: string) => Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY_MS);
 
-export type ObservedRun = { id: string; day: string; at: string; minutes: number; km?: number };
+export type ObservedRun = { trainingOnly?: boolean; id: string; day: string; at: string; minutes: number; km?: number };
 
 /** Trusted, deduplicated runs completed on or before `now` (AD-01: future activities never count). */
 export function observedRuns(activities: Activity[], from: string, to: string, now: string): { runs: ObservedRun[]; duplicates: number; unusable: number } {
   const nowMs = Date.parse(now);
   const { decisions, used } = selectPekiRuns(activities, { from, to });
   const runs = used.filter(({ activity }) => Date.parse(activity.date) <= nowMs)
-    .map(({ activity, day }) => ({ id: activity.id, day, at: activity.date, minutes: activity.duration, km: Number.isFinite(activity.distance) ? activity.distance : undefined }));
+    .map(({ activity, day }) => ({ ...(trainingOnly(activity) ? { trainingOnly: true } : {}), id: activity.id, day, at: activity.date, minutes: activity.duration, km: Number.isFinite(activity.distance) ? activity.distance : undefined }));
   return {
     runs,
     duplicates: decisions.filter((d) => d.reason === "possible_same_run" || d.reason === "unresolved_duplicate" || d.reason === "repeated_entry").length,
@@ -39,7 +39,7 @@ export function observedRuns(activities: Activity[], from: string, to: string, n
   };
 }
 
-export type CanonicalRun = { id: string; day: string; minutes: number; km?: number };
+export type CanonicalRun = { trainingOnly?: boolean; id: string; day: string; minutes: number; km?: number };
 /**
  * The one run basis of every load calculation (loadState.ts, stage3.ts, package2.ts, package3.ts): exactly the runs
  * `selectPekiRuns` trusts, no further rule. `byId` finds the run of a linked activity; a record recognised as the same run
@@ -47,7 +47,7 @@ export type CanonicalRun = { id: string; day: string; minutes: number; km?: numb
  */
 export function canonicalRuns(activities: Activity[], from: string, to: string): { runs: CanonicalRun[]; byId: Map<string, CanonicalRun> } {
   const { decisions, used } = selectPekiRuns(activities, { from, to });
-  const runs = used.map(({ activity, day }) => ({ id: activity.id, day, minutes: activity.duration, ...(Number.isFinite(activity.distance) ? { km: activity.distance } : {}) }));
+  const runs = used.map(({ activity, day }) => ({ ...(trainingOnly(activity) ? { trainingOnly: true } : {}), id: activity.id, day, minutes: activity.duration, ...(Number.isFinite(activity.distance) ? { km: activity.distance } : {}) }));
   const byId = new Map(runs.map((run) => [run.id, run]));
   for (const d of decisions) if (d.matchedWithId && byId.has(d.matchedWithId)) byId.set(d.activity.id, byId.get(d.matchedWithId)!);
   return { runs, byId };
@@ -86,11 +86,11 @@ export function singleRunSpikeReview(candidateKm: number, l30Km: number | undefi
 }
 
 /** The tolerated quality workouts themselves (same filter as toleratedQuality); B-4 records their ids as evidence. */
-export function toleratedQualityUnits(plan: PekiPlan | null | undefined, today: string): PlannedWorkout[] {
+export function toleratedQualityUnits(plan: PekiPlan | null | undefined, today: string, activities: Activity[] = []): PlannedWorkout[] {
   if (!plan) return [];
   const from = pekiAddDays(today, -H.toleranceWindowDays.value + 1);
   return plan.weeks.flatMap((week) => week.workouts)
-    .filter((w) => w.status === "completed" && w.date >= from && w.date <= today && (w.kind === "quality" || w.scientific?.qualityWorkSeconds))
+    .filter((w) => !trainingOnlyLink(w.linkedActivityId, activities) && w.status === "completed" && w.date >= from && w.date <= today && (w.kind === "quality" || w.scientific?.qualityWorkSeconds))
     .filter((w) => w.feedback && w.feedback.rpe <= 8 && (w.feedback.recovery === "fresh" || w.feedback.recovery === "normal") && w.feedback.pain === "none");
 }
 
@@ -104,8 +104,8 @@ export function sessionLoadAU(minutes: number | undefined, rpe: number | undefin
  * Tolerated quality executions (AD-15): completed, with feedback (RPE ≤ 8, recovery normal/fresh, no pain),
  * in the last 28 local days. Completed without feedback is no evidence.
  */
-export function toleratedQuality(plan: PekiPlan | null | undefined, today: string): ToleratedQuality[] {
-  return toleratedQualityUnits(plan, today)
+export function toleratedQuality(plan: PekiPlan | null | undefined, today: string, activities: Activity[] = []): ToleratedQuality[] {
+  return toleratedQualityUnits(plan, today, activities)
     .map((w) => ({ date: w.date, family: w.scientific ? familyOf(w.scientific.templateId) : "legacyQuality", templateId: w.scientific?.templateId ?? "legacy", workSeconds: w.scientific?.qualityWorkSeconds ?? 0 }));
 }
 const familyOf = (id: string) => ({ W11: "strides", W12: "threshold", W13: "threshold", W14: "threshold", W15: "aerobicIntervals", W16: "aerobicIntervals", W17: "aerobicIntervals",
@@ -134,7 +134,7 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   const reasons: ReasonCode[] = [];
   const breakSince = profile.readiness?.confirmedBreakSince;
   const { runs, duplicates, unusable } = observedRuns(activities, pekiAddDays(today, -60), today, now);
-  const w28 = runs.filter((run) => run.day >= pekiAddDays(today, -28) && run.day <= pekiAddDays(today, -1));
+  const w28 = runs.filter((run) => !run.trainingOnly && run.day >= pekiAddDays(today, -28) && run.day <= pekiAddDays(today, -1));
   const l30Runs = runs.filter((run) => run.day >= pekiAddDays(today, -29));
   const blocks = weekBlocks(runs, today, breakSince);
   const covered = blocks.filter((block) => block.coverage === "observed");
