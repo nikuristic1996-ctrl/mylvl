@@ -74,6 +74,13 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261231160715_qa_exp_ocr_p1.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/fixtures/qa-exp-assertions.sql
+      - name: Verify K4 before and after the season migration (isolated PostgreSQL 17)
+        run: |
+          createdb --maintenance-db "$DATABASE_URL" --template=postgres qa_season
+          season="${DATABASE_URL%/postgres}/qa_season"
+          psql "$season" -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261114090000_season_lifecycle_rewards_dashboard.sql
+          psql "$season" -X -v ON_ERROR_STOP=1 -v baseline=true -f tests/fixtures/season-reservation.sql
+          psql "$season" -X -v ON_ERROR_STOP=1 -v baseline=false -f tests/fixtures/season-reservation.sql
       - name: Race reservations across midnight and verify isolation
         run: node tests/fixtures/qa-exp-race.mjs corrected
       - name: Race manual validation across sources
