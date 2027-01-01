@@ -125,7 +125,21 @@ node --experimental-strip-types --no-warnings docs/scientific-training/repro-scr
 `SHARD=0/2` und `SHARD=1/2` teilen die Rechnung, `ROOT=<Checkout>` rechnet einen anderen Stand (dort muss `tests/support/pekiSourceCourse.mjs` liegen). `source-matrix.mjs` zeigt zusätzlich die Entscheidungen jeder Woche.
 Regression: `tests/pekiSourceNeutral.test.mjs`, `tests/pekiLoadReturn.test.mjs`, `tests/pekiScreenshotContinuity.test.mjs`, `tests/pekiScreenshotLoad.test.mjs`.
 
-## 7. Separater Befund, nicht geändert: 140, 140 und 65 Minuten
+## 7. Integration mit #106 und #101
+
+Geprüft in einer lokalen Integration von #110, #106, #101 und #109 auf dem echten Serverweg. Alle Quellen ergeben auch dort identische Pläne, auch mit den Freigaben der Stufe A und MED-S4-2 (synthetisch).
+
+Beim Zusammenführen nötig:
+
+1. `pekiWorkoutMatching.ts` (#106): `usedActivityIds` aus #106 übernehmen, für die Auswahl der Läufe `selectRunsOf(plan)` aus #110 verwenden.
+2. `server.ts` (#106): `idPrefix` aus #106 und `...previousCourse(…)` aus #110 gelten gemeinsam.
+3. `personalPlan.ts` (#106), `returnToPreviousPlan`: `ranToday` muss `selectPekiRuns(activities, { from: today, to: today }).used` verwenden statt `canonicalRuns`. Der Rückweg stellt den bisherigen Plan her, und dessen Regeln prüft auch die Datenbank.
+   Ohne diese Zeile lehnt sie den Rückweg mit `return_mismatch` ab, wenn heute nur ein eigener Eintrag erfasst wurde. **Git meldet hier keinen Konflikt**; `tests/fixtures/peki-personal-plan-db.mjs` schlägt an.
+4. Texte und Migrationseinträge: beide Ergänzungen übernehmen.
+
+Mit #101 wiederholt der Plan nach einer anstrengenden schnellen Einheit diese Stufe. Die Fälle 4 und 5 weichen darum dort um höchstens 4 min pro Woche ab, für jede Quelle gleich.
+
+## 8. Separater Befund, nicht geändert: 140, 140 und 65 Minuten
 
 Wer bei üblichen 295 min drei Wochen lang 140, 140 und 65 min läuft, erhält danach 102 min. Ursache ist die bestehende Pausenregel: Drei Wochen unter der Hälfte des üblichen Umfangs (`review.partial` 0.5, `partialWeeks` 3)
 gelten als Pause, und der Wiederaufbau beginnt mit dem Anteil für eine Pause von 21 Tagen. Das gilt für jede Quelle. Eine Änderung braucht eine wissenschaftliche Begründung und eine ausdrückliche Freigabe.
