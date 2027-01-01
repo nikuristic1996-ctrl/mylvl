@@ -1,11 +1,13 @@
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import test, { after, before } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { permanentProgressForXp, seasonProgressForXp } from "../shared/domain/exp/gameEngine.ts";
 
 const enabled = process.env.PHASE2_INTEGRATION === "1";
+if (process.env.npm_lifecycle_event === "test:integration") assert.ok(enabled, "PHASE2_INTEGRATION=1 required for the integration suite");
 const apiUrl = process.env.SUPABASE_URL ?? "";
 const anonKey = process.env.SUPABASE_ANON_KEY ?? "";
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -27,6 +29,25 @@ test("integration setup is restricted to a disposable local Supabase instance", 
   assert.ok(apiUrl && anonKey && serviceKey, "Set local SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY.");
   assert.ok(localHosts.has(new URL(apiUrl).hostname), "Refusing to run integration tests against a remote database.");
   assert.ok(apiUrl.includes("54321"), "Expected the default local Supabase API port 54321.");
+  if (process.env.GITHUB_ACTIONS === "true") {
+    const files = [
+    "tests/fixtures/garmin-migration-test-setup.sql",
+    "supabase/migrations/20261130100000_garmin_personal_provider.sql",
+    "supabase/migrations/20261201215051_garmin_sync_diagnostics.sql",
+    "supabase/migrations/20261202193000_garmin_activity_match_rpc.sql",
+    "supabase/migrations/20261203220429_garmin_duration_fields.sql",
+    "supabase/migrations/20261205021012_garmin_activity_exp_awards.sql",
+    "supabase/proposals/exp_award_maintenance_9_4c8.sql",
+    "tests/fixtures/exp-maintenance-freeze-for-migration.sql",
+    "supabase/proposals/garmin_exp_awards_9_4c2.sql",
+    "tests/fixtures/exp-maintenance-release.sql",
+    "supabase/migrations/20261231160715_qa_exp_ocr_p1.sql",
+    "supabase/migrations/20261231210000_exp_live_screenshot.sql"
+];
+    for (const file of files) execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:55432/postgres","-v","ON_ERROR_STOP=1",
+      ...(file === files.at(-1) ? ["-1","-f",file,"-f","tests/fixtures/exp-live-migration-assertions.sql"] : ["-f",file])],{stdio:"pipe"});
+    await new Promise(resolve => setTimeout(resolve,1000));
+  }
   const start = new Date(Date.now() - 60 * 60 * 1000);
   const end = new Date(start.getTime() + 84 * 24 * 60 * 60 * 1000);
   const { data, error } = await admin.from("seasons").insert({
@@ -83,6 +104,7 @@ async function award(user, { type = "Running", distance = 5, requestKey = random
       distance,
       source: "screenshot",
       sourceKey,
+      proofDigest: createHash("sha256").update(sourceKey).digest("hex"),
       screenshotConfirmed: true,
       demo: false,
     },

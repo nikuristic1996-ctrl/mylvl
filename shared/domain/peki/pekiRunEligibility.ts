@@ -87,6 +87,16 @@ function hasUnresolvedDuplicate(activity: Activity): boolean {
     (details.possibleDuplicateCount ?? 0) > 0;
 }
 
+/** An explicit exclusion survives repair and applies to any source. Local OCR
+ * stays training-only even on older rows where the flag is absent. */
+export const trainingOnly = (activity: Activity) =>
+  activity.pekiObjective === false ||
+  (activity.source === "screenshot" && activity.sourceKey?.startsWith("screenshot:v2:") === true);
+
+export function trainingOnlyLink(id: string | undefined, activities: Activity[]): boolean {
+  return !!id && activities.some((a) => a.id === id && trainingOnly(a));
+}
+
 /** Per-record classification without date range or cross-record deduplication. */
 export function classifyPekiRun(activity: Activity): { quality: PekiRunQuality; reason: PekiRunExclusion | null } {
   if (activity.demo || activity.validationStatus === "rejected" || activity.validationStatus === "demo") {
@@ -139,7 +149,7 @@ function probableSameRun(a: { activity: Activity; day: string }, b: { activity: 
 }
 const isLinked = (activity: Activity) => activity.providerDetails?.linkConfirmed === true;
 const sourceFamily = (activity: Activity) => activity.source === "provider" ? "garmin" : "mylvl";
-const priority = (activity: Activity) => (activity.id.startsWith("garmin-import:") ? 1 : 0);
+const priority = (activity: Activity) => (trainingOnly(activity) ? 2 : activity.id.startsWith("garmin-import:") ? 1 : 0);
 
 /**
  * Classifies all running activities whose Europe/Zurich day lies in [from, to].
@@ -174,7 +184,7 @@ export function selectPekiRuns(activities: Activity[], range: { from: string; to
   }
   const used = trusted.map(({ activity, day }) => ({ activity, day }))
     .sort((a, b) => a.day.localeCompare(b.day) || a.activity.id.localeCompare(b.activity.id));
-  return { decisions, used };
+  return { decisions, used, objective: used.filter(({ activity }) => !trainingOnly(activity)) };
 }
 
 export function countExclusions(decisions: PekiRunDecision[]): Partial<Record<PekiRunExclusion, number>> {

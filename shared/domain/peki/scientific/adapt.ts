@@ -62,8 +62,8 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
   const workouts = workoutsOf(plan);
   const open = workouts.filter((w) => w.date > today && w.date <= horizonEnd && w.status === "planned" && !w.linkedActivityId && !w.feedback && w.kind !== "race");
   const proposals: AdaptProposal[] = [];
-  const tolerated = toleratedQuality(plan, today);
-  const evidence = freshEvidence(plan, today);
+  const tolerated = toleratedQuality(plan, today, activities);
+  const evidence = freshEvidence(plan, today, activities);
   let growthEvidence: GrowthEvidence | undefined;
   const level = plan.scientific.basis.level;
   const pace = withPacing(plan.scientific.pace, plan.scientific.package4, plan.profile.distanceKm, today);

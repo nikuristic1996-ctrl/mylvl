@@ -1,7 +1,7 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiProfile, PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { normalizeExperience } from "../pekiEngine.ts";
-import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns, trainingOnly, trainingOnlyLink } from "../pekiRunEligibility.ts";
 import { H, type BaseLevel, type ReasonCode } from "./config.ts";
 import type { Axis, BasisSummary, PaceBasis, PaceReference, ToleratedQuality, WeekBlock } from "./types.ts";
 
@@ -24,14 +24,14 @@ const median = (values: number[]) => {
 export const nthLargest = (values: number[], n: number): number | undefined => values.length >= n ? [...values].sort((a, b) => b - a)[n - 1] : undefined;
 export const dayDiff = (from: string, to: string) => Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / DAY_MS);
 
-export type ObservedRun = { id: string; day: string; at: string; minutes: number; km?: number };
+export type ObservedRun = { trainingOnly?: boolean; id: string; day: string; at: string; minutes: number; km?: number };
 
 /** Trusted, deduplicated runs completed on or before `now` (AD-01: future activities never count). */
 export function observedRuns(activities: Activity[], from: string, to: string, now: string): { runs: ObservedRun[]; duplicates: number; unusable: number } {
   const nowMs = Date.parse(now);
   const { decisions, used } = selectPekiRuns(activities, { from, to });
   const runs = used.filter(({ activity }) => Date.parse(activity.date) <= nowMs)
-    .map(({ activity, day }) => ({ id: activity.id, day, at: activity.date, minutes: activity.duration, km: Number.isFinite(activity.distance) ? activity.distance : undefined }));
+    .map(({ activity, day }) => ({ ...(trainingOnly(activity) ? { trainingOnly: true } : {}), id: activity.id, day, at: activity.date, minutes: activity.duration, km: Number.isFinite(activity.distance) ? activity.distance : undefined }));
   return {
     runs,
     duplicates: decisions.filter((d) => d.reason === "possible_same_run" || d.reason === "unresolved_duplicate" || d.reason === "repeated_entry").length,
@@ -39,7 +39,7 @@ export function observedRuns(activities: Activity[], from: string, to: string, n
   };
 }
 
-export type CanonicalRun = { id: string; day: string; minutes: number; km?: number };
+export type CanonicalRun = { trainingOnly?: boolean; id: string; day: string; minutes: number; km?: number };
 /**
  * The one run basis of every load calculation (loadState.ts, stage3.ts, package2.ts, package3.ts): exactly the runs
  * `selectPekiRuns` trusts, no further rule. `byId` finds the run of a linked activity; a record recognised as the same run
@@ -47,7 +47,7 @@ export type CanonicalRun = { id: string; day: string; minutes: number; km?: numb
  */
 export function canonicalRuns(activities: Activity[], from: string, to: string): { runs: CanonicalRun[]; byId: Map<string, CanonicalRun> } {
   const { decisions, used } = selectPekiRuns(activities, { from, to });
-  const runs = used.map(({ activity, day }) => ({ id: activity.id, day, minutes: activity.duration, ...(Number.isFinite(activity.distance) ? { km: activity.distance } : {}) }));
+  const runs = used.map(({ activity, day }) => ({ ...(trainingOnly(activity) ? { trainingOnly: true } : {}), id: activity.id, day, minutes: activity.duration, ...(Number.isFinite(activity.distance) ? { km: activity.distance } : {}) }));
   const byId = new Map(runs.map((run) => [run.id, run]));
   for (const d of decisions) if (d.matchedWithId && byId.has(d.matchedWithId)) byId.set(d.activity.id, byId.get(d.matchedWithId)!);
   return { runs, byId };
@@ -86,11 +86,11 @@ export function singleRunSpikeReview(candidateKm: number, l30Km: number | undefi
 }
 
 /** The tolerated quality workouts themselves (same filter as toleratedQuality); B-4 records their ids as evidence. */
-export function toleratedQualityUnits(plan: PekiPlan | null | undefined, today: string): PlannedWorkout[] {
+export function toleratedQualityUnits(plan: PekiPlan | null | undefined, today: string, activities: Activity[] = []): PlannedWorkout[] {
   if (!plan) return [];
   const from = pekiAddDays(today, -H.toleranceWindowDays.value + 1);
   return plan.weeks.flatMap((week) => week.workouts)
-    .filter((w) => w.status === "completed" && w.date >= from && w.date <= today && (w.kind === "quality" || w.scientific?.qualityWorkSeconds))
+    .filter((w) => !trainingOnlyLink(w.linkedActivityId, activities) && w.status === "completed" && w.date >= from && w.date <= today && (w.kind === "quality" || w.scientific?.qualityWorkSeconds))
     .filter((w) => w.feedback && w.feedback.rpe <= 8 && (w.feedback.recovery === "fresh" || w.feedback.recovery === "normal") && w.feedback.pain === "none");
 }
 
@@ -104,8 +104,8 @@ export function sessionLoadAU(minutes: number | undefined, rpe: number | undefin
  * Tolerated quality executions (AD-15): completed, with feedback (RPE ≤ 8, recovery normal/fresh, no pain),
  * in the last 28 local days. Completed without feedback is no evidence.
  */
-export function toleratedQuality(plan: PekiPlan | null | undefined, today: string): ToleratedQuality[] {
-  return toleratedQualityUnits(plan, today)
+export function toleratedQuality(plan: PekiPlan | null | undefined, today: string, activities: Activity[] = []): ToleratedQuality[] {
+  return toleratedQualityUnits(plan, today, activities)
     .map((w) => ({ date: w.date, family: w.scientific ? familyOf(w.scientific.templateId) : "legacyQuality", templateId: w.scientific?.templateId ?? "legacy", workSeconds: w.scientific?.qualityWorkSeconds ?? 0 }));
 }
 const familyOf = (id: string) => ({ W11: "strides", W12: "threshold", W13: "threshold", W14: "threshold", W15: "aerobicIntervals", W16: "aerobicIntervals", W17: "aerobicIntervals",
@@ -121,7 +121,7 @@ export function repeatedLongMinutes(runs: ObservedRun[]): number | undefined {
   return nthLargest([...perDay.values()], H.longRunReferenceRepeats.value);
 }
 
-export type BasisInput = { profile: PekiProfile; activities: Activity[]; today: string; now: string; tolerated?: ToleratedQuality[] };
+export type BasisInput = { initialPlan?: boolean; profile: PekiProfile; activities: Activity[]; today: string; now: string; tolerated?: ToleratedQuality[] };
 
 /**
  * Base status U/I/R/E/X (S4 §3.4) and three independent confidence axes (AD-05). Implementation thresholds are
@@ -130,23 +130,31 @@ export type BasisInput = { profile: PekiProfile; activities: Activity[]; today: 
  * day of the run – imported history counts at once, whenever it was imported). Self-report alone gives level I at most.
  * `repeatedLongMinutes` (not stored in the plan) is the sustained long run; `d30Minutes`/`l30Km` stay the 30-day maximum.
  */
-export function assessBasis({ profile, activities, today, now, tolerated = [] }: BasisInput): BasisSummary & { repeatedLongMinutes?: number } {
+export function assessBasis({ initialPlan = false, profile, activities, today, now, tolerated = [] }: BasisInput): BasisSummary & { repeatedLongMinutes?: number } {
   const reasons: ReasonCode[] = [];
   const breakSince = profile.readiness?.confirmedBreakSince;
   const { runs, duplicates, unusable } = observedRuns(activities, pekiAddDays(today, -60), today, now);
-  const w28 = runs.filter((run) => run.day >= pekiAddDays(today, -28) && run.day <= pekiAddDays(today, -1));
-  const l30Runs = runs.filter((run) => run.day >= pekiAddDays(today, -29));
+  // Blocks and recency describe actual load. Derive performance and progression
+  // references from independently eligible runs within that same selection.
+  const objective = runs.filter((run) => !run.trainingOnly);
+  const w28 = objective.filter((run) => run.day >= pekiAddDays(today, -28) && run.day <= pekiAddDays(today, -1));
+  const l30Runs = (initialPlan ? runs : objective).filter((run) => run.day >= pekiAddDays(today, -29));
   const blocks = weekBlocks(runs, today, breakSince);
-  const covered = blocks.filter((block) => block.coverage === "observed");
-  const consistencyHint = blocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length >= H.consistencyHint.value.blocks;
+  const evidenceBlocks = objective.length === runs.length ? blocks : weekBlocks(objective, today, breakSince);
+  const covered = evidenceBlocks.filter((block) => block.coverage === "observed");
+  const consistencyHint = evidenceBlocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length >= H.consistencyHint.value.blocks;
   if (duplicates > 0) reasons.push("DUPLICATE_UNRESOLVED");
   if (blocks.some((block) => block.coverage === "unknown")) reasons.push("HISTORY_PARTIAL");
 
-  const observedWeekly = covered.length >= 2 ? median(covered.map((block) => block.minutes)) : undefined;
+  // Only a new plan takes its starting volume from all completed training.
+  // Pace, advancement and subsequent reviews keep the independent evidence requirements.
+  const loadWeeks = initialPlan ? blocks.filter((b) => b.coverage === "observed") : covered;
+  const observedWeekly = loadWeeks.length >= 2 ? median(loadWeeks.map((b) => b.minutes)) : undefined;
+  const evidenceWeekly = covered.length >= 2 ? median(covered.map((block) => block.minutes)) : undefined;
   const observedL30 = l30Runs.filter((run) => run.km !== undefined).reduce<number | undefined>((max, run) => Math.max(max ?? 0, run.km!), undefined);
   const observedD30 = l30Runs.length ? Math.max(...l30Runs.map((run) => run.minutes)) : undefined;
 
-  const repeatedLong = repeatedLongMinutes(l30Runs);
+  const repeatedLong = repeatedLongMinutes(l30Runs.filter((run) => !run.trainingOnly));
 
   const perKm = H.selfReportMinutesPerKm.value;
   const selfWeekly = profile.currentWeeklyKm > 0 ? profile.currentWeeklyKm * perKm : undefined;
@@ -163,7 +171,7 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   const lastRunDay = runs.length ? runs[runs.length - 1].day : undefined;
   const daysSinceLastRun = lastRunDay ? dayDiff(lastRunDay, today) : undefined;
   const est = H.establishedBase.value, exp = H.experiencedBase.value;
-  const observedEstablished = consistencyHint && (observedWeekly ?? 0) >= est.weeklyMinutes && (repeatedLong ?? 0) >= est.longestMinutes;
+  const observedEstablished = consistencyHint && (evidenceWeekly ?? 0) >= est.weeklyMinutes && (repeatedLong ?? 0) >= est.longestMinutes;
   const breakDays = breakSince ? dayDiff(breakSince, today) : undefined;
   let level: BaseLevel;
   if ((breakDays !== undefined && breakDays >= H.interruptionReviewDays.value.noOldQuality) ||
@@ -175,7 +183,7 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
     const xBySelf = experience !== "beginner" && (selfConsistency ?? (consistencyHint ? 4 : 0)) >= exp.consistencyWeeks && (repeatedLong ?? 0) >= exp.longestMinutes;
     // RC-08 (9.5d.8b.2a): a missing self-report is not 12 consistent weeks. Without it, only the weeks actually observed
     // in the four W28 blocks count (at most 4), so the existing 12-week requirement is applied to real data.
-    const observedConsistentWeeks = blocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length;
+    const observedConsistentWeeks = evidenceBlocks.filter((block) => block.runs >= H.consistencyHint.value.runsPerBlock).length;
     const xByObserved = experience !== "beginner" && consistencyHint && (repeatedLong ?? 0) >= exp.longestMinutes && (selfConsistency ?? observedConsistentWeeks) >= exp.consistencyWeeks;
     level = (toleratedHistory && (repeatedLong ?? 0) >= exp.longestMinutes) || xBySelf || xByObserved ? "X" : "E";
   } else if (runs.length || selfWeekly !== undefined || (selfLongestKm ?? 0) > 0) {

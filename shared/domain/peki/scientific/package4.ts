@@ -91,7 +91,7 @@ export function classifyPerformances(plan: PekiPlan, extra: Package4Performance[
   const profile = { ...plan.profile, performanceResults: [...(plan.profile.performanceResults ?? []), ...(plan.scientific?.package4?.performances ?? []), ...extra] } as PekiPlan["profile"];
   const doc = PACKAGE4_DRAFT.documented.value;
   return storedPerformanceReferences(profile, today).map((p) => {
-    const recorded = runs.some((r) => r.day === p.date && r.km !== undefined && r.km / p.distanceKm - 1 >= doc.distance[0] && r.km / p.distanceKm - 1 <= doc.distance[1] && Math.abs(r.minutes / p.timeMinutes - 1) <= doc.time);
+    const recorded = runs.some((r) => !r.trainingOnly && r.day === p.date && r.km !== undefined && r.km / p.distanceKm - 1 >= doc.distance[0] && r.km / p.distanceKm - 1 <= doc.distance[1] && Math.abs(r.minutes / p.timeMinutes - 1) <= doc.time);
     const cls: Package4ReferenceClass | null = p.kind === "race_best" ? recorded ? "documented_race" : "self_reported_race" : p.kind === "training_test" && recorded ? "documented_test" : null;
     const ageDays = dayDiff(p.date, today);
     const status: P4ReferenceStatus = cls === null ? p.kind === "training_test" ? "test_not_recorded" : "kind_unknown"
@@ -160,13 +160,13 @@ function raceSpecificBlockers(input: P4Input, ctx: Package4Context, pacing: Pack
   if (sci.preparationGap) out.push("PREPARATION_SHORT");
   if (!assessBasis({ profile: plan.profile, activities: input.activities, today, now: input.now }).consistencyHint) out.push("SHORT_HISTORY");
   if (!pacing?.race) out.push("NO_RACE_PACE");
-  if (toleratedQualityUnits(plan, today).length < H.progressAfterToleratedOccurrences.value) out.push("NEEDS_TOLERATED_QUALITY");
+  if (toleratedQualityUnits(plan, today, input.activities).length < H.progressAfterToleratedOccurrences.value) out.push("NEEDS_TOLERATED_QUALITY");
   if (goalKey(plan.profile.distanceKm) === "m") {
     const c = goalCapacity(plan, ctx.package2?.foundations ?? ctx.foundations, undefined, loadState(plan, input.activities, today));
     if (!c || c.status !== "enabled" || c.state !== "sufficient") out.push("ENDURANCE_FIRST");
   }
   if (!sci.phases.some((p) => p.phase === "specific" && p.to >= effectiveFrom)) out.push("NO_SPECIFIC_WEEKS");
-  else if (!out.length && !exchangeSpecific(plan, effectiveFrom, 0, today).changed) out.push("NO_SPECIFIC_WEEKS");
+  else if (!out.length && !exchangeSpecific(plan, effectiveFrom, 0, today, input.activities).changed) out.push("NO_SPECIFIC_WEEKS");
   return out;
 }
 const lastRejection = (plan: PekiPlan) => (plan.adjustments ?? []).filter((a) => String(a.id).startsWith(P4_REJECT_ENTRY)).map((a) => pekiLocalDay(a.createdAt) ?? "").sort().pop();
@@ -321,10 +321,10 @@ const isOpen = (w: PlannedWorkout) => w.status === "planned" && !w.linkedActivit
  * day, existing choice rule with all dose caps). A longer session is compensated by a shorter easy run of the same week, so
  * no week gets longer. Deload, taper and race weeks, long runs, days and the number of sessions stay as they are.
  */
-export function exchangeSpecific(plan: PekiPlan, from: string, revision: number, today: string): { weeks: PekiPlan["weeks"]; changed: number } {
+export function exchangeSpecific(plan: PekiPlan, from: string, revision: number, today: string, activities: Activity[] = []): { weeks: PekiPlan["weeks"]; changed: number } {
   const sci = plan.scientific!, goal = goalKey(plan.profile.distanceKm)!, next = sci.package4;
   if (!next) return { weeks: plan.weeks, changed: 0 };
-  const pace = withPacing(sci.pace, next, plan.profile.distanceKm, today), tolerated = toleratedQuality(plan, today);
+  const pace = withPacing(sci.pace, next, plan.profile.distanceKm, today), tolerated = toleratedQuality(plan, today, activities);
   let changed = 0, inPhase = 0;
   const weeks = plan.weeks.map((week) => {
     if (sci.phases.find((p) => week.startsOn >= p.from && week.startsOn <= p.to)?.phase !== "specific") return week;
@@ -383,7 +383,7 @@ export function previewPaceUpdate(input: P4Input & { requestId: string }, ctx: P
   const adjustments = [...plan.adjustments, { id: entry + input.requestId, createdAt: input.now, reason: "Confirmed Package 4 step.", change: JSON.stringify({ ...change, before: [], after: [], effectiveFrom }) }];
   if (decision === "record") return done({ ...state, plan: { ...plan, adjustments, scientific: { ...sci, package4: next } }, history: state.history ?? [] }, 0);
   const revision = (sci.revision ?? 0) + 1;
-  const { weeks, changed } = decision === "race_specific" ? exchangeSpecific(plan, effectiveFrom, revision, today) : repace(plan, next, effectiveFrom, revision, today);
+  const { weeks, changed } = decision === "race_specific" ? exchangeSpecific(plan, effectiveFrom, revision, today, input.activities) : repace(plan, next, effectiveFrom, revision, today);
   if (decision === "race_specific") return done({ ...state, plan: { ...plan, weeks, adjustments, scientific: { ...sci, revision, package4: next } }, history: state.history ?? [] }, changed);
   const { training: _t, ...pace } = withPacing(sci.pace, next, plan.profile.distanceKm, today);
   const nextPlan: PekiPlan = { ...plan, weeks, adjustments, scientific: { ...sci, revision, pace, package4: next } };

@@ -40,12 +40,13 @@ test("every column the cloud load selects exists in the schema/migrations (no se
   }
 });
 
-test("the activity view needs exactly the fields activityFromDatabaseRow reads; only metadata.demo leaves the server", () => {
+test("the activity view needs exactly the fields activityFromDatabaseRow reads; only projected metadata fields leave the server", () => {
   const mapper = readFileSync(join(ROOT, "shared/domain/activity/activityRow.ts"), "utf8");
   const body = mapper.slice(mapper.indexOf("export function activityFromDatabaseRow"));
   const read = new Set([...body.matchAll(/item\.([a-z_]+)/g)].map((match) => match[1]).filter((name) => name !== "metadata"));
   const selected = new Set(ACTIVITY_VIEW_COLUMNS.split(",").map((spec) => spec.split(":")[0]));
   for (const field of read) assert.ok(selected.has(field), `activityFromDatabaseRow reads ${field}, so the view selects it`);
+  assert.ok(ACTIVITY_VIEW_COLUMNS.split(",").includes("peki_objective:metadata->peki_objective"));
   assert.match(ACTIVITY_VIEW_COLUMNS, /(^|,)demo:metadata->demo(,|$)/, "the demo flag is read via a JSON path");
   assert.ok(!/(^|,)metadata(,|$)/.test(ACTIVITY_VIEW_COLUMNS), "the full metadata document is not loaded");
   assert.ok(!/(^|,)metadata(,|$)/.test(TRANSACTION_VIEW_COLUMNS), "EXP calculation details are not loaded");
@@ -94,4 +95,25 @@ test("view rows map exactly like full rows, including the demo flag PEKI relies 
   }
   assert.equal(activityFromViewRow({ ...base, demo: true }).demo, true);
   assert.equal(activityFromViewRow({ ...base, demo: null }).demo, false);
+});
+
+test("explicit training-only metadata survives browser, database and timeline mapping independently of the key", async () => {
+  const { activityFromViewRow } = await import("../src/services/cloudColumns.ts");
+  const { activityFromDatabaseRow } = await import("../shared/domain/activity/activityRow.ts");
+  const { buildActivityTimeline } = await import("../shared/domain/activity/activityTimeline.ts");
+  const { selectPekiRuns } = await import("../shared/domain/peki/pekiRunEligibility.ts");
+  const base = { id: "manual-id", activity_type: "running", activity_date: "2026-12-31T12:20:00Z",
+    duration_minutes: 45.83, distance_km: 6.1, validation_status: "user_confirmed" };
+  for (const [source, source_key, flag, count] of [
+    ["screenshot", "screenshot:historic", false, 0], ["screenshot", undefined, false, 0],
+    ["manual", "other", false, 0], ["screenshot", "screenshot:historic", undefined, 1],
+    ["screenshot", "screenshot:historic", true, 1], ["screenshot", "screenshot:v2:new", true, 0],
+  ]) {
+    const row = { ...base, source, source_key };
+    const view = activityFromViewRow({ ...row, peki_objective: flag }, 610);
+    assert.deepEqual(view, activityFromDatabaseRow({ ...row, metadata: { peki_objective: flag } }, 610));
+    const { used, objective } = selectPekiRuns(buildActivityTimeline([view], []), { from: "2026-12-31", to: "2026-12-31" });
+    assert.equal(used.length, 1);
+    assert.equal(objective.length, count);
+  }
 });

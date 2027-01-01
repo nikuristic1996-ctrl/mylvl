@@ -80,7 +80,7 @@ function recoverySignal(plan: PekiPlan | null | undefined, today: string): boole
 export function observePekiPaces(activities: Activity[], plan: PekiPlan | null | undefined, asOf: string): ObservedPaceResult {
   const today = pekiLocalDay(asOf);
   if (!today) throw new Error("A valid timestamp is required.");
-  const runs = selectPekiRuns(activities, { from: pekiAddDays(today, -OBSERVED_PACE_WINDOW_DAYS), to: today }).used
+  const runs = selectPekiRuns(activities, { from: pekiAddDays(today, -OBSERVED_PACE_WINDOW_DAYS), to: today }).objective
     .map(({ activity, day }) => ({ id: activity.id, day, distanceKm: activity.distance!, durationMinutes: activity.duration,
       pace: activity.duration * 60 / activity.distance! }));
   const linkedWorkout = new Map<string, PlannedWorkout>();

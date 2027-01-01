@@ -15,7 +15,7 @@ export const EXP_RELEVANT_REVIEW_FIELDS = ["type", "date", "time", "duration", "
 /** The values that are actually saved and can change EXP or validity. */
 export type ReviewedValues = {
   type: string; date: string; time: string; duration: string; distance: string;
-  calories: string; activeCalories?: string; totalCalories?: string; steps: string; stepSource: string;
+  calories: string; activeCalories?: string; totalCalories?: string; restingCalories?: string; target?: string; durationSeconds?: number; steps: string; stepSource: string;
 };
 
 export type ImportReviewState = { session: number; confirmed: string | null };
@@ -30,7 +30,7 @@ const normalize = (value: string | undefined) => String(value ?? "").trim().repl
 
 export function reviewFingerprint(session: number, values: ReviewedValues): string {
   return JSON.stringify([session, values.type, values.date, values.time, normalize(values.duration), normalize(values.distance),
-    normalize(values.calories), normalize(values.activeCalories), normalize(values.totalCalories), normalize(values.steps), values.stepSource]);
+    normalize(values.calories), normalize(values.activeCalories), normalize(values.totalCalories), normalize(values.steps), values.stepSource, normalize(values.restingCalories), values.durationSeconds, values.target]);
 }
 
 export function importReviewReducer(state: ImportReviewState, action: ImportReviewAction): ImportReviewState {

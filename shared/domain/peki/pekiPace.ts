@@ -65,7 +65,7 @@ const median = (values: number[]): number | null => {
 };
 function recentTrustedRuns(activities: Activity[], today: string) {
   // Shared eligibility and deduplication (frontend and Edge Function alike).
-  return selectPekiRuns(activities, { from: addDays(today, -RECENT_HISTORY_DAYS), to: today }).used
+  return selectPekiRuns(activities, { from: addDays(today, -RECENT_HISTORY_DAYS), to: today }).objective
     .map(({ activity, day }) => ({ day, distanceKm: activity.distance!, paceMinutes: activity.duration / activity.distance! }));
 }
 function hasRecentPainOrFatigue(plan: PekiPlan | null | undefined, today: string): boolean {

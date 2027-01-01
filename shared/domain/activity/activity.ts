@@ -33,6 +33,12 @@ export type Activity = {
   steps?: number;
   calories?: number;
   activeCalories?: number;
+  restingCalories?: number;
+  durationSeconds?: number;
+  proofDigest?: string;
+  proofDetails?: Record<string,string | undefined>;
+  targetId?: string;
+  reviewOrigin?: Record<string,string>;
   distanceMeters?: number;
   reps?: number;
   holdSeconds?: number;
@@ -50,6 +56,7 @@ export type Activity = {
     totalFrames?: number; missingPoseFrames?: number; frozenFrames?: number; medianFrameIntervalMs?: number; p95InferenceMs?: number;
   };
   sourceKey?: string;
+  pekiObjective?: boolean;
   validationStatus?: ActivityValidationStatus;
   demo?: boolean;
   sourceOrigins?: string[];

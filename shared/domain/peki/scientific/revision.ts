@@ -191,7 +191,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   // Kept demanding days (B-3) are known to the planner, so it places new hard units around them (see the filter below).
   const priorHardDays = [...kept.filter((w) => w.date > today && w.kind !== "easy").map((w) => w.date), ...executedHardUnits(plan, activities, today).map((e) => e.day)];
   const result = generateScientificPlan({
-    profile, activities, now, context, tolerated: toleratedQuality(plan, today),
+    profile, activities, now, context, tolerated: toleratedQuality(plan, today, activities),
     planId, createdAt: plan.createdAt, firstDay: pekiAddDays(today, 1), idPrefix: "sci1", priorHardDays,
   });
   if (result.status === "blocked") return { ok: false, reason: "blocked", reasons: result.reasons };

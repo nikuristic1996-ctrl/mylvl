@@ -37,10 +37,17 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   const { state, now } = input, plan = state.plan, dev = plan.scientific?.development, today = pekiLocalDay(now);
   if (!dev || !today) return null;
   const monday = pekiMondayOf(today), limits = realLimits(plan, input.history, today), { runs, byId } = limits, caps = plannedCaps(plan), start = plan.scientific!.today;
-  const units = workoutsOf(plan).filter(isUnit), byMonday = new Map(dev.weeks.map((w) => [w.monday, w]));
+  const allUnits = workoutsOf(plan).filter(isUnit), byMonday = new Map(dev.weeks.map((w) => [w.monday, w]));
+  // Only the quality ladder needs performance evidence. Keep the full plan for
+  // completion, missed sessions and negative feedback, even without a link.
+  const units = allUnits.filter((u) => {
+    if (u.linkedActivityId) return !byId.get(u.linkedActivityId)?.trainingOnly;
+    const day = runs.filter((r) => r.day === u.date);
+    return !day.length || day.some((r) => !r.trainingOnly);
+  });
   // Weeks of this plan that are over, with the part of them that belonged to the plan.
   const past: Reviewed[] = [...byMonday.values()].filter((w) => w.monday < monday && w.kind === "load").sort((a, b) => a.monday.localeCompare(b.monday)).map((w) => {
-    const from = w.monday < start ? start : w.monday, mine = units.filter((u) => u.date >= w.monday && u.date <= pekiAddDays(w.monday, 6)), real = runMinutes(runs, from, pekiAddDays(w.monday, 6));
+    const from = w.monday < start ? start : w.monday, mine = allUnits.filter((u) => u.date >= w.monday && u.date <= pekiAddDays(w.monday, 6)), real = runMinutes(runs, from, pekiAddDays(w.monday, 6));
     return { monday: w.monday, target: w.minutes, long: w.long, planned: mine.reduce((s, u) => s + minutesOf(u), 0), done: real.reduce((s, r) => s + r.minutes, 0),
       plannedLong: Math.max(0, ...mine.filter((u) => u.kind === "long").map(minutesOf)), doneLong: Math.max(0, ...real.map((r) => r.minutes)) };
   });
@@ -74,12 +81,15 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   }
   const loads = past.filter((w) => !dev.anchor.rebuild || w.monday >= pekiMondayOf(dev.anchor.rebuild.since) || dev.anchor.mode === "normal"), last = loads.at(-1);
   if (!last) { const { frozen: _f, ...start } = dev.anchor; return answer("continue", [], start); }
-  const share = (w: Reviewed) => w.planned > 0 ? w.done / w.planned : 1, ran = units.filter((u) => u.date >= pekiAddDays(today, -14) && u.date < today && u.feedback);
+  const share = (w: Reviewed) => w.planned > 0 ? w.done / w.planned : 1, ran = allUnits.filter((u) => u.date >= pekiAddDays(today, -14) && u.date < today && u.feedback);
   const negative = ran.filter(negativeFeedback).length, weak = loads.slice(-3).filter((w) => share(w) < D.review.counts).length;
   const since = [...byMonday.values()].filter((w) => w.monday < monday).sort((a, b) => a.monday.localeCompare(b.monday)), lastDeload = since.filter((w) => w.kind === "deload").at(-1)?.monday ?? "";
   const block = since.filter((w) => w.kind === "load" && w.monday > lastDeload), stored = byMonday.get(last.monday)!;
+  // Completion and reduction use the whole week. Growth needs independent evidence.
+  const evidence = (w: Reviewed) => runMinutes(runs, w.monday < start ? start : w.monday, pekiAddDays(w.monday, 6)).filter((r) => !r.trainingOnly);
+  const provenMinutes = (w: Reviewed) => evidence(w).reduce((sum, r) => sum + r.minutes, 0);
   const base: Anchor = {
-    ...dev.anchor, week: stored.novice === undefined ? last.target : NOVICE_AFTER * stored.runs, long: stored.novice === undefined ? last.plannedLong || stored.long || dev.anchor.long : NOVICE_AFTER, grow: share(last) >= D.review.counts, growLong: last.plannedLong === 0 ? stored.long < MIN_LONG : last.doneLong >= last.plannedLong * D.review.longDone,
+    ...dev.anchor, week: stored.novice === undefined ? last.target : NOVICE_AFTER * stored.runs, long: stored.novice === undefined ? last.plannedLong || stored.long || dev.anchor.long : NOVICE_AFTER, grow: provenMinutes(last) >= last.planned * D.review.counts, growLong: last.plannedLong === 0 ? stored.long < MIN_LONG : Math.max(0, ...evidence(last).map((r) => r.minutes)) >= last.plannedLong * D.review.longDone,
     grown: block.filter((w) => w.step === "growth").length, longGrown: block.filter((w) => w.longStep && w.step !== "return" && w.step !== "rebuild").length,
     // How many loading weeks the runner has really completed so far.
     loads: past.filter((w) => share(w) >= D.review.counts).length,
@@ -108,7 +118,7 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   if (negative === 1) return answer("hold", ["ONE_NEGATIVE_FEEDBACK"], { ...base, grow: false, growLong: false });
   // 3) Clearly more than planned twice in a row and not rated badly: the plan may follow, one step above the smaller week.
   const two = loads.slice(-2);
-  if (two.length === 2 && two.every((w) => share(w) >= D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map((w) => w.done)), grow: false });
+  if (two.length === 2 && two.every((w) => provenMinutes(w) >= w.planned * D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map(provenMinutes)), grow: false });
   if (!base.grow) return answer("hold", ["WEEK_INCOMPLETE"], base);
   return answer("continue", base.growLong ? [] : ["LONG_RUN_MISSED"], base);
 }

@@ -188,7 +188,7 @@ export function rebuildOf(plan: PekiPlan, activities: Activity[], today: string,
       if (setbacks >= R.maxSetbacks) return null;
       continue;
     }
-    const good = week.filter((w) => w.status === "completed" && w.feedback && (byId.get(w.linkedActivityId ?? "")?.minutes ?? 0) >= R.successShare * minutesOf(w))
+    const good = week.filter((w) => !byId.get(w.linkedActivityId ?? "")?.trainingOnly && w.status === "completed" && w.feedback && (byId.get(w.linkedActivityId ?? "")?.minutes ?? 0) >= R.successShare * minutesOf(w))
       .filter((w) => { const id = byId.get(w.linkedActivityId!)!.id; return !credited.has(id) && Boolean(credited.add(id)); });
     highest = Math.max(highest, runs.filter((r) => pekiMondayOf(r.day) === m).reduce((s, r) => s + r.minutes, 0));
     longest = Math.max(longest, ...good.map((w) => Math.min(byId.get(w.linkedActivityId!)!.minutes, minutesOf(w))));
