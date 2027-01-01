@@ -87,10 +87,11 @@ function hasUnresolvedDuplicate(activity: Activity): boolean {
     (details.possibleDuplicateCount ?? 0) > 0;
 }
 
-/** Local OCR (including corrections) records training, never objective performance.
- * Historical records keep their existing eligibility. EXP is independent of both. */
+/** An explicit exclusion survives repair and applies to any source. Local OCR
+ * stays training-only even on older rows where the flag is absent. */
 export const trainingOnly = (activity: Activity) =>
-  activity.source === "screenshot" && activity.sourceKey?.startsWith("screenshot:v2:") === true;
+  activity.pekiObjective === false ||
+  (activity.source === "screenshot" && activity.sourceKey?.startsWith("screenshot:v2:") === true);
 
 export function trainingOnlyLink(id: string | undefined, activities: Activity[]): boolean {
   return !!id && activities.some((a) => a.id === id && trainingOnly(a));

@@ -197,8 +197,10 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.deepEqual(results, Object.fromEntries(cases.map(([type, , xp]) => [type, "1:" + xp])));
   // Recreate a legacy incident in a separate disposable owner. No production IDs.
   assert.equal(new URL(db).hostname,"127.0.0.1");
-  const owner=randomUUID();
-  sql("insert into auth.users(id,created_at) values ("+q(owner)+",'2020-01-01'); insert into public.profiles(id,username,timezone) values ("+q(owner)+",'Repair','Europe/Zurich') on conflict(id) do update set timezone='Europe/Zurich'; insert into public.experience_transactions(user_id,exp_amount,transaction_type) values ("+q(owner)+",16509,'adjustment')");
+  const { repairSession, checkRepairedRun, checkAdaptive } = await import("./peki-repair.mjs");
+  const auth = await repairSession(base,anon);
+  const owner = auth.user.id;
+  sql("update auth.users set created_at='2020-01-01' where id="+q(owner)+"; insert into public.profiles(id,username,timezone) values ("+q(owner)+",'Repair','Europe/Zurich') on conflict(id) do update set timezone='Europe/Zurich'; insert into public.experience_transactions(user_id,exp_amount,transaction_type) values ("+q(owner)+",16509,'adjustment')");
   const legacy=(time,source)=>{
     const key=randomUUID();
     const row={activity_type:"running",activity_date:atTime(time),duration_minutes:source==="manual"?45:46,
@@ -227,7 +229,6 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(totals(),"1|6.1");
   assert.equal(sql("select activity_id from public.peki_activity_links where user_id="+q(owner)+" and workout_id='repair-link'"),manualId);
   const repaired=JSON.parse(sql("select row_to_json(a) from public.activities a where id="+q(manualId)));
-  const { checkRepairedRun } = await import("./peki-repair.mjs");
   checkRepairedRun(repaired,JSON.parse(sql("select row_to_json(a) from public.activities a where id="+q(original))));
   assert.throws(()=>repair(params));
   sql("update public.exp_award_maintenance set state='open' where id");
@@ -248,6 +249,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   const selection = selectPekiRuns(imported,{from:"2000-01-01",to:"2099-12-31"});
   assert.deepEqual(selection.used.map(r=>r.activity.id),[original]);
   assert.deepEqual(selection.objective,[]);
+  await checkAdaptive({sql,q,base,anon,origin,auth,pekiSchema,repaired});
   const oldShot = {...shot,proofDigest:digest(),targetId:undefined,date:atTime("12:10")};
   // A pre-v2 positive transaction with no image digest still participates.
   const historic = legacy("17:15","screenshot");

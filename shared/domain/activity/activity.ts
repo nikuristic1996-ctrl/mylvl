@@ -56,6 +56,7 @@ export type Activity = {
     totalFrames?: number; missingPoseFrames?: number; frozenFrames?: number; medianFrameIntervalMs?: number; p95InferenceMs?: number;
   };
   sourceKey?: string;
+  pekiObjective?: boolean;
   validationStatus?: ActivityValidationStatus;
   demo?: boolean;
   sourceOrigins?: string[];
