@@ -1,6 +1,6 @@
 // deno-lint-ignore no-import-prefix -- Supabase Edge Runtime resolves npm: imports natively.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { withPreviewLock } from "./previewLock.ts";
+import { withGuardHeader, withPreviewLock } from "./previewLock.ts";
 
 const LOOKUP_TIMEOUT_MS = 5_000;
 
@@ -18,7 +18,7 @@ export const previewGuarded = (name: string, handler: (request: Request) => Prom
     vercelPreviewTeam: Deno.env.get("VERCEL_PREVIEW_TEAM_SLUG") ?? "nikuristic1996-5844s-projects",
   },
   isLocked: async (sessionId) => {
-    const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", { auth: { persistSession: false, autoRefreshToken: false } });
+    const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", withGuardHeader({ auth: { persistSession: false, autoRefreshToken: false } }));
     const { data, error } = await admin.rpc("native_preview_is_locked", { p_session_id: sessionId }).abortSignal(AbortSignal.timeout(LOOKUP_TIMEOUT_MS));
     if (error || typeof data !== "boolean") {
       console.error("preview lock lookup failed", error?.code ?? "no answer"); // the code only, never the session

@@ -7,6 +7,7 @@ import { parseCameraExerciseSubmission, type CameraExerciseType } from "../../..
 
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
 import { previewGuarded } from "../_shared/previewGuard.ts";
+import { withGuardHeader } from "../_shared/previewLock.ts";
 const corsSettings = {
   allowedOrigins: Deno.env.get("ALLOWED_ORIGINS") ?? "",
   allowLocalhost: Deno.env.get("ALLOW_LOCALHOST_ORIGINS") !== "false",
@@ -46,9 +47,9 @@ Deno.serve(previewGuarded("award-activity", async (request: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
-  const adminClient = createClient(url, serviceRoleKey, {
+  const adminClient = createClient(url, serviceRoleKey, withGuardHeader({
     auth: { persistSession: false, autoRefreshToken: false },
-  });
+  }));
 
   try {
     const { data: authData, error: authError } = await userClient.auth.getUser(token);

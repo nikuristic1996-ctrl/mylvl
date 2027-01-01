@@ -24,6 +24,18 @@ export const PREVIEW_READ_ACTIONS: Readonly<Record<string, readonly string[]>> =
   "peki-scientific": ["status", "package2"],
 };
 
+/**
+ * Raise together with the number in native_preview_readonly.sql and native/tools/preview-protection.mjs whenever one side
+ * no longer protects with the other. Functions name it in two places: to the database with every service-role request
+ * (without it nothing is written while a preview is active) and in the answer to a preflight, for the release check.
+ */
+export const PREVIEW_GUARD_VERSION = "1";
+export const PREVIEW_GUARD_HEADER = "x-mylvl-preview-guard";
+
+/** Options of a service-role client inside a guarded function. */
+export const withGuardHeader = <T extends object>(options: T & { global?: { headers?: Record<string, string> } }) =>
+  ({ ...options, global: { ...options.global, headers: { ...options.global?.headers, [PREVIEW_GUARD_HEADER]: PREVIEW_GUARD_VERSION } } });
+
 /** Decoded only: the handler behind this check still verifies the token itself. The word "Bearer" is optional, as in garmin-personal. */
 export function tokenClaims(authorization: string | null): Record<string, unknown> {
   try {
@@ -36,7 +48,12 @@ export function tokenClaims(authorization: string | null): Record<string, unknow
 export function withPreviewLock(name: string, handler: (request: Request) => Promise<Response>, deps: PreviewLockDeps) {
   return async (request: Request): Promise<Response> => {
     const authorization = request.headers.get("Authorization");
-    // Preflight, other methods and requests without a token cannot write; the handler answers them (405, 401).
+    if (request.method === "OPTIONS") {
+      const response = await handler(request), headers = new Headers(response.headers);
+      headers.set(PREVIEW_GUARD_HEADER, `${name}/${PREVIEW_GUARD_VERSION}`);
+      return new Response(response.body, { status: response.status, headers });
+    }
+    // Other methods and requests without a token cannot write; the handler answers them (405, 401).
     if (request.method !== "POST" || !authorization) return handler(request);
     let action: unknown;
     try { action = (await request.clone().json() as { action?: unknown } | null)?.action; } catch { /* treated as writing */ }

@@ -1,53 +1,23 @@
 // Personal Preview write lock against a DISPOSABLE local Supabase (run-stack-checks.sh): the real auth server, Data API,
-// database and all four Edge Functions. The preview session is used directly, as a manipulated app would use it.
+// database and all four Edge Functions. Needs an open preview (native_preview_open). The preview session is used directly, as a manipulated app would use it.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { createHmac, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { before, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { SCIENTIFIC_ENGINE_VERSION } from "../../shared/domain/peki/scientific/config.ts";
 import { PREVIEW_READ_ACTIONS } from "../../supabase/functions/_shared/previewLock.ts";
+import { account, anon, bearer, claims, data, everything, lock, ORIGIN, part, psql, send, signed, signIn, screenshot, sleep, TABLES, url } from "./stackClient.mjs";
 
-const { SUPABASE_URL: url, SUPABASE_ANON_KEY: anon, SUPABASE_SERVICE_ROLE_KEY: service, DATABASE_URL: database, JWT_SECRET: secret, GARMIN_OWNER_USER_ID: ownerId, OFFLINE_FUNCTION_URL: offline } = process.env;
-for (const address of [url, database, offline]) assert.equal(new URL(address ?? "https://missing").hostname, "127.0.0.1", "Only a disposable local Supabase.");
-const ports = JSON.parse(process.env.FUNCTION_PORTS), FUNCTIONS = Object.keys(ports);
-const ORIGIN = "https://mylvl-chi.vercel.app", PASSWORD = "Synthetic-Pass-1", ENGINE = SCIENTIFIC_ENGINE_VERSION;
-const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-const psql = (...args) => execFileSync("psql", [database, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", ...args], { encoding: "utf8" }).trim();
-const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-const claims = (token) => JSON.parse(Buffer.from(token.split(".")[1], "base64url"));
-const signed = (payload, key = secret) => { const text = `${part({ alg: "HS256", typ: "JWT" })}.${part(payload)}`; return `${text}.${createHmac("sha256", key).update(text).digest("base64url")}`; };
-
-/** Fingerprint of every row of every MYLVL table and of the accounts; the lock table itself is the only exception. */
-const TABLES = psql("-c", "select relname from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname<>'native_preview_sessions' order by 1").split("\n");
-const everything = () => Object.fromEntries(psql("-c", TABLES.map((table) => `select '${table}', count(*), md5(coalesce(string_agg(t::text, '|' order by t::text), '')) from public.${table} t`).join(" union all ")).split("\n").map((line) => [line.split("|")[0], line]));
-
-async function account(id) {
-  const email = `lock-${randomUUID()}@example.test`;
-  const { data, error } = await admin.auth.admin.createUser({ ...(id ? { id } : {}), email, password: PASSWORD, email_confirm: true });
-  assert.ifError(error);
-  psql("-v", `user=${data.user.id}`, "-f", "tests/native/account-seed.sql");
-  return { id: data.user.id, email };
-}
-async function signIn({ email }) {
-  const { data, error } = await createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } }).auth.signInWithPassword({ email, password: PASSWORD });
-  assert.ifError(error);
-  return data.session;
-}
-const answer = async (response) => { const text = await response.text(); let body = text; try { body = JSON.parse(text); } catch { /* no JSON */ } return { status: response.status, body, headers: response.headers }; };
-const send = async (address, method, body, headers) => answer(await fetch(address, { method, headers: { "content-type": "application/json", origin: ORIGIN, ...headers }, ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }) }));
-const bearer = (token) => (token ? { authorization: `Bearer ${token}` } : {});
+const { GARMIN_OWNER_USER_ID: ownerId, OFFLINE_FUNCTION_URL: offline } = process.env;
+assert.equal(new URL(offline ?? "https://missing").hostname, "127.0.0.1", "Only a disposable local Supabase.");
+const ports = JSON.parse(process.env.FUNCTION_PORTS), FUNCTIONS = Object.keys(ports), ENGINE = SCIENTIFIC_ENGINE_VERSION;
 const call = (name, body, token, headers = {}) => send(`http://127.0.0.1:${ports[name]}/`, "POST", body, { ...bearer(token), ...headers });
-const data = (method, path, body, token, headers = {}) => send(`${url}/rest/v1/${path}`, method, body, { apikey: anon, ...bearer(token), ...headers });
-const lock = async (token) => (await data("POST", "rpc/native_preview_lock", {}, token)).body;
 async function preview(who) {
   const session = await signIn(who);
   assert.deepEqual(await lock(session.access_token), { locked: true, readOnly: false });
   assert.deepEqual(await lock(session.access_token), { locked: true, readOnly: true });
   return session;
 }
-const screenshot = (change = {}) => { const key = randomUUID(); return { requestKey: key, activity: { type: "Running", date: new Date(Date.now() - 36e5 * 5).toISOString(), duration: 30, distance: 5, source: "screenshot", sourceKey: key, screenshotConfirmed: true, proofDigest: key.replaceAll("-", "").repeat(2), demo: false, ...change } }; };
 const refused = (result, what) => {
   assert.deepEqual([result.status, result.body?.code], [403, "preview_read_only"], `${what}: ${result.status} ${JSON.stringify(result.body)}`);
   assert.equal(result.headers.get("access-control-allow-origin"), result.headers.get("access-control-allow-origin") === "*" ? "*" : ORIGIN, `${what}: CORS`);
@@ -97,7 +67,7 @@ test("Edge Functions: other spellings of the token do not get around the lock", 
 test("Data API: every table and every function that may write is refused with 403, reading works", async () => {
   const start = everything(), token = locked.access_token;
   const columns = Object.fromEntries(psql("-c", `select relname, attname from pg_class c join pg_attribute a on a.attrelid=c.oid and a.attnum=1 where relnamespace='public'::regnamespace and relkind='r'`).split("\n").map((line) => line.split("|")));
-  let attempts = 0;
+  let attempts = 0, functions = 0;
   for (const table of [...TABLES, "native_preview_sessions"]) for (const [method, path, body] of [["POST", table, {}], ["PATCH", `${table}?${columns[table]}=not.is.null`, { [columns[table]]: null }], ["DELETE", `${table}?${columns[table]}=not.is.null`]]) {
     refused(await data(method, path, body, token, { prefer: "return=representation" }), `${method} ${table}`); attempts += 1;
   }
@@ -108,14 +78,15 @@ test("Data API: every table and every function that may write is refused with 40
       and p.proname not in ('native_preview_guard','native_preview_lock') order by 1`).split("\n").map((line) => line.split("\t"));
   const volatile = rpcs.filter(([, kind]) => kind === "v"), reading = rpcs.filter(([, kind]) => kind !== "v");
   for (const known of ["archive_my_ended_seasons", "peki_save_coach_state", "peki_complete_linked_workout", "peki_scientific_set_opt_in"]) assert.ok(volatile.some(([name]) => name === known), known);
-  for (const [name, , args] of volatile) { refused(await data("POST", `rpc/${name}`, args, token), `rpc ${name}`); attempts += 1; }
+  for (const [name, , args] of volatile) { refused(await data("POST", `rpc/${name}`, args, token), `rpc ${name}`); functions += 1; }
   for (const known of ["get_my_progression_stats", "peki_health_status", "peki_scientific_status", "peki_read_activity_basis"]) assert.ok(reading.some(([name]) => name === known), known);
   for (const name of ["get_my_progression_stats", "peki_health_status", "peki_scientific_status"]) assert.equal((await data("POST", `rpc/${name}`, {}, token)).status, 200, name);
   assert.ok((await data("GET", "rpc/archive_my_ended_seasons", undefined, token)).status >= 400, "a writing function by GET");
   for (const table of ["profiles", "activities", "experience_transactions", "peki_coach_state"]) { const result = await data("GET", `${table}?select=*`, undefined, token); assert.equal(result.status, 200); assert.ok(result.body.length > 0, table); }
   assert.ok((await send(`${url}/graphql/v1`, "POST", { query: "mutation { deleteFromactivitiesCollection(atMost: 9) { affectedCount } }" }, { apikey: anon, ...bearer(token) })).status >= 400);
   assert.deepEqual(everything(), start);
-  console.log(`${attempts} refused Data API writes`);
+  assert.deepEqual([attempts, functions], [3 * (TABLES.length + 1), volatile.length], "nothing was skipped");
+  console.log(`${attempts} refused table writes (${TABLES.length + 1} tables x 3) + ${functions} refused writing functions = ${attempts + functions}`);
 });
 
 test("the database refuses even without the clear answer: read-only transaction, no way back", () => {

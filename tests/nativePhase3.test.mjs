@@ -2,14 +2,15 @@
 // The same lock against the real database, Data API and functions: tests/native/previewLock.check.mjs.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { test } from "node:test";
+import { deployProblems, GUARD_VERSION, PREVIEW_FUNCTIONS, releaseProblems } from "../native/tools/preview-protection.mjs";
 import { approvalProblems, PREVIEW_LOCK_MIGRATION, valueProblems } from "../native/tools/release-gate.mjs";
 import { SCIENTIFIC_ENGINE_VERSION } from "../shared/domain/peki/scientific/config.ts";
 import { handleScientificAction } from "../shared/domain/peki/scientific/server.ts";
 import { readOnlyDecision } from "../src/native/networkFetch.ts";
-import { PREVIEW_READ_ACTIONS, withPreviewLock } from "../supabase/functions/_shared/previewLock.ts";
+import { PREVIEW_GUARD_HEADER, PREVIEW_GUARD_VERSION, PREVIEW_READ_ACTIONS, withPreviewLock } from "../supabase/functions/_shared/previewLock.ts";
 import { createScientificDb } from "./support/scientificDbFake.mjs";
 import { NOW, observedBase, profile } from "./support/scientificFixtures.mjs";
 
@@ -183,9 +184,58 @@ test("release workflow: every job waits for the check, is bound to the environme
   assert.match(text, /destination string export/);
 });
 
-test("the four functions are not deployed before the database has the lock", () => {
-  for (const name of ["peki-edge-deploy", "garmin-edge-deploy"]) {
-    const deploy = read(`.github/workflows/${name}.yml`).split("  deploy-production:")[1];
-    assert.ok(deploy.indexOf(`entry.name === "${PREVIEW_LOCK_MIGRATION}"`) > 0 && deploy.indexOf(PREVIEW_LOCK_MIGRATION) < deploy.indexOf("supabase functions deploy"), name);
+test("every deployment asks the running project before and after; no other way to deploy a guarded function exists", () => {
+  const deploying = {};
+  for (const file of readdirSync(new URL("../.github/workflows/", import.meta.url))) {
+    const text = read(`.github/workflows/${file}`);
+    for (const [, name] of text.matchAll(/supabase functions deploy (\S+)/g)) deploying[name] = file;
+    if (!text.includes("supabase functions deploy")) continue;
+    const deploy = text.split("  deploy-production:")[1];
+    const [before, command, last, after] = [deploy.indexOf("preview-protection.mjs deploy "), deploy.indexOf("supabase functions deploy"), deploy.lastIndexOf("supabase functions deploy"), deploy.indexOf("preview-protection.mjs functions ")];
+    assert.ok(before > 0 && before < command && last < after, file);
+    assert.doesNotMatch(deploy, /always\(\)|continue-on-error/);
+    assert.equal(deploy.match(/MYLVL_SUPABASE_URL: https:\/\/frkkkzzippiaklonpkuw\.supabase\.co\n/g).length, 2, "the project that is deployed to");
   }
+  assert.deepEqual(Object.keys(deploying).sort(), PREVIEW_FUNCTIONS);
+});
+
+test("the preview app is built and handed out only while the running project confirms the protection", () => {
+  const job = read(".github/workflows/mobile-release.yml").split("  personal-preview-android:\n")[1].split("  # Linux builds")[0];
+  const checks = [...job.matchAll(/preview-protection\.mjs release/g)].map((match) => match.index);
+  assert.equal(checks.length, 2);
+  assert.ok(checks[0] < job.indexOf("npm ci") && checks[1] > job.indexOf("assembleCoreDebug") && checks[1] < job.indexOf("upload-artifact"));
+  assert.equal(job.match(/MYLVL_SUPABASE_URL: \$\{\{ vars\.MYLVL_SUPABASE_URL \}\}/g).length, 2, "the project the app is built for");
+});
+
+test("the guard version is the same in the functions, the database and the check", () => {
+  const sql = read("supabase/proposals/native_preview_readonly.sql");
+  assert.equal(PREVIEW_GUARD_VERSION, String(GUARD_VERSION));
+  assert.ok(sql.includes(`->> '${PREVIEW_GUARD_HEADER}' = '${GUARD_VERSION}'`) && sql.includes(`'version', ${GUARD_VERSION},`));
+  for (const name of FUNCTIONS) assert.equal(read(`supabase/functions/${name}/index.ts`).match(/withGuardHeader\(/g).length, 1, `${name}: its service-role client names the guard`);
+});
+
+test("live check: anything but the complete protection refuses, an unguarded version only returns to a closed preview", async () => {
+  const marker = (name) => `${name}/${GUARD_VERSION}`, state = {};
+  const server = createServer((request, response) => {
+    const name = request.url.split("/functions/v1/")[1];
+    if (!name) { response.writeHead(state.code ?? 200).end(JSON.stringify(state.status)); return; }
+    const header = state.markers[name]?.(state.asked[name] = (state.asked[name] ?? 0) + 1);
+    response.writeHead(header === undefined ? 404 : 204, header ? { [PREVIEW_GUARD_HEADER]: header } : {}).end();
+  });
+  await new Promise((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+  const target = { url: `http://127.0.0.1:${server.address().port}`, key: "sb_publishable_x" };
+  const set = (change = {}, markers = {}) => Object.assign(state, { code: 200, asked: {}, status: { version: GUARD_VERSION, guarded: true, open: true }, ...change, markers: { ...Object.fromEntries(PREVIEW_FUNCTIONS.map((name) => [name, () => marker(name)])), ...markers } });
+  set(); assert.deepEqual(await releaseProblems(target), []);
+  for (const change of [{ status: null }, { status: {} }, { status: { version: 2, guarded: true, open: true } }, { status: { version: "1", guarded: true, open: true } }, { status: { version: 1, guarded: false, open: true } }, { status: { version: 1, guarded: "true", open: true } }, { status: { version: 1, guarded: true, open: false } }, { code: 404 }, { code: 500 }]) { set(change); assert.notDeepEqual(await releaseProblems(target), [], JSON.stringify(change)); }
+  for (const answer of [() => undefined, () => "", () => "1", () => "award-activity/2", () => "garmin-personal/1", (count) => (count === 4 ? "" : marker("award-activity"))]) { set({}, { "award-activity": answer }); assert.equal((await releaseProblems(target)).length, 1, String(answer)); }
+  assert.ok((await releaseProblems({ ...target, url: "http://127.0.0.1:9" })).length >= 6, "unreachable");
+  const older = (path) => (path.includes("award-activity") ? "Deno.serve(async" : read(path)), incompatible = (path) => read(path).replace('PREVIEW_GUARD_VERSION = "1"', 'PREVIEW_GUARD_VERSION = "0"');
+  for (const open of [true, false]) {
+    set({ status: { version: 1, guarded: true, open } });
+    assert.deepEqual(await deployProblems(target, PREVIEW_FUNCTIONS), []);
+    assert.equal((await deployProblems(target, PREVIEW_FUNCTIONS, older)).length, open ? 1 : 0);
+    assert.equal((await deployProblems(target, PREVIEW_FUNCTIONS, incompatible)).length, open ? 4 : 0);
+  }
+  set({ code: 404 }); assert.notDeepEqual(await deployProblems(target, PREVIEW_FUNCTIONS), [], "no database lock, no deployment");
+  server.close();
 });

@@ -32,3 +32,4 @@ echo "additional SQL: ${extra[*]:-none}"
 deno check supabase/functions/*/index.ts
 bash tests/native/load-schema.sh "$database" "${extra[@]}"
 bash tests/native/run-stack-checks.sh "$stack"
+echo "joint check passed: this branch + $*"

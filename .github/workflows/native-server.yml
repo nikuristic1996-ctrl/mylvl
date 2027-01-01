@@ -5,7 +5,7 @@ name: Native server checks
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, claude/mobile-native-phase2]
+    branches: [main]
     paths: ["src/native/**", "supabase/**", "shared/domain/**", "tests/native/**", ".github/workflows/native-server.yml"]
 
 permissions:
@@ -72,3 +72,81 @@ jobs:
           psql "$db" -q -v ON_ERROR_STOP=1 -v user=$a -v other=$b -f tests/native/account-deletion-assertions.sql
       - name: Sign-in, preview lock and deletion through the real interfaces
         run: bash tests/native/run-stack-checks.sh "$RUNNER_TEMP/stack.env"
+
+  # The same checks together with open pull requests that change the same functions or the database. Exact commits, so a
+  # result can be repeated; a notice says when a pull request has moved on. Nothing in those pull requests is changed.
+  joint:
+    name: Write lock and rollback together with ${{ matrix.with }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - with: "#107"
+            commits: "107:8879cdddcd24213a0346b48b211267b919dd008c"
+          - with: "#107 and #106"
+            commits: "107:8879cdddcd24213a0346b48b211267b919dd008c 106:4c1a15ad9c4cfae9e0fc4aa61d2c783e0e6a9059"
+          - with: "#107 and #101"
+            commits: "107:8879cdddcd24213a0346b48b211267b919dd008c 101:1f404619bb863c0b74c75b7c6903d4f284ccde30"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.58.5
+      - run: npm ci
+      - name: Start the disposable Supabase
+        run: |
+          stack="$RUNNER_TEMP/native-stack"
+          mkdir -p "$stack/supabase"
+          cp supabase/config.toml "$stack/supabase/"
+          cat >> "$stack/supabase/config.toml" <<'SETTINGS'
+          [db]
+          port = 55432
+          shadow_port = 55430
+          [auth]
+          site_url = "https://web.mylvl.invalid"
+          additional_redirect_urls = ["ch.mylvl.app://auth/callback", "ch.mylvl.app.preview://auth/callback"]
+          [auth.email]
+          enable_signup = true
+          enable_confirmations = true
+          max_frequency = "1s"
+          [auth.rate_limit]
+          email_sent = 1000
+          sign_in_sign_ups = 1000
+          token_verifications = 1000
+          [auth.external.google]
+          enabled = true
+          client_id = "synthetic-client"
+          secret = "synthetic"
+          SETTINGS
+          supabase start --workdir "$stack" -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,postgres-meta
+          supabase status --workdir "$stack" -o env > "$RUNNER_TEMP/stack.env"
+          cut -d= -f1 "$RUNNER_TEMP/stack.env" | tr '\n' ' '
+      - name: Merge in a throw-away copy, then the complete lock, deployment and rollback checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMITS: ${{ matrix.commits }}
+        run: |
+          refs=()
+          for entry in $COMMITS; do
+            number="${entry%%:*}" commit="${entry#*:}"
+            read -r merged head < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '"\(.merged) \(.head.sha)"')
+            if [ "$merged" = true ]; then echo "::notice::#$number is merged and part of main; remove it from this list."; continue; fi
+            [ "$head" = "$commit" ] || echo "::warning::#$number has moved on to $head; checked is $commit."
+            git fetch -q origin "$commit"; refs+=("$commit")
+          done
+          [ ${#refs[@]} -gt 0 ] || exit 0
+          bash tests/native/joint-integration.sh postgresql://postgres:postgres@127.0.0.1:55432/postgres "$RUNNER_TEMP/stack.env" "${refs[@]}"

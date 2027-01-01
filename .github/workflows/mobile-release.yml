@@ -117,8 +117,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Test app for the account holder: reads the real account, cannot write. It shows nothing until the server lock
-  # (supabase/proposals/native_preview_readonly.sql) has been approved and applied.
+  # Test app for the account holder: reads the real account, cannot write. Built and handed out only while the
+  # running project itself confirms the database lock and the guard of all four functions (preview-protection.mjs).
   personal-preview-android:
     needs: gate
     if: inputs.platform == 'personal-preview-android'
@@ -144,6 +144,11 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.MYLVL_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MYLVL_SUPABASE_PUBLISHABLE_KEY }}
         run: node native/tools/release-gate.mjs values VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY
+      - name: Database lock and all four functions are really active
+        env:
+          MYLVL_SUPABASE_URL: ${{ vars.MYLVL_SUPABASE_URL }}
+          MYLVL_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MYLVL_SUPABASE_PUBLISHABLE_KEY }}
+        run: node native/tools/preview-protection.mjs release
       - run: npm ci
       - run: npm run build:native -- android
         env:
@@ -151,6 +156,11 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MYLVL_SUPABASE_PUBLISHABLE_KEY }}
       - run: node native/tools/check-bundle.mjs dist-native readonly
       - run: cd android && MYLVL_VERSION_CODE="$VERSION_CODE" ./gradlew --no-daemon -PmylvlPreview :app:assembleCoreDebug
+      - name: Still active after the build
+        env:
+          MYLVL_SUPABASE_URL: ${{ vars.MYLVL_SUPABASE_URL }}
+          MYLVL_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MYLVL_SUPABASE_PUBLISHABLE_KEY }}
+        run: node native/tools/preview-protection.mjs release
       - uses: actions/upload-artifact@v4
         with:
           name: mylvl-android-personal-preview-apk

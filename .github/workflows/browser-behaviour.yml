@@ -7,7 +7,7 @@ name: Browser behaviour tests (simulated backend)
 on:
   workflow_call:
   pull_request:
-    branches: [main, claude/mobile-native-phase2]
+    branches: [main]
 
 permissions:
   contents: read

@@ -3,7 +3,7 @@ name: Garmin isolated authenticated smoke
 on:
   workflow_call:
   pull_request:
-    branches: [main, claude/mobile-native-phase2]
+    branches: [main]
     paths:
       - ".github/workflows/garmin-ui-smoke.yml"
       - "src/**"

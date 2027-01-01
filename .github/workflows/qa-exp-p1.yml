@@ -1,7 +1,7 @@
 name: QA EXP and OCR P1
 on:
   pull_request:
-    branches: [main, claude/mobile-native-phase2]
+    branches: [main]
 permissions:
   contents: read
 jobs:

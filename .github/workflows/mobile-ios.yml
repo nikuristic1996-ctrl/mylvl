@@ -5,7 +5,7 @@ name: Mobile iOS build
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, claude/mobile-native-phase2]
+    branches: [main]
     paths: ["ios/**", "native/**", "src/native/**", "src/platform/**", "shared/domain/sync/**", "package.json", "package-lock.json", "capacitor.config.json", "vite.config.ts", ".github/workflows/mobile-ios.yml"]
 
 permissions:

@@ -61,7 +61,8 @@ Abbruch (`assertPublicKey`, `native/tools/check-bundle.mjs`).
   - gestartet auf `main`; `approved_commit` ist genau dieser Commit (40 Zeichen); `confirm_release` ist angekreuzt
   - die Umgebung `mobile-release` existiert, hat eine Pflicht-Freigabe und ist auf `main` beschränkt
   - kein Signierschlüssel liegt auf Repository-Ebene
-  - für die Personal Preview: Die Datenbanksperre ist als angewendet eingetragen
+  - für die Personal Preview: Die Datenbanksperre ist als angewendet eingetragen **und** das laufende Projekt bestätigt den
+    Schutz selbst, vor dem Bauen und nochmals vor dem Ablegen der APK (`native/tools/preview-protection.mjs`)
 
   Alle vier Release-Jobs, auch `ios-web`, laufen in der Umgebung und prüfen zuerst, ob ihre Werte vorhanden sind.
 
@@ -71,7 +72,8 @@ Abbruch (`assertPublicKey`, `native/tools/check-bundle.mjs`).
 2. «Required reviewers»: eigenes Konto eintragen. «Prevent self-review» bei nur einer Person ausgeschaltet lassen.
 3. «Deployment branches and tags» → «Selected branches and tags»: nur `main`. «Allow administrators to bypass» ausschalten.
 4. Umgebungsvariablen `MYLVL_SUPABASE_URL`, `MYLVL_SUPABASE_PUBLISHABLE_KEY`; für iOS zusätzlich `APPLE_TEAM_ID`.
-   Für die Personal Preview reichen die ersten beiden.
+   Für die Personal Preview reichen die ersten beiden. Zusätzlich in der Umgebung `production`: `MYLVL_SUPABASE_PUBLISHABLE_KEY`.
+   Ohne diesen Wert brechen alle Function-Deployments ab.
 5. Erst für Store-Builds, nur als Umgebungs-Secrets: `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
    `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `APPLE_API_KEY_BASE64`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`
 
@@ -137,34 +139,63 @@ Bekannte Grenzen:
 - Änderungen am Auth-Konto selbst (Passwort, E-Mail) laufen über den Auth-Server, nicht über die Data API. Sie sperrt nur die App.
 - Eine Google-Anmeldung mit unbekanntem Konto würde auf dem Server ein neues Konto anlegen.
 
-### Abhängigkeiten
+### Ist der Schutz wirklich aktiv?
 
-- **Die Datenbanksperre muss vor den Functions da sein.** Ohne sie lehnen die Functions jedes Schreiben ab, auch das der Web-App.
-  `garmin-edge-deploy.yml` und `peki-edge-deploy.yml` brechen deshalb ab, solange `native_preview_readonly` nicht in
-  `supabase/production-migrations.json` als angewendet steht. `award-activity` hat keinen solchen Workflow: **nach dem Merge
-  dieses Stands `award-activity` nicht von Hand deployen, bevor Schritt 1 erledigt ist.** Das gilt auch für den Rollout von PR #107.
-- PR #107 (`award-activity`) und PR #106 (`peki-scientific`): kein Textkonflikt mit der Sperre, sie ändern die Zeilen am
-  Eingang nicht. Neue Aktionen gelten von selbst als schreibend. #106 hat unabhängig davon einen Konflikt mit `main` in der
-  Migrationsliste (seit #108).
-- Gemeinsamer Test vor jedem Merge: `tests/native/joint-integration.sh` führt die offenen PRs in einer Wegwerfkopie zusammen und
-  fährt Datenbank, Data API und alle Functions. Stand 31.12.2026 mit #106 `7534681` und #107 `c6745f0`: Sperrtests 11/11.
+Ein Eintrag in der Migrationsliste beweist nichts über das laufende Projekt. Deshalb gilt:
+
+- **Datenbank:** `native_preview_status()` meldet `guarded: true` nur, wenn die Sperrprüfung in genau dieser Anfrage gelaufen ist.
+- **Functions:** Jede nennt ihre Guard-Version im Header `x-mylvl-preview-guard`, in der Antwort auf OPTIONS aus dem laufenden Code.
+- **Durchsetzung:** Solange eine Preview-Sitzung nutzbar ist, lehnt die Datenbank jedes Service-Role-Schreiben ohne passende
+  Guard-Version ab (503 `preview_guard_missing`). Eine alte Function kann dann für **niemanden** schreiben, auch nicht für die Web-App.
+  Das ist Absicht: Die Datenbank kann bei alten Functions nicht erkennen, wer fragt. `native_preview_close()` hebt das sofort auf.
+  Dasselbe gilt für andere Werkzeuge mit Service-Role (z. B. `tests/tools/drain-open-reservations.mjs`).
+- **Workflows:** `award-edge-deploy.yml` (neu), `garmin-edge-deploy.yml` und `peki-edge-deploy.yml` prüfen das laufende Projekt vor und
+  nach dem Deployment. Deployments am Workflow vorbei (Dashboard, CLI, Wiederholung eines alten Laufs) fängt die Durchsetzung ab.
+- **Startzustand:** Die Preview ist geschlossen. Erst `native_preview_open()` erlaubt Preview-Sitzungen.
+
+Wird die Sperre unverträglich geändert, steigt die Version gemeinsam in `previewLock.ts`, `native_preview_readonly.sql` und
+`preview-protection.mjs`; ein Test vergleicht sie.
 
 ### Kontrollierte Reihenfolge (nichts davon ist ausgeführt, jeder Schritt braucht eine Freigabe)
 
-1. **Datenbanksperre bereitstellen:** `supabase/proposals/native_preview_readonly.sql` als Migration `native_preview_readonly`
-   anwenden, danach in `supabase/production-migrations.json` eintragen. Rückbau steht am Ende der Datei. Solange niemand die
-   Sperre anfordert, ändert sie nichts. Ab hier muss sie vor den Functions bleiben: Beim Rückbau zuerst die alten Functions.
-2. **Normale PWA-Sitzungen prüfen:** anmelden, Aktivitäten, Fortschritt, Plan öffnen; Data-API-Fehlerquote und Antwortzeiten
-   vergleichen. Bei Fehlern sofort Rückbau.
-3. **Alle vier Functions aus demselben freigegebenen Commit deployen:** `award-activity`, `garmin-personal`, `peki-adaptive`,
-   `peki-scientific`, ohne anderes Deployment dazwischen. Bringt der Stand SQL von #106/#107 mit, gilt zuerst deren Reihenfolge.
-4. **Schreibversuche mit einer isolierten Preview-Sitzung:** eigenes Testkonto, nie das persönliche. Je Function und Data API ein
-   Schreibversuch → 403, ein Lesezugriff → 200, danach dieselbe Aktion in einer normalen Sitzung. Das Testkonto braucht eine
-   eigene Freigabe.
-5. **Release-Umgebung verifizieren:** Einstellungen unter «Cloud-Builds», Rücksprungadresse
-   `ch.mylvl.app.preview://auth/callback` in Supabase.
-6. **Artefakt erstellen:** `mobile-release.yml` mit `personal-preview-android`.
-7. **Geräteabnahme:** Installation neben der Demo, Anmeldung, Daten vergleichen, ein Schreibversuch in der App wird abgelehnt.
+1. **Datenbanksperre bereitstellen:** `supabase/proposals/native_preview_readonly.sql` als Migration `native_preview_readonly` anwenden
+   und in `supabase/production-migrations.json` eintragen. Die Preview bleibt geschlossen; für die Web-App ändert sich nichts.
+2. **Normale PWA-Sitzungen prüfen:** anmelden, Aktivitäten, Fortschritt, Plan öffnen; Fehlerquote und Antwortzeiten der Data API
+   vergleichen. Bei Fehlern sofort `native_preview_readonly_rollback.sql`; vor der ersten Preview wirkt es ohne Wartezeit.
+3. **Alle vier Functions aus demselben freigegebenen Commit deployen**, nur über die drei Workflows. Bringt der Stand SQL aus
+   #101/#106/#107 mit, gilt zuerst deren Reihenfolge.
+4. **Öffnen:** `select public.native_preview_open();` im SQL-Editor, danach
+   `MYLVL_SUPABASE_URL=… MYLVL_SUPABASE_PUBLISHABLE_KEY=… node native/tools/preview-protection.mjs release` → «The protection is active.»
+5. **Schreibversuche mit einer isolierten Preview-Sitzung:** eigenes Testkonto, nie das persönliche. Je Function und Data API ein
+   Schreibversuch → 403, ein Lesezugriff → 200, danach dieselbe Aktion in einer normalen Sitzung.
+6. **Release-Umgebung verifizieren:** Einstellungen unter «Cloud-Builds», Rücksprungadresse `ch.mylvl.app.preview://auth/callback`.
+7. **Artefakt erstellen:** `mobile-release.yml` mit `personal-preview-android`.
+8. **Geräteabnahme:** Installation neben der Demo, Anmeldung, Daten vergleichen, ein Schreibversuch in der App wird abgelehnt.
+
+### Rollback, nur in dieser Reihenfolge
+
+1. **Schliessen:** `select public.native_preview_close();` im SQL-Editor. Keine neuen Preview-Sitzungen, alle bestehenden sind
+   abgemeldet. Ihre Token lassen sich nicht erneuern und werden von jeder Function abgelehnt, auch von einer alten. Die Data API
+   nimmt sie bis zum Ablauf an, dort bleibt die Sperre wirksam. Normale Sitzungen laufen weiter.
+2. **Functions zurücksetzen**, falls nötig, einzeln oder alle. Ohne Schritt 1 schreiben alte Versionen nichts.
+3. **Datenbanksperre herausnehmen**, nur falls nötig: `native_preview_readonly_rollback.sql`. Die Datei bricht ab, solange die Preview
+   offen ist, eine Preview-Sitzung besteht oder deren Token noch gelten können (normalerweise gut eine Stunde nach Schritt 1). Tabellen
+   und Abfragen bleiben stehen, damit Functions mit Guard weiter schreiben können.
+
+| Störung | Verhalten |
+|---|---|
+| Deployment nur teilweise gelungen, Preview offen | neue Functions arbeiten normal, alte schreiben für niemanden; Lesen geht |
+| Alte Function-Version kehrt zurück, Preview offen | dasselbe; Abhilfe: schliessen oder Version mit Guard deployen |
+| Datenbanksperre fehlt oder hat eine andere Version | kein Deployment, kein Release; Functions mit Guard schreiben nicht, falls die Abfrage fehlt |
+| Data API prüft nicht mehr (Einstellung entfernt) | kein Release, kein Öffnen. Nur über Schritt 3 entfernen, nie von Hand |
+
+Grenze: `authenticator` von Hand umzustellen oder die Tabellen zu löschen umgeht jede Sperre. Das kann nur, wer das Projekt verwaltet.
+
+### Andere offene Pull Requests
+
+`native-server.yml` prüft Sperre, Teildeployment und Rollback zusätzlich in einer Wegwerfkopie zusammen mit #107, #107 + #106 und
+#107 + #101, mit festen Commits. Ist ein PR weiter, warnt der Lauf; dann den Commit dort nachführen. Lokal:
+`tests/native/joint-integration.sh`. #101 und #106 haben untereinander Konflikte in der Migrationsliste; das lösen diese PRs.
 
 ## Konto löschen
 
@@ -244,6 +275,7 @@ Technische Einschätzung, keine Rechtsberatung. Gesundheitsdaten sind besonders 
 | Start, Anmeldelinks, Neustart, Abmelden, Kontolöschung, Import und Bewegungsmodell aus dem App-Paket | iOS-Simulator, `ios/App/AppUITests` |
 | Registrierung, Bestätigung, Passwort vergessen, Erneuern, abgebrochene und gefälschte Rückkehr von Google, Schreibsperre, Kontolöschung über alle Tabellen | lokales Supabase im CI-Rechner, `tests/native/` |
 | Schreibsperre: jede Tabelle, jede schreibende Datenbankfunktion, alle Edge Functions; Erneuern, Abmelden, abgelaufene und gefälschte Token, fremde Konten, parallele Anfragen, Ausfall der Abfrage, CORS, normale Sitzung mit EXP und Coach Peki | lokales Supabase, `tests/native/previewLock.check.mjs` |
+| Live-Prüfung, Teildeployment mit den echten alten Functions, Rollback, parallel gesperrte Sitzungen | lokales Supabase, `tests/native/previewRollback.check.mjs` |
 | Abbruch, Wiederholung, Parallelität, Änderungen, Löschungen, Doppel, Position | `tests/universalSync.test.mjs` |
 | HealthKit und iOS-Hintergrundprüfung | **nur kompiliert** |
 | Google-Anmeldung bis zum Ende, Personal Preview gegen das echte Projekt, Wiederholungserkennung mit echter Person, Kamera auf iOS, echte Geräte | **nicht geprüft** |

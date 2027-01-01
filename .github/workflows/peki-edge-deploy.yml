@@ -3,7 +3,7 @@ name: PEKI Edge Function deployment
 on:
   workflow_call:
   pull_request:
-    branches: [main, claude/mobile-native-phase2]
+    branches: [main]
     paths:
       - ".github/workflows/peki-edge-deploy.yml"
       - "supabase/functions/peki-adaptive/**"
@@ -94,11 +94,13 @@ jobs:
               exit 1
               ;;
           esac
-      - name: Require the preview lock in the production database
-        # The functions fail closed without it: every award, sync and plan change would be refused (docs/MOBILE_NATIVE.md).
-        run: |
-          node -e 'process.exit(require("./supabase/production-migrations.json").migrations.some((entry) => entry.name === "native_preview_readonly") ? 0 : 1)' \
-            || { echo "::error::native_preview_readonly is not recorded in supabase/production-migrations.json. Apply the database lock first."; exit 1; }
+      - name: Require the preview lock to be active in the production database
+        # Asks the running project. Without the lock the guarded functions refuse every write (docs/MOBILE_NATIVE.md).
+        env:
+          MYLVL_SUPABASE_URL: https://frkkkzzippiaklonpkuw.supabase.co
+          MYLVL_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MYLVL_SUPABASE_PUBLISHABLE_KEY }}
+          EDGE_FUNCTION: ${{ inputs.edge_function }}
+        run: node native/tools/preview-protection.mjs deploy "$EDGE_FUNCTION"
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.5.0
@@ -126,3 +128,9 @@ jobs:
               exit 1
               ;;
           esac
+      - name: The deployed version answers with a compatible guard
+        env:
+          MYLVL_SUPABASE_URL: https://frkkkzzippiaklonpkuw.supabase.co
+          MYLVL_SUPABASE_PUBLISHABLE_KEY: ${{ vars.MYLVL_SUPABASE_PUBLISHABLE_KEY }}
+          EDGE_FUNCTION: ${{ inputs.edge_function }}
+        run: node native/tools/preview-protection.mjs functions "$EDGE_FUNCTION"
