@@ -9,6 +9,16 @@ Korrigiert in 9.5e: der frühere Eintrag nannte noch PR #70 (`7df9cac…`, `dpl_
 **Vollständige Source of Truth:** [docs/MYLVL_MASTER_PLAN.md](docs/MYLVL_MASTER_PLAN.md)  
 **Backlog:** [docs/TECHNICAL_BACKLOG.md](docs/TECHNICAL_BACKLOG.md) (konsolidiert nach Phase 7)
 
+## Native Apps iOS/Android – Phase 3: sichere Personal Preview (Draft-PR #109 auf main, nicht gemergt, nicht deployt)
+
+- Schreibsperre auf dem Server für einzelne Anmeldungen, vorbereitet: Datenbank (alle Data-API-Zugriffe) und Eingang aller Edge Functions,
+  Ablehnung mit 403 `preview_read_only`, bei Ausfall der Abfrage geschlossen. Release-Workflow mit Freigabetor. Nichts angewendet, nichts ausgelöst.
+- Die Sperre liegt als vorgemerkte Migration `20270101040000_native_preview_readonly.sql` bereit (`pending`, nicht angewendet).
+- Deployment und Release prüfen den Schutz und den Buchungsweg von `award-activity` am laufenden Projekt. Alte Functions können bei offener Preview nichts schreiben.
+- **Reihenfolge zwingend:** Datenbanksperre vor jedem Deployment der vier Functions aus diesem Stand, auch für #101, #106 und #107.
+  Rollback beginnt immer mit `native_preview_close()`.
+- [Regeln, Reihenfolge, GitHub-Einstellungen](docs/MOBILE_NATIVE.md).
+
 ## Native Apps iOS/Android – Phase 2 (Draft-PR #105, gestapelt auf #103, nicht gemergt, nicht deployt)
 
 - Texterkennung und Bewegungsmodell im App-Paket (offline), Anmeldung gegen lokales Supabase geprüft, Adapter für Garmin und gespeicherte

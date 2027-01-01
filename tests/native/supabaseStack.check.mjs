@@ -147,7 +147,7 @@ test("Personal Preview: the server refuses every write of this session, the web 
 
   // Without the app: the same token used directly, as a manipulated app would.
   const raw = (method, path, body, bearer = session.access_token) => fetch(`${url}${path}`, { method, headers: { apikey: anon, Authorization: `Bearer ${bearer}`, "content-type": "application/json", Prefer: "return=representation" }, body: body && JSON.stringify(body) });
-  const refused = async (what, answer) => { const body = await answer.json(); assert.ok(answer.status >= 400 && body.code === "25006", `${what}: ${answer.status} ${JSON.stringify(body)}`); };
+  const refused = async (what, answer) => { const body = await answer.json(); assert.ok(answer.status === 403 && body.code === "preview_read_only", `${what}: ${answer.status} ${JSON.stringify(body)}`); };
   const state = { schemaVersion: 1, plan: null, history: [] };
   await refused("profile", await raw("PATCH", `/rest/v1/profiles?id=eq.${id}`, { username: "x" }));
   await refused("delete activities", await raw("DELETE", `/rest/v1/activities?user_id=eq.${id}`));

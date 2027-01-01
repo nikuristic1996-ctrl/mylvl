@@ -1,5 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, isOriginAllowed } from "../_shared/cors.ts";
+import { previewGuarded } from "../_shared/previewGuard.ts";
+import { withGuardHeader } from "../_shared/previewLock.ts";
 import { buildGarminActivitySearchRequest, findPotentialDuplicateCandidates, GarminPersonalProvider, normalizeGarminActivity, normalizeGarminTokenResponse, unwrapGarminActivityList } from "../_shared/garmin.ts";
 import { GarminStageError, isGarminDiagnosticCode, safeGarminDiagnostic, type GarminSyncStage } from "../_shared/garminDiagnostics.ts";
 import { calculateActivityXp, normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
@@ -140,7 +142,7 @@ async function requestJson(url: string, init: RequestInit, stage: GarminSyncStag
   } finally { clearTimeout(timer); }
 }
 
-Deno.serve(async (request: Request) => {
+Deno.serve(previewGuarded("garmin-personal", async (request: Request) => {
   const origin = request.headers.get("Origin");
   if (request.method === "OPTIONS") {
     if (!isOriginAllowed(origin, cors)) return new Response(null, { status: 403, headers: { "Vary": "Origin" } });
@@ -158,7 +160,7 @@ Deno.serve(async (request: Request) => {
   if (!url || !anon || !serviceKey || !ownerId) return json({ error: "Server-side Garmin owner configuration is incomplete.", code: "configuration_missing" }, 503, origin);
 
   const userClient = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: "Bearer " + jwt } } });
-  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(url, serviceKey, withGuardHeader({ auth: { persistSession: false, autoRefreshToken: false } }));
   const { data: auth, error: authError } = await userClient.auth.getUser(jwt);
   if (authError || !auth.user) return json({ error: "Your session is invalid or expired." }, 401, origin);
   if (auth.user.id !== ownerId) return json({ error: "Garmin Personal API is restricted to its configured MYLVL owner." }, 403, origin);
@@ -453,4 +455,4 @@ Deno.serve(async (request: Request) => {
     }
     }
   }
-});
+}));

@@ -182,6 +182,40 @@ function healthSession(plugin, values = new Map(), userId = "user-a") {
   return { session, values, view: () => view };
 }
 
+/**
+ * The complete list of what the health preview may remember: the consent and the sync position. Every other entry,
+ * field or value is reported, whatever it contains; a digit sequence inside a timestamp means nothing.
+ */
+function unexpectedInStorage(values, userId) {
+  const time = (value) => value === null || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) && Math.abs(Date.parse(value) - Date.now()) < 60_000);
+  const position = { version: (value) => value === 1, cursor: (value) => value === null, lastAttemptAt: time, lastSuccessAt: time, failures: (value) => value === 0, lastError: (value) => value === null, retryAfter: (value) => value === null };
+  return [...values].flatMap(([key, text]) => {
+    if (key === `mylvl.health.consent.${userId}`) return text === "1" ? [] : [key];
+    if (key !== `mylvl.sync.health_connect.${userId}`) return [key];
+    let state;
+    try { state = JSON.parse(text); } catch { return [key]; }
+    if (!state || typeof state !== "object" || Array.isArray(state)) return [key];
+    return Object.entries(state).filter(([field, value]) => !Object.hasOwn(position, field) || !position[field](value)).map(([field]) => `${key}.${field}`);
+  });
+}
+
+test("the storage check itself: every health value is found, a timestamp with the same digits is not", () => {
+  const sync = "mylvl.sync.health_connect.user-a", now = new Date();
+  const state = (change = {}) => ({ version: 1, cursor: null, lastAttemptAt: now.toISOString(), lastSuccessAt: now.toISOString(), failures: 0, lastError: null, retryAfter: null, ...change });
+  const check = (change, more = []) => unexpectedInStorage(new Map([["mylvl.health.consent.user-a", "1"], [sync, JSON.stringify(state(change))], ...more]), "user-a");
+  assert.deepEqual(check(), []);
+  now.setUTCMilliseconds(150);
+  assert.deepEqual(check(), [], "150 in the time is no heart rate");
+  for (const value of Object.values(record()).filter((entry) => entry !== null)) {
+    assert.deepEqual(check({ extra: value }), [`${sync}.extra`]);
+    assert.deepEqual(check({ failures: value }), [`${sync}.failures`]);
+    assert.deepEqual(check({ cursor: value }), [`${sync}.cursor`]);
+    assert.deepEqual(check({ lastSuccessAt: value }), [`${sync}.lastSuccessAt`]);
+    assert.deepEqual(check({}, [["mylvl.cache", String(value)]]), ["mylvl.cache"]);
+    assert.deepEqual(check({}, [["mylvl.health.consent.user-a", String(value)]]), ["mylvl.health.consent.user-a"]);
+  }
+});
+
 test("health permission denied: nothing is read or remembered", async () => {
   const plugin = fakePlugin({ requestPermission: async () => ({ status: "denied" }) });
   const { session, values, view } = healthSession(plugin);
@@ -198,7 +232,7 @@ test("health preview: only after consent, per account, and without health values
   assert.equal(plugin.reads, 0, "no reading before consent");
   await session.consent();
   assert.deepEqual([view().activities.length, plugin.asked], [1, 1]);
-  assert.doesNotMatch(JSON.stringify([...values]), /w1|5000|running|150/);
+  assert.deepEqual(unexpectedInStorage(values, "user-a"), []);
   const other = healthSession(plugin, values, "user-b");
   await other.session.start();
   assert.equal(other.view().consented, false, "consent belongs to one account");

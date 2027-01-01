@@ -5,7 +5,7 @@ on:
   push:
     branches: [codex/phase-6-camera]
   pull_request:
-    branches: [main, claude/mobile-native-foundation, codex/phase-6-6-camera-stability]
+    branches: [main, codex/phase-6-6-camera-stability]
 
 permissions:
   contents: read
@@ -342,7 +342,8 @@ jobs:
             -f supabase/migrations/20261123190000_nose_counter_pushup_self_report.sql \
             -f supabase/migrations/20261123210000_phase_6_5_camera_workouts.sql \
             -f supabase/migrations/20261212120000_camera_pose_v2_validation.sql \
-            -f supabase/migrations/20261213120000_camera_pose_v3_validation.sql
+            -f supabase/migrations/20261213120000_camera_pose_v3_validation.sql \
+            -f supabase/migrations/20270101040000_native_preview_readonly.sql
 
           eval "$(supabase status --workdir "$stack" -o env)"
           export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"

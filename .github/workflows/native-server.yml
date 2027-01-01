@@ -5,8 +5,8 @@ name: Native server checks
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, claude/mobile-native-foundation]
-    paths: ["src/native/**", "supabase/**", "tests/native/**", ".github/workflows/native-server.yml"]
+    branches: [main]
+    paths: ["src/native/**", "supabase/**", "shared/domain/**", "tests/native/**", "native/tools/**", ".github/workflows/native-server.yml"]
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   stack:
-    name: Sign-in, preview lock and account deletion (local Supabase)
+    name: Sign-in, write lock with all Edge Functions, account deletion (local Supabase)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,7 +33,7 @@ jobs:
         with:
           version: 2.58.5
       - run: npm ci
-      - run: deno check supabase/functions/delete-account/index.ts supabase/functions/_shared/previewLock.ts
+      - run: deno check supabase/functions/*/index.ts
       - name: Start the disposable Supabase and load the schema
         run: |
           stack="$RUNNER_TEMP/native-stack"
@@ -71,11 +71,86 @@ jobs:
           for user in $a $b; do psql "$db" -q -v ON_ERROR_STOP=1 -v user=$user -f tests/native/account-seed.sql; done
           psql "$db" -q -v ON_ERROR_STOP=1 -v user=$a -v other=$b -f tests/native/account-deletion-assertions.sql
       - name: Sign-in, preview lock and deletion through the real interfaces
+        run: bash tests/native/run-stack-checks.sh "$RUNNER_TEMP/stack.env"
+
+  # The same checks together with open pull requests that change the same functions or the database. Exact commits, so a
+  # result can be repeated; a notice says when a pull request has moved on. Nothing in those pull requests is changed.
+  joint:
+    name: Write lock and rollback together with ${{ matrix.with }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - with: "#107"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8"
+          - with: "#107, its database first"
+            first: "1"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8"
+          - with: "#107 and #106"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8 106:4c1a15ad9c4cfae9e0fc4aa61d2c783e0e6a9059"
+          - with: "#107 and #101"
+            commits: "107:992b6c3fe32955a5a431a00fc509eb70412a4ac8 101:32334cc97a6b0706978ec69542ad92fb2e0f6edc"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.58.5
+      - run: npm ci
+      - name: Start the disposable Supabase
         run: |
-          set -a; . "$RUNNER_TEMP/stack.env"; set +a
-          export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          export DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres MAIL_URL=http://127.0.0.1:54324 DELETE_FUNCTION_URL=http://127.0.0.1:8000/
-          ACCOUNT_DELETION_ENABLED=true deno run --allow-env --allow-net supabase/functions/delete-account/index.ts > "$RUNNER_TEMP/delete.log" 2>&1 &
-          trap 'kill %1' EXIT
-          curl --silent --retry 15 --retry-connrefused --retry-delay 1 -o /dev/null -X OPTIONS -H 'Origin: http://localhost:5173' "$DELETE_FUNCTION_URL"
-          node --experimental-strip-types --no-warnings --test tests/native/supabaseStack.check.mjs || { tail -20 "$RUNNER_TEMP/delete.log"; exit 1; }
+          stack="$RUNNER_TEMP/native-stack"
+          mkdir -p "$stack/supabase"
+          cp supabase/config.toml "$stack/supabase/"
+          cat >> "$stack/supabase/config.toml" <<'SETTINGS'
+          [db]
+          port = 55432
+          shadow_port = 55430
+          [auth]
+          site_url = "https://web.mylvl.invalid"
+          additional_redirect_urls = ["ch.mylvl.app://auth/callback", "ch.mylvl.app.preview://auth/callback"]
+          [auth.email]
+          enable_signup = true
+          enable_confirmations = true
+          max_frequency = "1s"
+          [auth.rate_limit]
+          email_sent = 1000
+          sign_in_sign_ups = 1000
+          token_verifications = 1000
+          [auth.external.google]
+          enabled = true
+          client_id = "synthetic-client"
+          secret = "synthetic"
+          SETTINGS
+          supabase start --workdir "$stack" -x studio,imgproxy,logflare,vector,edge-runtime,realtime,storage-api,postgres-meta
+          supabase status --workdir "$stack" -o env > "$RUNNER_TEMP/stack.env"
+          cut -d= -f1 "$RUNNER_TEMP/stack.env" | tr '\n' ' '
+      - name: Merge in a throw-away copy, then the complete lock, deployment and rollback checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMITS: ${{ matrix.commits }}
+          MORE_FIRST: ${{ matrix.first }}
+        run: |
+          refs=()
+          for entry in $COMMITS; do
+            number="${entry%%:*}" commit="${entry#*:}"
+            read -r merged head < <(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '"\(.merged) \(.head.sha)"')
+            if [ "$merged" = true ]; then echo "::notice::#$number is merged and part of main; remove it from this list."; continue; fi
+            [ "$head" = "$commit" ] || echo "::warning::#$number has moved on to $head; checked is $commit."
+            git fetch -q origin "$commit"; refs+=("$commit")
+          done
+          [ ${#refs[@]} -gt 0 ] || exit 0
+          bash tests/native/joint-integration.sh postgresql://postgres:postgres@127.0.0.1:55432/postgres "$RUNNER_TEMP/stack.env" "${refs[@]}"

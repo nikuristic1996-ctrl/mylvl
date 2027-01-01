@@ -11,7 +11,6 @@ import { createAccountDeletion } from "../src/native/accountDeletion.ts";
 import { authCallbackUrl, nativeConfig, PREVIEW_APP_ID } from "../src/native/config.ts";
 import { parseDeepLink } from "../src/native/deepLinks.ts";
 import { createPreviewFetch } from "../src/native/previewLock.ts";
-import { PREVIEW_READ_ACTIONS, withPreviewLock } from "../supabase/functions/_shared/previewLock.ts";
 import { handleDeleteAccount, REAUTHENTICATION_SECONDS } from "../supabase/functions/delete-account/handler.ts";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -76,20 +75,6 @@ test("Personal Preview: nothing is loaded before the server confirms the lock", 
   }
 });
 
-test("Edge Functions: a locked session may only use the reading actions, others are not affected", async () => {
-  const post = (session, body) => new Request("https://p.test/", { method: "POST", headers: { Authorization: `Bearer ${token({ session_id: session })}` }, body });
-  let asked = 0;
-  const guarded = withPreviewLock("garmin-personal", async (request) => json(200, { reached: await request.text() }), { isLocked: async (session) => { asked += 1; if (session === "broken") throw new Error("db"); return session === "locked"; } });
-  assert.equal((await guarded(post("locked", '{"action":"status"}'))).status, 200);
-  assert.equal(asked, 0, "reading costs the web app no extra request");
-  for (const body of ['{"action":"sync"}', "{}", "not json", '{"action":"toString"}']) assert.equal((await guarded(post("locked", body))).status, 403, body);
-  assert.deepEqual(await (await guarded(post("web", '{"action":"sync"}'))).json(), { reached: '{"action":"sync"}' });
-  assert.equal((await guarded(post("broken", '{"action":"sync"}'))).status, 503);
-  const award = withPreviewLock("award-activity", async () => json(200, {}), { isLocked: async () => true });
-  assert.equal((await award(post("locked", '{"action":"status"}'))).status, 403, "award-activity has no reading action");
-  assert.deepEqual(PREVIEW_READ_ACTIONS, { "garmin-personal": ["status", "preview_awards"], "peki-adaptive": ["status"], "peki-scientific": ["status"] });
-});
-
 const NOW = Date.parse("2026-12-30T12:00:00Z");
 const session = (change = {}) => token({ sub: "u1", session_id: "s", amr: [{ method: "password", timestamp: NOW / 1000 - 30 }], ...change });
 function deletionServer({ env = {}, user = { id: "u1" }, failure = null } = {}) {
@@ -150,13 +135,12 @@ test("account deletion: a lost answer is checked, never repeated or reported as 
   assert.equal(calls, 3);
 });
 
-test("prepared server parts are not active: no migration, no deployment, no switched-on function", () => {
+test("prepared account deletion is not active: no migration, no deployment, no switched-on function", () => {
   const migrations = readdirSync(new URL("../supabase/migrations/", import.meta.url)).map((name) => read(`supabase/migrations/${name}`)).join("\n");
-  assert.doesNotMatch(migrations + read("supabase/schema.sql"), /native_preview|peki_scientific_access_log_user_id_fkey/);
+  assert.doesNotMatch(migrations + read("supabase/schema.sql"), /peki_scientific_access_log_user_id_fkey/);
   const workflows = readdirSync(new URL("../.github/workflows/", import.meta.url));
   for (const name of workflows) assert.doesNotMatch(read(`.github/workflows/${name}`), /functions deploy delete-account/, name);
-  for (const name of ["award-activity", "garmin-personal", "peki-adaptive", "peki-scientific"]) assert.doesNotMatch(read(`supabase/functions/${name}/index.ts`), /withPreviewLock/);
-  // Every function that writes must be covered by the documented wiring.
+  // A new function must be added to the write lock (tests/nativePhase3.test.mjs).
   assert.deepEqual(readdirSync(new URL("../supabase/functions/", import.meta.url)).filter((name) => !/^[_.]|\.json$|\.lock$/.test(name)).sort(), ["award-activity", "delete-account", "garmin-personal", "peki-adaptive", "peki-scientific"]);
 });
 
