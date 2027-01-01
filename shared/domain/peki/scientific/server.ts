@@ -19,8 +19,9 @@ import { PACKAGE4_DOCUMENTED_APPROVALS, paceGrowthPending, paceOverview, paceRev
 import { PACKAGE4_ENTRY } from "./package4Core.ts";
 import type { Package4Performance } from "./types.ts";
 import { developmentOpen, STAGE4_DOCUMENTED_APPROVALS, type DevelopmentContext } from "./development.ts";
-import { DEVELOPMENT_ENTRY, developmentHistorySince, previewDevelopment, realLimits, stateFeedback, statePlans } from "./developmentReview.ts";
+import { DEVELOPMENT_ENTRY, developmentHistorySince, previewDevelopment, realLimits, stateFeedback } from "./developmentReview.ts";
 import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Overview, previewBasisChange, previewBeginnerStep, previewBuildUpChange, reviewBasis, type Package2Context, type P2Preview } from "./package2.ts";
+import { statePlans } from "./developmentReview.ts";
 
 /**
  * Phase 9.5d.5 (Codex review P1/P2): the server-authoritative core of the scientific engine 2.x.
@@ -424,7 +425,7 @@ async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificSe
   const { activities } = await deps.readBasis(scientificBasisSince(today));
   const readiness = guardedReadiness(undefined, healthGuard(health, state), now);
   const observedTraining = deriveObservedTraining(activities, today);
-  const result = generateScientificPlan({
+  const result = generateScientificPlan({ ...(state ? { plans: statePlans(state) } : {}),
     profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
     activities, now, context: SERVER_PILOT_CONTEXT, planId: deps.newPlanId(),
   });
@@ -494,7 +495,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     const observedTraining = deriveObservedTraining(basis.activities, today);
     const result = generateScientificPlan({
       profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
-      activities: basis.activities, now, context, planId: deps.newPlanId(), ...(devOpen ? { development: { history, ...(state ? { feedback: stateFeedback(state) } : {}) } } : {}), ...(state ? { plans: statePlans(state) } : {}),
+      activities: basis.activities, now, context, planId: deps.newPlanId(), ...(devOpen ? { development: { history, ...(state ? { feedback: stateFeedback(state) } : {}) } } : {}),
     });
     if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety, ...blockedCause(readiness) });
     if (result.status === "needsInput") return reply(200, { status: "needsInput", reasons: result.reasons, missing: result.missing });

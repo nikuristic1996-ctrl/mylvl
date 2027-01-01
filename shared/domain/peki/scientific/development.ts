@@ -1,12 +1,13 @@
 import type { Activity } from "../../activity/activity.ts";
 import { normalizeExperience, type PekiPlan, type PekiProfile, type PlannedWorkout } from "../pekiEngine.ts";
-import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H, scientificPolicyStatus, type GoalKey, type ScientificContext } from "./config.ts";
 import { negativeFeedback } from "./feedback.ts";
 import { canonicalRuns, repeatedLongMinutes, type CanonicalRun } from "./observation.ts";
 import { riegelMinutes } from "./package4Core.ts";
 import { estimateRaceMinutes, PACE_RULES, trainingPacing, type TrainingPacing } from "./trainingPace.ts";
 import type { BasisSummary, SciPhase } from "./types.ts";
+import { pekiLocalDay } from "../pekiRunEligibility.ts";
 
 /**
  * Development plan, stage 4 (docs/scientific-training/CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md).

@@ -512,7 +512,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       const over = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((d) => d < firstDay && profile.trainingDays.includes(weekday(d))).length, runsDone = done.length + (keep?.runs ?? 0);
       const result = developmentWeek({
         week: own, goal: goal!, category: dev.ability.category, pacing: dev.pacing, phase: devPhase(monday), days: runDays, longRunDay: profile.longRunDay,
-        back: same.length - 1 - same.indexOf(own), loads: anchor!.loads + Math.max(0, at), ladder: anchor!.upTo ? { ...ladder } : ladder, bestWork,
+        back: same.length - 1 - same.indexOf(own), loads: anchor!.loads + Math.max(0, at), ladder, bestWork,
         established: dev.ability.category === "X" || (dev.ability.category === "E" && (dev.ability.endurance.weeks >= 8 || (dev.ability.speed.performances > 0 && dev.ability.experience.self !== "beginner"))),
         noQuality: Boolean(back && monday < pekiAddDays(pekiMondayOf(back.since), 7 * (back.healthy ? DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.healthy : DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.careful))),
         ...(frozen ? { reducedUntil: horizonEnd } : {}), ...(lastQuality ? { lastQuality } : {}), hardOk: hardOk, raceDay: profile.eventDate,
@@ -524,9 +524,10 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
         if (w.scientific!.load === "demanding" || w.scientific!.load === "high") plannedHard.add(u.date);
       }
       if (result.quality) lastQuality = result.quality;
-      // Without proof of the recent load a planned session is no step on the quality ladder either.
-      if (!anchor!.upTo) bestWork = Math.max(bestWork, result.work ?? 0);
+      bestWork = Math.max(bestWork, result.work ?? 0);
       pushWeek(own.kind === "deload");
+      // Without proof of the recent load a planned session is no step on the quality ladder either.
+      if (anchor!.upTo) { bestWork = dev.bestWork ?? DEVELOPMENT_DRAFT.quality.startWork; for (const f of Object.keys(ladder) as QualityFamily[]) delete ladder[f]; Object.assign(ladder, dev.ladder); }
       continue;
     }
     const maxRuns = MAX_RUNS[cap];
