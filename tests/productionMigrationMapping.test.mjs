@@ -37,8 +37,11 @@ test("the answer after quality sessions is prepared and not marked as applied", 
   assert.doesNotMatch(code, /\b(insert into|update public|delete from|truncate|drop|grant|create policy|create table)\b/i, "no data, no table, no additional right");
 });
 
-test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL; only the answer after quality sessions is pending", () => {
-  assert.deepEqual(record.pending.map((m) => m.name), ["peki_quality_feedback"]);
+test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL; only the answer after quality sessions and stage A are pending", () => {
+  assert.deepEqual(record.pending, [
+    { version: "20261231220000", name: "peki_quality_feedback", file: "20261231220000_peki_quality_feedback.sql" },
+    { version: "20261231230000", name: "peki_personal_plan", file: "20261231230000_peki_personal_plan.sql" },
+  ]);
   assert.deepEqual(record.migrations.at(-1), { version: "20261231160715", name: "qa_exp_ocr_p1", file: "20261231160715_qa_exp_ocr_p1.sql" });
   // Checksum of the statement stored in the production history on 2026-12-31 (18684 bytes); the file has the same bytes.
   const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));

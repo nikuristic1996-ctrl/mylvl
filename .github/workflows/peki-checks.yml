@@ -91,6 +91,8 @@ jobs:
                    supabase/migrations/20261228161929_peki_health_events.sql supabase/migrations/20261228161929_peki_health_events.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
           done
+          # Copied before the migration of pull request 101 runs: the stage A test applies both migrations itself, in both orders.
+          psql postgresql://postgres:postgres@localhost:5432/postgres -v ON_ERROR_STOP=1 -c "create database peki_stage_a template peki_health_draft"
           # Only the complete original and the complete migrated definitions are accepted (each case in its own copy of this database).
           node tests/fixtures/peki-quality-migration-guard.mjs
           for i in 1 2; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231220000_peki_quality_feedback.sql; done
@@ -101,6 +103,20 @@ jobs:
             -f tests/fixtures/peki-health-assertions.sql -f tests/fixtures/peki-quality-feedback-assertions.sql
           node tests/fixtures/peki-health-concurrency.mjs
           # The legacy save, apply and undo paths stay unchanged while no health entry is open.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/fixtures/peki-adaptation-safety-assertions.sql
+      - name: Test the prepared stage A migration (personal development plan, fourth disposable database, not applied in production)
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/peki_stage_a
+        run: |
+          # Guard, independence from pull request 101, and the real server core over the real functions (every part in a copy).
+          node --experimental-strip-types tests/fixtures/peki-personal-plan-db.mjs
+          # Everything the engine and the health protection guarantee today still holds with the migration in place.
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231230000_peki_personal_plan.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/peki-scientific-fixtures.sql" -f tests/fixtures/peki-scientific-server-assertions.sql \
+            -f tests/fixtures/peki-scientific-legacy-path-assertions.sql -f tests/fixtures/peki-scientific-function-security-assertions.sql \
+            -f tests/fixtures/peki-scientific-garmin-link-assertions.sql -f tests/fixtures/peki-scientific-planid-upgrade-assertions.sql \
+            -f tests/fixtures/peki-health-assertions.sql
+          node tests/fixtures/peki-health-concurrency.mjs
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/fixtures/peki-adaptation-safety-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/fixtures/peki-automation-acceptance.sql
           node tests/fixtures/peki-adaptation-safety-concurrency.mjs

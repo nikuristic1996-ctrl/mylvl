@@ -93,14 +93,17 @@ const decisionReason: Record<string, TranslationKey> = {
   WEEK_INCOMPLETE: "Development reason WEEK_INCOMPLETE", LONG_RUN_MISSED: "Development reason LONG_RUN_MISSED", REPEATED_INCOMPLETE: "Development reason REPEATED_INCOMPLETE", NEGATIVE_FEEDBACK: "Development reason NEGATIVE_FEEDBACK",
   ONE_NEGATIVE_FEEDBACK: "Development reason ONE_NEGATIVE_FEEDBACK", HEALTHY_BREAK: "Development reason HEALTHY_BREAK", CAREFUL_RETURN: "Development reason CAREFUL_RETURN", MORE_THAN_PLANNED: "Development reason MORE_THAN_PLANNED",
   REPEATED_EXTRA_WEEK: "Development reason REPEATED_EXTRA_WEEK", EXTRA_LONG_RUN: "Development reason EXTRA_LONG_RUN",
+  DELOAD_INCOMPLETE: "Development reason WEEK_INCOMPLETE", NO_RUNS_RECORDED: "Development reason NO_RUNS_RECORDED",
   NEW_PERFORMANCE: "Development reason NEW_PERFORMANCE", SAFETY_FIRST: "Development reason SAFETY_FIRST", NO_RUNS_YET: "Development reason NO_RUNS_YET",
   QUALITY_MORE_ONCE: "Development reason QUALITY_MORE_ONCE", QUALITY_MORE_PROTECTED: "Development reason QUALITY_MORE_PROTECTED", QUALITY_NEGATIVE: "Development reason QUALITY_NEGATIVE",
   QUALITY_INCOMPLETE: "Development reason QUALITY_INCOMPLETE", QUALITY_INCOMPLETE_REPEATED: "Development reason QUALITY_INCOMPLETE_REPEATED", QUALITY_SLOWER: "Development reason QUALITY_SLOWER",
   QUALITY_FASTER: "Development reason QUALITY_FASTER", QUALITY_UNCLEAR: "Development reason QUALITY_UNCLEAR", QUALITY_LONGER_REST: "Development reason QUALITY_LONGER_REST",
   QUALITY_NOT_KNOWN: "Development reason QUALITY_NOT_KNOWN", QUALITY_PROVEN: "Development reason QUALITY_PROVEN",
 };
+/** Known reasons in words, each once. */
+export const developmentReasonTexts = (reasons: readonly string[]) => [...new Set(reasons.flatMap((r) => decisionReason[r] ? [t(decisionReason[r])] : []))];
 /** Decision of a weekly review with its known reasons. */
 export function developmentStepText(decision: string, reasons: readonly string[] = []): string {
-  const why = [...new Set(reasons.flatMap((r) => decisionReason[r] ? [t(decisionReason[r])] : []))];
+  const why = developmentReasonTexts(reasons);
   return t(decisionKey[decision] ?? "Development step check") + (why.length ? " – " + why.join(", ") : "");
 }

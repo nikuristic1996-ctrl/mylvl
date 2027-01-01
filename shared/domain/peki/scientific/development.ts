@@ -1,7 +1,7 @@
 import type { Activity } from "../../activity/activity.ts";
 import { normalizeExperience, type PekiPlan, type PekiProfile, type PlannedWorkout } from "../pekiEngine.ts";
 import { pekiAddDays, pekiMondayOf } from "../pekiRunEligibility.ts";
-import { H, scientificPolicyStatus, type GoalKey, type ScientificContext } from "./config.ts";
+import { H, SCIENTIFIC_APPROVAL, scientificPolicyStatus, type GoalKey, type ScientificContext } from "./config.ts";
 import { negativeFeedback } from "./feedback.ts";
 import { canonicalRuns, type CanonicalRun } from "./observation.ts";
 import { riegelMinutes } from "./package4Core.ts";
@@ -58,13 +58,40 @@ export const DEVELOPMENT_DRAFT = Object.freeze({
   },
 });
 const D = DEVELOPMENT_DRAFT;
-export type DevelopmentContext = { scientific: ScientificContext; approvals?: ReadonlySet<S4ApprovalId> };
-/** All rules of this stage belong together: they are open as a whole or not at all. */
+/**
+ * Stage A, the personal development plan (docs/scientific-training/CP_SCIENTIFIC_STAGE_A.md): one plan is calculated, previewed
+ * and confirmed. Its rules are SW-S4-1 to SW-S4-5. The weekly development of the plan (stage B) stays behind all eight approvals.
+ */
+export const STAGE_A_APPROVALS: readonly S4ApprovalId[] = ["SW-S4-1", "SW-S4-2", "SW-S4-3", "SW-S4-4", "SW-S4-5"];
+/**
+ * What every pilot of the engine needs before (CP_SCIENTIFIC_PILOT_MATRIX.md, base engine): 23 sports-science and 18 medical
+ * points, the approved safety texts, and the product decision how stage A fits the pilot order and its minimum durations.
+ */
+export const STAGE_A_BASE_CONDITIONS: readonly string[] = Object.freeze([
+  ...["01", "02", "03", "04", "05", "07", "08", "10", "12", "13", "14", "15", "17", "19", "21", "22", "23", "24", "25", "26", "29", "32", "33"].map((n) => "SW-" + n),
+  ...["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "19"].map((n) => "MED-" + n),
+  "SAFETY-COPY", "PE-5/PE-8",
+]);
+/** Documented so far: none. The safety texts follow their own release gate. */
+export const DOCUMENTED_BASE_CONDITIONS: ReadonlySet<string> = new Set<string>(SCIENTIFIC_APPROVAL.clinicalSafetyCopy === "APPROVED" ? ["SAFETY-COPY"] : []);
+
+export type DevelopmentContext = { scientific: ScientificContext; approvals?: ReadonlySet<S4ApprovalId>; base?: ReadonlySet<string> };
+const missingBase = (ctx: DevelopmentContext) => STAGE_A_BASE_CONDITIONS.filter((id) => !(ctx.base ?? DOCUMENTED_BASE_CONDITIONS).has(id));
+const usable = (ctx: DevelopmentContext) => scientificPolicyStatus(ctx.scientific).active && (D.status === "approved" || ctx.scientific.mode === "test_only");
+/** Stage B: all rules of the weekly development belong together, they are open as a whole or not at all. */
 export function developmentOpen(ctx: DevelopmentContext | undefined): boolean {
-  if (!ctx || !scientificPolicyStatus(ctx.scientific).active || (D.status === "draft" && ctx.scientific.mode !== "test_only")) return false;
+  if (!ctx || !usable(ctx)) return false;
+  // Outside synthetic tests stage B is never open without what stage A needs.
+  if (ctx.scientific.mode !== "test_only" && missingBase(ctx).length) return false;
   const docs = ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS;
   return S4_ALL_APPROVALS.every((id) => docs.has(id));
 }
+/** Every condition stage A still lacks (empty: complete). */
+export const missingStageA = (ctx: DevelopmentContext): string[] => [...STAGE_A_APPROVALS.filter((id) => !(ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS).has(id)), ...missingBase(ctx)];
+/** Stage A: whether a development plan may be created and stored. It says nothing about the account (server.ts) and opens nothing of stage B. */
+export const personalPlanOpen = (ctx: DevelopmentContext | undefined): boolean => Boolean(ctx && usable(ctx) && !missingStageA(ctx).length);
+/** A start after a training break follows its own rules (MED-S4-2): stage A alone never plans it. */
+export const returnApproved = (ctx: DevelopmentContext): boolean => (ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS).has("MED-S4-2");
 
 // ---------------------------------------------------------------------------------------------------------------
 // Ability: six separate questions, each with its own source

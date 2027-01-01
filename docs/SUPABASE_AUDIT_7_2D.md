@@ -136,6 +136,8 @@ aktiven PostgREST-Verbindungen (Messreihe im Vorfallbericht).
 | 26 | 20261228161929 | peki_health_events | `20261228161929_peki_health_events.sql` | ja |
 | 27 | 20261231160715 | qa_exp_ocr_p1 | `20261231160715_qa_exp_ocr_p1.sql` | ja |
 
+Vorbereitet, **nicht angewendet**: `20261231230000_peki_personal_plan.sql` ([Stufe A](scientific-training/CP_SCIENTIFIC_STAGE_A.md) §7, vorläufige Version).
+
 **Regeln für künftige Migrationen:**
 
 - Nur nach ausdrücklicher Freigabe anwenden.

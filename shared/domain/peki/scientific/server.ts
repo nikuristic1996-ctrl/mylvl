@@ -18,7 +18,8 @@ import { PACKAGE3_ENTRY } from "./package3Core.ts";
 import { PACKAGE4_DOCUMENTED_APPROVALS, paceGrowthPending, paceOverview, paceReview, previewPaceReject, previewPaceUpdate, type Package4Context } from "./package4.ts";
 import { PACKAGE4_ENTRY } from "./package4Core.ts";
 import type { Package4Performance } from "./types.ts";
-import { developmentOpen, STAGE4_DOCUMENTED_APPROVALS, type DevelopmentContext } from "./development.ts";
+import { developmentOpen, missingStageA, personalPlanOpen, returnApproved, S4_ALL_APPROVALS, STAGE4_DOCUMENTED_APPROVALS, type DevelopmentContext } from "./development.ts";
+import { dataCheck, planReassessment, recentBreak } from "./personalPlan.ts";
 import { DEVELOPMENT_ENTRY, developmentHistorySince, previewDevelopment, realLimits, stateFeedback } from "./developmentReview.ts";
 import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Overview, previewBasisChange, previewBeginnerStep, previewBuildUpChange, reviewBasis, type Package2Context, type P2Preview } from "./package2.ts";
 
@@ -48,6 +49,8 @@ export type ScientificAccess = {
   mode: "off" | "pilot"; granted: boolean; optedIn: boolean;
   /** Account marked by the service role for looking only. It wins over every pilot access. */
   previewOnly?: boolean;
+  /** Stage A: this account may store a personal development plan (own grant of the service role, never part of the pilot grant). */
+  personalPlan?: boolean;
 };
 export const scientificAccessActive = (a: ScientificAccess | null | undefined) => Boolean(a && a.previewOnly !== true && a.mode === "pilot" && a.granted === true && a.optedIn === true);
 
@@ -119,10 +122,31 @@ export type ScientificServerDeps = {
   stage3Context?: () => Stage3Context;
   /** Development plan, stage 4: same rule (tests/simulation only; production → closed, documented approvals empty). */
   developmentContext?: () => DevelopmentContext;
+  /**
+   * The former plan update in place (kind "upgrade") keeps old and new weeks in one plan and is not meant for the change to a
+   * scientific plan any more: it is locked. Only the tests of the unchanged engine code still open it.
+   */
+  upgradeInPlace?: boolean;
 };
-/** Whether new plans follow the development path. Production: always false (draft, no documented approval). */
-export const serverDevelopmentOpen = (deps: Pick<ScientificServerDeps, "developmentContext">) =>
-  developmentOpen(deps.developmentContext ? deps.developmentContext() : { scientific: SERVER_PILOT_CONTEXT, approvals: STAGE4_DOCUMENTED_APPROVALS });
+const serverStage4Context = (deps: Pick<ScientificServerDeps, "developmentContext">): DevelopmentContext =>
+  deps.developmentContext ? deps.developmentContext() : { scientific: SERVER_PILOT_CONTEXT, approvals: STAGE4_DOCUMENTED_APPROVALS };
+/** Stage B, the weekly development of a plan. Production: always false (draft, no documented approval). */
+export const serverDevelopmentOpen = (deps: Pick<ScientificServerDeps, "developmentContext">) => developmentOpen(serverStage4Context(deps));
+/** Stage A: whether THIS account may create a development plan. Needs its own grant; only synthetic tests of stage B go without. */
+export const serverPersonalPlanOpen = (deps: Pick<ScientificServerDeps, "developmentContext">, access: ScientificAccess): boolean => {
+  const ctx = serverStage4Context(deps);
+  return access.personalPlan === true && personalPlanOpen(ctx) || ctx.scientific.mode === "test_only" && developmentOpen(ctx);
+};
+/** What is open and what is missing, stage by stage (display only; every action is checked again). */
+const stagesOf = (deps: ScientificServerDeps, access: ScientificAccess) => {
+  const ctx = serverStage4Context(deps), missing = missingStageA(ctx);
+  return {
+    personal: { open: scientificAccessActive(access) && serverPersonalPlanOpen(deps, access), approved: personalPlanOpen(ctx), granted: access.personalPlan === true, missing },
+    weekly: { open: developmentOpen(ctx), missing: S4_ALL_APPROVALS.filter((id) => !(ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS).has(id)) },
+    // Stage C, detecting the sections of a Garmin run, is a function of its own with its own release; nothing here opens it.
+    sections: { open: false },
+  };
+};
 /** Stage-3 rules of the server: none open unless a (test) context is injected (stage3.ts). */
 export const serverStage3Rules = (deps: Pick<ScientificServerDeps, "stage3Context">, healthyBreak?: boolean): Stage3Rules | undefined =>
   stage3Rules(deps.stage3Context ? deps.stage3Context() : { scientific: SERVER_PILOT_CONTEXT, approvals: STAGE3_DOCUMENTED_APPROVALS }, healthyBreak);
@@ -150,7 +174,7 @@ const reply = (status: number, body: Record<string, unknown>): ServerResponse =>
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => reply(status, { error, ...extra });
 
 export class ScientificReadError extends Error {
-  readonly code: "access_read_failed" | "plan_read_failed" | "activity_read_failed" | "link_read_failed" | "preview_store_failed" | "health_read_failed" | "health_write_failed" | "medical_stop";
+  readonly code: "access_read_failed" | "plan_read_failed" | "activity_read_failed" | "link_read_failed" | "preview_store_failed" | "health_read_failed" | "health_write_failed" | "medical_stop" | "not_enabled";
   constructor(code: ScientificReadError["code"]) { super(code); this.code = code; }
 }
 
@@ -285,7 +309,7 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
   if (!isRecord(body)) return fail(400, "invalid_request");
   const allowed: Record<string, string[]> = {
     status: ["action"],
-    preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId", "performance", "breakReason", "simulation"],
+    preview: ["action", "kind", "requestId", "clientEngine", "profile", "readiness", "adjustmentId", "performance", "breakReason", "simulation", "personal"],
     confirm: ["action", "requestId", "clientEngine"],
     // Package 2B: read-only overview (basis, evidenced load, checkpoint, possible steps, block reasons, history).
     package2: ["action", "clientEngine", "readiness"],
@@ -301,7 +325,9 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
     const access = await deps.readAccess();
     const active = scientificAccessActive(access);
     const versions = { engineVersion: SCIENTIFIC_ENGINE_VERSION, configVersion: SCIENTIFIC_CONFIG_VERSION, protocol: SCIENTIFIC_SERVER_PROTOCOL };
-    if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active, ...(access.previewOnly === true ? { previewOnly: true } : {}) });
+    if (action === "status") return reply(200, { ...versions, scope: SCIENTIFIC_SCOPE_MARKER, rules: SCIENTIFIC_RULES_MARKER, access: { mode: access.mode, granted: access.granted, optedIn: access.optedIn }, active, ...(access.previewOnly === true ? { previewOnly: true } : {}),
+      // Accounts without any access learn nothing new.
+      ...(active || access.previewOnly === true ? { stages: stagesOf(deps, access), upgradeInPlace: deps.upgradeInPlace === true } : {}) });
     // Version contract between browser, Edge Function and database (the commit checks the engine version again).
     if (body.clientEngine !== SCIENTIFIC_ENGINE_VERSION) return fail(409, "engine_version_mismatch", versions);
     if (action === "health_confirm") {
@@ -332,9 +358,9 @@ export async function handleScientificAction(body: unknown, deps: ScientificServ
       const status = result.code === "not_found" ? 404 : result.code === "expired" ? 410 : result.code === "not_enabled" ? 403 : result.code === "failed" ? 500 : result.code === "rejected" ? 422 : 409;
       return fail(status, result.code);
     }
-    return await preview(body, deps);
+    return await preview(body, deps, access);
   } catch (error) {
-    if (error instanceof ScientificReadError) return fail(error.code === "medical_stop" ? 409 : 503, error.code);
+    if (error instanceof ScientificReadError) return fail(error.code === "medical_stop" ? 409 : error.code === "not_enabled" ? 403 : 503, error.code);
     return fail(500, "scientific_failed");
   }
 }
@@ -444,7 +470,7 @@ async function readOnlyPreview(body: Record<string, unknown>, deps: ScientificSe
   return reply(200, { status: "preview", readOnly: true, engineVersion: SCIENTIFIC_ENGINE_VERSION, today, plan, reasons: result.reasons });
 }
 
-async function preview(body: Record<string, unknown>, deps: ScientificServerDeps): Promise<ServerResponse> {
+async function preview(body: Record<string, unknown>, deps: ScientificServerDeps, access: ScientificAccess): Promise<ServerResponse> {
   // The hypothetical course exists only for preview-only access (readOnlyPreview), never next to a plan that can be confirmed.
   if (body.simulation !== undefined) return fail(400, "invalid_request");
   const requested = body.kind as PreviewKind | Package2PreviewKind | Package3PreviewKind | Package4PreviewKind;
@@ -455,6 +481,9 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   if (!p2Kind && !p3Kind && !p4Kind && !devKind && !["create", "upgrade", "revision", "undo"].includes(requested)) return fail(400, "invalid_kind");
   const kind: PreviewKind = p2Kind || p3Kind || p4Kind || devKind ? "revision" : requested as PreviewKind;
   if (kind !== "create" && body.profile !== undefined) return fail(400, "invalid_request");
+  // `personal`: the caller expects the development plan of stage A and must never get another plan instead.
+  if (body.personal !== undefined && (body.personal !== true || kind !== "create")) return fail(400, "invalid_request");
+  if (kind === "upgrade" && deps.upgradeInPlace !== true) return reply(200, { status: "not_allowed", kind: "upgrade", reasons: ["PLAN_SWITCH_ONLY"] });
   if (kind !== "undo" && body.adjustmentId !== undefined) return fail(400, "invalid_request");
   if (p4Kind !== "pace_update" && !devKind && body.performance !== undefined) return fail(400, "invalid_request");
   // The reason of a training break belongs to the plan check and the basis review only.
@@ -481,26 +510,38 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   // Data minimisation: a confirmed change notes only whether the break was a healthy one; the reason itself is not stored.
   const healthyBreak = state ? breakNote(state.plan, basis.activities, today, body.breakReason as BreakReason | undefined, readiness) : undefined;
   const stage3 = serverStage3Rules(deps, healthyBreak);
-  const devOpen = serverDevelopmentOpen(deps), devPlan = Boolean(state?.plan.scientific?.development);
+  const devOpen = serverDevelopmentOpen(deps), devCreate = serverPersonalPlanOpen(deps, access), devPlan = Boolean(state?.plan.scientific?.development);
   if (devKind && !devOpen) return reply(200, { status: "locked", kind: "development", reasons: ["STAGE4_LOCKED"] });
+  // Stage A stays closed: no other kind of plan takes the place of the expected one, or of the development plan followed now.
+  if (kind === "create" && !devCreate && (body.personal === true || devPlan)) return reply(200, { status: "locked", kind: "create", reasons: ["STAGE_A_LOCKED"], missing: missingStageA(serverStage4Context(deps)), granted: access.personalPlan === true });
   // The long history is read only for a development plan; without the approval nothing more than before is read.
-  const history = devOpen && (kind === "create" || devPlan) ? (await deps.readBasis(developmentHistorySince(today))).activities : [];
+  const devUse = devOpen || devCreate, history = devUse && (kind === "create" || devPlan) ? (await deps.readBasis(developmentHistorySince(today))).activities : [];
   let next: SavedPekiState;
   let details: Record<string, unknown> = {};
 
   if (kind === "create") {
     const profile = sanitizeProfile(body.profile, today);
     if (!profile) return fail(400, "invalid_profile");
+    // Nothing is planned for somebody whose runs are not known: own statements never replace them, whatever is approved.
+    // The way back after a real break is a rule of its own: MED-S4-2 decides about that and about nothing else.
+    // Outside `test_only` every development plan needs the personal grant (serverPersonalPlanOpen), so nothing passes by here;
+    // only the synthetic simulations of the stage 4 rules, without grant and without `personal`, still calculate from statements.
+    const gap = devCreate ? recentBreak(history, today) : null, stageA = access.personalPlan === true || body.personal === true;
+    if (gap && (gap.kind === "no_runs" && stageA || !returnApproved(serverStage4Context(deps)))) return reply(200, { status: "not_allowed", kind: "create", reasons: [gap.kind === "break" ? "RETURN_NOT_APPROVED" : "NO_RUNS_RECORDED"], ...(gap.kind === "break" ? { break: { days: gap.days, lastRun: gap.lastRun, ...(gap.back ? { back: gap.back } : {}) } } : {}), data: dataCheck(profile, history, today) });
     const observedTraining = deriveObservedTraining(basis.activities, today);
     const result = generateScientificPlan({
       profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
-      activities: basis.activities, now, context, planId: deps.newPlanId(), ...(devOpen ? { development: { history, ...(state ? { feedback: stateFeedback(state) } : {}) } } : {}),
+      activities: basis.activities, now, context, planId: deps.newPlanId(),
+      // Sessions are named after day and template: calculating again needs names of its own, or a run linked to the replaced plan
+      // would block the session of the same name.
+      ...(devCreate && state?.plan.scientific ? { idPrefix: "scp" + (state.history ?? []).length } : {}), ...(devCreate ? { development: { history, ...(state ? { feedback: stateFeedback(state) } : {}) } } : {}),
     });
     if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety, ...blockedCause(readiness) });
     if (result.status === "needsInput") return reply(200, { status: "needsInput", reasons: result.reasons, missing: result.missing });
     if (result.status !== "planCandidate") return fail(403, "not_enabled");
     next = { schemaVersion: 1, plan: { ...result.plan, profile: withoutGuard(result.plan.profile) }, history: state ? [...(state.history ?? []), state.plan] : [] };
-    details = { reasons: result.reasons };
+    const dev = next.plan.scientific?.development;
+    details = { reasons: result.reasons, ...(dev ? { data: dataCheck(profile, history, today, dev.pacing.source !== "effort"), weekly: devOpen } : {}) };
   } else if (!state) {
     return fail(409, "no_plan");
   } else if (devPlan && (p2Kind || p3Kind || p4Kind)) {
@@ -554,7 +595,9 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     const result = adaptScientificPlan({ state, activities: basis.activities, now, context, requestId, ...(readiness ? { readiness } : {}),
       ...(stage3 ? { stage3 } : {}), ...(healthyBreak === undefined ? {} : { healthyBreak }),
       progressionOwned: devPlan || Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps)) });
-    const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals };
+    // Without stage B nothing adjusts the coming weeks: the plan check says whether they may still be used (personalPlan.ts).
+    const reassessment = devPlan ? planReassessment({ state, activities: history.length ? history : basis.activities, now, ...(readiness ? { readiness } : {}) }) : undefined;
+    const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals, ...(reassessment ? { reassessment } : {}) };
     if (!result.preview) return reply(200, { status: result.status, ...base });
     next = result.preview.next;
     details = { ...summary(result.preview), ...base, adaptStatus: result.status };
@@ -566,7 +609,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     details = { undo: body.adjustmentId };
   }
 
-  const ctx = state && (kind === "revision" || kind === "undo") ? { ...b2Context(state, basis.activities, now, readiness, stage3), ...(devOpen && devPlan ? { development: realLimits(state.plan, history, today) } : {}) } : undefined;
+  const ctx = state && (kind === "revision" || kind === "undo") ? { ...b2Context(state, basis.activities, now, readiness, stage3), ...(devUse && devPlan ? { development: realLimits(state.plan, history, today) } : {}) } : undefined;
   const violation = serverValidateNext(p4Kind ?? p3Kind ?? p2Kind ?? kind, state, next, today, linkedIds, ctx);
   if (violation) return fail(422, "plan_rejected", { violation });
   // The preview is a result of the current engine: a plan saved by an older 2.x version takes the current version with the
