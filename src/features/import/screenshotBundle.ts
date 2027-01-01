@@ -3,6 +3,7 @@ import { fingerprintScreenshot, recognizeScreenshot, type ScreenshotDraft } from
 type Read = Awaited<ReturnType<typeof recognizeScreenshot>>;
 type Part = { digest: string; read: Read };
 export type Choice = { field: string; values: string[] };
+const detailHeading = /splits?|runden|zwischenzeiten|zones?|diagramm|chart|graph/i;
 const linked = { duration: ["durationSeconds","durationKind"], cadence: ["cadenceUnit"], exertionScore: ["exertionLabel"] };
 const fields = ["type","date","time","duration","distance","pace","heartRate","maxHeartRate","speedKmh","steps",
   "elevation","activeCalories","totalCalories","restingCalories","sourceApp","cadence","movingDurationMinutes",
@@ -34,11 +35,12 @@ export function combine(parts: Part[]) {
     if (d.caloriesBasis === "active" && !d.activeCalories) d.activeCalories = d.calories;
     if (d.caloriesBasis === "total" && !d.totalCalories) d.totalCalories = d.calories;
     // A split/zone or graph clock is not a session start, duration or distance.
-    if (/splits?|runden|zwischenzeiten|zones?|diagramm|chart|graph/i.test(read.rawText)) {
+    if (detailHeading.test(read.rawText) || details(read.rawText).size) {
       if (!/distance|distanz|strecke/i.test(read.rawText)) d.distance = "";
       if (!/gesamtzeit|dauer|duration|total time|moving time/i.test(read.rawText)) { d.duration = ""; delete d.durationSeconds; }
       if (!/start|@|\bum\b|\bat\b/i.test(read.rawText)) d.time = "";
-      if (!/avg|average|durchschnitt|ø/i.test(read.rawText)) { d.pace = ""; d.heartRate = ""; }
+      if (!/avg|average|durchschnitt|ø/i.test(read.rawText)) { d.pace = ""; d.heartRate = ""; d.speedKmh = ""; }
+      if (!/max/i.test(read.rawText)) d.maxHeartRate = "";
     }
     return d;
   });
@@ -79,16 +81,22 @@ export async function analyzeFiles(files: File[], progress: Parameters<typeof re
   if (!files.length || files.length>5) throw Error("1–5 screenshots");
   const parts: Part[] = [];
   const skipped: string[] = [];
+  const duplicates: string[] = [];
   const seen = new Set<string>();
   let failure: unknown;
   for (const [index,file] of files.entries()) {
     signal.throwIfAborted();
     try {
       const digest = await fingerprintScreenshot(file);
-      if (seen.has(digest)) { skipped.push(file.name); continue; }
+      if (seen.has(digest)) { duplicates.push(file.name); continue; }
       const read = await recognize(file,(phase,n,info)=>progress(phase,(index+n)/files.length,info),{signal});
       signal.throwIfAborted();
-      if (!read.rawText.trim() && files.length>1) { skipped.push(file.name); continue; }
+      const {result,lines,conflicts} = combine([{digest,read}]);
+      const meaningful = lines.length || conflicts.length || fields.some(k=>k!=="sourceApp" && result.draft[k] && result.draft[k]!=="Other");
+      if (!meaningful) {
+        skipped.push(file.name);
+        if (files.length>1) continue;
+      }
       seen.add(digest);
       parts.push({digest,read});
     } catch (error) {
@@ -99,6 +107,6 @@ export async function analyzeFiles(files: File[], progress: Parameters<typeof re
   }
   if (!parts.length) throw failure ?? Error("No text recognized");
   const merged = combine(parts);
-  if (parts.length===1 && !/splits?|runden|zwischenzeiten|zones?|diagramm|chart|graph/i.test(parts[0].read.rawText)) merged.result = parts[0].read;
-  return {...merged,skipped,hashes:[...seen].sort()};
+  if (parts.length===1 && !detailHeading.test(parts[0].read.rawText) && !details(parts[0].read.rawText).size) merged.result = parts[0].read;
+  return {...merged,skipped:skipped.sort(),duplicates:duplicates.sort(),hashes:[...seen].sort()};
 }

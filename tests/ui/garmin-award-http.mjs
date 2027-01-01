@@ -192,7 +192,8 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
     assert.equal(ledger(), "0:0");
     assert.equal((await submit({...proof,targetId:undefined})).status,"choose_manual");
     const key = randomUUID();
-    const replies = await Promise.all([submit(proof, key), submit(proof)]);
+    const pair = {...proof,proofDigest:undefined,proofDigests:[proof.proofDigest,digest()]};
+    const replies = await Promise.all([submit(pair, key), submit(pair)]);
     replies.push(await submit(proof, key), await submit(proof));
     for (const reply of replies) assert.equal(reply.activity_id, id);
     assert.equal(sql("select count(*) from public.activity_award_attempts where " + where + " and status='pending'"), "0");
@@ -264,6 +265,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   const oldRow = {...quote,proof_digest:oldShot.proofDigest,target_id:undefined,activity_date:atTime("18:45")};
   assert.equal(JSON.parse(sql("select public.book_screenshot_v2("+q(owner)+","+q(JSON.stringify(oldRow))+",null)")).status,"possible_duplicate");
   const crossOwner = {...oldRow,activity_date:"2026-12-21T15:00Z",proof_digest:shot.proofDigest};
+  assert.equal(JSON.parse(sql("select public.book_screenshot_bundle("+q(owner)+","+q(JSON.stringify({...crossOwner,proof_digests:proofDigests}))+",null)")).quote,true);
   assert.equal(JSON.parse(sql("select public.book_screenshot_v2("+q(owner)+","+q(JSON.stringify(crossOwner))+",null)")).quote,true);
   assert.equal(sql("select count(*) from public.screenshot_evidence where user_id="+q(owner)),"0");
   assert.ok(historic);
@@ -281,6 +283,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.ok(sid);
   sql("insert into public.native_preview_sessions(session_id,user_id) values ("+q(sid)+","+q(uid)+")");
   await submit({...normal,proofDigest:digest()},randomUUID(),403);
+  await submit({...normal,proofDigests:[digest(),digest()]},randomUUID(),403);
   await submit(entry,randomUUID(),403);
   console.log("F1-F7: replay, interrupted quote, legacy, limits, source isolation and locked session passed");
 } finally {

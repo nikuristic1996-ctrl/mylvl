@@ -72,6 +72,12 @@ export function ImportPage({
   const needsChoice = (files.length>1 && !same) || batch?.conflicts.some(c=>!resolved[c.field]);
   const replace = useRef<number | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = picker.current;
+    const reset = () => { replace.current=null; };
+    input?.addEventListener("cancel",reset);
+    return () => input?.removeEventListener("cancel",reset);
+  },[]);
   const [analyzing, setAnalyzing] = useState(false);
   const [draft, setDraft] = useState<ImportDraft | null>(null);
   // OCR flagged an EXP-relevant field as uncertain: the user must confirm the
@@ -260,43 +266,43 @@ export function ImportPage({
     if (candidates.length && target !== "new" && !candidates.some(a => a.id === target)) return;
     setSaving(true);
     try {
-    const hashes = batch?.hashes ?? [];
-    if (!batch) for (const image of files) hashes.push(await fingerprintScreenshot(image));
-    const unique = [...new Set(hashes)].sort();
-    const key = unique[0];
-    const sourceKey = `screenshot:v2:${key}`;
-    const activity: Activity = {
-      ...(unique.length>1 ? {proofDigests:unique} : {proofDigest:key}),
-      proofDetails: { selection:target === "new" ? "separate" : undefined, pace:draft.pace, heartRate:draft.heartRate, maxHeartRate:draft.maxHeartRate,
-        speedKmh:draft.speedKmh, sourceApp:draft.sourceApp },
-      targetId: candidates.find(a => a.id === target)?.id,
-      reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
-      restingCalories: metrics.restingCalories,
-      durationSeconds: draft.durationSeconds,
-      id: uuidFromHex(key.slice(0, 32)),
-      type: draft.type,
-      date: dateTime.toISOString(),
-      duration: durationValue,
-      distance: distanceValue,
-      distanceMeters: metrics.distanceMeters,
-      calories: metrics.calories,
-      activeCalories: metrics.activeCalories,
-      steps: stepsValue,
-      xp: 0,
-      source: "screenshot",
-      sourceKey,
-      validationStatus: "user_confirmed",
-      notes: [draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : t("Screenshot import"), draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
-        stepsValue !== undefined ? effectiveStepSource === "measured" ? t("Steps source: measured") : effectiveStepSource === "estimated" ? "Steps source: estimated (" + (stepEstimate?.method ?? "pace") + (stepEstimate?.stepLengthMeters ? ", step length " + stepEstimate.stepLengthMeters + " m" : "") + ")" : t("Steps source: manually entered") : "",
-        ...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>/^(km |Zone )/.test(k)).sort().map(([k,v])=>k+" "+v),
-        draft.maxHeartRate ? "Max HR "+draft.maxHeartRate+" bpm" : "", draft.notes].filter(Boolean).join(" · ").slice(0, 500),
-    };
-    if (await addActivity(activity)) {
-      setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
-      setOcrState("idle");
-      setFiles([]); setBatch(null); setSame(false); setResolved({});
-      setTarget(""); setCorrecting(false); setDraft(null); setStepSource(null);
-    }
+      const hashes = batch?.hashes ?? [];
+      if (!batch) for (const image of files) hashes.push(await fingerprintScreenshot(image));
+      const unique = [...new Set(hashes)].sort();
+      const key = unique[0];
+      const sourceKey = `screenshot:v2:${key}`;
+      const activity: Activity = {
+        ...(unique.length>1 ? {proofDigests:unique} : {proofDigest:key}),
+        proofDetails: { selection:target === "new" ? "separate" : undefined, pace:draft.pace, heartRate:draft.heartRate, maxHeartRate:draft.maxHeartRate,
+          speedKmh:draft.speedKmh, sourceApp:draft.sourceApp },
+        targetId: candidates.find(a => a.id === target)?.id,
+        reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
+        restingCalories: metrics.restingCalories,
+        durationSeconds: draft.durationSeconds,
+        id: uuidFromHex(key.slice(0, 32)),
+        type: draft.type,
+        date: dateTime.toISOString(),
+        duration: durationValue,
+        distance: distanceValue,
+        distanceMeters: metrics.distanceMeters,
+        calories: metrics.calories,
+        activeCalories: metrics.activeCalories,
+        steps: stepsValue,
+        xp: 0,
+        source: "screenshot",
+        sourceKey,
+        validationStatus: "user_confirmed",
+        notes: [draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : t("Screenshot import"), draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
+          stepsValue !== undefined ? effectiveStepSource === "measured" ? t("Steps source: measured") : effectiveStepSource === "estimated" ? "Steps source: estimated (" + (stepEstimate?.method ?? "pace") + (stepEstimate?.stepLengthMeters ? ", step length " + stepEstimate.stepLengthMeters + " m" : "") + ")" : t("Steps source: manually entered") : "",
+          ...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>/^(km |Zone )/.test(k)).sort().map(([k,v])=>k+" "+v),
+          draft.maxHeartRate ? "Max HR "+draft.maxHeartRate+" bpm" : "", draft.notes].filter(Boolean).join(" · ").slice(0, 500),
+      };
+      if (await addActivity(activity)) {
+        setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
+        setOcrState("idle");
+        setFiles([]); setBatch(null); setSame(false); setResolved({});
+        setTarget(""); setCorrecting(false); setDraft(null); setStepSource(null);
+      }
     } catch { setStatus(de ? "Import fehlgeschlagen. Bitte erneut versuchen." : "Import failed. Please retry."); }
     finally { setSaving(false); }
   };
@@ -412,12 +418,11 @@ export function ImportPage({
                     event.target.value = "";
                     replace.current = null;
                   }}
-                  onCancel={()=>{replace.current=null;}}
                 />
                 <div className="upload-circle">
                   <Upload size={22} />
                 </div>
-                <b>{t("Drop a screenshot here")}</b>
+                <b>{file ? (de ? "Weitere Bilder hinzufügen" : "Add screenshots") : t("Drop a screenshot here")}</b>
                 <span>
                   {t("or")} <i>{t("choose a file")}</i> {t("from your device")}
                 </span>
@@ -517,7 +522,8 @@ export function ImportPage({
             )}
             {draft && (
               <form className="import-form cp-import-form" onSubmit={saveImport}>
-                {!!batch?.skipped.length && <p role="alert">{de ? "Doppelt oder nicht lesbar, ausgelassen" : "Duplicate or unreadable, skipped"} · {batch.skipped.join(", ")}</p>}
+                {!!batch?.skipped.length && <p role="alert">{de ? "Keine verwertbaren Werte erkannt" : "No usable values recognized"} · {batch.skipped.join(", ")}</p>}
+                {!!batch?.duplicates.length && <p>{de ? "Doppelte Bilder nur einmal berücksichtigt" : "Repeated images counted once"} · {batch.duplicates.join(", ")}</p>}
                 {!!batch?.lines.length && <p>{batch.lines.join(" · ")}</p>}
                 {!!batch?.conflicts.length && <div role="alert">
                   <b>{de ? "Abweichende Werte prüfen. Entferne Bilder anderer Trainings." : "Resolve conflicting values. Remove images from other sessions."}</b>

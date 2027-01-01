@@ -20,7 +20,7 @@ test("simulated reads: serial OCR, 1–5, stable ordering, partial failure and e
     assert.equal(a.hashes.length,n);
   }
   const b=await analyze([...texts.slice(0,3),"broken",texts[0]]);
-  assert.equal(b.skipped.length,2);
+  assert.equal(b.skipped.length,1); assert.equal(b.duplicates.length,1);
   assert.equal(b.result.draft.activeCalories,"400");
   assert.equal(b.result.draft.totalCalories,"462");
   assert.equal(b.result.draft.distance,"6.1");
@@ -34,4 +34,11 @@ test("chart ticks are not samples, explicit rows deduplicated",()=>{
   assert.equal(details("Chart\n140 150 160\n05:00\nPace").size,0);
   assert.equal(details("Graph").size,0);
   assert.equal(details("km 1 07:30\nkm 1 07:30\nZone 3 40%").size,2);
+});
+
+test("unreadable graph excluded, labelled pace retained", async()=>{
+  const b=await analyze(["Running\nDistance 6.1 km","Pace Chart\nAverage Pace 07:30 /km","{oo"]);
+  assert.deepEqual(b.skipped,["{oo"]);
+  assert.equal(b.hashes.length,2);
+  assert.match(b.result.draft.pace,/7:30/);
 });
