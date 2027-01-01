@@ -107,7 +107,7 @@ jobs:
           # Guard, independence from pull request 101, and the real server core over the real functions (every part in a copy).
           node --experimental-strip-types tests/fixtures/peki-personal-plan-db.mjs
           # Everything the engine and the health protection guarantee today still holds with the migration in place.
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231230000_peki_personal_plan.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f supabase/migrations/20270102100000_peki_personal_plan.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/peki-scientific-fixtures.sql" -f tests/fixtures/peki-scientific-server-assertions.sql \
             -f tests/fixtures/peki-scientific-legacy-path-assertions.sql -f tests/fixtures/peki-scientific-function-security-assertions.sql \
             -f tests/fixtures/peki-scientific-garmin-link-assertions.sql -f tests/fixtures/peki-scientific-planid-upgrade-assertions.sql \

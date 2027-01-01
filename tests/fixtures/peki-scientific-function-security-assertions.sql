@@ -34,7 +34,7 @@ INSERT INTO sci_fn_model VALUES
   ('peki_scientific_store_preview(uuid,text,text,jsonb,jsonb,timestamp with time zone,text,text,date,timestamp with time zone)', true, '{service_role}'),
   -- Existing production function the proposal changes (Phase 9.5d.6a): stays SECURITY INVOKER without client EXECUTE.
   ('peki_guard_plan_identity()', false, '{}');
--- Stage A (migration 20261231230000_peki_personal_plan.sql): these five exist together or not at all.
+-- Stage A (migration 20270102100000_peki_personal_plan.sql): these five exist together or not at all.
 INSERT INTO sci_fn_model SELECT * FROM (VALUES
   ('peki_guard_personal_plan()', true, '{}'::text[]),
   ('peki_guard_plan_return()', true, '{}'),

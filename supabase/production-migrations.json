@@ -1,5 +1,5 @@
 {
-  "description": "Production migration history (project frkkkzzippiaklonpkuw, supabase_migrations.schema_migrations) mapped to repository files. Read-only record: the production history is never rewritten. Versions that differ come from applying migrations through the Supabase MCP, which stamps the apply time. Verified read-only on 2026-12-13; 20261220184835 recorded after its approved application on 2026-12-20, 20261228161929 on 2026-12-28, 20261231160715 on 2026-12-31.",
+  "description": "Production migration history (project frkkkzzippiaklonpkuw, supabase_migrations.schema_migrations) mapped to repository files. Read-only record: the production history is never rewritten. Versions that differ come from applying migrations through the Supabase MCP, which stamps the apply time. Verified read-only on 2026-12-13; 20261220184835 recorded after its approved application on 2026-12-20, 20261228161929 on 2026-12-28, 20261231160715 on 2026-12-31, 20270101162622 on 2027-01-01.",
   "baseSchema": "supabase/schema.sql",
   "migrations": [
     { "version": "20261113011810", "name": "phase_2_secure_progression", "file": "20261113011810_phase_2_secure_progression.sql" },
@@ -28,10 +28,11 @@
     { "version": "20261215205804", "name": "garmin_exp_awards_9_4c2", "file": "20261215205804_garmin_exp_awards_9_4c2.sql" },
     { "version": "20261220184835", "name": "peki_scientific_server_9_5d5", "file": "20261220184835_peki_scientific_server_9_5d5.sql" },
     { "version": "20261228161929", "name": "peki_health_events", "file": "20261228161929_peki_health_events.sql" },
-    { "version": "20261231160715", "name": "qa_exp_ocr_p1", "file": "20261231160715_qa_exp_ocr_p1.sql" }
+    { "version": "20261231160715", "name": "qa_exp_ocr_p1", "file": "20261231160715_qa_exp_ocr_p1.sql" },
+    { "version": "20270101162622", "name": "exp_live_screenshot", "file": "20270101162622_exp_live_screenshot.sql" }
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
   "pending": [
-    { "version": "20261231210000", "name": "exp_live_screenshot", "file": "20261231210000_exp_live_screenshot.sql" }
+    { "version": "20270102100000", "name": "peki_personal_plan", "file": "20270102100000_peki_personal_plan.sql" }
   ]
 }

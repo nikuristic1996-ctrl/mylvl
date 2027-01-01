@@ -88,7 +88,7 @@ Es gilt unverändert: Reihenfolge Basis → P1 → P2 → P3 → P4 (PE-5), Mind
 
 ## 7. Migration und PR 101
 
-`supabase/migrations/20261231230000_peki_personal_plan.sql` ist vorbereitet, nicht angewendet; die Version ist vorläufig.
+`supabase/migrations/20270102100000_peki_personal_plan.sql` ist vorbereitet, nicht angewendet; die Version ist vorläufig.
 
 - Sie prüft den Fingerabdruck jeder Funktion, die sie ersetzt. Weicht eine ab, bricht sie ohne Änderung ab. Eine Wiederholung ändert nichts.
 - PR 101 ersetzt andere Funktionen (Dokumentprüfung und Vergleich); diese Migration ruft die Dokumentprüfung nur auf. **Beide Reihenfolgen sind geprüft und ergeben
