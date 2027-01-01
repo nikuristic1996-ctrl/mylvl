@@ -1,6 +1,8 @@
 node_modules
 dist
 dist-native
+native/media/files
+native/media/files.new
 .vercel
 .env
 .env.*

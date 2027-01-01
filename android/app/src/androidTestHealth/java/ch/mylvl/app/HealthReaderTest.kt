@@ -9,9 +9,12 @@ import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Length
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.BackoffPolicy
+import androidx.work.NetworkType
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
@@ -34,6 +37,19 @@ class HealthReaderTest {
     )
 
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
+
+    /** Built, but without its own permission (no build declares it) nothing is ever scheduled. */
+    @Test
+    fun backgroundCheckStaysOffAndIsBounded() = runBlocking {
+        val spec = HealthChangeWorker.request().workSpec
+        assertEquals(NetworkType.CONNECTED, spec.constraints.requiredNetworkType)
+        assertEquals(BackoffPolicy.EXPONENTIAL, spec.backoffPolicy)
+        assertEquals(6 * 3_600_000L, spec.intervalDuration)
+        assumeTrue(HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE)
+        assertFalse(HealthChangeWorker.set(context, true))
+        assertEquals(0, HealthChangeWorker.scheduled(context))
+        assertFalse(HealthChangeWorker.takeChange(context))
+    }
 
     @Test
     fun readsWorkoutsUpdatesAndDeletionsIncrementally() = runBlocking {
@@ -59,7 +75,18 @@ class HealthReaderTest {
         )
         // More than one page.
         for (index in 1..HealthReader.PAGE_SIZE) records += run(start.minus(Duration.ofHours(index.toLong())), "synthetic-more-$index")
-        val ids = client.insertRecords(records).recordIdsList
+        // Right after the emulator has started, Health Connect may learn of a permission a moment after it was granted.
+        var inserted: List<String>? = null
+        val deadline = System.currentTimeMillis() + 30_000
+        while (inserted == null) {
+            try {
+                inserted = client.insertRecords(records).recordIdsList
+            } catch (error: SecurityException) {
+                if (System.currentTimeMillis() > deadline) throw error
+                delay(1000)
+            }
+        }
+        val ids: List<String> = inserted
 
         val reader = HealthReader(client)
         val first = reader.workouts(null, 30)

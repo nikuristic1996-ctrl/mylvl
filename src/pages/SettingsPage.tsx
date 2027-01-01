@@ -11,7 +11,7 @@ import { t, tFormat } from "../i18n/i18n";
 import { useLanguage } from "../i18n/i18nProvider";
 import { supabase } from "../services/supabase";
 import "../features/settings/settings.css";
-import type { SessionScope } from "../state/sessionScope.ts";
+import { bearer, pinnedAuthorization, type SessionScope } from "../state/sessionScope.ts";
 
 export function SettingsPage({
   session,
@@ -112,7 +112,7 @@ export function SettingsPage({
       </section>
       <div id="garmin" />
       <GarminSettingsCard scope={scope} onDataChanged={() => window.dispatchEvent(new Event("mylvl:refresh-cloud-data"))} />
-      {PlatformSettings && <PlatformSettings userId={session?.user.id ?? null} />}
+      {PlatformSettings && <PlatformSettings userId={session?.user.id ?? null} access={{ authorization: () => pinnedAuthorization(scope), bearer }} />}
       <section className="cp-card settings-group settings-list-card" aria-labelledby="data-title">
         <div className="settings-row">
           <span className="settings-icon is-blue" aria-hidden="true"><Database size={18} /></span>

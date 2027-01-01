@@ -17,7 +17,7 @@
     "test:integration": "node --experimental-strip-types --test tests/phase2.integration.test.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test:e2e": "node --experimental-strip-types --no-warnings tests/e2e/run.mjs",
-    "build:native": "tsc -b && vite build --mode native && cap sync"
+    "build:native": "node native/media/fetch.mjs && tsc -b && vite build --mode native && cap sync"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "8.0.1",

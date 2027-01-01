@@ -1,7 +1,7 @@
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PekiReadiness, PlannedWorkout } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
-import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
 import { DEVELOPMENT_DRAFT, HISTORY_DAYS } from "./development.ts";
 import { reviewDevelopment } from "./developmentReview.ts";
 import { canonicalRuns, dayDiff, type CanonicalRun } from "./observation.ts";
@@ -116,7 +116,7 @@ export function returnToPreviousPlan(state: SavedPekiState, activities: Activity
   const old = previousPlan(state), today = pekiLocalDay(now);
   if (!old || !today) return { ok: false, reason: "no_previous_plan" };
   if (old.profile.eventDate < today) return { ok: false, reason: "event_passed" };
-  const ranToday = canonicalRuns(activities, today, today).runs.length > 0 || workoutsOf(state.plan).some((w) => w.date === today && w.status === "completed");
+  const ranToday = selectPekiRuns(activities, { from: today, to: today }).used.length > 0 || workoutsOf(state.plan).some((w) => w.date === today && w.status === "completed");
   const from = ranToday ? pekiAddDays(today, 1) : today;
   // Every id that was ever completed or linked stays with its plan.
   const used = new Set([state.plan, ...(state.history ?? [])].flatMap(workoutsOf).filter((w) => w.status === "completed" || w.linkedActivityId).map((w) => w.id));

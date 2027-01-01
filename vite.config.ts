@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { nativeConfig } from "./src/native/config.ts";
+import { nativeMedia } from "./native/media/vitePlugin.ts";
 
 const processEnvironment = (globalThis as typeof globalThis & {
   process?: { env?: Record<string, string | undefined> };
@@ -72,6 +73,7 @@ export default defineConfig(({ mode }) => ({
     __MYLVL_BUILD_COMMIT__: JSON.stringify((processEnvironment.VERCEL_GIT_COMMIT_SHA ?? processEnvironment.MYLVL_NATIVE_COMMIT)?.slice(0, 12) ?? "local"),
   },
   plugins: [
+    ...(mode === "native" ? [nativeMedia(nativeConfig(processEnvironment).url)] : []),
     react(),
     tailwindcss(),
     preloadSavedLanguageCatalog(),

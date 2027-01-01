@@ -1,7 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name" translatable="false">CP – Coach Peki</string>
-    <string name="title_activity_main" translatable="false">CP – Coach Peki</string>
+    <string name="app_name" translatable="false">MYLVL</string>
     <string name="package_name" translatable="false">ch.mylvl.app</string>
-    <string name="custom_url_scheme" translatable="false">ch.mylvl.app</string>
 </resources>

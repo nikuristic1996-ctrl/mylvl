@@ -10,7 +10,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes a rising number; store uploads need a higher one each time.
         versionCode((System.getenv("MYLVL_VERSION_CODE") ?: "1").toInteger())
-        versionName "0.1.0"
+        versionName "0.2.0"
+        manifestPlaceholders = [mylvlLabel: "MYLVL"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -26,6 +27,10 @@ android {
             dimension "health"
             minSdkVersion 26 // Health Connect SDK
         }
+    }
+    // Personal Preview (docs/MOBILE_NATIVE.md): a separate app next to the demo, with its own data and sign-in link.
+    if (project.hasProperty("mylvlPreview")) {
+        defaultConfig { applicationIdSuffix ".preview"; manifestPlaceholders = [mylvlLabel: "MYLVL Preview"] }
     }
     if (project.hasProperty("healthTest")) {
         sourceSets { healthDebug { manifest.srcFile "src/healthTest/AndroidManifest.xml" } }

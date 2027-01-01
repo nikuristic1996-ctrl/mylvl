@@ -3,7 +3,7 @@ import type { PekiTrainingAnalysis } from "./pekiAnalysis.ts";
 import type { PekiPaceRecommendations } from "./pekiPace.ts";
 import type { PekiPlan, PlannedWorkout, TrainingPhase } from "./pekiEngine.ts";
 import type { SavedPekiState } from "./pekiState.ts";
-import { classifyPekiRun, pekiLocalDay, selectPekiRuns } from "./pekiRunEligibility.ts";
+import { classifyPekiRun, trainingOnly, trainingOnlyLink, pekiLocalDay, selectPekiRuns } from "./pekiRunEligibility.ts";
 
 /**
  * Phase 6.10.9 preview rules. All thresholds below are product heuristics,
@@ -105,7 +105,7 @@ function compactHash(input: string): string {
 /** Shared PEKI eligibility (see pekiRunEligibility.ts); no future runs. */
 function isTrustedRun(activity: Activity, today: string): boolean {
   const day = pekiLocalDay(activity.date);
-  return activity.type.toLowerCase() === "running" && day !== null && day <= today && classifyPekiRun(activity).quality === "trusted";
+  return activity.type.toLowerCase() === "running" && day !== null && day <= today && !trainingOnly(activity) && classifyPekiRun(activity).quality === "trusted";
 }
 function phaseAt(plan: PekiPlan, workout: PlannedWorkout): TrainingPhase | null {
   return plan.weeks.find((week) => week.workouts.some((item) => item.id === workout.id))?.phase ?? null;
@@ -351,7 +351,8 @@ export function previewPekiAdaptations(
       .filter((workout) => {
         const workoutDay = strictDay(workout.date);
         const feedbackDay = workout.feedback ? localDay(workout.feedback.savedAt) : null;
-        return workout.kind === "long" && workout.status === "completed" && workout.distanceKm === 0 &&
+        return !trainingOnlyLink(workout.linkedActivityId, activities) &&
+          workout.kind === "long" && workout.status === "completed" && workout.distanceKm === 0 &&
           Number.isInteger(workout.durationMinutes) && (workout.durationMinutes ?? 0) > 0 &&
           workoutDay !== null && workoutDay <= today && dayDiff(today, workoutDay) <= 42 &&
           feedbackDay !== null && feedbackDay <= today && Math.abs(dayDiff(feedbackDay, workoutDay)) <= 7 &&

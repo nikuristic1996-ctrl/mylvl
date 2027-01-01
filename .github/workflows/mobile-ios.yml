@@ -5,7 +5,7 @@ name: Mobile iOS build
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, claude/mobile-native-foundation]
     paths: ["ios/**", "native/**", "src/native/**", "src/platform/**", "shared/domain/sync/**", "package.json", "package-lock.json", "capacitor.config.json", "vite.config.ts", ".github/workflows/mobile-ios.yml"]
 
 permissions:
@@ -83,6 +83,8 @@ jobs:
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
           xcrun simctl boot "$id" || true
           xcrun simctl bootstatus "$id"
+          curl -sSf -o /tmp/mylvl-pose.jpg https://storage.googleapis.com/mediapipe-assets/pose.jpg
+          echo "c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b  /tmp/mylvl-pose.jpg" | shasum -a 256 -c
           xcodebuild test-without-building -project App.xcodeproj -scheme App -destination "id=$id" -derivedDataPath build -resultBundlePath result.xcresult > test.log || failed=1
           grep -E "error:|Test Case|TEST|Executed" test.log
           test -z "${failed:-}" || { grep -E "(Button|StaticText|Link|Alert|WebView|Keyboard).*label:" test.log | cut -c1-200 | head -120; exit 1; }
@@ -120,3 +122,26 @@ jobs:
           set -o pipefail
           xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
             MYLVL_SWIFT_FLAGS=MYLVL_HEALTH MYLVL_INFOPLIST=App/Info-Health.plist MYLVL_ENTITLEMENTS=App/Health.entitlements | grep -E "error:|warning: .*HealthKit|BUILD"
+      - name: Compile the prepared background check and the Personal Preview variant (not delivered)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          cp App/Info-Health.plist App/Info-Background.plist && cp App/Health.entitlements App/Background.entitlements
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" -c "Add :UIBackgroundModes:0 string fetch" \
+            -c "Add :BGTaskSchedulerPermittedIdentifiers array" -c "Add :BGTaskSchedulerPermittedIdentifiers:0 string ch.mylvl.app.health-check" App/Info-Background.plist
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.healthkit.background-delivery bool true" App/Background.entitlements
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MYLVL_SWIFT_FLAGS="MYLVL_HEALTH MYLVL_HEALTH_BACKGROUND" MYLVL_INFOPLIST=App/Info-Background.plist MYLVL_ENTITLEMENTS=App/Background.entitlements | grep -E "error:|warning: .*Health|BUILD"
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            MYLVL_BUNDLE_SUFFIX=.preview MYLVL_DISPLAY_NAME="MYLVL Preview" | grep -E "error:|BUILD"
+          plist=build/Build/Products/Debug-iphonesimulator/App.app/Info.plist
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" $plist)" = ch.mylvl.app.preview
+          test "$(/usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes:0:CFBundleURLSchemes:0" $plist)" = ch.mylvl.app.preview
+      - name: Unsigned device archive (the step before TestFlight)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          xcodebuild archive -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO | grep -E "error:|ARCHIVE"
+          app=build/App.xcarchive/Products/Applications/App.app
+          test -f $app/PrivacyInfo.xcprivacy && du -sm $app

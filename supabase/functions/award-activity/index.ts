@@ -1,3 +1,4 @@
+import { tokenClaims } from "../_shared/previewLock.ts";
 // deno-lint-ignore no-import-prefix -- Supabase Edge Runtime resolves npm: imports natively.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { finishAward, prepareAward, type ReservedActivity } from "../../../shared/domain/exp/awardService.ts";
@@ -53,7 +54,24 @@ Deno.serve(async (request: Request) => {
     const { data: authData, error: authError } = await userClient.auth.getUser(token);
     if (authError || !authData.user) return json({ error: "Your session is invalid or expired." }, 401, origin);
 
-    const body = await request.json();
+    const limit = 64 * 1024;
+    if (Number(request.headers.get("content-length")) > limit) return json({ error:"Request too large" },413,origin);
+    const reader = request.body?.getReader();
+    const bytes = new Uint8Array(limit);
+    let used = 0;
+    while (reader) {
+      const {value,done} = await reader.read();
+      if (done) break;
+      if (used + value.length > limit) {
+        await reader.cancel();
+        return json({error:"Request too large"},413,origin);
+      }
+      bytes.set(value,used);
+      used += value.length;
+    }
+    let body;
+    try { body = JSON.parse(new TextDecoder().decode(bytes.subarray(0,used))); }
+    catch { return json({error:"Invalid JSON"},400,origin); }
     const requestKey = typeof body?.requestKey === "string" ? body.requestKey : "";
     const incoming = body?.activity;
     if (!requestKey || !incoming || typeof incoming !== "object") {
@@ -95,6 +113,7 @@ Deno.serve(async (request: Request) => {
       return json({ error: "Provider activities must enter through their authenticated server integration." }, 400, origin);
     }
     const activity = {
+      edge_session: tokenClaims(authorization).session_id,
       activity_type: activityType,
       activity_date: incoming.date,
       duration_minutes: incoming.duration,
@@ -108,6 +127,15 @@ Deno.serve(async (request: Request) => {
       notes: incoming.notes,
       source: incoming.source,
       source_key: incoming.sourceKey,
+      ...(incoming.source === "screenshot" ? {
+        proof_digest: incoming.proofDigest,
+        target_id: incoming.targetId,
+        resting_calories: incoming.restingCalories,
+        duration_seconds: incoming.durationSeconds,
+        // Client provenance is untrusted.
+        proof_details: incoming.proofDetails,
+        review_origin: incoming.reviewOrigin,
+      } : {}),
       screenshot_confirmed: incoming.source === "screenshot" && incoming.screenshotConfirmed === true,
       demo: incoming.demo === true,
       exercise_validation: cameraData ?? undefined,
@@ -132,6 +160,36 @@ Deno.serve(async (request: Request) => {
       const check = activityPlausibility(activityType, activity);
       if (!check.ok) return json({ error: "Activity measurements require review.", reason: check.reason }, 422, origin);
     }
+    if (activity.source === "screenshot") {
+      if (!incoming.proofDigest) return json({error:"Bitte MYLVL aktualisieren und den Screenshot erneut importieren.",code:"update_required"},426,origin);
+      if (used > 16384) return json({error:"Screenshot request too large"},413,origin);
+      if (typeof incoming.proofDigest !== "string" || !/^[0-9a-f]{64}$/.test(incoming.proofDigest)
+        || !activity.screenshot_confirmed || activity.demo
+        || (incoming.targetId != null && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(incoming.targetId))
+        || (incoming.restingCalories != null && (!Number.isSafeInteger(incoming.restingCalories) || incoming.restingCalories < 0))
+        || (incoming.durationSeconds != null && (!Number.isSafeInteger(incoming.durationSeconds)
+          || Math.abs(incoming.durationSeconds / 60 - Number(activity.duration_minutes)) > 0.005))
+        || JSON.stringify(incoming.proofDetails ?? {}).length > 512
+        || JSON.stringify(incoming.reviewOrigin ?? {}).length > 2048) {
+        return json({ error: "Invalid screenshot evidence." }, 422, origin);
+      }
+      // Only this versioned RPC can book screenshots. No legacy fallback.
+      let result: Record<string, unknown> | null = null;
+      for (let i=0; i<6; i++) {
+        const {data, error}: {data: (ReservedActivity & {quote?:boolean;request_key:string}) | null;error:{code:string}|null} = await adminClient.rpc("book_screenshot_v2", {
+          p_user_id:authData.user.id, p_activity:activity, p_result:result,
+        });
+        if (error) {
+          if (error.code==="MP403") return json({error:"Personal Preview ist schreibgeschützt."},403,origin);
+          if (error.code==="MP409") return json({error:"Aktivität prüfen und Zuordnung erneut wählen."},409,origin);
+          if (error.code==="MP429") return json({error:"Nachweislimit erreicht."},429,origin);
+          return json({error:"Screenshot-Buchung pausiert. Bitte später erneut versuchen."},503,origin);
+        }
+        if (!data?.quote) return json(data,200,origin);
+        result = {...prepareAward(data,data.request_key), before:data.daily_metric_before};
+      }
+      return json({error:"Buchung wiederholen."},503,origin);
+    }
     const reserveFunction = activity.source === "camera" ? "reserve_camera_exercise_award"
       : activity.source === "nose_counter" ? "reserve_nose_counter_award" : "reserve_screenshot_activity_award";
     const { data: rawReservation, error: reserveError } = await adminClient.rpc(reserveFunction, {
@@ -140,6 +198,8 @@ Deno.serve(async (request: Request) => {
       p_activity: activity,
     });
     if (reserveError) {
+      if (reserveError.code === "MP403") return json({error:"Personal Preview ist schreibgeschützt."},403,origin);
+      if (reserveError.code === "MP409") return json({ error: "Evidence or activity conflict." }, 409, origin);
       if (["MP503", "55P03", "40001"].includes(reserveError.code)) {
         return json({ error: "Activity booking is temporarily unavailable. Please retry." }, 503, origin);
       }

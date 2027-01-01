@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { prepareAward } from "../shared/domain/exp/awardService.ts";
-import { possibleDuplicates } from "../shared/domain/sync/crossSource.ts";
+import { createGarminImportAdapter, createStoredActivityAdapter } from "../shared/domain/sync/adapters.ts";
+import { mayBeSameWorkout, possibleDuplicates } from "../shared/domain/sync/crossSource.ts";
 import { syncExpDecision } from "../shared/domain/sync/expRelease.ts";
 import { activityLocalDay, normalizeExternalActivity, SYNC_SOURCES } from "../shared/domain/sync/externalActivity.ts";
 import { normalizeHealthSample } from "../shared/domain/sync/healthMetrics.ts";
@@ -93,7 +94,7 @@ test("EXP: no health source is released, and the server rule refuses them", () =
 test("health and sync code cannot reach activities, EXP or the coach plan", () => {
   for (const file of ["src/native/health/healthAdapter.ts", "src/native/health/healthSession.ts", ...readdirSync(new URL("../shared/domain/sync/", import.meta.url)).map((name) => `shared/domain/sync/${name}`)]) {
     const imports = [...readFileSync(new URL(`../${file}`, import.meta.url), "utf8").matchAll(/from "([^"]+)"/g)].map((match) => match[1]);
-    for (const path of imports) assert.match(path, /^\.{1,2}\/(?:.*\/)?(syncEngine|externalActivity|healthMetrics|secureStorage|healthAdapter|plugin|activity)\.ts$/, `${file} imports ${path}`);
+    for (const path of imports) assert.match(path, /^\.{1,2}\/(?:.*\/)?(syncEngine|externalActivity|healthMetrics|secureStorage|healthAdapter|plugin|activity|activityRow|activityTimeline)\.ts$/, `${file} imports ${path}`);
   }
 });
 
@@ -170,7 +171,7 @@ test("records of a foreign source or shape are counted, not stored", async () =>
 function fakePlugin(change = {}) {
   const recent = new Date(Date.now() - 7_200_000).toISOString(), end = new Date(Date.now() - 5_400_000).toISOString();
   const { source: _source, externalId: _id, type: _type, sourceType: _sourceType, ...values } = record({ startedAt: recent, endedAt: end, durationSeconds: 1800, distanceMeters: 5000, updatedAt: null });
-  const plugin = { reads: 0, asked: 0, requestPermission: async () => { plugin.asked += 1; return { status: "granted" }; }, setBackgroundCheck: async () => ({ active: false }),
+  const plugin = { reads: 0, asked: 0, requestPermission: async () => { plugin.asked += 1; return { status: "granted" }; }, setBackgroundCheck: async () => ({ active: false }), permissionStatus: async () => ({ status: "granted" }),
     readWorkouts: async () => { plugin.reads += 1; return { records: [{ ...values, id: "w1", kind: "running" }], deletedIds: [], cursor: "c", hasMore: false }; }, ...change };
   return plugin;
 }
@@ -232,4 +233,80 @@ test("health adapter: native errors become codes, their text is not passed on", 
   await assert.rejects(failing("CURSOR_EXPIRED"), CursorExpiredError);
   await assert.rejects(failing("UNAVAILABLE"), { code: "unavailable" });
   await assert.rejects(failing("X"), (error) => error.code === "source_failed" && !/private/.test(error.message));
+});
+
+const garminRow = (index, change = {}) => ({ provider_activity_id: `g${String(index).padStart(4, "0")}`, activity_type: "running", started_at: "2026-12-29T07:00:00+00:00", duration_seconds: 2400, elapsed_duration_seconds: 2500, moving_duration_seconds: 2390,
+  distance_meters: 8000, average_heart_rate_bpm: 150, maximum_heart_rate_bpm: 170, calories_kcal: 500, elevation_gain_meters: null, average_cadence_steps_per_minute: null, data_quality: "complete", linked_activity_id: null,
+  updated_at: new Date(Date.parse("2026-12-29T09:00:00Z") + Math.floor(index / 7) * 1000).toISOString(), ...change });
+/** Same order and filter as the documented query on garmin_activity_imports. */
+const garminTable = (rows) => ({ rows, reads: 0, async read(after, limit) {
+  this.reads += 1;
+  const key = (row) => `${row.updated_at}|${row.provider_activity_id}`;
+  return [...this.rows].sort((a, b) => key(a).localeCompare(key(b))).filter((row) => !after || key(row) > `${after.at}|${after.id}`).slice(0, limit);
+} });
+
+test("Garmin adapter: stored imports only, page by page, changed and late rows arrive, repeats store nothing twice", async () => {
+  const table = garminTable(Array.from({ length: 250 }, (_, index) => garminRow(index)));
+  const adapter = createGarminImportAdapter((after, limit) => table.read(after, limit));
+  const sink = durableSink(), store = stateStore();
+  const first = await runSync(options({ adapter, sink, store }));
+  assert.deepEqual([first.status, first.rejected, sink.rows.size], ["completed", {}, 250]);
+  const one = sink.rows.get("g0001");
+  assert.deepEqual([one.type, one.durationSeconds, one.endedAt, one.distanceMeters, one.utcOffsetMinutes], ["Running", 2400, "2026-12-29T07:41:40.000Z", 8000, null]);
+  // Corrected at Garmin, and a row whose transaction finished after a later one was already read.
+  table.rows[3] = garminRow(3, { distance_meters: 8100, updated_at: "2026-12-30T08:00:00.000Z" });
+  table.rows.push(garminRow(900, { updated_at: "2026-12-29T09:00:20.000Z" }));
+  await runSync(options({ adapter, sink, store }));
+  assert.deepEqual([sink.rows.size, sink.rows.get("g0003").distanceMeters, sink.rows.has("g0900")], [251, 8100, true]);
+  const again = await runSync(options({ adapter, sink, store }));
+  assert.deepEqual([again.applied <= 1, sink.rows.size], [true, 251], "only the short overlap is read again");
+  // Missing values: no guess; a row without any duration cannot be placed in time.
+  table.rows.push(garminRow(901, { distance_meters: null, calories_kcal: null, activity_type: "kitesurfing", updated_at: "2026-12-30T09:00:00.000Z" }), garminRow(902, { duration_seconds: null, elapsed_duration_seconds: null, moving_duration_seconds: null, updated_at: "2026-12-30T09:00:00.000Z" }));
+  const partial = await runSync(options({ adapter, sink, store }));
+  assert.deepEqual([partial.rejected, sink.rows.get("g0901").type, sink.rows.get("g0901").distanceMeters], [{ invalid_time: 1 }, "Other", null]);
+  assert.deepEqual((await createGarminImportAdapter((after, limit) => table.read(after, limit)).readChanges("damaged")).upserts.length, 100, "an unreadable position starts over");
+});
+
+const storedRow = (id, source, change = {}) => ({ id, activity_type: "running", activity_date: "2026-12-29T07:00:00+00:00", duration_minutes: 40, distance_km: 8, active_calories: 500, source, source_key: null, validation_status: "user_confirmed", metadata: null, ...change });
+const activityAdapter = (source, rows, sink) => createStoredActivityAdapter(source, {
+  readRows: async (after, limit) => rows.filter((row) => row.source === source && (!after || row.id > after)).sort((a, b) => a.id.localeCompare(b.id)).slice(0, limit),
+  knownIds: async () => [...sink.rows.keys()], existingIds: async (ids) => ids.filter((id) => rows.some((row) => row.id === id && row.source === source)) });
+
+test("screenshot and manual adapters: deleted entries disappear, an entry upgraded by the server moves once", async () => {
+  const rows = [...Array.from({ length: 130 }, (_, index) => storedRow(`m${String(index).padStart(3, "0")}`, "manual")), storedRow("s1", "screenshot"), storedRow("c1", "camera"), storedRow("g1", "garmin")];
+  const manual = durableSink(), screenshot = durableSink(), stores = [stateStore(), stateStore()];
+  const run = async () => { await runSync(options({ adapter: activityAdapter("manual", rows, manual), sink: manual, store: stores[0] })); await runSync(options({ adapter: activityAdapter("screenshot", rows, screenshot), sink: screenshot, store: stores[1] })); };
+  await run();
+  assert.deepEqual([manual.rows.size, [...screenshot.rows.keys()]], [130, ["s1"]]);
+  assert.deepEqual([screenshot.rows.get("s1").distanceMeters, screenshot.rows.get("s1").durationSeconds, screenshot.rows.get("s1").entry], [8000, 2400, "manual"]);
+  rows.splice(5, 1);
+  rows[0].source = "screenshot"; // PR #100: a screenshot takes over the manual entry of the same run
+  rows[1].source = "garmin";
+  await run(); await run();
+  assert.deepEqual([manual.rows.size, manual.rows.has("m005"), manual.rows.has("m000"), manual.rows.has("m001"), [...screenshot.rows.keys()].sort()], [127, false, false, false, ["m000", "s1"]]);
+});
+
+test("cross-source suggestions never contradict the server rule for EXP (PR #100: 15 min, 5 min, 2 % or 50 m)", () => {
+  const base = normal();
+  for (const minutes of [-15, -3, 0, 15]) for (const seconds of [-300, 0, 300]) for (const metres of [-160, 0, 160]) for (const missing of [false, true]) {
+    const started = Date.parse(base.startedAt) + minutes * 60_000;
+    const other = { ...base, source: "garmin", externalId: "g", startedAt: new Date(started).toISOString(), durationSeconds: base.durationSeconds + seconds, distanceMeters: missing ? null : base.distanceMeters + metres };
+    assert.equal(mayBeSameWorkout(base, other), true, JSON.stringify([minutes, seconds, metres, missing]));
+  }
+});
+
+test("partial health access: workouts are shown with the missing values and the reason", async () => {
+  const views = [], values = new Map([["mylvl.health.consent.u", "1"]]);
+  const storage = { getItem: async (key) => values.get(key) ?? null, setItem: async (key, value) => { values.set(key, value); }, removeItem: async (key) => { values.delete(key); } };
+  let access = "partial";
+  const now = Date.now(), at = (ms) => new Date(now - ms).toISOString();
+  const plugin = { permissionStatus: async () => ({ status: access }), readWorkouts: async () => ({ records: [{ id: "1", kind: "running", originApp: null, startedAt: at(7_200_000), endedAt: at(5_400_000), utcOffsetMinutes: null, durationSeconds: 1800,
+    distanceMeters: null, activeCaloriesKcal: null, averageHeartRateBpm: null, maximumHeartRateBpm: null, entry: "recorded", updatedAt: null }], deletedIds: [], cursor: "1", hasMore: false }) };
+  const health = createHealthSession({ plugin, source: "health_connect", storage, userId: "u", onChange: (view) => views.push(view) });
+  await health.start();
+  assert.deepEqual([views.at(-1).access, views.at(-1).activities.length, views.at(-1).activities[0].distanceMeters], ["partial", 1, null]);
+  access = "granted";
+  await health.sync("manual");
+  assert.equal(views.at(-1).access, "granted");
+  assert.doesNotMatch(JSON.stringify([...values]), /1800/);
 });

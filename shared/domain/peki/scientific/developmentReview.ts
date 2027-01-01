@@ -113,6 +113,18 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   return answer("continue", base.growLong ? [] : ["LONG_RUN_MISSED"], base);
 }
 
+/**
+ * Calculating again is no shortcut and no step back (order 83606): while a development plan is running, a new one goes on
+ * exactly where the weekly review of the running one would – same load, same reduction or way back, same quality steps – as
+ * soon as a loading week is over. For the same race it also keeps the start, so the lighter weeks stay where they belong.
+ */
+export function previousCourse(state: SavedPekiState | null | undefined, input: Omit<DevelopmentInput, "state">, race: { eventDate: string; distanceKm: number }): { anchor?: Anchor; ladder?: DevelopmentState["ladder"]; bestWork?: number; planStart?: string } {
+  const plan = state?.plan, dev = plan?.scientific?.development, today = pekiLocalDay(input.now);
+  if (!state || !plan || !dev || !today || today > plan.profile.eventDate) return {};
+  const review = reviewDevelopment({ ...input, state });
+  return { ...(review?.weeks.length ? { anchor: review.anchor, ladder: review.ladder, bestWork: review.bestWork } : {}), ...(plan.profile.eventDate === race.eventDate && plan.profile.distanceKm === race.distanceKm ? { planStart: dev.planStart } : {}) };
+}
+
 export type DevelopmentPreview =
   | { ok: true; next: SavedPekiState; effectiveFrom: string; decision: DevelopmentState["decision"]; changedUnits: number; weeks: Array<{ startsOn: string; beforeMinutes: number; afterMinutes: number }>; before: DevelopmentState["weeks"]; after: DevelopmentState["weeks"] }
   | { ok: false; reason: "locked" | "no_change" | "not_reviewable" | "planner_rejected" | "blocked"; detail: string[] };
@@ -131,7 +143,7 @@ export function previewDevelopment(input: DevelopmentInput & { requestId: string
   const quality = workoutsOf(plan).filter((w) => w.date <= today && w.date >= pekiAddDays(today, -7) && w.status !== "missed" && (w.scientific?.qualityWorkSeconds ?? 0) > 0 && (w.status === "completed" || w.date === today)).map((w) => w.date).sort();
   const performances = [...dev.performances, ...(input.performance ? [input.performance] : [])];
   const result = generateScientificPlan({
-    profile: input.readiness ? withReadiness(plan.profile, input.readiness) : plan.profile, activities: input.activities, now, context: input.context, planId: plan.planId, createdAt: plan.createdAt, firstDay: from, idPrefix: "dev" + revision,
+    profile: input.readiness ? withReadiness(plan.profile, input.readiness) : plan.profile, activities: input.activities, now, context: input.context, planId: plan.planId, createdAt: plan.createdAt, firstDay: from, idPrefix: "dev" + (state.history?.length ? state.history.length + "r" : "") + revision,
     priorHardDays: [...new Set([...open, ...executedHardUnits(plan, input.activities, today).map((e) => e.day)])], ...(quality.length ? { priorQualityDay: quality.at(-1)! } : {}),
     development: { history: input.history, feedback: stateFeedback(state), ...(review.asPlanned ? { asPlanned: review.asPlanned } : {}), anchor: review.anchor, decision: input.performance ? { ...review.decision, kind: "pace", reasons: [...review.decision.reasons, "NEW_PERFORMANCE"] } : review.decision, planStart: dev.planStart, ladder: review.ladder, bestWork: review.bestWork, category: dev.ability.category, pacing: dev.pacing, performances,
       keep: { minutes: kept.reduce((s, w) => s + minutesOf(w), 0), runs: kept.length, long: kept.some((w) => w.kind === "long") } },

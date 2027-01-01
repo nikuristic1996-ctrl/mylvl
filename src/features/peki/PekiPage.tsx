@@ -47,7 +47,7 @@ import { planActionMessages, usePekiCoachState } from "./usePekiCoachState";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { observePekiPaces } from "../../../shared/domain/peki/pekiObservedPace.ts";
-import { classifyPekiRun, pekiAddDays, selectPekiRuns } from "../../../shared/domain/peki/pekiRunEligibility.ts";
+import { classifyPekiRun, pekiAddDays, selectRunsOf } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 import { formatDurationSeconds, formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { adjustedEffort, paceChanges } from "./currentTarget";
 import { PekiPaceTiles, zoneLabels } from "./PekiTrainingPaces";
@@ -301,7 +301,7 @@ export function PekiPage({ scope, activities }: Props) {
   const linked = new Set([saved?.plan, ...(saved?.history ?? [])].flatMap((plan) => [...linkedActivityIds(plan)]));
   // Linkable runs come from the shared eligibility selection: unresolved or possible
   // duplicates are never offered, and Garmin history imports without EXP are included.
-  const linkableRuns = useMemo(() => selectPekiRuns(activities, { from: pekiAddDays(today, -42), to: today }).used
+  const linkableRuns = useMemo(() => selectRunsOf(saved?.plan)(activities, { from: pekiAddDays(today, -42), to: today }).used
     .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id) && !scientificGarminLinkHeldBack(saved?.plan, activities, activity.id))
     .sort((a, b) => b.date.localeCompare(a.date)), [activities, today, saved?.plan]);
   const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today, saved?.history), [saved, activities, today]);

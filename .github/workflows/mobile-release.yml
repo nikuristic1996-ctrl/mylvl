@@ -7,7 +7,7 @@ on:
     inputs:
       platform:
         type: choice
-        options: [android, ios]
+        options: [android, ios, personal-preview-android]
         required: true
       version_code:
         description: Build number, higher than every earlier upload
@@ -58,6 +58,36 @@ jobs:
         with:
           name: mylvl-android-release-aab
           path: android/app/build/outputs/bundle/coreRelease/*.aab
+          if-no-files-found: error
+          retention-days: 7
+
+  # Test app for the account holder: reads the real account, cannot write. It shows nothing until the server lock
+  # (supabase/proposals/native_preview_readonly.sql) has been approved and applied.
+  personal-preview-android:
+    if: inputs.platform == 'personal-preview-android' && github.ref == 'refs/heads/main'
+    environment: mobile-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_NATIVE_PROFILE: readonly
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build:native -- android
+      - run: node native/tools/check-bundle.mjs dist-native readonly
+      - run: cd android && MYLVL_VERSION_CODE="$VERSION_CODE" ./gradlew --no-daemon -PmylvlPreview :app:assembleCoreDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mylvl-android-personal-preview-apk
+          path: android/app/build/outputs/apk/core/debug/*.apk
           if-no-files-found: error
           retention-days: 7
 

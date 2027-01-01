@@ -27,7 +27,7 @@ export type OcrLayoutWord = { text: string; confidence: number; bbox: OcrBox; sy
 
 export type LayoutField = "distance" | "duration" | "pace" | "heartRate" | "calories" | "elevation" | "cadence" | "power" | "exertion" | "steps";
 export type DurationKind = "training" | "moving" | "elapsed" | "total" | "unknown";
-export type CalorieKind = "active" | "total" | "unspecified";
+export type CalorieKind = "resting" | "active" | "total" | "unspecified";
 
 type Label = {
   field: LayoutField; variant: string; decoy: boolean; text: string;
@@ -71,7 +71,8 @@ const vocab: VocabEntry[] = [
   ...["zeit", "time", "dauer", "duration"].map((phrase) => ({ phrase, field: "duration" as const, variant: "unknown" })),
   ...["pace", "tempo", "durchschn tempo", "durchschnittstempo", "durchschnittliche pace", "durchschnittspace", "avg pace", "average pace", "durchschn pace"].map((phrase) => ({ phrase, field: "pace" as const, variant: "" })),
   ...["herzfrequenz", "heart rate", "hf", "hr", "puls", "durchschn hf", "durchschn herzfrequenz", "durchschnittliche herzfrequenz", "avg heart rate", "average heart rate", "avg hr"].map((phrase) => ({ phrase, field: "heartRate" as const, variant: "" })),
-  ...["aktivitatskilokalorien", "aktivitatskalorien", "aktive kalorien", "aktive kilokalorien", "active calories", "active kilocalories", "activity calories"].map((phrase) => ({ phrase, field: "calories" as const, variant: "active" })),
+  ...["ruhekalorien", "ruheenergie", "resting calories", "resting energy"].map((phrase) => ({ phrase, field: "calories" as const, variant: "resting" })),
+  ...["aktivkalorien", "aktivitatskilokalorien", "aktivitatskalorien", "aktive kalorien", "aktive kilokalorien", "active calories", "active kilocalories", "activity calories"].map((phrase) => ({ phrase, field: "calories" as const, variant: "active" })),
   ...["gesamtkilokalorien", "gesamtkalorien", "total calories", "total kilocalories", "gesamtenergie"].map((phrase) => ({ phrase, field: "calories" as const, variant: "total" })),
   ...["kalorien", "calories", "energie", "energy", "kilokalorien", "kilocalories"].map((phrase) => ({ phrase, field: "calories" as const, variant: "unspecified" })),
   ...["hohengewinn", "hohenzunahme", "hohenmeter", "anstieg", "aufstieg", "elevation gain", "elevation", "ascent", "total ascent", "elev gain"].map((phrase) => ({ phrase, field: "elevation" as const, variant: "" })),

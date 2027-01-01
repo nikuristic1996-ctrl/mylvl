@@ -9,6 +9,10 @@ export function activityAwardBody(activity: Activity) {
       steps: activity.steps, calories: activity.calories, activeCalories: activity.activeCalories,
       reps: activity.reps, holdSeconds: activity.holdSeconds, notes: activity.notes,
       source: activity.source, sourceKey: activity.sourceKey, exerciseSession: activity.exerciseSession,
+      ...(activity.source === "screenshot" ? {
+        proofDigest: activity.proofDigest, proofDetails: activity.proofDetails, targetId: activity.targetId, reviewOrigin: activity.reviewOrigin,
+        durationSeconds: activity.durationSeconds, restingCalories: activity.restingCalories,
+      } : {}),
       screenshotConfirmed: activity.validationStatus === "user_confirmed",
       noseCounterConfirmed: activity.source === "nose_counter" && activity.validationStatus === "user_confirmed",
       demo: activity.demo === true,

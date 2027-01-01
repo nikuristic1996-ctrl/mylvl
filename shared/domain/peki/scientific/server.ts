@@ -21,6 +21,7 @@ import type { Package4Performance } from "./types.ts";
 import { developmentOpen, missingStageA, personalPlanOpen, returnApproved, S4_ALL_APPROVALS, STAGE4_DOCUMENTED_APPROVALS, type DevelopmentContext } from "./development.ts";
 import { dataCheck, planReassessment, recentBreak } from "./personalPlan.ts";
 import { DEVELOPMENT_ENTRY, developmentHistorySince, previewDevelopment, realLimits, stateFeedback } from "./developmentReview.ts";
+import { previousCourse } from "./developmentReview.ts";
 import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Overview, previewBasisChange, previewBeginnerStep, previewBuildUpChange, reviewBasis, type Package2Context, type P2Preview } from "./package2.ts";
 
 /**
@@ -534,7 +535,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
       activities: basis.activities, now, context, planId: deps.newPlanId(),
       // Sessions are named after day and template: calculating again needs names of its own, or a run linked to the replaced plan
       // would block the session of the same name.
-      ...(devCreate && state?.plan.scientific ? { idPrefix: "scp" + (state.history ?? []).length } : {}), ...(devCreate ? { development: { history, ...(state ? { feedback: stateFeedback(state) } : {}) } } : {}),
+      ...(devCreate && state?.plan.scientific ? { idPrefix: "scp" + (state.history ?? []).length } : {}), ...(devCreate ? { development: { history, ...(state ? { feedback: stateFeedback(state), ...previousCourse(state, { activities: basis.activities, history, now, ...(readiness ? { readiness } : {}) }, profile) } : {}) } } : {}),
     });
     if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety, ...blockedCause(readiness) });
     if (result.status === "needsInput") return reply(200, { status: "needsInput", reasons: result.reasons, missing: result.missing });
