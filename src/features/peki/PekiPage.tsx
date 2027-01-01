@@ -29,7 +29,7 @@ import { PekiHealthCard, PekiHealthGateNote, PekiHealthNotice, PekiPendingStopNo
 import { reportCheckIn, usePekiHealth } from "./pekiHealth";
 import { healthGateOf } from "./healthGate";
 import { hasPendingStop, usePendingStop } from "./pendingStop";
-import { guardedReadiness, healthGuard, painReportedAfterRun, isDemandingUnit, NO_HEALTH } from "../../../shared/domain/peki/scientific/health.ts";
+import { guardedReadiness, healthClosedOn, healthGuard, painReportedAfterRun, isDemandingUnit, NO_HEALTH } from "../../../shared/domain/peki/scientific/health.ts";
 import { PekiPackage2Card } from "./PekiPackage2Card";
 import { returnHintDue } from "../../../shared/domain/peki/scientific/protection.ts";
 import { relevantBreak, type BreakReason } from "../../../shared/domain/peki/scientific/stage3.ts";
@@ -225,6 +225,11 @@ export function PekiPage({ scope, activities }: Props) {
         : t("Coach Peki needs a goal distance (5 km, 10 km, half marathon or marathon), a future event date and at least one running day."));
       return;
     }
+    // Personal development plan: say what is missing instead of a general failure.
+    const reasons = Array.isArray(body.reasons) ? body.reasons : [];
+    if (body.status === "not_allowed" && reasons.includes("NO_RUNS_RECORDED")) { setError(t("Personal plan needs runs")); return; }
+    if (body.status === "not_allowed" && reasons.includes("RETURN_NOT_APPROVED")) { setError(t("Personal plan after break")); return; }
+    if (body.status === "locked") { void scientific.refresh(); setError(t("Personal plan locked")); return; }
     setError(t("Could not build a plan."));
   }
   function create(event: FormEvent) {
@@ -405,8 +410,9 @@ export function PekiPage({ scope, activities }: Props) {
   // E7/O4: after a break the careful return is named here as well, not only in an opened plan check. A stop, a hold or an
   // unknown health status comes first. A hint only: the stored plan changes through a confirmed plan check.
   const returnHint = Boolean(saved?.plan.scientific && !pendingStop.pending && !healthUnknown && !(scientificSafety && safetyBlocksTraining(scientificSafety.state)) && returnHintDue(saved, activities, nowIso));
+  const closedOn = healthState.health ? healthClosedOn(healthState.health) : undefined;
   // Stage A: a development plan is not continued week by week when the weeks before were not run as planned.
-  const reassessment = saved?.plan.scientific?.development ? planReassessment({ state: saved, activities, now: nowIso, ...(guard ? { readiness: guardedReadiness(undefined, guard, nowIso) ?? undefined } : {}) }) : null;
+  const reassessment = saved?.plan.scientific?.development ? planReassessment({ state: saved, activities, now: nowIso, ...(closedOn ? { healthClosedOn: closedOn } : {}), ...(guard ? { readiness: guardedReadiness(undefined, guard, nowIso) ?? undefined } : {}) }) : null;
   const ctaNote = pendingStop.pending ? safetyText(pendingStop.pending.warningSigns ? "stopEmergency" : "stopMedical") : scientificSafety && safetyBlocksTraining(scientificSafety.state) ? safetyText(scientificSafety.state, scientificSafety.cause)
     : healthUnknown ? t("Health status unavailable") : returnBlocked ? safetyText("reduced")
       : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : reassessment?.required ? t("Reassessment cta") : null;

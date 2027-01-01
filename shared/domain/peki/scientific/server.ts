@@ -11,7 +11,7 @@ import { previewScientificUpgrade, REVISION_PREFIX, validatePlanInvariants, vali
 import { b2Context, type B2Context } from "./protection.ts";
 import { evaluateSafety, withReadiness, type SafetyResult } from "./safety.ts";
 import { isSimulationScenario, simulateTraining, type SimulationScenario } from "./simulation.ts";
-import { guardedReadiness, healthGuard, isHealthKind, painReportedAfterRun, reportedKinds, withoutGuard, type HealthKind, type HealthStatus } from "./health.ts";
+import { guardedReadiness, healthClosedOn, healthGuard, isHealthKind, painReportedAfterRun, reportedKinds, withoutGuard, type HealthKind, type HealthStatus } from "./health.ts";
 import { STAGE3_DOCUMENTED_APPROVALS, breakNote, breakReasonHealthy, isBreakReason, stage3Rules, type BreakReason, type Stage3Context, type Stage3Rules } from "./stage3.ts";
 import { PACKAGE3_DOCUMENTED_APPROVALS, progressionUnlocked, previewProgression, previewProgressionReject, progressionOverview, type Package3Context } from "./package3.ts";
 import { PACKAGE3_ENTRY } from "./package3Core.ts";
@@ -517,6 +517,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   if (kind === "create" && !devCreate && (body.personal === true || devPlan)) return reply(200, { status: "locked", kind: "create", reasons: ["STAGE_A_LOCKED"], missing: missingStageA(serverStage4Context(deps)), granted: access.personalPlan === true });
   // The long history is read only for a development plan; without the approval nothing more than before is read.
   const devUse = devOpen || devCreate, history = devUse && (kind === "create" || devPlan) ? (await deps.readBasis(developmentHistorySince(today))).activities : [];
+  const closedOn = healthClosedOn(health), healthInput = closedOn ? { healthClosedOn: closedOn } : {};
   let next: SavedPekiState;
   let details: Record<string, unknown> = {};
 
@@ -529,13 +530,17 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     // only the synthetic simulations of the stage 4 rules, without grant and without `personal`, still calculate from statements.
     const gap = devCreate ? recentBreak(history, today) : null, stageA = access.personalPlan === true || body.personal === true;
     if (gap && (gap.kind === "no_runs" && stageA || !returnApproved(serverStage4Context(deps)))) return reply(200, { status: "not_allowed", kind: "create", reasons: [gap.kind === "break" ? "RETURN_NOT_APPROVED" : "NO_RUNS_RECORDED"], ...(gap.kind === "break" ? { break: { days: gap.days, lastRun: gap.lastRun, ...(gap.back ? { back: gap.back } : {}) } } : {}), data: dataCheck(profile, history, today) });
+    // A way back decided by the running plan (after complaints, or after weeks with hardly any running) is the same medical decision.
+    const course = devCreate && state ? previousCourse(state, { activities: basis.activities, history, now, ...healthInput, ...(readiness ? { readiness } : {}) }, profile) : {};
+    const { wayBack, ...previous } = course as ReturnType<typeof previousCourse>;
+    if (wayBack && !returnApproved(serverStage4Context(deps))) return reply(200, { status: "not_allowed", kind: "create", reasons: ["RETURN_NOT_APPROVED"], data: dataCheck(profile, history, today) });
     const observedTraining = deriveObservedTraining(basis.activities, today);
     const result = generateScientificPlan({
       profile: { ...profile, ...(observedTraining ? { observedTraining } : {}), ...(readiness ? { readiness } : {}) },
       activities: basis.activities, now, context, planId: deps.newPlanId(),
       // Sessions are named after day and template: calculating again needs names of its own, or a run linked to the replaced plan
       // would block the session of the same name.
-      ...(devCreate && state?.plan.scientific ? { idPrefix: "scp" + (state.history ?? []).length } : {}), ...(devCreate ? { development: { history, ...(state ? { feedback: stateFeedback(state), ...previousCourse(state, { activities: basis.activities, history, now, ...(readiness ? { readiness } : {}) }, profile) } : {}) } } : {}),
+      ...(devCreate && state?.plan.scientific ? { idPrefix: "scp" + (state.history ?? []).length } : {}), ...(devCreate ? { development: { history, ...(state ? { feedback: stateFeedback(state), ...previous } : {}) } } : {}),
     });
     if (result.status === "blocked") return reply(200, { status: "blocked", reasons: result.reasons, safety: result.safety, ...blockedCause(readiness) });
     if (result.status === "needsInput") return reply(200, { status: "needsInput", reasons: result.reasons, missing: result.missing });
@@ -552,7 +557,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     if (packageBlocked(null, state, basis.activities, today, now, readiness)) return reply(200, { status: "blocked", kind: "development", reasons: ["SAFETY_FIRST"] });
     // Weeks with hardly any running have no 14-day gap to note, but the reason named in this request counts as well.
     const healthy = body.breakReason === undefined ? healthyBreak : healthyBreak === true || breakReasonHealthy(body.breakReason as BreakReason, readiness ?? undefined);
-    const result = previewDevelopment({ state, activities: basis.activities, history, now, requestId, context, ...(readiness ? { readiness } : {}), ...(healthy === undefined ? {} : { healthyBreak: healthy }), ...(performance ? { performance } : {}) });
+    const result = previewDevelopment({ state, activities: basis.activities, history, now, requestId, context, ...healthInput, ...(readiness ? { readiness } : {}), ...(healthy === undefined ? {} : { healthyBreak: healthy }), ...(performance ? { performance } : {}) });
     if (!result.ok) return reply(200, { status: result.reason, kind: "development", reasons: result.detail });
     next = result.next;
     details = { development: { decision: result.decision, effectiveFrom: result.effectiveFrom, changedUnits: result.changedUnits, weeks: result.weeks } };
@@ -597,7 +602,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
       ...(stage3 ? { stage3 } : {}), ...(healthyBreak === undefined ? {} : { healthyBreak }),
       progressionOwned: devPlan || Boolean(state.plan.scientific?.package3) || progressionUnlocked(serverPackage3Context(deps)) });
     // Without stage B nothing adjusts the coming weeks: the plan check says whether they may still be used (personalPlan.ts).
-    const reassessment = devPlan ? planReassessment({ state, activities: history.length ? history : basis.activities, now, ...(readiness ? { readiness } : {}) }) : undefined;
+    const reassessment = devPlan ? planReassessment({ state, activities: history.length ? history : basis.activities, now, ...healthInput, ...(readiness ? { readiness } : {}) }) : undefined;
     const base = { safety: result.safety, todayBlocked: result.todayBlocked, proposals: result.proposals, ...(reassessment ? { reassessment } : {}) };
     if (!result.preview) return reply(200, { status: result.status, ...base });
     next = result.preview.next;

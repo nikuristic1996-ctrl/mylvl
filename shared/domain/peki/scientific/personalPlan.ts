@@ -48,12 +48,12 @@ const NONE: PlanReassessment = { required: false, reasons: [] };
  * assumption that the weeks before were run; without a confirmed weekly review (stage B) nothing adjusts it. This only LOCKS: it decides no new load and
  * raises nothing. The limits are the ones the weekly review already uses (reviewDevelopment, D.review), none is new.
  */
-export function planReassessment(input: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness }): PlanReassessment {
+export function planReassessment(input: { state: SavedPekiState; activities: Activity[]; now: string; readiness?: PekiReadiness; healthClosedOn?: string }): PlanReassessment {
   const { state, activities, now } = input, plan = state.plan, dev = plan.scientific?.development, today = pekiLocalDay(now);
   if (!dev || !today || today > plan.profile.eventDate) return NONE;
   // A weekly review confirmed this week (stage B) has already answered this.
   if (dev.decision.kind !== "start" && dev.decision.on >= pekiMondayOf(today)) return NONE;
-  const review = reviewDevelopment({ state, activities, history: activities, now, ...(input.readiness ? { readiness: input.readiness } : {}) });
+  const review = reviewDevelopment({ state, activities, history: activities, now, ...(input.readiness ? { readiness: input.readiness } : {}), ...(input.healthClosedOn ? { healthClosedOn: input.healthClosedOn } : {}) });
   if (!review) return NONE;
   const start = plan.scientific!.today, monday = pekiMondayOf(today), runs = canonicalRuns(activities, start, today).runs;
   const reasons = new Set<string>(), { kind } = review.decision;

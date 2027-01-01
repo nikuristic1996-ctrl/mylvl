@@ -79,3 +79,20 @@ test("a break of two weeks: no plan is calculated, the reason is explained", { s
   await card.getByTestId("peki-personal-open").click(); await card.getByTestId("peki-personal-message").waitFor();
   assert.match(await card.getByTestId("peki-personal-message").innerText(), /own medical approval/); assert.match(await card.getByTestId("peki-personal-data").innerText(), /22 days ago/); assert.equal(await page.getByTestId("peki-personal-confirm").count(), 0); assert.deepEqual(stored(user), before);
 });
+
+test("new account: without a run the builder says what is missing, with enough runs it leads to the personal plan", { skip: skipReason }, async () => {
+  const build = async (email, o) => {
+    const x = await open(email, { locale: "en", path: "/peki", state: null, ...o }), { page } = x;
+    await page.getByLabel("Event name").fill("E2E first plan"); await page.getByLabel("Race date").fill(localDay(110)); await page.getByRole("button", { name: "Continue" }).click();
+    await page.getByLabel("Current running per week (km)").fill("30"); await page.getByRole("button", { name: "Continue" }).click();
+    const days = page.locator("fieldset", { hasText: "Available running days" }).locator('input[type="checkbox"]'); for (const i of [1, 3, 5]) await days.nth(i).check();
+    await page.getByRole("button", { name: "Preview my plan" }).click(); return x;
+  };
+  const empty = await build("a-new-empty@example.test", { activities: [] });
+  await empty.page.getByRole("alert").filter({ hasText: "Recorded runs are missing" }).last().waitFor(); assert.equal(await empty.page.getByText("Could not build a plan").count(), 0);
+  assert.equal(previews().filter((c) => c.userId === empty.user.id && c.body.action === "confirm").length, 0);
+  const ready = await build("a-new-runs@example.test", {}); await ready.page.locator(".peki-preview").waitFor(); assert.equal(app.double.db.peki_coach_state.find((r) => r.user_id === ready.user.id)?.state ?? null, null, "a preview saves nothing");
+  await ready.page.locator(".peki-preview").getByRole("button", { name: /save|confirm|use|accept/i }).first().click(); await ready.page.locator(".peki-preview").waitFor({ state: "detached" });
+  assert.ok(stored(ready.user).plan.scientific.development, "the personal development plan is stored");
+  assert.equal(await ready.page.getByText("Could not build a plan").count(), 0); assert.equal(await ready.page.getByText("Recorded runs are missing").count(), 0);
+});

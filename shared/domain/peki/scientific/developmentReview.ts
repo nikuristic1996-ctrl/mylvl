@@ -17,7 +17,9 @@ import { evaluateSafety, withReadiness } from "./safety.ts";
  */
 export const DEVELOPMENT_ENTRY = "peki-revision:dev-";
 const D = DEVELOPMENT_DRAFT;
-export type DevelopmentInput = { state: SavedPekiState; activities: Activity[]; history: Activity[]; now: string; readiness?: PekiReadiness; healthyBreak?: boolean; performance?: DevelopmentState["performances"][number] };
+export type DevelopmentInput = { state: SavedPekiState; activities: Activity[]; history: Activity[]; now: string; readiness?: PekiReadiness; healthyBreak?: boolean;
+  /** Day on which the runner last confirmed that a health interruption is over (health.ts healthClosedOn). */
+  healthClosedOn?: string; performance?: DevelopmentState["performances"][number] };
 type Reviewed = { monday: string; target: number; long: number; planned: number; done: number; plannedLong: number; doneLong: number };
 export type DevelopmentReview = { decision: DevelopmentState["decision"]; anchor: Anchor; ladder: DevelopmentState["ladder"]; bestWork: number; weeks: Reviewed[]; blocked?: string;
   /** The same review had only the plan been run (explanation only): what the extra running changed. */
@@ -63,14 +65,31 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
   const weekLoad = (m: string, list: CanonicalRun[]) => Math.min(list.reduce((s, r) => s + r.minutes, 0), tolerance.week(m) === "negative" ? caps.week(m) : Infinity), runLoad = (r: CanonicalRun) => Math.min(r.minutes, tolerance.blocked(r) ? caps.long(r.day) : Infinity);
   // 1) A break: no run for two weeks or more. The way back starts from the load before it, never from the plan.
   const lastRun = runs.reduce((a, r) => r.day > a ? r.day : a, ""), gap = lastRun ? Math.round((Date.parse(today) - Date.parse(lastRun)) / 864e5) : Math.round((Date.parse(today) - Date.parse(start)) / 864e5);
-  if (gap >= D.rebuild.gapDays) {
-    if (!lastRun) return answer("hold", ["NO_RUNS_YET"], { ...dev.anchor, grow: false, growLong: false });
+  // The load before an interruption: the two best weeks of the five up to the last run, and the second longest run of six weeks.
+  const carriedBefore = () => {
     const end = pekiMondayOf(lastRun), before = [0, 1, 2, 3, 4].map((i) => weekLoad(pekiAddDays(end, -7 * i), runMinutes(runs, pekiAddDays(end, -7 * i), pekiAddDays(end, -7 * i + 6))));
     const longs = runMinutes(runs, pekiAddDays(lastRun, -41), lastRun).map(runLoad).sort((a, b) => b - a);
-    const was = [...before].sort((a, b) => b - a).slice(0, 2), healthy = input.healthyBreak === true && safety.state !== "reduced";
-    const anchor = rebuildAnchor((was[0] + was[1]) / 2, longs[1] ?? longs[0] ?? 30, gap, healthy, today);
+    const was = [...before].sort((a, b) => b - a).slice(0, 2);
+    return { week: (was[0] + was[1]) / 2, long: longs[1] ?? longs[0] ?? 30 };
+  };
+  if (gap >= D.rebuild.gapDays) {
+    if (!lastRun) return answer("hold", ["NO_RUNS_YET"], { ...dev.anchor, grow: false, growLong: false });
+    const was = carriedBefore(), healthy = input.healthyBreak === true && safety.state !== "reduced";
+    const anchor = rebuildAnchor(was.week, was.long, gap, healthy, today);
     // The first break decision stays while the pause goes on; a second look on the same pause changes only its reason.
     return answer("rebuild", [healthy ? "HEALTHY_BREAK" : "CAREFUL_RETURN"], anchor);
+  }
+  // 1b) Complaints, illness or a stop, and since the week of the confirmation (or the one before it) no week was run as planned,
+  // whatever kind of week it was. The confirmation says that the complaints are gone, not that the load of before is carried
+  // again: the same careful way back, but never below what was really run in the last week. Without a health entry nothing changes.
+  const closed = input.healthClosedOn;
+  if (closed && lastRun && safety.state !== "hold" && !(dev.anchor.rebuild && dev.anchor.rebuild.since >= closed)) {
+    const affected = [...byMonday.values()].filter((w) => w.monday < monday && w.monday >= pekiAddDays(pekiMondayOf(closed), -7)).sort((a, b) => a.monday.localeCompare(b.monday))
+      .map((w) => ({ target: w.minutes, done: weekLoad(w.monday, runMinutes(runs, w.monday, pekiAddDays(w.monday, 6))) }));
+    if (affected.length && affected.every((w) => w.done < w.target * D.review.counts)) {
+      const was = carriedBefore(), anchor = rebuildAnchor(was.week, was.long, gap, false, today);
+      return answer("rebuild", ["CAREFUL_RETURN"], { ...anchor, week: Math.min(Math.max(anchor.week, affected.at(-1)!.done), Math.max(was.week, anchor.week)) });
+    }
   }
   const loads = past.filter((w) => !dev.anchor.rebuild || w.monday >= pekiMondayOf(dev.anchor.rebuild.since) || dev.anchor.mode === "normal"), last = loads.at(-1);
   if (!last) { const { frozen: _f, ...start } = dev.anchor; return answer("continue", [], start); }
@@ -118,11 +137,11 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
  * exactly where the weekly review of the running one would – same load, same reduction or way back, same quality steps – as
  * soon as a loading week is over. For the same race it also keeps the start, so the lighter weeks stay where they belong.
  */
-export function previousCourse(state: SavedPekiState | null | undefined, input: Omit<DevelopmentInput, "state">, race: { eventDate: string; distanceKm: number }): { anchor?: Anchor; ladder?: DevelopmentState["ladder"]; bestWork?: number; planStart?: string } {
+export function previousCourse(state: SavedPekiState | null | undefined, input: Omit<DevelopmentInput, "state">, race: { eventDate: string; distanceKm: number }): { wayBack?: true; anchor?: Anchor; ladder?: DevelopmentState["ladder"]; bestWork?: number; planStart?: string } {
   const plan = state?.plan, dev = plan?.scientific?.development, today = pekiLocalDay(input.now);
   if (!state || !plan || !dev || !today || today > plan.profile.eventDate) return {};
   const review = reviewDevelopment({ ...input, state });
-  return { ...(review?.weeks.length ? { anchor: review.anchor, ladder: review.ladder, bestWork: review.bestWork } : {}), ...(plan.profile.eventDate === race.eventDate && plan.profile.distanceKm === race.distanceKm ? { planStart: dev.planStart } : {}) };
+  return { ...(review?.decision.kind === "rebuild" ? { wayBack: true as const } : {}), ...(review && (review.weeks.length || review.decision.kind === "rebuild") ? { anchor: review.anchor, ladder: review.ladder, bestWork: review.bestWork } : {}), ...(plan.profile.eventDate === race.eventDate && plan.profile.distanceKm === race.distanceKm ? { planStart: dev.planStart } : {}) };
 }
 
 export type DevelopmentPreview =

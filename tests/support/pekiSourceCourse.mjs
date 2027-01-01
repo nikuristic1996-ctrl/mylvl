@@ -4,7 +4,7 @@
  * only in the synthetic test context. No production data.
  */
 import { SCIENTIFIC_ENGINE_VERSION, TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
-import { S4_ALL_APPROVALS } from "../../shared/domain/peki/scientific/development.ts";
+import { S4_ALL_APPROVALS, STAGE_A_BASE_CONDITIONS } from "../../shared/domain/peki/scientific/development.ts";
 import { validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
 import { workoutsOf } from "../../shared/domain/peki/scientific/revision.ts";
 import { handleScientificAction } from "../../shared/domain/peki/scientific/server.ts";
@@ -35,12 +35,13 @@ export const SOURCES = {
   /** One week from the watch, the next from screenshots. */
   alternating: (w) => w % 2 ? "garmin" : "screenshot",
 };
+const PAUSED = { recovery: "normal", complaints: "affects_running" };
 export const BEHAVIOURS = {
   full: {},
   pause: { off: (w) => w >= 4 && w <= 6 },
   incomplete: { off: (w, i) => w >= 4 && w <= 6 && i % 2 === 1 },
   tired: { feedback: (w) => w === 4 || w === 5 ? TIRED : GOOD, readiness: (w) => w === 5 ? { recovery: "very_tired", complaints: "none" } : undefined },
-  pain: { feedback: (w) => w === 4 ? PAIN : GOOD, readiness: (w) => w === 4 ? { recovery: "tired", complaints: "affects_running" } : undefined },
+  pain: { feedback: (w) => w === 4 ? PAIN : GOOD, readiness: (w) => w === 4 ? { recovery: "tired", complaints: "affects_running" } : undefined, confirm: (w) => w === 5 },
   duplicates: { copies: true },
   more: { factor: () => 1.3 },
   /** Three weeks without a run, then every planned session. */
@@ -50,6 +51,17 @@ export const BEHAVIOURS = {
   recalculated: { recreate: (w) => w % 2 === 0 },
   /** Two weeks with bad answers; the plan is calculated anew in between. */
   tiredRecalculated: { feedback: (w) => w === 4 || w === 5 ? TIRED : GOOD, readiness: (w) => w === 5 ? { recovery: "very_tired", complaints: "none" } : undefined, recreate: (w) => w === 4 || w === 6 },
+  /** Complaints that affect running, reported after week 2 or 4; one or two weeks without a run; then confirmed as gone. */
+  complaintOne: { off: (w) => w === 3, readiness: (w) => w === 2 ? PAUSED : undefined, confirm: (w) => w === 3 },
+  complaintLoad: { off: (w) => w === 5, readiness: (w) => w === 4 ? PAUSED : undefined, confirm: (w) => w === 5 },
+  complaintTwo: { off: (w) => w === 3 || w === 4, readiness: (w) => w === 2 ? PAUSED : undefined, confirm: (w) => w === 4 },
+  complaintOpen: { off: (w) => w === 3, readiness: (w) => w === 2 ? PAUSED : undefined, recreate: (w) => w === 3 },
+  complaintRecalculated: { off: (w) => w === 3, readiness: (w) => w === 2 ? PAUSED : undefined, confirm: (w) => w === 3, recreate: (w) => w === 3 },
+  /** Calculated again only after two good runs, when the easy phase after the confirmation is already over. */
+  complaintLate: { review: false, off: (w, i) => w === 3 || w === 4 && i > 1, report: (w) => w === 2, confirm: (w) => w === 3, recreate: (w) => w === 4 },
+  complaintShort: { off: (w, i) => w === 5 && i > 1, readiness: (w) => w === 4 ? PAUSED : undefined, confirm: (w) => w === 5 },
+  /** The same week without a run, without any complaint. */
+  missedOne: { off: (w) => w === 3 }, missedLoad: { off: (w) => w === 5 }, missedTwo: { off: (w) => w === 3 || w === 4 },
   /** Only created and run, no weekly review (stage A of pull request 106). */
   unreviewed: { review: false },
   /** A break, and bad answers in two weeks of the way back. */
@@ -59,17 +71,20 @@ export const BEHAVIOURS = {
   /** Before the plan only every second week was run completely, the others with one run. */
   incompleteBefore: { history: (i, j) => i % 2 === 0 || j === 0 },
 };
-export async function sourceCourse(source, behaviour = "full", { weeks = 12, profile = {}, historyWeeks = 6, shape = WEEK, race = "2027-04-25", distanceKm = 42.195 } = {}) {
+export async function sourceCourse(source, behaviour = "full", { weeks = 12, profile = {}, historyWeeks = 6, shape = WEEK, race = "2027-04-25", distanceKm = 42.195, approvals = S4_ALL_APPROVALS, stageA = false } = {}) {
   const who = SOURCES[source], b = BEHAVIOURS[behaviour], rows = [], errors = [];
   const activities = Array.from({ length: historyWeeks }, (_, i) => shape.flatMap((m, j) => b.history && !b.history(i, j) ? [] : [run(who(-i, j), `h${i}-${j}`, pekiAddDays(START, -7 * (i + 1 + (b.historyGap ?? 0)) + OFFSET[j]), m)])).flat();
-  let state = null, links = [], n = 0;
+  let state = null, links = [], n = 0, health = { entries: [], seq: 0 };
   const copy = (r) => b.copies && activities.push({ ...run("screenshot", r.id + "-copy", r.date.slice(0, 10), r.duration), date: r.date, validationStatus: "pending_review" });
   if (b.copies) [...activities].forEach(copy);
   const step = async (now, kind, extra = {}) => {
-    const db = createScientificDb({ userId: USER, now: () => now, state, activities }); db.links = structuredClone(links); db.setMode("pilot"); db.setGrant(USER, true); db.setOptIn(true);
-    const requestId = "req-source-" + String(++n).padStart(6, "0"), deps = { ...db.deps(), developmentContext: () => ({ scientific: TEST_ONLY_CONTEXT, approvals: new Set(S4_ALL_APPROVALS) }) };
+    const db = createScientificDb({ userId: USER, now: () => now, state, activities }); db.links = structuredClone(links); db.health = health.entries; db.seq = health.seq; db.setMode("pilot"); db.setGrant(USER, true); db.setOptIn(true); if (stageA) db.setPersonalPlan(USER, true);
+    const requestId = "req-source-" + String(++n).padStart(6, "0"), deps = { ...db.deps(), developmentContext: () => ({ scientific: TEST_ONLY_CONTEXT, approvals: new Set(approvals), ...(stageA ? { base: new Set(STAGE_A_BASE_CONDITIONS) } : {}) }) };
     const call = (x) => handleScientificAction({ clientEngine: SCIENTIFIC_ENGINE_VERSION, requestId, ...x }, deps);
-    const preview = await call({ action: "preview", kind, readiness: { recovery: "fresh", complaints: "none" }, ...extra });
+    // The health entries outlive a request: only the confirmation of the runner closes one.
+    const keep = () => { health = { entries: db.health, seq: db.seq }; };
+    if (kind === "health_confirm") { for (const e of db.health.filter((x) => !x.closedAt)) { const r = await handleScientificAction({ clientEngine: SCIENTIFIC_ENGINE_VERSION, action: kind, kind: e.kind, reportedAt: e.reportedAt, confirmed: true }, deps); if (r.status !== 200) errors.push(JSON.stringify(r.body)); } keep(); return {}; }
+    const preview = await call({ action: "preview", kind, readiness: { recovery: "fresh", complaints: "none" }, ...extra }); keep();
     if (preview.body.error) errors.push(`${now.slice(0, 10)} ${kind} ${preview.body.violation ?? preview.body.error}`);
     if (preview.body.status !== "preview") return preview.body;
     const confirmed = await call({ action: "confirm" }); if (confirmed.status !== 200) errors.push(`${now.slice(0, 10)} ${kind} confirm ${JSON.stringify(confirmed.body)}`); else state = db.state;
@@ -88,8 +103,10 @@ export async function sourceCourse(source, behaviour = "full", { weeks = 12, pro
       links.push({ activity_id: id, workout_id: u.id }); Object.assign(u, { status: "completed", linkedActivityId: id, feedback: { ...(b.feedback?.(w) ?? GOOD), savedAt: at(u.date, "08:00") } });
     });
     const day = pekiAddDays(monday, 7), readiness = b.readiness?.(w), extra = readiness ? { readiness } : {};
-    const again = b.recreate?.(w) ? await step(at(day, "06:00"), "create", own0) : undefined, review = b.review === false || again ? {} : await step(at(day), "development", extra), check = b.review === false || again ? {} : await step(at(day), "revision", extra);
-    const a = state.plan.scientific.development.anchor; Object.assign(row, { from: Math.round(a.week), done: Math.round(row.done), decision: review.development ? review.development.decision.kind : "–", reasons: review.development?.decision.reasons ?? review.reasons ?? (again ? ["RECALCULATED"] : []), check: (check.proposals ?? []).filter((p) => p.requiresConfirmation).map((p) => p.reason) });
+    if (b.report?.(w)) await step(at(day, "06:20"), "revision", { readiness: PAUSED });
+    if (b.confirm?.(w)) await step(at(day, "06:30"), "health_confirm");
+    const again = b.recreate?.(w) ? await step(at(day, b.confirm ? "06:40" : "06:00"), "create", own0) : undefined, review = b.review === false || again ? {} : await step(at(day), "development", extra), check = b.review === false || again ? {} : await step(at(day), "revision", extra);
+    const a = state.plan.scientific.development.anchor; Object.assign(row, { from: Math.round(a.week), done: Math.round(row.done), decision: review.development ? review.development.decision.kind : "–", reasons: review.development?.decision.reasons ?? review.reasons ?? (again ? [again.status === "preview" ? "RECALCULATED" : again.status + ":" + (again.reasons ?? []).join()] : []), check: (check.proposals ?? []).filter((p) => p.requiresConfirmation).map((p) => p.reason) });
     const invalid = validateScientificDocument(state, day); if (invalid) errors.push(day + " " + invalid);
     rows.push(row);
   }

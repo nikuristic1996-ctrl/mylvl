@@ -2436,7 +2436,7 @@ const extraPackage2DeCH = {
   "Personal plan confirm": "Zu diesem Plan wechseln",
   "Personal plan done": "Der neue Plan ist gespeichert. Der bisherige Plan liegt unverändert im Archiv.",
   "Personal plan locked": "Der persönliche Entwicklungsplan ist gesperrt. Dein gespeicherter Plan bleibt unverändert.",
-  "Personal plan after break": "Nach einer Laufpause von zwei Wochen oder mehr braucht der Wiedereinstieg eine eigene medizinische Freigabe. Sie liegt noch nicht vor, darum wird jetzt kein neuer Plan berechnet.",
+  "Personal plan after break": "Nach einer Laufpause von zwei Wochen oder mehr oder nach Beschwerden mit einer ausgefallenen Woche braucht der Wiedereinstieg eine eigene medizinische Freigabe. Sie liegt noch nicht vor, darum wird jetzt kein neuer Plan berechnet.",
   "Personal plan needs runs": "Es fehlen aufgezeichnete Läufe. Ohne sie lässt sich kein passender Plan berechnen. Synchronisiere Garmin oder trage deine Läufe ein.",
   "Personal data title": "Darauf stützt sich der Plan",
   "Personal data last run": "Letzter Lauf: {date} (vor {days} Tagen)",

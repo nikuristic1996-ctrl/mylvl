@@ -2426,7 +2426,7 @@ const extraPackage2En: Record<keyof DeCHSections["extraPackage2DeCH"], string> =
   "Personal plan confirm": "Switch to this plan",
   "Personal plan done": "The new plan is saved. The previous plan is unchanged in the archive.",
   "Personal plan locked": "The personal development plan is locked. Your saved plan stays unchanged.",
-  "Personal plan after break": "After a running break of two weeks or more, the return needs its own medical approval. It does not exist yet, so no new plan is calculated now.",
+  "Personal plan after break": "After a running break of two weeks or more, or after complaints with a missed week, the return needs its own medical approval. It does not exist yet, so no new plan is calculated now.",
   "Personal plan needs runs": "Recorded runs are missing. No suitable plan can be calculated without them. Sync Garmin or enter your runs.",
   "Personal data title": "What the plan is based on",
   "Personal data last run": "Last run: {date} ({days} days ago)",

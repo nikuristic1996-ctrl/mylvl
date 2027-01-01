@@ -1,6 +1,6 @@
 # Stufe A: persönlicher Entwicklungsplan
 
-**Status (31.12.2026): technisch vorbereitet, vollständig gesperrt.** Keine Freigabe ist erteilt, die Migration ist nicht angewendet, kein Konto ist
+**Status (01.01.2027): technisch vorbereitet, vollständig gesperrt.** Keine Freigabe ist erteilt, die Migration ist nicht angewendet, kein Konto ist
 freigeschaltet. Die Trainingsberechnung ([Stufe 4](CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md)) ist unverändert. Dieses Dokument ist keine Fachfreigabe.
 
 ## 1. Drei getrennte Stufen
@@ -24,8 +24,9 @@ Eine spätere Öffnung ist eine eigene, geprüfte Codeänderung.
 | `SAFETY-COPY`: Sicherheitstexte (MED-07) | 1 | offen | [Pilotmatrix §1](CP_SCIENTIFIC_PILOT_MATRIX.md) |
 | `PE-5/PE-8`: Einordnung von Stufe A in Pilotreihenfolge und Fristen | 1 | offen | §6 |
 
-Die genauen Kennungen stehen in `STAGE_A_APPROVALS` und `STAGE_A_BASE_CONDITIONS` (`development.ts`). **MED-S4-2** kommt dazu, sobald eine Pause von
-mindestens 14 Tagen vorliegt, die noch andauert oder vor weniger als 28 Tagen endete. Ohne sie wird dann kein Plan berechnet.
+Alle Bedingungen einzeln, mit Evidenz und offener Frage: [Offene Freigaben](CP_SCIENTIFIC_RELEASE_REQUIREMENTS.md). Die genauen Kennungen stehen in `STAGE_A_APPROVALS` und `STAGE_A_BASE_CONDITIONS` (`development.ts`). **MED-S4-2** kommt dazu, sobald eine Pause von
+mindestens 14 Tagen vorliegt, die noch andauert oder vor weniger als 28 Tagen endete. Dasselbe gilt nach bestätigten Beschwerden, Krankheit oder Stopp, wenn seit der Woche davor keine Woche
+wie geplant gelaufen wurde, und nach drei Wochen fast ohne Laufen. Ohne sie wird dann kein Plan berechnet.
 
 ## 3. Verhalten
 
@@ -71,7 +72,7 @@ Alle Daten sind synthetisch. Die Nachweise zeigen, dass die Software tut, was be
 **Medizin**
 
 1. Reicht für Stufe A die bestehende Gesundheitssperre mit freiwilligem Check-in, wenn kein Wochenrückblick stattfindet?
-2. MED-S4-2: Ab wann und wie darf nach 14 oder mehr Tagen Pause wieder ein Plan berechnet werden?
+2. MED-S4-2: Ab wann und wie darf nach 14 oder mehr Tagen Pause oder nach Beschwerden wieder ein Plan berechnet werden? ([Einzelfragen §7](CP_SCIENTIFIC_RELEASE_REQUIREMENTS.md))
 3. Ist die Rückkehr zu einem alten Plan nach einer Pause vertretbar? Er kennt das Training seit dem Wechsel nicht; die App weist darauf hin.
 4. Genügen die Sicherheitstexte (MED-07) für einen Plan mit steigender Belastung?
 
@@ -88,7 +89,9 @@ Es gilt unverändert: Reihenfolge Basis → P1 → P2 → P3 → P4 (PE-5), Mind
 
 ## 7. Migration und PR 101
 
-`supabase/migrations/20270102100000_peki_personal_plan.sql` ist vorbereitet, nicht angewendet; die Version ist vorläufig.
+`supabase/migrations/20270102100000_peki_personal_plan.sql` ist vorbereitet, nicht angewendet; die Version ist vorläufig. Sie liegt
+nach der letzten produktiven Migration `20270101162622`, die nicht erneut ausgeführt wird. Die Produktion vergibt die Version beim Anwenden selbst; danach
+werden Datei und Manifest wie bei #114 umbenannt.
 
 - Sie prüft den Fingerabdruck jeder Funktion, die sie ersetzt. Weicht eine ab, bricht sie ohne Änderung ab. Eine Wiederholung ändert nichts.
 - PR 101 ersetzt andere Funktionen (Dokumentprüfung und Vergleich); diese Migration ruft die Dokumentprüfung nur auf. **Beide Reihenfolgen sind geprüft und ergeben
@@ -101,7 +104,7 @@ Es gilt unverändert: Reihenfolge Basis → P1 → P2 → P3 → P4 (PE-5), Mind
   | Datei | Auflösung |
   |---|---|
   | `.github/workflows/peki-checks.yml` | Beides bleibt. `create database peki_stage_a` steht **vor** der Migration aus PR 101, sonst enthält die Vorlage sie schon; der Test erkennt das und schlägt fehl. |
-  | `supabase/production-migrations.json` | Beide Einträge unter `pending`, geordnet nach Version: `peki_quality_feedback`, dann `peki_personal_plan`. |
+  | `supabase/production-migrations.json` | Beide Einträge unter `pending`, geordnet nach Version: `20270102100000_peki_personal_plan`, dann `20270102110000_peki_quality_feedback`. |
   | `tests/productionMigrationMapping.test.mjs` | Der Test der Migration aus PR 101 bleibt; erwartet werden genau diese zwei vorbereiteten Einträge. |
 - **Zwingend:** Migration vor der Edge Function, Edge Function vor der App. Ältere Stände bleiben dazwischen sicher gesperrt.
 
@@ -113,8 +116,22 @@ Jeder Schritt braucht eine eigene Freigabe. Keiner ist Teil dieser Änderung.
 2. Freigaben und Status im Code eintragen (eigener PR mit Review).
 3. PR mergen, Datensicherung, Migration anwenden und nachkontrollieren, Edge Function, dann App.
 4. Eigene Daten prüfen: Garmin synchronisieren, als «Andere» erfasste Läufe klären, Profil aktualisieren.
-5. Für genau ein Konto: Vorschaumarkierung entfernen, Modus `pilot`, Pilot-Grant, persönliche Freischaltung (`peki_scientific_set_personal_plan`).
-   Der Beitritt erfolgt durch die Person selbst in der App.
+5. Konto freischalten (unten).
 6. Vorschau ansehen, bestätigen, wöchentlich prüfen.
+
+### Freischaltung je Konto
+
+Vorher müssen alle Freigaben aus §2 im Code stehen; sonst bleibt auch ein freigeschaltetes Konto gesperrt. Jede Ausführung ist eine eigene, ausdrücklich freizugebende Datenänderung, nur mit `service_role`.
+
+| Schritt | Aufruf | Wirkung |
+|---|---|---|
+| einmalig | `select public.peki_scientific_set_mode('pilot', '<wer>');` | öffnet den Pilot allgemein; Konten ohne Grant merken nichts |
+| **Freischaltung 1**: Pilot | `select public.peki_scientific_set_grant('<Konto-UUID>', true, '<wer>');` | Die Person sieht die Einladung und tritt in der App **selbst** bei. Niemand sonst kann beitreten lassen |
+| **Freischaltung 2**: persönlicher Plan | `select public.peki_scientific_set_personal_plan('<Konto-UUID>', true, '<wer>');` | Ohne sie entsteht nur ein Grundplan. Setzt Freischaltung 1 voraus (`not_granted`) |
+| bei Bedarf | Vorschaumarkierung entfernen ([Pilotmatrix §7](CP_SCIENTIFIC_PILOT_MATRIX.md)) | Mit Markierung bleibt das Konto «nur ansehen», auch mit beiden Freischaltungen |
+
+Kontrolle: `select public.peki_scientific_access_of('<Konto-UUID>');`. Entzug: dieselben Aufrufe mit `false`. Entzug von 1 beendet auch den Beitritt; eine neue Freischaltung braucht ihn erneut.
+
+**Neue Personen:** Mit genügend Läufen erstellt der normale Planassistent direkt den persönlichen Plan. Ohne einen einzigen gültigen Lauf erklärt die App, dass Läufe fehlen und wie man sie erfasst; es wird nichts gespeichert.
 
 **Abschalten:** Modus `off` sperrt neue Pläne sofort, die Rückkehr bleibt möglich. Die persönliche Freischaltung lässt sich einzeln entziehen.

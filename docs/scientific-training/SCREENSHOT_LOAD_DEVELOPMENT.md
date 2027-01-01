@@ -50,7 +50,7 @@ Ausgang 295 min pro Woche, langer Lauf 120 min, Marathonziel, vier Lauftage, ech
 | 2 Drei Wochen Pause | gleich | 290 290 231d 290 290 102 102 111 125 135 109d 150 165 180 150 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 310 246d 323 325 105 105 114 125 141 109d 156 170 185 155** |
 | 3 Wiederholte Untererfüllung | gleich | 290 290 231d 290 290 190 102 111 125 135 109d 150 165 180 150 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 310 246d 323 325 191 100 109 120 136 109d 151 165 180 150** |
 | 4 Müdigkeit | gleich | 290 290 231d 290 255 265 186d 285 285 285 231d 285 285 285 230 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 310 246d 323 265 290 206d 306 322 320 255d 335 355 355 300** |
-| 5 Gemeldeter Schmerz | gleich | 290 290 231d 290 140 265 211d 285 285 285 231d 285 285 285 230 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 310 246d 323 135 306 241d 321 337 335 270d 354 365 365 310** |
+| 5 Gemeldeter Schmerz | gleich | 290 290 231d 290 140 265 211d 285 285 285 231d 285 285 285 230 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 310 246d 323 135 135 149 160 177 185 153d 204 225 245 200** ¹ |
 | 6 Pause, dann Müdigkeit | gleich | 290 290 231d 290 290 102 111 125 85 80 71d 109 123 135 111 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 310 246d 323 325 105 114 125 105 80 71d 110 125 139 114** |
 | 7 30 % mehr als geplant | gleich | 290 280 231d 290 290 290 231d 290 290 290 231d 290 290 290 245 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 285 271d 338 345 391 351d 401 397 445 410d 404 445 445 395** |
 | 8 Neuberechnung alle 2 Wochen | 292 310 295 308 315 331 311 323 317 335 335 350 335 350 285 | 290 290 285 285 290 290 290 290 285 285 290 290 290 290 240 | 75 75 75 75 75 75 75 75 75 75 75 75 75 75 25 | **292 310 246d 323 340 356 286d 358 367 365 291d 366 365 365 310** |
@@ -59,6 +59,8 @@ Ausgang 295 min pro Woche, langer Lauf 120 min, Marathonziel, vier Lauftage, ech
 | 11 Lückenhafte Historie | gleich | 195 215 171d 235 260 285 226d 290 290 290 231d 290 290 290 245 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **192 215 171d 238 260 284 226d 301 312 330 265d 349 365 365 305** |
 | 12 Ungeklärte Kopien | gleich | 290 290 231d 290 290 290 231d 290 290 290 231d 290 290 290 245 | 75 75 50d 75 20 20 20d 20 20 20 20d 20 20 20 20 | **292 310 246d 323 340 339 271d 356 367 365 290d 364 365 365 310** |
 | 13 Stufe A ohne Wochenauswertung | gleich | 290 290 231d 290 290 290 231d 290 290 290 231d 290 290 290 245 | 75 84 50d 75 75 60 50d 60 70 80 60d 85 92 92 75 | **292 310 246d 323 340 339 271d 356 367 365 290d 364 365 365 305** |
+
+¹ Seit Auftrag 83613: Die Meldung wird in der Datenbank gehalten und nach Woche 5 bestätigt beendet; danach gilt der vorsichtige Wiedereinstieg. Vorher 306 min direkt nach 135 min ([Begründung](CP_SCIENTIFIC_RELEASE_REQUIREMENTS.md)).
 
 «Jede Quelle»: Garmin, nur Screenshots, nur manuell, zwei gemischte Historien, Wechsel bei Planbeginn, Wechsel in Woche 5, wöchentlicher Wechsel. Verglichen sind alle Wochen, Entscheidungen, Gründe und jede einzelne Einheit: **keine Abweichung**.
 

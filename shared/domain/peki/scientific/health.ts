@@ -74,6 +74,12 @@ export function healthGuard(health: HealthStatus, state: Plans): HealthGuard | u
   return Object.keys(guard).length ? guard : undefined;
 }
 
+/** Day of the latest confirmation that a health interruption is over. */
+export function healthClosedOn(health: HealthStatus): string | undefined {
+  const at = Object.values(health.closed).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
+  return at ? pekiLocalDay(at) ?? undefined : undefined;
+}
+
 /** The check-in the planning functions see: the request's answers plus the server-side guard. */
 export const guardedReadiness = (r: PekiReadiness | undefined, guard: HealthGuard | undefined, now: string): PekiReadiness | undefined =>
   guard ? { ...(r ?? { reportedAt: now }), guard } : r;
