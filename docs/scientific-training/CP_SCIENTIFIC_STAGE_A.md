@@ -1,6 +1,6 @@
 # Stufe A: persönlicher Entwicklungsplan
 
-**Status (01.01.2027): technisch vorbereitet, vollständig gesperrt.** Keine Freigabe ist erteilt, die Migration ist nicht angewendet, kein Konto ist
+**Status (01.01.2027): technisch integriert, vollständig gesperrt.** Keine Freigabe ist erteilt, die Migration ist angewendet, kein Konto ist
 freigeschaltet. Die Trainingsberechnung ([Stufe 4](CP_SCIENTIFIC_DEVELOPMENT_STAGE4.md)) ist unverändert. Dieses Dokument ist keine Fachfreigabe.
 
 ## 1. Drei getrennte Stufen
@@ -89,23 +89,16 @@ Es gilt unverändert: Reihenfolge Basis → P1 → P2 → P3 → P4 (PE-5), Mind
 
 ## 7. Migration und PR 101
 
-`supabase/migrations/20270102100000_peki_personal_plan.sql` ist vorbereitet, nicht angewendet; die Version ist vorläufig. Sie liegt
-nach der letzten produktiven Migration `20270101162622`, die nicht erneut ausgeführt wird. Die Produktion vergibt die Version beim Anwenden selbst; danach
-werden Datei und Manifest wie bei #114 umbenannt.
+Beide Migrationen sind seit dem 01.01.2027 produktiv angewendet und werden nicht erneut ausgeführt: `20270101205005_peki_personal_plan.sql` (PR 106),
+danach `20270101212848_peki_quality_feedback.sql` (PR 101).
 
-- Sie prüft den Fingerabdruck jeder Funktion, die sie ersetzt. Weicht eine ab, bricht sie ohne Änderung ab. Eine Wiederholung ändert nichts.
+- `peki_personal_plan` prüft den Fingerabdruck jeder Funktion, die sie ersetzt. Weicht eine ab, bricht sie ohne Änderung ab. Eine Wiederholung ändert nichts.
 - PR 101 ersetzt andere Funktionen (Dokumentprüfung und Vergleich); diese Migration ruft die Dokumentprüfung nur auf. **Beide Reihenfolgen sind geprüft und ergeben
   denselben Endstand. Keine ist zwingend.** Ändert PR 101 später eine der hier ersetzten Funktionen, muss die Prüfung wiederholt werden.
 - **Vorgesehen ist PR 106 vor PR 101.** Der Test in `tests/fixtures/peki-personal-plan-db.mjs` gehört dauerhaft zu PR 106. Er findet die Migration über den Eintrag `peki_quality_feedback` in
   `supabase/production-migrations.json`, unabhängig vom Dateinamen. Ohne PR 101 meldet er, dass der Fall nicht dazugehört. Sobald ein Eintrag oder eine Datei von PR 101 da ist, ist die Migration Pflicht:
   Fehlt der Eintrag oder die Datei, schlägt der Test fehl.
-- PR 101 übernimmt danach `main` und löst dabei drei erwartete Textkonflikte. Die Auflösung gehört dauerhaft zu PR 101:
-
-  | Datei | Auflösung |
-  |---|---|
-  | `.github/workflows/peki-checks.yml` | Beides bleibt. `create database peki_stage_a` steht **vor** der Migration aus PR 101, sonst enthält die Vorlage sie schon; der Test erkennt das und schlägt fehl. |
-  | `supabase/production-migrations.json` | Beide Einträge unter `pending`, geordnet nach Version: `20270102100000_peki_personal_plan`, dann `20270102110000_peki_quality_feedback`. |
-  | `tests/productionMigrationMapping.test.mjs` | Der Test der Migration aus PR 101 bleibt; erwartet werden genau diese zwei vorbereiteten Einträge. |
+- In `.github/workflows/peki-checks.yml` steht `create database peki_stage_a` **vor** der Migration aus PR 101, sonst enthält die Vorlage sie schon; der Test erkennt das und schlägt fehl.
 - **Zwingend:** Migration vor der Edge Function, Edge Function vor der App. Ältere Stände bleiben dazwischen sicher gesperrt.
 
 ## 8. Weg bis zur persönlichen Nutzung

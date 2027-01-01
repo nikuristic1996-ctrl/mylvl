@@ -84,10 +84,11 @@ const followUp = history().at(-1);
 assert.match(followUp, /^\d{14} follow_up_mcp$/);
 writeFileSync(join(DIR, followUp.replace(" ", "_") + ".sql"), "create table public.follow_up_mcp (id int);\n");
 writeFileSync(join(DIR, "20991231000000_follow_up_cli.sql"), "create table public.follow_up_cli (id int);\n");
-// The prepared answer after quality sessions (not applied in production) runs on this real stack too, with a version behind the ones above.
-const pending = record.pending.filter((m) => m.name === "peki_quality_feedback").map((m, i) => ({ name: m.name, file: m.file, version: String(20991231000001 + i) }));
+// The answer after quality sessions runs on this real stack too, with a version behind the ones above.
+const pending = record.migrations.filter((m) => m.name === "peki_quality_feedback").map((m, i) => ({ name: m.name, file: m.file, version: String(20991231000001 + i) }));
 const rightsOf = () => sql("-c", "select oid::regprocedure, pg_get_userbyid(proowner), proacl, prosecdef, proconfig from pg_proc where oid in ('public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure, 'public.peki_scientific_document_errors(jsonb,date)'::regprocedure) order by 1");
 const rightsBefore = rightsOf();
+assert.equal(pending.length, 1, "the recorded migration is found");
 pending.forEach(add);
 cli("migration", "up");
 assert.deepEqual(history(), [...applied, entry, followUp, "20991231000000 follow_up_cli", ...pending.map((m) => `${m.version} ${m.name}`)]);
