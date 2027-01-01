@@ -212,6 +212,10 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   const params={owner,manual:manualId,legitimate:good,duplicate:bad,keep_tx:tx(good),remove_tx:tx(bad)};
   const repair=p=>execFileSync("psql",[db,"-X",...Object.entries(p).flatMap(([k,v])=>["-v",k+"="+v]),"-f","supabase/operations/repair_exp_live_20261231.sql"],{stdio:"pipe"});
   const history=()=>sql("select string_agg(id::text,',' order by level) from public.permanent_level_history where user_id="+q(owner));
+  const totals=()=>sql("select count(*),sum(distance_km)::float8 from public.activities where user_id="+q(owner));
+  assert.equal(totals(),"3|18.3");
+  assert.equal(sql("select total_exp,current_level from public.user_progress where user_id="+q(owner)),"17729|19");
+  sql("insert into public.peki_activity_links(user_id,activity_id,workout_id) values ("+[q(owner),q(manualId),"'repair-link'"].join(",")+")");
   const oldHistory=history();
   sql("update public.exp_award_maintenance set state='frozen' where id");
   assert.throws(()=>repair({...params,remove_tx:randomUUID()}));
@@ -220,7 +224,11 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(tx(manualId),params.keep_tx);
   assert.equal(history(),oldHistory);
   assert.equal(sql("select total_exp,current_level from public.user_progress where user_id="+q(owner)),"17119|19");
-  assert.equal(sql("select count(*) from public.activities where user_id="+q(owner)),"1");
+  assert.equal(totals(),"1|6.1");
+  assert.equal(sql("select activity_id from public.peki_activity_links where user_id="+q(owner)+" and workout_id='repair-link'"),manualId);
+  const repaired=JSON.parse(sql("select row_to_json(a) from public.activities a where id="+q(manualId)));
+  const { checkRepairedRun } = await import("./peki-repair.mjs");
+  checkRepairedRun(repaired,JSON.parse(sql("select row_to_json(a) from public.activities a where id="+q(original))));
   assert.throws(()=>repair(params));
   sql("update public.exp_award_maintenance set state='open' where id");
   console.log("Isolated repair passed: drift rejected, 17119 EXP, level 19, one activity, history intact, repeat rejected");
