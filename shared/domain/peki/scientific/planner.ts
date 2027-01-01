@@ -511,7 +511,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       const result = developmentWeek({
         week: own, goal: goal!, category: dev.ability.category, pacing: dev.pacing, phase: devPhase(monday), days: runDays, longRunDay: profile.longRunDay,
         back: same.length - 1 - same.indexOf(own), loads: anchor!.loads + Math.max(0, at), ladder, bestWork,
-        established: dev.ability.category === "X" || (dev.ability.category === "E" && (dev.growth.weeks >= 8 || (dev.ability.speed.performances > 0 && dev.ability.experience.self !== "beginner"))),
+        established: dev.ability.category === "X" || (dev.ability.category === "E" && (dev.ability.endurance.weeks >= 8 || (dev.ability.speed.performances > 0 && dev.ability.experience.self !== "beginner"))),
         noQuality: Boolean(back && monday < pekiAddDays(pekiMondayOf(back.since), 7 * (back.healthy ? DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.healthy : DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.careful))),
         ...(frozen ? { reducedUntil: horizonEnd } : {}), ...(lastQuality ? { lastQuality } : {}), hardOk: hardOk, raceDay: profile.eventDate,
         done: { minutes: done.reduce((s, r) => s + r.minutes, 0) + (keep?.minutes ?? 0), runs: runsDone, long: Boolean(keep?.long) || done.some((r) => own.long > 0 && r.minutes >= own.long * 0.9) }, passed: Math.max(0, over - runsDone),

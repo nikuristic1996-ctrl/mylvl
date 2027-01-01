@@ -76,7 +76,8 @@ export type Ability = {
   category: Category; evidence: EvidenceKind;
   /** 1 Training experience (own report). */
   experience: { self: "beginner" | "experienced" | "pro"; years?: number; races?: string; regularWeeks?: number };
-  /** 2 Endurance of all confirmed runs of the last twelve months: completed training, not a proof of performance. */
+  /** 2 Endurance of all confirmed runs of the last twelve months: completed training, not a proof of performance. Only `weeks` (regular weeks, they open
+   *  the full quality dose) counts independent records alone. */
   endurance: { runs: number; weeks: number; longestMinutes: number; longestKm: number; repeatedLongMinutes: number; over90: number; over120: number; over20km: number; repeatedWeekMinutes: number; bestWeekMinutes: number };
   /** Load the plan may build on (provenLoad): not what was run once, but what was run repeatedly and not rated badly. */
   proven?: ProvenLoad;
@@ -175,7 +176,7 @@ export type AssessInput = { profile: PekiProfile; history: Activity[]; basis: Ba
   /** Category of the plan so far: a plan does not lose it because only few own weeks are recorded yet. */
   category?: Category; previous?: Pick<TrainingPacing, "zones" | "index">; feedback?: readonly UnitFeedback[] };
 /** What only independently recorded runs may open (never confirmed screenshots), and the long run that was really completed. */
-export type GrowthEvidence = { weeks: number; firstLong: boolean; heldLong?: number };
+export type GrowthEvidence = { firstLong: boolean; heldLong?: number };
 const enduranceOf = (runs: readonly CanonicalRun[], today: string) => {
   const weeks = completeWeeks(runs, today, 52), recent = weeks.slice(0, D.week.provenWeeks).map((w) => w.minutes), minutes = runs.map((r) => r.minutes), kms = runs.map((r) => r.km ?? 0);
   return { weeks, recent, endurance: { runs: runs.length, weeks: weeks.filter((w) => w.runs >= 2).length, longestMinutes: r0(Math.max(0, ...minutes)), longestKm: r1(Math.max(0, ...kms)), repeatedLongMinutes: r0(nth(minutes, 2)),
@@ -250,9 +251,9 @@ export function assessAbility({ profile, history, basis, today, performances = [
   }
   return {
     pacing, runs: training,
-    growth: { weeks: recordedEndurance.weeks, firstLong: objectiveOnly || !fromRuns || longOf(runs) >= longMinutes - 0.5, ...(objectiveOnly ? {} : { heldLong: provenLoad(training, feedback, today, undefined, byId, true).long }) },
+    growth: { firstLong: objectiveOnly || !fromRuns || longOf(runs) >= longMinutes - 0.5, ...(objectiveOnly ? {} : { heldLong: provenLoad(training, feedback, today, undefined, byId, true).long }) },
     ability: {
-      category, evidence, experience: { self, ...(years === undefined ? {} : { years }), ...(races ? { races } : {}), ...(regularWeeks === undefined ? {} : { regularWeeks }) }, endurance, proven: provenLoad(runs, feedback, today, undefined, byId),
+      category, evidence, experience: { self, ...(years === undefined ? {} : { years }), ...(races ? { races } : {}), ...(regularWeeks === undefined ? {} : { regularWeeks }) }, endurance: { ...endurance, weeks: recordedEndurance.weeks }, proven: provenLoad(runs, feedback, today, undefined, byId),
       speed: { performances: sound.length, ...(pacing.source === "performance" && pacing.reference ? { best: pacing.reference } : {}) },
       load: { weekMinutes: r0(weekMinutes), longMinutes: r0(longMinutes), longest30, ...(last ? { daysSinceLastRun: r0((Date.parse(today) - Date.parse(last)) / 864e5) } : {}) },
       ...(weekKm > 0 || longestKm > 0 ? { stated: { weekKm, longestKm, weekMinutes: statedWeek, longMinutes: statedLong } } : {}), notes,

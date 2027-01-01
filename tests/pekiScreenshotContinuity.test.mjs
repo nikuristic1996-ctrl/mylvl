@@ -59,10 +59,10 @@ test("screenshots are load, not proof: pace, category X and growth need independ
   const of = (rows, extra = {}) => { const p = { ...profile, ...extra }; return assessAbility({ profile: p, history: rows, today: START, basis: assessBasis({ profile: p, activities: rows, today: START, now: START + "T18:00:00Z", initialPlan: true }) }); };
   const watch = of(history("garmin")), shots = of(history("screenshot"));
   assert.deepEqual([watch.ability.category, shots.ability.category], ["X", "E"]);
-  assert.deepEqual(shots.ability.load, watch.ability.load); assert.deepEqual(shots.ability.endurance, watch.ability.endurance);
-  assert.deepEqual([shots.ability.proven.week, shots.ability.proven.long, shots.growth.weeks, shots.growth.firstLong], [0, 0, 0, false]);
+  assert.deepEqual(shots.ability.load, watch.ability.load); assert.deepEqual(shots.ability.endurance, { ...watch.ability.endurance, weeks: 0 });
+  assert.deepEqual([shots.ability.proven.week, shots.ability.proven.long, shots.ability.endurance.weeks, shots.growth.firstLong], [0, 0, 0, false]);
   assert.deepEqual([shots.pacing.source, shots.pacing.confidence], ["effort", "rough"]);
-  assert.deepEqual([watch.growth.weeks, watch.growth.firstLong, "heldLong" in watch.growth], [10, true, false]);
+  assert.deepEqual([watch.ability.endurance.weeks, watch.growth.firstLong, "heldLong" in watch.growth], [10, true, false]);
   assert.equal(firstAnchor(shots.ability, START, shots.growth.firstLong).growLong, false);
   // A beginner with regular confirmed training is no newcomer either, and a plausible statement is not made weaker.
   assert.equal(of(history("screenshot"), { experience: "beginner" }).ability.category, "E");
