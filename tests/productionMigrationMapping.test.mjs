@@ -27,12 +27,24 @@ test("the health migration is recorded as applied, with exactly the applied SQL"
   assert.doesNotMatch(file.toString("utf8").replace(/--.*$/gm, ""), /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
 });
 
-test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL, and nothing is pending", () => {
-  assert.deepEqual(record.pending, []);
+test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the applied SQL", () => {
   assert.deepEqual(record.migrations.at(-1), { version: "20261231160715", name: "qa_exp_ocr_p1", file: "20261231160715_qa_exp_ocr_p1.sql" });
   // Checksum of the statement stored in the production history on 2026-12-31 (18684 bytes); the file has the same bytes.
   const file = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file));
   assert.equal(createHash("sha256").update(file).digest("hex"), "d79fb76cd72c620016677bc804b05f5baa21ed4317c6d011f73a9f6ca99bc649");
+});
+
+test("PR 107 follows the deployed EXP migration and keeps the reviewed SQL without transaction control", () => {
+  const pending = record.pending.find(m => m.name === "exp_live_screenshot");
+  assert.deepEqual(pending, { "version": "20261231210000", "name": "exp_live_screenshot", "file": "20261231210000_exp_live_screenshot.sql" });
+  assert.ok(pending.version > record.migrations.at(-1).version);
+  const all = [...record.migrations, ...record.pending];
+  assert.equal(new Set(all.map(m => m.version)).size, all.length);
+  const draft = readFileSync(join(ROOT, "supabase/proposals/exp_live_screenshot.sql"), "utf8");
+  assert.equal(createHash("sha256").update(draft).digest("hex"), "c7265609cd05ce9b62a39e9147c548f98c3e46090d660986a5dee253bb66c360");
+  const sql = readFileSync(join(ROOT, "supabase/migrations", pending.file), "utf8");
+  assert.equal(sql, draft.replace(/^begin;\n/m, "").replace(/commit;\n$/, ""));
+  assert.doesNotMatch(sql, /^\s*(begin|commit|rollback)\s*;/im);
 });
 
 test("nothing in the repository applies migrations to production", () => {

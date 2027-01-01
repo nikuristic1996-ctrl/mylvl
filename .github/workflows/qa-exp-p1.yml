@@ -84,3 +84,5 @@ jobs:
           node tests/fixtures/qa-review-stress.mjs
       - name: Verify OCR through actual EXP transactions
         run: node --experimental-strip-types tests/fixtures/qa-ocr-db.mjs
+      - name: Verify screenshot migration on PostgreSQL 17 after the PR 100 regressions
+        run: psql "$DATABASE_URL" -X -1 -v ON_ERROR_STOP=1 -f supabase/migrations/20261231210000_exp_live_screenshot.sql -f tests/fixtures/exp-live-migration-assertions.sql

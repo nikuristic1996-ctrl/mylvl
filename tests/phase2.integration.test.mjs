@@ -7,6 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import { permanentProgressForXp, seasonProgressForXp } from "../shared/domain/exp/gameEngine.ts";
 
 const enabled = process.env.PHASE2_INTEGRATION === "1";
+if (process.env.npm_lifecycle_event === "test:integration") assert.ok(enabled, "PHASE2_INTEGRATION=1 required for the integration suite");
 const apiUrl = process.env.SUPABASE_URL ?? "";
 const anonKey = process.env.SUPABASE_ANON_KEY ?? "";
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -41,9 +42,10 @@ test("integration setup is restricted to a disposable local Supabase instance", 
     "supabase/proposals/garmin_exp_awards_9_4c2.sql",
     "tests/fixtures/exp-maintenance-release.sql",
     "supabase/migrations/20261231160715_qa_exp_ocr_p1.sql",
-    "supabase/proposals/exp_live_screenshot.sql"
+    "supabase/migrations/20261231210000_exp_live_screenshot.sql"
 ];
-    for (const file of files) execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:55432/postgres","-v","ON_ERROR_STOP=1","-f",file],{stdio:"pipe"});
+    for (const file of files) execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:55432/postgres","-v","ON_ERROR_STOP=1",
+      ...(file === files.at(-1) ? ["-1","-f",file,"-f","tests/fixtures/exp-live-migration-assertions.sql"] : ["-f",file])],{stdio:"pipe"});
     await new Promise(resolve => setTimeout(resolve,1000));
   }
   const start = new Date(Date.now() - 60 * 60 * 1000);
