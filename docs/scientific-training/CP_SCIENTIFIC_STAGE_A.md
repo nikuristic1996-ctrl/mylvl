@@ -93,9 +93,16 @@ Es gilt unverändert: Reihenfolge Basis → P1 → P2 → P3 → P4 (PE-5), Mind
 - Sie prüft den Fingerabdruck jeder Funktion, die sie ersetzt. Weicht eine ab, bricht sie ohne Änderung ab. Eine Wiederholung ändert nichts.
 - PR 101 ersetzt andere Funktionen (Dokumentprüfung und Vergleich); diese Migration ruft die Dokumentprüfung nur auf. **Beide Reihenfolgen sind geprüft und ergeben
   denselben Endstand. Keine ist zwingend.** Ändert PR 101 später eine der hier ersetzten Funktionen, muss die Prüfung wiederholt werden.
-- Wer als zweites gemergt wird, löst erwartete Textkonflikte in `.github/workflows/peki-checks.yml`, `supabase/production-migrations.json` und
-  `tests/productionMigrationMapping.test.mjs`: Beide Einträge bleiben, geordnet nach Version. Im Workflow steht `create database peki_stage_a` **vor** der
-  Migration aus PR 101; der Test spielt diese dann selbst in beiden Reihenfolgen ein.
+- **Vorgesehen ist PR 106 vor PR 101.** Der Test in `tests/fixtures/peki-personal-plan-db.mjs` gehört dauerhaft zu PR 106. Er findet die Migration über den Eintrag `peki_quality_feedback` in
+  `supabase/production-migrations.json`, unabhängig vom Dateinamen. Ohne PR 101 meldet er, dass der Fall nicht dazugehört. Sobald ein Eintrag oder eine Datei von PR 101 da ist, ist die Migration Pflicht:
+  Fehlt der Eintrag oder die Datei, schlägt der Test fehl.
+- PR 101 übernimmt danach `main` und löst dabei drei erwartete Textkonflikte. Die Auflösung gehört dauerhaft zu PR 101:
+
+  | Datei | Auflösung |
+  |---|---|
+  | `.github/workflows/peki-checks.yml` | Beides bleibt. `create database peki_stage_a` steht **vor** der Migration aus PR 101, sonst enthält die Vorlage sie schon; der Test erkennt das und schlägt fehl. |
+  | `supabase/production-migrations.json` | Beide Einträge unter `pending`, geordnet nach Version: `peki_quality_feedback`, dann `peki_personal_plan`. |
+  | `tests/productionMigrationMapping.test.mjs` | Der Test der Migration aus PR 101 bleibt; erwartet werden genau diese zwei vorbereiteten Einträge. |
 - **Zwingend:** Migration vor der Edge Function, Edge Function vor der App. Ältere Stände bleiben dazwischen sicher gesperrt.
 
 ## 8. Weg bis zur persönlichen Nutzung

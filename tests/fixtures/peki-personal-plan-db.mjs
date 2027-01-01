@@ -3,12 +3,11 @@
 //  1. Guard: only the complete original and the complete migrated state are accepted, everything else stops with nothing changed.
 //  2. Independence from pull request 101: functions that migration changes may be original or changed, before and after.
 //  3. The real server core (server.ts) over the real database functions: switch, confirmation, replays, races, the way back, other users.
-// QUALITY_MIGRATION: the file of pull request 101, to run both real migrations in both orders (used by itself once it is in the repository).
+//     With the migration of pull request 101 in the repository both real migrations also run in both orders. It is found by its
+//     manifest entry; expected but missing is an error, and only a checkout without pull request 101 leaves this case out.
 // Synthetic data only; the approvals injected here exist in this process only.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { SCIENTIFIC_ENGINE_VERSION, TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
 import { STAGE_A_APPROVALS, STAGE_A_BASE_CONDITIONS } from "../../shared/domain/peki/scientific/development.ts";
@@ -20,9 +19,10 @@ import { pekiAddDays, pekiLocalDay } from "../../shared/domain/peki/pekiRunEligi
 import { activityFromDatabaseRow } from "../../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline } from "../../shared/domain/activity/activityTimeline.ts";
 import { scientificDeps } from "../../supabase/functions/peki-scientific/handler.ts";
+import { preparedMigration, QUALITY } from "../support/preparedMigration.mjs";
 
-const { DATABASE_URL } = process.env, quality = fileURLToPath(new URL("../../supabase/migrations/20261231040000_peki_quality_feedback.sql", import.meta.url));
-const QUALITY_MIGRATION = process.env.QUALITY_MIGRATION ?? (existsSync(quality) ? quality : undefined);
+const { DATABASE_URL } = process.env, QUALITY_MIGRATION = preparedMigration(QUALITY);
+console.log(QUALITY_MIGRATION ? `both orders: required, with ${QUALITY_MIGRATION.split("/").at(-1)}` : "both orders: not part of this checkout (no manifest entry and no file of pull request 101)");
 if (!/^postgres(ql)?:\/\/[^@/]*@(127\.0\.0\.1|localhost):\d+\/\w+$/.test(DATABASE_URL ?? "")) throw new Error("only a local disposable database");
 const FILE = new URL("../../supabase/migrations/20261231230000_peki_personal_plan.sql", import.meta.url).pathname;
 const TEMPLATE = DATABASE_URL.split("/").at(-1), COPY = "peki_stage_a_copy", at = (db) => DATABASE_URL.replace(/\w+$/, db), ARGS = ["-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"];
@@ -74,7 +74,16 @@ await test("order: the functions of pull request 101 are never touched, whatever
 });
 if (QUALITY_MIGRATION) await test("order: both real migrations, each twice, in both orders, with the same result", () => {
   const all = () => sql("select md5(string_agg(pg_get_functiondef(oid), '' order by oid::regprocedure::text)) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'");
-  const results = [[FILE, QUALITY_MIGRATION], [QUALITY_MIGRATION, FILE]].map((order) => { copy(); for (const f of [...order, ...order]) { const r = migrate(false, f); assert.equal(r.code, 0, r.err); } return all(); });
+  // The first run of each file must change something: otherwise the template already contains it and no order is tested.
+  const results = [[FILE, QUALITY_MIGRATION], [QUALITY_MIGRATION, FILE]].map((order) => {
+    copy(); let state = all();
+    for (const [i, f] of [...order, ...order].entries()) {
+      const r = migrate(false, f), now = all(), name = f.split("/").at(-1); assert.equal(r.code, 0, r.err);
+      if (i < 2) assert.notEqual(now, state, `${name} changed nothing: the template database already contains it`); else assert.equal(now, state, `${name}: a second run changes something`);
+      state = now;
+    }
+    console.log("     ran " + order.map((f) => f.split("/").at(-1)).join(" -> ")); return state;
+  });
   assert.equal(results[0], results[1]);
 });
 
