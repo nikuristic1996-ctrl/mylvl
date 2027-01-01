@@ -187,6 +187,8 @@ try {
   assert.equal(await page.locator("#mylvl-language").inputValue(), "de-CH", "Saved language must survive reload.");
   await page.locator("#mylvl-language").selectOption("en");
   await page.waitForFunction(() => document.documentElement.lang === "en");
+  // Leave the reloaded page first: its own status answer may still be on the way and would be lost with the navigation below.
+  await page.goto("about:blank");
   const statusResponsePromise = page.waitForResponse((response) => {
     if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "status"; } catch { return false; }
