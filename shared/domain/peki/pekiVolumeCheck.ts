@@ -1,6 +1,6 @@
 import type { Activity } from "../activity/activity.ts";
 import { PEKI_CLEARLY_LONGER_FACTOR, type PekiPlan, type PlannedWorkout } from "./pekiEngine.ts";
-import { selectPekiRuns } from "./pekiRunEligibility.ts";
+import { selectRunsOf } from "./pekiRunEligibility.ts";
 
 /**
  * Phase 6.17: compares planned and recorded weekly running distance.
@@ -51,7 +51,7 @@ export function checkWeeklyVolume(plan: PekiPlan | null | undefined, activities:
     const plannedKm = round1(sumKm(week.workouts.filter((workout) => workout.kind !== "race")));
     if (plannedKm <= 0) continue; // time-based plans have no distance to compare
     const to = state === "current" ? today : week.endsOn;
-    const runs = selectPekiRuns(activities, { from: week.startsOn, to }).used;
+    const runs = selectRunsOf(plan)(activities, { from: week.startsOn, to }).used;
     const actualKm = round1(runs.reduce((sum, run) => sum + (run.activity.distance ?? 0), 0));
     const plannedToDateKm = state === "current" ? round1(sumKm(week.workouts.filter((workout) => workout.kind !== "race" && workout.date <= today))) : plannedKm;
     const ask = week.workouts.filter((workout) => workout.status === "planned" && !workout.feedback && workout.date <= today && workout.kind !== "race")

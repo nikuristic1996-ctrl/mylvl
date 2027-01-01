@@ -43,8 +43,9 @@ for (const providers of [0, 2, 3]) test("39 km against 26 planned, Garmin count 
   assert.equal(runs.reduce((sum, r) => sum + r.minutes, 0), 234);
   assert.equal(observePekiPaces(rows, null, now).suitableRunCount, providers);
   const performance = { kind: "training_test", distanceKm: 13, timeMinutes: 78, date: "2026-12-21" };
-  assert.equal(classifyPerformances(plan, [performance], runs, today)[0].status, providers ? "usable" : "test_not_recorded");
-  assert.equal(provenLoad(canonicalRuns(rows, "2026-12-21", today).runs, [], today).long, providers ? 78 : 0);
+  // Order 83606: the scientific plan uses every confirmed run alike; the pace analysis of the former plan does not.
+  assert.equal(classifyPerformances(plan, [performance], runs, today)[0].status, "usable");
+  assert.equal(provenLoad(canonicalRuns(rows, "2026-12-21", today).runs, [], today).long, 78);
 });
 
 test("zero EXP at cap, historic screenshot and unresolved copy", () => {
@@ -56,7 +57,7 @@ test("zero EXP at cap, historic screenshot and unresolved copy", () => {
   assert.equal(canLinkRun(plan, rows, "copy", "planned", today), false);
 });
 
-test("corrected local distance still counts only as load, a matching complete Garmin takes precedence", () => {
+test("corrected local distance counts once, a matching complete Garmin takes precedence", () => {
   const corrected = { ...week(0)[0], distance: 10, duration: 60 };
   const garmin = { ...week(3)[0], id: "garmin-import:1", distance: 10, duration: 60 };
   const performance = { kind: "training_test", distanceKm: 10, timeMinutes: 60, date: "2026-12-21" };
@@ -64,11 +65,12 @@ test("corrected local distance still counts only as load, a matching complete Ga
     const runs = calendarWeekRuns(rows, today, now);
     assert.equal(runs.length, 1);
     assert.equal(runs[0].km, 10);
-    assert.equal(classifyPerformances(plan, [performance], runs, today)[0].status, rows.length === 1 ? "test_not_recorded" : "usable");
+    assert.equal(runs[0].id, rows.at(-1).id);
+    assert.equal(classifyPerformances(plan, [performance], runs, today)[0].status, "usable");
   }
 });
 
-test("linked local runs allow recovery proposals but cannot supply progression evidence", () => {
+test("linked local runs allow recovery proposals and are evidence for the scientific plan", () => {
   for (const providers of [0, 3]) {
     const rows = week(providers);
     const workouts = rows.map((row, i) => ({
@@ -79,9 +81,9 @@ test("linked local runs allow recovery proposals but cannot supply progression e
     const linked = { ...plan, weeks: [{ ...plan.weeks[0], workouts }, { startsOn: "2026-12-28", workouts: [
       { id: "next", date: "2026-12-30", status: "planned", kind: "long", distanceKm: 10 },
     ] }] };
-    const evidence = freshEvidence(linked, today, rows);
-    assert.equal(evidence.freshLongs.length, providers ? 2 : 0);
-    assert.equal(evidence.freshQuality.length, providers ? 1 : 0);
+    const evidence = freshEvidence(linked, today);
+    assert.equal(evidence.freshLongs.length, 2);
+    assert.equal(evidence.freshQuality.length, 1);
     const preview = () => previewPekiAdaptations(rows, analyzePekiTraining(rows, linked, now), {}, linked, now);
     for (const w of workouts) w.feedback.rpe = 9;
     assert.equal(preview().proposals[0].action, "reduce_effort");
@@ -90,7 +92,7 @@ test("linked local runs allow recovery proposals but cannot supply progression e
   }
 });
 
-test("four complete weeks count for recovery and history, only Garmin supports a longer run", () => {
+test("four complete weeks count for recovery and history, only Garmin supports a longer run in the former plan", () => {
   for (const providers of [0, 3]) {
     const history = [], weeks = [];
     for (let i = 1; i <= 4; i++) {
@@ -114,7 +116,7 @@ test("four complete weeks count for recovery and history, only Garmin supports a
     const basis = assessBasis({ profile: plan.profile, activities: history, today, now });
     assert.equal(basis.blocks[0].minutes, 234);
     assert.equal(basis.lastRunDay, "2026-12-18");
-    assert.equal(basis.easyPaceSecondsPerKm, providers ? 360 : undefined);
+    assert.equal(basis.easyPaceSecondsPerKm, 360);
     const pace = recommendPekiPaces(plan.profile, history, linked, now);
     assert.equal(pace.recentRunCount, providers ? 12 : 0);
     const preview = previewPekiAdaptations(history, analysis, pace, linked, now);

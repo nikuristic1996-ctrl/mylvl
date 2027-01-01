@@ -374,7 +374,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     return { status: "blocked", reasons: safety.reasons, safety: safety.state };
   }
   const tolerated = input.tolerated ?? [];
-  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated, initialPlan: input.createdAt === undefined && input.firstDay === undefined });
+  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated });
   if (input.basisOverride) Object.assign(basis, input.basisOverride);
   if (input.package2?.regularLongMinutes !== undefined)
     basis.repeatedLongMinutes = Math.max(basis.repeatedLongMinutes ?? 0, input.package2.regularLongMinutes);

@@ -64,7 +64,6 @@ export function loadWeeks(plan: PekiPlan, activities: Activity[], today: string,
   const { runs, byId } = canonicalRuns(activities, since, today);
   const minutesByWeek = new Map<string, number>();
   for (const run of runs) minutesByWeek.set(pekiMondayOf(run.day), (minutesByWeek.get(pekiMondayOf(run.day)) ?? 0) + run.minutes);
-  const trainingWeeks = new Set(runs.filter((r) => r.trainingOnly).map((r) => pekiMondayOf(r.day)));
   const out: LoadWeek[] = [];
   for (let monday = pekiAddDays(pekiMondayOf(today), -7); monday >= since; monday = pekiAddDays(monday, -7)) {
     const units = workoutsOf(plan).filter((w) => w.scientific && w.kind !== "race" && pekiMondayOf(w.date) === monday);
@@ -73,7 +72,7 @@ export function loadWeeks(plan: PekiPlan, activities: Activity[], today: string,
     const doneMinutes = minutesByWeek.get(monday) ?? 0;
     const long = done.filter((w) => w.kind === "long" && w.linkedActivityId && w.feedback && !negativeFeedback(w)).map((w) => {
       const a = byId.get(w.linkedActivityId!);
-      if (!a || a.trainingOnly) return null;
+      if (!a) return null;
       const minutes = counted(a.minutes, w.scientific!.durationSeconds / 60);
       return { minutes, km: a.km !== undefined ? a.km * minutes / a.minutes : undefined };
     }).filter((x): x is { minutes: number; km: number | undefined } => x !== null).sort((x, y) => y.minutes - x.minutes)[0];
@@ -81,7 +80,7 @@ export function loadWeeks(plan: PekiPlan, activities: Activity[], today: string,
       monday, protected: isProtectedWeek(plan, monday), plannedMinutes, doneMinutes, countedMinutes: counted(doneMinutes, plannedMinutes),
       ...(long ? { longMinutes: long.minutes, ...(long.km !== undefined ? { longKm: long.km } : {}) } : {}),
       runs: done.length, qualityMinutes: done.reduce((s, w) => s + (w.scientific!.qualityWorkSeconds ?? 0) / 60, 0),
-      tolerated: !trainingWeeks.has(monday) && done.some((w) => w.feedback) && !units.some((w) => w.feedback && negativeFeedback(w)),
+      tolerated: done.some((w) => w.feedback) && !units.some((w) => w.feedback && negativeFeedback(w)),
     });
   }
   return out;

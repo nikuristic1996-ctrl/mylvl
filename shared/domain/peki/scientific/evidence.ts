@@ -1,6 +1,5 @@
-import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
-import { trainingOnlyLink, pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf } from "../pekiRunEligibility.ts";
 import { H } from "./config.ts";
 import { toleratedQualityUnits } from "./observation.ts";
 import { negativeFeedback } from "./protection.ts";
@@ -68,10 +67,10 @@ export function consumedEvidence(plan: PekiPlan): Set<string> {
 }
 
 /** Fresh (unconsumed) tolerated quality units and long runs on `today`. */
-export function freshEvidence(plan: PekiPlan, today: string, activities: Activity[] = []) {
+export function freshEvidence(plan: PekiPlan, today: string) {
   const consumed = consumedEvidence(plan);
-  const quality = toleratedQualityUnits(plan, today, activities);
-  const longs = toleratedLongUnits(plan, today).filter((w) => !trainingOnlyLink(w.linkedActivityId, activities));
+  const quality = toleratedQualityUnits(plan, today);
+  const longs = toleratedLongUnits(plan, today);
   return { consumed, quality, longs, freshQuality: quality.filter((w) => !consumed.has(w.id)), freshLongs: longs.filter((w) => !consumed.has(w.id)) };
 }
 
