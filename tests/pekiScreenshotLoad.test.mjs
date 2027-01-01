@@ -1,3 +1,10 @@
+import { deriveObservedTraining } from "../shared/domain/peki/pekiObservedTraining.ts";
+import { generatePekiPlan } from "../shared/domain/peki/pekiEngine.ts";
+import { pekiAddDays } from "../shared/domain/peki/pekiRunEligibility.ts";
+import { generateScientificPlan } from "../shared/domain/peki/scientific/planner.ts";
+import { TEST_ONLY_CONTEXT, PRODUCTION_CONTEXT } from "../shared/domain/peki/scientific/config.ts";
+import { activityFromDatabaseRow } from "../shared/domain/activity/activityRow.ts";
+import { activityFromViewRow } from "../src/services/cloudColumns.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { checkWeeklyVolume } from "../shared/domain/peki/pekiVolumeCheck.ts";
@@ -113,4 +120,55 @@ test("four complete weeks count for recovery and history, only Garmin supports a
     const preview = previewPekiAdaptations(history, analysis, pace, linked, now);
     assert.equal(preview.proposals.some(p => p.action === "progress_long_run"), !!providers);
   }
+});
+
+test("five repaired historical long runs count for completion but cannot justify progress_long_run", () => {
+  for (const mapper of [activityFromViewRow, activityFromDatabaseRow]) {
+    for (const excluded of [false, true]) {
+      const flag = excluded ? { peki_objective: false } : {};
+      const rows = Array.from({ length: 5 }, (_, i) => mapper({
+        id: "repaired-" + i, activity_type: "running", source: "screenshot", source_key: "screenshot:old-" + i,
+        validation_status: "user_confirmed", activity_date: pekiAddDays(today, -7 * (i + 1)) + "T12:20:00Z",
+        distance_km: 6.1, duration_minutes: 45.83, ...(mapper === activityFromViewRow ? flag : { metadata: flag }),
+      }, 610));
+      const weeks = rows.map(row => ({ phase: "base", startsOn: pekiAddDays(row.date.slice(0, 10), -6), workouts: [{
+        id: row.id, linkedActivityId: row.id, kind: "long", distanceKm: 6.1, date: row.date.slice(0, 10),
+        status: "completed", feedback: { rpe: 5, recovery: "normal", pain: "none", savedAt: row.date },
+      }] })).reverse();
+      weeks.push({ phase: "base", startsOn: "2026-12-28", workouts: [
+        { id: "next", kind: "long", distanceKm: 6, date: "2026-12-30", status: "planned" },
+      ] });
+      const linked = { ...plan, weeks };
+      const analysis = analyzePekiTraining(rows, linked, now);
+      assert.equal(analysis.trustedRunCount, 5);
+      const preview = previewPekiAdaptations(rows, analysis, recommendPekiPaces(plan.profile, rows, linked, now), linked, now);
+      assert.equal(preview.proposals.some(p => p.action === "progress_long_run"), !excluded);
+    }
+  }
+});
+
+for (const mixed of [false, true]) test("new plans count the whole 39 km week, screenshot long run: " + mixed, () => {
+  const day = "2027-01-03", at = day + "T20:00:00Z";
+  const activities = Array.from({ length: 6 }, (_, i) => [7, 7, 8, 17].map((distance, j) => {
+    const local = mixed && j === 3, id = i + "-" + j;
+    return { id, date: pekiAddDays(day, -i * 7 - 6 + j * 2) + "T09:00:00Z", type: "Running", distance,
+      duration: distance * 6, source: local ? "screenshot" : "provider", sourceKey: (local ? "screenshot:v2:" : "garmin:") + id,
+      validationStatus: local ? "user_confirmed" : "provider_verified", providerDetails: local ? undefined : { dataQuality: "complete" } };
+  })).flat();
+  const observedTraining = deriveObservedTraining(activities, day);
+  assert.deepEqual([observedTraining.weeklyKm, observedTraining.longestKm, observedTraining.runCount], [39, 17, 24]);
+  const copies = ["pending_review", "unverified"].map(status => ({ ...activities[3], id: status, source: "screenshot",
+    sourceKey: "screenshot:v2:" + status, providerDetails: undefined, validationStatus: status }));
+  assert.deepEqual(deriveObservedTraining([...activities, ...copies], day), observedTraining);
+  const profile = { eventName: "Test", distanceKm: 42.195, eventDate: "2027-04-18", trainingDays: [1, 3, 5, 0],
+    longRunDay: 0, currentWeeklyKm: 39, recentLongestKm: 17, experience: "experienced", recentConsistencyWeeks: 12, observedTraining };
+  const legacy = generatePekiPlan({ ...profile, today: day });
+  assert.equal(legacy.weeks[1].workouts.reduce((sum, w) => sum + w.distanceKm, 0), 42);
+  const input = { profile, activities, now: at, planId: "test" };
+  assert.equal(generateScientificPlan({ ...input, context: PRODUCTION_CONTEXT }).status, "policyUnapproved");
+  const scientific = generateScientificPlan({ ...input, context: TEST_ONLY_CONTEXT });
+  assert.equal(scientific.status, "planCandidate");
+  const basis = scientific.plan.scientific.basis;
+  assert.deepEqual([basis.weeklyMinutes, basis.l30Km, basis.d30Minutes], [234, 17, 102]);
+  assert.equal(recommendPekiPaces(profile, activities, null, at).recentRunCount, mixed ? 18 : 24);
 });

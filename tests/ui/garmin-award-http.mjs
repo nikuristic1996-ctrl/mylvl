@@ -218,6 +218,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(totals(),"3|18.3");
   assert.equal(sql("select total_exp,current_level from public.user_progress where user_id="+q(owner)),"17729|19");
   sql("insert into public.peki_activity_links(user_id,activity_id,workout_id) values ("+[q(owner),q(manualId),"'repair-link'"].join(",")+")");
+  const originalKey=sql("select source_key from public.activities where id="+q(good));
   const oldHistory=history();
   sql("update public.exp_award_maintenance set state='frozen' where id");
   assert.throws(()=>repair({...params,remove_tx:randomUUID()}));
@@ -229,6 +230,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(totals(),"1|6.1");
   assert.equal(sql("select activity_id from public.peki_activity_links where user_id="+q(owner)+" and workout_id='repair-link'"),manualId);
   const repaired=JSON.parse(sql("select row_to_json(a) from public.activities a where id="+q(manualId)));
+  assert.equal(repaired.source_key,originalKey);
   checkRepairedRun(repaired,JSON.parse(sql("select row_to_json(a) from public.activities a where id="+q(original))));
   assert.throws(()=>repair(params));
   sql("update public.exp_award_maintenance set state='open' where id");
@@ -249,7 +251,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   const selection = selectPekiRuns(imported,{from:"2000-01-01",to:"2099-12-31"});
   assert.deepEqual(selection.used.map(r=>r.activity.id),[original]);
   assert.deepEqual(selection.objective,[]);
-  await checkAdaptive({sql,q,base,anon,origin,auth,pekiSchema,repaired});
+  await checkAdaptive({sql,q,base,anon,origin,auth,pekiSchema,repaired,original,session});
   const oldShot = {...shot,proofDigest:digest(),targetId:undefined,date:atTime("12:10")};
   // A pre-v2 positive transaction with no image digest still participates.
   const historic = legacy("17:15","screenshot");

@@ -121,7 +121,7 @@ export function repeatedLongMinutes(runs: ObservedRun[]): number | undefined {
   return nthLargest([...perDay.values()], H.longRunReferenceRepeats.value);
 }
 
-export type BasisInput = { profile: PekiProfile; activities: Activity[]; today: string; now: string; tolerated?: ToleratedQuality[] };
+export type BasisInput = { initialPlan?: boolean; profile: PekiProfile; activities: Activity[]; today: string; now: string; tolerated?: ToleratedQuality[] };
 
 /**
  * Base status U/I/R/E/X (S4 §3.4) and three independent confidence axes (AD-05). Implementation thresholds are
@@ -130,7 +130,7 @@ export type BasisInput = { profile: PekiProfile; activities: Activity[]; today: 
  * day of the run – imported history counts at once, whenever it was imported). Self-report alone gives level I at most.
  * `repeatedLongMinutes` (not stored in the plan) is the sustained long run; `d30Minutes`/`l30Km` stay the 30-day maximum.
  */
-export function assessBasis({ profile, activities, today, now, tolerated = [] }: BasisInput): BasisSummary & { repeatedLongMinutes?: number } {
+export function assessBasis({ initialPlan = false, profile, activities, today, now, tolerated = [] }: BasisInput): BasisSummary & { repeatedLongMinutes?: number } {
   const reasons: ReasonCode[] = [];
   const breakSince = profile.readiness?.confirmedBreakSince;
   const { runs, duplicates, unusable } = observedRuns(activities, pekiAddDays(today, -60), today, now);
@@ -138,7 +138,7 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   // references from independently eligible runs within that same selection.
   const objective = runs.filter((run) => !run.trainingOnly);
   const w28 = objective.filter((run) => run.day >= pekiAddDays(today, -28) && run.day <= pekiAddDays(today, -1));
-  const l30Runs = objective.filter((run) => run.day >= pekiAddDays(today, -29));
+  const l30Runs = (initialPlan ? runs : objective).filter((run) => run.day >= pekiAddDays(today, -29));
   const blocks = weekBlocks(runs, today, breakSince);
   const evidenceBlocks = objective.length === runs.length ? blocks : weekBlocks(objective, today, breakSince);
   const covered = evidenceBlocks.filter((block) => block.coverage === "observed");
@@ -146,11 +146,15 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   if (duplicates > 0) reasons.push("DUPLICATE_UNRESOLVED");
   if (blocks.some((block) => block.coverage === "unknown")) reasons.push("HISTORY_PARTIAL");
 
-  const observedWeekly = covered.length >= 2 ? median(covered.map((block) => block.minutes)) : undefined;
+  // Only a new plan takes its starting volume from all completed training.
+  // Pace, advancement and subsequent reviews keep the independent evidence requirements.
+  const loadWeeks = initialPlan ? blocks.filter((b) => b.coverage === "observed") : covered;
+  const observedWeekly = loadWeeks.length >= 2 ? median(loadWeeks.map((b) => b.minutes)) : undefined;
+  const evidenceWeekly = covered.length >= 2 ? median(covered.map((block) => block.minutes)) : undefined;
   const observedL30 = l30Runs.filter((run) => run.km !== undefined).reduce<number | undefined>((max, run) => Math.max(max ?? 0, run.km!), undefined);
   const observedD30 = l30Runs.length ? Math.max(...l30Runs.map((run) => run.minutes)) : undefined;
 
-  const repeatedLong = repeatedLongMinutes(l30Runs);
+  const repeatedLong = repeatedLongMinutes(l30Runs.filter((run) => !run.trainingOnly));
 
   const perKm = H.selfReportMinutesPerKm.value;
   const selfWeekly = profile.currentWeeklyKm > 0 ? profile.currentWeeklyKm * perKm : undefined;
@@ -167,7 +171,7 @@ export function assessBasis({ profile, activities, today, now, tolerated = [] }:
   const lastRunDay = runs.length ? runs[runs.length - 1].day : undefined;
   const daysSinceLastRun = lastRunDay ? dayDiff(lastRunDay, today) : undefined;
   const est = H.establishedBase.value, exp = H.experiencedBase.value;
-  const observedEstablished = consistencyHint && (observedWeekly ?? 0) >= est.weeklyMinutes && (repeatedLong ?? 0) >= est.longestMinutes;
+  const observedEstablished = consistencyHint && (evidenceWeekly ?? 0) >= est.weeklyMinutes && (repeatedLong ?? 0) >= est.longestMinutes;
   const breakDays = breakSince ? dayDiff(breakSince, today) : undefined;
   let level: BaseLevel;
   if ((breakDays !== undefined && breakDays >= H.interruptionReviewDays.value.noOldQuality) ||
