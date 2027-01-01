@@ -95,6 +95,10 @@ const decisionReason: Record<string, TranslationKey> = {
   REPEATED_EXTRA_WEEK: "Development reason REPEATED_EXTRA_WEEK", EXTRA_LONG_RUN: "Development reason EXTRA_LONG_RUN",
   DELOAD_INCOMPLETE: "Development reason WEEK_INCOMPLETE", NO_RUNS_RECORDED: "Development reason NO_RUNS_RECORDED",
   NEW_PERFORMANCE: "Development reason NEW_PERFORMANCE", SAFETY_FIRST: "Development reason SAFETY_FIRST", NO_RUNS_YET: "Development reason NO_RUNS_YET",
+  QUALITY_MORE_ONCE: "Development reason QUALITY_MORE_ONCE", QUALITY_MORE_PROTECTED: "Development reason QUALITY_MORE_PROTECTED", QUALITY_NEGATIVE: "Development reason QUALITY_NEGATIVE",
+  QUALITY_INCOMPLETE: "Development reason QUALITY_INCOMPLETE", QUALITY_INCOMPLETE_REPEATED: "Development reason QUALITY_INCOMPLETE_REPEATED", QUALITY_SLOWER: "Development reason QUALITY_SLOWER",
+  QUALITY_FASTER: "Development reason QUALITY_FASTER", QUALITY_UNCLEAR: "Development reason QUALITY_UNCLEAR", QUALITY_LONGER_REST: "Development reason QUALITY_LONGER_REST",
+  QUALITY_NOT_KNOWN: "Development reason QUALITY_NOT_KNOWN", QUALITY_PROVEN: "Development reason QUALITY_PROVEN",
 };
 /** Known reasons in words, each once. */
 export const developmentReasonTexts = (reasons: readonly string[]) => [...new Set(reasons.flatMap((r) => decisionReason[r] ? [t(decisionReason[r])] : []))];

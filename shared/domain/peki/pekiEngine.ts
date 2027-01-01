@@ -60,7 +60,9 @@ export type PlannedWorkout = {
   id: string; date: string; week: number; kind: WorkoutKind; title: string; distanceKm: number; durationMinutes?: number; runWalkIntervals?: string; selfReportedEasyPaceSecondsPerKm?: number; paceSecondsPerKm?: { min: number; max: number };
   structure: string; effort: string; purpose: string; status: "planned" | "completed" | "missed";
   linkedActivityId?: string;
-  feedback?: { rpe: number; recovery: RecoveryStatus; pain: PainStatus; note?: string; savedAt: string };
+  feedback?: { rpe: number; recovery: RecoveryStatus; pain: PainStatus; note?: string; savedAt: string;
+    /** Development plan (stage 4) only, optional: what was really run in a quality session. */
+    quality?: { done: "planned" | "different" | "none"; reps?: number; each?: number; pace?: "slower" | "planned" | "faster" } };
   /** Scientific engine 2.x only: template id (W01–W24/W21-X), planned seconds, status and reason codes. */
   scientific?: PlannedWorkoutScience;
 };

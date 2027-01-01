@@ -78,7 +78,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/peki-scientific-fixtures.sql" -f tests/fixtures/peki-scientific-server-assertions.sql \
             -f tests/fixtures/peki-scientific-legacy-path-assertions.sql -f tests/fixtures/peki-scientific-function-security-assertions.sql \
             -f tests/fixtures/peki-scientific-garmin-link-assertions.sql -f tests/fixtures/peki-scientific-planid-upgrade-assertions.sql
-      - name: Test the prepared health migration (safety corrections E10–E12, third disposable database, not applied in production)
+      - name: Test the health migration and the prepared answer after quality sessions (third disposable database; each migration runs twice)
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/peki_health_draft
         run: |
@@ -92,11 +92,14 @@ jobs:
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
           done
           psql postgresql://postgres:postgres@localhost:5432/postgres -v ON_ERROR_STOP=1 -c "create database peki_stage_a template peki_health_draft"
+          # Only the complete original and the complete migrated definitions are accepted (each case in its own copy of this database).
+          node tests/fixtures/peki-quality-migration-guard.mjs
+          for i in 1 2; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f supabase/migrations/20270102110000_peki_quality_feedback.sql; done
           # The existing server assertions run unchanged with the new trigger in place, then the health assertions.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/peki-scientific-fixtures.sql" -f tests/fixtures/peki-scientific-server-assertions.sql \
             -f tests/fixtures/peki-scientific-legacy-path-assertions.sql -f tests/fixtures/peki-scientific-function-security-assertions.sql \
             -f tests/fixtures/peki-scientific-garmin-link-assertions.sql -f tests/fixtures/peki-scientific-planid-upgrade-assertions.sql \
-            -f tests/fixtures/peki-health-assertions.sql
+            -f tests/fixtures/peki-health-assertions.sql -f tests/fixtures/peki-quality-feedback-assertions.sql
           node tests/fixtures/peki-health-concurrency.mjs
           # The legacy save, apply and undo paths stay unchanged while no health entry is open.
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/fixtures/peki-adaptation-safety-assertions.sql

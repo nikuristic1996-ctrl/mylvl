@@ -4,6 +4,7 @@ import type { GoalKey, ReasonCode } from "./config.ts";
 import { DEVELOPMENT_DRAFT, familyOfUnit, MIN_LONG, NOVICE, type Category, type DevWeek, type QualityFamily } from "./development.ts";
 import { DEVELOPMENT_TEMPLATES_VERSION, developmentSegments, RACE_LETTER } from "./developmentLibrary.ts";
 import { longVariantsFine, totalSeconds, variant, workSeconds } from "./library.ts";
+import { kindOfZone, zoneOfKey, type QualityBasis } from "./qualityEvidence.ts";
 import type { TrainingPacing } from "./trainingPace.ts";
 import type { SciPhase } from "./types.ts";
 
@@ -57,6 +58,7 @@ function longLadder(family: "longRace" | "longFast", goal: GoalKey, minutes: num
   });
 }
 const workOf = (s: Step) => workSeconds(developmentSegments(s.id, s.key) ?? []) / 60;
+const eachOf = (s: Step) => Math.max(0, ...(developmentSegments(s.id, s.key) ?? []).filter((x) => x.part === "work").map((x) => x.seconds));
 const minutesOf = (s: Step) => totalSeconds(developmentSegments(s.id, s.key) ?? []) / 60;
 
 /**
@@ -84,6 +86,8 @@ export type DevWeekInput = {
   ladder: Partial<Record<QualityFamily, number>>;
   /** Largest quality work so far (minutes, completed or planned earlier); the next session adds at most six minutes. */
   bestWork: number;
+  /** What was shown in earlier sessions, per intensity (qualityEvidence.ts); planned steps are added here. */
+  quality?: QualityBasis;
   /** Enough evidence of faster running for the normal ladder (performances, long history); otherwise two small first units. */
   established: boolean; noQuality: boolean; reducedUntil?: string;
   lastQuality?: string; hardOk: (day: string) => boolean;
@@ -93,7 +97,7 @@ export type DevWeekInput = {
   passed: number;
   raceDay: string;
 };
-export function developmentWeek(input: DevWeekInput): { units: DevUnit[]; quality?: string; work?: number } {
+export function developmentWeek(input: DevWeekInput): { units: DevUnit[]; quality?: string; work?: number; /** The session is another one because of what the runner has shown. */ lifted?: boolean } {
   const { week, goal, category, pacing, days, ladder } = input, units: DevUnit[] = [];
   if (!days.length) return { units };
   const spread = (list: string[], n: number) => {
@@ -131,9 +135,25 @@ export function developmentWeek(input: DevWeekInput): { units: DevUnit[]; qualit
   // Three completed sessions of any kind also move the other families one step on: the work grows, not only the variety.
   const total = Math.max(week.minutes, 1), experienceUnits = Object.values(ladder).reduce((s, n) => s + (n ?? 0), 0), established = input.established || experienceUnits >= 2;
   const full = Math.min(D.quality.capMinutes[category], Math.max(D.quality.introMinutes, total * (week.kind === "taper" ? 0.9 : 1) * D.quality.share));
-  const cap = Math.min(full, established ? Math.max(D.quality.introMinutes, input.bestWork + D.quality.workStep) : D.quality.introMinutes);
+  const capOf = (best: number) => Math.min(full, established ? Math.max(D.quality.introMinutes, best + D.quality.workStep) : D.quality.introMinutes), cap = capOf(input.bestWork);
+  let lifted = false;
   const choose = (list: Step[], family: QualityFamily, room: number): Step | undefined => {
-    const fit = list.filter((s) => workOf(s) <= cap + 1e-6 && minutesOf(s) <= room + 1e-6), n = (ladder[family] ?? 0) + Math.floor(experienceUnits / 3);
+    const plain = pick(list, family, room), step = input.quality ? pick(list, family, room, input.quality) : plain;
+    lifted = Boolean(step && step.key !== plain?.key && workOf(step) >= workOf(plain!));
+    return step;
+  };
+  const pick = (list: Step[], family: QualityFamily, room: number, basis?: QualityBasis): Step | undefined => {
+    const zone = zoneOfKey(list[0]?.key ?? "") ?? "", shown = basis?.zones[zone], lift = basis?.lift ?? {}, gained = Object.values(lift).reduce((s, n) => s + (n ?? 0), 0);
+    const cap = capOf(Math.max(input.bestWork, shown?.proven?.minutes ?? 0)), fit = list.filter((s) => workOf(s) <= cap + 1e-6 && minutesOf(s) <= room + 1e-6);
+    // Repeatedly shown above the plan: further steps, counted exactly like completed sessions.
+    const own = (ladder[family] ?? 0) + Math.floor(experienceUnits / 3);
+    let n = (ladder[family] ?? 0) + (lift[kindOfZone(zone)!] ?? 0) + Math.floor((experienceUnits + gained) / 3);
+    // Two failed sessions in a row: one step back. Steps that ask for no more work and no longer repetition
+    // than repeatedly shown at the same intensity are skipped: the next one asks for one thing more, inside the same limits.
+    if (shown?.back) n = Math.max(0, n - 1);
+    else if (shown?.proven) while (n < fit.length && [shown.proven!, ...shown.steps].some((x) => workOf(fit[n]) <= x.minutes + 1e-6 && eachOf(fit[n]) <= x.each * 1.02)) n += 1;
+    // What was shown moves the ladder up to its last step, never past it into the lighter one of the two that alternate there.
+    if (n > own && n >= fit.length) n = Math.max(own, fit.length - 1);
     // Held back only by the step size: the largest step so far. Past the last step of the ladder the two largest ones alternate.
     if (n >= fit.length && list.some((s) => workOf(s) > cap && workOf(s) <= full)) return fit.at(-1);
     return fit[n < fit.length ? n : Math.max(0, fit.length - 1 - (n - fit.length + 1) % 2)];
@@ -173,7 +193,7 @@ export function developmentWeek(input: DevWeekInput): { units: DevUnit[]; qualit
     else { const v = longUnit(long, category); if (v) units.push({ date: longDay, id: v.id, key: v.key, ...(v.version ? { version: v.version } : {}), reasons: [] }); }
   }
   if (quality) units.push({ date: quality.date, id: quality.id, key: quality.key, version: DEVELOPMENT_TEMPLATES_VERSION, reasons: [] });
-  if (week.kind === "load") for (const q of [quality, longStep]) if (q) ladder[q.family] = (ladder[q.family] ?? 0) + 1;
+  if (week.kind === "load") for (const q of [quality, longStep]) if (q) { ladder[q.family] = (ladder[q.family] ?? 0) + 1; input.quality?.zones[zoneOfKey(q.key) ?? ""]?.steps.push({ minutes: workOf(q), each: eachOf(q) }); }
   // 3) Easy runs share the rest: shorter on the day after a demanding one, whole 5-minute steps, nothing above the week.
   const hard = new Set(units.map((u) => u.date)), free = days.filter((d) => !hard.has(d)), planned = units.reduce((s, u) => s + totalSeconds(variant(u.id, u.key, u.version).segments) / 60, 0);
   let budget = left - planned, n = Math.min(free.length, Math.max(0, count - units.length));
@@ -197,7 +217,7 @@ export function developmentWeek(input: DevWeekInput): { units: DevUnit[]; qualit
   }
   const stimulus = quality?.date ?? (longStep ? longDay : undefined);
   const work = week.kind === "load" ? Math.max(quality ? workOf(quality) : 0, longStep ? workOf(longStep) : 0) : 0;
-  return { units: units.sort((a, b) => a.date.localeCompare(b.date)), work, ...(stimulus ? { quality: stimulus } : {}) };
+  return { units: units.sort((a, b) => a.date.localeCompare(b.date)), work, ...(stimulus ? { quality: stimulus } : {}), ...(lifted && (quality || longStep) ? { lifted } : {}) };
 }
 const gap = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 /** The library long run of exactly these minutes (or the next shorter one). */

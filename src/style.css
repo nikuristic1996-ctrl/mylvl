@@ -1895,6 +1895,12 @@ a {
 .peki-chips legend{width:100%;margin-bottom:6px;color:var(--muted);font-size:.9rem}
 .peki-chips button{min-width:40px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
 .peki-chips button.is-on{border-color:var(--lime);background:color-mix(in srgb,var(--lime) 18%,transparent);font-weight:600}
+.peki-chips>small{width:100%}
+.peki-quality-step{display:flex;align-items:center;gap:8px;margin:8px 0}
+.peki-quality-step>span{flex:1}
+.peki-quality-step output{min-width:64px;text-align:center;font-weight:600}
+.peki-quality-step button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:1.2rem}
+.peki-quality-step button:disabled{opacity:.4}
 .peki-match-row{display:grid;gap:6px;padding:10px 0;border-top:1px solid var(--line)}
 
 /* Fallback of PageErrorBoundary: one failed page, the rest of the app stays usable. */

@@ -2,6 +2,7 @@ import type { PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { pekiAddDays, pekiLocalDay } from "../pekiRunEligibility.ts";
 import { H, KNOWN_TEMPLATE_VERSIONS, SCIENTIFIC_TEMPLATES_VERSION_P2, type GoalKey } from "./config.ts";
 import { isDevelopmentTemplate } from "./developmentLibrary.ts";
+import { qualityAnswerOk } from "./qualityEvidence.ts";
 import { findVariant, template, totalSeconds, variantsOf, workSeconds } from "./library.ts";
 import type { SciSegment } from "./types.ts";
 
@@ -66,11 +67,13 @@ export function workoutBounds(goal: GoalKey) {
   return { maxSeconds: maxMinutes * 60, maxKm: Math.min(maxKm, H.marathonTrainingOuterDistanceKm.value - 0.001), maxQualitySeconds: H.qualityTimeCaps.value.X[0] * 60 };
 }
 
-function feedbackOk(value: unknown) {
+/** `quality` (what was run in a quality session) belongs to such a session of a development plan only. */
+function feedbackOk(value: unknown, qualitySession = false) {
   if (value === undefined) return true;
   if (!isObject(value)) return false;
   const keys = Object.keys(value);
-  if (keys.some((k) => !["rpe", "recovery", "pain", "note", "savedAt"].includes(k))) return false;
+  if (keys.some((k) => !["rpe", "recovery", "pain", "note", "savedAt"].includes(k) && !(k === "quality" && qualitySession))) return false;
+  if (value.quality !== undefined && !qualityAnswerOk(value.quality)) return false;
   return isInt(value.rpe, 1, 10) && RECOVERY.has(String(value.recovery)) && PAIN.has(String(value.pain)) && isTimestamp(value.savedAt) &&
     (value.note === undefined || (typeof value.note === "string" && value.note.length <= 500));
 }
@@ -177,7 +180,7 @@ export function validateScientificDocument(state: unknown, today: string): Docum
         if (typeof w.title !== "string" || w.title.length > 200 || typeof w.structure !== "string" || w.structure.length > 2000 ||
             typeof w.effort !== "string" || w.effort.length > 200 || typeof w.purpose !== "string" || w.purpose.length > 500) return "workout_shape";
         if (w.linkedActivityId !== undefined && (typeof w.linkedActivityId !== "string" || !WORKOUT_ID.test(w.linkedActivityId) || w.status !== "completed")) return "workout_link";
-        if (!feedbackOk(w.feedback) || (w.feedback !== undefined && w.status === "planned")) return "workout_feedback";
+        if (!feedbackOk(w.feedback, Boolean(plan.scientific.development) && isObject(w.scientific) && (w.scientific.qualityWorkSeconds as number) > 0) || (w.feedback !== undefined && w.status === "planned")) return "workout_feedback";
         if (!finiteNonNegative(w.distanceKm, LEGACY_MAX_KM) || (w.durationMinutes !== undefined && !finiteNonNegative(w.durationMinutes, LEGACY_MAX_MINUTES))) return "workout_number";
         if (w.kind === "race") races += 1;
         if (w.scientific !== undefined) {

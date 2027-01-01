@@ -33,6 +33,7 @@
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
   "pending": [
-    { "version": "20270102100000", "name": "peki_personal_plan", "file": "20270102100000_peki_personal_plan.sql" }
+    { "version": "20270102100000", "name": "peki_personal_plan", "file": "20270102100000_peki_personal_plan.sql" },
+    { "version": "20270102110000", "name": "peki_quality_feedback", "file": "20270102110000_peki_quality_feedback.sql" }
   ]
 }

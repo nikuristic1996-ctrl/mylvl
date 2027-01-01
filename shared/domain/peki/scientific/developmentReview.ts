@@ -7,6 +7,7 @@ import { DEVELOPMENT_DRAFT, developmentReference, familyOfUnit, feedbackOf, plan
 import { canonicalRuns, observedRuns, type CanonicalRun } from "./observation.ts";
 import { generateScientificPlan } from "./planner.ts";
 import { executedHardUnits, negativeFeedback } from "./protection.ts";
+import { qualityBasis, qualityReasons, qualityResult, type QualityBasis, type QualityResult, type RecordedSection } from "./qualityEvidence.ts";
 import { workoutsOf } from "./revision.ts";
 import { evaluateSafety, withReadiness } from "./safety.ts";
 
@@ -19,9 +20,13 @@ export const DEVELOPMENT_ENTRY = "peki-revision:dev-";
 const D = DEVELOPMENT_DRAFT;
 export type DevelopmentInput = { state: SavedPekiState; activities: Activity[]; history: Activity[]; now: string; readiness?: PekiReadiness; healthyBreak?: boolean;
   /** Day on which the runner last confirmed that a health interruption is over (health.ts healthClosedOn). */
-  healthClosedOn?: string; performance?: DevelopmentState["performances"][number] };
+  healthClosedOn?: string; performance?: DevelopmentState["performances"][number];
+  /** Sections of recorded runs by activity id (qualityEvidence.ts). No caller has them today: MYLVL stores no laps. */
+  sections?: ReadonlyMap<string, readonly RecordedSection[]> };
 type Reviewed = { monday: string; target: number; long: number; planned: number; done: number; plannedLong: number; doneLong: number };
 export type DevelopmentReview = { decision: DevelopmentState["decision"]; anchor: Anchor; ladder: DevelopmentState["ladder"]; bestWork: number; weeks: Reviewed[]; blocked?: string;
+  /** What was really run in the quality sessions, and what of it carries the next one. */
+  results: QualityResult[]; quality: QualityBasis;
   /** The same review had only the plan been run (explanation only): what the extra running changed. */
   asPlanned?: { proven: ProvenLoad; limit: { week: number; long: number } } };
 const minutesOf = (w: PlannedWorkout) => (w.scientific?.durationSeconds ?? 0) / 60;
@@ -46,17 +51,31 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
     return { monday: w.monday, target: w.minutes, long: w.long, planned: mine.reduce((s, u) => s + minutesOf(u), 0), done: real.reduce((s, r) => s + r.minutes, 0),
       plannedLong: Math.max(0, ...mine.filter((u) => u.kind === "long").map(minutesOf)), doneLong: Math.max(0, ...real.map((r) => r.minutes)) };
   });
-  // Quality: a unit counts for the ladder when a run took place on its day.
+  // Quality: a unit counts for the ladder when a run took place on its day, unless it is known to be cut short, clearly
+  // slower or badly tolerated; then the same step comes again.
   let bestWork = D.quality.startWork;
-  const ladder: DevelopmentState["ladder"] = {}, restart = dev.anchor.rebuild?.since ?? "", runDays = new Set(runs.map((r) => r.day));
+  const ladder: DevelopmentState["ladder"] = {}, restart = dev.anchor.rebuild?.since ?? "", runDays = new Set(runs.map((r) => r.day)), taken = new Set<string>();
+  const results: QualityResult[] = [], stepped: QualityResult[] = [], runOf = new Map<string, CanonicalRun>();
   for (const u of units) {
     const family: QualityFamily | undefined = familyOfUnit(u.scientific!.templateId, u.scientific!.variant);
-    if (family && u.date < today && byMonday.get(pekiMondayOf(u.date))?.kind === "load" && u.status !== "missed" && (u.status === "completed" || runDays.has(u.date))) {
-      ladder[family] = (ladder[family] ?? 0) + 1;
-      if (u.date >= restart) bestWork = Math.max(bestWork, u.scientific!.qualityWorkSeconds / 60);
-    }
+    if (!family || u.date >= today || u.status === "missed" || (u.status !== "completed" && !runDays.has(u.date))) continue;
+    const week = byMonday.get(pekiMondayOf(u.date)), sameDay = runs.filter((r) => r.day === u.date);
+    // The linked run (also through a known duplicate) or the only run of the day; one run proves one session.
+    const found = u.linkedActivityId ? byId.get(u.linkedActivityId) : sameDay.length === 1 ? sameDay[0] : undefined, run = found && !taken.has(found.id) ? found : undefined;
+    if (run) { taken.add(run.id); runOf.set(u.id, run); }
+    const result = qualityResult({ unit: u, ...(run ? { run } : {}), ...(run && input.sections?.get(run.id) ? { sections: input.sections.get(run.id)! } : {}), protectedWeek: week?.kind !== "load" || week.step === "rebuild" });
+    if (result && u.date >= restart) results.push(result);
+    if (week?.kind !== "load") continue;
+    if (!result || result.counts) ladder[family] = (ladder[family] ?? 0) + 1;
+    if (u.date < restart) continue;
+    if (result) stepped.push(result);
+    if (result?.tolerance !== "negative") bestWork = Math.max(bestWork, Math.min(u.scientific!.qualityWorkSeconds / 60, result?.done?.minutes ?? Infinity));
   }
-  const answer = (kind: DevelopmentState["decision"]["kind"], reasons: string[], anchor: Anchor, blocked?: string): DevelopmentReview => ({ decision: { kind, reasons, on: today }, anchor, ladder, bestWork: kind === "rebuild" ? D.quality.startWork : bestWork, weeks: past, ...(blocked ? { blocked } : {}),
+  const basis = qualityBasis(stepped), seen = qualityReasons(results, runOf, new Map(units.map((u) => [u.id, u])), basis, today);
+  // More quality than planned carries a next step only while nothing speaks against it; a step back always holds.
+  const carries = (kind: string, reasons: string[]) => kind === "continue" || kind === "more" || kind === "hold" && reasons.includes("WEEK_INCOMPLETE");
+  const answer = (kind: DevelopmentState["decision"]["kind"], reasons: string[], anchor: Anchor, blocked?: string): DevelopmentReview => ({ decision: { kind, reasons: [...reasons, ...(kind === "rebuild" ? [] : seen)], on: today }, anchor, ladder, results,
+    quality: carries(kind, reasons) ? basis : { zones: kind === "rebuild" ? {} : Object.fromEntries(Object.entries(basis.zones).map(([zone, s]) => [zone, { steps: s!.steps, ...(s!.back ? { back: true as const } : {}) }])), lift: {} }, bestWork: kind === "rebuild" ? D.quality.startWork : bestWork, weeks: past, ...(blocked ? { blocked } : {}),
     ...(kind === "continue" || kind === "more" ? { asPlanned: { proven: provenLoad(runs, stateFeedback(state), today, caps, byId), limit: openingLimits(developmentReference(plan, runs, today, caps, byId)!, dev) } } : {}) });
   const safety = evaluateSafety(withReadiness(plan.profile, input.readiness), input.activities, today, now);
   if (safety.state === "stopEmergency" || safety.state === "stopMedical") return answer("hold", ["SAFETY_FIRST"], dev.anchor, "SAFETY_FIRST");
@@ -164,7 +183,7 @@ export function previewDevelopment(input: DevelopmentInput & { requestId: string
   const result = generateScientificPlan({
     profile: input.readiness ? withReadiness(plan.profile, input.readiness) : plan.profile, activities: input.activities, now, context: input.context, planId: plan.planId, createdAt: plan.createdAt, firstDay: from, idPrefix: "dev" + (state.history?.length ? state.history.length + "r" : "") + revision,
     priorHardDays: [...new Set([...open, ...executedHardUnits(plan, input.activities, today).map((e) => e.day)])], ...(quality.length ? { priorQualityDay: quality.at(-1)! } : {}),
-    development: { history: input.history, feedback: stateFeedback(state), ...(review.asPlanned ? { asPlanned: review.asPlanned } : {}), anchor: review.anchor, decision: input.performance ? { ...review.decision, kind: "pace", reasons: [...review.decision.reasons, "NEW_PERFORMANCE"] } : review.decision, planStart: dev.planStart, ladder: review.ladder, bestWork: review.bestWork, category: dev.ability.category, pacing: dev.pacing, performances,
+    development: { history: input.history, feedback: stateFeedback(state), ...(review.asPlanned ? { asPlanned: review.asPlanned } : {}), anchor: review.anchor, decision: input.performance ? { ...review.decision, kind: "pace", reasons: [...review.decision.reasons, "NEW_PERFORMANCE"] } : review.decision, planStart: dev.planStart, ladder: review.ladder, bestWork: review.bestWork, quality: review.quality, category: dev.ability.category, pacing: dev.pacing, performances,
       keep: { minutes: kept.reduce((s, w) => s + minutesOf(w), 0), runs: kept.length, long: kept.some((w) => w.kind === "long") } },
   });
   if (result.status !== "planCandidate") return { ok: false, reason: "planner_rejected", detail: [result.status, ...result.reasons] };

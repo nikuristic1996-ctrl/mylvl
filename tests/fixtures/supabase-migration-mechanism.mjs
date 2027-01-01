@@ -84,8 +84,17 @@ const followUp = history().at(-1);
 assert.match(followUp, /^\d{14} follow_up_mcp$/);
 writeFileSync(join(DIR, followUp.replace(" ", "_") + ".sql"), "create table public.follow_up_mcp (id int);\n");
 writeFileSync(join(DIR, "20991231000000_follow_up_cli.sql"), "create table public.follow_up_cli (id int);\n");
+// The prepared answer after quality sessions (not applied in production) runs on this real stack too, with a version behind the ones above.
+const pending = record.pending.filter((m) => m.name === "peki_quality_feedback").map((m, i) => ({ name: m.name, file: m.file, version: String(20991231000001 + i) }));
+const rightsOf = () => sql("-c", "select oid::regprocedure, pg_get_userbyid(proowner), proacl, prosecdef, proconfig from pg_proc where oid in ('public.peki_complete_linked_workout(uuid,text,jsonb)'::regprocedure, 'public.peki_scientific_document_errors(jsonb,date)'::regprocedure) order by 1");
+const rightsBefore = rightsOf();
+pending.forEach(add);
 cli("migration", "up");
-assert.deepEqual(history(), [...applied, entry, followUp, "20991231000000 follow_up_cli"]);
+assert.deepEqual(history(), [...applied, entry, followUp, "20991231000000 follow_up_cli", ...pending.map((m) => `${m.version} ${m.name}`)]);
+for (const m of pending) sql("-1", "-f", join(ROOT, "supabase/migrations", m.file)); // a second run changes nothing
+// Owner, rights, security mode and search_path of the two changed functions stay exactly as they were; the new helper is internal.
+assert.equal(rightsOf(), rightsBefore);
+if (pending.length) assert.equal(sql("-c", "select pg_get_userbyid(proowner) || ' ' || proacl::text from pg_proc where oid='public.peki_quality_answer_ok(jsonb)'::regprocedure"), "postgres {postgres=X/postgres}");
 assert.equal(sql("-c", "select to_regclass('public.follow_up_cli') is not null"), "t");
 for (const [local, remote] of list()) assert.equal(local, remote);
 console.log("follow-up migrations applied by apply_migration and by the Supabase CLI");
