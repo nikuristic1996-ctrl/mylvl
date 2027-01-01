@@ -13,6 +13,7 @@ import { DEVELOPMENT_DRAFT, DEVELOPMENT_VERSION, assessAbility, assessGoal, deve
 import { developmentWeek } from "./developmentPlan.ts";
 import { estimateSegments, segmentPace, type PaceTable } from "./trainingPace.ts";
 import { bandFor, carryState, P4_RACE_TEMPLATES, P4_RULES, P4_SPECIFIC_ORDER, withPacing, type WorkoutPace } from "./package4Core.ts";
+import type { QualityBasis } from "./qualityEvidence.ts";
 import type { BasisSummary, Package4PlanState, PaceBasis, PlanScience, SciPhase, ScientificResult, ToleratedQuality } from "./types.ts";
 
 /**
@@ -90,7 +91,7 @@ export type PlannerInput = {
    * development path instead of repeating today's load. `history`: the runner's runs of the last twelve months. A re-plan
    * passes the anchor of the weekly decision and what stays in the current week.
    */
-  development?: Readonly<{ history: Activity[]; anchor?: Anchor; decision?: DevelopmentState["decision"]; planStart?: string; ladder?: DevelopmentState["ladder"]; bestWork?: number; category?: DevelopmentState["ability"]["category"]; pacing?: DevelopmentState["pacing"];
+  development?: Readonly<{ history: Activity[]; anchor?: Anchor; decision?: DevelopmentState["decision"]; planStart?: string; ladder?: DevelopmentState["ladder"]; bestWork?: number; quality?: QualityBasis; category?: DevelopmentState["ability"]["category"]; pacing?: DevelopmentState["pacing"];
     performances?: DevelopmentState["performances"]; keep?: Readonly<{ minutes: number; runs: number; long: boolean }>;
     /** Answers to earlier units; and the same review had only the plan been run, to explain what extra running changed. */
     feedback?: readonly UnitFeedback[]; asPlanned?: Readonly<{ proven: ProvenLoad; limit: { week: number; long: number } }> }>;
@@ -374,7 +375,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
     return { status: "blocked", reasons: safety.reasons, safety: safety.state };
   }
   const tolerated = input.tolerated ?? [];
-  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated, initialPlan: input.createdAt === undefined && input.firstDay === undefined });
+  const basis: PlannerBasis = assessBasis({ profile, activities, today: today!, now, tolerated });
   if (input.basisOverride) Object.assign(basis, input.basisOverride);
   if (input.package2?.regularLongMinutes !== undefined)
     basis.repeatedLongMinutes = Math.max(basis.repeatedLongMinutes ?? 0, input.package2.regularLongMinutes);
@@ -439,6 +440,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
   let loadingWeeks = 0;
   const phaseWeekCounter = new Map<SciPhase, number>();
   const ladder: Partial<Record<QualityFamily, number>> = { ...(dev?.ladder ?? {}) };
+  const shownQuality: QualityBasis | undefined = dev?.quality && { lift: dev.quality.lift, zones: Object.fromEntries(Object.entries(dev.quality.zones).map(([zone, s]) => [zone, { ...s!, steps: [...s!.steps] }])) };
   let bestWork = dev?.bestWork ?? DEVELOPMENT_DRAFT.quality.startWork;
   const devPhase = (monday: string): SciPhase => phaseOn(phases, pekiAddDays(monday, 3));
   for (let monday = firstMonday, number = 1; monday <= raceMonday; monday = pekiAddDays(monday, 7), number += 1) {
@@ -510,7 +512,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
       const over = Array.from({ length: 7 }, (_, i) => pekiAddDays(monday, i)).filter((d) => d < firstDay && profile.trainingDays.includes(weekday(d))).length, runsDone = done.length + (keep?.runs ?? 0);
       const result = developmentWeek({
         week: own, goal: goal!, category: dev.ability.category, pacing: dev.pacing, phase: devPhase(monday), days: runDays, longRunDay: profile.longRunDay,
-        back: same.length - 1 - same.indexOf(own), loads: anchor!.loads + Math.max(0, at), ladder, bestWork,
+        back: same.length - 1 - same.indexOf(own), loads: anchor!.loads + Math.max(0, at), ladder, bestWork, ...(shownQuality ? { quality: shownQuality } : {}),
         established: dev.ability.category === "X" || (dev.ability.category === "E" && (dev.ability.endurance.weeks >= 8 || (dev.ability.speed.performances > 0 && dev.ability.experience.self !== "beginner"))),
         noQuality: Boolean(back && monday < pekiAddDays(pekiMondayOf(back.since), 7 * (back.healthy ? DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.healthy : DEVELOPMENT_DRAFT.rebuild.noQualityWeeks.careful))),
         ...(frozen ? { reducedUntil: horizonEnd } : {}), ...(lastQuality ? { lastQuality } : {}), hardOk: hardOk, raceDay: profile.eventDate,
@@ -522,6 +524,7 @@ export function generateScientificPlan(input: PlannerInput): ScientificResult {
         if (w.scientific!.load === "demanding" || w.scientific!.load === "high") plannedHard.add(u.date);
       }
       if (result.quality) lastQuality = result.quality;
+      if (result.lifted && !extra.includes("QUALITY_PROVEN")) extra.push("QUALITY_PROVEN");
       bestWork = Math.max(bestWork, result.work ?? 0);
       pushWeek(own.kind === "deload");
       continue;

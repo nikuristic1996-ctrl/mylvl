@@ -1,7 +1,7 @@
 import type { Activity } from "../../activity/activity.ts";
 import { normalizeExperience, type PekiPlan, type PekiProfile, type PlannedWorkout } from "../pekiEngine.ts";
 import { pekiAddDays, pekiMondayOf } from "../pekiRunEligibility.ts";
-import { H, scientificPolicyStatus, type GoalKey, type ScientificContext } from "./config.ts";
+import { H, SCIENTIFIC_APPROVAL, scientificPolicyStatus, type GoalKey, type ScientificContext } from "./config.ts";
 import { negativeFeedback } from "./feedback.ts";
 import { canonicalRuns, type CanonicalRun } from "./observation.ts";
 import { riegelMinutes } from "./package4Core.ts";
@@ -58,13 +58,40 @@ export const DEVELOPMENT_DRAFT = Object.freeze({
   },
 });
 const D = DEVELOPMENT_DRAFT;
-export type DevelopmentContext = { scientific: ScientificContext; approvals?: ReadonlySet<S4ApprovalId> };
-/** All rules of this stage belong together: they are open as a whole or not at all. */
+/**
+ * Stage A, the personal development plan (docs/scientific-training/CP_SCIENTIFIC_STAGE_A.md): one plan is calculated, previewed
+ * and confirmed. Its rules are SW-S4-1 to SW-S4-5. The weekly development of the plan (stage B) stays behind all eight approvals.
+ */
+export const STAGE_A_APPROVALS: readonly S4ApprovalId[] = ["SW-S4-1", "SW-S4-2", "SW-S4-3", "SW-S4-4", "SW-S4-5"];
+/**
+ * What every pilot of the engine needs before (CP_SCIENTIFIC_PILOT_MATRIX.md, base engine): 23 sports-science and 18 medical
+ * points, the approved safety texts, and the product decision how stage A fits the pilot order and its minimum durations.
+ */
+export const STAGE_A_BASE_CONDITIONS: readonly string[] = Object.freeze([
+  ...["01", "02", "03", "04", "05", "07", "08", "10", "12", "13", "14", "15", "17", "19", "21", "22", "23", "24", "25", "26", "29", "32", "33"].map((n) => "SW-" + n),
+  ...["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "19"].map((n) => "MED-" + n),
+  "SAFETY-COPY", "PE-5/PE-8",
+]);
+/** Documented so far: none. The safety texts follow their own release gate. */
+export const DOCUMENTED_BASE_CONDITIONS: ReadonlySet<string> = new Set<string>(SCIENTIFIC_APPROVAL.clinicalSafetyCopy === "APPROVED" ? ["SAFETY-COPY"] : []);
+
+export type DevelopmentContext = { scientific: ScientificContext; approvals?: ReadonlySet<S4ApprovalId>; base?: ReadonlySet<string> };
+const missingBase = (ctx: DevelopmentContext) => STAGE_A_BASE_CONDITIONS.filter((id) => !(ctx.base ?? DOCUMENTED_BASE_CONDITIONS).has(id));
+const usable = (ctx: DevelopmentContext) => scientificPolicyStatus(ctx.scientific).active && (D.status === "approved" || ctx.scientific.mode === "test_only");
+/** Stage B: all rules of the weekly development belong together, they are open as a whole or not at all. */
 export function developmentOpen(ctx: DevelopmentContext | undefined): boolean {
-  if (!ctx || !scientificPolicyStatus(ctx.scientific).active || (D.status === "draft" && ctx.scientific.mode !== "test_only")) return false;
+  if (!ctx || !usable(ctx)) return false;
+  // Outside synthetic tests stage B is never open without what stage A needs.
+  if (ctx.scientific.mode !== "test_only" && missingBase(ctx).length) return false;
   const docs = ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS;
   return S4_ALL_APPROVALS.every((id) => docs.has(id));
 }
+/** Every condition stage A still lacks (empty: complete). */
+export const missingStageA = (ctx: DevelopmentContext): string[] => [...STAGE_A_APPROVALS.filter((id) => !(ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS).has(id)), ...missingBase(ctx)];
+/** Stage A: whether a development plan may be created and stored. It says nothing about the account (server.ts) and opens nothing of stage B. */
+export const personalPlanOpen = (ctx: DevelopmentContext | undefined): boolean => Boolean(ctx && usable(ctx) && !missingStageA(ctx).length);
+/** A start after a training break follows its own rules (MED-S4-2): stage A alone never plans it. */
+export const returnApproved = (ctx: DevelopmentContext): boolean => (ctx.approvals ?? STAGE4_DOCUMENTED_APPROVALS).has("MED-S4-2");
 
 // ---------------------------------------------------------------------------------------------------------------
 // Ability: six separate questions, each with its own source
@@ -144,10 +171,9 @@ export type PlannedCaps = { week: (monday: string) => number; long: (day: string
  */
 export function provenLoad(runs: readonly CanonicalRun[], feedback: readonly UnitFeedback[], today: string, caps?: PlannedCaps, aliases?: RunAliases): ProvenLoad {
   const tolerance = toleranceOf(runs, feedback, aliases), days = new Map<string, { minutes: number; day: string; tolerance: Tolerance }>();
-  const objective = runs.filter((r) => !r.trainingOnly);
-  const weeks = completeWeeks(objective, today, D.week.provenWeeks).map((w) => ({ minutes: Math.min(w.minutes, caps?.week(w.monday) ?? Infinity), tolerance: tolerance.week(w.monday) }))
+  const weeks = completeWeeks(runs, today, D.week.provenWeeks).map((w) => ({ minutes: Math.min(w.minutes, caps?.week(w.monday) ?? Infinity), tolerance: tolerance.week(w.monday) }))
     .filter((w) => w.tolerance !== "negative").sort((a, b) => b.minutes - a.minutes);
-  for (const r of objective) {
+  for (const r of runs) {
     const t = tolerance.run(r), minutes = Math.min(r.minutes, caps?.long(r.day) ?? Infinity);
     if (!tolerance.blocked(r) && minutes > (days.get(r.day)?.minutes ?? 0)) days.set(r.day, { minutes, day: r.day, tolerance: t });
   }
@@ -174,8 +200,7 @@ export type AssessInput = { profile: PekiProfile; history: Activity[]; basis: Ba
   /** Category of the plan so far: a plan does not lose it because only few own weeks are recorded yet. */
   category?: Category; previous?: Pick<TrainingPacing, "zones" | "index">; feedback?: readonly UnitFeedback[] };
 export function assessAbility({ profile, history, basis, today, performances = [], category: planned, previous, feedback = [] }: AssessInput): { ability: Ability; pacing: TrainingPacing; runs: CanonicalRun[] } {
-  const { runs: training, byId } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
-  const runs = training.filter((r) => !r.trainingOnly);
+  const { runs, byId } = canonicalRuns(history, pekiAddDays(today, -HISTORY_DAYS), today);
   const weeks = completeWeeks(runs, today, 52), recent = weeks.slice(0, D.week.provenWeeks).map((w) => w.minutes);
   const minutes = runs.map((r) => r.minutes), kms = runs.map((r) => r.km ?? 0);
   const endurance = { runs: runs.length, weeks: weeks.filter((w) => w.runs >= 2).length, longestMinutes: r0(Math.max(0, ...minutes)), longestKm: r1(Math.max(0, ...kms)), repeatedLongMinutes: r0(nth(minutes, 2)),
@@ -193,7 +218,7 @@ export function assessAbility({ profile, history, basis, today, performances = [
   if (years !== undefined && years < 1 && races === "marathon" && self !== "beginner") notes.push("YEARS_VS_RACES");
   if (sound.length < known.length) notes.push("RESULT_IMPLAUSIBLE");
   // --- Planning category ---
-  const covered = basis.blocks.filter((b) => b.coverage === "observed" && (training.length === runs.length || runs.some((r) => r.day >= b.from && r.day <= b.to))).length, recorded = covered >= 2;
+  const covered = basis.blocks.filter((b) => b.coverage === "observed").length, recorded = covered >= 2;
   const longRaces = races === "hm" || races === "marathon" || sound.some((p) => p.distanceKm > 21);
   const history8 = endurance.weeks >= 8 && endurance.repeatedWeekMinutes >= 100;
   let category: Category, evidence: EvidenceKind;
@@ -218,7 +243,7 @@ export function assessAbility({ profile, history, basis, today, performances = [
   const easy = (pacing.zones.easy.min + pacing.zones.easy.max) / 2 / 60, statedWeek = r0(weekKm * easy), statedLong = r0(longestKm * easy);
   // --- Present load ---
   const day30 = runs.filter((r) => r.day >= pekiAddDays(today, -29)).map((r) => r.minutes), day42 = runs.filter((r) => r.day >= pekiAddDays(today, -41)).map((r) => r.minutes);
-  const last = training.length ? training.reduce((a, r) => r.day > a ? r.day : a, "") : undefined;
+  const last = runs.length ? runs.reduce((a, r) => r.day > a ? r.day : a, "") : undefined;
   let weekMinutes = 0, longMinutes = 0, longest30 = r0(Math.max(0, ...day30));
   if (recorded) {
     weekMinutes = basis.weeklyMinutes ?? 0; longMinutes = nth(day42, 2) || longest30;
@@ -229,7 +254,7 @@ export function assessAbility({ profile, history, basis, today, performances = [
     weekMinutes = statedWeek * share; longMinutes = Math.min(statedLong * share, weekMinutes * 0.6); longest30 = Math.max(longest30, r0(statedLong));
   }
   return {
-    pacing, runs: training,
+    pacing, runs,
     ability: {
       category, evidence, experience: { self, ...(years === undefined ? {} : { years }), ...(races ? { races } : {}), ...(regularWeeks === undefined ? {} : { regularWeeks }) }, endurance, proven: provenLoad(runs, feedback, today, undefined, byId),
       speed: { performances: sound.length, ...(pacing.source === "performance" && pacing.reference ? { best: pacing.reference } : {}) },
@@ -448,7 +473,7 @@ export function developmentReference(plan: Pick<PekiPlan, "weeks" | "scientific"
   const monday = pekiMondayOf(today), since = s.anchor.rebuild ? s.anchor.rebuild.since : "", start = plan.scientific!.today;
   const units = plan.weeks.flatMap((w) => w.workouts).filter((w) => w.scientific && w.kind !== "race"), length = (w: { scientific?: { durationSeconds: number } }) => w.scientific!.durationSeconds / 60;
   // The next long run may be up to a week away and still has to look back on 30 days.
-  const real = runs.filter((r) => !r.trainingOnly && r.day <= today && r.day >= since), in30 = real.filter((r) => r.day >= pekiAddDays(today, -23));
+  const real = runs.filter((r) => r.day <= today && r.day >= since), in30 = real.filter((r) => r.day >= pekiAddDays(today, -23));
   const tolerance = toleranceOf(real, feedbackOf([plan]), aliases), asked = plannedCaps(plan);
   const credit = (r: CanonicalRun) => Math.min(r.minutes, tolerance.blocked(r) ? tolerance.planned(r) : Infinity, caps?.long(r.day) ?? Infinity);
   let week = 0, long = Math.max(0, ...in30.map(credit));

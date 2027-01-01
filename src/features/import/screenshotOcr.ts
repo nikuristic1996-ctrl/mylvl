@@ -84,6 +84,12 @@ function hasYearlessActivityDate(line: string) {
     || /\b(?:date|datum)\s*[:·-]?\s*\d{1,2}[./]\d{1,2}\b/i.test(line);
 }
 
+/** A screenshot without a year shows a past session: a date still ahead belongs to the previous year. */
+function yearlessDate(month: number, day: number) {
+  const now = new Date(), date = safeDate(now.getFullYear(), month, day);
+  return date && new Date(date + "T00:00").getTime() > now.getTime() ? safeDate(now.getFullYear() - 1, month, day) : date;
+}
+
 function dateOnLine(line: string): string {
   const iso = line.match(/\b(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
   if (iso) return safeDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
@@ -106,10 +112,10 @@ function dateOnLine(line: string): string {
   if (namedWithoutYear) {
     const day = Number(namedWithoutYear[1] || namedWithoutYear[4]);
     const month = months[(namedWithoutYear[2] || namedWithoutYear[3]).toLocaleLowerCase()];
-    if (month) return safeDate(new Date().getFullYear(), month, day);
+    if (month) return yearlessDate(month, day);
   }
   const germanNumeric = line.match(/\bdatum\s*[:·-]?\s*(\d{1,2})[./](\d{1,2})(?![./]\d{2,4})\b/i);
-  if (germanNumeric) return safeDate(new Date().getFullYear(), Number(germanNumeric[2]), Number(germanNumeric[1]));
+  if (germanNumeric) return yearlessDate(Number(germanNumeric[2]), Number(germanNumeric[1]));
   return "";
 }
 
@@ -533,7 +539,7 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   fieldConfidence.date = datePick.confidence; fieldSources.date = datePick.source;
   if (datePick.ambiguous) warnings.push("Multiple possible activity dates were found; date was left blank.");
   const currentYearApplied = Boolean(date && hasYearlessActivityDate(datePick.source));
-  if (currentYearApplied) warnings.push(`The screenshot date had no year; the current year (${new Date().getFullYear()}) was applied. Verify the date.`);
+  if (currentYearApplied) warnings.push(`The screenshot date had no year; the current year (${date.slice(0, 4)}) was applied. Verify the date.`);
 
   const timeCandidates = afterLabelCandidates(lines, labels.time, /^\s*(\d{1,2}:[0-5]\d\s*(?:am|pm)?)/i, (match) => parseTime(match[1]));
   const dateAndStartTime = clean.match(/\b\d{1,2}\s*[./]?\s*(?:jan(?:uar|uary)?|feb(?:ruar|uary)?|märz|mär|mar(?:ch)?|apr(?:il)?|may|mai|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|dez(?:ember)?|dec(?:ember)?)\.?\s*(?:20\d{2}\s*)?(?:[@,·]|um)?\s*(\d{1,2}:[0-5]\d)\b/i);
@@ -541,12 +547,24 @@ export function parseActivityScreenshotDetailed(text: string): ScreenshotParseRe
   // English month-first order: "Oct 3, 2026 at 2:55 PM" / "March 12 at 7:41 AM".
   const monthFirstStartTime = clean.match(/\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+\d{1,2},?\s*(?:20\d{2}\s*)?(?:,|at|@|·)?\s*(\d{1,2}:[0-5]\d\s*(?:am|pm)?)/i);
   if (!dateAndStartTime && monthFirstStartTime) timeCandidates.push({ value: parseTime(monthFirstStartTime[1]) || "", source: monthFirstStartTime[0], rank: 0 });
+  const numericDateTime = clean.match(/\b\d{1,2}[./]\d{1,2}[./]20\d{2},?\s*(?:um|at|@)?\s*(\d{1,2}:[0-5]\d(?:\s*[ap]m)?)\b(?!:)/i);
+  if (numericDateTime) timeCandidates.push({ value: parseTime(numericDateTime[1]) || "", source: numericDateTime[0], rank: 0 });
+  // Apple Fitness shows start and end on a line of its own: "13:20–14:15" or "1:20–2:15 PM".
+  const rangeLine = lines.flatMap((line) => { const match = /^(\d{1,2}:[0-5]\d)\s*([ap]m)?\s*[–—-]\s*(\d{1,2}:[0-5]\d)\s*([ap]m)?$/i.exec(line); return match ? [match] : []; });
+  let rangeEnd = "";
+  if (rangeLine.length === 1 && !timeCandidates.length) {
+    const [source, from, fromHalf, to, toHalf] = rangeLine[0];
+    rangeEnd = parseTime(to + (toHalf ? " " + toHalf : "")) || "";
+    let start = parseTime(from + (fromHalf ?? toHalf ? " " + (fromHalf ?? toHalf) : "")) || "";
+    if (!fromHalf && toHalf && start > rangeEnd) start = parseTime(from + (/pm/i.test(toHalf) ? " am" : " pm")) || "";
+    if (start) timeCandidates.push({ value: start, source, rank: 0 });
+  }
   const timePick = chooseCandidate(timeCandidates), time = timePick.value || "";
   fieldConfidence.time = timePick.confidence; fieldSources.time = timePick.source;
   if (timePick.ambiguous) warnings.push("Multiple possible start times were found; start time was left blank.");
   const dateLineForRange = datePick.source || "";
   const timeRange = dateLineForRange.match(/\b(\d{1,2}:[0-5]\d)\s*[–—-]\s*(\d{1,2}:[0-5]\d)\b/);
-  const endTime = timeRange ? parseTime(timeRange[2]) || "" : "";
+  const endTime = timeRange ? parseTime(timeRange[2]) || "" : rangeEnd;
 
   const paceCandidates = afterLabelCandidates(lines, labels.pace, /^\s*(\d{1,2}[:'′][0-5]\d)["″]?\s*(?:min\s*)?(\/\s*(?:km|mi|mile)|per\s+(?:km|mile))?/i,
     (match, line) => {
@@ -1065,7 +1083,7 @@ export function fuseHeaderReports(reports: ScreenshotParseReport[]): {
 export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotParseReport; rowsText: string } {
   const readings: LayoutReading[] = reads.map((read) => extractLayoutMetrics(read.words));
   const rowsText = readings[0]?.rowsText || "";
-  const headerReports = readings.map((reading) => parseActivityScreenshotDetailed(reading.rowsText));
+  const headerReports = readings.map((reading) => parseActivityScreenshotDetailed(reading.summaryText));
   const header = headerReports[0] || parseActivityScreenshotDetailed("");
   const fused = fuseHeaderReports(headerReports.length ? headerReports : [header]);
   const headerDraft = fused.draft;
@@ -1194,6 +1212,12 @@ export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotPar
   const active = fuse("calories:active"), total = fuse("calories:total"), generic = fuse("calories:unspecified");
   if (accept("activeCalories", active) && active) draft.activeCalories = String(active.value.value);
   if (accept("totalCalories", total) && total) draft.totalCalories = String(total.value.value);
+  if (draft.activeCalories && draft.totalCalories && Number(draft.totalCalories) < Number(draft.activeCalories)) {
+    // Total energy includes active energy: one of the two was misread. The total is left blank, the other needs review.
+    draft.totalCalories = ""; fieldConfidence.totalCalories = null;
+    for (const field of ["activeCalories", "totalCalories", "calories"]) uncertain.add(field);
+    warnings.push("A metric label was found but its value could not be read reliably; enter it manually.");
+  }
   const primaryCalories = active || total || generic;
   if (accept("calories", primaryCalories) && primaryCalories) {
     draft.calories = String(primaryCalories.value.value);
@@ -1295,13 +1319,18 @@ export function buildScreenshotReport(reads: OcrRead[]): { report: ScreenshotPar
   // Only accept an explicit labelled value with unit. Ignore conflicts.
   for (const [key, pattern] of [
     ["speedKmh", /^(?:average speed|avg\.? speed|durchschnittsgeschwindigkeit|ø geschwindigkeit)\s*:?\s*(\d{1,3}(?:[.,]\d+)?)\s*km\/h$/i],
-    ["maxHeartRate", /^(?:max(?:imum)?\.? heart rate|maximalpuls|max\.? herzfrequenz)\s*:?\s*(\d{2,3})\s*(?:bpm|s\/min)$/i],
+    ["maxHeartRate", /^(?:max(?:imum)?\.? heart rate|maximalpuls|max(?:imale)?\.? herzfrequenz)\s*:?\s*(\d{2,3})\s*(?:bpm|s\/min)$/i],
   ] as const) {
     const matches = new Set(rowsText.split(/\r?\n/).map(row => pattern.exec(row.trim())?.[1]).filter(Boolean));
     if (matches.size === 1) {
       report.draft[key] = [...matches][0];
       report.draft.uncertain.push(key);
     }
+  }
+  const maxima = new Set(readings.flatMap((reading) => reading.maxHeartRate ?? []));
+  if (!report.draft.maxHeartRate && maxima.size === 1) {
+    report.draft.maxHeartRate = String([...maxima][0]);
+    report.draft.uncertain.push("maxHeartRate");
   }
   return { report, rowsText };
 }

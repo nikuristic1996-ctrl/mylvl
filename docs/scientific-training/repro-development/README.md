@@ -47,3 +47,11 @@ Verlauf «gut»: umfangreichste Woche, längster Lauf, schnellere Minuten pro Wo
 | X-Klein-40 | I | 90 / 9.1 | 45 / 4.5 | 0 → 8 | 10 % | 2 | 2 |
 | X-Klein-60 | I | 106 / 11.3 | 45 / 4.8 | 0 → 15 | 14 % | 3 | 3 |
 | X-Klein-75 | I | 124 / 13.3 | 50 / 5.4 | 0 → 15 | 14 % | 3 | 4 |
+
+## Qualitätseinheiten
+
+`quality-scenarios.mjs` spielt die Szenarien A–P für vier Distanzen über 21 Wochen durch. `ROOT=<Checkout> PLAIN=1` rechnet dieselben Läufe mit einem anderen Stand ohne die freiwillige Angabe.
+
+```bash
+node --experimental-strip-types docs/scientific-training/repro-development/quality-scenarios.mjs m > /tmp/quality-m.json
+```

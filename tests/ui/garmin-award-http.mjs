@@ -82,7 +82,7 @@ try {
   await submit(oldApp,randomUUID(),426);
   await submit({...oldApp,proofDigest:digest()},randomUUID(),503);
   await submit({...oldApp,proofDigest:digest(),notes:"x".repeat(17000)},randomUUID(),413);
-  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-1","-f","supabase/migrations/20261231210000_exp_live_screenshot.sql","-f","tests/fixtures/exp-live-migration-assertions.sql","-f","supabase/migrations/20270101060000_screenshot_bundle.sql","-f","tests/fixtures/screenshot-bundle.sql"]);
+  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-1","-f","supabase/migrations/20270101162622_exp_live_screenshot.sql","-f","tests/fixtures/exp-live-migration-assertions.sql","-f","supabase/migrations/20270102120000_screenshot_bundle.sql","-f","tests/fixtures/screenshot-bundle.sql"]);
 for (const role of ["anon","authenticated","service_role"]) {
   for (const privilege of ["SELECT","INSERT","UPDATE","DELETE","TRUNCATE","REFERENCES","TRIGGER","MAINTAIN"])
     assert.equal(sql("select has_table_privilege("+q(role)+",'public.screenshot_evidence',"+q(privilege)+")"),"f");

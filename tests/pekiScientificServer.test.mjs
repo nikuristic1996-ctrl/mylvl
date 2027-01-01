@@ -441,7 +441,7 @@ test("client/server parity: the server plan is the shared planner output for the
 test("status only reads the access state (allow-listed as read-only in the production smoke guard)", async () => {
   const touched = [];
   const deps = new Proxy({ now: () => NOW, newPlanId: () => "x", readAccess: async () => ({ mode: "pilot", granted: true, optedIn: true }) }, {
-    get(target, key) { touched.push(String(key)); return target[key] ?? (async () => { throw new Error("must not be called: " + String(key)); }); },
+    get(target, key) { if (["developmentContext", "upgradeInPlace"].includes(key)) return undefined; /* configuration, no access */ touched.push(String(key)); return target[key] ?? (async () => { throw new Error("must not be called: " + String(key)); }); },
   });
   const reply = await handleScientificAction({ action: "status" }, deps);
   assert.equal(reply.status, 200);

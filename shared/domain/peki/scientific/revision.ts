@@ -3,7 +3,7 @@ import type { PekiPlan, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
 import { P4_DECISIONS, P4_PACE_ENTRY, P4_REJECT_ENTRY, P4_RULES, PACKAGE4_ENTRY, bandFor, carryState, indexOf, package4StateValid, same, withPacing } from "./package4Core.ts";
 import { performanceIdentity, storedPerformanceReferences } from "./dataQuality.ts";
-import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPekiRuns } from "../pekiRunEligibility.ts";
+import { pekiAddDays, pekiLocalDay, pekiMondayOf, selectPlanningRuns } from "../pekiRunEligibility.ts";
 import { H, SCIENTIFIC_ENGINE_VERSION, SCIENTIFIC_SCOPE_MARKER, scientificPolicyStatus, type GoalKey, type ReasonCode, type ScientificContext } from "./config.ts";
 import { hardDayConflict } from "./calendar.ts";
 import { template } from "./library.ts";
@@ -63,7 +63,7 @@ export const isProtectedWorkout = (w: PlannedWorkout, today: string, adapted: Se
 
 /** Data basis fingerprint (AD-18): trusted runs, all recorded activities, readiness and the local day. */
 export function basisFingerprint(activities: Activity[], plan: PekiPlan, today: string, readiness?: unknown): string {
-  const runs = selectPekiRuns(activities, { from: pekiAddDays(today, -60), to: today }).used
+  const runs = selectPlanningRuns(activities, { from: pekiAddDays(today, -60), to: today }).used
     .map(({ activity, day }) => [activity.id, day, activity.duration, activity.distance ?? null]);
   const other = activities.filter((a) => String(a.type).toLowerCase() !== "running" && Number.isFinite(Date.parse(a.date)))
     .map((a) => [a.id, a.date, a.duration]).sort();
@@ -191,7 +191,7 @@ export function previewScientificUpgrade(input: UpgradeInput): RevisionPreview {
   // Kept demanding days (B-3) are known to the planner, so it places new hard units around them (see the filter below).
   const priorHardDays = [...kept.filter((w) => w.date > today && w.kind !== "easy").map((w) => w.date), ...executedHardUnits(plan, activities, today).map((e) => e.day)];
   const result = generateScientificPlan({
-    profile, activities, now, context, tolerated: toleratedQuality(plan, today, activities),
+    profile, activities, now, context, tolerated: toleratedQuality(plan, today),
     planId, createdAt: plan.createdAt, firstDay: pekiAddDays(today, 1), idPrefix: "sci1", priorHardDays,
   });
   if (result.status === "blocked") return { ok: false, reason: "blocked", reasons: result.reasons };

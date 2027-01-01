@@ -42,7 +42,7 @@ test("integration setup is restricted to a disposable local Supabase instance", 
     "supabase/proposals/garmin_exp_awards_9_4c2.sql",
     "tests/fixtures/exp-maintenance-release.sql",
     "supabase/migrations/20261231160715_qa_exp_ocr_p1.sql",
-    "supabase/migrations/20261231210000_exp_live_screenshot.sql"
+    "supabase/migrations/20270101162622_exp_live_screenshot.sql"
 ];
     for (const file of files) execFileSync("psql",["postgresql://postgres:postgres@127.0.0.1:55432/postgres","-v","ON_ERROR_STOP=1",
       ...(file === files.at(-1) ? ["-1","-f",file,"-f","tests/fixtures/exp-live-migration-assertions.sql"] : ["-f",file])],{stdio:"pipe"});

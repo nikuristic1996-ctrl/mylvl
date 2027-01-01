@@ -1170,7 +1170,7 @@ test("preview-only access: all weeks of a test plan are visible, nothing can be 
     assert.equal(await shown.getByTestId("peki-simulation-weeks").locator("> li").count(), sections, "one line per week");
     await figures();
     await shown.getByText("Grundlage und Zieleinschätzung").click();
-    assert.match(await shown.getByTestId("peki-development-info").innerText(), /aus deinen aufgezeichneten Läufen[\s\S]*Tempogrundlage[\s\S]*Schätzungen sind keine Garantie/);
+    assert.match(await shown.getByTestId("peki-development-info").innerText(), /aus deinen erfassten Läufen[\s\S]*Tempogrundlage[\s\S]*Schätzungen sind keine Garantie/);
     await shown.getByText("Wochenverlauf und Anpassungen").click();
     await shown.locator("section li > details > summary").first().click();
     await shown.getByTestId("peki-workout-steps").first().waitFor();
@@ -1241,4 +1241,42 @@ test("development plan (stage 4, only stored here for the display): time, distan
   if (process.env.E2E_SHOTS) { await page.locator("#peki-week-view").screenshot({ path: `${process.env.E2E_SHOTS}/dev-week.png` }); await summary.screenshot({ path: `${process.env.E2E_SHOTS}/dev-summary.png` }); }
   await page.getByTestId("peki-development-open").click();
   await page.getByText("Die neue Trainingslogik ist noch nicht freigegeben.").waitFor();
+});
+test("development plan (stage 4, only stored here for the display): the optional question about the fast parts", { skip: skipReason }, async () => {
+  const profile = { eventName: "E2E Marathon", eventDate: localDay(112), distanceKm: 42.195, goalTimeMinutes: 260, experience: "experienced", trainingDays: [0, 2, 3, 5], longRunDay: 0, currentWeeklyKm: 40, recentLongestKm: 18,
+    trainingYears: 5, raceExperience: "hm", performanceResults: [{ distanceKm: 21.0975, timeMinutes: 122, date: localDay(-20), kind: "race_best", source: "self_reported" }] };
+  const activities = syntheticRuns().map((r) => ({ id: r.id, type: "running", date: r.activity_date, duration: r.duration, distance: r.distance_km, source: "screenshot", validationStatus: "user_confirmed" }));
+  const { plan } = generateScientificPlan({ profile, activities, now: new Date().toISOString(), context: TEST_ONLY_CONTEXT, planId: "00000000-0000-4000-8000-0000000000e5", development: { history: activities } });
+  const { user, page } = await pekiPage("e2e-sci-dev-quality@example.test", { state: { schemaVersion: 1, plan, history: [] }, activities: syntheticRuns(), locale: "de-CH", viewport: { width: 390, height: 844 } });
+  const week = plan.weeks.find((w) => w.workouts.some((x) => x.scientific?.templateId === "W25")), unit = week.workouts.find((x) => x.scientific?.templateId === "W25"), index = week.workouts.indexOf(unit), reps = unit.scientific.segments.filter((s) => s.part === "work").length;
+  await page.getByTestId("peki-plan-totals").waitFor();
+  for (let i = plan.weeks[0].number; i < week.number; i += 1) await page.getByRole("button", { name: "Nächste Woche" }).click();
+  const rows = page.locator("#peki-week-view .peki-day-workout"), easy = week.workouts.findIndex((x) => x.kind === "easy" && !x.scientific.qualityWorkSeconds);
+  // An easy run asks nothing about fast parts.
+  await rows.nth(easy).locator("summary").click(); await rows.nth(easy).locator(".cp-mini-button").click();
+  await page.getByTestId("peki-feedback-rpe").waitFor(); assert.equal(await page.getByTestId("peki-feedback-quality").count(), 0);
+  await page.getByRole("button", { name: "Schliessen" }).click();
+  await rows.nth(index).locator("summary").click(); await rows.nth(index).locator(".cp-mini-button").click();
+  const question = page.getByTestId("peki-feedback-quality");
+  assert.match(await question.innerText(), new RegExp(`Freiwillig[\\s\\S]*${reps} × \\d+ m`));
+  assert.equal(await page.getByTestId("peki-quality-details").count(), 0);
+  await question.getByRole("button", { name: "Anders" }).click();
+  const more = page.getByTestId("peki-quality-reps").getByRole("button", { name: "Wiederholungen: mehr" });
+  await more.click(); await more.click();
+  assert.equal(await page.getByTestId("peki-quality-reps").locator("output").innerText(), String(reps + 2));
+  // A pace is only saved when it was chosen, and the choice can be taken back.
+  const pace = page.getByTestId("peki-quality-pace"), faster = pace.getByRole("button", { name: "schneller als geplant" });
+  assert.equal(await pace.locator('[aria-pressed="true"]').count(), 0);
+  await faster.click(); await faster.click(); assert.equal(await pace.locator('[aria-pressed="true"]').count(), 0);
+  await faster.click();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no horizontal overflow");
+  if (process.env.E2E_SHOTS) await page.locator(".activity-modal").screenshot({ path: `${process.env.E2E_SHOTS}/dev-quality.png` });
+  // Effort, pain and recovery stay the only required answers.
+  await page.getByTestId("peki-feedback-rpe").getByRole("button", { name: "4", exact: true }).click();
+  await page.getByTestId("peki-feedback-pain").getByRole("button").first().click(); await page.getByTestId("peki-feedback-recovery").getByRole("button").nth(1).click();
+  await page.locator(".activity-modal button[type=submit]").click();
+  const recognised = page.getByTestId("peki-quality-recognised"); await recognised.waitFor();
+  assert.match(await recognised.innerText(), new RegExp(`${reps + 2} × \\d+ m \\(geplant ${reps} × \\d+ m\\), schneller als geplant · deine Angabe\\. Ohne zugeordneten Lauf`));
+  assert.deepEqual(allWorkouts(storedState(user)).find((w) => w.id === unit.id).feedback.quality, { done: "different", reps: reps + 2, each: unit.scientific.segments.find((s) => s.part === "work").meters, pace: "faster" });
+  if (process.env.E2E_SHOTS) await rows.nth(index).screenshot({ path: `${process.env.E2E_SHOTS}/dev-quality-done.png` });
 });

@@ -12,6 +12,8 @@ import type { SavedPekiState } from "../../../shared/domain/peki/pekiState.ts";
 import { t, tSafe, tFormat, formatLocaleDate, formatMeasure, formatDurationClock, formatShortDuration, type TranslationKey } from "../../i18n/i18n";
 import { estimatedKm, paceBandText, scientificLoadText, reasonLabels } from "./scientificDisplay";
 import type { SimulationView } from "./PekiSimulationSummary";
+import { PekiQualityQuestion, PekiQualityRecognised, qualityAnswerOf } from "./PekiQualityQuestion";
+import type { QualityAnswer } from "../../../shared/domain/peki/scientific/qualityEvidence.ts";
 import { developmentInfoOf, PekiPlanTotals, weekEstimateOf } from "./PekiPlanFigures";
 import { pacesAt, planEstimate, planPaceTable, type DatedPaces, type UnitEstimate } from "../../../shared/domain/peki/scientific/trainingPace.ts";
 import { blockedSafetyState, effectiveSafetyState, readinessPayload, safetyBlocksTraining, requestScientificPreview, scientificErrorText, scientificProfilePayload, useScientificAccess } from "./scientificServer";
@@ -22,12 +24,14 @@ import { PekiKindMarker } from "./PekiKindMarker";
 import { evaluateSafety, withReadiness } from "../../../shared/domain/peki/scientific/safety.ts";
 import type { SafetyState } from "../../../shared/domain/peki/scientific/types.ts";
 import { deriveObservedTraining } from "../../../shared/domain/peki/pekiObservedTraining.ts";
+import { PekiPersonalPlanCard } from "./PekiPersonalPlanCard";
+import { planReassessment } from "../../../shared/domain/peki/scientific/personalPlan.ts";
 import { PekiPlanUpgradeCard } from "./PekiPlanUpgradeCard";
 import { PekiHealthCard, PekiHealthGateNote, PekiHealthNotice, PekiPendingStopNotice, safetyText } from "./PekiHealthCard";
 import { reportCheckIn, usePekiHealth } from "./pekiHealth";
 import { healthGateOf } from "./healthGate";
 import { hasPendingStop, usePendingStop } from "./pendingStop";
-import { guardedReadiness, healthGuard, painReportedAfterRun, isDemandingUnit, NO_HEALTH } from "../../../shared/domain/peki/scientific/health.ts";
+import { guardedReadiness, healthClosedOn, healthGuard, painReportedAfterRun, isDemandingUnit, NO_HEALTH } from "../../../shared/domain/peki/scientific/health.ts";
 import { PekiPackage2Card } from "./PekiPackage2Card";
 import { returnHintDue } from "../../../shared/domain/peki/scientific/protection.ts";
 import { relevantBreak, type BreakReason } from "../../../shared/domain/peki/scientific/stage3.ts";
@@ -45,7 +49,7 @@ import { planActionMessages, usePekiCoachState } from "./usePekiCoachState";
 import { analyzePekiTraining } from "../../../shared/domain/peki/pekiAnalysis.ts";
 import { recommendPekiPaces } from "../../../shared/domain/peki/pekiPace.ts";
 import { observePekiPaces } from "../../../shared/domain/peki/pekiObservedPace.ts";
-import { classifyPekiRun, pekiAddDays, selectPekiRuns } from "../../../shared/domain/peki/pekiRunEligibility.ts";
+import { classifyPekiRun, pekiAddDays, selectRunsOf } from "../../../shared/domain/peki/pekiRunEligibility.ts";
 import { formatDurationSeconds, formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { adjustedEffort, paceChanges } from "./currentTarget";
 import { PekiPaceTiles, zoneLabels } from "./PekiTrainingPaces";
@@ -134,6 +138,7 @@ export function PekiPage({ scope, activities }: Props) {
   const [rpe, setRpe] = useState<number | null>(null);
   const [recovery, setRecovery] = useState<RecoveryStatus | null>(null);
   const [pain, setPain] = useState<PainStatus | null>(null);
+  const [quality, setQuality] = useState<QualityAnswer | null>(null);
   const [showMethodology, setShowMethodology] = useState(false);
   // Phase 8.2: CP main view ("coach") and the analysis & forecast sub view (?view=analysis). Both panels stay
   // mounted, so loading, the automatic review triggers and forecast snapshots behave exactly as before.
@@ -223,6 +228,11 @@ export function PekiPage({ scope, activities }: Props) {
         : t("Coach Peki needs a goal distance (5 km, 10 km, half marathon or marathon), a future event date and at least one running day."));
       return;
     }
+    // Personal development plan: say what is missing instead of a general failure.
+    const reasons = Array.isArray(body.reasons) ? body.reasons : [];
+    if (body.status === "not_allowed" && reasons.includes("NO_RUNS_RECORDED")) { setError(t("Personal plan needs runs")); return; }
+    if (body.status === "not_allowed" && reasons.includes("RETURN_NOT_APPROVED")) { setError(t("Personal plan after break")); return; }
+    if (body.status === "locked") { void scientific.refresh(); setError(t("Personal plan locked")); return; }
     setError(t("Could not build a plan."));
   }
   function create(event: FormEvent) {
@@ -295,33 +305,34 @@ export function PekiPage({ scope, activities }: Props) {
     setFocusedWorkout(workout.id);
     setScrollTarget({ id: `peki-workout-${workout.id}`, view: "plan" });
   }, [requestedWorkout, saved]); // eslint-disable-line react-hooks/exhaustive-deps
-  const linked = linkedActivityIds(saved?.plan);
+  // Runs linked to a replaced plan stay with it: they are never offered for a second session.
+  const linked = new Set([saved?.plan, ...(saved?.history ?? [])].flatMap((plan) => [...linkedActivityIds(plan)]));
   // Linkable runs come from the shared eligibility selection: unresolved or possible
   // duplicates are never offered, and Garmin history imports without EXP are included.
-  const linkableRuns = useMemo(() => selectPekiRuns(activities, { from: pekiAddDays(today, -42), to: today }).used
+  const linkableRuns = useMemo(() => selectRunsOf(saved?.plan)(activities, { from: pekiAddDays(today, -42), to: today }).used
     .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id) && !scientificGarminLinkHeldBack(saved?.plan, activities, activity.id))
     .sort((a, b) => b.date.localeCompare(a.date)), [activities, today, saved?.plan]);
-  const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today), [saved?.plan, activities, today]);
+  const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today, saved?.history), [saved, activities, today]);
   const volumeChecks = useMemo(() => checkWeeklyVolume(saved?.plan, activities, today).filter((item) => item.clearlyOver), [saved?.plan, activities, today]);
   const workoutById = new Map(storedWeeks.flatMap((week) => week.workouts).map((workout) => [workout.id, workout]));
   function openReflection(workoutId: string, runId = "") {
-    setActiveWorkout(workoutId); setActivityId(runId); setRpe(null); setRecovery(null); setPain(null);
+    setActiveWorkout(workoutId); setActivityId(runId); setRpe(null); setRecovery(null); setPain(null); setQuality(null);
   }
   const next = storedWeeks.flatMap((week) => week.workouts).find((workout) => workout.status === "planned" && workout.date >= today && workout.kind !== "race");
   async function finish(workout: PlannedWorkout) {
     if (!saved || rpe === null || recovery === null || pain === null) return;
     const run = activityId ? linkableRuns.find((activity) => activity.id === activityId) : undefined;
-    if (activityId && (!run || !canLinkRun(saved.plan, activities, activityId, workout.id, today))) {
+    if (activityId && (!run || !canLinkRun(saved.plan, activities, activityId, workout.id, today, saved.history))) {
       setError(t("Could not securely link the run.")); return;
     }
     const isGarminHistory = Boolean(run?.id.startsWith("garmin-import:"));
-    const stamp = new Date().toISOString();
+    const stamp = new Date().toISOString(), answered = qualityAnswerOf(workout, Boolean(saved.plan.scientific?.development), quality);
     const advice = coachAfterWorkout({ planned: workout, activity: run ? { id: run.id, date: run.date, distanceKm: run.distance, durationMinutes: run.duration, type: run.type } : undefined, rpe, recovery, pain });
-    const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "completed" as const, linkedActivityId: run?.id, feedback: { rpe, recovery, pain, savedAt: stamp } } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: advice.action, change: advice.message }] };
+    const nextPlan: PekiPlan = { ...saved.plan, weeks: storedWeeks.map((week) => ({ ...week, workouts: week.workouts.map((item) => item.id === workout.id ? { ...item, status: "completed" as const, linkedActivityId: run?.id, feedback: { rpe, recovery, pain, ...answered, savedAt: stamp } } : item) })), adjustments: [...saved.plan.adjustments, { id: crypto.randomUUID(), createdAt: stamp, reason: advice.action, change: advice.message }] };
     const nextState: Saved = { schemaVersion: 1, plan: nextPlan, history: saved.history ?? [] };
     if (run && !isGarminHistory && supabase) {
       // A MYLVL activity: the locked server RPC records the link (unique per activity and workout).
-      if (await completeLinkedWorkout(run.id, workout.id, { rpe, recovery, pain })) setNotice(t("Run linked · no additional EXP."));
+      if (await completeLinkedWorkout(run.id, workout.id, { rpe, recovery, pain, ...answered })) setNotice(t("Run linked · no additional EXP."));
     } else {
       // Self-reported, or a Garmin history import (no MYLVL activity row, never EXP): saved in the
       // user's own plan document with the existing version check against concurrent changes.
@@ -402,9 +413,12 @@ export function PekiPage({ scope, activities }: Props) {
   // E7/O4: after a break the careful return is named here as well, not only in an opened plan check. A stop, a hold or an
   // unknown health status comes first. A hint only: the stored plan changes through a confirmed plan check.
   const returnHint = Boolean(saved?.plan.scientific && !pendingStop.pending && !healthUnknown && !(scientificSafety && safetyBlocksTraining(scientificSafety.state)) && returnHintDue(saved, activities, nowIso));
+  const closedOn = healthState.health ? healthClosedOn(healthState.health) : undefined;
+  // Stage A: a development plan is not continued week by week when the weeks before were not run as planned.
+  const reassessment = saved?.plan.scientific?.development ? planReassessment({ state: saved, activities, now: nowIso, ...(closedOn ? { healthClosedOn: closedOn } : {}), ...(guard ? { readiness: guardedReadiness(undefined, guard, nowIso) ?? undefined } : {}) }) : null;
   const ctaNote = pendingStop.pending ? safetyText(pendingStop.pending.warningSigns ? "stopEmergency" : "stopMedical") : scientificSafety && safetyBlocksTraining(scientificSafety.state) ? safetyText(scientificSafety.state, scientificSafety.cause)
     : healthUnknown ? t("Health status unavailable") : returnBlocked ? safetyText("reduced")
-      : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : null;
+      : returnHint && next && isDemandingUnit(next) ? t("Return hint demanding") : reassessment?.required ? t("Reassessment cta") : null;
   // Stage 3: the reason is asked only after a break of at least 14 days; it belongs to this break (its last run).
   const pauseGap = saved?.plan.scientific ? relevantBreak(saved.plan, activities, today) : null;
   const breakKey = saved && pauseGap ? breakAnswerKey(scope, saved.plan, pauseGap) : null;
@@ -633,7 +647,8 @@ export function PekiPage({ scope, activities }: Props) {
           </span>
           <span className="cp-next-figures"><b>{loadOf(next)}</b>{rowPace(next) ? <small>{rowPace(next)}</small> : null}</span>
         </div>
-        {ctaNote ? <p role="alert" data-testid="peki-cta-blocked">{ctaNote}</p>
+        {ctaNote ? <><p role="alert" data-testid="peki-cta-blocked">{ctaNote}</p>
+          {ctaNote === t("Reassessment cta") ? <CpButton block onClick={() => { setView("plan"); setScrollTarget({ id: "peki-personal-plan", view: "plan" }); }}>{t("Return hint check first")}</CpButton> : null}</>
           // Return after a break: the plan check first; the easy session stays reachable on the user's own decision.
           : returnHint && scientificActive ? <div className="peki-form-actions" data-testid="cp-return-gate">
             <p role="status">{t("Return hint before start")}</p>
@@ -720,7 +735,10 @@ export function PekiPage({ scope, activities }: Props) {
         {saved.plan.scientific ? <PekiPackage1Panel plan={saved.plan} scientificActive={scientificActive} /> : null}
       </CpCard>
       {saved && scientific.previewOnly && <PekiReadOnlyPlan plan={saved.plan} scope={scope} renderWeeks={planWeeks} onAccessLost={() => void scientific.refresh()} />}
-      {saved && scientificActive && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()}
+      {saved && !editing && <PekiPersonalPlanCard state={saved} activities={activities} scope={scope} status={scientific.status} reassessment={reassessment} saving={saving} locked={locked}
+        healthGate={healthGate} onHealthRetry={() => void healthState.refresh()} onHealthChange={() => void healthState.refresh()} renderWeeks={planWeeks}
+        onConfirm={confirmServerPreview} onReturn={persist} onAccessLost={() => void scientific.refresh()} />}
+      {saved && scientificActive && (saved.plan.scientific || scientific.status?.upgradeInPlace) && <PekiPlanUpgradeCard state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()}
         onSafetyCheck={(state) => setCheckInSafety({ planId: saved.plan.planId, day: localDay(), state })} onHealthChange={() => void healthState.refresh()}
         breakReason={breakReason} onBreakReason={(reason) => setBreakAnswer(breakKey ? { key: breakKey, reason } : null)} />}
       {saved && scientificActive && saved.plan.scientific ? <PekiPackage2Card breakReason={breakReason} state={saved} scope={scope} saving={saving} locked={locked} onConfirm={confirmServerPreview} onAccessLost={() => void scientific.refresh()} /> : null}
@@ -761,6 +779,7 @@ export function PekiPage({ scope, activities }: Props) {
         <div className="peki-week-summary">
           <CpInfo label={t("Week focus")} className="peki-week-focus"><p>{localizeEngine(selected.objective, locale)}</p><p>{c.noCatchup}</p></CpInfo>
         </div>
+        {reassessment?.required && selected.endsOn >= today ? <p role="alert" data-testid="peki-week-reassessment">{t("Reassessment cta")}</p> : null}
         <PekiWeekOverview week={weekOverview(selected, { estimate: savedEstimate, activities, scientific: scientificPlan })} />
         {selected.workouts.length === 0 && scientificPlan ? <p className="cp-muted" data-testid="peki-empty-week">{t(selected.phase === "taper" || selected.phase === "race" ? "Empty week race" : "Empty week recovery")}</p> : null}
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.workouts.length === 0 ? " is-rest" : "") + (day.date === today ? " is-today" : "")} key={day.date}>
@@ -780,6 +799,7 @@ export function PekiPage({ scope, activities }: Props) {
                 {workout.selfReportedEasyPaceSecondsPerKm ? <p><b>{c.selfReportedPace}:</b> {formatPace(workout.selfReportedEasyPaceSecondsPerKm)} · {c.paceContextOnly}</p> : null}
                 {structureView(workout)}
                 {workout.feedback ? <p data-testid="peki-workout-feedback"><b>{t("Your feedback")}:</b> {c.rpe} {workout.feedback.rpe}/10 · {c.painLabel}: {painText[workout.feedback.pain]} · {c.recoveryLabel}: {recoveryText[workout.feedback.recovery]}</p> : null}
+                <PekiQualityRecognised workout={workout} development={Boolean(saved?.plan.scientific?.development)} activities={activities} />
                 {workout.status === "planned" && <div className="peki-actions"><button className="cp-mini-button" onClick={() => openReflection(workout.id)}>{c.run}</button>{canMarkMissed(workout, today) ? <button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button> : null}</div>}
                 {workout.status === "missed" && canUndoMissed(workout) && <div className="peki-actions"><small className="peki-muted">{t("Marked as missed")}</small><button className="text-link" data-testid="peki-undo-missed" disabled={saving} onClick={() => void undoMissed(workout)}>{t("Undo missed")}</button></div>}
               </div>
@@ -825,6 +845,7 @@ export function PekiPage({ scope, activities }: Props) {
         <fieldset className="peki-chips" data-testid="peki-feedback-rpe"><legend>{c.rpe}{rpe !== null ? ` ${rpe}/10` : ""}</legend>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <button type="button" key={value} aria-pressed={rpe === value} className={rpe === value ? "is-on" : ""} onClick={() => setRpe(value)}>{value}</button>)}</fieldset>
         <fieldset className="peki-chips" data-testid="peki-feedback-pain"><legend>{c.painLabel}</legend>{([["none", c.none], ["mild", c.mild], ["affects_workout", c.affects]] as Array<[PainStatus, string]>).map(([value, label]) => <button type="button" key={value} aria-pressed={pain === value} className={pain === value ? "is-on" : ""} onClick={() => setPain(value)}>{label}</button>)}</fieldset>
         <fieldset className="peki-chips" data-testid="peki-feedback-recovery"><legend>{c.recoveryLabel}</legend>{([["fresh", c.fresh], ["normal", c.normal], ["tired", c.tired], ["very_tired", c.veryTired]] as Array<[RecoveryStatus, string]>).map(([value, label]) => <button type="button" key={value} aria-pressed={recovery === value} className={recovery === value ? "is-on" : ""} onClick={() => setRecovery(value)}>{label}</button>)}</fieldset>
+        <PekiQualityQuestion workout={workout} development={Boolean(saved.plan.scientific?.development)} value={quality} onChange={setQuality} />
         {(rpe === null || pain === null || recovery === null) ? <small className="peki-muted">{t("Choose effort, pain and recovery; nothing is filled in for you.")}</small> : null}
         <div className="peki-form-actions"><CpButton type="submit" disabled={saving || rpe === null || pain === null || recovery === null}>{c.saveFeedback}</CpButton><CpButton variant="secondary" onClick={() => setActiveWorkout("")}>{c.close}</CpButton></div>
       </form></div>;

@@ -29,6 +29,7 @@ export function detectScreenshotApp(text: string): { sourceApp: ScreenshotApp; c
 
   const hasAll = (terms: string[]) => terms.every((term) => normalized.includes(term));
   if (hasAll(["ubersicht", "statistiken", "runden", "diagramme"])) add("Garmin", 5);
+  if (hasAll(["overview", "stats", "laps", "charts"])) add("Garmin", 5);
   if (hasAll(["gesamtzeit", "herzfrequenz", "pace"])) add("Garmin", 2);
   if (hasAll(["deine bisher schnellste zeit", "10 km"])) add("Strava", 6);
   if (normalized.includes("du warst mit jemandem aktiv")) add("Strava", 5);
@@ -36,6 +37,8 @@ export function detectScreenshotApp(text: string): { sourceApp: ScreenshotApp; c
   if (normalized.includes("auf strava anzeigen")) add("Runna", 8);
   if (hasAll(["strecke", "durchschn tempo", "schrittfrequenz"]) && normalized.includes("auf strava anzeigen")) add("Runna", 3);
   if (normalized.includes("trainingsdetails")) add("Apple Fitness / Health", 3);
+  if (hasAll(["workout details", "workout time"])) add("Apple Fitness / Health", 5);
+  if (hasAll(["quelle", "apple watch"]) || hasAll(["source", "apple watch"])) add("Apple Fitness / Health", 5);
   if (normalized.includes("aktivitatskilokalorien") && normalized.includes("gesamtkilokalorien")) add("Apple Fitness / Health", 5);
   if (normalized.includes("kadenz") && normalized.includes("leistung")) add("Apple Fitness / Health", 2);
   if (normalized.includes("anstrengung")) add("Apple Fitness / Health", 1);

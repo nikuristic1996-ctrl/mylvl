@@ -35,6 +35,8 @@ Geändert: `planner.ts`, `revision.ts` (Prüfung `dev_*`), `protection.ts`, `ada
 
 Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert.
 
+Den Plan ohne Wochenentwicklung nutzen ist eine eigene, ebenfalls gesperrte Stufe: [Stufe A](CP_SCIENTIFIC_STAGE_A.md). `developmentOpen` verlangt dafür zusätzlich deren Basisbedingungen.
+
 ## 3. Regeln
 
 - **Sechs getrennte Fragen:** Trainingserfahrung, belegte Ausdauer, belegte Geschwindigkeit, aktuelle Leistung, aktuelle Belastung, gesundheitliche Einschränkung. Die Kategorie (I Einstieg,
@@ -50,7 +52,7 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
   mehr als 6 min zusätzliche Arbeit auf einmal gibt es nicht. Eine Stufe zählt nur, wenn an dem Tag gelaufen wurde.
 - **Tempo:** Zielzeit, realistische Schätzung und Trainingstempo sind getrennt. Das Renntempo im Training ist höchstens 2 % schneller als die Schätzung. Ältere Leistungen gelten weiter, mit breiteren Bereichen.
 - **Zählregel** (Entscheid, Plan-Check und Prüfung gemeinsam): Eine Woche zählt ab 70 % als geplant gelaufen, ein langer Lauf ab 90 %. Alles andere zählt mit den wirklich gelaufenen Minuten.
-- **Gesundheit:** Stopp blockiert. Krankheit oder Beschwerden frieren das Wachstum ein. Eine fehlende freiwillige Rückmeldung ist neutral.
+- **Gesundheit:** Stopp blockiert. Krankheit oder Beschwerden frieren das Wachstum ein. Ist die Meldung bestätigt beendet und seit der Woche davor keine Woche wie geplant gelaufen, gilt der vorsichtige Wiedereinstieg ([Befund und offene Fragen](CP_SCIENTIFIC_RELEASE_REQUIREMENTS.md)). Eine fehlende freiwillige Rückmeldung ist neutral.
 
 ### 3.1 Mehr gelaufen als geplant
 
@@ -69,6 +71,40 @@ Keine dieser Freigaben ist erteilt. Bestehende SW-/MED-Sperren sind unverändert
 - «Wiederholt» ist unverändert der zweitgrösste Wert: Wochen aus 26 Wochen, lange Läufe von zwei verschiedenen Tagen aus 365 Tagen.
 - Die Auswertung nennt Mehrleistung als Grund (`REPEATED_EXTRA_WEEK`, `EXTRA_LONG_RUN`), wenn der Plan ohne sie sichtbar tiefer läge. Dafür wird derselbe Pfad mit den geplanten Minuten gerechnet. Die 115-%-Regel ist unverändert.
 - Keine Steigerungsgrenze wurde geändert. Nachweis: `tests/pekiOverload.test.mjs`. Garmin-Runden: [Machbarkeit](../GARMIN_INTERVAL_FEASIBILITY.md).
+
+### 3.2 Qualitätseinheiten: was wirklich gelaufen wurde
+
+`qualityEvidence.ts` beurteilt jede Qualitätseinheit einzeln. **Gesamtdauer und Durchschnittstempo beweisen keine schnellen Abschnitte**; sie können nur eine unpassende Angabe widerlegen.
+
+| Quelle | Woher | Wirkung |
+|---|---|---|
+| aufgezeichnet | Abschnitte der Uhr. Heute liefert sie niemand ([Garmin](../GARMIN_INTERVAL_FEASIBILITY.md)) | zählt; unklare oder automatische Runden zählen als «unbekannt» |
+| angegeben | freiwillige Frage nach der Einheit: wie geplant / anders / keine schnellen Teile | zählt; Mehrleistung nur, wenn sie samt Einlaufen und Pausen in den verknüpften Lauf passt |
+| angenommen | keine Angabe | wie bisher: gilt als geplant gelaufen, nie als Mehrleistung |
+
+- **Mehr** heisst: keine Wiederholung und keine Länge kleiner als geplant, eine davon grösser, nicht langsamer, ohne deutlich längere Pausen.
+- **Einmal mehr** wird genannt und ändert nichts. **Ab dem zweiten Tag** derselben Art (schnell, Schwelle/Tempo, Renntempo, moderat) rückt die Stufenfolge je weiterem Mal um eine Stufe vor.
+  Alle Grenzen bleiben: höchstens 6 min mehr als bisher gezeigt, 14,5 % der Woche, 25 oder 30 min je Kategorie, eine Qualitätseinheit in sieben Tagen. Stufen, die weniger verlangen als bei derselben Intensität
+  schon zweimal gezeigt, entfallen.
+- **Unter 90 % oder langsamer:** Die Stufe kommt noch einmal, nach zwei bekannten Fehlversuchen in Folge geht es eine Stufe zurück.
+- **Negative Rückmeldung oder Schmerz:** Die Einheit trägt nichts, die Stufe kommt noch einmal. Bei Reduktion, Wiederaufbau, Schmerz oder überlasteten Wochen wirkt keine Mehrleistung.
+- **Schneller als geplant:** Wird genannt, ändert aber weder Tempo noch Stufe. Tempobereiche ändern sich nur durch Wettkampf oder Testlauf.
+- **Entlastung, Taper, Wiederaufbau:** Zusätzliche Arbeit trägt nichts. Steigerungen (Strides) sind Technik und tragen keine Steigerung.
+- **Widerspruch** zwischen Uhr und Angabe bei Anzahl, Länge oder Tempo: Der kleinere Wert zählt, und nichts über dem Plan. Das gilt auch, wenn beide über dem Plan liegen. Eine nicht genannte
+  Pace widerspricht nichts; eine genannte wird nie übergangen. Kein Widerspruch sind Längen innerhalb von 15 % und eine Pace am Rand des Bereichs (bis 2,5 % schneller, 5 % langsamer). Pausen
+  erfragt MYLVL nicht; deutlich längere aufgezeichnete Pausen tragen wie bisher keine Mehrleistung.
+- **Leitern, Fahrtspiele und Einheiten mit ungleichen Abschnitten** gelten höchstens als wie geplant. Nicht als zusätzlicher Nachweis zählen: mehr oder längere Abschnitte einer Leiter, andere Kombinationen
+  (z. B. zehn kurze statt fünf lange), Steigerungen und Aufzeichnungen mit abgeschnittenen oder automatischen Runden. Weniger als 90 % oder langsamer hält die Stufe auch hier.
+- Ein Lauf belegt höchstens eine Einheit; Duplikate zählen einmal.
+- Der Wochenumfang steigt durch mehr Qualität nicht; dafür gilt weiter §3.1. Läuft jemand durch Zusatzarbeit deutlich weiter als sonst, ersetzt die bestehende Sprungprüfung die nächste harte Einheit.
+
+**Speicherung:** Die am 01.01.2027 produktiv angewendete Migration `20270101212848_peki_quality_feedback.sql` lässt `feedback.quality` in `peki_complete_linked_workout` und in der Dokumentprüfung zu, nur für
+Qualitätseinheiten eines Entwicklungsplans. Reihenfolge: 1. Migration, 2. Edge Function `peki-scientific`, 3. Frontend. Ohne die Migration wird eine solche Rückmeldung abgelehnt; bestehende Rückmeldungen
+sind nie betroffen. Rückweg umgekehrt; gespeicherte Angaben müssen vor dem Entfernen der Migration aus den Plänen. **Schutz der Migration:** Sie vergleicht die vollständigen Definitionen der drei Funktionen (SHA-256 von `pg_get_functiondef`) und kennt nur zwei Zustände: vollständig ursprünglich (migrieren, Ergebnis prüfen) und vollständig migriert (nichts tun). Alles andere, auch ein Teilstand oder Zieltext in einem Kommentar, bricht mit `55000` ab, ohne etwas zu ändern (`tests/fixtures/peki-quality-migration-guard.mjs`). **Weiter gesperrt:** Die Dokumentprüfung nimmt die Vorlagen W25–W34 nicht an, ein
+Entwicklungsplan kann also nicht gespeichert werden. Das zu ändern gehört zur Freigabe von Stufe 4. Eine Garmin-Datei ist für nichts davon nötig.
+
+Nachweis: `tests/pekiQuality.test.mjs` (Szenarien A–P), `repro-development/quality-scenarios.mjs`. Von den 205 Referenzverläufen sind 192 unverändert, darunter alle ohne schlechte Rückmeldung; in den anderen 13 wird eine schlecht
+vertragene Stufe wiederholt.
 
 Unverändert verbindlich sind: absolute Grenzen des langen Laufs (180 min / 32 km beim Marathon), höchstens +10 % über den längsten Lauf der letzten 30 Tage, eine Qualitätseinheit in sieben Tagen, Taper und Renntagsschutz.
 
@@ -90,5 +126,8 @@ Die 152 Verläufe der früheren Regeln sind mit geschlossener Stufe 4 byte-ident
 - Tempo und Kilometer sind Schätzungen, das Wachstum der Leistung ist eine Annahme.
 - **Reihenfolge einer späteren Veröffentlichung:** Edge Function `peki-scientific` vor der App, weil ältere Serverversionen die beiden neuen Profilfelder ablehnen. Sie werden nur gesendet, wenn sie ausgefüllt sind.
 - **Fachlich offen (Mehrleistung):** Trägt wiederholte Belastung ohne jede Rückmeldung eine Steigerung auf Dauer? Genügt «normal, RPE 4» als positive Rückmeldung für die Ausnahme eines einzelnen langen Laufs?
-  Soll eine schlecht vertragene Qualitätseinheit in der Abfolge wiederholt werden (heute zählt sie als erledigt)?
+- **Fachlich offen (Qualität, SW-S4-3):** Darf eine zweimal gezeigte Mehrleistung die Abfolge um eine Stufe vorziehen, auch zwischen Fahrtspiel und Intervallen? Reichen 90 % als «geschafft»? Ist die Wiederholung einer
+  schlecht vertragenen Stufe richtig? Soll wiederholt schnelleres Tempo je ohne Testlauf die Bereiche ändern (heute nein)?
+- **Migration vor einer Öffnung (nicht erstellt, braucht Freigabe):** `peki_scientific_document_errors` und die RPC `peki_complete_linked_workout` lassen in der Rückmeldung nur `rpe`, `recovery`, `pain` (und Notiz) zu.
+  Das optionale Feld `quality` muss dort mit denselben Grenzen wie `qualityAnswerOk` erlaubt werden, zusammen mit den Vorlagen W25–W34, die heute ebenfalls abgelehnt werden.
 - Vor einer Öffnung nötig: Fachprüfung der acht Freigaben und eine Entscheidung zur Zeitgrenze von 180 min.

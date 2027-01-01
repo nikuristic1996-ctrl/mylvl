@@ -257,3 +257,25 @@ test("OCR pass sizing normalizes width and bounds total pixels for mobile memory
   assert.ok(tall.width * tall.height <= 4_000_001);
   assert.throws(() => calculateOcrPassDimensions(0, 800, 1000), /invalid image dimensions/i);
 });
+
+test("a split table never fills the session values and does not reach the text fallback", () => {
+  const row = (y, ...cells) => cells.map((text, i) => w(text, 40 + i * 150, y, 40 + i * 150 + 14 * text.length, y + 24));
+  const words = [...row(40, "Laps"), ...row(100, "Lap", "Time", "Distance", "Pace", "HR"), ...row(150, "1", "5:31", "1.00", "5:31", "138"), ...row(200, "2", "5:28", "1.00", "5:28", "145"), ...row(250, "3", "5:25", "1.00", "5:25", "149")];
+  assert.deepEqual(extractLayoutMetrics(words).values, []);
+  const draft = report(words, words).draft;
+  assert.deepEqual([draft.distance, draft.duration, draft.pace, draft.heartRate], ["", "", "", ""]);
+});
+
+test("axis numbers of a chart are no heart rate; the labelled average and maximum are", () => {
+  const chart = [w("Heart", 40, 40, 110, 64), w("Rate", 120, 40, 180, 64), w("160", 40, 100, 76, 118), w("140", 40, 200, 76, 218), w("120", 40, 300, 76, 318)];
+  assert.equal(values(chart).heartRate, undefined);
+  const cards = [w("152", 40, 400, 100, 436), w("bpm", 110, 408, 160, 436), w("171", 480, 400, 540, 436), w("bpm", 550, 408, 600, 436),
+    w("Avg", 40, 450, 80, 472), w("Heart", 88, 450, 150, 472), w("Rate", 158, 450, 210, 472), w("Max", 480, 450, 520, 472), w("Heart", 528, 450, 590, 472), w("Rate", 598, 450, 650, 472)];
+  const draft = report([...chart, ...cards], [...chart, ...cards]).draft;
+  assert.deepEqual([draft.heartRate, draft.maxHeartRate], ["152", "171"]);
+});
+
+test("the small BPM of Apple Fitness read as 8pm keeps the three digits of the heart rate", () => {
+  const card = [w("Herzfrequenz", 40, 100, 220, 124), w("1528pm", 40, 134, 170, 170)];
+  assert.equal(values(card).heartRate, 152);
+});

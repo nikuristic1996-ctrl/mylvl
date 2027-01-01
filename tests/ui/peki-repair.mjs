@@ -112,7 +112,9 @@ export async function checkAdaptive({sql,q,base,anon,origin,auth,pekiSchema,repa
       const workout = {id:"repair-link",linkedActivityId:repaired.id,date:run.day,status:"completed",kind:"long",
         feedback:{rpe:5,recovery:"normal",pain:"none"}};
       const plan = {weeks:[{workouts:[workout]}],adjustments:[]};
-      assert.equal(freshEvidence(plan,date(0),rows).freshLongs.length,0);
+      // Order 83606: the completed session develops the scientific plan whoever recorded it; as a record it proves nothing (objective: 3 of 4).
+      assert.ok(!objective.some(r=>r.activity.id===repaired.id));
+      assert.deepEqual(freshEvidence(plan,date(0)).freshLongs.map(w=>w.linkedActivityId),[repaired.id]);
     }
     const preview = async () => {
       const response = await fetch(url,{method:"POST",headers:{origin,authorization:"Bearer "+auth.token,"content-type":"application/json"},body:JSON.stringify({action:"preview"})});
@@ -125,6 +127,6 @@ export async function checkAdaptive({sql,q,base,anon,origin,auth,pekiSchema,repa
     sql("insert into public.garmin_activity_imports(user_id,provider_activity_id,activity_type,started_at,duration_seconds,distance_meters,data_quality) values (" +
       owner + ",'repair-control','running'," + q(date(3)+"T10:00:00Z") + ",2400,6000,'complete')");
     assert.equal(await preview(),"estimated");
-    console.log("QA107-F01 authenticated adaptive preview: effort_fallback, fourth Garmin: estimated; adaptive/scientific 4 training, 3 objective, 0 repaired growth proofs");
+    console.log("QA107-F01 authenticated adaptive preview: effort_fallback, fourth Garmin: estimated; adaptive/scientific 4 training, 3 objective, the repaired session counts as completed training");
   } finally { edge.kill(); }
 }

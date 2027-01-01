@@ -14,7 +14,7 @@ import { fingerprintScreenshot, OcrCancelledError, parseLocalizedNumber, type Sc
 import { locked, provenance } from "../features/import/evidenceReview";
 import { getActiveLocale, formatLocaleDate, formatLocaleNumber, formatMeasure, localizeOcrMessage, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
 
-import { analyzeFiles } from "../features/import/screenshotBundle";
+import { analyzeFiles, fitNotes, isDetail } from "../features/import/screenshotBundle";
 
 type ImportDraft = ScreenshotDraft;
 type OcrWorkflowStatus = "idle" | "loading" | "recognizing" | "success" | "partial" | "failed" | "manual";
@@ -22,6 +22,21 @@ const fieldLabels: Record<string, string> = {
   type: "activity type", date: "activity date", time: "start time", duration: "duration", distance: "distance", sourceApp: "source app",
   pace: "average pace", heartRate: "average heart rate",
 };
+const conflictLabels: Record<string, [string, string]> = {
+  type: ["Trainingsart", "Activity type"], date: ["Datum", "Date"], time: ["Startzeit", "Start time"], endTime: ["Endzeit", "End time"],
+  duration: ["Dauer", "Duration"], movingDurationMinutes: ["Bewegungszeit (min)", "Moving time (min)"], distance: ["Distanz (km)", "Distance (km)"],
+  pace: ["Durchschnittspace", "Average pace"], speedKmh: ["Tempo (km/h)", "Speed (km/h)"], heartRate: ["Durchschnittspuls", "Average heart rate"],
+  maxHeartRate: ["Maximalpuls", "Maximum heart rate"], steps: ["Schritte", "Steps"], elevation: ["Höhenmeter", "Elevation gain (m)"],
+  calories: ["Kalorien", "Calories"], activeCalories: ["Aktive Kalorien", "Active calories"], totalCalories: ["Gesamtkalorien", "Total calories"],
+  restingCalories: ["Ruhekalorien", "Resting calories"], sourceApp: ["Quelle", "Source app"], cadence: ["Schrittfrequenz", "Cadence"],
+  trainingType: ["Trainingstyp", "Workout type"], powerWatts: ["Leistung (W)", "Power (W)"], exertionScore: ["Anstrengung", "Effort"],
+};
+function conflictValue(field: string, value: string) {
+  if (field === "type") return t(value as TranslationKey);
+  if (field !== "duration" || !value.endsWith(" s")) return value;
+  const seconds = parseInt(value, 10), two = (n: number) => String(n).padStart(2, "0");
+  return `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
+}
 const MYLVL_APP_VERSION = "0.1.0";
 function dateTimeTimeIsFuture(value: Date) { return value.getTime() > Date.now(); }
 function uuidFromHex(hex: string) {
@@ -292,10 +307,10 @@ export function ImportPage({
         source: "screenshot",
         sourceKey,
         validationStatus: "user_confirmed",
-        notes: [draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : t("Screenshot import"), draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
+        notes: fitNotes([draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : t("Screenshot import"), draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
           stepsValue !== undefined ? effectiveStepSource === "measured" ? t("Steps source: measured") : effectiveStepSource === "estimated" ? "Steps source: estimated (" + (stepEstimate?.method ?? "pace") + (stepEstimate?.stepLengthMeters ? ", step length " + stepEstimate.stepLengthMeters + " m" : "") + ")" : t("Steps source: manually entered") : "",
-          ...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>/^(km |Zone )/.test(k)).sort().map(([k,v])=>k+" "+v),
-          draft.maxHeartRate ? "Max HR "+draft.maxHeartRate+" bpm" : "", draft.notes].filter(Boolean).join(" · ").slice(0, 500),
+          draft.maxHeartRate ? "Max HR "+draft.maxHeartRate+" bpm" : "", draft.notes],
+          [...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>isDetail(k)).map(([k,v])=>k+" "+v)]),
       };
       if (await addActivity(activity)) {
         setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
@@ -528,12 +543,12 @@ export function ImportPage({
                 {!!batch?.conflicts.length && <div role="alert">
                   <b>{de ? "Abweichende Werte prüfen. Entferne Bilder anderer Trainings." : "Resolve conflicting values. Remove images from other sessions."}</b>
                   {batch.conflicts.map(({field,values})=><label key={field} className="field-label">
-                    {fieldLabels[field] ?? field}
+                    {conflictLabels[field]?.[de ? 0 : 1] ?? field}
                     <select required value={resolved[field] ?? ""} onChange={e=>{
                       const value=e.target.value;
                       setResolved(prev=>({...prev,[field]:value}));
                       dispatchReview({type:"revoke"});
-                      if (/^(km |Zone )/.test(field)) return;
+                      if (isDetail(field)) return;
                       if (field==="steps") setStepSource("measured");
                       if (field==="duration" && value.endsWith(" s")) {
                         const seconds=parseInt(value,10);
@@ -541,7 +556,7 @@ export function ImportPage({
                       } else update(field as keyof Omit<ImportDraft,"uncertain">,value);
                     }}>
                       <option disabled value="">{de ? "Wert wählen" : "Choose value"}</option>
-                      {values.map(v=><option key={v}>{v}</option>)}
+                      {values.map(v=><option key={v} value={v}>{conflictValue(field,v)}</option>)}
                     </select>
                   </label>)}
                 </div>}

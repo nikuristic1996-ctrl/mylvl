@@ -8,6 +8,7 @@ import { SERVER_PILOT_CONTEXT } from "../../shared/domain/peki/scientific/server
 import { validateScientificDocument } from "../../shared/domain/peki/scientific/planDocument.ts";
 import { previewScientificUpgrade, validateScientificRevision } from "../../shared/domain/peki/scientific/revision.ts";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
+import { qualityAnswerOk } from "../../shared/domain/peki/scientific/qualityEvidence.ts";
 import { pekiAddDays, pekiLocalDay } from "../../shared/domain/peki/pekiRunEligibility.ts";
 
 const now = new Date().toISOString();
@@ -157,3 +158,12 @@ for (const [name, doc] of [["legacy_no_id", legacyNoId], ["up_no_id", upNoId], [
   ["up_with_id", upWithId], ["forged_created", forgedCreated], ["forged_replaced", forgedReplaced]]) {
   console.log(`INSERT INTO sci_idup VALUES (${lit(name)}, ${lit(JSON.stringify(doc))}::jsonb);`);
 }
+
+// Answers after a quality session with the verdict of the app, for tests/fixtures/peki-quality-feedback-assertions.sql.
+const different = (more) => ({ done: "different", ...more });
+const answers = [{ done: "planned" }, { done: "none" }, different({}), different({ reps: 1, each: 10 }), different({ reps: 40, each: 10000 }), different({ reps: 8, each: 400, pace: "faster" }), different({ pace: "slower" }), different({ pace: "planned" }), different({ each: 180 }),
+  null, [], "planned", 1, true, {}, { reps: 5 }, { done: 1 }, { done: null }, { done: "more" }, { done: ["planned"] }, { done: "planned", reps: 5 }, { done: "none", pace: "planned" }, { done: "none", each: 180 },
+  different({ reps: 0 }), different({ reps: -3 }), different({ reps: 41 }), different({ reps: 5.5 }), different({ reps: "5" }), different({ reps: null }), different({ reps: [5] }), different({ reps: 1e300 }),
+  different({ each: 9 }), different({ each: 10001 }), different({ each: 180.5 }), different({ each: "180" }), different({ each: [400] }), different({ each: null }), different({ pace: "fast" }), different({ pace: null }), different({ pace: 5 }), different({ pace: ["faster"] }), different({ note: "x" })];
+console.log("CREATE TEMP TABLE sci_quality(answer jsonb NOT NULL, ok boolean NOT NULL);");
+for (const answer of answers) console.log(`INSERT INTO sci_quality VALUES (${lit(JSON.stringify(answer))}::jsonb, ${qualityAnswerOk(answer)});`);

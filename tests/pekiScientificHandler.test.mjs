@@ -179,7 +179,7 @@ test("inactive accounts, forged bodies and version mismatches never reach a writ
 
 test("read failures are errors (503), never 'not enabled' or 'no plan'", async () => {
   const denied = { data: null, error: { code: "42501", message: "permission denied" } };
-  const body = { action: "preview", kind: "upgrade", requestId: "req-handler-0010", clientEngine: V };
+  const body = { action: "preview", kind: "revision", requestId: "req-handler-0010", clientEngine: V };
   assert.deepEqual((await call(world(), { action: "status" }, { overrides: { "rpc:peki_scientific_status": denied } })).json, { error: "access_read_failed" });
   assert.equal((await call(world(), body, { overrides: { "from:peki_coach_state": denied } })).json.error, "plan_read_failed");
   const db = world();

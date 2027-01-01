@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { findPossibleScreenshotDuplicate, parseActivityScreenshot, parseActivityScreenshotDetailed, parseLocalizedNumber, resolveTesseractApi, screenshotFileError } from "../src/features/import/screenshotOcr.ts";
 
+// A date without a year is the last time that day occurred, never a day still ahead.
+const yearOf = (month, day) => { const now = new Date(); return now.getFullYear() - Number(new Date(now.getFullYear(), month - 1, day) > now); };
+
 test("resolves Tesseract createWorker from CommonJS interop default export", () => {
   const createWorker = async () => ({ recognize() {}, setParameters() {}, terminate() {} });
   assert.equal(resolveTesseractApi({ default: { createWorker } }).createWorker, createWorker);
@@ -147,33 +150,33 @@ test("Garmin German treadmill OCR tolerates metric labels after their values", (
   assert.equal(parsed.draft.time, "19:04");
   assert.equal(parsed.draft.heartRate, "157");
   assert.equal(parsed.draft.calories, "544");
-  assert.equal(parsed.draft.date, `${new Date().getFullYear()}-11-12`);
+  assert.equal(parsed.draft.date, `${yearOf(11, 12)}-11-12`);
   assert.ok(parsed.draft.uncertain.includes("calories"));
 });
 
-test("German Garmin mobile text reads decimal-comma distance, grouped steps, and applies the current year", () => {
+test("German Garmin mobile text reads decimal-comma distance, grouped steps, and applies the year of the last such day", () => {
   const parsed = parseActivityScreenshotDetailed("Garmin Laufbandtraining · 12. Nov. @ 19:04 · 6,34 km Distanz · 8.432 Schritte · 7:17 /km Durchschnittspace · 45:31 Gesamtzeit");
   assert.equal(parsed.draft.type, "Running");
   assert.equal(parsed.draft.distance, "6.34");
   assert.equal(parsed.draft.steps, "8432");
-  assert.equal(parsed.draft.date, `${new Date().getFullYear()}-11-12`);
+  assert.equal(parsed.draft.date, `${yearOf(11, 12)}-11-12`);
   assert.ok(parsed.draft.uncertain.includes("date"));
-  assert.ok(parsed.warnings.some((warning) => warning.includes(`current year (${new Date().getFullYear()}) was applied`)));
+  assert.ok(parsed.warnings.some((warning) => warning.includes(`current year (${yearOf(11, 12)}) was applied`)));
 });
 
-test("real Garmin German OCR sample preserves distance and pace and applies current year to its date", () => {
+test("real Garmin German OCR sample preserves distance and pace and applies the year of the last such day", () => {
   const raw = "15:59 m BN Ree & Laufbandtraining : Übersicht Statistiken Intervalle Diagramme A A] 12. Nov. @ 19:04 a W 1 Do. Tempo - Tempo 2-1-1 (6k # Notizen hinzufügen 6,34 km Distanz 157 bpm @ 7:17 /km @ @ Herzfrequenz @ Pace 45:31 544 Gesamtzeit Gesamtkalorien L&I Foto Teilen Evaluierung Pace (Hoch Aerob) Hauptnutzen Normal Befinden Mäßig Empfundene 3/10 Anstrengung";
   const parsed = parseActivityScreenshotDetailed(raw);
   assert.equal(parsed.draft.type, "Running");
   assert.equal(parsed.draft.distance, "6.34");
   assert.equal(parsed.draft.pace, "7:17 min/km");
-  assert.equal(parsed.draft.date, `${new Date().getFullYear()}-11-12`);
+  assert.equal(parsed.draft.date, `${yearOf(11, 12)}-11-12`);
   assert.ok(parsed.draft.uncertain.includes("date"));
 });
 
-test("labeled German numeric date without a year uses the current year", () => {
+test("labeled German numeric date without a year uses the year of the last such day", () => {
   const parsed = parseActivityScreenshotDetailed("Laufen · Datum 12.11 · Distanz 6,3 km");
-  assert.equal(parsed.draft.date, `${new Date().getFullYear()}-11-12`);
+  assert.equal(parsed.draft.date, `${yearOf(11, 12)}-11-12`);
   assert.ok(parsed.draft.uncertain.includes("date"));
 });
 
@@ -241,7 +244,7 @@ test("Garmin screenshots with or without a visible brand use the Garmin layout a
   assert.equal(parsed.draft.sourceApp, "Garmin");
   assert.equal(parsed.draft.type, "Running");
   assert.equal(parsed.draft.distance, "13.21");
-  assert.equal(parsed.draft.date, String(new Date().getFullYear()) + "-12-05");
+  assert.equal(parsed.draft.date, yearOf(12, 5) + "-12-05");
   assert.equal(parsed.draft.time, "15:33");
   assert.equal(parsed.draft.duration, "81");
   assert.equal(parsed.draft.durationSeconds, 4884);

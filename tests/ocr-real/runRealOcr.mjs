@@ -13,6 +13,7 @@ import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import { buildScenarios } from "./syntheticScenarios.mjs";
+import { routeTesseract } from "./assets.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, item, index, list) => item.startsWith("--") ? [...pairs, [item.slice(2), list[index + 1]?.startsWith("--") || list[index + 1] === undefined ? "true" : list[index + 1]]] : pairs, []));
 const projectDir = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -42,28 +43,12 @@ async function startServer() {
   throw new Error("Vite did not start");
 }
 
-async function routeTesseract(context) {
-  const assets = args["tesseract-assets"];
-  if (!assets) return;
-  const mime = (path) => path.endsWith(".wasm") ? "application/wasm" : path.endsWith(".js") ? "application/javascript" : "application/octet-stream";
-  await context.route(/^https:\/\/(cdn\.jsdelivr\.net|tessdata\.projectnaptha\.com)\//, async (route) => {
-    const path = decodeURIComponent(new URL(route.request().url()).pathname);
-    let match, file;
-    if ((match = path.match(/^\/npm\/tesseract\.js@[^/]+\/(.+)$/))) file = `${assets}/tesseract.js/${match[1]}`;
-    else if ((match = path.match(/^\/npm\/tesseract\.js-core@[^/]+\/(.+)$/))) file = `${assets}/tesseract.js-core/${match[1]}`;
-    else if ((match = path.match(/^\/npm\/@tesseract\.js-data\/([a-z_]+)\/([^/]+)\/(.+)$/))) file = `${assets}/@tesseract.js-data/${match[1]}/${match[2]}/${match[3]}`;
-    else if ((match = path.match(/^\/([^/]+)\/([a-z_]+)\.traineddata\.gz$/))) file = `${assets}/@tesseract.js-data/${match[2]}/${match[1]}/${match[2]}.traineddata.gz`;
-    try { await route.fulfill({ status: 200, body: await readFile(file), headers: { "content-type": mime(file), "access-control-allow-origin": "*" } }); }
-    catch { await route.fulfill({ status: 404, body: "not available" }); }
-  });
-}
-
 async function openOcrPage(browser) {
   const context = await browser.newContext();
-  await routeTesseract(context);
+  await routeTesseract(context, args["tesseract-assets"]);
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${port}`, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.evaluate(async () => { window.__MYLVL_OCR__ = await import("/src/screenshotOcr.ts"); });
+  await page.evaluate(async () => { window.__MYLVL_OCR__ = await import("/src/features/import/screenshotOcr.ts"); });
   return page;
 }
 
