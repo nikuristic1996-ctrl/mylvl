@@ -8,7 +8,10 @@ import type { SafetyState } from "../../../shared/domain/peki/scientific/types.t
  */
 
 export type ScientificAccessView = { mode: "off" | "pilot"; granted: boolean; optedIn: boolean };
-export type ScientificStatus = { active: boolean; /** Looking only: the server stores and confirms nothing for this account. */ previewOnly: boolean; access: ScientificAccessView; engineVersion: string };
+export type ScientificStatus = { active: boolean; /** Looking only: the server stores and confirms nothing for this account. */ previewOnly: boolean; access: ScientificAccessView; engineVersion: string;
+  /** What is open and missing, stage by stage (only for accounts with access; display only). */
+  stages?: ScientificStages; upgradeInPlace: boolean };
+export type ScientificStages = { personal: { open: boolean; granted: boolean; missing: string[] }; weekly: { open: boolean } };
 export type ScientificReply = { status: number; body: Record<string, unknown> };
 
 export const newScientificRequestId = () =>
@@ -23,7 +26,9 @@ export function parseScientificStatus(reply: ScientificReply): ScientificStatus 
   const view: ScientificAccessView = { mode: access.mode, granted: access.granted === true, optedIn: access.optedIn === true };
   const versionMatches = reply.body.engineVersion === SCIENTIFIC_ENGINE_VERSION;
   const previewOnly = versionMatches && reply.body.previewOnly === true;
-  return { access: view, previewOnly, engineVersion: String(reply.body.engineVersion ?? ""), active: versionMatches && !previewOnly && reply.body.active === true && view.mode === "pilot" && view.granted && view.optedIn };
+  const s = versionMatches && isRecord(reply.body.stages) ? reply.body.stages : null, p = s && isRecord(s.personal) ? s.personal : null, w = s && isRecord(s.weekly) ? s.weekly : null;
+  const stages: ScientificStages | null = p ? { personal: { open: p.open === true, granted: p.granted === true, missing: strs(p.missing) }, weekly: { open: w?.open === true } } : null;
+  return { ...(stages ? { stages } : {}), upgradeInPlace: versionMatches && reply.body.upgradeInPlace === true, access: view, previewOnly, engineVersion: String(reply.body.engineVersion ?? ""), active: versionMatches && !previewOnly && reply.body.active === true && view.mode === "pilot" && view.granted && view.optedIn };
 }
 
 const PROFILE_KEYS = new Set(["eventName", "eventDate", "distanceKm", "goalTimeMinutes", "currentWeeklyKm", "recentLongestKm", "experience",
@@ -121,7 +126,7 @@ export type Package2View = {
 /** All three Package 2 blocks; while each one is locked (production: no approvals) nothing new is shown. */
 export const PACKAGE2_BLOCKS = Object.freeze(["basis_rebasing", "beginner_plan", "build_up_plan"]);
 const num = (v: unknown) => typeof v === "number" && Number.isFinite(v) ? v : undefined;
-const strs = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 40) : [];
+const strs = (v: unknown) => Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 60) : [];
 function basisOf(v: unknown): Package2Basis | null {
   if (!isRecord(v) || typeof v.level !== "string") return null;
   return { level: v.level, source: String(v.source ?? ""), weeklyMinutes: num(v.weeklyMinutes), d30Minutes: num(v.d30Minutes), currentWeeklyMinutes: num(v.currentWeeklyMinutes), currentD30Minutes: num(v.currentD30Minutes) };

@@ -59,6 +59,7 @@ export function Dashboard({
   const next = plan.summary?.next ?? null;
   // Return after a running break: Home leads to the plan check instead of straight into the old session.
   const returnCheck = useMemo(() => plan.summary?.returnCheckDue(timeline) ?? false, [plan.summary, timeline]);
+  const reassess = useMemo(() => plan.summary?.reassessmentDue(timeline) ?? false, [plan.summary, timeline]);
   const name = data.avatar.name || t("Your avatar");
   const run = latestRun(timeline);
   return (
@@ -108,6 +109,7 @@ export function Dashboard({
               <small>{tSafe(plan.summary.eventName)} · {tFormat("Week {week} of {weeks}", { week: next.weekNumber, weeks: next.weekCount })}{next.phase ? ` · ${next.phase}` : ""}</small>
             </div>
             {plan.summary.hold ? <p role="status" data-testid="home-training-paused">{t(plan.summary.hold === "paused" ? "Home training paused" : "Safety text return")}</p>
+            : reassess ? <><p role="status" data-testid="home-reassessment">{t("Reassessment home")}</p><CpButtonLink to="/peki?view=plan" size="lg" className="cp-next-cta">{t("Return hint check first")}</CpButtonLink></>
             : returnCheck ? <><p role="status" data-testid="home-return-check">{t("Return hint home")}</p><CpButtonLink to="/peki" size="lg" className="cp-next-cta" data-testid="home-return-cta">{t("Return hint check first")}</CpButtonLink></>
             : <CpButtonLink to={`/peki?view=plan&workout=${encodeURIComponent(next.id)}`} size="lg" className="cp-next-cta" data-testid="home-next-cta">{tFormat("Let's go · {load}", { load: next.load || next.title })}</CpButtonLink>}
           </div>

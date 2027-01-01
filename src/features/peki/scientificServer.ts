@@ -5,7 +5,7 @@ import { invokeForScope, isCurrentSessionScope, isSessionChange, requestForScope
 
 export { blockedSafetyState, checkInSafetyState, effectiveSafetyState, readinessPayload, safetyBlocksTraining, scientificErrorText, scientificProfilePayload } from "./scientificProtocol";
 export { package2Visible, parsePackage2Overview, parsePackage3Overview, parsePackage4Overview, parsePackage4Paces } from "./scientificProtocol";
-export type { Package2View, Package3View, Package4Paces, Package4View, ScientificAccessView, ScientificReply, ScientificStatus } from "./scientificProtocol";
+export type { Package2View, Package3View, Package4Paces, Package4View, ScientificAccessView, ScientificStages, ScientificReply, ScientificStatus } from "./scientificProtocol";
 
 /**
  * Phase 9.5d.5: client side of the scientific Coach Peki engine (2.0.0). The browser is NOT the security authority:

@@ -19,7 +19,9 @@ test("A1: after tiredness or pain the plan is reduced first and then reaches the
   for (const behaviour of ["tired", "pain"]) {
     const c = await course("screenshot", behaviour, { weeks: 14 }); ok(c);
     assert.ok(c.rows.some((r) => r.decision === "reduce" || r.reasons.includes("SAFETY_FIRST") || r.check.includes("RECOVERY_HOLD")), behaviour); assert.ok(Math.min(...loads(c, 5)) < 270, behaviour);
-    assert.ok(Math.max(...loads(c, 9)) >= USUAL, behaviour + " " + loads(c).join(" "));
+    // After complaints that affected running the way back stays careful (pekiComplaintReturn.test.mjs): it grows, but not at once to the load of before.
+    if (behaviour === "pain") { const after = loads(c, 6); steps(after); assert.ok(after.at(-1) >= after[0] * 1.5 && Math.max(...after) < USUAL, after.join(" ")); }
+    else assert.ok(Math.max(...loads(c, 9)) >= USUAL, behaviour + " " + loads(c).join(" "));
   }
 });
 test("A1: bad answers still reduce during the way back", async () => {

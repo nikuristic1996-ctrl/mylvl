@@ -32,5 +32,7 @@
     { "version": "20270101162622", "name": "exp_live_screenshot", "file": "20270101162622_exp_live_screenshot.sql" }
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
-  "pending": []
+  "pending": [
+    { "version": "20270102100000", "name": "peki_personal_plan", "file": "20270102100000_peki_personal_plan.sql" }
+  ]
 }

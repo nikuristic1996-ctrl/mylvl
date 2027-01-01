@@ -37,7 +37,9 @@ test("the EXP/OCR migration of PR 100 is recorded as applied, with exactly the a
 test("the screenshot migration of PR 107 is recorded as applied, with exactly the applied and reviewed SQL", () => {
   const entry = record.migrations.at(-1);
   assert.deepEqual(entry, { version: "20270101162622", name: "exp_live_screenshot", file: "20270101162622_exp_live_screenshot.sql" });
-  assert.deepEqual(record.pending, []);
+  // Prepared and not applied: later than everything in production.
+  assert.deepEqual(record.pending, [{ version: "20270102100000", name: "peki_personal_plan", file: "20270102100000_peki_personal_plan.sql" }]);
+  assert.ok(record.pending.every((m) => m.version > entry.version));
   // Checksum of the statement stored in the production history on 2027-01-01 (10977 bytes); the file has the same bytes.
   const sql = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8");
   assert.equal(createHash("sha256").update(sql).digest("hex"), "e3ca377d73ca5b4f2cdfea356fcb39300fcfc0df799fcf4c3a5b3beeed16ffc9");
