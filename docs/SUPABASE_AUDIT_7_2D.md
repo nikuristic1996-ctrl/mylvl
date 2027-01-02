@@ -138,6 +138,7 @@ aktiven PostgREST-Verbindungen (Messreihe im Vorfallbericht).
 | 28 | 20270101162622 | exp_live_screenshot | `20270101162622_exp_live_screenshot.sql` | ja |
 | 29 | 20270101205005 | peki_personal_plan | `20270101205005_peki_personal_plan.sql` | ja |
 | 30 | 20270101212848 | peki_quality_feedback | `20270101212848_peki_quality_feedback.sql` | ja |
+| 31 | 20270102145526 | screenshot_bundle | `20270102145526_screenshot_bundle.sql` | ja |
 
 **Regeln für künftige Migrationen:**
 
