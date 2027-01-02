@@ -1,11 +1,15 @@
 import { Info, Link2, TriangleAlert, X, Zap } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { activityExpState, activityLinkState } from "../features/activities/activityDays";
 import { formatActivityPace, formatActivitySeconds, userNotes, validationText } from "../features/activities/activityFormat";
 import { ActivityTypeIcon } from "../features/activities/activityIcons";
 import { activityOrigins } from "../features/activities/activityWeek";
 import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, tSafe, type TranslationKey } from "../i18n/i18n";
+import { loadRunDetails, RUN_DETAILS_ENABLED } from "../services/runDetails.ts";
+import { currentSessionScope, requestForScope } from "../state/sessionScope.ts";
+import type { RunCharts as Charts } from "../../shared/domain/activity/runDetails.ts";
+import { hasRunCharts, RunCharts } from "./RunCharts";
 import { useModalFocus } from "../hooks/useModalFocus";
 import { GarminStatusChips } from "../features/activities/GarminStatusChip";
 import { garminBookingStatus } from "../features/activities/activityDays";
@@ -67,8 +71,8 @@ function Bars({ title, rows, format }: { title: string; rows: Array<{ label: str
 
 /**
  * Activity detail (Phase 8.2, visual since 9.4b): tiles, bars and the provenance of the values. Only values
- * the activity really has are shown; averages stay single values. No splits, heart-rate zones, routes or time
- * series are derived. EXP is shown exactly as booked (read-only).
+ * the activity really has are shown; averages stay single values. Splits, zones and lines appear only for
+ * stored values (RunCharts, order 83623); nothing is derived. EXP is shown exactly as booked (read-only).
  */
 export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose: () => void }) {
   const details = item.providerDetails;
@@ -77,6 +81,15 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
   // Focus starts on "Close", stays inside the dialog (Tab/Shift+Tab), Escape closes, focus returns to the opener,
   // and the page behind is inert while the dialog is open.
   useModalFocus(dialog, onClose, closeButton);
+  // Off until the storage is approved (services/runDetails.ts): then nothing is requested here.
+  const [charts, setCharts] = useState<Charts | null>(null);
+  useEffect(() => {
+    if (!RUN_DETAILS_ENABLED || item.type !== "Running") return;
+    let open = true;
+    requestForScope(currentSessionScope(), (client, authorization) => loadRunDetails(client, item, authorization)).then((loaded) => { if (open) setCharts(loaded.charts); }, () => undefined);
+    return () => { open = false; };
+  }, [item]);
+  const extended = charts !== null && hasRunCharts(charts);
   const exp = activityExpState(item);
   const link = activityLinkState(item);
   const origins = activityOrigins(item);
@@ -156,8 +169,9 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
           {positive(item.steps) && <Tile label={t("Steps")} value={formatLocaleNumber(item.steps)} testId="tile-steps" />}
         </div>
 
+        {extended && <RunCharts charts={charts} />}
         {durations.length >= 2 && <Bars title={t("Recorded times")} rows={durations} format={(value) => formatActivitySeconds(value)} />}
-        {positive(details?.averageHeartRateBpm) && positive(details?.maximumHeartRateBpm) && (
+        {charts?.heartRate.kind !== "series" && positive(details?.averageHeartRateBpm) && positive(details?.maximumHeartRateBpm) && (
           <Bars
             title={t("Heart rate (average and maximum, no time series)")}
             rows={[{ label: t("Average"), value: details.averageHeartRateBpm, tone: "coral" }, { label: t("Maximum"), value: details.maximumHeartRateBpm, tone: "coral" }]}
@@ -183,7 +197,7 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
         {/* Phase 9.5d: the same note for every activity, folded behind an info element. */}
         <details className="cp-detail-more cp-detail-footnote" data-testid="activity-detail-info">
           <summary><Info size={14} aria-hidden="true" /> {t("About the values shown")}</summary>
-          <p>{t("Only recorded values are shown. Heart-rate zones, splits and routes are not available for activities.")}</p>
+          <p>{extended ? t("Only recorded or confirmed values are shown. Gaps stay gaps.") : t("Only recorded values are shown. Heart-rate zones, splits and routes are not available for activities.")}</p>
         </details>
       </section>
     </div>

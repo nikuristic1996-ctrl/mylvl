@@ -15,6 +15,7 @@ import { locked, provenance } from "../features/import/evidenceReview";
 import { getActiveLocale, formatLocaleDate, formatLocaleNumber, formatMeasure, localizeOcrMessage, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
 
 import { analyzeFiles, fitNotes, isDetail } from "../features/import/screenshotBundle";
+import { importRunDetails } from "../features/import/importRunDetails.ts";
 
 type ImportDraft = ScreenshotDraft;
 type OcrWorkflowStatus = "idle" | "loading" | "recognizing" | "success" | "partial" | "failed" | "manual";
@@ -292,6 +293,7 @@ export function ImportPage({
           speedKmh:draft.speedKmh, sourceApp:draft.sourceApp },
         targetId: candidates.find(a => a.id === target)?.id,
         reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
+        ...importRunDetails(draft, [...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>isDetail(k)).map(([k,v])=>k+" "+v)], k => originOf(k)),
         restingCalories: metrics.restingCalories,
         durationSeconds: draft.durationSeconds,
         id: uuidFromHex(key.slice(0, 32)),

@@ -2,6 +2,7 @@ import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { getActiveLocale, formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
 import { supabase } from "../services/supabase";
 import { recordCloudActivity, saveCloudAvatar } from "../services/supabaseData";
+import { saveRunDetails } from "../services/runDetails.ts";
 import type { Avatar } from "../state/appData.ts";
 import { isCurrentSessionScope, pinnedAuthorization, type SessionScope } from "../state/sessionScope.ts";
 import type { CloudProfile } from "./useCloudProfile";
@@ -56,6 +57,9 @@ export function useActivityActions(scope: SessionScope, cloud: CloudProfile, not
           if (isCurrentSessionScope(owner)) notify(de ? "Training auswählen und erneut bestätigen." : "Choose the session and confirm again.");
           return false;
         }
+        // Extra values of the same confirmed import. They never decide whether the activity itself was saved.
+        if (activity.runDetails && !result.duplicate) await saveRunDetails(supabase, owner.userId!, result.id, activity.runDetails, authorization);
+        if (!isCurrentSessionScope(owner)) return false;
         if (result.status === "linked" || (activity.source === "screenshot" && result.status === "requires_review")) {
           await reloadCloud(owner);
           if (isCurrentSessionScope(owner)) notify(result.status === "linked"

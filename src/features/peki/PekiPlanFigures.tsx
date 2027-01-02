@@ -92,6 +92,7 @@ const decisionKey: Record<string, TranslationKey> = {
 const decisionReason: Record<string, TranslationKey> = {
   WEEK_INCOMPLETE: "Development reason WEEK_INCOMPLETE", LONG_RUN_MISSED: "Development reason LONG_RUN_MISSED", REPEATED_INCOMPLETE: "Development reason REPEATED_INCOMPLETE", NEGATIVE_FEEDBACK: "Development reason NEGATIVE_FEEDBACK",
   ONE_NEGATIVE_FEEDBACK: "Development reason ONE_NEGATIVE_FEEDBACK", HEALTHY_BREAK: "Development reason HEALTHY_BREAK", CAREFUL_RETURN: "Development reason CAREFUL_RETURN", MORE_THAN_PLANNED: "Development reason MORE_THAN_PLANNED",
+  INTERNAL_LOAD_HIGH: "Development reason INTERNAL_LOAD_HIGH", MORE_NOT_CONFIRMED: "Development reason MORE_NOT_CONFIRMED",
   REPEATED_EXTRA_WEEK: "Development reason REPEATED_EXTRA_WEEK", EXTRA_LONG_RUN: "Development reason EXTRA_LONG_RUN",
   DELOAD_INCOMPLETE: "Development reason WEEK_INCOMPLETE", NO_RUNS_RECORDED: "Development reason NO_RUNS_RECORDED",
   NEW_PERFORMANCE: "Development reason NEW_PERFORMANCE", SAFETY_FIRST: "Development reason SAFETY_FIRST", NO_RUNS_YET: "Development reason NO_RUNS_YET",

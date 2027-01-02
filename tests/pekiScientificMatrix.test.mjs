@@ -59,7 +59,7 @@ test("S6 §7 matrix: 4 goals × 5 bases × 4 calendars × 5 signals = 400 combin
     assert.equal(validatePlanInvariants(plan, TODAY), null, label);
     assert.equal(validateScientificDocument({ schemaVersion: 1, plan, history: [] }, TODAY), null, label + ": strict document validation (9.5d.5)");
     assert.equal(plan.planId, PLAN_ID);
-    assert.equal(plan.engineVersion, "2.1.0");
+    assert.equal(plan.engineVersion, "2.1.1");
     const workouts = allWorkouts(plan);
     const level = plan.scientific.basis.level;
     for (const w of workouts) {

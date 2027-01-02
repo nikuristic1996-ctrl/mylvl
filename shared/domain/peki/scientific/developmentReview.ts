@@ -1,3 +1,4 @@
+import { internalLoad, type PerformanceReview } from "./performanceTrend.ts";
 import type { Activity } from "../../activity/activity.ts";
 import type { PekiPlan, PekiReadiness, PlannedWorkout, TrainingWeek } from "../pekiEngine.ts";
 import type { SavedPekiState } from "../pekiState.ts";
@@ -18,7 +19,9 @@ import { evaluateSafety, withReadiness } from "./safety.ts";
  */
 export const DEVELOPMENT_ENTRY = "peki-revision:dev-";
 const D = DEVELOPMENT_DRAFT;
-export type DevelopmentInput = { state: SavedPekiState; activities: Activity[]; history: Activity[]; now: string; readiness?: PekiReadiness; healthyBreak?: boolean;
+export type DevelopmentInput = {
+  /** Set only while the performance trend is open (performanceTrend.ts, own approvals). */
+  performanceReview?: PerformanceReview; state: SavedPekiState; activities: Activity[]; history: Activity[]; now: string; readiness?: PekiReadiness; healthyBreak?: boolean;
   /** Day on which the runner last confirmed that a health interruption is over (health.ts healthClosedOn). */
   healthClosedOn?: string; performance?: DevelopmentState["performances"][number];
   /** Sections of recorded runs by activity id (qualityEvidence.ts). No caller has them today: MYLVL stores no laps. */
@@ -144,11 +147,15 @@ export function reviewDevelopment(input: DevelopmentInput): DevelopmentReview | 
     return answer("reduce", ["REPEATED_INCOMPLETE"], { ...base, week: Math.max(40, done, base.week * D.review.floor), long: Math.max(20, Math.min(base.long, limits.longLimit)), grow: false, growLong: false });
   }
   if (negative === 1) return answer("hold", ["ONE_NEGATIVE_FEEDBACK"], { ...base, grow: false, growLong: false });
+  // Locked (performanceTrend.ts): several runs show a rising internal load. The load stays for a week; nothing is added.
+  const internal = input.performanceReview ? internalLoad(input.performanceReview) : undefined;
+  if (internal === "strained") return answer("hold", ["INTERNAL_LOAD_HIGH"], { ...base, grow: false, growLong: false });
   // 3) Clearly more than planned twice in a row and not rated badly: the plan may follow, one step above the smaller week.
-  const two = loads.slice(-2);
-  if (two.length === 2 && two.every((w) => share(w) >= D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map((w) => w.done)), grow: false });
+  // With the performance trend open, more minutes alone do not: several runs must show the same internal load at a better pace.
+  const two = loads.slice(-2), further = two.length === 2 && two.every((w) => share(w) >= D.review.more && w.planned >= 60 && tolerance.week(w.monday) !== "negative");
+  if (further && (internal === undefined || internal === "improved")) return answer("more", ["MORE_THAN_PLANNED"], { ...base, week: Math.min(base.week * D.week.returnRatio, ...two.map((w) => w.done)), grow: false });
   if (!base.grow) return answer("hold", ["WEEK_INCOMPLETE"], base);
-  return answer("continue", base.growLong ? [] : ["LONG_RUN_MISSED"], base);
+  return answer("continue", [...(base.growLong ? [] : ["LONG_RUN_MISSED"]), ...(further ? ["MORE_NOT_CONFIRMED"] : [])], base);
 }
 
 /**

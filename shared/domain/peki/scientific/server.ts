@@ -21,6 +21,8 @@ import type { Package4Performance } from "./types.ts";
 import { developmentOpen, missingStageA, personalPlanOpen, returnApproved, S4_ALL_APPROVALS, STAGE4_DOCUMENTED_APPROVALS, type DevelopmentContext } from "./development.ts";
 import { dataCheck, planReassessment, recentBreak } from "./personalPlan.ts";
 import { DEVELOPMENT_ENTRY, developmentHistorySince, previewDevelopment, realLimits, stateFeedback } from "./developmentReview.ts";
+import { performanceReview, runFacts, TREND_DOCUMENTED_APPROVALS, trendOpen, type TrendContext } from "./performanceTrend.ts";
+import type { StoredRunDetails } from "../../activity/runDetails.ts";
 import { previousCourse } from "./developmentReview.ts";
 import { PACKAGE2_DOCUMENTED_APPROVALS, PACKAGE2_ENTRY, currentMode, package2Overview, previewBasisChange, previewBeginnerStep, previewBuildUpChange, reviewBasis, type Package2Context, type P2Preview } from "./package2.ts";
 
@@ -123,6 +125,10 @@ export type ScientificServerDeps = {
   stage3Context?: () => Stage3Context;
   /** Development plan, stage 4: same rule (tests/simulation only; production → closed, documented approvals empty). */
   developmentContext?: () => DevelopmentContext;
+  /** Performance trend (order 83623): same rule (tests only; production → closed, documented approvals empty). */
+  trendContext?: () => TrendContext;
+  /** Extended run values by activity id. Read only while the trend is open; without it only the Garmin summaries are known. */
+  readRunDetails?: (since: string) => Promise<ReadonlyMap<string, readonly StoredRunDetails[]>>;
   /**
    * The former plan update in place (kind "upgrade") keeps old and new weeks in one plan and is not meant for the change to a
    * scientific plan any more: it is locked. Only the tests of the unchanged engine code still open it.
@@ -131,6 +137,7 @@ export type ScientificServerDeps = {
 };
 const serverStage4Context = (deps: Pick<ScientificServerDeps, "developmentContext">): DevelopmentContext =>
   deps.developmentContext ? deps.developmentContext() : { scientific: SERVER_PILOT_CONTEXT, approvals: STAGE4_DOCUMENTED_APPROVALS };
+const serverTrendContext = (deps: Pick<ScientificServerDeps, "trendContext">): TrendContext => deps.trendContext ? deps.trendContext() : { scientific: SERVER_PILOT_CONTEXT, approvals: TREND_DOCUMENTED_APPROVALS };
 /** Stage B, the weekly development of a plan. Production: always false (draft, no documented approval). */
 export const serverDevelopmentOpen = (deps: Pick<ScientificServerDeps, "developmentContext">) => developmentOpen(serverStage4Context(deps));
 /** Stage A: whether THIS account may create a development plan. Needs its own grant; only synthetic tests of stage B go without. */
@@ -517,6 +524,10 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
   if (kind === "create" && !devCreate && (body.personal === true || devPlan)) return reply(200, { status: "locked", kind: "create", reasons: ["STAGE_A_LOCKED"], missing: missingStageA(serverStage4Context(deps)), granted: access.personalPlan === true });
   // The long history is read only for a development plan; without the approval nothing more than before is read.
   const devUse = devOpen || devCreate, history = devUse && (kind === "create" || devPlan) ? (await deps.readBasis(developmentHistorySince(today))).activities : [];
+  // Locked on its own (four approvals): heart rate and RPE over several runs as an input of the weekly review.
+  const trendSince = developmentHistorySince(today), trend = devUse && devPlan && state && trendOpen(serverTrendContext(deps))
+    ? performanceReview(runFacts({ plans: [state.plan, ...(state.history ?? [])], activities: history, details: await deps.readRunDetails?.(trendSince), from: trendSince.slice(0, 10), today }), today) : undefined;
+  const trendInput = trend ? { performanceReview: trend } : {};
   const closedOn = healthClosedOn(health), healthInput = closedOn ? { healthClosedOn: closedOn } : {};
   let next: SavedPekiState;
   let details: Record<string, unknown> = {};
@@ -531,7 +542,7 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     const gap = devCreate ? recentBreak(history, today) : null, stageA = access.personalPlan === true || body.personal === true;
     if (gap && (gap.kind === "no_runs" && stageA || !returnApproved(serverStage4Context(deps)))) return reply(200, { status: "not_allowed", kind: "create", reasons: [gap.kind === "break" ? "RETURN_NOT_APPROVED" : "NO_RUNS_RECORDED"], ...(gap.kind === "break" ? { break: { days: gap.days, lastRun: gap.lastRun, ...(gap.back ? { back: gap.back } : {}) } } : {}), data: dataCheck(profile, history, today) });
     // A way back decided by the running plan (after complaints, or after weeks with hardly any running) is the same medical decision.
-    const course = devCreate && state ? previousCourse(state, { activities: basis.activities, history, now, ...healthInput, ...(readiness ? { readiness } : {}) }, profile) : {};
+    const course = devCreate && state ? previousCourse(state, { activities: basis.activities, history, now, ...trendInput, ...healthInput, ...(readiness ? { readiness } : {}) }, profile) : {};
     const { wayBack, ...previous } = course as ReturnType<typeof previousCourse>;
     if (wayBack && !returnApproved(serverStage4Context(deps))) return reply(200, { status: "not_allowed", kind: "create", reasons: ["RETURN_NOT_APPROVED"], data: dataCheck(profile, history, today) });
     const observedTraining = deriveObservedTraining(basis.activities, today);
@@ -557,10 +568,10 @@ async function preview(body: Record<string, unknown>, deps: ScientificServerDeps
     if (packageBlocked(null, state, basis.activities, today, now, readiness)) return reply(200, { status: "blocked", kind: "development", reasons: ["SAFETY_FIRST"] });
     // Weeks with hardly any running have no 14-day gap to note, but the reason named in this request counts as well.
     const healthy = body.breakReason === undefined ? healthyBreak : healthyBreak === true || breakReasonHealthy(body.breakReason as BreakReason, readiness ?? undefined);
-    const result = previewDevelopment({ state, activities: basis.activities, history, now, requestId, context, ...healthInput, ...(readiness ? { readiness } : {}), ...(healthy === undefined ? {} : { healthyBreak: healthy }), ...(performance ? { performance } : {}) });
-    if (!result.ok) return reply(200, { status: result.reason, kind: "development", reasons: result.detail });
+    const result = previewDevelopment({ state, activities: basis.activities, history, now, requestId, context, ...healthInput, ...(readiness ? { readiness } : {}), ...(healthy === undefined ? {} : { healthyBreak: healthy }), ...(performance ? { performance } : {}), ...trendInput });
+    if (!result.ok) return reply(200, { status: result.reason, kind: "development", reasons: result.detail, ...(trend ? { performance: trend } : {}) });
     next = result.next;
-    details = { development: { decision: result.decision, effectiveFrom: result.effectiveFrom, changedUnits: result.changedUnits, weeks: result.weeks } };
+    details = { development: { decision: result.decision, effectiveFrom: result.effectiveFrom, changedUnits: result.changedUnits, weeks: result.weeks, ...(trend ? { performance: trend } : {}) } };
   } else if ((p2Kind || p3Kind || p4Kind) && packageBlocked(p2Kind, state, basis.activities, today, now, readiness)) {
     return reply(200, { status: "blocked", kind: p4Kind ?? p3Kind ?? p2Kind, reasons: ["SAFETY_FIRST"] });
   } else if (kind === "upgrade") {

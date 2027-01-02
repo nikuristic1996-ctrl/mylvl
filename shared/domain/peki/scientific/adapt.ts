@@ -123,7 +123,7 @@ export function adaptScientificPlan(input: AdaptInput): AdaptResult {
     /** The step may not lift the week above the load actually run recently (reductionPlan 2c). */
     const overReturn = (w: PlannedWorkout, r: PlannedWorkout) => {
       if (returnLoadAllows(plan, ctx, w, r)) return false;
-      proposals.push({ action: "info", reason: ctx.returnLoad?.afterBreak ? "INTERRUPTION_REVIEW" : "RECENT_LOAD_LIMIT", workoutId: w.id, date: w.date, requiresConfirmation: false });
+      proposals.push({ action: "info", reason: (w.date > ctx.weekEnd ? ctx.nextReturn?.load : ctx.returnLoad)?.afterBreak ? "INTERRUPTION_REVIEW" : "RECENT_LOAD_LIMIT", workoutId: w.id, date: w.date, requiresConfirmation: false });
       return true;
     };
     if (consumedTarget) {
