@@ -1,5 +1,5 @@
 {
-  "description": "Production migration history (project frkkkzzippiaklonpkuw, supabase_migrations.schema_migrations) mapped to repository files. Read-only record: the production history is never rewritten. Versions that differ come from applying migrations through the Supabase MCP, which stamps the apply time. Verified read-only on 2026-12-13; 20261220184835 recorded after its approved application on 2026-12-20, 20261228161929 on 2026-12-28, 20261231160715 on 2026-12-31, 20270101162622, 20270101205005 and 20270101212848 on 2027-01-01.",
+  "description": "Production migration history (project frkkkzzippiaklonpkuw, supabase_migrations.schema_migrations) mapped to repository files. Read-only record: the production history is never rewritten. Versions that differ come from applying migrations through the Supabase MCP, which stamps the apply time. Verified read-only on 2026-12-13; 20261220184835 recorded after its approved application on 2026-12-20, 20261228161929 on 2026-12-28, 20261231160715 on 2026-12-31, 20270101162622, 20270101205005 and 20270101212848 on 2027-01-01, 20270102145526 on 2027-01-02.",
   "baseSchema": "supabase/schema.sql",
   "migrations": [
     { "version": "20261113011810", "name": "phase_2_secure_progression", "file": "20261113011810_phase_2_secure_progression.sql" },
@@ -31,10 +31,9 @@
     { "version": "20261231160715", "name": "qa_exp_ocr_p1", "file": "20261231160715_qa_exp_ocr_p1.sql" },
     { "version": "20270101162622", "name": "exp_live_screenshot", "file": "20270101162622_exp_live_screenshot.sql" },
     { "version": "20270101205005", "name": "peki_personal_plan", "file": "20270101205005_peki_personal_plan.sql" },
-    { "version": "20270101212848", "name": "peki_quality_feedback", "file": "20270101212848_peki_quality_feedback.sql" }
+    { "version": "20270101212848", "name": "peki_quality_feedback", "file": "20270101212848_peki_quality_feedback.sql" },
+    { "version": "20270102145526", "name": "screenshot_bundle", "file": "20270102145526_screenshot_bundle.sql" }
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
-  "pending": [
-    { "version": "20270102120000", "name": "screenshot_bundle", "file": "20270102120000_screenshot_bundle.sql" }
-  ]
+  "pending": []
 }
