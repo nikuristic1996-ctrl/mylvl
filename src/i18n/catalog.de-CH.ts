@@ -2506,6 +2506,7 @@ const extraPackage2DeCH = {
   "Return hint before start": "Die geplante Woche stammt noch aus der Zeit vor deiner Laufpause. Prüfe sie, bevor du startest.",
   "Return hint check first": "Zuerst den Plan prüfen",
   "Return hint start anyway": "Trotzdem zur Einheit",
+  "Return check today fixed": "Deine heutige Einheit ist nach deiner Laufpause noch zu früh. Der Plan-Check kann Einheiten erst ab morgen ändern und hat für diese Woche nichts weiter anzupassen.",
   "Return hint home": "Prüfe nach deiner Laufpause zuerst deine Woche.",
   "Break reason question": "Warum hast du pausiert?",
   "Break reason everyday": "Ferien, Alltag oder Zeitmangel",

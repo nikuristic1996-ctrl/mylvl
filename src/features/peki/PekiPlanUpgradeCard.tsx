@@ -122,6 +122,10 @@ export function PekiPlanUpgradeCard({ state, scope, saving, locked, onConfirm, o
       if (body.status === "preview" && typeof body.requestId === "string") { setPreview(body as unknown as ServerPreview); return; }
       if (kind === "revision" && body.status === "overlayOnly") return;
       const status = String(body.status ?? "");
+      // Today's session comes too early after the break, but the check only changes units from tomorrow on: that is no fitting plan.
+      if (kind === "revision" && status === "noChange" && Array.isArray(body.proposals) && body.proposals.some((p) => p?.action === "info" && p.reason === "INTERRUPTION_REVIEW")) {
+        setMessage(t("Return check today fixed")); return;
+      }
       setMessage(t(blockedText[status] ?? blockedText.no_change));
     } catch { if (wanted()) setMessage(t("Could not load the preview. Please try again.")); }
     finally { if (wanted()) setLoading(false); }
