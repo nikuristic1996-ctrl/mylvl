@@ -176,3 +176,20 @@ aktualisiert werden, sonst meldet der Server `engine_version_mismatch`.
 (`pekiRunningCoreMatrix`) ist bis auf die Versionsnummer byteidentisch; ihr Test rechnet denselben Code mit der Nummer 2.0.0 nach.
 Geändert hat sich nur der Vergleichsläufer `M-nur-Selbstangabe` in Abschnitt 2 (95/45 → 75/0), weil Selbstangaben kein
 wiederholt erreichter Lauf sind.
+
+## 7. Rollout vom 29.12.2026 (Schweizer Zeit)
+
+| Punkt | Wert |
+|---|---|
+| Freigegebener Head | `41bfeb66785f402b85910e22b690caf7bf5c2756` |
+| Merge-Commit (Squash, PR 91), inhaltsgleich mit dem Head | `44ad08bf269a81062210568f18d8a333a54076fa` |
+| Vercel Produktion | `dpl_6NWqm2PeoS48cjoLPiM6YzL1RBjX` (vorher `dpl_8uLWivi2Kn7aBhWU8xntqw6XitA8`) |
+| Edge Function `peki-scientific` | Version 6 → 7, Workflow-Lauf 52411118676 |
+| Nicht deployt | `peki-adaptive` 11 (Bundle nur in zwei Beschreibungseinträgen anders), `award-activity` 15, `garmin-personal` 17 (Bundles identisch) |
+| Engine-Version in Frontend und Edge Function | 2.0.1 |
+| Scientific-Modus | `off`, keine Freischaltungen, keine Vorschauen |
+| Migrationen, Secrets, Einstellungen | unverändert |
+
+Prüfsummen vor und nach dem Rollout identisch: Trainingsplan (Engine 1.1.0) samt Historie, Aktivitäten, EXP-Buchungen, Level,
+Garmin-Importe, Plan-Verknüpfungen. Keine Fehler in den Logs nach dem Deployment. Abläufe mit angemeldetem Konto wurden in
+Produktion nicht ausgeführt; sie sind durch die CI mit synthetischen Daten geprüft.
