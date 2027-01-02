@@ -45,8 +45,8 @@ async function holdChunk(context, name) {
 const LAZY_PAGES = [
   ["/activities", "Activities", "ActivitiesPage"], ["/avatar", "Avatar", "AvatarPage"], ["/peki", "CP – Coach Peki", "PekiPage"],
   ["/import", "Import", "ImportPage"], ["/progress", "Progress", "ProgressPage"], ["/settings", "Settings", "SettingsPage"],
-  // Phase 8.2: the CP menu, FAQ and the Feed/Ranking concepts are lazy pages too (Feed and Ranking share one chunk).
-  ["/menu", "Menu", "MenuPage"], ["/faq", "FAQ & knowledge", "FaqPage"], ["/feed", "Feed", "ConceptPages"], ["/ranking", "Ranking", "ConceptPages"],
+  // Phase 8.2: the CP menu, FAQ, the Feed concept and the ranking are lazy pages too.
+  ["/menu", "Menu", "MenuPage"], ["/faq", "FAQ & knowledge", "FaqPage"], ["/feed", "Feed", "ConceptPages"], ["/ranking", "Ranking", "RankingPage"],
 ];
 const PAGE_CHUNKS = [...new Set(LAZY_PAGES.map(([, , chunk]) => chunk))];
 /** The CP entry of the desktop sidebar (its name contains "Peki", like the brand link, so match it exactly). */

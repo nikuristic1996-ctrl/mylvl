@@ -22,7 +22,7 @@ src/                         # React-App (Browser)
   main.tsx                   # Einstieg: Service Worker, Router, Sprache
   app/                       # AppShell (Rahmen, Sidebar, Topbar, mobile Navigation), navigation.ts (Menü-Konfiguration)
   pages/                     # Dashboard (Home), AvatarPage, ActivitiesPage, ProgressPage, ImportPage, SettingsPage,
-                             # MenuPage, FaqPage, ConceptPages (Feed/Ranking als Konzept)
+                             # MenuPage, FaqPage, ConceptPages (Feed als Konzept), RankingPage (Lauf-Ranking)
   components/                # wiederverwendbar: cp/Character (statische Figuren), LevelCard, ActivityList, ActivityModal, PageErrorBoundary;
                              # cp/ (CP-Designsystem: CpLogo, CoachPeki, ui.tsx-Primitiven)
   styles/                    # CP-Tokens (cp-tokens.css), lokale Schriften (cp-fonts.css), CP-Stile (cp.css)

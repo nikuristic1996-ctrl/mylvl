@@ -29,11 +29,11 @@ const PekiPage = lazyRoute(() => importChunk("PekiPage", () => import("./feature
 const ProgressPage = lazyRoute(() => importChunk("ProgressPage", () => import("./pages/ProgressPage")).then((module) => module.ProgressPage));
 const SettingsPage = lazyRoute(() => importChunk("SettingsPage", () => import("./pages/SettingsPage")).then((module) => module.SettingsPage));
 const AuthPage = lazyRoute(() => importChunk("AuthPage", () => import("./pages/AuthPage")).then((module) => module.AuthPage));
-// Phase 8.2 (CP – Coach Peki): menu, knowledge and the two concept pages are separate chunks as well.
+// Phase 8.2 (CP – Coach Peki): menu, knowledge, the Feed concept and the ranking are separate chunks as well.
 const MenuPage = lazyRoute(() => importChunk("MenuPage", () => import("./pages/MenuPage")).then((module) => module.MenuPage));
 const FaqPage = lazyRoute(() => importChunk("FaqPage", () => import("./pages/FaqPage")).then((module) => module.FaqPage));
 const FeedPage = lazyRoute(() => importChunk("ConceptPages", () => import("./pages/ConceptPages")).then((module) => module.FeedPage));
-const RankingPage = lazyRoute(() => importChunk("ConceptPages", () => import("./pages/ConceptPages")).then((module) => module.RankingPage));
+const RankingPage = lazyRoute(() => importChunk("RankingPage", () => import("./pages/RankingPage")).then((module) => module.RankingPage));
 
 const routeChunks: Record<string, { preload(): Promise<void> }> = {
   "/activities": ActivitiesPage, "/avatar": AvatarPage, "/import": ImportPage, "/peki": PekiPage, "/progress": ProgressPage, "/settings": SettingsPage,
@@ -231,7 +231,7 @@ export default function App() {
         />
         <Route path="/faq" element={<FaqPage />} />
         <Route path="/feed" element={<FeedPage />} />
-        <Route path="/ranking" element={<RankingPage avatar={data.avatar} totalXp={totalXp} level={level} />} />
+        <Route path="/ranking" element={<RankingPage scope={scope} />} />
         <Route
           path="*"
           element={

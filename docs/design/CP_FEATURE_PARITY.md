@@ -150,9 +150,9 @@ Kein VO₂max. Beide Tabs bleiben gemountet (`hidden`), damit Abrufe und Auslös
 | Bisher | Funktion | Stitch | Neuer Zugriffsweg | Status | Prüfung |
 |---|---|---|---|---|---|
 | – | Feed | „Feed-Konzept“ | Navigation „Feed“: Konzept-Badge, Platzhalter-Skelette, deaktivierte Aktionen | 💡 | cp-redesign |
-| – | Ranking | „Leaderboard-Konzept“ | Navigation „Ranking“: Konzept-Badge, nur eigenes Level/EXP, Rang „–“ | 💡 | cp-redesign |
+| – | Ranking | „Leaderboard-Konzept“ | Navigation „Ranking“: Lauf-Ranking Global/Woche/Monat (Auftrag 83625, [RUN_RANKING](../RUN_RANKING.md)) | ✅ | run-ranking |
 
-Keine Profile, Ränge, Aktivitäten Dritter; keine Datenbank, Likes, Benachrichtigungen oder Berechtigungen.
+Feed: keine Profile und Aktivitäten Dritter; keine Datenbank, Likes, Benachrichtigungen oder Berechtigungen.
 
 ## 11. Menü und Einstellungen (`/menu`, `/settings`)
 

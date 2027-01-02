@@ -1,15 +1,11 @@
-import { Lock, Trophy, UserPlus } from "lucide-react";
-import { useState } from "react";
-import { levelForXp } from "../../shared/domain/exp/level.ts";
-import { CharacterThumb } from "../components/cp/Character";
+import { Lock, UserPlus } from "lucide-react";
 import { CoachPeki } from "../components/cp/CoachPeki";
-import { CpCard, CpConceptBadge, CpPageTitle, CpTabs } from "../components/cp/ui";
-import { formatLocaleNumber, t, tFormat } from "../i18n/i18n";
-import type { Avatar } from "../state/appData.ts";
+import { CpCard, CpConceptBadge, CpPageTitle } from "../components/cp/ui";
+import { t } from "../i18n/i18n";
 
 /**
- * Feed and Ranking (Phase 8.2): visual direction of the Stitch concept screens, clearly marked as not yet
- * available. No profiles, friends, likes, ranks or activities of other people are shown or invented; the
+ * Feed (Phase 8.2): visual direction of the Stitch concept screen, clearly marked as not yet
+ * available. No profiles, friends, likes or activities of other people are shown or invented; the
  * placeholders are empty skeletons. No social data, permissions or notifications exist behind them.
  */
 function ConceptNotice({ text }: { text: string }) {
@@ -56,40 +52,6 @@ export function FeedPage() {
       <div className="cp-stack cp-concept-stack">
         <SkeletonPost />
         <SkeletonPost />
-      </div>
-    </>
-  );
-}
-
-type Board = "friends" | "week" | "season" | "global";
-export function RankingPage({ avatar, totalXp, level }: { avatar: Avatar; totalXp: number; level: ReturnType<typeof levelForXp> }) {
-  const [board, setBoard] = useState<Board>("friends");
-  return (
-    <>
-      <CpPageTitle title={<>{t("Ranking")} <CpConceptBadge /></>} />
-      <CpTabs
-        idPrefix="ranking"
-        label={t("Ranking")}
-        value={board}
-        onChange={setBoard}
-        options={[{ value: "friends", label: t("Friends") }, { value: "week", label: t("Week") }, { value: "season", label: t("Season") }, { value: "global", label: t("Global") }]}
-      />
-      <div id="ranking-panel" role="tabpanel" aria-labelledby={`ranking-tab-${board}`}>
-        <div className="cp-podium" aria-hidden="true">
-          <div><span className="cp-skeleton is-avatar" /><span className="cp-skeleton is-w70" />#2</div>
-          <div className="is-first"><Trophy size={20} color="var(--cp-secondary)" /><span className="cp-skeleton is-avatar" /><span className="cp-skeleton is-w70" />#1</div>
-          <div><span className="cp-skeleton is-avatar" /><span className="cp-skeleton is-w70" />#3</div>
-        </div>
-        <div className="cp-ranking-self" aria-label={t("Your own values")}>
-          <b aria-label={t("No rank yet")}>–</b>
-          <CharacterThumb avatar={avatar} size={40} />
-          <div>
-            <b>{tFormat("{name} (you)", { name: avatar.name || t("Your avatar") })}</b>
-            <small className="cp-block">{tFormat("Level {level}", { level: formatLocaleNumber(level.level) })}</small>
-          </div>
-          <strong>{formatLocaleNumber(totalXp)} EXP</strong>
-        </div>
-        <ConceptNotice text={t("Rankings with friends, weekly and seasonal leaderboards are planned. Only your own level and EXP are real; there are no other participants or ranks yet.")} />
       </div>
     </>
   );
