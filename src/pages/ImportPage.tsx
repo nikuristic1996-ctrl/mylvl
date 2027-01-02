@@ -10,9 +10,11 @@ import "../features/import/import.css";
 import { confirmedImportMetrics } from "../features/import/confirmedImportMetrics";
 import { canSaveReviewedImport, importReviewReducer, initialImportReviewState, isReviewConfirmed, type ReviewedValues, reviewFieldsNeedingConfirmation } from "../features/import/importReview";
 import { monotonicPercent, ocrProgressDisplay } from "../features/import/ocrProgress";
-import { fingerprintScreenshot, OcrCancelledError, parseLocalizedNumber, recognizeScreenshot, type ScreenshotDraft, screenshotFileError, type ScreenshotOcrDiagnostics, type ScreenshotParseReport } from "../features/import/screenshotOcr";
+import { fingerprintScreenshot, OcrCancelledError, parseLocalizedNumber, type ScreenshotDraft, screenshotFileError, type ScreenshotOcrDiagnostics, type ScreenshotParseReport } from "../features/import/screenshotOcr";
 import { locked, provenance } from "../features/import/evidenceReview";
 import { getActiveLocale, formatLocaleDate, formatLocaleNumber, formatMeasure, localizeOcrMessage, t, tFormat, type TranslationKey, tSafe } from "../i18n/i18n";
+
+import { analyzeFiles, fitNotes, isDetail } from "../features/import/screenshotBundle";
 
 type ImportDraft = ScreenshotDraft;
 type OcrWorkflowStatus = "idle" | "loading" | "recognizing" | "success" | "partial" | "failed" | "manual";
@@ -20,20 +22,35 @@ const fieldLabels: Record<string, string> = {
   type: "activity type", date: "activity date", time: "start time", duration: "duration", distance: "distance", sourceApp: "source app",
   pace: "average pace", heartRate: "average heart rate",
 };
+const conflictLabels: Record<string, [string, string]> = {
+  type: ["Trainingsart", "Activity type"], date: ["Datum", "Date"], time: ["Startzeit", "Start time"], endTime: ["Endzeit", "End time"],
+  duration: ["Dauer", "Duration"], movingDurationMinutes: ["Bewegungszeit (min)", "Moving time (min)"], distance: ["Distanz (km)", "Distance (km)"],
+  pace: ["Durchschnittspace", "Average pace"], speedKmh: ["Tempo (km/h)", "Speed (km/h)"], heartRate: ["Durchschnittspuls", "Average heart rate"],
+  maxHeartRate: ["Maximalpuls", "Maximum heart rate"], steps: ["Schritte", "Steps"], elevation: ["Höhenmeter", "Elevation gain (m)"],
+  calories: ["Kalorien", "Calories"], activeCalories: ["Aktive Kalorien", "Active calories"], totalCalories: ["Gesamtkalorien", "Total calories"],
+  restingCalories: ["Ruhekalorien", "Resting calories"], sourceApp: ["Quelle", "Source app"], cadence: ["Schrittfrequenz", "Cadence"],
+  trainingType: ["Trainingstyp", "Workout type"], powerWatts: ["Leistung (W)", "Power (W)"], exertionScore: ["Anstrengung", "Effort"],
+};
+function conflictValue(field: string, value: string) {
+  if (field === "type") return t(value as TranslationKey);
+  if (field !== "duration" || !value.endsWith(" s")) return value;
+  const seconds = parseInt(value, 10), two = (n: number) => String(n).padStart(2, "0");
+  return `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}:${two(seconds % 60)}`;
+}
 const MYLVL_APP_VERSION = "0.1.0";
 function dateTimeTimeIsFuture(value: Date) { return value.getTime() > Date.now(); }
 function uuidFromHex(hex: string) {
   const raw = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
   return raw;
 }
-function validateAndPick(file: File | undefined, pick: (file?: File) => void, setStatus: (value: string) => void) {
-  if (!file) return;
-  const validationError = screenshotFileError(file);
-  if (validationError) {
-    setStatus(localizeOcrMessage(validationError));
-    return;
-  }
-  pick(file);
+function Thumbnail({image}: {image:File}) {
+  const [url,setUrl] = useState("");
+  useEffect(() => {
+    const src = URL.createObjectURL(image);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  },[image]);
+  return url ? <img src={url} alt={t("Uploaded activity screenshot")} /> : null;
 }
 /** Phase 8.4d: readable names for technical OCR phases (display only; the phase values themselves are unchanged). */
 function ocrPhaseLabel(phase: string): string {
@@ -61,8 +78,21 @@ export function ImportPage({
   activities: Activity[];
   heightCm?: number;
 }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
+  const [files,setFiles] = useState<File[]>([]);
+  const file = files[0];
+  const [batch,setBatch] = useState<Awaited<ReturnType<typeof analyzeFiles>> | null>(null);
+  const [resolved,setResolved] = useState<Record<string,string>>({});
+  const [same,setSame] = useState(false);
+  const [saving,setSaving] = useState(false);
+  const needsChoice = (files.length>1 && !same) || batch?.conflicts.some(c=>!resolved[c.field]);
+  const replace = useRef<number | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const input = picker.current;
+    const reset = () => { replace.current=null; };
+    input?.addEventListener("cancel",reset);
+    return () => input?.removeEventListener("cancel",reset);
+  },[]);
   const [analyzing, setAnalyzing] = useState(false);
   const [draft, setDraft] = useState<ImportDraft | null>(null);
   // OCR flagged an EXP-relevant field as uncertain: the user must confirm the
@@ -97,11 +127,23 @@ export function ImportPage({
   }) : null;
   const displayedSteps = draft ? stepSource === "measured" || stepSource === "manual" ? draft.steps : String(stepEstimate?.steps ?? draft.steps ?? "") : "";
   const effectiveStepSource = stepSource ?? (stepEstimate?.steps !== null && stepEstimate?.steps !== undefined ? "estimated" : null);
-  const pickFile = (picked?: File) => {
-    if (!picked) return;
+  const select = (incoming:File[], index:number|null=null) => {
+    if (saving || !incoming.length) return;
+    if (index!==null && incoming.length!==1) return setStatus(de ? "Zum Ersetzen ein Bild auswählen." : "Choose one replacement.");
+    const next = [...files];
+    next.splice(index ?? next.length,index===null ? 0 : 1,...incoming);
+    if (next.length>5) return setStatus(de ? "Maximal fünf Bilder pro Training." : "Up to five images per activity.");
+    for (const image of incoming) {
+      const error = screenshotFileError(image);
+      if (error) return setStatus(localizeOcrMessage(error));
+    }
+    changeFiles(next);
+  };
+  const changeFiles = (next:File[]) => {
+    setBatch(null); setSame(false); setResolved({}); setFiles(next);
     cancelOcr();
     dispatchReview({ type: "new-session" });
-    setFile(picked);
+
     setTarget(""); setCorrecting(false);
     setDraft(null);
     setStepSource(null);
@@ -116,8 +158,6 @@ export function ImportPage({
     setOcrCopyStatus("");
     setPossibleDuplicate(null);
     setStatus("");
-    if (preview) URL.revokeObjectURL(preview);
-    setPreview(URL.createObjectURL(picked));
   };
   const analyze = async () => {
     if (!file) return;
@@ -138,14 +178,17 @@ export function ImportPage({
     const controller = new AbortController();
     ocrAbort.current = controller;
     try {
-      const result = await recognizeScreenshot(file, (phase, progress, diagnostics) => {
+      const bundle = await analyzeFiles(files, (phase, progress, diagnostics) => {
         if (controller.signal.aborted) return;
         setOcrPhase(phase);
         setOcrState(/recogniz|layout|reading/i.test(phase) ? "recognizing" : "loading");
         if (diagnostics) setOcrImageDiagnostics(diagnostics);
         setStatus(phase + " · " + Math.round(progress * 100) + "%");
         setOcrPercent((previous) => monotonicPercent(previous, ocrProgressDisplay(phase, progress)));
-      }, { signal: controller.signal });
+      }, controller.signal);
+      if (controller.signal.aborted) return;
+      setBatch(bundle);
+      const result = bundle.result;
       const parsedSteps = parseLocalizedNumber(result.draft.steps);
       const initialEstimate = estimateRunningSteps({
         type: result.draft.type, distanceKm: parseLocalizedNumber(result.draft.distance), pace: result.draft.pace,
@@ -211,7 +254,7 @@ export function ImportPage({
   const reviewSatisfied = reviewedValues !== null && canSaveReviewedImport(review, reviewedValues, expReviewFields);
   const saveImport = async (event: FormEvent) => {
     event.preventDefault();
-    if (!draft || !file) return;
+    if (!draft || !file || saving || needsChoice) return;
     if (!reviewSatisfied) {
       setStatus(t("Confirm that you checked the highlighted values before saving."));
       return;
@@ -236,43 +279,47 @@ export function ImportPage({
       return;
     }
     if (candidates.length && target !== "new" && !candidates.some(a => a.id === target)) return;
-    const key = await fingerprintScreenshot(file);
-    const sourceKey = `screenshot:v2:${key}`;
-    const activity: Activity = {
-      proofDigest: key,
-      proofDetails: { selection:target === "new" ? "separate" : undefined, pace:draft.pace, heartRate:draft.heartRate, maxHeartRate:draft.maxHeartRate,
-        speedKmh:draft.speedKmh, sourceApp:draft.sourceApp },
-      targetId: candidates.find(a => a.id === target)?.id,
-      reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
-      restingCalories: metrics.restingCalories,
-      durationSeconds: draft.durationSeconds,
-      id: uuidFromHex(key.slice(0, 32)),
-      type: draft.type,
-      date: dateTime.toISOString(),
-      duration: durationValue,
-      distance: distanceValue,
-      distanceMeters: metrics.distanceMeters,
-      calories: metrics.calories,
-      activeCalories: metrics.activeCalories,
-      steps: stepsValue,
-      xp: 0,
-      source: "screenshot",
-      sourceKey,
-      validationStatus: "user_confirmed",
-      notes: [draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : t("Screenshot import"), draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
-        stepsValue !== undefined ? effectiveStepSource === "measured" ? t("Steps source: measured") : effectiveStepSource === "estimated" ? "Steps source: estimated (" + (stepEstimate?.method ?? "pace") + (stepEstimate?.stepLengthMeters ? ", step length " + stepEstimate.stepLengthMeters + " m" : "") + ")" : t("Steps source: manually entered") : "",
-        draft.notes].filter(Boolean).join(" · ").slice(0, 500),
-    };
-    if (await addActivity(activity)) {
-      setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
-      setOcrState("idle");
-      setFile(null);
-      setTarget(""); setCorrecting(false);
-    setDraft(null);
-      setStepSource(null);
-      URL.revokeObjectURL(preview);
-      setPreview("");
-    }
+    setSaving(true);
+    try {
+      const hashes = batch?.hashes ?? [];
+      if (!batch) for (const image of files) hashes.push(await fingerprintScreenshot(image));
+      const unique = [...new Set(hashes)].sort();
+      const key = unique[0];
+      const sourceKey = `screenshot:v2:${key}`;
+      const activity: Activity = {
+        ...(unique.length>1 ? {proofDigests:unique} : {proofDigest:key}),
+        proofDetails: { selection:target === "new" ? "separate" : undefined, pace:draft.pace, heartRate:draft.heartRate, maxHeartRate:draft.maxHeartRate,
+          speedKmh:draft.speedKmh, sourceApp:draft.sourceApp },
+        targetId: candidates.find(a => a.id === target)?.id,
+        reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
+        restingCalories: metrics.restingCalories,
+        durationSeconds: draft.durationSeconds,
+        id: uuidFromHex(key.slice(0, 32)),
+        type: draft.type,
+        date: dateTime.toISOString(),
+        duration: durationValue,
+        distance: distanceValue,
+        distanceMeters: metrics.distanceMeters,
+        calories: metrics.calories,
+        activeCalories: metrics.activeCalories,
+        steps: stepsValue,
+        xp: 0,
+        source: "screenshot",
+        sourceKey,
+        validationStatus: "user_confirmed",
+        notes: fitNotes([draft.sourceApp !== "Unknown" ? "Screenshot source: " + draft.sourceApp : t("Screenshot import"), draft.pace ? "Pace " + draft.pace : "", draft.heartRate ? "Average heart rate " + draft.heartRate + " bpm" : "",
+          stepsValue !== undefined ? effectiveStepSource === "measured" ? t("Steps source: measured") : effectiveStepSource === "estimated" ? "Steps source: estimated (" + (stepEstimate?.method ?? "pace") + (stepEstimate?.stepLengthMeters ? ", step length " + stepEstimate.stepLengthMeters + " m" : "") + ")" : t("Steps source: manually entered") : "",
+          draft.maxHeartRate ? "Max HR "+draft.maxHeartRate+" bpm" : "", draft.notes],
+          [...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>isDetail(k)).map(([k,v])=>k+" "+v)]),
+      };
+      if (await addActivity(activity)) {
+        setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
+        setOcrState("idle");
+        setFiles([]); setBatch(null); setSame(false); setResolved({});
+        setTarget(""); setCorrecting(false); setDraft(null); setStepSource(null);
+      }
+    } catch { setStatus(de ? "Import fehlgeschlagen. Bitte erneut versuchen." : "Import failed. Please retry."); }
+    finally { setSaving(false); }
   };
   const update = (key: keyof Omit<ImportDraft, "uncertain">, value: string) =>
     setDraft((current) => (current ? { ...current, ...(key === "duration" ? { durationSeconds:undefined } : {}), [key]: value } : current));
@@ -321,23 +368,7 @@ export function ImportPage({
       setOcrCopyStatus(t("Could not copy automatically. You can select and copy the diagnostics text below."));
     }
   };
-  const removeImage = () => {
-    cancelOcr();
-    setFile(null);
-    setTarget(""); setCorrecting(false);
-    setDraft(null);
-    setOcrState("idle");
-    setOcrError("");
-    setOcrPhase("");
-    setOcrConfidence(null);
-    setOcrRawText("");
-    setOcrLanguages("");
-    setOcrReport(null);
-    setOcrImageDiagnostics(null);
-    setOcrCopyStatus("");
-    URL.revokeObjectURL(preview);
-    setPreview("");
-  };
+  const removeImage = () => changeFiles([]);
   const saved = !file && status === t("Activity confirmed and sent securely. MYLVL has refreshed your progression.");
   const step = draft ? 3 : file ? 2 : saved ? 4 : 1;
   const uncertain = new Set(draft?.uncertain ?? []);
@@ -382,45 +413,46 @@ export function ImportPage({
                 <Link to="/activities" className="secondary-button cp-import-done-link">{t("View activities")} <ChevronRight size={16} /></Link>
               </div>
             )}
-            {!file && (
+            <p>{de ? "Je mehr relevante Trainingsdaten du bereitstellst, desto präziser kann Coach Peki dein Training beurteilen. Bei Screenshot-Daten können die Trainingsanpassungen weniger genau sein als bei einer direkten Geräteintegration." : "The more relevant training data you provide, the more precisely Coach Peki can assess your training. Adjustments based on screenshots may be less accurate than with a connected device."}</p>
+            <strong>{files.length}/5</strong>
               <label
                 className="upload-zone cp-upload-zone"
-                onDragOver={(event) => event.preventDefault()}
+                onClick={event=>{if (event.target!==picker.current) replace.current=null;}} onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
                   event.preventDefault();
-                  validateAndPick(event.dataTransfer.files[0], pickFile, setStatus);
+                  select(Array.from(event.dataTransfer.files));
                 }}
               >
                 <input
-                  type="file"
+                  type="file" multiple ref={picker} disabled={saving}
                   className="cp-file-input"
                   aria-label={t("Choose screenshot")}
                   accept="image/png,image/jpeg,image/webp"
-                  onChange={(event) => validateAndPick(event.target.files?.[0], pickFile, setStatus)}
+                  onChange={event => {
+                    select(Array.from(event.target.files ?? []),replace.current);
+                    event.target.value = "";
+                    replace.current = null;
+                  }}
                 />
                 <div className="upload-circle">
                   <Upload size={22} />
                 </div>
-                <b>{t("Drop a screenshot here")}</b>
+                <b>{file ? (de ? "Weitere Bilder hinzufügen" : "Add screenshots") : t("Drop a screenshot here")}</b>
                 <span>
                   {t("or")} <i>{t("choose a file")}</i> {t("from your device")}
                 </span>
                 <small>{t("PNG, JPG, JPEG or WEBP · max. 15 MB")}</small>
               </label>
-            )}
-            {file && (
-              <div className="selected-file cp-selected-file">
-                <div className="preview-image">
-                  {preview && (
-                    <img src={preview} alt={t("Uploaded activity screenshot")} />
-                  )}
-                </div>
+            {files.map((file,index) => (
+              <div className="selected-file cp-selected-file" key={index}>
+                <div className="preview-image"><Thumbnail image={file}/></div>
                 <div className="file-info">
                   <b>{file.name}</b>
+                  <button type="button" disabled={saving} className="secondary-button" onClick={()=>{replace.current=index; picker.current?.click();}}>{de ? "Ersetzen" : "Replace"}</button>
                   <span>
                     {formatLocaleNumber(file.size / 1024 / 1024, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} MB · {t("Ready to review")}
                   </span>
-                  {draft && (
+                  {draft && index===0 && (
                     <div className={`analyzed-note${ocrState === "success" ? "" : " is-partial"}`}>
                       {ocrState === "success" ? <Check size={13} /> : <TriangleAlert size={13} />} {ocrState === "manual"
                         ? t("Manual entry mode — enter the activity details below.")
@@ -434,12 +466,12 @@ export function ImportPage({
                   type="button"
                   className="icon-button"
                   aria-label={t("Remove image")}
-                  onClick={removeImage}
+                  disabled={saving} onClick={()=>changeFiles(files.filter((_,i)=>i!==index))}
                 >
                   <X size={16} />
                 </button>
               </div>
-            )}
+            ))}
             {file && !draft && (
               <button
                 className="primary-button analyze-button"
@@ -505,6 +537,30 @@ export function ImportPage({
             )}
             {draft && (
               <form className="import-form cp-import-form" onSubmit={saveImport}>
+                {!!batch?.skipped.length && <p role="alert">{de ? "Keine verwertbaren Werte erkannt" : "No usable values recognized"} · {batch.skipped.join(", ")}</p>}
+                {!!batch?.duplicates.length && <p>{de ? "Doppelte Bilder nur einmal berücksichtigt" : "Repeated images counted once"} · {batch.duplicates.join(", ")}</p>}
+                {!!batch?.lines.length && <p>{batch.lines.join(" · ")}</p>}
+                {!!batch?.conflicts.length && <div role="alert">
+                  <b>{de ? "Abweichende Werte prüfen. Entferne Bilder anderer Trainings." : "Resolve conflicting values. Remove images from other sessions."}</b>
+                  {batch.conflicts.map(({field,values})=><label key={field} className="field-label">
+                    {conflictLabels[field]?.[de ? 0 : 1] ?? field}
+                    <select required value={resolved[field] ?? ""} onChange={e=>{
+                      const value=e.target.value;
+                      setResolved(prev=>({...prev,[field]:value}));
+                      dispatchReview({type:"revoke"});
+                      if (isDetail(field)) return;
+                      if (field==="steps") setStepSource("measured");
+                      if (field==="duration" && value.endsWith(" s")) {
+                        const seconds=parseInt(value,10);
+                        setDraft({...draft,durationSeconds:seconds,duration:String(Math.round(seconds/60))});
+                      } else update(field as keyof Omit<ImportDraft,"uncertain">,value);
+                    }}>
+                      <option disabled value="">{de ? "Wert wählen" : "Choose value"}</option>
+                      {values.map(v=><option key={v} value={v}>{conflictValue(field,v)}</option>)}
+                    </select>
+                  </label>)}
+                </div>}
+                {files.length>1 && <label><input type="checkbox" checked={same} onChange={e=>setSame(e.target.checked)} /> {de ? "Alle Bilder gehören zu einem einzigen Training." : "All images belong to one session."}</label>}
                 <p role="note">{de ? "Das Bild bleibt auf deinem Gerät. Nach Bestätigung werden plausible Trainings automatisch gebucht. Ähnliche Einträge erfordern eine Auswahl." : "The image stays on this device. Eligible sessions earn EXP on confirmation. Similar entries require a choice."}</p>
                 {ocrReport && <button type="button" className="secondary-button" onClick={() => setCorrecting(!correcting)}>
                   {correcting ? (de ? "Korrektur beenden" : "Finish correction") : (de ? "Erkennung korrigieren" : "Correct detected values")}
@@ -671,10 +727,10 @@ export function ImportPage({
                   </label>
                 )}
                 <div className="cp-import-actions">
-                  <button className="primary-button confirm-import" type="submit" disabled={!userId || !reviewSatisfied || (candidates.length > 0 && target !== "new" && !candidates.some(a => a.id === target))}>
+                  <button className="primary-button confirm-import" type="submit" disabled={saving || needsChoice || !userId || !reviewSatisfied || (candidates.length > 0 && target !== "new" && !candidates.some(a => a.id === target))}>
                     <Check size={16} /> {userId ? t("Confirm activity") : t("Sign in to confirm activity")}
                   </button>
-                  <button className="secondary-button" type="button" onClick={removeImage}>
+                  <button className="secondary-button" type="button" disabled={saving} onClick={removeImage}>
                     <X size={16} /> {t("Cancel import")}
                   </button>
                 </div>

@@ -181,3 +181,35 @@ test("Nose Counter in the CP design: full-screen on a phone, time, undo and revi
   await dialog.getByRole("button", { name: "Confirm and save set" }).waitFor();
   assert.ok(await overflow(page) <= 1);
 });
+
+test("import: five images, replacement, removal and one request (simulated OCR and backend)", {skip:skipReason},async()=>{
+  const {page}=await importPage("five@example.test");
+  const picker=page.getByLabel("Choose screenshot");
+  const png=await syntheticPng(page);
+  const files=Array.from({length:6},(_,i)=>({name:i+".png",mimeType:"image/png",buffer:Buffer.concat([png,Buffer.from([i])])}));
+  await picker.setInputFiles(files.slice(0,2));
+  const previews=page.locator(".selected-file");
+  assert.equal(await previews.count(),2);
+  await picker.setInputFiles(files.slice(2,5));
+  await picker.setInputFiles(files[5]);
+  await page.getByText("Up to five images per activity.").waitFor();
+  assert.equal(await previews.count(),5);
+  await page.getByRole("button",{name:"Remove image"}).first().click();
+  assert.equal(await previews.count(),4);
+  const chooser=page.waitForEvent("filechooser");
+  await page.getByRole("button",{name:"Replace"}).first().click();
+  await (await chooser).setFiles(files[5]);
+  await previews.first().getByText("5.png").waitFor();
+  await picker.setInputFiles(files[0]);
+  const before=awardCalls().length;
+  const start=Date.now();
+  await page.locator("button.analyze-button").click();
+  await page.locator('input[name="review-confirmation"]').check({timeout:30000});
+  assert.ok(await page.locator("button.confirm-import").isDisabled());
+  await page.getByLabel("All images belong to one session.").check();
+  console.log("five simulated OCR ms and JS heap bytes",Date.now()-start,await page.evaluate(()=>performance.memory?.usedJSHeapSize));
+  assert.ok(await overflow(page)<=1);
+  await page.locator("button.confirm-import").click();
+  await page.getByText("Activity imported").waitFor();
+  assert.equal(awardCalls().length,before+1);
+});

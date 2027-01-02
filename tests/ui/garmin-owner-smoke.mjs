@@ -187,7 +187,11 @@ try {
   assert.equal(await page.locator("#mylvl-language").inputValue(), "de-CH", "Saved language must survive reload.");
   await page.locator("#mylvl-language").selectOption("en");
   await page.waitForFunction(() => document.documentElement.lang === "en");
+  // The status answer of the reloaded page may still be on the way; its body is lost with the navigation below.
+  let newPageOpen = false;
+  page.once("framenavigated", () => { newPageOpen = true; });
   const statusResponsePromise = page.waitForResponse((response) => {
+    if (!newPageOpen) return false;
     if (!isGarminEdgeResponse(response.url(), edgeUrl)) return false;
     try { return response.request().postDataJSON()?.action === "status"; } catch { return false; }
   });

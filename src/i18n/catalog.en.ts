@@ -690,7 +690,7 @@ const extraAuditEn: Record<keyof DeCHSections["extraAuditDeCH"], string> = {
   "An error occurred.": "An error occurred.",
   "Status unavailable": "Status unavailable",
   "Choose a PNG, JPG, JPEG or WEBP image.": "Choose a PNG, JPG, JPEG or WEBP image.",
-  "The screenshot date had no year; the current year ({year}) was applied. Verify the date.": "The screenshot date had no year; the current year ({year}) was applied. Verify the date.",
+  "The screenshot date had no year; the current year ({year}) was applied. Verify the date.": "The screenshot date had no year; {year} was applied. Verify the date.",
   "Level {level} · {rank} · {exp} seasonal EXP": "Level {level} · {rank} · {exp} seasonal EXP",
   "{current} of {needed} EXP in current season level": "{current} of {needed} EXP in current season level",
   "{percent}% progress to next rank": "{percent}% progress to next rank",

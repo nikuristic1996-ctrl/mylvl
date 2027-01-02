@@ -82,7 +82,7 @@ try {
   await submit(oldApp,randomUUID(),426);
   await submit({...oldApp,proofDigest:digest()},randomUUID(),503);
   await submit({...oldApp,proofDigest:digest(),notes:"x".repeat(17000)},randomUUID(),413);
-  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-1","-f","supabase/migrations/20270101162622_exp_live_screenshot.sql","-f","tests/fixtures/exp-live-migration-assertions.sql"]);
+  execFileSync("psql",[db,"-X","-v","ON_ERROR_STOP=1","-1","-f","supabase/migrations/20270101162622_exp_live_screenshot.sql","-f","tests/fixtures/exp-live-migration-assertions.sql","-f","supabase/migrations/20270102120000_screenshot_bundle.sql","-f","tests/fixtures/screenshot-bundle.sql"]);
 for (const role of ["anon","authenticated","service_role"]) {
   for (const privilege of ["SELECT","INSERT","UPDATE","DELETE","TRUNCATE","REFERENCES","TRIGGER","MAINTAIN"])
     assert.equal(sql("select has_table_privilege("+q(role)+",'public.screenshot_evidence',"+q(privilege)+")"),"f");
@@ -120,7 +120,15 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.equal(sql("select count(*) from public.experience_transactions where activity_id="+q(original)),"0");
   const before = Number(sql("select total_exp from public.user_progress where user_id="+q(uid)));
   const firstKey = randomUUID();
-  const first = await submit(shot, firstKey);
+  const proofDigests = [shot.proofDigest,digest(),digest(),digest(),digest()].sort();
+  const group = {...shot,proofDigest:undefined,proofDigests};
+  assert.equal(JSON.parse(sql("select public.book_screenshot_bundle("+q(uid)+","+q(JSON.stringify({...quote,proof_digests:proofDigests}))+",null)")).quote,true);
+  assert.equal(sql("select count(*) from public.screenshot_evidence where user_id="+q(uid)),"0");
+  await submit({...group,proofDigests:[...proofDigests,digest()]},randomUUID(),422);
+  const [first, retry] = await Promise.all([submit(group,firstKey),submit({...group,proofDigests:[...proofDigests].reverse()})]);
+  assert.equal(retry.activity_id,original);
+  for (const proofDigest of proofDigests) assert.equal((await submit({...shot,proofDigest})).activity_id,original);
+  await submit({...group,proofDigests:[digest(),shot.proofDigest]},randomUUID(),409);
   await submit(shot, firstKey);
   for (const patch of [{date:atTime("12:10")},{date:"2026-12-30T13:20:00Z"},{distance:6.2},
     {duration:47,durationSeconds:2820},{calories:500},{steps:7000},{targetId:randomUUID()}])
@@ -186,7 +194,8 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
     assert.equal(ledger(), "0:0");
     assert.equal((await submit({...proof,targetId:undefined})).status,"choose_manual");
     const key = randomUUID();
-    const replies = await Promise.all([submit(proof, key), submit(proof)]);
+    const pair = {...proof,proofDigest:undefined,proofDigests:[proof.proofDigest,digest()]};
+    const replies = await Promise.all([submit(pair, key), submit(pair)]);
     replies.push(await submit(proof, key), await submit(proof));
     for (const reply of replies) assert.equal(reply.activity_id, id);
     assert.equal(sql("select count(*) from public.activity_award_attempts where " + where + " and status='pending'"), "0");
@@ -258,6 +267,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   const oldRow = {...quote,proof_digest:oldShot.proofDigest,target_id:undefined,activity_date:atTime("18:45")};
   assert.equal(JSON.parse(sql("select public.book_screenshot_v2("+q(owner)+","+q(JSON.stringify(oldRow))+",null)")).status,"possible_duplicate");
   const crossOwner = {...oldRow,activity_date:"2026-12-21T15:00Z",proof_digest:shot.proofDigest};
+  assert.equal(JSON.parse(sql("select public.book_screenshot_bundle("+q(owner)+","+q(JSON.stringify({...crossOwner,proof_digests:proofDigests}))+",null)")).quote,true);
   assert.equal(JSON.parse(sql("select public.book_screenshot_v2("+q(owner)+","+q(JSON.stringify(crossOwner))+",null)")).quote,true);
   assert.equal(sql("select count(*) from public.screenshot_evidence where user_id="+q(owner)),"0");
   assert.ok(historic);
@@ -275,6 +285,7 @@ sql("begin; create role live_inherited; grant select on public.screenshot_eviden
   assert.ok(sid);
   sql("insert into public.native_preview_sessions(session_id,user_id) values ("+q(sid)+","+q(uid)+")");
   await submit({...normal,proofDigest:digest()},randomUUID(),403);
+  await submit({...normal,proofDigests:[digest(),digest()]},randomUUID(),403);
   await submit(entry,randomUUID(),403);
   console.log("F1-F7: replay, interrupted quote, legacy, limits, source isolation and locked session passed");
 } finally {

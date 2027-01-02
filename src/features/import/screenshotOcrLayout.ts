@@ -31,7 +31,7 @@ export type CalorieKind = "resting" | "active" | "total" | "unspecified";
 
 type Label = {
   field: LayoutField; variant: string; decoy: boolean; text: string;
-  box: OcrBox; height: number; row: number;
+  box: OcrBox; height: number; row: number; max?: boolean;
 };
 type ValueCell = {
   text: string; box: OcrBox; height: number; row: number; confidence: number;
@@ -52,6 +52,10 @@ export type LayoutReading = {
   /** Fields whose label was found (decoys excluded), whether or not a value was paired. */
   labelledFields: string[];
   rowsText: string;
+  /** rowsText without split-table and zone rows: their numbers describe a part of the session, never the session. */
+  summaryText: string;
+  /** Value of an explicitly labelled maximum heart rate. */
+  maxHeartRate?: number;
 };
 
 const MONTHS = /^(?:jan(?:uar|uary)?|feb(?:ruar|ruary)?|m(?:a|ä)r(?:z|ch)?|apr(?:il)?|ma(?:i|y)|jun(?:i|e)?|jul(?:i|y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|o[ck]t(?:ober)?|nov(?:ember)?|de[cz](?:ember)?)\.?,?$/i;
@@ -72,7 +76,7 @@ const vocab: VocabEntry[] = [
   ...["pace", "tempo", "durchschn tempo", "durchschnittstempo", "durchschnittliche pace", "durchschnittspace", "avg pace", "average pace", "durchschn pace"].map((phrase) => ({ phrase, field: "pace" as const, variant: "" })),
   ...["herzfrequenz", "heart rate", "hf", "hr", "puls", "durchschn hf", "durchschn herzfrequenz", "durchschnittliche herzfrequenz", "avg heart rate", "average heart rate", "avg hr"].map((phrase) => ({ phrase, field: "heartRate" as const, variant: "" })),
   ...["ruhekalorien", "ruheenergie", "resting calories", "resting energy"].map((phrase) => ({ phrase, field: "calories" as const, variant: "resting" })),
-  ...["aktivkalorien", "aktivitatskilokalorien", "aktivitatskalorien", "aktive kalorien", "aktive kilokalorien", "active calories", "active kilocalories", "activity calories"].map((phrase) => ({ phrase, field: "calories" as const, variant: "active" })),
+  ...["aktivkalorien", "aktivitatskilokalorien", "aktivitatskalorien", "aktive kalorien", "aktive kilokalorien", "active calories", "active kilocalories", "activity calories", "active energy", "aktive energie", "aktivitatsenergie"].map((phrase) => ({ phrase, field: "calories" as const, variant: "active" })),
   ...["gesamtkilokalorien", "gesamtkalorien", "total calories", "total kilocalories", "gesamtenergie"].map((phrase) => ({ phrase, field: "calories" as const, variant: "total" })),
   ...["kalorien", "calories", "energie", "energy", "kilokalorien", "kilocalories"].map((phrase) => ({ phrase, field: "calories" as const, variant: "unspecified" })),
   ...["hohengewinn", "hohenzunahme", "hohenmeter", "anstieg", "aufstieg", "elevation gain", "elevation", "ascent", "total ascent", "elev gain"].map((phrase) => ({ phrase, field: "elevation" as const, variant: "" })),
@@ -348,7 +352,8 @@ function findLabels(rows: Row[]): Label[] {
         || (previous !== undefined && decoyModifiers.has(previousNormalized.split(" ").at(-1) || "")
           && previous.bbox.x1 > words[start].bbox.x0 - 2.5 * heightOf(words[start].bbox));
       const box = boxOf(words.slice(start, found.end + 1).map((word) => word.bbox));
-      labels.push({ field: found.entry.field, variant: found.entry.variant, decoy, text: words.slice(start, found.end + 1).map((word) => word.text).join(" "), box, height: heightOf(box), row: rowIndex });
+      const max = decoy && /\b(?:max|maximal|maximale|maximum|hochste|hochster)\b/.test(previousNormalized + " " + ownWords.join(" "));
+      labels.push({ max, field: found.entry.field, variant: found.entry.variant, decoy, text: words.slice(start, found.end + 1).map((word) => word.text).join(" "), box, height: heightOf(box), row: rowIndex });
       start = found.end;
     }
   });
@@ -390,6 +395,11 @@ function compatible(label: Label, cell: ValueCell): LayoutValue | undefined {
       return { ...base, value: seconds, unit: cell.paceUnit ?? distanceUnit, relation: "below" };
     }
     case "heartRate":
+      // A small "BPM" glued to the number is often read as "8pm"; "pm" is no unit, so only the lost B is dropped.
+      if (n !== undefined && cell.unit === "pm" && /^\d{2,3}8$/.test(cell.numberText ?? "")) {
+        const value = Math.floor(n / 10);
+        return value >= 25 && value <= 250 ? { ...base, value, unit: "bpm", confidence: Math.min(cell.confidence, 60), relation: "below" } : undefined;
+      }
       if (n === undefined || cell.clock || !Number.isInteger(n) || n < 25 || n > 250 || (cell.unit && cell.unit !== "bpm")) return undefined;
       return { ...base, value: n, unit: "bpm", relation: "below" };
     case "calories":
@@ -462,12 +472,58 @@ function splitPhraseBoxes(words: OcrLayoutWord[]): OcrLayoutWord[] {
   });
 }
 
+const zoneRow = /^(?:(?:hf|hr)[- ]?)?z(?:one)?\s*[1-5]\b(?=.*(?:\d:[0-5]\d|\d\s*%))/i;
+/**
+ * Rows of a split or lap table: they start with consecutive numbers and carry a clock or pace.
+ * A row with a misread number between two matching rows still belongs to the table.
+ */
+export function splitTableRows(lines: string[]): Set<number> {
+  const starts = lines.flatMap((line, row) => {
+    const match = /^(\d{1,2})\s+(?=.*\d[:'’′][0-5]\d)/.exec(line.trim());
+    return match ? [{ row, n: Number(match[1]) }] : [];
+  });
+  const rows = new Set<number>();
+  for (const a of starts) for (const b of starts) {
+    if (b.row > a.row && b.n - a.n === b.row - a.row) for (let row = a.row; row <= b.row; row += 1) rows.add(row);
+  }
+  return rows;
+}
+
+/** Printed axis numbers of a chart: three or more bare numbers straight above each other, with nothing in between. */
+function axisTicks(cells: ValueCell[], words: OcrLayoutWord[]): Set<ValueCell> {
+  const bare = cells.filter((cell) => cell.number !== undefined && !cell.unit && !cell.clock && cell.paceSeconds === undefined)
+    .sort((a, b) => a.box.y0 - b.box.y0);
+  const ticks = new Set<ValueCell>();
+  for (const first of bare) {
+    const run = [first];
+    for (const cell of bare) {
+      const last = run[run.length - 1];
+      if (cell.box.y0 <= last.box.y1 || Math.min(Math.abs(cell.box.x0 - last.box.x0), Math.abs(cell.box.x1 - last.box.x1)) > last.height
+        || Math.abs(cell.height - last.height) > 0.4 * last.height) continue;
+      if (words.some((word) => word.bbox.y0 >= last.box.y1 && word.bbox.y1 <= cell.box.y0 && /[\p{L}\d]{2}/u.test(word.text)
+        && word.bbox.x0 < cell.box.x1 && word.bbox.x1 > cell.box.x0)) continue;
+      run.push(cell);
+    }
+    const falling = run.every((cell, index) => !index || cell.number! < run[index - 1].number!);
+    if (run.length >= 3 && falling) run.forEach((cell) => ticks.add(cell));
+  }
+  return ticks;
+}
+
+const averageMark = /[øØ⌀∅@]|\b(?:avg|average|durchschn\w*|mittel\w*)\b/i;
+
 export function extractLayoutMetrics(words: OcrLayoutWord[]): LayoutReading {
   const valid = splitPhraseBoxes(words).filter((word) => word.text.trim() && [word.bbox.x0, word.bbox.y0, word.bbox.x1, word.bbox.y1].every(Number.isFinite)
     && word.bbox.x1 > word.bbox.x0 && word.bbox.y1 > word.bbox.y0);
   const rows = buildRows(valid);
-  const labels = findLabels(rows);
-  const cells = buildValueCells(rows);
+  const lines = rows.map((row) => row.words.map((word) => word.text.trim()).join(" "));
+  const detail = splitTableRows(lines);
+  // The column titles directly above a table are no labels of session values either.
+  for (const row of [...detail]) if (!detail.has(row - 1) && row > 0 && !/\d/.test(lines[row - 1])) detail.add(row - 1);
+  lines.forEach((line, row) => { if (zoneRow.test(line)) detail.add(row); });
+  const labels = findLabels(rows).filter((label) => !detail.has(label.row));
+  const allCells = buildValueCells(rows).filter((cell) => !detail.has(cell.row));
+  const ticks = axisTicks(allCells, valid), cells = allCells.filter((cell) => !ticks.has(cell));
   const pairs: Pair[] = [];
   for (const label of labels) {
     for (const cell of cells) {
@@ -494,19 +550,35 @@ export function extractLayoutMetrics(words: OcrLayoutWord[]): LayoutReading {
   // One-to-one assignment, cheapest pairs first. Ties are left unassigned.
   pairs.sort((a, b) => a.cost - b.cost);
   const labelDone = new Set<Label>(), cellDone = new Set<ValueCell>();
-  const values: LayoutValue[] = [];
+  let values: LayoutValue[] = [];
+  let maxHeartRate: number | undefined;
   for (const pair of pairs) {
     if (labelDone.has(pair.label) || cellDone.has(pair.cell)) continue;
     const rival = pairs.find((other) => other !== pair && other.label === pair.label && !cellDone.has(other.cell)
       && other.cell !== pair.cell && Math.abs(other.cost - pair.cost) < 0.15 && other.value.value !== pair.value.value);
     labelDone.add(pair.label); cellDone.add(pair.cell);
+    if (!rival && pair.label.max && pair.label.field === "heartRate") maxHeartRate = pair.value.value;
     if (rival || pair.label.decoy) continue;
     values.push(pair.value);
   }
-  const rowsText = rows.map((row) => row.words.map((word) => word.text.trim()).join(" ")).join("\n");
+  // A section title ("Heart Rate") and the labelled average can both find a number: the explicit average counts.
+  for (const field of ["heartRate", "pace", "cadence", "power"] as const) {
+    if (values.some((value) => value.field === field && averageMark.test(value.label))) {
+      values = values.filter((value) => value.field !== field || averageMark.test(value.label));
+    }
+  }
+  // Apple Fitness prints the average next to its chart as "152 BPM AVG".
+  const marked = lines.flatMap((line) => /^(\d{2,3})\s*bpm\s*(?:avg\.?|average|durchschnitt|[øØ⌀∅@])$/i.exec(line.trim())?.[1] ?? []).map(Number);
+  if (marked.length === 1 && marked[0] >= 25 && marked[0] <= 250 && labels.some((label) => label.field === "heartRate")
+    && !values.some((value) => value.field === "heartRate" && averageMark.test(value.label))) {
+    values = values.filter((value) => value.field !== "heartRate");
+    values.push({ field: "heartRate", variant: "", label: "AVG", text: marked[0] + " bpm", confidence: 85, value: marked[0], unit: "bpm", relation: "right" });
+  }
+  const rowsText = lines.join("\n");
+  const summaryText = lines.filter((_, row) => !detail.has(row)).join("\n");
   // Variant-specific keys ("calories:active") let the fusion know which
   // explicit labels were visible even when their values were unreadable.
   const labelledFields = labels.filter((label) => !label.decoy)
     .flatMap((label) => label.variant ? [label.field, label.field + ":" + label.variant] : [label.field]);
-  return { values, labelledFields: [...new Set(labelledFields)], rowsText };
+  return { values, labelledFields: [...new Set(labelledFields)], rowsText, summaryText, maxHeartRate };
 }

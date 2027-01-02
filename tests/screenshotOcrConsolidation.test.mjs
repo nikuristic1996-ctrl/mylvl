@@ -8,6 +8,9 @@ import { buildScreenshotReport, fuseHeaderReports, parseActivityScreenshotDetail
 const w = (text, x0, y0, x1, y1, confidence = 95) => ({ text, confidence, bbox: { x0, y0, x1, y1 } });
 const build = (...reads) => buildScreenshotReport(reads.map((words) => ({ words, confidence: 90 }))).report;
 
+// A date without a year is the last time that day occurred, never a day still ahead.
+const yearOf = (month, day) => { const now = new Date(); return now.getFullYear() - Number(new Date(now.getFullYear(), month - 1, day) > now); };
+
 test("an over-wide calorie label box never captures the neighbouring elevation column (Codex 64dc808/7731994)", () => {
   const words = [
     w("Aktivitätskilokalorien", 10, 20, 350, 30), w("512", 12, 10, 38, 20), w("kcal", 40, 10, 64, 20),
@@ -78,7 +81,7 @@ test("contradicting dates and start times are flagged for review", () => {
 
 test("a header value present in only one read fills the blank but keeps that read's doubts", () => {
   const fused = fuseText("Laufen\nDistanz 5,00 km", "Laufen\n5. Okt. @ 07:05");
-  assert.equal(fused.draft.date, "2026-10-05".replace("2026", String(new Date().getFullYear())));
+  assert.equal(fused.draft.date, yearOf(10, 5) + "-10-05");
   assert.ok(fused.uncertain.has("date"), "inferred year stays uncertain");
   assert.ok(fused.warnings.some((warning) => /no year/i.test(warning)));
 });

@@ -40,7 +40,7 @@ test("the migrations of PR 106 and PR 101 are recorded as applied, with exactly 
     assert.equal(createHash("sha256").update(file).digest("hex"), hash);
   }
   // Nothing is prepared and waiting.
-  assert.deepEqual(record.pending, []);
+  assert.ok(record.pending.every((m) => !/^peki_/.test(m.name)), "neither of the two is offered for a second run");
   const code = readFileSync(join(ROOT, "supabase/migrations", record.migrations.at(-1).file), "utf8").replace(/--.*$/gm, "");
   assert.doesNotMatch(code, /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
   assert.doesNotMatch(code, /\b(insert into|update public|delete from|truncate|drop|grant|create policy|create table)\b/i, "no data, no table, no additional right");
@@ -112,4 +112,13 @@ test("the RLS initplan proposal is not a migration and only rewrites the 7 advis
   assert.deepEqual(statements.map((statement) => statement.split(/\s+/)[2]).sort(), [
     "garmin_activity_imports_select_own", "garmin_sync_state_select_own", "peki_activity_links_select_own",
     "peki_adaptation_events_select_own", "peki_coach_state_insert_own", "peki_coach_state_select_own", "peki_coach_state_update_own"]);
+});
+
+test("the screenshot bundle is prepared, later than everything in production and not marked as applied", () => {
+  const entry = { version: "20270102120000", name: "screenshot_bundle", file: "20270102120000_screenshot_bundle.sql" };
+  assert.deepEqual(record.pending, [entry]);
+  assert.ok(record.migrations.every((m) => m.version < entry.version && m.name !== entry.name));
+  const sql = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8");
+  assert.doesNotMatch(sql, /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
+  assert.doesNotMatch(sql, /\b(drop|truncate|create table|alter table|delete from|create policy)\b/i);
 });

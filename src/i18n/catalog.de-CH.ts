@@ -698,7 +698,7 @@ const extraAuditDeCH = {
   "An error occurred.": "Ein Fehler ist aufgetreten.",
   "Status unavailable": "Status nicht verfügbar",
   "Choose a PNG, JPG, JPEG or WEBP image.": "Wähle ein PNG-, JPG-, JPEG- oder WEBP-Bild.",
-  "The screenshot date had no year; the current year ({year}) was applied. Verify the date.": "Das Screenshot-Datum enthielt kein Jahr; es wurde das aktuelle Jahr ({year}) eingesetzt. Bitte prüfe das Datum.",
+  "The screenshot date had no year; the current year ({year}) was applied. Verify the date.": "Das Screenshot-Datum enthielt kein Jahr; es wurde {year} eingesetzt. Bitte prüfe das Datum.",
   "Level {level} · {rank} · {exp} seasonal EXP": "Level {level} · Rang {rank} · {exp} Saison-EXP",
   "{current} of {needed} EXP in current season level": "{current} von {needed} EXP im aktuellen Saisonlevel",
   "{percent}% progress to next rank": "{percent}% Fortschritt bis zum nächsten Rang",

@@ -34,5 +34,7 @@
     { "version": "20270101212848", "name": "peki_quality_feedback", "file": "20270101212848_peki_quality_feedback.sql" }
   ],
   "pendingDescription": "Prepared migrations that are NOT applied in production; the version is provisional. apply_migration assigns the final one: then the file is renamed to it and the entry moves to migrations.",
-  "pending": []
+  "pending": [
+    { "version": "20270102120000", "name": "screenshot_bundle", "file": "20270102120000_screenshot_bundle.sql" }
+  ]
 }
