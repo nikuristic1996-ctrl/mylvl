@@ -117,10 +117,21 @@ test("the RLS initplan proposal is not a migration and only rewrites the 7 advis
 test("the screenshot bundle of PR 113 is recorded as applied, with exactly the applied SQL", () => {
   const entry = record.migrations.at(-1);
   assert.deepEqual(entry, { version: "20270102145526", name: "screenshot_bundle", file: "20270102145526_screenshot_bundle.sql" });
-  assert.deepEqual(record.pending, [], "nothing is prepared and waiting");
+  assert.ok(record.pending.every((m) => m.name !== entry.name), "not offered for a second run");
   // Checksum of the statement stored in the production history on 2027-01-02 (2454 bytes); the file has the same bytes.
   const sql = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8");
   assert.equal(createHash("sha256").update(sql).digest("hex"), "c4280863afe35ad91007fe93677a1b673efda573effd1c66ca14d1e3c57cd261");
   assert.doesNotMatch(sql, /^\s*(begin|commit|rollback)\s*;/im, "no transaction control inside the file");
   assert.doesNotMatch(sql, /\b(drop|truncate|create table|alter table|delete from|create policy)\b/i);
+});
+
+test("the run ranking is prepared, not applied, and only adds the consent and two reading functions", () => {
+  const entry = record.pending.find((m) => m.name === "run_ranking");
+  assert.ok(entry && record.migrations.every((m) => m.name !== entry.name && m.version < entry.version));
+  const sql = readFileSync(join(ROOT, "supabase/migrations", entry.file), "utf8");
+  assert.match(sql.split("\n")[0], /^-- PREPARED – NOT APPLIED TO PRODUCTION\./);
+  const code = sql.replace(/--.*$/gm, "");
+  assert.doesNotMatch(code, /^\s*(begin|commit|rollback)\s*;/im);
+  assert.doesNotMatch(code, /\b(insert into|delete from|truncate|drop|create table|create policy|alter policy|create trigger|update public)\b/i, "no data and no protection is changed");
+  assert.deepEqual(code.match(/^grant .*$/gm), ["grant update (ranking_visible) on public.profiles to authenticated;", "grant execute on function public.run_ranking(text) to authenticated;"]);
 });

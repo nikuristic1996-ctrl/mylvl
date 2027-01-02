@@ -93,6 +93,8 @@ export function createSupabaseDouble() {
     garminStatusExtra: null,
     /** Answer of get_my_progression_stats per user id (default: empty object, as for an account without statistics). */
     progressionStats: {},
+    /** Answer of run_ranking: (period, user) => jsonb; null = the function is not installed. The sums are tested in run-ranking-assertions.sql. */
+    runRanking: null,
     pekiServerEnabled: false, // fail-closed default; tests switch it on explicitly
     pekiStatusError: false,
     pekiEvaluateState: null, // state document returned by an "evaluate" call; an array answers call by call
@@ -412,6 +414,7 @@ export function createSupabaseDouble() {
 
   function rpc(name, user, body) {
     if (name === "archive_my_ended_seasons") return [200, null];
+    if (name === "run_ranking" && config.runRanking) return [200, config.runRanking(body.p_period, user)];
     if (name === "get_my_progression_stats") return [200, config.progressionStats?.[user.id] ?? {}];
     if (name === "peki_save_coach_state") {
       // Optimistic concurrency: the expected document must equal the stored one.

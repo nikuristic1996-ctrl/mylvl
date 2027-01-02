@@ -1,6 +1,6 @@
 // Simulated browser tests (Supabase test double, no network) for the Phase 8.2 CP – Coach Peki redesign:
-// the new navigation and every earlier access path, Menü, FAQ (library details: knowledge.e2e.mjs), the Feed/Ranking concepts (no invented
-// people or ranks), Home with real data only, the activities week view and detail dialog, the avatar editor
+// the new navigation and every earlier access path, Menü, FAQ (library details: knowledge.e2e.mjs), the Feed concept (no invented
+// people; ranking: run-ranking.e2e.mjs), Home with real data only, the activities week view and detail dialog, the avatar editor
 // tabs, the CP overview and area tabs (the adaptive coach stays mounted once; Phase 8.4b details in cp-areas), DE/EN and layout on phone and
 // desktop. All data is synthetic; production switches and data are not involved.
 import assert from "node:assert/strict";
@@ -107,7 +107,7 @@ test("desktop: sidebar reaches all main and sub pages; deep links keep working",
   await page.getByRole("tab", { name: "Analysis", exact: true, selected: true }).waitFor();
 });
 
-test("Feed and Ranking are labelled concepts with no invented people, ranks or requests", { skip: skipReason }, async () => {
+test("Feed is a labelled concept with no invented people or requests", { skip: skipReason }, async () => {
   const user = app.double.addUser({ email: "e2e-cp-concepts@example.test", username: "Concept Tester" });
   const context = await trackedContext({ user, ...PHONE });
   const page = await context.newPage();
@@ -116,13 +116,6 @@ test("Feed and Ranking are labelled concepts with no invented people, ranks or r
   await page.getByText("It is a design concept: there are no friends, posts or likes in CP yet.", { exact: false }).waitFor();
   assert.ok(await page.locator(".cp-concept-badge").count() >= 1, "Feed carries a concept badge");
   assert.equal(await page.getByRole("button", { name: "Add friends (not available yet)" }).isDisabled(), true);
-  await page.goto("/ranking");
-  await page.getByText("there are no other participants or ranks yet", { exact: false }).waitFor();
-  await page.getByText("Concept Tester (you)").waitFor();
-  assert.ok(await page.getByLabel("No rank yet").count() >= 1, "own rank is shown as –");
-  // The podium only shows empty placeholder slots (#1–#3), hidden from assistive technology; no names or values.
-  assert.equal(await page.locator(".cp-podium").getAttribute("aria-hidden"), "true");
-  assert.equal((await page.locator(".cp-podium").innerText()).replace(/#\d|\s/g, ""), "", "no names or values on the podium");
   const paths = new Set(app.double.requests.slice(before).map((item) => item.path));
   for (const path of paths) assert.ok(!/feed|rank|friend|follow|like|notification/i.test(path), `no social backend request (${path})`);
 });

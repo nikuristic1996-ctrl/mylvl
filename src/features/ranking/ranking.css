@@ -1,0 +1,41 @@
+/* Run ranking (order 83625). Values come from src/styles/cp-tokens.css. */
+.ranking-panel { display: grid; gap: var(--cp-space-md); margin-top: var(--cp-space-md); }
+.ranking-period, .ranking-text { margin: 0; }
+.ranking-text { font-size: var(--cp-text-mono-sm); line-height: var(--cp-leading-normal); color: var(--cp-on-surface-variant); }
+.ranking-panel .cp-button { margin-top: var(--cp-space-md); }
+.ranking-list { display: grid; gap: var(--cp-space-sm); margin: 0; padding: 0; list-style: none; }
+.ranking-row {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-md);
+  min-height: 60px;
+  padding: var(--cp-space-sm) var(--cp-space-lg) var(--cp-space-sm) var(--cp-space-md);
+  border: 1px solid var(--cp-outline-variant);
+  border-radius: var(--cp-radius-lg);
+  background: var(--cp-card);
+}
+.ranking-rank {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 32px;
+  border-radius: var(--cp-radius-full);
+  font-family: var(--cp-font-display);
+  font-weight: var(--cp-weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+.ranking-row.is-top .ranking-rank { color: var(--cp-on-primary); background: var(--medal); }
+.ranking-row.is-top-1 { --medal: #f5b841; }
+.ranking-row.is-top-2 { --medal: #c3cde2; }
+.ranking-row.is-top-3 { --medal: #e0965c; }
+.ranking-row.is-me { border-color: var(--cp-primary); background: var(--cp-primary-container); }
+.ranking-person { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ranking-person b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-person small { color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.ranking-row.is-me small { color: var(--cp-on-primary-container); }
+.ranking-row strong { flex: none; font-family: var(--cp-font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ranking-empty { display: grid; justify-items: center; gap: var(--cp-space-sm); text-align: center; }
+.ranking-consent { display: grid; gap: var(--cp-space-sm); }
