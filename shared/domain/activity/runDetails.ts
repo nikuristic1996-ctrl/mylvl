@@ -119,6 +119,36 @@ export function detailsFromRows(rows: readonly string[], run: { distanceKm?: num
   return runDetailsOk(details, "screenshot") ? details : null;
 }
 
+/**
+ * Average heart rate out of the splits, for a screenshot that shows the split table but no average: weighted by time, and only
+ * when every split has both and together they cover the run (5 %). Otherwise nobody knows the average.
+ */
+export function averageFromSplits(details: RunDetails, runSeconds: number): number | undefined {
+  const splits = (details.splits ?? []).filter((s) => s.seconds !== undefined), sum = splits.reduce((n, s) => n + s.seconds!, 0);
+  if (!splits.length || splits.some((s, i) => s.index !== i + 1 || s.averageHeartRateBpm === undefined) || !(runSeconds > 0) || Math.abs(sum / runSeconds - 1) > MATCH) return undefined;
+  return Math.round(splits.reduce((n, s) => n + s.averageHeartRateBpm! * s.seconds!, 0) / sum);
+}
+
+/**
+ * Share of the run in zones 4 and 5 as the app of the runner drew them (their own zones, no limit of MYLVL). Time outside the
+ * zones is unknown: a high share is known even then, a low one only when the zones cover the run.
+ */
+export function hardZoneShare(details: RunDetails, runSeconds: number, hard: number): number | undefined {
+  const zones = details.zones ?? [], part = (z: HeartRateZone) => z.seconds !== undefined ? z.seconds / runSeconds : z.sharePercent! / 100;
+  if (!zones.length || !(runSeconds > 0)) return undefined;
+  const all = zones.reduce((n, z) => n + part(z), 0), share = zones.filter((z) => z.zone >= 4).reduce((n, z) => n + part(z), 0);
+  return all > 1 + MATCH ? undefined : share >= hard || all >= 1 - MATCH ? share : undefined;
+}
+
+/** Row of `activity_run_details` as the server reads it. */
+export type RunDetailsRow = { activity_id: string | null; origin: string; details: unknown };
+/** Stored rows by activity id; a row that breaks the contract counts as missing. */
+export function detailsByActivity(rows: readonly RunDetailsRow[]): Map<string, StoredRunDetails[]> {
+  const out = new Map<string, StoredRunDetails[]>();
+  for (const r of rows) if (r.activity_id && runDetailsOk(r.details, r.origin as DetailOrigin)) out.set(r.activity_id, [...(out.get(r.activity_id) ?? []), { origin: r.origin as DetailOrigin, details: r.details }]);
+  return out;
+}
+
 /** What the Garmin summary already holds (garmin_activity_imports). It is read, not stored a second time. */
 export function recordedSummary(activity: Activity): StoredRunDetails | null {
   const p = activity.providerDetails;

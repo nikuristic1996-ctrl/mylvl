@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useReducer, useRef, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
 import { estimateRunningSteps } from "../../shared/domain/activity/stepEstimation.ts";
 import { CpInfo, CpSubHeader } from "../components/cp/ui";
+import { EffortField } from "../components/EffortField";
 import { activityIcon } from "../features/activities/activityFormat";
 import { activityTypes } from "../features/activities/activityXp";
 import "../features/import/import.css";
@@ -118,6 +119,7 @@ export function ImportPage({
   const de = getActiveLocale().startsWith("de");
   const [target, setTarget] = useState("");
   const [correcting, setCorrecting] = useState(false);
+  const [effort, setEffort] = useState("");
   const [possibleDuplicate, setPossibleDuplicate] = useState<Activity | null>(null);
   const [stepSource, setStepSource] = useState<"measured" | "estimated" | "manual" | null>(null);
   const stepEstimate = draft ? estimateRunningSteps({
@@ -141,7 +143,7 @@ export function ImportPage({
     changeFiles(next);
   };
   const changeFiles = (next:File[]) => {
-    setBatch(null); setSame(false); setResolved({}); setFiles(next);
+    setBatch(null); setSame(false); setResolved({}); setFiles(next); setEffort("");
     cancelOcr();
     dispatchReview({ type: "new-session" });
 
@@ -293,7 +295,7 @@ export function ImportPage({
           speedKmh:draft.speedKmh, sourceApp:draft.sourceApp },
         targetId: candidates.find(a => a.id === target)?.id,
         reviewOrigin: Object.fromEntries(Object.keys(draft).filter(k => k !== "uncertain").map(k => [k, originOf(k as keyof ImportDraft)])),
-        ...importRunDetails(draft, [...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>isDetail(k)).map(([k,v])=>k+" "+v)], k => originOf(k)),
+        ...importRunDetails(draft, [...(batch?.lines ?? []), ...Object.entries(resolved).filter(([k])=>isDetail(k)).map(([k,v])=>k+" "+v)], k => originOf(k), effort),
         restingCalories: metrics.restingCalories,
         durationSeconds: draft.durationSeconds,
         id: uuidFromHex(key.slice(0, 32)),
@@ -318,7 +320,7 @@ export function ImportPage({
         setStatus(t("Activity confirmed and sent securely. MYLVL has refreshed your progression."));
         setOcrState("idle");
         setFiles([]); setBatch(null); setSame(false); setResolved({});
-        setTarget(""); setCorrecting(false); setDraft(null); setStepSource(null);
+        setTarget(""); setCorrecting(false); setDraft(null); setStepSource(null); setEffort("");
       }
     } catch { setStatus(de ? "Import fehlgeschlagen. Bitte erneut versuchen." : "Import failed. Please retry."); }
     finally { setSaving(false); }
@@ -705,6 +707,7 @@ export function ImportPage({
                       <input inputMode="decimal" {...lock(key)} value={draft[key] ?? ""} onChange={e => update(key,e.target.value)} />
                     </label>
                   ))}
+                  {draft.type === "Running" && <EffortField value={effort} onChange={setEffort} />}
                   <label className={fieldClass("sourceApp")}>
                     {t("Screenshot app")}
                     <small>{labels[originOf("sourceApp")]}</small>

@@ -1,6 +1,7 @@
 import { Check, Hand, Video, X, Zap } from "lucide-react";
 import { type FormEvent, type ReactNode, Suspense, useState } from "react";
 import type { Activity, ActivityType } from "../../shared/domain/activity/activity.ts";
+import { manualRunDetails } from "../features/import/importRunDetails.ts";
 import { activityIcon } from "../features/activities/activityFormat";
 import { activityTypes, activityXpPreview } from "../features/activities/activityXp";
 import type { ExerciseKind } from "../features/camera/poseRecognition";
@@ -8,6 +9,7 @@ import { importChunk } from "../app/importChunk";
 import { lazyRoute } from "../app/lazyRoute";
 import { t, tFormat, type TranslationKey } from "../i18n/i18n";
 import { PageErrorBoundary } from "./PageErrorBoundary";
+import { EffortField } from "./EffortField";
 import { CpButton } from "./cp/ui";
 import { PageLoading } from "./PageLoading";
 
@@ -60,6 +62,9 @@ export function ActivityModal({
   const [distance, setDistance] = useState("");
   const [calories, setCalories] = useState("");
   const [notes, setNotes] = useState("");
+  // Voluntary values of a run. They are stored with the account, so they are only offered when signed in (like the camera).
+  const [averageHr, setAverageHr] = useState(""), [maximumHr, setMaximumHr] = useState(""), [effort, setEffort] = useState("");
+  const withRunDetails = cameraAvailable && type === "Running";
   if (cameraExercise || noseCounterMode) {
     const closeCounter = () => { setCameraExercise(null); setNoseCounterMode(false); };
     return (
@@ -72,7 +77,10 @@ export function ActivityModal({
   }
   const save = (event: FormEvent) => {
     event.preventDefault();
+    const extra = withRunDetails ? manualRunDetails(type, averageHr, maximumHr, effort) : {};
+    if (!extra) return; // the message is shown next to the fields
     void onSave({
+      ...extra,
       id: crypto.randomUUID(),
       type,
       date: new Date(`${date}T12:00:00`).toISOString(),
@@ -191,6 +199,14 @@ export function ActivityModal({
               onChange={(e) => setCalories(e.target.value)}
             />
           </label>
+          {withRunDetails && <>
+            <label className="field-label">{t("Average heart rate (bpm)")} <span className="optional">{t("OPTIONAL")}</span>
+              <input type="number" min="30" max="240" value={averageHr} onChange={(e) => setAverageHr(e.target.value)} /></label>
+            <label className="field-label">{t("Maximum heart rate (bpm)")} <span className="optional">{t("OPTIONAL")}</span>
+              <input type="number" min="30" max="240" value={maximumHr} onChange={(e) => setMaximumHr(e.target.value)} /></label>
+            <EffortField value={effort} onChange={setEffort} />
+            {manualRunDetails(type, averageHr, maximumHr, effort) === null && <p role="alert" className="inline-status">{t("The average heart rate cannot be above the maximum.")}</p>}
+          </>}
         </div>
         <label className="field-label">
           {t("Notes")} <span className="optional">{t("OPTIONAL")}</span>

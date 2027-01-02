@@ -1,5 +1,5 @@
 import type { Activity } from "../../activity/activity.ts";
-import { RUN_DETAIL_LIMITS, recordedSummary, runDetailsOk, type StoredRunDetails } from "../../activity/runDetails.ts";
+import { averageFromSplits, hardZoneShare, RUN_DETAIL_LIMITS, recordedSummary, runDetailsOk, type StoredRunDetails } from "../../activity/runDetails.ts";
 import type { PekiPlan, PlannedWorkout } from "../pekiEngine.ts";
 import { pekiAddDays } from "../pekiRunEligibility.ts";
 import { SCIENTIFIC_APPROVAL, scientificPolicyStatus, type ScientificContext } from "./config.ts";
@@ -30,7 +30,9 @@ export const TREND_DRAFT = Object.freeze({
   minChange: 0.02,
   comparable: { durationRatio: 1.35, paceSpread: 0.08, climbPerKm: 10 },
   /** Share of an INDIVIDUAL maximum. Never an absolute heart rate. */
-  hardShare: 0.85, hardDays: 2, hardWindowDays: 14, referenceDays: 365,
+  hardShare: 0.85,
+  /** Without such a limit: share of the run in zones 4 and 5 of the runner's own app. */
+  hardZoneShare: 0.5, hardDays: 2, hardWindowDays: 14, referenceDays: 365,
   /** Two sources of the same run may differ by this much; beyond it nobody knows which one is right. */
   sourceSpreadBpm: 5,
 });
@@ -48,15 +50,21 @@ export type RunFacts = {
   id: string; day: string; minutes: number; km?: number;
   /** Kind of the planned session; `free` = run without one (compared only with other free runs). */
   kind: string; demanding: boolean;
-  heartRate?: number; maximumHeartRate?: number; zoneFourFrom?: number; climbPerKm?: number; rpe?: number; negative: boolean; note?: HeartRateNote;
+  heartRate?: number; maximumHeartRate?: number; zoneFourFrom?: number; hardZoneShare?: number; climbPerKm?: number; rpe?: number; negative: boolean; note?: HeartRateNote;
 };
 const workoutsOf = (plan: PekiPlan) => plan.weeks.flatMap((w) => w.workouts);
-/** One heart rate per run, or none with the reason. Nothing is estimated or averaged between sources. */
-function heartRateOf(rows: readonly StoredRunDetails[]): { value?: number; note?: HeartRateNote } {
-  const [min, max] = RUN_DETAIL_LIMITS.bpm, all = rows.flatMap((r) => r.details.averageHeartRateBpm === undefined ? [] : [r.details]);
+/**
+ * The same values give the same result whatever their origin (order 83624): watch, screenshot and own entry are read alike.
+ * One heart rate per run, or none with the reason. Nothing is estimated or averaged between sources.
+ */
+function heartRateOf(rows: readonly StoredRunDetails[], seconds: number): { value?: number; note?: HeartRateNote } {
+  const [min, max] = RUN_DETAIL_LIMITS.bpm, all = rows.flatMap((r) => {
+    const average = r.details.averageHeartRateBpm ?? averageFromSplits(r.details, seconds);
+    return average === undefined ? [] : [{ ...r.details, averageHeartRateBpm: average }];
+  }), peaks = rows.flatMap((r) => r.details.maximumHeartRateBpm ?? []);
   if (!all.length) return { note: "HEART_RATE_MISSING" };
-  if (all.some((d) => d.averageHeartRateBpm! < min || d.averageHeartRateBpm! > max || d.maximumHeartRateBpm !== undefined && d.maximumHeartRateBpm < d.averageHeartRateBpm!)) return { note: "HEART_RATE_IMPLAUSIBLE" };
-  const values = all.map((d) => d.averageHeartRateBpm!);
+  if (all.some((d) => d.averageHeartRateBpm < min || d.averageHeartRateBpm > max || peaks.some((p) => p < d.averageHeartRateBpm))) return { note: "HEART_RATE_IMPLAUSIBLE" };
+  const values = all.map((d) => d.averageHeartRateBpm);
   if (Math.max(...values) - Math.min(...values) > D.sourceSpreadBpm) return { note: "HEART_RATE_SOURCES_DIFFER" };
   return { value: values[0] };
 }
@@ -74,11 +82,11 @@ export function runFacts(input: { plans: readonly PekiPlan[]; activities: Activi
     if (rows.length) rowsOf.set(run.id, [...(rowsOf.get(run.id) ?? []), ...rows]);
   }
   return runs.map((run) => {
-    const unit = unitOf.get(run.id), rows = rowsOf.get(run.id) ?? [], heart = heartRateOf(rows), find = <T>(pick: (d: StoredRunDetails["details"]) => T | undefined) => rows.map((r) => pick(r.details)).find((v) => v !== undefined);
-    const climb = find((d) => d.elevationGainMeters), rpe = unit?.feedback?.rpe ?? find((d) => d.rpe), recovery = find((d) => d.recovery), maximum = heart.note ? undefined : rows.filter((r) => r.origin === "recorded").map((r) => r.details.maximumHeartRateBpm).find((v) => v !== undefined);
-    const zoneFour = find((d) => d.zones?.find((z) => z.zone === 4)?.fromBpm);
+    const unit = unitOf.get(run.id), rows = rowsOf.get(run.id) ?? [], heart = heartRateOf(rows, run.minutes * 60), find = <T>(pick: (d: StoredRunDetails["details"]) => T | undefined) => rows.map((r) => pick(r.details)).find((v) => v !== undefined);
+    const climb = find((d) => d.elevationGainMeters), rpe = unit?.feedback?.rpe ?? find((d) => d.rpe), recovery = find((d) => d.recovery), maximum = heart.note ? undefined : find((d) => d.maximumHeartRateBpm);
+    const zoneFour = find((d) => d.zones?.find((z) => z.zone === 4)?.fromBpm), hardZones = heart.note && heart.note !== "HEART_RATE_MISSING" ? undefined : find((d) => hardZoneShare(d, run.minutes * 60, D.hardZoneShare));
     return { id: run.id, day: run.day, minutes: run.minutes, ...(run.km !== undefined ? { km: run.km } : {}), kind: unit?.kind ?? "free", demanding: unit?.kind === "race" || (unit?.scientific?.qualityWorkSeconds ?? 0) > 0 || (!unit?.scientific && unit?.kind === "quality"),
-      ...(heart.value !== undefined ? { heartRate: heart.value } : {}), ...(heart.note ? { note: heart.note } : {}), ...(maximum !== undefined ? { maximumHeartRate: maximum } : {}), ...(zoneFour !== undefined ? { zoneFourFrom: zoneFour } : {}),
+      ...(heart.value !== undefined ? { heartRate: heart.value } : {}), ...(heart.note ? { note: heart.note } : {}), ...(maximum !== undefined ? { maximumHeartRate: maximum } : {}), ...(zoneFour !== undefined ? { zoneFourFrom: zoneFour } : {}), ...(hardZones !== undefined ? { hardZoneShare: hardZones } : {}),
       ...(climb !== undefined && run.km ? { climbPerKm: climb / run.km } : {}), ...(rpe !== undefined ? { rpe } : {}),
       negative: unit?.feedback ? negativeFeedback(unit) : (rpe ?? 0) >= 9 || recovery === "tired" || recovery === "very_tired" };
   }).sort((a, b) => a.day.localeCompare(b.day) || a.id.localeCompare(b.id));
@@ -162,7 +170,7 @@ export function performanceTrend(facts: readonly RunFacts[], kind: string, today
   return answer("no_clear_change");
 }
 
-/** Individual heart-rate reference: a value the runner knows, or the second highest maximum the watch recorded in hard sessions. */
+/** Individual heart-rate reference: a value the runner knows, or the second highest maximum of hard sessions. */
 export type HeartRateReference = { maximum: number; source: "entered" | "observed" };
 export function heartRateReference(facts: readonly RunFacts[], today: string, entered?: number): HeartRateReference | null {
   if (entered !== undefined && entered >= 100 && entered <= RUN_DETAIL_LIMITS.bpm[1]) return { maximum: entered, source: "entered" };
@@ -176,8 +184,8 @@ export type EasyStrain = { status: "repeated" | "once" | "none" | "unknown"; day
 /** Easy runs that were not easy: only the last two weeks, only against the runner's own zones or maximum. */
 export function easyStrain(facts: readonly RunFacts[], today: string, reference: HeartRateReference | null): EasyStrain {
   const easy = facts.filter((f) => f.kind === "easy" && !f.demanding && f.day > pekiAddDays(today, -D.hardWindowDays) && f.day <= today);
-  const limit = (f: RunFacts) => f.zoneFourFrom ?? (reference ? reference.maximum * D.hardShare : undefined), known = easy.filter((f) => f.rpe !== undefined || f.heartRate !== undefined && limit(f) !== undefined);
-  const high = (f: RunFacts) => f.heartRate !== undefined && limit(f) !== undefined ? f.heartRate >= limit(f)! : undefined, hardRpe = (f: RunFacts) => f.rpe === undefined ? undefined : f.rpe >= 7;
+  const limit = (f: RunFacts) => f.zoneFourFrom ?? (reference ? reference.maximum * D.hardShare : undefined), high = (f: RunFacts) => f.heartRate !== undefined && limit(f) !== undefined ? f.heartRate >= limit(f)! : f.hardZoneShare !== undefined ? f.hardZoneShare >= D.hardZoneShare : undefined;
+  const known = easy.filter((f) => f.rpe !== undefined || high(f) !== undefined), hardRpe = (f: RunFacts) => f.rpe === undefined ? undefined : f.rpe >= 7;
   const disagree = known.filter((f) => high(f) === true && f.rpe !== undefined && f.rpe <= 4 || high(f) === false && hardRpe(f) === true);
   const hard = known.filter((f) => !disagree.includes(f) && (high(f) === true || hardRpe(f) === true)), days = [...new Set(hard.map((f) => f.day))];
   return { status: !known.length ? "unknown" : days.length >= D.hardDays ? "repeated" : days.length ? "once" : "none", days, disagree: disagree.map((f) => f.id) };

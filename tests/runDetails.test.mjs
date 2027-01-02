@@ -7,7 +7,7 @@ import { CASES } from "./fixtures/run-details-cases.mjs";
 import { detailsFromRows, mergeDetails, recordedSummary, runCharts, runDetailsOk, thinSeries } from "../shared/domain/activity/runDetails.ts";
 import { importRunDetails } from "../src/features/import/importRunDetails.ts";
 import { details as readRows } from "../src/features/import/screenshotBundle.ts";
-import { loadRunDetails, RUN_DETAILS_ENABLED, saveRunDetails } from "../src/services/runDetails.ts";
+import { loadRunDetails, saveRunDetails } from "../src/services/runDetails.ts";
 import { activityAwardBody } from "../src/services/activityAwardBody.ts";
 
 test("the contract accepts and refuses the documents the database accepts and refuses", () => {
@@ -84,23 +84,23 @@ function client(answer = {}) {
   const query = (call) => { const q = { eq: (k, v) => { call.where[k] = v; return q; }, setHeader: (_k, v) => { call.auth = v; return q; }, maybeSingle: () => q, then: (r, x) => Promise.resolve(answer[call.kind] ?? { data: call.kind === "select" ? null : undefined, error: null }).then(r, x) }; return q; };
   return { calls, from: (table) => { const start = (kind, body, options) => { const call = { table, kind, body, options, where: {} }; calls.push(call); return query(call); }; return { select: (c) => start("select", c), upsert: (b, o) => start("upsert", b, o) }; } };
 }
-test("storage is off: nothing is sent or read before the migration and the privacy text are approved", async () => {
-  assert.equal(RUN_DETAILS_ENABLED, false);
-  const c = client(), rows = [{ origin: "screenshot", details: { v: 1, averageHeartRateBpm: 143 } }];
-  assert.equal(await saveRunDetails(c, "u", "a", rows, "Bearer t"), false);
+test("before the migration there is no table: one answer is enough, nothing is stored and the import goes on", async () => {
+  const c = client({ select: { data: null, error: { code: "PGRST205" } } }), rows = [{ origin: "screenshot", details: { v: 1, averageHeartRateBpm: 143 } }];
+  assert.equal(await saveRunDetails(c, "u", "a", rows, "Bearer t"), "unavailable");
+  assert.equal(await saveRunDetails(c, "u", "a", rows, "Bearer t"), "unavailable");
   const loaded = await loadRunDetails(c, garmin, "Bearer t");
-  assert.equal(c.calls.length, 0);
+  assert.equal(c.calls.length, 1);
   assert.deepEqual(loaded.charts.heartRate, { kind: "average", origin: "recorded", value: 143, maximum: 161 }, "the Garmin summary is there already");
   assert.deepEqual(recordedSummary({ ...garmin, providerDetails: undefined }), null);
 });
-test("with storage on: own row per origin, pinned session, and no failure reaches the import", async () => {
-  const on = { enabled: true }, rows = [{ origin: "screenshot", details: { v: 1, averageHeartRateBpm: 143 } }], c = client({ select: { data: { details: { v: 1, elevationGainMeters: 9 } }, error: null } });
-  assert.equal(await saveRunDetails(c, "u", "a", rows, "Bearer t", on), true);
+test("own row per origin, pinned session, and no failure reaches the import", async () => {
+  const rows = [{ origin: "screenshot", details: { v: 1, averageHeartRateBpm: 143 } }], c = client({ select: { data: { details: { v: 1, elevationGainMeters: 9 } }, error: null } });
+  assert.equal(await saveRunDetails(c, "u", "a", rows, "Bearer t"), "saved");
   assert.deepEqual(c.calls[1].body, { user_id: "u", activity_id: "a", origin: "screenshot", details: { v: 1, averageHeartRateBpm: 143, elevationGainMeters: 9 } });
   assert.ok(c.calls.every((x) => x.auth === "Bearer t"));
-  assert.equal(await saveRunDetails(client(), "u", "a", [{ origin: "recorded", details: { v: 1, averageHeartRateBpm: 143 } }], "Bearer t", on), false, "a browser sends no recording");
-  assert.equal(await saveRunDetails(client({ select: { data: null, error: { code: "42P01" } } }), "u", "a", rows, "Bearer t", on), false);
-  assert.equal(await saveRunDetails({ from() { throw new Error("offline"); } }, "u", "a", rows, "Bearer t", on), false);
+  assert.equal(await saveRunDetails(client(), "u", "a", [{ origin: "recorded", details: { v: 1, averageHeartRateBpm: 143 } }], "Bearer t"), "failed", "a browser sends no recording");
+  assert.equal(await saveRunDetails(client({ select: { data: null, error: { code: "XX000" } } }), "u", "a", rows, "Bearer t"), "failed");
+  assert.equal(await saveRunDetails({ from() { throw new Error("offline"); } }, "u", "a", rows, "Bearer t"), "failed");
 });
 test("extended values never travel with the EXP request", () => {
   const activity = { ...garmin, source: "screenshot", sourceKey: "screenshot:v2:x", xp: 0, notes: "", validationStatus: "user_confirmed" };

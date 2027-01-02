@@ -6,9 +6,9 @@ import { formatActivityPace, formatActivitySeconds, userNotes, validationText } 
 import { ActivityTypeIcon } from "../features/activities/activityIcons";
 import { activityOrigins } from "../features/activities/activityWeek";
 import { formatDurationClock, formatLocaleDate, formatLocaleNumber, formatMeasure, t, tFormat, tSafe, type TranslationKey } from "../i18n/i18n";
-import { loadRunDetails, RUN_DETAILS_ENABLED } from "../services/runDetails.ts";
+import { loadRunDetails } from "../services/runDetails.ts";
 import { currentSessionScope, requestForScope } from "../state/sessionScope.ts";
-import type { RunCharts as Charts } from "../../shared/domain/activity/runDetails.ts";
+import type { RunCharts as Charts, RunDetails } from "../../shared/domain/activity/runDetails.ts";
 import { hasRunCharts, RunCharts } from "./RunCharts";
 import { useModalFocus } from "../hooks/useModalFocus";
 import { GarminStatusChips } from "../features/activities/GarminStatusChip";
@@ -81,14 +81,16 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
   // Focus starts on "Close", stays inside the dialog (Tab/Shift+Tab), Escape closes, focus returns to the opener,
   // and the page behind is inert while the dialog is open.
   useModalFocus(dialog, onClose, closeButton);
-  // Off until the storage is approved (services/runDetails.ts): then nothing is requested here.
-  const [charts, setCharts] = useState<Charts | null>(null);
+  const [loaded, setLoaded] = useState<{ charts: Charts; rows: Array<{ details: RunDetails }> } | null>(null), charts = loaded?.charts ?? null;
   useEffect(() => {
-    if (!RUN_DETAILS_ENABLED || item.type !== "Running") return;
+    if (item.type !== "Running") return;
     let open = true;
-    requestForScope(currentSessionScope(), (client, authorization) => loadRunDetails(client, item, authorization)).then((loaded) => { if (open) setCharts(loaded.charts); }, () => undefined);
+    requestForScope(currentSessionScope(), (client, authorization) => loadRunDetails(client, item, authorization)).then((answer) => { if (open) setLoaded(answer); }, () => undefined);
     return () => { open = false; };
   }, [item]);
+  /** Value of the watch, otherwise the confirmed or typed one. */
+  const valueOf = (watch: number | null | undefined, key: "averageHeartRateBpm" | "maximumHeartRateBpm" | "elevationGainMeters" | "rpe") => watch ?? loaded?.rows.map((r) => r.details[key]).find((v) => v !== undefined);
+  const averageHr = valueOf(details?.averageHeartRateBpm, "averageHeartRateBpm"), maximumHr = valueOf(details?.maximumHeartRateBpm, "maximumHeartRateBpm"), climb = valueOf(details?.elevationGainMeters, "elevationGainMeters"), effort = valueOf(null, "rpe");
   const extended = charts !== null && hasRunCharts(charts);
   const exp = activityExpState(item);
   const link = activityLinkState(item);
@@ -159,12 +161,13 @@ export function ActivityDetailSheet({ item, onClose }: { item: Activity; onClose
           {positive(item.holdSeconds) && <Tile label={t("Hold time")} value={formatActivitySeconds(item.holdSeconds)} tone="mint" testId="tile-hold" />}
           {item.duration > 0 && <Tile label={t("Duration")} value={item.durationSeconds ? formatActivitySeconds(item.durationSeconds) : formatDurationClock(item.duration)} testId="tile-duration" />}
           {positive(pace) && <Tile label={t("Average pace")} value={formatActivityPace(pace)} tone="mint" testId="tile-pace" />}
-          {positive(details?.averageHeartRateBpm) && <Tile label={t("Average HR")} value={`${formatMeasure(details.averageHeartRateBpm)} bpm`} tone="coral" testId="tile-avg-hr" />}
-          {positive(details?.maximumHeartRateBpm) && <Tile label={t("Maximum HR")} value={`${formatMeasure(details.maximumHeartRateBpm)} bpm`} tone="coral" testId="tile-max-hr" />}
+          {positive(averageHr) && <Tile label={t("Average HR")} value={`${formatMeasure(averageHr)} bpm`} tone="coral" testId="tile-avg-hr" />}
+          {positive(maximumHr) && <Tile label={t("Maximum HR")} value={`${formatMeasure(maximumHr)} bpm`} tone="coral" testId="tile-max-hr" />}
           {item.activeCalories !== undefined && <Tile label={t("Active calories (kcal)")} value={formatMeasure(item.activeCalories)} testId="tile-active" />}
           {item.restingCalories !== undefined && <Tile label="Ruhekalorien (kcal)" value={formatMeasure(item.restingCalories)} testId="tile-resting" />}
           {positive(calories) && <Tile label={item.source === "screenshot" ? t("Total calories (kcal)") : t("Calories")} value={`${formatMeasure(calories)} kcal`} testId="tile-calories" />}
-          {positive(details?.elevationGainMeters) && <Tile label={t("Elevation")} value={`${formatMeasure(details.elevationGainMeters)} m`} testId="tile-elevation" />}
+          {positive(climb) && <Tile label={t("Elevation")} value={`${formatMeasure(climb)} m`} testId="tile-elevation" />}
+          {positive(effort) && <Tile label={t("Effort (RPE)")} value={`${effort}/10`} testId="tile-rpe" />}
           {positive(details?.averageCadenceStepsPerMinute) && <Tile label={t("Cadence")} value={`${formatMeasure(details.averageCadenceStepsPerMinute)} ${t("steps/min")}`} testId="tile-cadence" />}
           {positive(item.steps) && <Tile label={t("Steps")} value={formatLocaleNumber(item.steps)} testId="tile-steps" />}
         </div>

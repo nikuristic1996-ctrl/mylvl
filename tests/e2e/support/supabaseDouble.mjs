@@ -11,6 +11,7 @@ import { randomUUID } from "node:crypto";
 import { prepareAward } from "../../../shared/domain/exp/awardService.ts";
 import { normalizeActivityType } from "../../../shared/domain/exp/gameEngine.ts";
 import { pekiLocalDay } from "../../../shared/domain/peki/pekiRunEligibility.ts";
+import { detailsByActivity, runDetailsOk } from "../../../shared/domain/activity/runDetails.ts";
 import { handleScientificAction } from "../../../shared/domain/peki/scientific/server.ts";
 import { activityFromDatabaseRow } from "../../../shared/domain/activity/activityRow.ts";
 import { buildActivityTimeline } from "../../../shared/domain/activity/activityTimeline.ts";
@@ -57,6 +58,8 @@ const USER_TABLES = {
   season_history: "user_id", user_cosmetic_rewards: "user_id", season_progress: "user_id",
   garmin_activity_imports: "user_id", peki_coach_state: "user_id", peki_adaptation_events: "user_id", peki_race_forecast_snapshots: "user_id",
   // Read only by the production smoke-test dry run (data checksum before/after); the app does not use them.
+  // Proposal supabase/proposals/activity_run_details.sql; `config.missingTables` shows the state before the migration.
+  activity_run_details: "user_id",
   garmin_sync_state: "user_id", peki_activity_links: "user_id", activity_award_attempts: "user_id",
   daily_step_settlements: "user_id", permanent_level_history: "user_id",
 };
@@ -107,6 +110,10 @@ export function createSupabaseDouble() {
     recoveryEmails: [],
     recoveryRedirects: [],
     oauthRequests: [],
+    /** Tables that do not exist yet (PostgREST: PGRST205). */
+    missingTables: {},
+    /** Trend of several runs: synthetic approvals (tests only); null = closed as in production. */
+    trendContext: null,
     /** REST tables that answer 500 (simulated database outage), e.g. { activities: true }, or only for one user id. */
     restErrors: {},
     /** Artificial response delays in ms, keyed by path or "path:action", to reproduce races. An array delays call by call. */
@@ -570,7 +577,7 @@ export function createSupabaseDouble() {
       const failing = config.functionErrors[`${name}:${body?.action ?? ""}`];
       if (failing === true || failing === user.id) return send(500, { error: "simulated_failure" }), true;
       if (name === "peki-scientific") {
-        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), ...(user.appMetadata?.peki_scientific_preview_only === true ? { readAccess: async () => ({ ...scientificDb(user).accessOf(user.id), previewOnly: true }) } : {}), ...(config.developmentContext ? { developmentContext: () => config.developmentContext, upgradeInPlace: false } : {}), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package3Context ? { package3Context: () => config.package3Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
+        const result = await handleScientificAction(body, { ...scientificDb(user).deps(), readRunDetails: async () => detailsByActivity(db.activity_run_details.filter((row) => row.user_id === user.id)), ...(config.trendContext ? { trendContext: () => config.trendContext } : {}), ...(user.appMetadata?.peki_scientific_preview_only === true ? { readAccess: async () => ({ ...scientificDb(user).accessOf(user.id), previewOnly: true }) } : {}), ...(config.developmentContext ? { developmentContext: () => config.developmentContext, upgradeInPlace: false } : {}), ...(config.package2Context ? { package2Context: () => config.package2Context } : {}), ...(config.package3Context ? { package3Context: () => config.package3Context } : {}), ...(config.package4Context ? { package4Context: () => config.package4Context } : {}) });
         return send(result.status, result.body), true;
       }
       const [status, payload] = name === "award-activity" ? award(user, body)
@@ -585,6 +592,7 @@ export function createSupabaseDouble() {
     }
     if (path.startsWith("/rest/v1/")) {
       const table = path.slice("/rest/v1/".length);
+      if (config.missingTables[table]) return send(404, { code: "PGRST205", message: `Could not find the table public.${table} in the schema cache` }), true;
       if (!(table in db)) return send(404, { code: "42P01", message: `relation ${table} does not exist` }), true;
       if (USER_TABLES[table] && !user) return send(401, { message: "JWT required" }), true;
       if (config.restErrors[table] === true || (user && config.restErrors[table] === user.id)) return send(500, { code: "XX000", message: "simulated outage" }), true;
@@ -598,6 +606,15 @@ export function createSupabaseDouble() {
       if (req.method === "PATCH" && table === "profiles") {
         for (const row of filterRows(table, url.searchParams, user)) Object.assign(row, body);
         return send(204), true;
+      }
+      if (req.method === "POST" && table === "activity_run_details") {
+        // The policies and the CHECK of the proposal: own activity, no recording from a browser, same contract.
+        const own = body.user_id === user.id && ["screenshot", "entered"].includes(body.origin) && db.activities.some((row) => row.id === body.activity_id && row.user_id === user.id);
+        if (!own) return send(403, { code: "42501", message: "row-level security" }), true;
+        if (!runDetailsOk(body.details, body.origin)) return send(400, { code: "23514", message: "check constraint" }), true;
+        const known = db[table].find((row) => row.activity_id === body.activity_id && row.origin === body.origin);
+        if (known) Object.assign(known, body); else db[table].push({ id: randomUUID(), created_at: new Date().toISOString(), ...body });
+        return send(201, null), true;
       }
       if (req.method === "POST" && table === "peki_race_forecast_snapshots") {
         const rows = (Array.isArray(body) ? body : [body]).map((row) => ({ id: randomUUID(), ...row }));

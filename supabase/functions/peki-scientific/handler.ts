@@ -6,6 +6,7 @@ import {
   type CommitResult, type PreviewRow, type ScientificAccess, type ScientificServerDeps,
   type HealthConfirmResult,
 } from "../../../shared/domain/peki/scientific/server.ts";
+import { detailsByActivity, type RunDetailsRow } from "../../../shared/domain/activity/runDetails.ts";
 import { parseHealthStatus } from "../../../shared/domain/peki/scientific/health.ts";
 
 /**
@@ -97,6 +98,18 @@ export function scientificDeps(user: ScientificDbClient, admin: () => Scientific
       const { data, error } = await user.from("peki_activity_links").select("workout_id").eq("user_id", userId);
       if (error || !Array.isArray(data)) throw new ScientificReadError("link_read_failed");
       return data.map((row: { workout_id: string }) => row.workout_id);
+    },
+    /**
+     * Confirmed or typed values of the runs (heart rate, zones, splits, effort; docs/RUN_DETAILS.md), own rows only (RLS). They are
+     * voluntary: before the migration there is no table, and then nobody has any. Any other failure is a failed read as above:
+     * values that exist must not look missing. A watch needs no row here, its summary is part of the activity basis.
+     */
+    async readRunDetails(since: string) {
+      const { data, error } = await user.from("activity_run_details").select("activity_id, origin, details").eq("user_id", userId)
+        .in("origin", ["screenshot", "entered"]).gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
+      if (error && ["42P01", "PGRST205"].includes(String(error.code))) return new Map();
+      if (error || !Array.isArray(data)) throw new ScientificReadError("run_details_read_failed");
+      return detailsByActivity(data as RunDetailsRow[]);
     },
     async readHealth() {
       const { data, error } = await user.rpc("peki_health_status", {});

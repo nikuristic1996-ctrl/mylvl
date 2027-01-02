@@ -30,7 +30,7 @@ const LONG = new Set<SessionType>(["long", "longFast"]), FASTER = new Set<Sessio
 export const isRecoveryWeek = (week: Pick<TrainingWeek, "scientific" | "objective">) => week.scientific ? week.scientific.deload : /^Recovery week\./.test(week.objective ?? "");
 
 /** Everything a week shows, kept apart: planned, estimated and really run. Pure; a preview has no `activities`. */
-export function weekOverview(week: TrainingWeek, options: { estimate?: PlanEstimate | null; activities?: readonly Activity[]; scientific?: boolean } = {}): WeekOverview {
+export function weekOverview(week: TrainingWeek, options: { estimate?: PlanEstimate | null; activities?: readonly Activity[]; scientific?: boolean; /** Past open sessions without a run (notDoneWorkouts). */ notDone?: ReadonlySet<string> } = {}): WeekOverview {
   const { estimate, activities } = options, list = week.workouts.filter((w) => !(week.startsOn > w.date || w.date > week.endsOn));
   const runs = list.filter((w) => w.kind !== "race" && sessionType(w) !== "rest"), race = list.find((w) => w.kind === "race");
   const unit = (w: PlannedWorkout): WeekUnit => {
@@ -46,7 +46,7 @@ export function weekOverview(week: TrainingWeek, options: { estimate?: PlanEstim
       : shownWeekKm(runs, week) > 0 ? { value: shownWeekKm(runs, week), estimated: false } : null;
   const long = units.filter((u) => LONG.has(u.type)).sort((a, b) => (b.minutes ?? 0) - (a.minutes ?? 0) || (b.km?.value ?? 0) - (a.km?.value ?? 0))[0] ?? null;
   return {
-    units: list.length, completed: done.length, missed: list.filter((w) => w.status === "missed").length,
+    units: list.length, completed: done.length, missed: list.filter((w) => w.status === "missed" || options.notDone?.has(w.id)).length,
     minutes: runs.length && runs.every((w) => (w.durationMinutes ?? 0) > 0) ? sum(runs.map((w) => w.durationMinutes!)) : null, km,
     actual: linked.length ? { runs: linked.length, minutes: sum(linked.map((r) => r.minutes)), km: linked.every((r) => r.km === null) ? null : sum(linked.map((r) => r.km ?? 0)) } : null,
     unlinked: activities ? done.length - linked.length : 0,

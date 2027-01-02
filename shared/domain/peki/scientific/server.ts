@@ -182,7 +182,7 @@ const reply = (status: number, body: Record<string, unknown>): ServerResponse =>
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}) => reply(status, { error, ...extra });
 
 export class ScientificReadError extends Error {
-  readonly code: "access_read_failed" | "plan_read_failed" | "activity_read_failed" | "link_read_failed" | "preview_store_failed" | "health_read_failed" | "health_write_failed" | "medical_stop" | "not_enabled";
+  readonly code: "access_read_failed" | "plan_read_failed" | "activity_read_failed" | "link_read_failed" | "preview_store_failed" | "health_read_failed" | "run_details_read_failed" | "health_write_failed" | "medical_stop" | "not_enabled";
   constructor(code: ScientificReadError["code"]) { super(code); this.code = code; }
 }
 

@@ -6,10 +6,13 @@ const header = (day) => [w("Laufen", 20, 20, 120, 50), w(day + ".", 20, 60, 44, 
 const metrics = [w("8,40", 20, 120, 90, 150), w("km", 96, 126, 130, 150), w("Distanz", 20, 160, 110, 180), w("0:42:00", 260, 120, 370, 150), w("Gesamtzeit", 260, 160, 380, 180)];
 const ocrReads = [[...header("5"), ...metrics], [...header("6"), ...metrics]];
 
+/** Text lines of a synthetic screen as word boxes, top to bottom; two spaces or more separate columns. */
+const linesToWords = (lines) => lines.flatMap((line, row) => line.split(/ {2,}/).flatMap((cell, column) => { let x = 20 + column * 230; return cell.split(" ").map((text) => { const word = w(text, x, 20 + row * 34, x + text.length * 11, 42 + row * 34); x = word.x1 + 7; return word; }); }));
 /** `delayMs` slows every recognition pass down so the progress view can be observed. */
-export function fakeTesseract({ delayMs = 0 } = {}) {
+export function fakeTesseract({ delayMs = 0, lines } = {}) {
+  const ocrReadsUsed = lines ? [linesToWords(lines)] : ocrReads;
   return `
-const reads = ${JSON.stringify(ocrReads)};
+const reads = ${JSON.stringify(ocrReadsUsed)};
 const box = (word, f) => ({ x0: word.x0 * f, y0: word.y0 * f, x1: word.x1 * f, y1: word.y1 * f });
 const scale = (word, f) => ({ text: word.text, confidence: 95, bbox: box(word, f), symbols: [...word.text].map((ch, i, all) => { const step = (word.x1 - word.x0) / all.length; return { text: ch, confidence: 95, bbox: { x0: (word.x0 + i * step) * f, y0: word.y0 * f, x1: (word.x0 + (i + 1) * step) * f, y1: word.y1 * f } }; }) });
 export default { createWorker: async () => { let call = 0; return { setParameters: async () => {}, terminate: async () => {},

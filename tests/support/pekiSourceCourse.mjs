@@ -71,7 +71,7 @@ export const BEHAVIOURS = {
   /** Before the plan only every second week was run completely, the others with one run. */
   incompleteBefore: { history: (i, j) => i % 2 === 0 || j === 0 },
 };
-export async function sourceCourse(source, behaviour = "full", { weeks = 12, profile = {}, historyWeeks = 6, shape = WEEK, race = "2027-04-25", distanceKm = 42.195, approvals = S4_ALL_APPROVALS, stageA = false, trend, summary }  = {}) {
+export async function sourceCourse(source, behaviour = "full", { weeks = 12, profile = {}, historyWeeks = 6, shape = WEEK, race = "2027-04-25", distanceKm = 42.195, approvals = S4_ALL_APPROVALS, stageA = false, trend, summary, imported }  = {}) {
   const who = SOURCES[source], b = BEHAVIOURS[behaviour], rows = [], errors = [];
   const activities = Array.from({ length: historyWeeks }, (_, i) => shape.flatMap((m, j) => b.history && !b.history(i, j) ? [] : [run(who(-i, j), `h${i}-${j}`, pekiAddDays(START, -7 * (i + 1 + (b.historyGap ?? 0)) + OFFSET[j]), m)])).flat();
   let state = null, links = [], n = 0, health = { entries: [], seq: 0 };
@@ -97,11 +97,11 @@ export async function sourceCourse(source, behaviour = "full", { weeks = 12, pro
   for (let w = 1; w <= weeks; w += 1) {
     const monday = pekiAddDays(START, 7 * (w - 1)), own = units(monday), path = state.plan.scientific.development.weeks.find((x) => x.monday === monday);
     const row = { week: w, kind: path?.kind, planned: Math.round(own.reduce((s, u) => s + minutes(u), 0)), long: Math.max(0, ...own.filter((u) => u.kind === "long").map(minutes)), quality: Math.round(own.reduce((s, u) => s + u.scientific.qualityWorkSeconds, 0) / 60), done: 0 };
-    own.filter((u) => u.status === "planned" && u.date > START).forEach((u, i) => {
-      if (b.off?.(w, i)) return;
-      const id = `a${w}-` + u.id, r = run(who(w, i), id, u.date, minutes(u) * (b.factor?.(w, i) ?? 1)); if (summary && r.providerDetails) Object.assign(r.providerDetails, summary(w)); activities.push(r); copy(r); row.done += r.duration;
+    for (const [i, u] of own.filter((x) => x.status === "planned" && x.date > START).entries()) {
+      if (b.off?.(w, i)) continue;
+      const id = `a${w}-` + u.id, r = run(who(w, i), id, u.date, minutes(u) * (b.factor?.(w, i) ?? 1)); if (summary && r.providerDetails) Object.assign(r.providerDetails, summary(w)); activities.push(r); copy(r); row.done += r.duration; await imported?.(w, id);
       links.push({ activity_id: id, workout_id: u.id }); Object.assign(u, { status: "completed", linkedActivityId: id, feedback: { ...(b.feedback?.(w) ?? GOOD), savedAt: at(u.date, "08:00") } });
-    });
+    }
     const day = pekiAddDays(monday, 7), readiness = b.readiness?.(w), extra = readiness ? { readiness } : {};
     if (b.report?.(w)) await step(at(day, "06:20"), "revision", { readiness: PAUSED });
     if (b.confirm?.(w)) await step(at(day, "06:30"), "health_confirm");

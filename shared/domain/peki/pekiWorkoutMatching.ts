@@ -116,6 +116,21 @@ export function suggestWorkoutMatches(plan: PekiPlan | null | undefined, activit
   return { suggestions, heldBackDuplicates };
 }
 
+/**
+ * Past open sessions of a scientific plan that count as not done, without anybody marking them (order 83624). Derived on every
+ * view and never stored: the saved plan stays as it is, the session stays open, and a run imported later is offered and linked
+ * as usual. A session is past when the matching window (one day) is over, and not while an unlinked run of those days waits for
+ * its link. The plan does not change because of it: the weekly review counts runs, not marks, and nothing is caught up.
+ */
+export function notDoneWorkouts(plan: PekiPlan | null | undefined, activities: Activity[], today: string, history: readonly PekiPlan[] = []): Set<string> {
+  if (!plan || !isScientificPlan(plan)) return new Set();
+  const past = plan.weeks.flatMap((week) => week.workouts).filter((w) => w.status === "planned" && w.kind !== "race" && !w.linkedActivityId && !w.feedback && w.date < pekiAddDays(today, -1));
+  if (!past.length) return new Set();
+  const linked = usedActivityIds(plan, history), from = pekiAddDays(past.reduce((a, w) => w.date < a ? w.date : a, today), -1);
+  const open = selectRunsOf(plan)(activities, { from, to: today }).used.filter(({ activity }) => !linked.has(activity.id)).map(({ day }) => day);
+  return new Set(past.filter((w) => !open.some((day) => Math.abs(dayDiff(day, w.date)) <= 1)).map((w) => w.id));
+}
+
 /** A link may be saved only for an eligible, unlinked run and an open planned workout. */
 export function canLinkRun(plan: PekiPlan | null | undefined, activities: Activity[], activityId: string, workoutId: string, today: string, history: readonly PekiPlan[] = []): boolean {
   if (!plan || !activityId || !workoutId) return false;

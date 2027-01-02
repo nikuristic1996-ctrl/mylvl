@@ -14,7 +14,7 @@ medizinische Freigabe.** In Produktion und Pilot geschlossen; offen nur in synth
 | Herzfrequenz in der Bewertung | offen: nur Anzeige | umgesetzt, gesperrt |
 | Mehrleistung nicht allein aus Umfang | **nicht erfüllt**: zweimal ≥ 115 % der Woche hob den Plan an | erfüllt, sobald die Trendregel offen ist |
 | Verpasste Einheit: kein Nachholen, kein Umbau | erfüllt (`NO_CATCHUP`; eine unvollständige Woche hält) | unverändert |
-| Verpasste Einheit automatisch markieren | nein, Nutzende markieren selbst; die Wochenprüfung zählt nur gelaufene Einheiten | Entscheid offen |
+| Verpasste Einheit automatisch markieren | nein, Nutzende markieren selbst; die Wochenprüfung zählt nur gelaufene Einheiten | als Anzeige umgesetzt (83624), der gespeicherte Plan bleibt gleich |
 | Alltagspause und gesundheitliche Einschränkung trennen | erfüllt (`HEALTHY_BREAK`, `CAREFUL_RETURN`) | unverändert |
 | Änderungen bestätigen | erfüllt | unverändert |
 
@@ -85,13 +85,22 @@ Setzungen ohne direkten Beleg: 8 Wochen, 2 %, Vergleichbarkeitsgrenzen, 85 %, zw
 |---|---|---|
 | SW-HR-1 | Welche Läufe sind vergleichbar? | wie in Abschnitt 2 |
 | SW-HR-2 | Fenster und kleinste zählende Änderung | 6–10 Läufe, 8 Wochen, 5 %, 2 % |
-| SW-HR-3 | eigene Referenz und «locker zu hart» | eigene Zone 4 oder 85 % des eigenen Maximums |
+| SW-HR-3 | eigene Referenz und «locker zu hart» | eigene Zone 4 oder 85 % des eigenen Maximums; ist beides unbekannt: mindestens die Hälfte der Laufzeit in den eigenen Zonen 4 und 5 |
 | MED-HR-1 | Darf die Herzfrequenz Vorschläge beeinflussen, und für wen nicht? | nur bremsend oder als Bedingung; Ausschluss bei ärztlicher Auflage oder pulswirksamen Medikamenten klären |
 | CP - Lead | Mehrleistung nur mit bestätigter Verbesserung (gilt erst mit offener Trendregel) | ja |
-| CP - Lead | vergangene offene Einheiten automatisch als verpasst markieren | ja, ohne Folgen für den Plan; eigener Auftrag, weil gespeicherte Pläne geändert werden |
+| CP - Lead | vergangene offene Einheiten automatisch als nicht durchgeführt markieren | umgesetzt als reine Anzeige (`notDoneWorkouts`, Auftrag 83624): der gespeicherte Plan bleibt gleich, späte Importe lassen sich weiter zuordnen |
 
 Zum Öffnen braucht es alle vier Kennungen, `TREND_DRAFT.status = "approved"`, freigegebene Sicherheitstexte und die offene Stufe 4. Stufe 4
 verlangt ausserhalb von Tests zusätzlich **alle Basisbedingungen der Stufe A** (`STAGE_A_BASE_CONDITIONS`: 23 SW- und 18 MED-Punkte,
 Sicherheitstexte, PE-5/PE-8). Davon ist heute keine dokumentiert.
 
-Garmin-Durchschnittswerte genügen der Regel. Screenshot-Werte erreichen sie erst mit der Speicherung aus [RUN_DETAILS.md](../RUN_DETAILS.md).
+## 6. Gleiche Werte, gleiche Entscheidung (Auftrag 83624)
+
+Uhr, Screenshot und eigene Eingabe werden gleich gelesen ([RUN_DETAILS.md](../RUN_DETAILS.md)):
+
+- Das eigene Maximum zählt unabhängig von der Herkunft; weiterhin das zweithöchste aus harten Einheiten an zwei Tagen.
+- Zeigt ein Screenshot keinen Durchschnittspuls, gilt das zeitgewichtete Mittel der Splits, aber nur bei lückenlosen Splits über den ganzen Lauf.
+- Der Zonenanteil zählt nur, wenn weder Zonengrenze noch Maximum bekannt sind. Die Zonen stammen aus der App der laufenden Person und sind
+  je App verschieden festgelegt; die Schwelle 50 % ist eine Setzung ohne direkten Beleg und gehört zu SW-HR-3.
+- Die gespeicherten Zusatzwerte sind nicht Teil des Fingerabdrucks der Aktivitätsbasis: Ein später ergänzter Puls wirkt bei der nächsten
+  Auswertung und macht eine offene Vorschau nicht ungültig.

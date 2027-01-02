@@ -375,3 +375,13 @@ for (const index of [5, 6]) test(`return after a break, ${WEEKDAYS[index]}: the 
     assert.equal(await session.getByTestId("peki-cta-blocked").count(), 0, "no intense session on Monday");
   } finally { app.double.scientific.setMode("off"); }
 });
+
+test("83624: past open sessions of a scientific plan show as not done; the saved plan stays as it is", { skip: skipReason }, async () => {
+  const day = RETURN_WEEK[2], { state, rows } = returnState(12, day), { user, page } = await openCp("e2e-95f-not-done@example.test", state, { activities: rows, day });
+  const before = JSON.stringify(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state);
+  await page.getByTestId("peki-not-done").first().waitFor({ state: "attached" });
+  // Open everything around the mark as a runner would and look at it.
+  await page.getByTestId("peki-not-done").first().evaluate((node) => { for (let e = node; e; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true; });
+  assert.ok(await page.getByText("A run you import later can still be linked", { exact: false }).count() > 0);
+  assert.equal(JSON.stringify(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state), before);
+});

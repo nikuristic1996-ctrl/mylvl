@@ -53,7 +53,7 @@ import { classifyPekiRun, pekiAddDays, selectRunsOf } from "../../../shared/doma
 import { formatDurationSeconds, formatPaceSeconds, formatKm, formatPlannedKm, shownWeekKm, splitPlanWarnings, workoutGuide, workoutPaceSourceKey } from "./pekiDisplay";
 import { adjustedEffort, paceChanges } from "./currentTarget";
 import { PekiPaceTiles, zoneLabels } from "./PekiTrainingPaces";
-import { canLinkRun, linkedActivityIds, scientificGarminLinkHeldBack, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
+import { canLinkRun, linkedActivityIds, notDoneWorkouts, scientificGarminLinkHeldBack, suggestWorkoutMatches } from "../../../shared/domain/peki/pekiWorkoutMatching.ts";
 import { checkWeeklyVolume, volumeNoteMode, type VolumeNoteMode } from "../../../shared/domain/peki/pekiVolumeCheck.ts";
 import { canMarkMissed, canUndoMissed, markWorkoutMissed, undoWorkoutMissed, PekiPlanActionError } from "../../../shared/domain/peki/pekiPlanActions.ts";
 import { isLegacyAdaptablePlan } from "../../../shared/domain/peki/pekiAdaptation.ts";
@@ -313,6 +313,7 @@ export function PekiPage({ scope, activities }: Props) {
     .map(({ activity }) => activity).filter((activity) => !linked.has(activity.id) && !scientificGarminLinkHeldBack(saved?.plan, activities, activity.id))
     .sort((a, b) => b.date.localeCompare(a.date)), [activities, today, saved?.plan]);
   const matches = useMemo(() => suggestWorkoutMatches(saved?.plan, activities, today, saved?.history), [saved, activities, today]);
+  const notDone = useMemo(() => notDoneWorkouts(saved?.plan, activities, today, saved?.history), [saved, activities, today]);
   const volumeChecks = useMemo(() => checkWeeklyVolume(saved?.plan, activities, today).filter((item) => item.clearlyOver), [saved?.plan, activities, today]);
   const workoutById = new Map(storedWeeks.flatMap((week) => week.workouts).map((workout) => [workout.id, workout]));
   function openReflection(workoutId: string, runId = "") {
@@ -451,7 +452,7 @@ export function PekiPage({ scope, activities }: Props) {
   // Phase 9.5e: each day shows what happened (done, missed, open, free); today is marked separately.
   const weekDays = current ? weekCalendar(current) : [];
   const dayState = (dayWorkouts: PlannedWorkout[]): WeekDot["state"] => dayWorkouts.some((workout) => workout.status === "completed") ? "done"
-    : dayWorkouts.some((workout) => workout.status === "missed") ? "missed" : dayWorkouts.length ? "planned" : "empty";
+    : dayWorkouts.some((workout) => workout.status === "missed" || notDone.has(workout.id)) ? "missed" : dayWorkouts.length ? "planned" : "empty";
   const stateText: Record<WeekDot["state"], string> = { done: t("Done"), missed: t("Missed"), planned: t("Open"), today: t("Open"), empty: c.rests };
   const weekDots: WeekDot[] = weekDays.map((day) => {
     const state = dayState(day.workouts);
@@ -467,7 +468,7 @@ export function PekiPage({ scope, activities }: Props) {
     setView("plan");
     setScrollTarget({ id: `peki-workout-${workout.id}`, view: "plan" });
   };
-  const statusText = (workout: PlannedWorkout) => workout.status === "completed" ? t("Done") : workout.status === "missed" ? t("Missed") : t("Open");
+  const statusText = (workout: PlannedWorkout) => workout.status === "completed" ? t("Done") : workout.status === "missed" ? t("Missed") : notDone.has(workout.id) ? t("Not done") : t("Open");
   /** Distance or time as planned; a stored duration is added for distance runs (no new estimate). */
   const savedEstimate = saved?.plan.scientific?.development ? planEstimate(saved.plan) : null;
   const loadOf = (workout: PlannedWorkout) => workoutLoadText(workout, savedEstimate?.unit(workout));
@@ -671,7 +672,7 @@ export function PekiPage({ scope, activities }: Props) {
             <button type="button" className="cp-day-session" onClick={() => openWorkout(workout)}>
               <PekiKindMarker kind={workout.kind} />
               <span className="cp-day-session-main"><b>{localizeWorkoutText(workout.title, locale)}</b><small>{[rowLoad(workout), rowPace(workout)].filter(Boolean).join(" · ")}</small></span>
-              <span className={"cp-day-state is-" + (workout.status === "planned" ? "planned" : workout.status === "completed" ? "done" : "missed")}>{statusText(workout)}</span>
+              <span className={"cp-day-state is-" + (workout.status === "planned" ? notDone.has(workout.id) ? "missed" : "planned" : workout.status === "completed" ? "done" : "missed")}>{statusText(workout)}</span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
           </li>)}</ul> : <p className="cp-muted cp-day-free">{!shownDay.inPlan ? (shownDay.boundary === "before" ? c.beforePlan : c.afterEvent) : t("Free day: no session planned.")}</p>}
@@ -780,7 +781,7 @@ export function PekiPage({ scope, activities }: Props) {
           <CpInfo label={t("Week focus")} className="peki-week-focus"><p>{localizeEngine(selected.objective, locale)}</p><p>{c.noCatchup}</p></CpInfo>
         </div>
         {reassessment?.required && selected.endsOn >= today ? <p role="alert" data-testid="peki-week-reassessment">{t("Reassessment cta")}</p> : null}
-        <PekiWeekOverview week={weekOverview(selected, { estimate: savedEstimate, activities, scientific: scientificPlan })} />
+        <PekiWeekOverview week={weekOverview(selected, { estimate: savedEstimate, activities, scientific: scientificPlan, notDone })} />
         {selected.workouts.length === 0 && scientificPlan ? <p className="cp-muted" data-testid="peki-empty-week">{t(selected.phase === "taper" || selected.phase === "race" ? "Empty week race" : "Empty week recovery")}</p> : null}
         <div className="peki-calendar">{weekCalendar(selected).map((day) => <article className={"peki-day-card" + (day.workouts.length === 0 ? " is-rest" : "") + (day.date === today ? " is-today" : "")} key={day.date}>
           <div className="peki-day-date"><b>{dayLabel(new Date(day.date + "T00:00:00Z").getUTCDay(), locale)}</b><span>{dayNumber(day.date)}</span></div>
@@ -790,7 +791,7 @@ export function PekiPage({ scope, activities }: Props) {
                 <PekiKindMarker kind={workout.kind} />
                 <span className="peki-workout-main"><strong>{localizeWorkoutText(workout.title, locale)}</strong>{rowPace(workout) ? <small className="peki-workout-meta" data-testid="peki-row-guide">{rowPace(workout)}</small> : null}</span>
                 <span className="peki-workout-load">{rowLoad(workout)}{workout.scientific?.status === "provisional" ? <small className="peki-provisional" data-testid="peki-workout-provisional">{t("Provisional")}</small> : null}</span>
-                {workout.status === "completed" ? <b className="peki-workout-state is-done" title={t("Completed")}>✓<span className="sr-only">{t("Completed")}</span></b> : workout.status === "missed" ? <b className="peki-workout-state is-missed" title={t("Marked as missed")}>✕<span className="sr-only">{t("Marked as missed")}</span></b> : <b className="peki-workout-state is-open" title={t("Open")}><span className="sr-only">{t("Open")}</span></b>}
+                {workout.status === "completed" ? <b className="peki-workout-state is-done" title={t("Completed")}>✓<span className="sr-only">{t("Completed")}</span></b> : workout.status === "missed" ? <b className="peki-workout-state is-missed" title={t("Marked as missed")}>✕<span className="sr-only">{t("Marked as missed")}</span></b> : notDone.has(workout.id) ? <b className="peki-workout-state is-missed" data-testid="peki-not-done" title={t("Not done")}>✕<span className="sr-only">{t("Not done")}</span></b> : <b className="peki-workout-state is-open" title={t("Open")}><span className="sr-only">{t("Open")}</span></b>}
               </summary>
               <div className="peki-workout-body">
                 <p className="peki-workout-guides">{guideView(workout)}</p>
@@ -800,6 +801,7 @@ export function PekiPage({ scope, activities }: Props) {
                 {structureView(workout)}
                 {workout.feedback ? <p data-testid="peki-workout-feedback"><b>{t("Your feedback")}:</b> {c.rpe} {workout.feedback.rpe}/10 · {c.painLabel}: {painText[workout.feedback.pain]} · {c.recoveryLabel}: {recoveryText[workout.feedback.recovery]}</p> : null}
                 <PekiQualityRecognised workout={workout} development={Boolean(saved?.plan.scientific?.development)} activities={activities} />
+                {notDone.has(workout.id) && <small className="peki-muted">{t("Not done: no run found. A run you import later can still be linked. Nothing has to be caught up.")}</small>}
                 {workout.status === "planned" && <div className="peki-actions"><button className="cp-mini-button" onClick={() => openReflection(workout.id)}>{c.run}</button>{canMarkMissed(workout, today) ? <button className="text-link" onClick={() => void markMissed(workout)}>{c.missed}</button> : null}</div>}
                 {workout.status === "missed" && canUndoMissed(workout) && <div className="peki-actions"><small className="peki-muted">{t("Marked as missed")}</small><button className="text-link" data-testid="peki-undo-missed" disabled={saving} onClick={() => void undoMissed(workout)}>{t("Undo missed")}</button></div>}
               </div>
