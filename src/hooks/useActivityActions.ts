@@ -2,6 +2,7 @@ import type { Activity } from "../../shared/domain/activity/activity.ts";
 import { getActiveLocale, formatLocaleNumber, t, tFormat, tSafe } from "../i18n/i18n";
 import { supabase } from "../services/supabase";
 import { recordCloudActivity, saveCloudAvatar } from "../services/supabaseData";
+import { saveRunDetails } from "../services/runDetails.ts";
 import type { Avatar } from "../state/appData.ts";
 import { isCurrentSessionScope, pinnedAuthorization, type SessionScope } from "../state/sessionScope.ts";
 import type { CloudProfile } from "./useCloudProfile";
@@ -15,11 +16,13 @@ import type { CloudProfile } from "./useCloudProfile";
  * sent. Results, reloads and notices of an action whose sign-in is no longer active are dropped, so they
  * never appear in another account's view.
  */
-export function useActivityActions(scope: SessionScope, cloud: CloudProfile, notify: (message: string) => void) {
+export function useActivityActions(scope: SessionScope, cloud: CloudProfile, showNotice: (message: string) => void) {
   const { data, cloudState, reloadCloud, updateLocalData, showSavedAvatar } = cloud;
   const signedIn = Boolean(scope.userId);
   const addActivity = async (activity: Activity) => {
     const owner = scope;
+    let hint = "";
+    const notify = (message: string) => showNotice(message + hint);
     if (!isCurrentSessionScope(owner)) return false;
     if (signedIn && cloudState !== "ready") {
       notify(t("Wait until your cloud profile finishes loading."));
@@ -56,6 +59,13 @@ export function useActivityActions(scope: SessionScope, cloud: CloudProfile, not
           if (isCurrentSessionScope(owner)) notify(de ? "Training auswählen und erneut bestätigen." : "Choose the session and confirm again.");
           return false;
         }
+        // Extra values of the same confirmed import. They never decide whether the activity itself was saved.
+        // A repeated import adds only what is still missing, so it also repairs a failed save; it never books anything.
+        const details = activity.runDetails ? await saveRunDetails(supabase, owner.userId!, result.id, activity.runDetails, authorization) : "nothing";
+        if (!isCurrentSessionScope(owner)) return false;
+        // Typed values have no other place (the import keeps its values in the notes), so losing them is always said.
+        const typedLost = details === "unavailable" && activity.runDetails!.some((row) => row.origin === "entered" && (row.details.rpe !== undefined || activity.source === "manual"));
+        if (details === "failed" || typedLost) hint = " " + (activity.source === "screenshot" && !typedLost ? t("Heart rate, zones and splits could not be saved. Import the same screenshots again to add them.") : t("Heart rate and effort could not be saved."));
         if (result.status === "linked" || (activity.source === "screenshot" && result.status === "requires_review")) {
           await reloadCloud(owner);
           if (isCurrentSessionScope(owner)) notify(result.status === "linked"
@@ -104,6 +114,7 @@ export function useActivityActions(scope: SessionScope, cloud: CloudProfile, not
     return true;
   };
   const updateAvatar = async (avatar: Avatar) => {
+    const notify = showNotice;
     const owner = scope;
     if (!isCurrentSessionScope(owner)) return;
     if (signedIn && cloudState !== "ready") {

@@ -378,7 +378,7 @@ function recoverUniqueLabeledMetrics(report: ScreenshotParseReport, sourceText: 
 
   if (!draft.elevation && labels.elevation.test(sourceText)) {
     const match = oneNearLabel(labels.elevation, /\b(\d{1,5})\s*(m|meters?|metres?|ft|feet)\b/gi);
-    if (match) setField("elevation", String(Number(match[1])));
+    if (match) setField("elevation", String(Math.round(Number(match[1]) * (/^f/i.test(match[2]) ? 0.3048 : 1))));
   }
 
   if (!draft.cadence && labels.cadence.test(sourceText)) {

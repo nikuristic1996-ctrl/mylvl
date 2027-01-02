@@ -328,7 +328,7 @@ test("capture dialog offers all camera exercises, the nose counter and every act
   assert.equal(await tiles.count(), 9, "one tile per selectable activity type");
   const icons = await page.locator(".cp-capture-types [data-activity-icon]").evaluateAll((items) => items.map((item) => item.getAttribute("data-activity-icon")));
   assert.equal(new Set(icons).size, 9, `each type has its own icon: ${icons}`);
-  assert.equal(await page.locator(".cp-capture select").count(), 0, "no duplicate type select");
+  assert.equal(await page.locator(".cp-capture select", { has: page.locator("option[value=Running]") }).count(), 0, "no duplicate type select");
   await tiles.nth(1).click();
   assert.equal(await tiles.nth(1).isChecked(), true);
   assert.equal(await tiles.nth(0).isChecked(), false, "one type at a time");

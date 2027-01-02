@@ -34,23 +34,45 @@ for (const [name, from, days] of [["turn of the year", "2026-12-28", 7], ["start
       const today = pekiAddDays(from, i), label = `${today}, ${gap} days`, data = runner(today, gap), sunday = pekiAddDays(pekiMondayOf(today), 6);
       const [midnight, noon, late] = ["00:00:01", "12:00:00", "23:59:59"].map((time) => { const now = zurich(today, time); assert.equal(pekiLocalDay(now), today); return check(data, now); });
       assert.deepEqual(midnight, noon, label); assert.deepEqual(late, noon, label);
-      const weekday = new Date(today + "T12:00:00Z").getUTCDay(), open = weekday >= 1 && weekday <= 5;
+      const weekday = new Date(today + "T12:00:00Z").getUTCDay(), weekend = weekday === 0 || weekday === 6, monday = pekiAddDays(sunday, 1);
       if (gap < 14) { assert.deepEqual(noon, { hint: false, status: "noChange", changes: [], today: false }, label); continue; }
-      // Monday to Friday: open units of this week are left. Saturday: only today's long run, named as too early. Sunday: none.
-      assert.equal(noon.status, open ? "proposals" : "noChange", label);
-      assert.equal(noon.changes.length > 0, open, label);
-      assert.ok(noon.changes.every(([, reason, date]) => reason === "INTERRUPTION_REVIEW" && date > today && date <= sunday), label);
-      assert.equal(noon.hint, weekday !== 0, label);
+      // Every weekday: hint and proposal. Nothing of the week is left from Saturday on, so the same rule covers the next one.
+      assert.equal(noon.hint, true, label);
+      assert.equal(noon.status, "proposals", label);
+      assert.ok(noon.changes.length > 0, label);
+      const [first, last] = weekend ? [monday, pekiAddDays(monday, 6)] : [pekiAddDays(today, 1), sunday];
+      assert.ok(noon.changes.every(([, reason, date]) => reason === "INTERRUPTION_REVIEW" && date >= first && date <= last), label);
+      if (weekend) assert.ok(noon.changes.some(([, , date]) => date === monday), label + ": the first session after the weekend is adjusted in time");
       if (weekday === 6) assert.equal(noon.today, true, label);
     }
   });
 
-test("a weekend without a change does not lose the break: on Monday the same plan is checked and reduced", () => {
+/** The plan after every proposal was accepted, as the confirmed revision stores it. */
+function accept(data, now) {
+  const result = adaptScientificPlan({ state: data.state, activities: data.activities, now, context: TEST_ONLY_CONTEXT, requestId: "return-accept", readiness: { reportedAt: now, recovery: "fresh", complaints: "none" } });
+  assert.ok(result.preview?.ok, result.status);
+  return { ...data, state: result.preview.next };
+}
+const units = (state, from, to) => state.plan.weeks.flatMap((w) => w.workouts).filter((w) => w.date >= from && w.date <= to);
+const minutes = (list) => list.reduce((n, w) => n + w.scientific.durationSeconds / 60, 0);
+
+test("accepted at the weekend: the new week is light from Monday on, later weeks stay, and Monday asks for nothing again", () => {
   for (const today of ["2027-01-02", "2027-01-03", "2027-03-27", "2027-03-28", "2027-10-30", "2027-10-31"]) {
-    const data = runner(today, 21), monday = pekiAddDays(pekiMondayOf(today), 7);
-    assert.deepEqual(check(data, zurich(today, "23:59:59")).changes, [], today);
-    const next = check(data, zurich(monday, "00:00:01"));
-    assert.equal(next.hint, true, today);
-    assert.ok(next.changes.length > 0, today);
+    const data = runner(today, 21), monday = pekiAddDays(pekiMondayOf(today), 7), sunday = pekiAddDays(monday, 6), after = accept(data, zurich(today, "10:00:00"));
+    const before = units(data.state, monday, sunday), now = units(after.state, monday, sunday);
+    assert.ok(minutes(now) < minutes(before) && now.length <= 3, today);
+    assert.ok(now.every((w) => !(w.scientific.qualityWorkSeconds > 0)), today + ": no fast session in the first week back");
+    assert.deepEqual(units(after.state, "", today), units(data.state, "", today), today);
+    assert.deepEqual(units(after.state, pekiAddDays(sunday, 1), "9999"), units(data.state, pekiAddDays(sunday, 1), "9999"), today);
+    for (const [day, time] of [[today, "23:59:59"], [monday, "00:00:01"]]) assert.deepEqual(check(after, zurich(day, time)).changes, [], `${today} → ${day}`);
+  }
+});
+
+test("the same break is judged alike on Sunday evening and on Monday: a run the day before does not hide it", () => {
+  for (const today of ["2027-01-02", "2027-01-03"]) {
+    const data = runner(today, 21), sunday = zurich(today, "20:00:00"), back = { ...data.activities[0], id: "back", date: today + "T08:00:00.000Z", duration: 20, distance: 3 };
+    const withRun = { ...data, activities: [...data.activities, back] };
+    assert.ok(check(withRun, sunday).changes.length > 0, today);
+    assert.ok(minutes(units(accept(withRun, sunday).state, pekiAddDays(pekiMondayOf(today), 7), pekiAddDays(pekiMondayOf(today), 13))) < minutes(units(data.state, pekiAddDays(pekiMondayOf(today), 7), pekiAddDays(pekiMondayOf(today), 13))), today);
   }
 });

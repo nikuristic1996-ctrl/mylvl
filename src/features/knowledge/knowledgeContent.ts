@@ -632,8 +632,8 @@ export const KNOWLEDGE_FAQ: readonly KnowledgeFaq[] = [
   // Privacy & technical (6)
   { id: "privacy-stored", category: "privacy",
     q: l("Welche Daten werden gespeichert?", "Which data is stored?"),
-    a: l("In deinem Konto: Profil und Avatar, bestätigte Aktivitätswerte mit Herkunft, EXP und Fortschritt, dein CP-Plan mit Rückmeldungen, abgeleitete Prognosewerte und der Anpassungsverlauf. Keine Bilder und keine Videos.",
-      "In your account: profile and avatar, confirmed activity values with their origin, EXP and progress, your CP plan with feedback, derived forecast values and the adjustment history. No images and no videos.") },
+    a: l("In deinem Konto: Profil und Avatar, bestätigte Aktivitätswerte mit Herkunft (bei Läufen auch Herzfrequenz, Zonen, Splits und Anstrengung, wenn du sie importierst oder eingibst), EXP und Fortschritt, dein CP-Plan mit Rückmeldungen, abgeleitete Prognosewerte und der Anpassungsverlauf. Keine Bilder und keine Videos.",
+      "In your account: profile and avatar, confirmed activity values with their origin (for runs also heart rate, zones, splits and effort if you import or enter them), EXP and progress, your CP plan with feedback, derived forecast values and the adjustment history. No images and no videos.") },
   { id: "privacy-device", category: "privacy",
     q: l("Welche Daten bleiben auf dem Gerät?", "Which data stays on the device?"),
     a: l("Screenshots, das Kamerabild, exportierte Diagnosedateien, die Spracheinstellung und der App- und OCR-Zwischenspeicher.",

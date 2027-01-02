@@ -83,7 +83,7 @@ test("default off: with manipulated device flags the scientific engine stays hid
   await page.waitForFunction(() => performance.getEntriesByType("resource").some((entry) => entry.name.includes("/functions/v1/peki-scientific")));
   assert.equal(await page.getByTestId("peki-plan-upgrade").count(), 0);
   assert.equal(await page.getByTestId("peki-pilot-card").count(), 0);
-  const preview = await directCall(page, "/functions/v1/peki-scientific", { action: "preview", kind: "upgrade", requestId: "e2e-off-direct-1", clientEngine: "2.1.0" });
+  const preview = await directCall(page, "/functions/v1/peki-scientific", { action: "preview", kind: "upgrade", requestId: "e2e-off-direct-1", clientEngine: "2.1.1" });
   assert.equal(preview.status, 403);
   assert.equal(preview.json.error, "not_enabled");
   const optIn = await directCall(page, "/rest/v1/rpc/peki_scientific_set_opt_in", { p_opt_in: true });
@@ -119,7 +119,7 @@ test("an invited account sees the pilot card, joins explicitly and only then get
   const [confirm] = scientificCalls("confirm").filter((call) => call.userId === user.id);
   assert.deepEqual(Object.keys(confirm.body).sort(), ["action", "clientEngine", "requestId"], "confirmation carries no plan");
   const stored = storedState(user);
-  assert.equal(stored.plan.engineVersion, "2.1.0");
+  assert.equal(stored.plan.engineVersion, "2.1.1");
   assert.equal(stored.plan.scientific.policy, "pilot");
 });
 
@@ -180,7 +180,7 @@ test("the update previews on the server, confirms by request id and keeps histor
   const [confirm] = scientificCalls("confirm").filter((call) => call.userId === user.id);
   assert.deepEqual(Object.keys(confirm.body).sort(), ["action", "clientEngine", "requestId"]);
   const stored = storedState(user);
-  assert.equal(stored.plan.engineVersion, "2.1.0");
+  assert.equal(stored.plan.engineVersion, "2.1.1");
   assert.equal(stored.plan.planId, state.plan.planId);
   const completed = allWorkouts(structuredClone(state)).filter((w) => w.status === "completed");
   assert.ok(completed.length > 0);
@@ -200,7 +200,7 @@ test("the update previews on the server, confirms by request id and keeps histor
   const direct = await directCall(page, "/rest/v1/rpc/peki_save_coach_state", { p_state: forged, p_expected_state: stored });
   assert.equal(direct.status, 400);
   assert.deepEqual(storedState(user), stored, "the forged plan was not stored");
-  const privileged = await directCall(page, "/rest/v1/rpc/peki_scientific_commit", { p_user_id: user.id, p_request_id: confirm.body.requestId, p_engine_version: "2.1.0" });
+  const privileged = await directCall(page, "/rest/v1/rpc/peki_scientific_commit", { p_user_id: user.id, p_request_id: confirm.body.requestId, p_engine_version: "2.1.1" });
   assert.equal(privileged.status, 401, "the commit RPC is not callable by the browser");
 });
 
@@ -217,7 +217,7 @@ test("9.5d.5: after the upgrade the legacy automation card says it does not appl
     await card.getByTestId("peki-upgrade-confirm").click();
     await card.getByTestId("peki-upgrade-done").waitFor();
     const upgraded = storedState(user);
-    assert.equal(upgraded.plan.engineVersion, "2.1.0");
+    assert.equal(upgraded.plan.engineVersion, "2.1.1");
     const before = { status: adaptiveOf("status").length, evaluate: adaptiveOf("evaluate").length, revert: adaptiveOf("revert").length };
     await page.goto(new URL("/peki?view=adaptive", page.url()).href);
     const section = page.getByTestId("peki-adaptive-preview");
@@ -356,7 +356,7 @@ test("9.5d.6a: a 2.x workout is completed with a Garmin history import (no activ
   await card.getByTestId("peki-upgrade-confirm").click();
   await card.getByTestId("peki-upgrade-done").waitFor();
   const upgraded = storedState(user);
-  assert.equal(upgraded.plan.engineVersion, "2.1.0");
+  assert.equal(upgraded.plan.engineVersion, "2.1.1");
   const activitiesBefore = app.double.db.activities.filter((row) => row.user_id === user.id).length;
 
   const reflect = page.locator(".peki-day-workout", { has: page.locator("button", { hasText: "Start reflection" }) }).last();
@@ -419,7 +419,7 @@ test("9.5d.6a: a legacy plan saved without planId is updated in place: the serve
   await card.getByTestId("peki-upgrade-confirm").click();
   await card.getByTestId("peki-upgrade-done").waitFor();
   const stored = storedState(user);
-  assert.equal(stored.plan.engineVersion, "2.1.0");
+  assert.equal(stored.plan.engineVersion, "2.1.1");
   assert.match(stored.plan.planId, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, "the server assigned a planId");
   assert.equal(stored.plan.createdAt, state.plan.createdAt, "createdAt unchanged");
   assert.deepEqual(stored.history, state.history, "the plan was not archived or recreated");
@@ -684,7 +684,7 @@ test("stale preview: while a confirmation is running the check-in is locked; the
     assert.equal(await card.getByTestId("peki-upgrade-confirm").isDisabled(), true, "no second confirmation");
     await card.getByTestId("peki-upgrade-done").waitFor();
   } finally { app.double.config.responseDelays = {}; }
-  assert.equal(storedState(user).plan.engineVersion, "2.1.0");
+  assert.equal(storedState(user).plan.engineVersion, "2.1.1");
   assert.equal(userCalls(user, "confirm").length, 1);
   assert.equal(await card.getByTestId("peki-checkin-complaints").isDisabled(), false, "afterwards complaints can be reported");
   await medicalStop(card).check();
@@ -762,7 +762,7 @@ test("stale preview (plan assistant): exhaustion, poor recovery, warning signs o
   assert.equal(new Set(previews.map((call) => call.body.requestId)).size, previews.length, "every preview has its own request id");
   assert.equal(previews.at(-1).body.readiness.recovery, "tired");
   assert.deepEqual(confirms.map((call) => call.body.requestId), [previews.at(-1).body.requestId]);
-  assert.equal(storedState(b.user).plan.engineVersion, "2.1.0");
+  assert.equal(storedState(b.user).plan.engineVersion, "2.1.1");
   assert.equal(saveCalls().filter((call) => call.userId === b.user.id).length, 0, "never the generic save path");
 });
 
@@ -807,7 +807,7 @@ test("stale preview (plan assistant): while a confirmation is running the check-
   } finally { app.double.config.responseDelays = {}; }
   assert.equal(userCalls(b.user, "confirm").length, 1);
   assert.equal(userCalls(b.user, "preview").length, 1);
-  assert.equal(storedState(b.user).plan.engineVersion, "2.1.0");
+  assert.equal(storedState(b.user).plan.engineVersion, "2.1.1");
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -836,7 +836,7 @@ test("E12: a ticked warning sign is saved without a preview, survives a reload, 
   const status = await directCall(page, "/rest/v1/rpc/peki_health_status", {}), reportedAt = status.json.open[0].reportedAt;
   assert.equal((await directCall(page, "/rest/v1/rpc/peki_health_confirm", { p_user_id: user.id, p_kind: "warning_signs", p_reported_at: reportedAt })).status, 401);
   for (const body of [{ reportedAt }, { reportedAt, confirmed: false }, { reportedAt: "2020-01-01T00:00:00Z", confirmed: true }]) {
-    assert.notEqual((await directCall(page, "/functions/v1/peki-scientific", { action: "health_confirm", clientEngine: "2.1.0", kind: "warning_signs", ...body })).status, 200);
+    assert.notEqual((await directCall(page, "/functions/v1/peki-scientific", { action: "health_confirm", clientEngine: "2.1.1", kind: "warning_signs", ...body })).status, 200);
   }
   const entry = page.getByTestId("peki-health-warning_signs");
   assert.equal(await entry.getByTestId("peki-health-confirm-warning_signs").isDisabled(), true, "needs the statement");

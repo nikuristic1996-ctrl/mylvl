@@ -219,7 +219,7 @@ test("9.5e plan: pace tiles show only the existing estimated ranges; German labe
 
 test("9.5e: an engine 2.0.0 plan (isolated test data) shows time-based rows, the overview day details and the volume bars", { skip: skipReason }, async () => {
   const state = scientificState();
-  assert.equal(state.plan.engineVersion, "2.1.0");
+  assert.equal(state.plan.engineVersion, "2.1.1");
   const { page } = await openCp("e2e-95e-scientific@example.test", state);
   await page.getByTestId("cp-day-detail").waitFor();
   await page.getByRole("tab", { name: "Plan", exact: true }).click();

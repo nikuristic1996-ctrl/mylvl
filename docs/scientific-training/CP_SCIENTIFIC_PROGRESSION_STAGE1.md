@@ -53,6 +53,8 @@ Stopps haben Vorrang, und die Regel kann nur reduzieren.
   aber 75 min. Gekürzt wird nur so weit wie nötig: zuerst Qualität, dann der lange Lauf, dann lockere Läufe.
 - **Plan-Check-Steigerungen** dürfen diese Grenze nicht überschreiten. In der Woche nach einer Pause werden keine angeboten.
 - Die Regel gilt erst, wenn der Plan vier vollständige Wochen abdeckt. Der Planstart bleibt unberührt.
+- **Seit 2.1.1 (Auftrag 83623):** Lässt eine aktuelle Pause in der laufenden Woche nichts mehr zu ändern übrig, gilt dieselbe Regel
+  für die ganze Folgewoche ([Entscheid](CP_SCIENTIFIC_RETURN_WEEKEND.md)).
 
 `H.recentLoadReturn` (4 Wochen, 1,10, 75 min) ist ein **neuer H-Kandidat ohne fachliche Freigabe**. Der Faktor 1,10 entspricht der
 bestehenden Obergrenze der Basisprüfung (SW-P2-02), 75 min der bestehenden Woche der Stufe I.

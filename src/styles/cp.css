@@ -2001,6 +2001,16 @@ h1, h2, h3, h4 {
 .cp-detail-bar-track i { display: block; height: 100%; border-radius: inherit; background: var(--cp-primary); }
 .cp-detail-bar-track i.is-coral { background: var(--cp-secondary); }
 .cp-detail-bar-track i.is-muted { background: var(--cp-outline); }
+.cp-detail-line-plot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.cp-detail-line-plot svg { width: 100%; height: 96px; display: block; }
+.cp-detail-line-plot path { fill: none; stroke: var(--cp-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cp-detail-line-plot path.is-coral { stroke: var(--cp-secondary); }
+.cp-detail-line-plot > span { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-size: var(--cp-text-mono-sm); font-variant-numeric: tabular-nums; }
+.cp-detail-line-axis { display: flex; justify-content: space-between; color: var(--cp-on-surface-variant); font-size: var(--cp-text-body-sm); }
+.cp-detail-splits { width: 100%; border-collapse: collapse; font-size: var(--cp-text-body-sm); font-variant-numeric: tabular-nums; }
+.cp-detail-splits :is(th, td) { padding: 6px 4px; text-align: right; border-top: 1px solid var(--cp-outline-variant); }
+.cp-detail-splits :is(th, td):first-child { text-align: left; }
+.cp-detail-splits th { border-top: 0; color: var(--cp-on-surface-variant); font-weight: var(--cp-weight-bold); }
 .cp-detail-sheet .cp-note { margin: 12px 0 0; }
 .cp-detail-reason { margin: 10px 0 0; font-size: var(--cp-text-body-sm); }
 .cp-detail-footnote { margin: 12px 0 0; }

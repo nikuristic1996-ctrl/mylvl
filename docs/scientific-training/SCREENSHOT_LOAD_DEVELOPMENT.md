@@ -99,16 +99,8 @@ Heute verfügbar und verwendet:
 | mittlere Herzfrequenz | `providerDetails.averageHeartRateBpm` | ja | nur als Text im Nachweis | nein | nur Anzeige, keine Planentscheidung |
 | Herzfrequenzzonen, Kilometer-Splits | – | nein | mit 83607 nur als Text in den Notizen | nein | keine; Notizen werden nie ausgewertet (gekürzt, frei bearbeitbar) |
 
-Für spätere Erweiterungen (Auftrag 83607 und danach) genügt ein einziges optionales Feld an der Aktivität. Es ist **nicht** implementiert, und nichts hängt davon ab:
-
-```ts
-type RunDetails = {
-  averageHeartRateBpm?: number;                       // 30–240
-  maximumHeartRateBpm?: number;                       // >= Mittelwert
-  heartRateZones?: { zone: 1 | 2 | 3 | 4 | 5; seconds: number }[];
-  splits?: { seconds: number; meters: number; heartRateBpm?: number }[];  // in Laufreihenfolge
-};
-```
+Der Datenvertrag für diese Angaben ist seit Auftrag 83623 umgesetzt: [RUN_DETAILS.md](../RUN_DETAILS.md)
+(`shared/domain/activity/runDetails.ts`). Die Speicherung ist ein nicht angewendeter Vorschlag und ausgeschaltet.
 
 Regeln:
 

@@ -160,7 +160,7 @@ test("capture dialog: one type choice as radio group with keyboard, «Nasenzähl
       await page.goto("/activities");
       await page.getByRole("button", { name: en ? "Log activity" : "Aktivität erfassen", exact: true }).click();
       await page.getByRole("heading", { name: en ? "Log an activity" : "Aktivität erfassen" }).waitFor();
-      assert.equal(await page.locator(".cp-capture select").count(), 0, "no duplicate type select");
+      assert.equal(await page.locator(".cp-capture select", { has: page.locator("option[value=Running]") }).count(), 0, "no duplicate type select");
       const group = page.getByRole("group", { name: en ? "Endurance & strength" : "Ausdauer & Kraft" });
       const radios = group.getByRole("radio");
       assert.equal(await radios.count(), 9);

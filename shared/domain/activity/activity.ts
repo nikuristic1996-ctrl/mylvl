@@ -1,5 +1,7 @@
 // Shared activity model (Phase 7.2b): runtime-neutral types used by the browser app and the Edge Functions.
 // Browser persistence of the local demo mode lives in src/state/appData.ts.
+import type { StoredRunDetails } from "./runDetails.ts";
+
 export type ActivityType =
   | "Walking"
   | "Running"
@@ -40,6 +42,8 @@ export type Activity = {
   proofDetails?: Record<string,string | undefined>;
   targetId?: string;
   reviewOrigin?: Record<string,string>;
+  /** Extended values of a run to be stored next to the activity (runDetails.ts). Never sent with the EXP request. */
+  runDetails?: StoredRunDetails[];
   distanceMeters?: number;
   reps?: number;
   holdSeconds?: number;

@@ -39,6 +39,19 @@ try {
   await page.locator("button.confirm-import").click(); await page.getByText("Activity imported").waitFor();
   const sent = callsTo(app.double, "/functions/v1/award-activity");
   console.log("Buchungen:", sent.length - calls, JSON.stringify(sent.at(-1).body ?? sent.at(-1)).replace(/[0-9a-f]{64}/g, "<hash>").slice(0, 1500));
+  // Order 83624: what the confirmed import stored, and the run view that reads it back.
+  const save = async (title, ids, type) => {
+    await run(title, ids);
+    const all = page.getByLabel("All images belong to one session."); if (await all.count()) await all.check();
+    for (const [label, value] of Object.entries(type ?? {})) { const box = page.getByLabel(label); if (!(await box.inputValue())) { if (await box.isDisabled()) await page.getByRole("button", { name: "Correct detected values" }).click(); await box.fill(value); } }
+    const check = page.locator('input[name="review-confirmation"]'); if (await check.count()) await check.check();
+    await page.locator("button.confirm-import").click(); await page.getByText("Activity imported").waitFor();
+    const stored = app.double.db.activity_run_details.filter((r) => r.activity_id === app.double.db.activities.at(-1).id);
+    console.log("Gespeichert:", JSON.stringify(stored.map(({ origin, details }) => ({ origin, ...details, splits: details.splits?.length, zones: details.zones?.map((z) => z.seconds ?? z.sharePercent + "%") }))));
+  };
+  const only = arg("only");
+  if (!only || only === "apple") await save("Apple Fitness", ["Apple Fitness-summary", "Apple Fitness-splits", "Apple Fitness-zones"], { Date: "2026-12-30", "Start time": "13:20" });
+  if (!only || only === "strava") await save("Strava", ["Strava-summary", "Strava-splits", "Strava-zones"]);
   await run("Strava plus Apple", ["Strava-summary", "Apple Fitness-zones", "Apple Fitness-splits"]);
   await run("unreadable and other session", ["Strava-summary", "other", "blank"]);
   await run("only unreadable", ["blank"]);

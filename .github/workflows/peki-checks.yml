@@ -119,6 +119,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/fixtures/peki-adaptation-safety-assertions.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f tests/fixtures/peki-automation-acceptance.sql
           node tests/fixtures/peki-adaptation-safety-concurrency.mjs
+      - name: Test the DRAFT storage of extended run values (own disposable database, not applied in production)
+        run: node tests/fixtures/run-details-db.mjs
       - name: Legacy PEKI paths with the DRAFT proposal applied first (second disposable database)
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/peki_proposal_first

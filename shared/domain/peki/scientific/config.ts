@@ -12,9 +12,10 @@
  * (peki_scientific_commit: `engine_version`). Stored plans of older 2.x versions stay valid and are not rewritten; their
  * next confirmed change carries the current version. 2.0.1: basis correction (repeated long run) of 28.12.2026. 2.0.2:
  * safety and progression defects (docs/scientific-training/CP_SCIENTIFIC_PROGRESSION_STAGE1.md) of 29.12.2026. 2.1.0:
- * shared load model, stage 2 (docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md).
+ * shared load model, stage 2 (docs/scientific-training/CP_SCIENTIFIC_LOAD_MODEL_STAGE2.md). 2.1.1: the check after a break
+ * also covers the next calendar week (docs/scientific-training/CP_SCIENTIFIC_RETURN_WEEKEND.md) of 02.01.2027.
  */
-export const SCIENTIFIC_ENGINE_VERSION = "2.1.0";
+export const SCIENTIFIC_ENGINE_VERSION = "2.1.1";
 export const SCIENTIFIC_CONFIG_VERSION = "s4-draft-1+s5-draft-1+s6-c01-c12";
 export const SCIENTIFIC_TEMPLATES_VERSION = "s4-draft-1";
 /**

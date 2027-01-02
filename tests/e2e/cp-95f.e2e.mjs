@@ -179,7 +179,7 @@ test("9.5f C5 (2.x, isolated): a plan check change is shown without undo while t
   await page.getByRole("tab", { name: "Adaptive", exact: true }).click();
   const section = page.getByTestId("peki-adaptive-preview");
   await section.getByTestId("peki-adaptive-not-applicable").waitFor();
-  assert.match(await section.innerText(), /Plan engine\s*2\.1\.0/);
+  assert.match(await section.innerText(), /Plan engine\s*2\.1\.1/);
   assert.equal(await section.getByRole("switch").count(), 0);
   await pause(400);
   assert.equal(adaptiveCalls(user).length, 0, "no legacy status, review, history or undo call for a 2.x plan");
@@ -262,10 +262,10 @@ test("9.5f layout: analysis, forecasts and adaptive view fit 320, 375 and 430 px
   }
 });
 
-// The check after a break changes open units from tomorrow to Sunday (CP_SCIENTIFIC_PROGRESSION_STAGE1.md, section 3). On a
-// Sunday nothing of the week is left, so the hint returns on Monday: open decision in CP_SCIENTIFIC_RETURN_WEEKEND.md.
+// The check after a break changes the open units from tomorrow to Sunday; if none is left, those of the next week
+// (CP_SCIENTIFIC_RETURN_WEEKEND.md). So the hint is due on every weekday.
 for (const [index, day] of RETURN_WEEK.entries()) test(`return after a break (2.x, isolated), ${WEEKDAYS[index]}: the hint is visible without the plan check, changes nothing and stays away in regular training`, { skip: skipReason }, async () => {
-  for (const [lastRun, due] of [[21, index < 6], [2, false]]) {
+  for (const [lastRun, due] of [[21, true], [2, false]]) {
     const { state, rows } = returnState(lastRun, day);
     const { user, page } = await openCp(`e2e-return-${lastRun}-${index}@example.test`, state, { activities: rows, locale: "de-CH", day });
     await page.getByTestId("cp-next-session").waitFor();
@@ -336,9 +336,8 @@ for (const [index, day] of RETURN_WEEK.slice(0, 5).entries()) test(`return after
   } finally { app.double.scientific.setMode("off"); }
 });
 
-// At the weekend the check has nothing left to change in the running week. It says so instead of calling the plan fitting, and
-// from Monday on the same break leads to the careful week.
-for (const index of [5, 6]) test(`return after a break, ${WEEKDAYS[index]}: nothing of the week is left to change; on Monday the check adjusts the new week`, { skip: skipReason }, async () => {
+// At the weekend nothing of the running week is left. The same check then covers the new week, in time for Monday's session.
+for (const index of [5, 6]) test(`return after a break, ${WEEKDAYS[index]}: the check adjusts the new week before it starts`, { skip: skipReason }, async () => {
   const { page, context, state, stored } = await openReturn(RETURN_WEEK[index], WEEKDAYS[index]), saturday = index === 5;
   const session = page.getByTestId("cp-next-session"), hint = page.getByTestId("cp-return-hint"), card = page.getByTestId("peki-plan-upgrade");
   const check = async () => {
@@ -356,27 +355,33 @@ for (const index of [5, 6]) test(`return after a break, ${WEEKDAYS[index]}: noth
       assert.equal(await session.getByRole("button", { name: /Los geht/ }).count(), 0, "no plain start");
     }
     await check();
-    const message = card.getByTestId("peki-upgrade-message");
-    await message.waitFor();
-    if (saturday) assert.match(await message.innerText(), /heutige Einheit ist nach deiner Laufpause noch zu früh.*erst ab morgen/s);
-    assert.equal(/passt bereits/.test(await message.innerText()), !saturday);
-    assert.equal(await card.getByTestId("peki-plan-upgrade-preview").count(), 0);
-    assert.deepEqual(stored().plan, state.plan, "nothing changes at the weekend");
-
-    const monday = shiftDay(RETURN_WEEK[0], 7), sunday = shiftDay(monday, 6);
-    await setDay(monday, context);
-    await page.goto("/peki");
-    await hint.waitFor();
-    await session.getByTestId("peki-cta-blocked").waitFor();
-    assert.equal(await session.getByRole("button", { name: /Los geht/ }).count(), 0, "Monday's intense session has no plain start");
-    await check();
+    await card.getByTestId("peki-plan-upgrade-preview").waitFor();
+    assert.deepEqual(stored().plan, state.plan, "the preview changes nothing");
     await card.getByTestId("peki-upgrade-confirm").click();
     await card.getByTestId("peki-upgrade-done").waitFor();
+    const today = RETURN_WEEK[index], monday = shiftDay(RETURN_WEEK[0], 7), sunday = shiftDay(monday, 6);
     const unitsOf = (plan, from, to) => plan.weeks.flatMap((week) => week.workouts).filter((w) => w.date >= from && w.date <= to);
     const minutes = (plan) => unitsOf(plan, monday, sunday).reduce((sum, w) => sum + w.scientific.durationSeconds / 60, 0);
     assert.ok(minutes(stored().plan) < minutes(state.plan), "the new week is lighter");
     assert.ok(unitsOf(stored().plan, monday, sunday).length <= 3, "at most three runs");
-    assert.deepEqual(unitsOf(stored().plan, "", monday), unitsOf(state.plan, "", monday), "past days and today stay as they were");
+    assert.deepEqual(unitsOf(stored().plan, "", today), unitsOf(state.plan, "", today), "past days and today stay as they were");
     assert.deepEqual(unitsOf(stored().plan, shiftDay(sunday, 1), "9999"), unitsOf(state.plan, shiftDay(sunday, 1), "9999"), "later weeks stay as they were");
+
+    // Monday starts with an easy session and without another question.
+    await setDay(monday, context);
+    await page.goto("/peki");
+    await session.getByRole("button", { name: /Los geht/ }).waitFor();
+    assert.equal(await hint.count(), 0);
+    assert.equal(await session.getByTestId("peki-cta-blocked").count(), 0, "no intense session on Monday");
   } finally { app.double.scientific.setMode("off"); }
+});
+
+test("83624: past open sessions of a scientific plan show as not done; the saved plan stays as it is", { skip: skipReason }, async () => {
+  const day = RETURN_WEEK[2], { state, rows } = returnState(12, day), { user, page } = await openCp("e2e-95f-not-done@example.test", state, { activities: rows, day });
+  const before = JSON.stringify(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state);
+  await page.getByTestId("peki-not-done").first().waitFor({ state: "attached" });
+  // Open everything around the mark as a runner would and look at it.
+  await page.getByTestId("peki-not-done").first().evaluate((node) => { for (let e = node; e; e = e.parentElement) if (e.tagName === "DETAILS") e.open = true; });
+  assert.ok(await page.getByText("A run you import later can still be linked", { exact: false }).count() > 0);
+  assert.equal(JSON.stringify(app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state), before);
 });
