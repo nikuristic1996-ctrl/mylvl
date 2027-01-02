@@ -2496,6 +2496,7 @@ const extraPackage2En: Record<keyof DeCHSections["extraPackage2DeCH"], string> =
   "Return hint before start": "The planned week still comes from before your running break. Check it before you start.",
   "Return hint check first": "Check the plan first",
   "Return hint start anyway": "Go to the session anyway",
+  "Return check today fixed": "Today's session comes too early after your running break. The plan check can only change sessions from tomorrow on and has nothing else to adjust this week.",
   "Return hint home": "After your running break, check your week first.",
   "Break reason question": "Why did you pause?",
   "Break reason everyday": "Holidays, daily life or lack of time",

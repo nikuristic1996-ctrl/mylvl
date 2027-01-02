@@ -7,7 +7,8 @@ import { after, afterEach, before, test } from "node:test";
 import { generatePekiPlan } from "../../shared/domain/peki/pekiEngine.ts";
 import { generateScientificPlan } from "../../shared/domain/peki/scientific/planner.ts";
 import { TEST_ONLY_CONTEXT } from "../../shared/domain/peki/scientific/config.ts";
-import { callsTo, localDay, skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { callsTo, localDay, pinClock, skipReason, startApp, waitFor } from "./support/harness.mjs";
+import { e2eClock } from "./support/supabaseDouble.mjs";
 
 let app;
 before(async () => { if (!skipReason) app = await startApp(); });
@@ -16,7 +17,8 @@ after(async () => { await app?.close(); });
 const openContexts = [];
 afterEach(async () => {
   await Promise.all(openContexts.splice(0).map((context) => context.close()));
-  Object.assign(app?.double.config ?? {}, { pekiServerEnabled: false, pekiStatusError: false });
+  Object.assign(app?.double.config ?? {}, { pekiServerEnabled: false, pekiStatusError: false, scientificNow: null });
+  e2eClock.offsetMs = 0;
 });
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const adaptiveCalls = (user, action) => callsTo(app.double, "/functions/v1/peki-adaptive").filter((call) => call.userId === user.id && (!action || call.body?.action === action));
@@ -29,8 +31,20 @@ function legacyState(extra = {}) {
     experience: "experienced", trainingDays: [1, 3, 5, 6], footballDays: [], otherSportDays: [], performanceResults: [], today: localDay(-8), ...extra });
   return { schemaVersion: 1, plan, history: [] };
 }
-/** 2.x plan started 6 weeks ago with regular runs; the last run is `lastRun` days ago. */
-function returnState(lastRun) {
+/** One fixed calendar week, Monday to Sunday: what the check after a break may change depends on the weekday, never on the day the suite runs. */
+const RETURN_WEEK = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"];
+const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const shiftDay = (day, offset) => new Date(Date.parse(day + "T12:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10);
+const noonOf = (day) => day + "T11:00:00.000Z"; // 12:00 in Zurich (winter time)
+/** Server, sign-in and (with `context`) page clock at noon of `day`. */
+async function setDay(day, context) {
+  app.double.config.scientificNow = noonOf(day);
+  e2eClock.offsetMs = Date.parse(noonOf(day)) - Date.now();
+  if (context) await pinClock(context, Date.parse(noonOf(day)));
+}
+/** 2.x plan started 6 weeks before `today` with regular runs; the last run is `lastRun` days ago. */
+function returnState(lastRun, today) {
+  const localDay = (offset) => shiftDay(today, offset);
   const start = -42, rows = [];
   for (let day = start - 28; day <= -lastRun; day += 1) if ([1, 3, 6].includes(((day % 7) + 7) % 7)) rows.push(day);
   if (rows.at(-1) !== -lastRun) rows.push(-lastRun);
@@ -68,16 +82,18 @@ function event(user, id, extra = {}) {
   app.double.db.peki_adaptation_events.push(row);
   return row;
 }
-async function openCp(email, state, { path = "/peki", locale, viewport = PHONE, activities = [], setup } = {}) {
+async function openCp(email, state, { path = "/peki", locale, viewport = PHONE, activities = [], setup, day } = {}) {
+  if (day) await setDay(day);
   const user = app.double.addUser({ email });
   if (state) app.double.setCoachState(user, state);
   for (const row of activities) app.double.db.activities.push({ user_id: user.id, ...row });
   setup?.(user);
   const context = await app.newContext({ user, ...viewport, ...(locale ? { locale } : {}) });
   openContexts.push(context);
+  if (day) await setDay(day, context);
   const page = await context.newPage();
   await page.goto(path);
-  return { user, page };
+  return { user, page, context };
 }
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -246,10 +262,12 @@ test("9.5f layout: analysis, forecasts and adaptive view fit 320, 375 and 430 px
   }
 });
 
-test("return after a break (2.x, isolated): the hint is visible without the plan check, changes nothing and stays away in regular training", { skip: skipReason }, async () => {
-  for (const [lastRun, due] of [[21, true], [2, false]]) {
-    const { state, rows } = returnState(lastRun);
-    const { user, page } = await openCp(`e2e-return-${lastRun}@example.test`, state, { activities: rows, locale: "de-CH" });
+// The check after a break changes open units from tomorrow to Sunday (CP_SCIENTIFIC_PROGRESSION_STAGE1.md, section 3). On a
+// Sunday nothing of the week is left, so the hint returns on Monday: open decision in CP_SCIENTIFIC_RETURN_WEEKEND.md.
+for (const [index, day] of RETURN_WEEK.entries()) test(`return after a break (2.x, isolated), ${WEEKDAYS[index]}: the hint is visible without the plan check, changes nothing and stays away in regular training`, { skip: skipReason }, async () => {
+  for (const [lastRun, due] of [[21, index < 6], [2, false]]) {
+    const { state, rows } = returnState(lastRun, day);
+    const { user, page } = await openCp(`e2e-return-${lastRun}-${index}@example.test`, state, { activities: rows, locale: "de-CH", day });
     await page.getByTestId("cp-next-session").waitFor();
     const hint = page.getByTestId("cp-return-hint");
     if (due) await hint.waitFor({ timeout: 8000 }).catch(async () => assert.fail((await page.locator("main").first().innerText()).slice(0, 900)));
@@ -264,13 +282,17 @@ test("return after a break (2.x, isolated): the hint is visible without the plan
   }
 });
 
-test("return after a break with the plan check available: the check comes before the start, asks for the reason and changes the plan only after confirmation", { skip: skipReason }, async () => {
-  const { state, rows } = returnState(21);
-  const { user, page } = await openCp("e2e-return-gate@example.test", state, { activities: rows, locale: "de-CH", viewport: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }, setup: (owner) => {
+/** A runner with the plan check whose last run was three weeks before `day`; the page runs on that day. */
+async function openReturn(day, name) {
+  const { state, rows } = returnState(21, day);
+  const opened = await openCp(`e2e-return-gate-${name}@example.test`, state, { activities: rows, locale: "de-CH", day, viewport: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }, setup: (owner) => {
     app.double.scientific.setMode("pilot"); app.double.scientific.setGrant(owner.id, true); app.double.scientific.optIn(owner.id);
   } });
+  return { ...opened, state, stored: () => app.double.db.peki_coach_state.find((row) => row.user_id === opened.user.id).state };
+}
+for (const [index, day] of RETURN_WEEK.slice(0, 5).entries()) test(`return after a break with the plan check available, ${WEEKDAYS[index]}: the check comes before the start, asks for the reason and changes the plan only after confirmation`, { skip: skipReason }, async () => {
+  const { user, page, state, stored } = await openReturn(day, WEEKDAYS[index]);
   try {
-    const stored = () => app.double.db.peki_coach_state.find((row) => row.user_id === user.id).state;
     const session = page.getByTestId("cp-next-session"), checkFirst = "Zuerst den Plan prüfen";
     await page.getByTestId("cp-return-hint").waitFor();
     // An easy next session: the check is the main button, the session stays reachable. A demanding one stays blocked.
@@ -311,5 +333,50 @@ test("return after a break with the plan check available: the check comes before
     await page.getByTestId("cp-next-session").getByRole("button").waitFor();
     assert.equal(await page.getByTestId("cp-return-hint").count(), 0);
     assert.equal(await page.getByTestId("cp-return-gate").count(), 0);
+  } finally { app.double.scientific.setMode("off"); }
+});
+
+// At the weekend the check has nothing left to change in the running week. It says so instead of calling the plan fitting, and
+// from Monday on the same break leads to the careful week.
+for (const index of [5, 6]) test(`return after a break, ${WEEKDAYS[index]}: nothing of the week is left to change; on Monday the check adjusts the new week`, { skip: skipReason }, async () => {
+  const { page, context, state, stored } = await openReturn(RETURN_WEEK[index], WEEKDAYS[index]), saturday = index === 5;
+  const session = page.getByTestId("cp-next-session"), hint = page.getByTestId("cp-return-hint"), card = page.getByTestId("peki-plan-upgrade");
+  const check = async () => {
+    await page.goto("/peki?view=plan");
+    await card.getByTestId("peki-break-reason-select").selectOption("everyday");
+    await card.getByTestId("peki-checkin-recovery").selectOption("fresh");
+    await card.getByTestId("peki-upgrade-open").click();
+  };
+  try {
+    await session.waitFor();
+    if (saturday) {
+      // Today's long run comes too early: named and blocked, although the check can no longer change it.
+      await hint.waitFor();
+      await session.getByTestId("peki-cta-blocked").waitFor();
+      assert.equal(await session.getByRole("button", { name: /Los geht/ }).count(), 0, "no plain start");
+    }
+    await check();
+    const message = card.getByTestId("peki-upgrade-message");
+    await message.waitFor();
+    if (saturday) assert.match(await message.innerText(), /heutige Einheit ist nach deiner Laufpause noch zu früh.*erst ab morgen/s);
+    assert.equal(/passt bereits/.test(await message.innerText()), !saturday);
+    assert.equal(await card.getByTestId("peki-plan-upgrade-preview").count(), 0);
+    assert.deepEqual(stored().plan, state.plan, "nothing changes at the weekend");
+
+    const monday = shiftDay(RETURN_WEEK[0], 7), sunday = shiftDay(monday, 6);
+    await setDay(monday, context);
+    await page.goto("/peki");
+    await hint.waitFor();
+    await session.getByTestId("peki-cta-blocked").waitFor();
+    assert.equal(await session.getByRole("button", { name: /Los geht/ }).count(), 0, "Monday's intense session has no plain start");
+    await check();
+    await card.getByTestId("peki-upgrade-confirm").click();
+    await card.getByTestId("peki-upgrade-done").waitFor();
+    const unitsOf = (plan, from, to) => plan.weeks.flatMap((week) => week.workouts).filter((w) => w.date >= from && w.date <= to);
+    const minutes = (plan) => unitsOf(plan, monday, sunday).reduce((sum, w) => sum + w.scientific.durationSeconds / 60, 0);
+    assert.ok(minutes(stored().plan) < minutes(state.plan), "the new week is lighter");
+    assert.ok(unitsOf(stored().plan, monday, sunday).length <= 3, "at most three runs");
+    assert.deepEqual(unitsOf(stored().plan, "", monday), unitsOf(state.plan, "", monday), "past days and today stay as they were");
+    assert.deepEqual(unitsOf(stored().plan, shiftDay(sunday, 1), "9999"), unitsOf(state.plan, shiftDay(sunday, 1), "9999"), "later weeks stay as they were");
   } finally { app.double.scientific.setMode("off"); }
 });
